@@ -1109,6 +1109,7 @@ dependencies = [
  "hex",
  "mtg-core",
  "mtg-dsl",
+ "mtg-formats",
  "mtg-scenario",
  "regex",
  "reqwest",
@@ -1126,6 +1127,7 @@ dependencies = [
  "mtg-agents",
  "mtg-core",
  "mtg-dsl",
+ "mtg-formats",
  "mtg-scenario",
  "mtg-sim",
  "serde_json",
@@ -1148,6 +1150,15 @@ name = "mtg-dsl"
 version = "0.1.0"
 dependencies = [
  "mtg-core",
+ "thiserror",
+]
+
+[[package]]
+name = "mtg-formats"
+version = "0.1.0"
+dependencies = [
+ "mtg-core",
+ "mtg-dsl",
  "thiserror",
 ]
 

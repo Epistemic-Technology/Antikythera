@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
-use mtg_cards::{DataDir, author, gate, ingest, llm, stats, xmage};
+use mtg_cards::{DataDir, author, gate, ingest, legality, llm, stats, xmage};
 
 #[derive(Parser)]
 #[command(name = "mtg-cards", about = "Card data ingest and statistics")]
@@ -110,6 +110,14 @@ enum Command {
     Stats {
         /// Also query live Scryfall totals and fail if any format differs by
         /// more than 1%.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Regenerate the format legality table (`data/formats/legality.tsv`)
+    /// from the local snapshot.
+    Legality {
+        /// Write nothing; fail if the committed table differs from what
+        /// the snapshot gives.
         #[arg(long)]
         check: bool,
     },
@@ -690,6 +698,42 @@ fn run() -> Result<ExitCode> {
             } else {
                 ExitCode::FAILURE
             })
+        }
+        Command::Legality { check } => {
+            let lock = ingest::verify(&data)?;
+            let updated_at = lock
+                .scryfall
+                .get("oracle_cards")
+                .map_or("?", |e| e.updated_at.as_str());
+            let table = legality::build(&data, updated_at)?;
+            let path = legality::table_path(&data);
+            let text = table.to_text();
+            if check {
+                let committed = std::fs::read_to_string(&path)
+                    .with_context(|| format!("reading {}", path.display()))?;
+                if committed != text {
+                    eprintln!(
+                        "{} is out of date; run `mtg-cards legality`",
+                        path.display()
+                    );
+                    return Ok(ExitCode::FAILURE);
+                }
+                println!("{}: up to date ({} cards)", path.display(), table.len());
+                return Ok(ExitCode::SUCCESS);
+            }
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            std::fs::write(&path, text).with_context(|| format!("writing {}", path.display()))?;
+            println!(
+                "{}: {} cards, snapshot {updated_at}",
+                path.display(),
+                table.len()
+            );
+            for format in mtg_formats::Format::ALL {
+                println!("{:<10} {:>6}", format.key(), table.playable(format).count());
+            }
+            Ok(ExitCode::SUCCESS)
         }
         Command::Stats { check } => {
             let lock = ingest::verify(&data)?;

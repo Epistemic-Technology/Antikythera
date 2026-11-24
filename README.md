@@ -111,6 +111,7 @@ crates/
   mtg-core/      rules engine (state, events, layers, turn structure, decisions)
   mtg-dsl/       card DSL: parser, compiler, Oracle-text printer, built-in corpus
   mtg-cards/     card database: Scryfall/MTGJSON ingest, round-trip gate
+  mtg-formats/   deck lists, format legality, deck validation
   mtg-scenario/  scenario test DSL and runner
   mtg-agents/    agents: random, greedy, IS-MCTS
   mtg-sim/       batch simulation, fuzzing, benchmarks
@@ -124,6 +125,7 @@ scenarios/       rules-test corpus (*.scn); scenarios/puzzles/ holds the benchma
 scripts/         fuzz and A/B benchmark scripts
 data/
   sources.lock   pinned Scryfall and MTGJSON snapshot (committed)
+  formats/       format legality table generated from the snapshot (committed)
   scryfall/      fetched bulk data (gitignored)
   mtgjson/       fetched enumerations (gitignored)
 ```
