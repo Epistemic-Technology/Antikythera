@@ -3,7 +3,8 @@
 # tap any number of untapped creatures you control" and "sacrifice X
 # lands" announce the number as X (scripted `x N`); "{T}, Sacrifice X
 # Goats" and "Tap X untapped artifacts you control" in an activated
-# ability's cost are the ability's X, the engine picking the permanents.
+# ability's cost are the ability's X; the player chooses the permanents
+# (scenarios/m5/cost-picks.scn).
 # "This spell costs {1} less to cast for each creature tapped this way":
 # X less.
 

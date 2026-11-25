@@ -599,6 +599,7 @@ impl GameState {
             suspended_count: 0,
             graveyard_trigger_cards: 0,
             dredge_cards: 0,
+            pick_cost_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
             prepared_ever: 0,

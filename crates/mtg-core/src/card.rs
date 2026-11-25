@@ -10302,13 +10302,13 @@ pub struct Cost {
     /// creatures" (1; "you may sacrifice any number of Spirits", 2): X
     /// announced as the spell is cast (CR 601.2b, 107.3), at most the
     /// matching permanents, and X permanents matching the `sacrifice`
-    /// filter sacrificed (the caster chooses the first, the engine the
-    /// rest). 0: none. 3: the same worded with X ("sacrifice X lands",
+    /// filter sacrificed (the caster chooses each: the first with the
+    /// cast, the rest as the cost is paid). 0: none. 3: the same worded with X ("sacrifice X lands",
     /// "{T}, Sacrifice X Goats:", "Tap X untapped artifacts you
     /// control"). `chosen` says what is done to them: with
     /// `ChosenCost::Tap` they are tapped ("tap any number of untapped
     /// creatures you control"). On an activated ability X is the
-    /// ability's (CR 602.2b) and the engine picks them all.
+    /// ability's (CR 602.2b) and the player chooses each as it is paid.
     #[serde(default)]
     pub sacrifice_any: u8,
     /// "Remove X ki counters from this creature" (CR 107.3, 602.2b): the
@@ -10460,6 +10460,19 @@ impl Cost {
     /// How many permanents the `SacCost::Filter` part chooses.
     pub fn chosen_count(&self) -> usize {
         self.count.max(1) as usize
+    }
+
+    /// Paying this takes several permanents or hand cards of the player's
+    /// choice ("Sacrifice two Goblins", "Tap X untapped artifacts you
+    /// control", "Discard two cards"):
+    /// each after the first is asked as the cost is paid (CR 601.2h), a
+    /// question in the middle of an action
+    /// (`GameState::may_need_mid_decision`).
+    pub fn picks_many(&self) -> bool {
+        (matches!(self.sacrifice, Some(SacCost::Filter(_)))
+            && (self.count > 1 || self.sacrifice_any > 0))
+            // "Discard two cards", "exile two white cards from your hand".
+            || ((self.discard > 1 || self.discard_x) && !self.discard_random)
     }
 
     /// "Tap an untapped creature you control": the chosen permanents are
@@ -12910,6 +12923,23 @@ impl CardDef {
     /// Has a characteristic-defining ability (CR 604.3).
     pub fn has_cda(&self) -> bool {
         self.flags.has(DefFlags::CDA)
+    }
+
+    /// Casting this may take several permanents of the caster's choice
+    /// for an additional or alternative cost (`Cost::picks_many`).
+    pub fn picks_many_cost(&self) -> bool {
+        let many = |c: &Option<Box<Cost>>| c.as_ref().is_some_and(|c| c.picks_many());
+        self.additional.picks_many()
+            || many(&self.additional_or)
+            || many(&self.kicker_cost)
+            || many(&self.optional_cost)
+            || many(&self.splice)
+            || many(&self.flashback)
+            || self.morph.as_ref().is_some_and(|m| m.0.picks_many())
+            || self.alt_cost.as_ref().is_some_and(|a| {
+                a.cost.picks_many()
+                    || (a.count > 1 && matches!(a.cost.sacrifice, Some(SacCost::Filter(_))))
+            })
     }
 
     /// The precomputed flags of the printed abilities.

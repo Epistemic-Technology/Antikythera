@@ -5003,6 +5003,146 @@ impl GameState {
         (picks.len() >= n).then_some(picks)
     }
 
+    /// Whether a choice among `cands` is no choice: every one the same
+    /// card in the same state (six Shadowborn Apostles, three Goat
+    /// tokens), so which is taken can't matter and nothing is asked.
+    pub(super) fn interchangeable(&self, cands: &[ObjId]) -> bool {
+        let Some((first, rest)) = cands.split_first() else {
+            return true;
+        };
+        let a = &self.objects[*first];
+        let plain = |id: ObjId| {
+            let o = &self.objects[id];
+            o.attached_to.is_none()
+                && (o.zone != Zone::Battlefield
+                    || !self
+                        .battlefield
+                        .iter()
+                        .any(|x| self.objects[*x].attached_to == Some(id)))
+        };
+        plain(*first)
+            && rest.iter().all(|id| {
+                let b = &self.objects[*id];
+                plain(*id)
+                    && a.def == b.def
+                    && a.card == b.card
+                    && a.except == b.except
+                    && a.kind == b.kind
+                    && a.owner == b.owner
+                    && a.tapped == b.tapped
+                    && a.damage == b.damage
+                    && a.marks == b.marks
+                    && a.counters == b.counters
+                    && a.controlled_since_turn_start == b.controlled_since_turn_start
+                    && (a.zone != Zone::Battlefield
+                        || self.characteristics(*first) == self.characteristics(*id))
+            })
+    }
+
+    /// The permanents a cost sacrifices, returns or exiles (CR 601.2h,
+    /// 602.2b): `first` if one came with the action, then the paying
+    /// player's choice of each of the rest among `cands`, asked one at a
+    /// time as the cost is paid. Nothing is asked when every candidate is
+    /// needed.
+    pub(super) fn choose_cost_picks(
+        &mut self,
+        p: PlayerId,
+        mut cands: Vec<ObjId>,
+        n: usize,
+        first: Option<ObjId>,
+        sacrifice: bool,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mut picks: SmallVec<[ObjId; 4]> = first.into_iter().collect();
+        cands.retain(|c| !picks.contains(c));
+        while picks.len() < n && !cands.is_empty() {
+            let k = if cands.len() <= n - picks.len() || self.interchangeable(&cands) {
+                0
+            } else {
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|c| cost_pick_choice(*c, sacrifice))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            picks.push(cands.remove(k));
+        }
+        picks
+    }
+
+    /// The permanents a cost taps (`tap_picks`), chosen by the paying
+    /// player one at a time. Only a pick that leaves the rest of the cost
+    /// payable is offered (`ok`: the mana, with those permanents tapped);
+    /// with more than twelve candidates, or none of them needed to make
+    /// mana work out, the search is skipped and any candidate may be
+    /// chosen while the engine's own pick stays payable.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn choose_tap_picks(
+        &mut self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        skip_source: bool,
+        n: usize,
+        first: Option<ObjId>,
+        sources: &Sources,
+        ok: impl Fn(&Self, &SmallVec<[ObjId; 4]>) -> bool,
+    ) -> SmallVec<[ObjId; 4]> {
+        let Some(default) =
+            self.tap_picks_where(p, f, source, skip_source, n, first, sources, |x| {
+                ok(self, x)
+            })
+        else {
+            return SmallVec::new();
+        };
+        let mut cands = self.sacrifice_candidates(p, f, source);
+        cands.retain(|c| !(skip_source && *c == source));
+        if cands.len() <= n || cands.len() > 12 || !ok(self, &default) {
+            return default;
+        }
+        let mut picks: SmallVec<[ObjId; 4]> = first.into_iter().collect();
+        while picks.len() < n {
+            let free: Vec<ObjId> = cands
+                .iter()
+                .copied()
+                .filter(|c| !picks.contains(c))
+                .collect();
+            let need = n - picks.len();
+            // A pick is offered if some choice of the rest still pays.
+            let completes = |c: ObjId| {
+                let rest: Vec<ObjId> = free.iter().copied().filter(|x| *x != c).collect();
+                (0u32..(1u32 << rest.len())).any(|mask| {
+                    if mask.count_ones() as usize != need - 1 {
+                        return false;
+                    }
+                    let mut all = picks.clone();
+                    all.push(c);
+                    all.extend(
+                        rest.iter()
+                            .enumerate()
+                            .filter(|(i, _)| mask >> i & 1 == 1)
+                            .map(|(_, x)| *x),
+                    );
+                    ok(self, &all)
+                })
+            };
+            let offered: Vec<ObjId> = free.iter().copied().filter(|c| completes(*c)).collect();
+            if offered.is_empty() {
+                return default;
+            }
+            let k = if offered.len() == 1 || free.len() == need || self.interchangeable(&offered) {
+                0
+            } else {
+                let options: Vec<Choice> = offered
+                    .iter()
+                    .map(|c| cost_pick_choice(*c, false))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            picks.push(offered[k]);
+        }
+        picks
+    }
+
     /// `tap_picks`, but where its pick fails `ok` (the mana can't be paid
     /// with what is left, because the permanents it taps are the ones that
     /// make the needed mana), another choice of the same number that passes
@@ -7922,22 +8062,19 @@ impl GameState {
                 ab.cost.chosen_count()
             };
             let req = self.activation_mana(sa.source, ab, controller);
-            let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                self.tap_cost_pays(controller, ab, sa.source, &sources, &req, picks)
-            };
-            for c in self
-                .tap_picks_where(
-                    controller,
-                    f,
-                    sa.source,
-                    ab.cost.tap,
-                    n,
-                    sacrifice,
-                    &sources,
-                    pays,
-                )
-                .unwrap_or_default()
-            {
+            // The player chooses each (CR 602.2b), among picks that leave
+            // the mana payable.
+            let picks = self.choose_tap_picks(
+                controller,
+                f,
+                sa.source,
+                ab.cost.tap,
+                n,
+                sacrifice,
+                &sources,
+                |st, picks| st.tap_cost_pays(controller, ab, sa.source, &sources, &req, picks),
+            );
+            for c in picks {
                 self.tap(c);
                 tapped_paid.push(c);
             }
@@ -9216,34 +9353,35 @@ impl GameState {
                 }
             }
             // "Sacrifice X Goats" (an activated ability's, `sacrifice_any`):
-            // no first choice; the engine picks X.
+            // no first choice came with the action; the player chooses
+            // each of the X.
             Some(SacCost::Filter(ref f))
                 if sacrifice.is_none()
                     && cost.sacrifice_any > 0
                     && cost.chosen == crate::card::ChosenCost::Sacrifice =>
             {
-                let picks: SmallVec<[ObjId; 4]> = self
-                    .sacrifice_candidates(p, f, this)
-                    .into_iter()
-                    .take(cost.count as usize)
-                    .collect();
+                let cands = self.sacrifice_candidates(p, f, this);
+                let picks = self.choose_cost_picks(p, cands, cost.count as usize, None, true);
                 for s in picks {
                     self.sacrifice(s);
                 }
             }
             Some(SacCost::Filter(ref f)) => {
                 if let Some(first) = sacrifice {
-                    // "Sacrifice two Goblins": the chosen one, then the
-                    // engine's pick of the rest.
-                    let mut picks: SmallVec<[ObjId; 4]> = smallvec::smallvec![first];
-                    if cost.count > 1 {
-                        let rest = self.sacrifice_candidates(p, f, this);
-                        picks.extend(
-                            rest.into_iter()
-                                .filter(|c| *c != first)
-                                .take(cost.chosen_count() - 1),
-                        );
-                    }
+                    // "Sacrifice two Goblins": the one chosen with the
+                    // action, then the player's choice of each of the rest.
+                    let picks: SmallVec<[ObjId; 4]> = if cost.count > 1 {
+                        let cands = self.sacrifice_candidates(p, f, this);
+                        self.choose_cost_picks(
+                            p,
+                            cands,
+                            cost.chosen_count(),
+                            Some(first),
+                            cost.chosen == crate::card::ChosenCost::Sacrifice,
+                        )
+                    } else {
+                        smallvec::smallvec![first]
+                    };
                     for s in picks {
                         match cost.chosen {
                             crate::card::ChosenCost::Sacrifice => self.sacrifice(s),
@@ -9297,19 +9435,42 @@ impl GameState {
             && let Some(c) = discard
         {
             self.discard_or_exile(p, c, cost.discard_exile);
-            // "Discard two cards": the chosen card, then the rest in hand
-            // order (the engine picks them).
-            for _ in 1..cost.discard {
-                let next = self.player(p).hand.iter().copied().find(|id| {
-                    *id != this
-                        && cost.discard_filter.as_ref().is_none_or(|f| {
-                            let o = &self.objects[*id];
-                            let ch = self.base_characteristics(o);
-                            f.matches(*id, o.owner, &ch, None, Some(p)) && self.status_ok(f, *id)
+            // "Discard two cards": the card chosen with the action, then
+            // the player's choice of each of the rest (CR 601.2h), asked
+            // as the cost is paid; nothing is asked when every card that
+            // could be chosen is needed.
+            for left in (1..cost.discard).rev() {
+                let cands: Vec<ObjId> = self
+                    .player(p)
+                    .hand
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        *id != this
+                            && cost.discard_filter.as_ref().is_none_or(|f| {
+                                let o = &self.objects[*id];
+                                let ch = self.base_characteristics(o);
+                                f.matches(*id, o.owner, &ch, None, Some(p))
+                                    && self.status_ok(f, *id)
+                            })
+                    })
+                    .collect();
+                if cands.is_empty() {
+                    break;
+                }
+                let k = if cands.len() <= left as usize || self.interchangeable(&cands) {
+                    0
+                } else {
+                    let options: Vec<Choice> = cands
+                        .iter()
+                        .map(|c| Choice::Discard {
+                            card: *c,
+                            def: self.objects[*c].def,
                         })
-                });
-                let Some(n) = next else { break };
-                self.discard_or_exile(p, n, cost.discard_exile);
+                        .collect();
+                    self.choose_mid(p, DecisionKind::ChooseCard, options)
+                };
+                self.discard_or_exile(p, cands[k], cost.discard_exile);
             }
         }
     }
@@ -10028,14 +10189,22 @@ impl GameState {
             };
             let sources = self.spell_sources(spell);
             let f = f.clone();
-            let pays = |picks: &SmallVec<[ObjId; 4]>| {
-                self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
-            };
             if n > 0 {
-                for c in self
-                    .tap_picks_where(caster, &f, spell, false, n, sacrifice, &sources, pays)
-                    .unwrap_or_default()
-                {
+                // The caster chooses each (CR 601.2h), among picks that
+                // leave the mana payable.
+                let picks = self.choose_tap_picks(
+                    caster,
+                    &f,
+                    spell,
+                    false,
+                    n,
+                    sacrifice,
+                    &sources,
+                    |st, picks| {
+                        st.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+                    },
+                );
+                for c in picks {
                     self.tap(c);
                     tapped_paid.push(c);
                 }
@@ -10240,14 +10409,19 @@ impl GameState {
             }
             if let Some(alt) = alt {
                 let mut chosen: Vec<ObjId> = sacrifice.into_iter().collect();
+                // "sacrifice three black creatures": the caster's choice
+                // of each.
                 if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice {
-                    let rest: Vec<ObjId> = s
-                        .sacrifice_candidates(caster, f, spell)
-                        .into_iter()
-                        .filter(|c| !chosen.contains(c))
-                        .take((alt.count as usize).saturating_sub(chosen.len()))
-                        .collect();
-                    chosen.extend(rest);
+                    let cands = s.sacrifice_candidates(caster, f, spell);
+                    chosen = s
+                        .choose_cost_picks(
+                            caster,
+                            cands,
+                            alt.count as usize,
+                            chosen.first().copied(),
+                            alt.cost.chosen == crate::card::ChosenCost::Sacrifice,
+                        )
+                        .into_vec();
                 }
                 let mut one = alt.cost.clone();
                 one.mana = crate::mana::ManaCost::default();
@@ -21428,6 +21602,16 @@ impl std::ops::Deref for SourcesRef<'_> {
 }
 
 /// `sources` less the permanents in `gone` (tapped for a cost).
+/// The option for one permanent a cost may take: sacrificed, or tapped,
+/// returned or exiled.
+fn cost_pick_choice(c: ObjId, sacrifice: bool) -> Choice {
+    if sacrifice {
+        Choice::Sacrifice(c)
+    } else {
+        Choice::Target(Target::Object(c))
+    }
+}
+
 pub(super) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
     sources
         .iter()

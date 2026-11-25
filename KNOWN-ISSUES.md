@@ -107,10 +107,16 @@ wrong thing in some case.
   never activates an ability whose `add` carries `only to ...` or `spent
   on ...`, nor a mana ability with a rider (Twitching Doll, Pyramid of
   the Pantheon): the player activates it first.
-- **Thirst for Identity, Sunscour, Fury of the Horde:** more
-  engine-picks-for-player cases. For "exile two white cards from your
-  hand" the caster chooses the first card and the engine the rest, as
-  for "discard two cards".
+- **Costs where the engine still picks for the player.** The permanents
+  a cost sacrifices, taps, returns or exiles and the hand cards it
+  discards or exiles are the player's choice, each one
+  (`choose_cost_picks`, `choose_tap_picks`; scenarios/m5/cost-picks.scn).
+  Still the engine's pick: the graveyard cards a cost exiles ("exile two
+  cards from your graveyard": the oldest that match, sparing the
+  spell's targets), a processor's exiled cards, craft's materials, the
+  cards collected as evidence, the creature blighted, and what is
+  foraged. A tap pick is offered only if the mana can still be paid;
+  with more than twelve candidates the engine's own pick is used.
 - **"As this creature enters, it becomes your choice of ..." isn't a
   copiable value** (Primal Plasma, Corrupted Shapeshifter, Primal Clay):
   a copy doesn't get the chosen values (CR 707.2 says it should), and a
@@ -370,14 +376,6 @@ wrong thing in some case.
   - A third "This spell costs ... less to cast if ..." line on one card
     would overwrite the second (`CardDef::cond_cost2`). No card known.
 - **Found in the sixteenth wave, in cards that are in:**
-  - "Sacrifice X <things>" and "Tap X untapped <things>" as an activated
-    ability's cost: the engine picks the permanents, the first matching
-    in battlefield order (Springjack Pasture, Champion of Stray Souls),
-    and for tapping prefers ones that make no mana (Secluded Starforge,
-    Merchant's Dockhand). "Tap any number of untapped creatures you
-    control" as a spell's additional cost: the caster picks the first,
-    the engine the rest, as for "sacrifice any number" (Burn at the
-    Stake, Explosive Singularity).
   - The offer for "costs {1} less for each creature tapped this way"
     counts every untapped creature as tappable, without checking that
     the mana stays payable; X options are then checked exactly, so an

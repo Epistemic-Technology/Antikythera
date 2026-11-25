@@ -96,6 +96,9 @@ impl GameState {
         if self.pool.get(def).dredge > 0 {
             self.dredge_cards += 1;
         }
+        if self.pool.get(def).picks_many_cost() {
+            self.pick_cost_cards += 1;
+        }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
         if self.pool.get(def).flags().has_enters_choice() || self.pool.get(def).read_ahead {

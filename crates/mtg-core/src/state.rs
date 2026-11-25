@@ -2398,6 +2398,11 @@ pub struct GameState {
     /// Cards with dredge in the game, in any zone (CR 702.52): with any,
     /// a draw may ask whether to dredge instead.
     pub dredge_cards: u32,
+    /// Cards in the game, in any zone, whose additional or alternative
+    /// cost takes several permanents of the caster's choice
+    /// (`CardDef::picks_many_cost`): casting one asks which as it is
+    /// paid.
+    pub pick_cost_cards: u32,
     /// Cards in the game with an "As this enters, choose ..." ability:
     /// with any, every way onto the battlefield may ask a question.
     pub enters_choice_cards: u32,
@@ -4144,8 +4149,12 @@ impl GameState {
                 }),
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
+            // Or its cost takes several permanents of the player's choice
+            // ("Sacrifice X Goats"), each asked as it is paid.
             Some(crate::decision::Choice::Activate { ability, .. }) => {
                 self.pool.ability_asks(*ability)
+                    || matches!(self.pool.ability(*ability),
+                        crate::card::AbilityDef::Activated(a) if a.cost.picks_many())
             }
             _ => false,
         };
@@ -4154,6 +4163,22 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.dredge_cards > 0
+            // A cost of several permanents of the player's choice asks
+            // for each as it is paid (CR 601.2h): a spell's, at whichever
+            // action finishes casting it, or an ability's being activated
+            // (its X or targets still to choose).
+            || (self.pick_cost_cards > 0
+                && !matches!(action, None | Some(crate::decision::Choice::Pass)))
+            || (!matches!(self.flow, Flow::Priority)
+                && self
+                    .stack
+                    .last()
+                    .and_then(|t| self.objects.get(*t))
+                    .and_then(|o| o.ability)
+                    .is_some_and(|a| {
+                        matches!(self.pool.ability(a.ability),
+                            crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
+                    }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
             // A card exiled "until this leaves the battlefield" comes back
             // with no spell or ability on the stack, at whatever event
