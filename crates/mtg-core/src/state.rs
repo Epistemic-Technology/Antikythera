@@ -6852,7 +6852,9 @@ impl GameState {
                 {
                     return false;
                 }
-                if spec == TargetSpec::CreatureCardInYourGraveyard {
+                // (A variant test, not the derived `==`: that is a call
+                // for every object judged.)
+                if matches!(spec, TargetSpec::CreatureCardInYourGraveyard) {
                     return obj.zone == Zone::Graveyard
                         && obj.owner == caster
                         && self.pool.get(obj.def).is_creature();
