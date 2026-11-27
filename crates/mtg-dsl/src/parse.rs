@@ -2923,6 +2923,14 @@ impl P {
                     mtg_core::card::NameBan::Cast,
                 ))
             }
+            "spells"
+                if self.at_words(&["spells", "and", "abilities", "can't", "be", "countered"]) =>
+            {
+                self.pos += 6;
+                self.player_static(mtg_core::card::PlayerStaticKind::Rule(
+                    mtg_core::card::RuleKind::NothingCountered,
+                ))
+            }
             "spells" => self.cost_change(None),
             // `untargetable by blue or black spells` (CR 115.4).
             "untargetable" if self.word_at(1).as_deref() == Some("by") => {
@@ -7639,7 +7647,18 @@ impl P {
         if eot_first && self.peek() == Some(&Tok::Comma) {
             self.pos += 1;
         }
-        let first = self.clause()?;
+        // "Until your next turn, if a source would deal damage to that
+        // player ..., it deals double that damage instead." (Lightning,
+        // Army of One): `until your next turn, replace <event>: <outcome>`.
+        let first =
+            if lasting == Some(mtg_core::card::Lasting::YourNextTurn) && self.eat_word("replace") {
+                let mut r = self.replacement_inline()?;
+                r.wording = self.then_wording();
+                r.then = self.created_then()?;
+                Effect::CreateReplacement(r)
+            } else {
+                self.clause()?
+            };
         let mut clauses = vec![self.unless_suffix(first)?];
         let mut joins = Vec::new();
         loop {
@@ -21078,6 +21097,17 @@ impl P {
             self.pos += 2;
             return Ok(Affects::OpponentsAnd(self.filter()?));
         }
+        if self.eat_words(&[
+            "that",
+            "player",
+            "and",
+            "permanent",
+            "that",
+            "player",
+            "controls",
+        ]) {
+            return Ok(Affects::ThatPlayerAnd);
+        }
         if self.eat_word("you") {
             return Ok(Affects::You);
         }
@@ -21354,6 +21384,32 @@ impl P {
         let whenever = self.at_word("whenever");
         if !(self.eat_word("when") || self.eat_word("whenever")) {
             return self.unexpected("`when`, `whenever`, or `at`");
+        }
+        // "Whenever an instant or sorcery spell you control that targets
+        // only a single creature deals damage to that creature" (Imodane).
+        if self.eat_words(&[
+            "instant", "or", "sorcery", "spell", "you", "control", "that", "targets", "only", "a",
+            "single", "creature", "deals", "damage", "to", "that", "creature",
+        ]) {
+            return Ok(Trigger::SingleTargetSpellDamage);
+        }
+        // "Whenever one or more creatures your opponents control are dealt
+        // excess noncombat damage" (Magmatic Galleon).
+        if self.eat_words(&[
+            "one",
+            "or",
+            "more",
+            "creature",
+            "your",
+            "opponents",
+            "control",
+            "are",
+            "dealt",
+            "excess",
+            "noncombat",
+            "damage",
+        ]) {
+            return Ok(Trigger::OpponentsCreaturesExcessNoncombat);
         }
         // "When one or more of your opponents are dealt combat damage
         // during your turn" (Fblthp, Impossibly Lost).
@@ -24293,6 +24349,14 @@ impl P {
             }
             "tapped" => Outcome::EnterTapped,
             "untapped" => Outcome::EnterUntapped,
+            // `replace other Spider you control enter: riot`: "Other
+            // Spiders you control have riot." (Spider-Punk; CR 702.136a,
+            // 614.12: each enters with a +1/+1 counter or gains haste).
+            "riot" => Outcome::EnterWithCountersMay {
+                kind: CounterKind::PlusOnePlusOne,
+                n: 1,
+                haste: true,
+            },
             // `instead { you draw 1 card }`: those effects, then the event.
             "instead" => Outcome::First,
             "with" => {

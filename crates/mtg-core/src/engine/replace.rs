@@ -1030,6 +1030,11 @@ impl GameState {
             | Affects::Targets(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(target),
+            Affects::TriggerPlayerAnd => {
+                locked == Some(target)
+                    || matches!(target, Target::Object(id)
+                        if self.objects.get(id).is_some_and(|o| locked == Some(Target::Player(o.controller))))
+            }
             Affects::OtherThanTarget(f, _) => {
                 locked != Some(target)
                     && matches!(target, Target::Object(id) if self.filter_matches(f, id, source, controller))
@@ -1064,6 +1069,7 @@ impl GameState {
             | Affects::Targets(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(Target::Object(src)),
+            Affects::TriggerPlayerAnd => false,
             Affects::OtherThanTarget(f, _) => {
                 locked != Some(Target::Object(src))
                     && self.source_matches(f, src, source, controller)

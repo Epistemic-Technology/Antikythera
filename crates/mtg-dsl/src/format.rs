@@ -740,6 +740,7 @@ impl Fmt {
             }
             Affects::DamagedThisWay => "creature dealt damage this way".to_string(),
             Affects::DamagedByThis => "permanent dealt damage by this".to_string(),
+            Affects::ThatPlayerAnd => "that player and permanent that player controls".to_string(),
             Affects::Except(f) => format!("except from {}", filter(f)),
         }
     }
@@ -1035,6 +1036,17 @@ impl Fmt {
                     }
                     continue;
                 }
+            }
+            // `until your next turn, replace ...` (Lightning, Army of
+            // One): the sentence's duration, not "this turn".
+            if i == 0
+                && s.eot_first
+                && s.lasting == Some(mtg_core::card::Lasting::YourNextTurn)
+                && matches!(e, Effect::CreateReplacement(_))
+            {
+                let text = self.effect(e, targets);
+                out.push_str(text.strip_prefix("this turn, ").unwrap_or(&text));
+                continue;
             }
             out.push_str(&self.effect(e, targets));
         }
@@ -4934,6 +4946,10 @@ impl Fmt {
                 "combat damage can't be prevented this turn".to_string()
             }
             // Not written as an effect (only a static ability).
+            Effect::Rule(RuleKind::NothingCountered) => {
+                "spells and abilities can't be countered this turn".to_string()
+            }
+            // Not written as an effect (only a static ability).
             Effect::Rule(RuleKind::GraveyardUntargetable) => {
                 "graveyard cards can't be targeted this turn".to_string()
             }
@@ -5623,6 +5639,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::First => "instead".to_string(),
         Outcome::EnterUntapped => "untapped".to_string(),
         Outcome::WinGame => "win".to_string(),
+        Outcome::EnterWithCountersMay { haste: true, .. } => "riot".to_string(),
         Outcome::EnterTappedUnless(_)
         | Outcome::EnterTappedUnlessReveal { .. }
         | Outcome::EnterWithCountersIf { .. }
@@ -7749,6 +7766,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::NoncombatDamageEqualToughness => {
             "whenever a source you control deals noncombat damage to a creature equal to toughness"
+                .to_string()
+        }
+        Trigger::SingleTargetSpellDamage => "whenever instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        Trigger::OpponentsCreaturesExcessNoncombat => {
+            "whenever one or more creature your opponents control are dealt excess noncombat damage"
                 .to_string()
         }
         Trigger::OpponentsDealtCombatDamage { your_turn } => format!(
@@ -10865,6 +10887,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Rule(mtg_core::card::RuleKind::CombatDamageCantBePrevented) => {
                     "combat damage can't be prevented".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NothingCountered) => {
+                    "spells and abilities can't be countered".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::GraveyardUntargetable) => {
                     "graveyard cards can't be targeted".to_string()

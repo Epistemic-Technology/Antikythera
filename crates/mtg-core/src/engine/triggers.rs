@@ -111,6 +111,7 @@ impl GameState {
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
                         | TriggerSpec::OpponentsDealtCombatDamage { .. }
+                        | TriggerSpec::OpponentsCreaturesExcessNoncombat
                 );
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
@@ -1429,6 +1430,73 @@ impl GameState {
                     return None;
                 }
                 Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::SingleTargetSpellDamage,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    ..
+                },
+            ) => {
+                // The spell as it resolves, on the stack.
+                let s = self.objects.get(*source)?;
+                if s.zone != crate::state::Zone::Stack
+                    || s.kind == crate::state::ObjKind::Ability
+                    || s.controller != w.controller
+                    || s.targets.is_empty()
+                    || s.targets.iter().any(|t| *t != Target::Object(*obj))
+                {
+                    return None;
+                }
+                let sc = self.characteristics_or_lki(*source)?;
+                if !(sc.types.contains(crate::card::CardType::Instant)
+                    || sc.types.contains(crate::card::CardType::Sorcery))
+                {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                c.is_creature().then_some((Some(*obj), None))
+            }
+            (
+                TriggerSpec::OpponentsCreaturesExcessNoncombat,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    amount,
+                    combat: false,
+                },
+            ) => {
+                // The damage is marked as the event is emitted: the excess
+                // is what went beyond lethal damage given the damage marked
+                // before it (CR 120.4a, 702.2c).
+                let o = self.objects.get(*obj)?;
+                if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                if !c.is_creature() {
+                    return None;
+                }
+                let (deathtouch, wither) = self.characteristics_or_lki(*source).map_or(
+                    (false, false),
+                    |s| {
+                        (
+                            s.has(crate::card::Keyword::Deathtouch),
+                            s.has(crate::card::Keyword::Wither)
+                                || s.has(crate::card::Keyword::Infect),
+                        )
+                    },
+                );
+                let prior = if wither {
+                    o.damage
+                } else {
+                    o.damage.saturating_sub(*amount)
+                };
+                let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
+                let lethal = t.saturating_sub(prior);
+                let lethal = if deathtouch { lethal.min(1) } else { lethal };
+                (*amount > lethal).then_some((Some(*obj), Some(o.controller)))
             }
             (
                 TriggerSpec::NoncombatDamageEqualToughness,

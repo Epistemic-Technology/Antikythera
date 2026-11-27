@@ -8476,6 +8476,10 @@ pub enum RuleKind {
     /// "Combat damage can't be prevented." (Frenzied Baloth): as
     /// `DamageCantBePrevented`, for combat damage only.
     CombatDamageCantBePrevented,
+    /// "Spells and abilities can't be countered." (Spider-Punk; CR
+    /// 701.6): an effect that counters a spell or ability does nothing to
+    /// it.
+    NothingCountered,
     /// "Cards in graveyards can't be the targets of spells or abilities."
     /// (CR 115.4): no graveyard card is a legal target.
     GraveyardUntargetable,
@@ -8547,6 +8551,10 @@ pub enum Affects {
     /// resolution has dealt damage to so far, one effect locked to each
     /// as it is created (stored effects only).
     DamagedThisWay,
+    /// "that player or a permanent that player controls" (Lightning, Army
+    /// of One): the triggering player, locked in as the effect is created
+    /// (stored effects only), and the permanents they control.
+    TriggerPlayerAnd,
     /// "a permanent dealt damage by Torch the Tower" (CR 608.2c, 700.4): as
     /// `DamagedThisWay`, a planeswalker dying too.
     PermanentsDamagedThisWay,
@@ -9108,6 +9116,16 @@ pub enum TriggerSpec {
     /// combat damage dealt at once, during the controller's turn only with
     /// `your_turn`; the first such opponent is the triggering player.
     OpponentsDealtCombatDamage { your_turn: bool },
+    /// "Whenever one or more creatures your opponents control are dealt
+    /// excess noncombat damage" (Magmatic Galleon; CR 120.4a): noncombat
+    /// damage beyond lethal damage given the damage already marked (1
+    /// from a deathtouch source), once for the damage dealt at once.
+    OpponentsCreaturesExcessNoncombat,
+    /// "Whenever an instant or sorcery spell you control that targets only
+    /// a single creature deals damage to that creature" (Imodane, the
+    /// Pyrohammer): the resolving spell's targets are all that creature;
+    /// the creature is the triggering object, the damage "that much".
+    SingleTargetSpellDamage,
     /// "Whenever a source you control deals noncombat damage to an
     /// opponent" (`yours`), "Whenever an opponent is dealt noncombat
     /// damage", "Whenever one or more opponents are dealt noncombat damage"
@@ -9916,6 +9934,8 @@ impl TriggerSpec {
             | TriggerSpec::NoncombatDamageToOpponent { .. }
             | TriggerSpec::NoncombatDamageEqualToughness
             | TriggerSpec::OpponentsDealtCombatDamage { .. }
+            | TriggerSpec::OpponentsCreaturesExcessNoncombat
+            | TriggerSpec::SingleTargetSpellDamage
             | TriggerSpec::DealsCombatDamageToPlayerOrBattle(_)
             | TriggerSpec::DealsCombatDamageToPlayerOrPlaneswalker(_)
             | TriggerSpec::DealtDamage(_)

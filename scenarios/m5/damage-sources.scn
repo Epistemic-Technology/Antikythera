@@ -389,6 +389,189 @@ scenario "Fblthp: with no cards left to draw, you win the game" {
   assert winner A
 }
 
+scenario "Lightning: after combat damage, damage to that player is doubled" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert life B 13
+  assert life A 23
+}
+
+scenario "Lightning: damage to that player's permanents is doubled too" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  battlefield B: "Hill Giant"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Lightning: damage to you isn't doubled" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 2 postcombat_main A: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life A 21
+}
+
+scenario "Lightning: the doubling ends as your next turn begins" {
+  battlefield A: "Mountain", "Lightning, Army of One"
+  hand A: "Shock"
+  library A: "Island", "Plains", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Lightning, Army of One"
+  turn 4 A: cast "Shock" targeting player B
+  run_to turn 4 postcombat_main
+  assert life B 15
+}
+
+scenario "Magmatic Galleon: excess noncombat damage to an opponent's creature makes a Treasure" {
+  battlefield A: "Mountain", "Magmatic Galleon"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: exactly lethal damage is no excess" {
+  battlefield A: "Mountain", "Magmatic Galleon"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Magmatic Galleon: damage already marked counts toward lethal" {
+  battlefield A: 2 "Mountain", "Magmatic Galleon"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting B "Hill Giant"
+  turn 1 postcombat_main A: cast "Shock" targeting B "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: it enters dealing 5 damage, the excess making a Treasure" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Magmatic Galleon"
+  turn 1 A: cast "Magmatic Galleon"
+  turn 1 A: trigger "Magmatic Galleon" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Magmatic Galleon: excess damage to your own creature makes nothing" {
+  battlefield A: "Mountain", "Magmatic Galleon", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Spider-Punk: another Spider enters with riot, a +1/+1 counter chosen" {
+  battlefield A: 4 "Forest", "Spider-Punk"
+  hand A: "Giant Spider"
+  turn 1 A: cast "Giant Spider"
+  turn 1 A: accept "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert counters "Giant Spider" +1/+1 1
+}
+
+scenario "Spider-Punk: another Spider enters with riot, haste chosen" {
+  battlefield A: 4 "Forest", "Spider-Punk"
+  hand A: "Giant Spider"
+  turn 1 A: cast "Giant Spider"
+  turn 1 A: decline "Giant Spider"
+  run_to turn 1 postcombat_main
+  assert counters "Giant Spider" +1/+1 0
+  assert has "Giant Spider" haste
+}
+
+scenario "Spider-Punk: a creature that isn't a Spider doesn't get riot" {
+  battlefield A: 2 "Forest", "Spider-Punk"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert has not "Grizzly Bears" haste
+}
+
+scenario "Spider-Punk: spells can't be countered" {
+  battlefield A: "Mountain", "Spider-Punk"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Counterspell"
+}
+
+scenario "Spider-Punk: abilities can't be countered" {
+  battlefield A: "Prodigal Sorcerer", "Spider-Punk"
+  battlefield B: 2 "Island"
+  hand B: "Squelch"
+  library B: "Plains", "Forest"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 B: cast "Squelch" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert hand B count 1
+}
+
+scenario "Imodane: a single-target spell's damage to the creature is dealt to each opponent" {
+  battlefield A: "Mountain", "Imodane, the Pyrohammer"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+}
+
+scenario "Imodane: damage to a player doesn't trigger" {
+  battlefield A: "Mountain", "Imodane, the Pyrohammer"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Imodane: a spell with two targets doesn't trigger" {
+  battlefield A: 2 "Mountain", "Imodane, the Pyrohammer", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Self-Destruct"
+  turn 1 A: cast "Self-Destruct" targeting "Hill Giant", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Serra Angel" 3
+  assert life B 20
+}
+
+scenario "Imodane: an opponent's spell doesn't trigger" {
+  battlefield A: "Imodane, the Pyrohammer", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
 scenario "Fblthp: noncombat damage to an opponent doesn't trigger" {
   battlefield A: "Mountain", "Fblthp, Impossibly Lost"
   hand A: "Shock"

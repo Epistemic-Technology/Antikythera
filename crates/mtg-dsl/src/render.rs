@@ -16887,7 +16887,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
         }
         Effect::CreateReplacement(r) => {
-            let text = replacement_text(r, ctx, true);
+            // "Until your next turn, if a source would deal damage ...":
+            // the sentence's duration, not "this turn".
+            let this_turn = ctx.lasting.is_none();
+            let text = replacement_text(r, ctx, this_turn);
             // The sentence ends after any ", where X is ..." tail.
             let text = text.strip_suffix('.').unwrap_or(&text);
             Clause::imperative(lowercase_first(text))
@@ -16910,6 +16913,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Rule(RuleKind::CombatDamageCantBePrevented) => {
             Clause::imperative("combat damage can't be prevented this turn".to_string())
         }
+        Effect::Rule(RuleKind::NothingCountered) => Clause::imperative(
+            "spells and abilities can't be countered this turn".to_string(),
+        ),
         Effect::Rule(RuleKind::GraveyardUntargetable) => Clause::imperative(
             "cards in graveyards can't be the targets of spells or abilities this turn".to_string(),
         ),
@@ -18725,6 +18731,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             controller_first(f, filter_phrase(f, ctx.card, true))
         ),
         Trigger::NoncombatDamageEqualToughness => "whenever a source you control deals noncombat damage to a creature equal to that creature's toughness".to_string(),
+        Trigger::SingleTargetSpellDamage => "whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        Trigger::OpponentsCreaturesExcessNoncombat => "whenever one or more creatures your opponents control are dealt excess noncombat damage".to_string(),
         Trigger::OpponentsDealtCombatDamage { your_turn } => format!(
             "whenever one or more of your opponents are dealt combat damage{}",
             if *your_turn { " during your turn" } else { "" }
@@ -19982,6 +19990,7 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         Affects::Chosen(f) => chosen_source(f, ctx.card),
         Affects::DamagedThisWay => "a creature dealt damage this way".to_string(),
         Affects::DamagedByThis => format!("a permanent dealt damage by {}", ctx.card.name),
+        Affects::ThatPlayerAnd => "that player or a permanent that player controls".to_string(),
         Affects::Except(f) => format!("sources other than {}", filter_phrase(f, ctx.card, true)),
     }
 }
@@ -20449,7 +20458,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!("that much damage plus {n}{that}")
                 }
                 Outcome::PlusCount(_) => "that much damage plus X".to_string(),
-                _ if !cond.is_empty() => "double that damage".to_string(),
+                _ if !cond.is_empty() || matches!(to, Affects::ThatPlayerAnd) => {
+                    "double that damage".to_string()
+                }
                 _ if matches!(to, Affects::OpponentsAnd(_)) => format!("double that {kind}"),
                 _ => format!("double that {kind}{that}"),
             };
@@ -21069,6 +21080,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // "Creatures your opponents control enter tapped." (CR 614.1c),
         // "Artifacts, creatures, and lands your opponents control ...".
         // "Lands you control enter untapped." (Spelunking).
+        // "Other Spiders you control have riot." (Spider-Punk).
+        (
+            Replaces::OthersEnter { what, each: false },
+            Outcome::EnterWithCountersMay { haste: true, .. },
+        ) => format!(
+            "{} have riot.",
+            capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
+        ),
         (Replaces::OthersEnter { what, each: false }, Outcome::EnterUntapped) => format!(
             "{} enter untapped.",
             capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
@@ -26980,6 +26999,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::Rule(mtg_core::card::RuleKind::CombatDamageCantBePrevented) => {
                     "combat damage can't be prevented".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NothingCountered) => {
+                    "spells and abilities can't be countered".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::GraveyardUntargetable) => {
                     "cards in graveyards can't be the targets of spells or abilities".to_string()

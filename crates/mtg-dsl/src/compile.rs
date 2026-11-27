@@ -7190,6 +7190,10 @@ impl Compiler<'_> {
                 TriggerSpec::CreaturesDealCombatDamage(self.filter(f))
             }
             Trigger::NoncombatDamageEqualToughness => TriggerSpec::NoncombatDamageEqualToughness,
+            Trigger::SingleTargetSpellDamage => TriggerSpec::SingleTargetSpellDamage,
+            Trigger::OpponentsCreaturesExcessNoncombat => {
+                TriggerSpec::OpponentsCreaturesExcessNoncombat
+            }
             Trigger::OpponentsDealtCombatDamage { your_turn } => {
                 TriggerSpec::OpponentsDealtCombatDamage {
                     your_turn: *your_turn,
@@ -7313,6 +7317,7 @@ impl Compiler<'_> {
             Affects::Chosen(f) => CoreAffects::Chosen(self.filter(f)),
             Affects::DamagedThisWay => CoreAffects::DamagedThisWay,
             Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
+            Affects::ThatPlayerAnd => CoreAffects::TriggerPlayerAnd,
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
         }
     }

@@ -4654,6 +4654,10 @@ pub enum Affects {
     /// `creature dealt damage this way`: "a creature dealt damage this
     /// way", each permanent the resolution dealt damage to (CR 608.2c).
     DamagedThisWay,
+    /// `that player and permanent that player controls`: "that player or
+    /// a permanent that player controls", the triggering player locked in
+    /// as the effect is created (Lightning, Army of One).
+    ThatPlayerAnd,
     /// `permanent dealt damage by this`: "a permanent dealt damage by
     /// Torch the Tower", the same permanents worded after the spell (a
     /// paragraph of its own).
@@ -5138,6 +5142,12 @@ pub enum Trigger {
     OpponentsDealtCombatDamage {
         your_turn: bool,
     },
+    /// `whenever one or more creature your opponents control are dealt
+    /// excess noncombat damage` (Magmatic Galleon).
+    OpponentsCreaturesExcessNoncombat,
+    /// `whenever instant or sorcery spell you control that targets only a
+    /// single creature deals damage to that creature` (Imodane).
+    SingleTargetSpellDamage,
     /// `whenever a source you control deals noncombat damage to an
     /// opponent` (`yours`), `whenever an opponent is dealt noncombat
     /// damage`, `whenever one or more opponents are dealt noncombat damage`

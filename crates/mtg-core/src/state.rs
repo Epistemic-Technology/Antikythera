@@ -4232,6 +4232,10 @@ impl GameState {
                             || d.flags().has_renames()
                             || (self.legendary_count >= 1 && d.is_legendary())
                             || (replacers >= 1 && d.modifies_entering())
+                            // "Other Spiders you control have riot."
+                            // (Spider-Punk): another permanent's "you may"
+                            // as this one enters.
+                            || (replacers >= 1 && choosers && self.others_enter_may())
                             // A spell that makes a token copy or returns
                             // a card to the battlefield (Self-Reflection
                             // copying a legendary creature) is judged like
@@ -4241,6 +4245,26 @@ impl GameState {
                     }
                 }
             }))
+    }
+
+    /// Whether a permanent on the battlefield has a "you may" replacement
+    /// of other permanents entering ("Other Spiders you control have
+    /// riot.", Spider-Punk). Only asked with an enters-choice card in the
+    /// game and a replacement source on the battlefield.
+    #[cold]
+    #[inline(never)]
+    fn others_enter_may(&self) -> bool {
+        self.battlefield.iter().any(|id| {
+            self.pool
+                .get(self.objects[*id].def)
+                .abilities
+                .iter()
+                .any(|a| {
+                    a.enters_may()
+                        && matches!(a, crate::card::AbilityDef::Replacement(r)
+                        if matches!(r.replaces, crate::card::Replaces::OthersEnter { .. }))
+                })
+        })
     }
 
     /// Whether `action` leaves the stack as it is, nothing on it resolving:

@@ -10659,6 +10659,10 @@ impl GameState {
         if o.zone != Zone::Stack {
             return;
         }
+        // "Spells and abilities can't be countered." (Spider-Punk).
+        if self.rule_in_force(crate::card::RuleKind::NothingCountered) {
+            return;
+        }
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
             self.emit(Event::Countered {
@@ -21280,6 +21284,19 @@ impl GameState {
                 .map_or_else(Vec::new, |log| log.damaged.clone());
             for id in damaged {
                 self.store_replacement(ctx, r, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // "until your next turn, if a source would deal damage to that
+        // player or a permanent that player controls" (Lightning, Army of
+        // One): locked to the triggering player.
+        if let Replaces::Damage {
+            to: Affects::TriggerPlayerAnd,
+            ..
+        } = r.replaces
+        {
+            if let Some(p) = ctx.trigger_player {
+                self.store_replacement(ctx, r, Some(Target::Player(p)), None);
             }
             return;
         }
