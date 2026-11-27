@@ -462,6 +462,10 @@ pub enum Builtin {
     /// CR 702.94a: "When you reveal this card this way, you may cast it
     /// by paying [cost] rather than its mana cost."
     Miracle,
+    /// CR 702.62a: "When the last time counter is removed from this card,
+    /// if it's exiled, you may play it without paying its mana cost if
+    /// able."
+    SuspendCast,
 }
 
 /// Where `Effect::CastFree` without a named card takes it from.
@@ -521,6 +525,9 @@ pub enum ExileCast {
     Transformed,
     /// From the hand, for its miracle cost (CR 702.94a).
     Miracle,
+    /// Without paying its mana cost, the last time counter removed (CR
+    /// 702.62a): cast this way, a creature spell gains haste.
+    Suspend,
 }
 
 /// A set of keywords: two words, aligned as one (a `u128` would align
@@ -13210,7 +13217,7 @@ pub struct CardPool {
     /// but granted with the rest of its activated abilities
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
-    builtins: [AbilityId; 15],
+    builtins: [AbilityId; 16],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -13314,7 +13321,7 @@ impl CardPool {
             exploit: AbilityId(0),
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
-            builtins: [AbilityId(0); 15],
+            builtins: [AbilityId(0); 16],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             dungeons: Vec::new(),
@@ -13560,6 +13567,15 @@ impl CardPool {
                 condition: None,
                 targets: Vec::new(),
                 effects: vec![Effect::CastExiled(ExileCast::Miracle)],
+            }));
+        pool.builtins[Builtin::SuspendCast as usize] =
+            pool.register(AbilityDef::Triggered(TriggeredAbility {
+                limit: crate::card::TurnLimit::None,
+                from_graveyard: false,
+                trigger: TriggerSpec::Reflexive,
+                condition: None,
+                targets: Vec::new(),
+                effects: vec![Effect::CastExiled(ExileCast::Suspend)],
             }));
         pool.builtins[Builtin::BlitzSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {

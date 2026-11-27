@@ -5882,7 +5882,12 @@ impl GameState {
         {
             o.alt = AltCast::None;
             self.suspended_count = self.suspended_count.saturating_sub(1);
-            self.offer_exile_cast(card, AltCast::Suspend);
+            // CR 702.62a: "When the last time counter is removed from this
+            // card, ..." is a triggered ability of its own: the cast
+            // waits on the stack, where players may respond.
+            let (owner, def) = (o.owner, o.def);
+            let ability = self.pool.builtin(crate::card::Builtin::SuspendCast);
+            self.queue_builtin(owner, ability, card, def);
         }
     }
 
@@ -18592,6 +18597,7 @@ impl GameState {
                     }
                     crate::card::ExileCast::Madness => AltCast::Madness,
                     crate::card::ExileCast::Free => AltCast::Free,
+                    crate::card::ExileCast::Suspend => AltCast::Suspend,
                     crate::card::ExileCast::Transformed => {
                         // CR 310.12b: "you" (the Siege's controller) may
                         // cast it transformed.
