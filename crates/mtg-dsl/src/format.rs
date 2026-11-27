@@ -613,7 +613,7 @@ impl Fmt {
                 let noun = if g == Filter::default() {
                     "card".to_string()
                 } else {
-                    format!("{} card", filter(&g))
+                    format!("{} card", card_filter_words(&g))
                 };
                 format!(
                     "{} {noun} exiled with {}",
@@ -2413,8 +2413,8 @@ impl Fmt {
                 also,
                 attacking,
             } => format!(
-                "put {} card{} from hand onto battlefield{}",
-                filter(f),
+                "put {}{} from hand onto battlefield{}",
+                put_from_hand_words(f),
                 also.as_ref()
                     .map_or_else(String::new, |g| format!(" and {} card", filter(g))),
                 match (*tapped, *attacking) {
@@ -3126,7 +3126,13 @@ impl Fmt {
                     Recipient::Source | Recipient::SourceIt => "this".to_string(),
                     w => self.recipient(*w, t),
                 };
-                let mut s = format!("{subject} becomes a copy of {}", self.recipient(*of, t));
+                // A cast trigger's spell (`that spell`, The Myriad Pools):
+                // with a target, `that creature` reads as the target.
+                let of = match of {
+                    Recipient::TriggeringObject => "that spell".to_string(),
+                    r => self.recipient(*r, t),
+                };
+                let mut s = format!("{subject} becomes a copy of {of}");
                 if *except {
                     s.push_str(" with exceptions");
                 }
@@ -3470,7 +3476,9 @@ impl Fmt {
                 } else if *up_to {
                     what.push_str("up to ");
                 }
-                if !any && *count != Num::N(1) {
+                // `destroy up to 1 nonbasic land that player controls`:
+                // the count after `up to` (Krenko's Buzzcrusher).
+                if !any && (*count != Num::N(1) || *up_to) {
                     what.push_str(&num(*count));
                     what.push(' ');
                 }
@@ -3638,10 +3646,13 @@ impl Fmt {
                     self.recipient(*who, t)
                 )
             }
+            // A revealed count (`reveals count ..., cards exiling card`,
+            // Taster of Wares) is the arm below.
             Effect::DiscardChosen {
                 who,
                 filter: f,
                 exile: Some(joined),
+                reveal: None,
                 until,
                 and_choose,
                 look,
@@ -4485,11 +4496,15 @@ impl Fmt {
             ),
             Effect::UnlessPlayer { who, act, effect } => {
                 let e = self.effect(effect, t);
-                format!(
-                    "{e} unless {} may {}",
-                    self.recipient(*who, t),
-                    self.effect(act, t)
-                )
+                // `unless its controller may this deals ... damage to you`:
+                // the parser takes the act with its subject (Combustion
+                // Man).
+                let act = self.effect(act, t);
+                let act = match act.strip_prefix("deal ") {
+                    Some(rest) => format!("this deals {rest}"),
+                    None => act,
+                };
+                format!("{e} unless {} may {act}", self.recipient(*who, t))
             }
             Effect::AnyPlayerMay { opponents, inner } => format!(
                 "any {} may {}",
@@ -4652,8 +4667,11 @@ impl Fmt {
                             crate::ast::NotWording::Isnt => "isnt",
                             crate::ast::NotWording::IsNot => "is not",
                         },
+                        // `if that target 1 isnt legendary`: a negated
+                        // supertype (Coiling Rebirth).
                         &Filter {
                             types: f.not_types.clone(),
+                            supertypes: f.not_supertypes.clone(),
                             ..Filter::default()
                         },
                     ),
@@ -5822,6 +5840,17 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HostGraveyard(Some(f)) => {
             format!("attached controller graveyard {}", card_filter(f))
         }
+        // `graveyard permanent card`: the parser takes `card` after a
+        // permanent-card filter (CR 110.4a).
+        CountExpr::CardsInGraveyard(Some(f))
+            if f.not_types
+                == [
+                    mtg_core::card::CardType::Instant,
+                    mtg_core::card::CardType::Sorcery,
+                ] =>
+        {
+            format!("graveyard {} card", card_filter(f))
+        }
         CountExpr::CardsInGraveyard(Some(f)) => format!("graveyard {}", card_filter(f)),
         CountExpr::SourcePower => "power".to_string(),
         CountExpr::BatchPower => "total power those creatures".to_string(),
@@ -6101,6 +6130,41 @@ fn stat_word(s: mtg_core::card::Stat) -> &'static str {
         mtg_core::card::Stat::Toughness => "toughness",
         mtg_core::card::Stat::ManaValue => "mana value",
     }
+}
+
+/// `put permanent card with mana value at most count where ... from hand`
+/// (Venom, Lethal Protector): a permanent card as the parser reads it, and
+/// an amount's bound after the noun, so the words before `from hand` stay
+/// few.
+fn put_from_hand_words(f: &Filter) -> String {
+    let mut g = f.clone();
+    let bound = g.status.bound.take();
+    let permanent_card = Filter {
+        not_types: vec![
+            mtg_core::card::CardType::Instant,
+            mtg_core::card::CardType::Sorcery,
+        ],
+        ..Filter::default()
+    };
+    let Some(b) = bound.filter(|_| g == permanent_card) else {
+        return format!("{} card", filter(f));
+    };
+    format!("permanent card {}", stat_bound_words(b))
+}
+
+/// `with mana value at most count equal ...`: a stat bounded by an amount.
+fn stat_bound_words(b: mtg_core::card::StatBound) -> String {
+    format!(
+        "with {} {} {}",
+        stat_word(b.stat),
+        match (b.strict, b.cmp) {
+            (true, _) => "less than",
+            (false, mtg_core::card::Cmp::Exactly) => "equal to",
+            (false, mtg_core::card::Cmp::AtLeast) => "at least",
+            _ => "at most",
+        },
+        num(b.n)
+    )
 }
 
 fn cards(n: Num) -> &'static str {
@@ -6397,6 +6461,17 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     {
         mv = format!(" with power {n}{}", cmp_suffix(cmp));
     }
+    // `target nonland permanent card with mana value at most count equal
+    // graveyard permanent card from your graveyard` (Squirming Emergence):
+    // an amount's bound after the noun, so the amount's filter doesn't take
+    // `card`.
+    if f.same.is_none()
+        && f.or.is_none()
+        && mv.is_empty()
+        && let Some(b) = g.status.bound.take()
+    {
+        mv = format!(" {}", stat_bound_words(b));
+    }
     if g == Filter::default() {
         format!("target card{named}{mv} {from} {whose}")
     } else if let Some(c) = g.chosen
@@ -6512,6 +6587,12 @@ pub fn filter(f: &Filter) -> String {
         let (b, a) = factor_qualifiers(&base, alt);
         if f.alt_article {
             let a = filter(&a);
+            // `land or a with X cost card` (Paradox Surveyor): a dig reads
+            // "permanent with" as a permanent card.
+            let a = match a.strip_prefix("permanent ") {
+                Some(rest) if rest.starts_with("with ") => rest.to_string(),
+                _ => a,
+            };
             let article = if a.starts_with(['a', 'e', 'i', 'o', 'u']) {
                 "an"
             } else {
@@ -7027,17 +7108,7 @@ fn filter_one(f: &Filter) -> String {
     }
     // Last: the count's own filter would take the words after it.
     if let Some(b) = f.status.bound {
-        words.push(format!(
-            "with {} {} {}",
-            stat_word(b.stat),
-            match (b.strict, b.cmp) {
-                (true, _) => "less than",
-                (false, mtg_core::card::Cmp::Exactly) => "equal to",
-                (false, mtg_core::card::Cmp::AtLeast) => "at least",
-                _ => "at most",
-            },
-            num(b.n)
-        ));
+        words.push(stat_bound_words(b));
     }
     if f.status.except_your_tokens {
         words.push("except for tokens you control".to_string());
@@ -7574,6 +7645,24 @@ fn card_words(f: &Filter) -> String {
     if *f == Filter::default() {
         String::new()
     } else {
+        card_filter_words(f)
+    }
+}
+
+/// A card filter's words before "card": `other`, not `other permanent`,
+/// for any other card. The parser reads "another permanent card" as one
+/// that isn't an instant or sorcery (Deadly Brew), "another card" as any
+/// card (Measure of Wickedness).
+fn card_filter_words(f: &Filter) -> String {
+    if f.relation == Relation::Other
+        && !f.other_than_this
+        && (Filter {
+            relation: Relation::Any,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        "other".to_string()
+    } else {
         filter(f)
     }
 }
@@ -7773,7 +7862,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::Batch(inner) => match &**inner {
             Trigger::PutIntoGraveyard(f) => format!(
                 "whenever one or more {} card put into your graveyard from anywhere",
-                filter(f)
+                card_filter_words(f)
             ),
             Trigger::BecomesTapped(TriggerObj::Filter(f)) => {
                 format!("whenever one or more {} become tapped", filter(f))
@@ -8305,7 +8394,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::PutIntoGraveyard(f) => format!(
             "whenever {} card is put into your graveyard from anywhere",
-            filter(f)
+            card_filter_words(f)
         ),
         Trigger::EntersFromGraveyard(f) => {
             format!("whenever {} enters from your graveyard", filter(f))

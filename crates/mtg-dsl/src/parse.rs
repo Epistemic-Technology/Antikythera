@@ -12437,10 +12437,13 @@ impl P {
                 })
             }
             // "You control target opponent during their next turn." (CR
-            // 723), "... during their next combat phase".
+            // 723), "... during their next combat phase". The formatter
+            // writes the card's `that player` `that target 1`.
             "control"
                 if subject == Recipient::You
-                    && (self.at_word("target") || self.at_words(&["that", "player"])) =>
+                    && (self.at_word("target")
+                        || self.at_words(&["that", "player"])
+                        || self.at_words(&["that", "target"])) =>
             {
                 let who = self.recipient()?;
                 self.expect_words(&["during", "their", "next"])?;
@@ -15859,9 +15862,10 @@ impl P {
                     });
                 }
                 // `exile hand`: "Exile all the cards from your hand" (Hex
-                // Magic).
+                // Magic); the formatter's `exile hand then draw ...` too.
                 if self.at_words(&["hand", "face", "down"])
-                    || self.at_word("hand") && self.word_at(1).is_none()
+                    || self.at_word("hand")
+                        && matches!(self.word_at(1).as_deref(), None | Some("then"))
                 {
                     self.pos += 1;
                     let face = self.exile_face();
