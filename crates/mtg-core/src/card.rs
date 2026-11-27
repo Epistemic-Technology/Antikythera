@@ -15143,6 +15143,7 @@ impl Builder {
     }
 
     /// `CardDef::flash_with_additional`.
+    #[must_use]
     pub fn flash_with_additional(mut self) -> Self {
         self.0.flash_with_additional = true;
         self

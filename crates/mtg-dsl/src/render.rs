@@ -1211,6 +1211,16 @@ fn ordinal_word(n: u32) -> String {
 }
 
 fn cost_spells_subject(f: &Filter, card: &Card) -> String {
+    // "Spells of the chosen type cost {1} more to cast." (Arachne,
+    // Psionic Weaver): the choice after "spells".
+    if let Some(c) = f.chosen
+        && (Filter {
+            chosen: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("Spells{}", of_chosen(c));
+    }
     let second = |s: String, keep_case: bool| if keep_case { s } else { lowercase_first(&s) };
     if let Some(alt) = &f.or {
         let (b, a) = crate::format::factor_qualifiers(f, alt);
@@ -1371,16 +1381,6 @@ fn rule_players_subject(ps: mtg_core::card::RulePlayers) -> &'static str {
 fn spells_subject(f: &Filter, card: &Card) -> String {
     if *f == Filter::default() {
         return "Spells".to_string();
-    }
-    // "Spells of the chosen type cost {1} more to cast." (Arachne,
-    // Psionic Weaver): the choice after "spells".
-    if let Some(c) = f.chosen
-        && (Filter {
-            chosen: None,
-            ..f.clone()
-        }) == Filter::default()
-    {
-        return format!("Spells{}", of_chosen(c));
     }
     let mut g = f.clone();
     let noun = if g.any_types.is_empty() {

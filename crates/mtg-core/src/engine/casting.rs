@@ -11772,10 +11772,10 @@ impl GameState {
             // than creature": `choose "N"`, the card types in CR 205.2a's
             // order, the excepted one left out.
             ChoiceKind::CardType { except, look } => {
+                use crate::card::CardType as T;
                 if look {
                     self.look_at_opponents_hand(p);
                 }
-                use crate::card::CardType as T;
                 let types: Vec<T> = [
                     T::Artifact,
                     T::Battle,

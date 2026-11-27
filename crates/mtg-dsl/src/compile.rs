@@ -2932,11 +2932,9 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
-            StaticCond::FlashPay(_) => {
-                StaticCondition::Not(Box::new(StaticCondition::SorceryTiming))
-            }
-            // Only as `flash if` (compiled there); elsewhere as `FlashPay`.
-            StaticCond::FlashBehold => {
+            // `FlashBehold` only as `flash if` (compiled there); elsewhere
+            // as `FlashPay`.
+            StaticCond::FlashPay(_) | StaticCond::FlashBehold => {
                 StaticCondition::Not(Box::new(StaticCondition::SorceryTiming))
             }
             StaticCond::Or(a, b) | StaticCond::OrIf(a, b) => {

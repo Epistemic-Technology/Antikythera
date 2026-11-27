@@ -6307,7 +6307,7 @@ fn filter_one(f: &Filter) -> String {
             words.push(format!("controller of target {} controls", n + 1));
         }
         Some(mtg_core::card::ThatPlayer::Targets) => {
-            words.push("those players control".to_string())
+            words.push("those players control".to_string());
         }
         Some(mtg_core::card::ThatPlayer::Target(_)) => words.push(
             if f.that_opponent {
