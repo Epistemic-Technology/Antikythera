@@ -132,6 +132,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Equipped, ..) => unreachable!("only the first equip ability"),
         (TurnEvent::AssassinDamage, ..) => unreachable!("only freerunning's alternative cost"),
         (TurnEvent::TokenEvents, ..) => unreachable!("only a token replacement's \"first time\""),
+        (TurnEvent::CombatAttacked, ..) => unreachable!("only a filtered count"),
         (TurnEvent::Entered, ..) => unreachable!("only with a filter"),
         (TurnEvent::Cast, _, Cmp::Exactly, n) => StaticCond::SpellNumber(n + 1),
         (TurnEvent::Cast, ..) => StaticCond::NoSpellsCastThisTurn { from_hand: false },
@@ -823,7 +824,14 @@ impl Decompiler<'_> {
                 StaticCond::LostLifeThisTurn { gained: true }
             }
             StaticCondition::And(a, b) => {
-                StaticCond::And(Box::new(self.static_cond(a)), Box::new(self.static_cond(b)))
+                match (self.static_cond(a), self.static_cond(b)) {
+                    // "a Pirate and a Vehicle attacked this combat".
+                    (StaticCond::AttackedThisCombat(mut x), StaticCond::AttackedThisCombat(y)) => {
+                        x.extend(y);
+                        StaticCond::AttackedThisCombat(x)
+                    }
+                    (a, b) => StaticCond::And(Box::new(a), Box::new(b)),
+                }
             }
             StaticCondition::OpponentMoreLands => StaticCond::OpponentMoreLands,
             StaticCondition::OpponentHasMore(w) => StaticCond::OpponentHasMore(*w),
@@ -954,6 +962,9 @@ impl Decompiler<'_> {
             StaticCondition::Happened { count, cmp, n } => match count.filter.as_deref() {
                 Some(f) => match count.kind {
                     TurnEvent::Attacked if *n == 1 => StaticCond::AttackedWith(self.filter(f)),
+                    TurnEvent::CombatAttacked => {
+                        StaticCond::AttackedThisCombat(vec![self.filter(f)])
+                    }
                     TurnEvent::Attacked => StaticCond::AttackedWithAtLeast(self.filter(f), *n),
                     TurnEvent::Entered if *n != 1 => StaticCond::EnteredAtLeast {
                         filter: self.filter(f),

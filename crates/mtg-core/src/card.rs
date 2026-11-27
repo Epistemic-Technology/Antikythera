@@ -1490,6 +1490,15 @@ pub struct StatusQuals {
     /// it doesn't restrict.
     #[serde(default)]
     pub warped: bool,
+    /// "If the amount of mana spent to cast that spell was less than its
+    /// mana value" (Unravel; CR 601.2h, 202.3): fewer mana was paid to
+    /// cast the spell than its mana value, X included; a spell cast
+    /// without paying its mana cost had none spent. Judged only by a check
+    /// of a target or of the triggering spell (`Effect::IfTarget`, the
+    /// trigger condition `StaticCondition::TriggerIs`), as it last
+    /// existed; elsewhere it doesn't restrict.
+    #[serde(default)]
+    pub underpaid: bool,
     /// "a prepared spell" (Codie, Ravenous Codex; CR 722.3c): the copy of
     /// a prepare spell cast from a prepared permanent.
     #[serde(default)]
@@ -1601,6 +1610,13 @@ pub struct StatusQuals {
     /// judged like `attacking_you`.
     #[serde(default)]
     pub damaged_you: bool,
+    /// "whose controller was dealt combat damage by this creature this
+    /// turn" (Steel Hellkite): the object's controller was dealt combat
+    /// damage by the source this turn
+    /// (`GameState::combat_damaged_players_this_turn`). Filled in for an
+    /// effect's group (the source known); elsewhere nothing matches.
+    #[serde(default)]
+    pub controller_combat_damaged: bool,
 }
 
 /// What a chosen number is compared with (`StatusQuals::equal_chosen`).
@@ -1688,6 +1704,8 @@ impl StatusQuals {
             || self.has_warp
             || self.has_flashback
             || self.warped
+            || self.underpaid
+            || self.controller_combat_damaged
             || self.prepared_spell
             || self.has_kicker
             || self.has_modular
@@ -3464,11 +3482,17 @@ pub enum TurnEvent {
     /// token-making instruction, CR 614.1a; "the first time you would
     /// create one or more tokens each turn", `Replacement::CopiesOfAttached`).
     TokenEvents,
+    /// Creatures the player declared as attackers in the current combat
+    /// (CR 506.1, 508.1: "if a Pirate and a Vehicle attacked this
+    /// combat"), still attacking or removed from combat since. Never
+    /// tallied: only a filtered count, read from the combat
+    /// (`GameState::listed`).
+    CombatAttacked,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 42;
+    pub const COUNT: usize = 43;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3493,6 +3517,7 @@ impl TurnEvent {
             | TurnEvent::PlusCountersBy
             | TurnEvent::CountersOnCreatureBy
             | TurnEvent::Attacked
+            | TurnEvent::CombatAttacked
             | TurnEvent::Exiled
             | TurnEvent::CreatureCardToGraveyard
             | TurnEvent::DamageSource
@@ -9683,6 +9708,10 @@ pub enum ActivationKind {
     Exhaust,
     /// "a loyalty ability" (CR 606.3).
     Loyalty,
+    /// "a loyalty ability, if you removed two or more loyalty counters to
+    /// activate it" (Way of the Mind Sculptor): a loyalty ability whose
+    /// cost removed at least this many (−N, or −X with X that large).
+    LoyaltyRemoving(u8),
     /// "a ninjutsu ability" (CR 702.49), the card's own or one a
     /// permanent gives it (Satoru Umezawa).
     Ninjutsu,
@@ -12371,6 +12400,12 @@ impl DefFlags {
     /// ManaFromThis`): payment then records the permanents it taps
     /// (`GameState::cast_sources`), and casts record what was spent.
     const MANA_FROM_WATCH: u64 = 1 << 42;
+    /// A check that the mana spent to cast a spell was less than its mana
+    /// value (`StatusQuals::underpaid`, Unravel): the spell checked was
+    /// cast before the card that checks it, so while such a card is in
+    /// the game (`GameState::spent_watchers`, counted as it is made) every
+    /// cast records what was spent.
+    const UNDERPAID_WATCH: u64 = 1 << 44;
     /// A triggered ability with `Condition::FirstTime`: while one is on the
     /// battlefield, taps and counters put are counted per object
     /// (`GameState::object_events`).
@@ -12519,6 +12554,10 @@ impl DefFlags {
 
     pub const fn watches_mana_from(self) -> bool {
         self.has(DefFlags::MANA_FROM_WATCH)
+    }
+
+    pub const fn watches_underpaid(self) -> bool {
+        self.has(DefFlags::UNDERPAID_WATCH)
     }
 
     pub const fn has_object_firsts(self) -> bool {
@@ -14369,6 +14408,17 @@ impl CardPool {
             }))
         });
         flags.set(DefFlags::MANA_FROM_WATCH, mana_from);
+        // "If the amount of mana spent to cast that spell was less than its
+        // mana value": a target check, or a trigger condition about the
+        // triggering spell.
+        let underpaid = def.abilities.iter().any(|a| {
+            a.all_effects().iter().any(
+                |e| matches!(e, Effect::IfTarget { filter, .. } if filter.status.underpaid),
+            ) || matches!(a, AbilityDef::Triggered(t)
+                if matches!(t.condition, Some(Condition::Static(i))
+                    if matches!(self.condition(i), StaticCondition::TriggerIs(f) if f.status.underpaid)))
+        });
+        flags.set(DefFlags::UNDERPAID_WATCH, underpaid);
         flags.set(
             DefFlags::SPENT_WATCH,
             reads_that || mana_from || self.watches_spent(&def.abilities),

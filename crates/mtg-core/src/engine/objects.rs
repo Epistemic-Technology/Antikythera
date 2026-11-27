@@ -99,6 +99,12 @@ impl GameState {
         if self.pool.get(def).picks_many_cost() {
             self.pick_cost_cards += 1;
         }
+        // "If the amount of mana spent to cast that spell was less than its
+        // mana value" (Unravel): from now on every cast records what was
+        // spent, the spell it checks being cast before it.
+        if self.pool.get(def).flags().watches_underpaid() {
+            self.spent_watchers += 1;
+        }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
         if self.pool.get(def).flags().has_enters_choice() || self.pool.get(def).read_ahead {
@@ -1902,6 +1908,9 @@ impl GameState {
                 // "that dealt damage to you this turn".
                 if !self.damaged_players_this_turn.contains(&(source, p)) {
                     self.damaged_players_this_turn.push((source, p));
+                }
+                if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
+                    self.combat_damaged_players_this_turn.push((source, p));
                 }
                 if !combat {
                     self.log_event(TurnEvent::NoncombatDamaged, p, 1);

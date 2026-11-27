@@ -2827,6 +2827,11 @@ impl Compiler<'_> {
             }
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
+            StaticCond::AttackedThisCombat(fs) => fs
+                .iter()
+                .map(|f| listed(TurnEvent::CombatAttacked, self.filter(f), 1, false))
+                .reduce(|a, b| StaticCondition::And(Box::new(a), Box::new(b)))
+                .expect("a filter"),
             // `had` is wording.
             StaticCond::EnteredWith { filter, .. } => {
                 listed(TurnEvent::Entered, self.filter(filter), 1, false)
@@ -7925,6 +7930,14 @@ impl Compiler<'_> {
                             );
                         }
                         None
+                    }
+                    Some(crate::ast::TrigCond::Underpaid) => {
+                        let mut f = ObjFilter::default();
+                        f.status.underpaid = true;
+                        Some(mtg_core::card::Condition::Static(
+                            self.pool
+                                .intern_condition(mtg_core::card::StaticCondition::TriggerIs(f)),
+                        ))
                     }
                     Some(crate::ast::TrigCond::ItsStat { stat, cmp, n, .. }) => {
                         let mut f = ObjFilter::default();

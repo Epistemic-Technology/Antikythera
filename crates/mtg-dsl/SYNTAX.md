@@ -508,7 +508,7 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `whenever creature you control explores`, `whenever this explores` | as a creature explores (CR 701.44), whatever it revealed and even if it has left the battlefield (then judged as it last existed); it is the triggering object |
 | `whenever you tap untapped creature an opponent controls` | "Whenever you tap an untapped creature an opponent controls": a spell or ability you control (an effect, or a cost such as `tap 1 untapped creature ... chosen` in an effect) taps an untapped permanent matching the filter; it is `that creature`. Not when an opponent taps their own creature for your effect |
 | `whenever you activate an ability that targets a creature or player: copy that spell new targets` | "Whenever you activate an ability that targets a creature or player, copy that ability. You may choose new targets for the copy." (Ertha Jo, Frontier Mentor): one of the ability's targets, as activated, is a creature or a player; the ability itself is the triggering object, so `copy that spell` copies it (CR 707.10) and prints "copy that ability" |
-| `whenever you activate an ability of a creature`, `whenever you activate an exhaust ability`, `whenever an opponent activates a loyalty ability`, `whenever you activate a ninjutsu ability`, `whenever you foretell a card` | as an activated ability is activated (CR 602.2), before it resolves: of a creature (mana abilities included, CR 605.3a; mana the engine taps for automatically while paying a cost is not an activation), an exhaust ability (CR 702.177), a ninjutsu ability (CR 702.49, a card's own or one a permanent gives it, Satoru Umezawa), a card foretold (CR 702.143a: as it is exiled, not as it is cast later), a loyalty ability (CR 606). The activating player is `that player` |
+| `whenever you activate an ability of a creature`, `whenever you activate an exhaust ability`, `whenever an opponent activates a loyalty ability`, `whenever you activate a ninjutsu ability`, `whenever you foretell a card` | as an activated ability is activated (CR 602.2), before it resolves: of a creature (mana abilities included, CR 605.3a; mana the engine taps for automatically while paying a cost is not an activation), an exhaust ability (CR 702.177), a ninjutsu ability (CR 702.49, a card's own or one a permanent gives it, Satoru Umezawa), a card foretold (CR 702.143a: as it is exiled, not as it is cast later), a loyalty ability (CR 606). The activating player is `that player`. `whenever you activate a loyalty ability removing 2` prints "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4: a −N cost of N or more, or −X with X that large) |
 | `whenever you discard one or more cards` | once for the cards you discard together (CR 603.2c), counted as `that much` ("put that many +1/+1 counters", "deals that much damage"); cards discarded before the next time a player gets priority count as together. Cycling a card discards it |
 | `whenever you sacrifice one or more Food` | once for the matching permanents you sacrifice together (CR 603.2c), counted as `that much` |
 | `they lose 2 life`, `deal 2 damage to they` | The triggering player written "they" ("Whenever a player casts a noncreature spell, they lose 2 life.") and "them" as an object ("... deals 2 damage to them"); the same player as `that player`. In a "when this enters" trigger with targets (whose triggering player is you) "they" is the first target's controller, or that player: `triggered whenever this enters: destroy target permanent an opponent controls; they create 1 "Treasure"` ("They create a Treasure token.", Vraska, the Cutting Glare) |
@@ -623,7 +623,7 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `whenever one or more other creature you control die`, `whenever one or more permanent you control leave the battlefield` | the same batching for objects leaving the battlefield (dying), judged as they last existed (CR 603.10a) |
 | `when you cast this`, `when you cast or cycle this` | "When you cast this spell" (CR 603.2): triggers from the spell itself as it is cast, controlled by its caster, so it resolves before the spell and even if the spell is countered; "When you cast or cycle Warped Tusker" (the card's name) adds the cycle trigger. `when you cast this and when this dies` is one ability with both |
 | `whenever you sacrifice other Eldrazi` | "Whenever you sacrifice another Eldrazi" (CR 701.21a): the sacrificed permanent, matching as it is sacrificed, is the triggering object |
-| `when this enters and whenever you cast ...`, `when you cycle this and when this dies` | one ability with two trigger events, joined with "and". A `while` condition after them is the second event's only: `when this enters and whenever this attacks while saddled` ("When this creature enters and whenever it attacks while saddled", CR 603.2). |
+| `when this enters and whenever you cast ...`, `when you cycle this and when this dies` | one ability with two trigger events, joined with "and". A `while` condition after them is the second event's only: `when this enters and whenever this attacks while saddled` ("When this creature enters and whenever it attacks while saddled", CR 603.2). `when this enters and at beginning of your upkeep` prints "When this enchantment enters and at the beginning of your upkeep" (Obsessive Pursuit). |
 | `whenever this enters or deals combat damage to a player` | "Whenever Kitsune enters or deals combat damage to a player, ..." (Kitsune, Dragon's Daughter), one ability with both events |
 | `when this enters or dies`, `whenever this enters or attacks`, `when this enters or leaves the battlefield`, `when this enters or is turned face up` | one ability with two events of the source, the subject printed once: "When this creature enters or dies" ("When this artifact enters or is put into a graveyard from the battlefield" on a noncreature), "Whenever this creature enters or attacks"; the word written (`when` / `whenever`) is the word printed ("Whenever this creature enters or dies"); a filter's two events likewise: `whenever Detective you control enters or is turned face up` ("Whenever a Detective you control enters or is turned face up", each Detective the triggering object). A face-down permanent has no abilities, so one cast face down triggers only as it turns face up (CR 708.8) |
 | `whenever you sacrifice other permanent`, `whenever you sacrifice token`, `whenever a player sacrifices creature`, `whenever an opponent sacrifices ...`, `when this enters and when you sacrifice this` | a permanent is sacrificed (CR 701.21) by its controller, the player named: "Whenever you sacrifice another permanent", "Whenever a player sacrifices a creature", "When this artifact enters and when you sacrifice it". It triggers as the permanent is sacrificed, judged while it is still on the battlefield (so a permanent sacrificing itself sees it), whether by an effect, a cost, or a mana ability (a Treasure); a creature that dies otherwise doesn't. The sacrificed permanent is the triggering object |
@@ -661,7 +661,7 @@ have Ally creatures you control get +1/+0 ...". `you may target creature gets
 +2/+0 and gains deathtouch until end of turn` prints "you may have target
 creature get +2/+0 and gain deathtouch until end of turn" (Painsmith).
 
-Conditions (intervening "if", CR 603.4): `if its toughness was less than 1` (also `power`, `mana value`, and `was N or less` / `was N or greater`: the triggering object as it is or last existed, "Whenever a creature an opponent controls dies, if its toughness was less than 1, ..."; `is` for one still there, `if its power is 2 or less`, "Whenever enchanted creature attacks, if its power is 2 or less, ..."), `if its power or toughness greater than this` (evolve's check, printed "if its power is greater than this creature's power or its toughness is greater than this creature's toughness"), `if it wasn't blocking` and `if it was blocking` (in a dies trigger, as it last existed), `if this is untapped`, `if
+Conditions (intervening "if", CR 603.4): `if it underpaid` after a cast trigger ("Whenever a player casts a spell, if the amount of mana spent to cast it was less than its mana value, ...", Tokka & Rahzar, Terrible Twos: the triggering spell, X counted in both, a spell cast without paying its mana cost having none spent; while a card with it is in the game every cast records what was spent), `if its toughness was less than 1` (also `power`, `mana value`, and `was N or less` / `was N or greater`: the triggering object as it is or last existed, "Whenever a creature an opponent controls dies, if its toughness was less than 1, ..."; `is` for one still there, `if its power is 2 or less`, "Whenever enchanted creature attacks, if its power is 2 or less, ..."), `if its power or toughness greater than this` (evolve's check, printed "if its power is greater than this creature's power or its toughness is greater than this creature's toughness"), `if it wasn't blocking` and `if it was blocking` (in a dies trigger, as it last existed), `if this is untapped`, `if
 this is tapped` ("if this creature is tapped"),
 `if no creatures are on the battlefield`, `if kicked` ("if it was kicked",
 CR 702.33c, for a permanent with `kicker`), `if it had no -1/-1 counters`
@@ -877,7 +877,11 @@ its spell), `not cast from hand` ("this spell wasn't cast from your hand",
 Twinned Vision: a copy, never cast, counts too), `put any counter this turn` ("you put a counter on a creature
 this turn": any kind, by a spell or ability you controlled or a cost you
 paid), `attacked with 3 Merfolk this turn` ("you attacked with three or
-more Merfolk this turn"), `cast both creature spell and noncreature spell
+more Merfolk this turn"), `attacked this combat with Pirate and Vehicle`
+("a Pirate and a Vehicle attacked this combat", Fearless Swashbuckler:
+for each filter, one of your creatures declared as an attacker in the
+current combat, still attacking or removed from combat since; one
+creature may match both), `cast both creature spell and noncreature spell
 this turn` ("you've cast both a creature spell and a noncreature spell
 this turn"), the parts of the turn under Costs, and the shorthands
 `threshold`, `delirium`, `metalcraft`. Two conditions joined by `and` must
@@ -2446,7 +2450,11 @@ turn": the source dealt it damage this turn; only a dies trigger's subject,
 `triggered whenever creature dealt damage by this this turn dies`, which
 looks back, CR 603.10a, and a dies replacement's, `replace creature dealt
 damage by this this turn dies: exile`: "If a creature dealt damage by this
-creature this turn would die, exile it instead."), and
+creature this turn would die, exile it instead."), `whose controller was
+dealt combat damage by this this turn` ("each nonland permanent with mana
+value X whose controller was dealt combat damage by this creature this
+turn", Steel Hellkite: in an effect's group, the players the source dealt
+combat damage to this turn; elsewhere nothing matches), and
 `with mana value X` / `with mana value X or less` (X of the spell, CR
 107.3; X is chosen before targets, CR 601.2b, so only an X some object
 fits is offered, a spell on the stack too: `counter target with mana
@@ -2710,7 +2718,10 @@ abilities"), `add type creature, base 4/4` ("is a creature with base power
 and toughness 4/4 in addition to its other types"); `this: base 5/5, add
 subtype Golem, add type artifact creature as long as metalcraft` is one
 noun phrase ("This artifact is a 5/5 Golem artifact creature as long as
-..."). `as long as attached
+..."); with keywords after it, `this: base 4/4, add subtype Gorgon, add
+type creature, has deathtouch, lifelink` prints "This Case is a 4/4 Gorgon
+creature with deathtouch and lifelink in addition to its other types."
+(Case of the Gorgon's Kiss). `as long as attached
 is creature, enchanted: +2/+1` prints "As long as enchanted permanent is a
 creature, it gets +2/+1." (the noun is what the Aura enchants); `attached
 is Human or Angel` is "a Human or an Angel"; in a trigger condition
@@ -3123,7 +3134,10 @@ creature defending player controls blocks this if able until end of
 combat` ("... blocks it this combat if able"). In a triggered ability
 `blocks it` after a target names the triggering object (`whenever
 creature you control attacks: up to 1 target creature blocks it if able
-until end of combat`: the attacker, Fighter Class).
+until end of combat`: the attacker, Fighter Class); `blocks that creature`
+after a "Whenever a Wolf you control attacks" trigger prints "blocks that
+Wolf this combat if able" (Tolsimir, Midnight's Light: the triggering
+creature by its one subtype).
 
 `indefinitely` after a sentence whose clauses would last until end of
 turn makes them last for good, printing no duration (CR 611.2a): `target
@@ -5546,6 +5560,7 @@ cards need:
 | `triple target creature power and toughness` | "Triple target creature's power and toughness until end of turn" (CR 701.10): +2X/+2Y, X and Y as it resolves. |
 | `if mayhem paid, ...` | "If this spell's mayhem cost was paid, ..." (the spell cast from its owner's graveyard for its mayhem cost). |
 | `if her sneak paid this turn, instead ...` | "If her sneak cost was paid this turn, instead ..." (Karai): the source was cast for its sneak cost and entered this turn (`his`, `this`, or none for "its"). |
+| `counter target spell; if target 1 underpaid, you draw 1 card` | "Counter target spell. If the amount of mana spent to cast that spell was less than its mana value, you draw a card." (Unravel, CR 601.2h, 202.3): the target as it last existed, X counted in both; a spell cast without paying its mana cost had none spent. While a card with it is in the game, every cast records the mana spent on it. |
 | `if target 1 warped, also target 1 gains trample and haste` | "If that creature was cast for its warp cost, it also gains trample and haste until end of turn." (Full Bore): the target, still on the battlefield, was a spell cast for its warp cost. |
 | `create 3 "..."; if sneak paid, they enter tapped and attacking` | "Create three ... tokens. If this spell's sneak cost was paid, they enter tapped and attacking." (CR 508.4): only right after a sentence creating tokens; while the condition holds the tokens are created tapped and attacking (what the source attacks, else an opponent). |
 | `target creature becomes unprepared`, `each single creature you control becomes prepared` | "... becomes unprepared" removes the prepared designation (CR 722.3a); `each single` prints "Each creature you control becomes prepared". |
@@ -5698,6 +5713,7 @@ Forms that change only how Oracle words what an existing form does:
 | `label "Descend 8" choose one or more if 8 permanent cards in your graveyard { ... }` | "Descend 8 — Choose one. If there are eight or more permanent cards in your graveyard as you cast this spell, choose one or more instead." (Wail of the Forgotten) |
 | `whenever other creature you control or a land you control is put into a graveyard from the battlefield` | "Whenever another creature you control or a land you control is put into a graveyard from the battlefield" (Long Feng: an alternative with its own article names its controller too) |
 | `this gets +1/+0 count where mana spent that spell until end of turn; if that spell spent 4 mana, draw 1 card` | "... where X is the amount of mana spent to cast that spell. If X is 4 or more, draw a card." (Shantotto: the X named before) |
+| `put count where permanents sacrificed this turn +1/+1 counters on target attacking creature; if sacrificed 3 permanent this turn, that target 1 gains lifelink until end of turn` | "..., where X is the number of permanents you've sacrificed this turn. If X is three or more, that creature gains lifelink until end of turn." (Obsessive Pursuit: the X named before) |
 | `discard 2 cards unless you discard instant or sorcery or a creature with flying card` | "discard two cards unless you discard an instant or sorcery card or a creature card with flying" (Steamcore Scholar) |
 | `create 1 tapped "Everywhere"` | "create a tapped colorless land token named Everywhere that is every basic land type" (a land token of all five basic land types, `cards/tokens/everywhere.card`) |
 | `distribute 2 +1/+1 counters among 1 to 2 another target andor Vehicle or creature you control` | "distribute two +1/+1 counters among one or two other target Vehicles and/or creatures you control" (Cloudspire Skycycle: `N to M another target`) |

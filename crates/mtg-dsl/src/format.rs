@@ -4198,11 +4198,16 @@ impl Fmt {
             Effect::IfTarget(n, f, inner, check)
                 if check.tense == crate::ast::TargetTense::Is
                     && !check.after
-                    && *f == Filter::warped() =>
+                    && (*f == Filter::warped() || *f == Filter::underpaid()) =>
             {
                 format!(
-                    "if target {} warped, {}{}",
+                    "if target {} {}, {}{}",
                     n + 1,
+                    if *f == Filter::warped() {
+                        "warped"
+                    } else {
+                        "underpaid"
+                    },
                     if check.also { "also " } else { "" },
                     self.line(inner, t)
                 )
@@ -6393,6 +6398,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
     }
+    if f.status.controller_combat_damaged {
+        words.push("whose controller was dealt combat damage by this this turn".to_string());
+    }
     match f.attached_to {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
@@ -7073,6 +7081,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::OfCreature => "an ability of a creature",
         K::Exhaust => "an exhaust ability",
         K::Loyalty => "a loyalty ability",
+        K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
     };
@@ -8639,6 +8648,10 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttackedThisTurn => "attacked this turn".to_string(),
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
+        StaticCond::AttackedThisCombat(fs) => format!(
+            "attacked this combat with {}",
+            fs.iter().map(filter).collect::<Vec<_>>().join(" and ")
+        ),
         StaticCond::EnteredWith {
             filter: f,
             had: false,
@@ -9526,6 +9539,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     head.push_str(" if in graveyard");
+                    None
+                }
+                Some(crate::ast::TrigCond::Underpaid) => {
+                    head.push_str(" if it underpaid");
                     None
                 }
                 Some(crate::ast::TrigCond::ItsStat {

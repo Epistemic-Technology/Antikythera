@@ -12682,8 +12682,32 @@ impl GameState {
             && f.status.bound.is_none()
             && !f.enchanted_player
             && !f.status.except_your_tokens
+            && !f.status.controller_combat_damaged
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "each nonland permanent ... whose controller was dealt combat
+        // damage by this creature this turn" (Steel Hellkite): the players
+        // the source dealt combat damage to this turn.
+        if f.status.controller_combat_damaged {
+            let mut g = f.clone();
+            g.status.controller_combat_damaged = false;
+            let source = self.current_object(ctx.source).unwrap_or(ctx.source);
+            let hit: Vec<PlayerId> = self
+                .players_in_game()
+                .filter(|p| {
+                    self.combat_damaged_players_this_turn
+                        .contains(&(source, *p))
+                })
+                .collect();
+            match hit.as_slice() {
+                [p] => g.controlled_by = Some(*p),
+                // No player: nothing matches.
+                [] => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+                // Every player (CR 802 has more; this game has two).
+                _ => {}
+            }
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each creature except for tokens you control": the effect's
         // controller's.
@@ -20977,6 +21001,7 @@ impl GameState {
                     q.mana_value_x = false;
                     q.protector = None;
                     q.warped = false;
+                    q.underpaid = false;
                     q.any()
                 }
         }
@@ -21018,6 +21043,11 @@ impl GameState {
                 o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
             })
         {
+            return false;
+        }
+        // "If the amount of mana spent to cast that spell was less than its
+        // mana value" (Unravel): as it last existed.
+        if filter.status.underpaid && !self.underpaid(id) {
             return false;
         }
         // "If an opponent protects it" (CR 310.8): a battle still on the
