@@ -1783,6 +1783,9 @@ pub enum CombatRef {
     CrewedIt,
     /// `saddled it`: "that saddled it this turn" (CR 702.171).
     SaddledIt,
+    /// `crewed by this`: "crewed by this creature this turn" (CR 702.122;
+    /// a Vehicle the source crewed, Balthier and Fran).
+    CrewedByThis,
 }
 
 /// What a filter's objects must be attached to.

@@ -2271,6 +2271,7 @@ impl Compiler<'_> {
                     CombatRef::BlockingOrBlockedByThis => CombatWith::BlockingOrBlockedBy,
                     CombatRef::CrewedIt => CombatWith::Crewed,
                     CombatRef::SaddledIt => CombatWith::Saddled,
+                    CombatRef::CrewedByThis => CombatWith::CrewedBy,
                 }
             }),
             that_player: f.that_player,

@@ -6362,6 +6362,7 @@ fn filter_one(f: &Filter) -> String {
                 crate::ast::CombatRef::BlockingOrBlockedByThis => "blocking or blocked by this",
                 crate::ast::CombatRef::CrewedIt => "crewed it",
                 crate::ast::CombatRef::SaddledIt => "saddled it",
+                crate::ast::CombatRef::CrewedByThis => "crewed by this",
             }
             .to_string(),
         );

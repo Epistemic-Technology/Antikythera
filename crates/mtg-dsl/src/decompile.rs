@@ -469,6 +469,7 @@ impl Decompiler<'_> {
                     CombatWith::BlockingOrBlockedBy => CombatRef::BlockingOrBlockedByThis,
                     CombatWith::Crewed => CombatRef::CrewedIt,
                     CombatWith::Saddled => CombatRef::SaddledIt,
+                    CombatWith::CrewedBy => CombatRef::CrewedByThis,
                 }
             }),
             that_player: f.that_player,

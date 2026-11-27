@@ -1068,6 +1068,10 @@ impl GameState {
             };
             (f.matches(obj, o.controller, &c, Some(w.source), Some(w.controller))
                 && self.status_ok(f, obj)
+                // "Whenever a Vehicle crewed by this creature this turn
+                // attacks" (Balthier and Fran).
+                && (f.combat_with != Some(crate::card::CombatWith::CrewedBy)
+                    || self.combat_with_ok(f.combat_with, Some(w.source), obj))
                 && (!f.enchanted
                     || enchants(obj)
                     // "this creature or equipped creature" (reconfigure).

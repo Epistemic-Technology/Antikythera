@@ -4475,6 +4475,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             }
             crate::ast::CombatRef::CrewedIt => write!(s, " that crewed it this turn"),
             crate::ast::CombatRef::SaddledIt => write!(s, " that saddled it this turn"),
+            crate::ast::CombatRef::CrewedByThis => write!(s, " crewed by {this} this turn"),
         };
     }
     // "creatures that don't have a name" (CR 708.2a).

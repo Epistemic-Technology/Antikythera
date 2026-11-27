@@ -1359,6 +1359,10 @@ pub enum CombatWith {
     /// "creature that saddled it this turn" (CR 702.171): the same for a
     /// saddle cost.
     Saddled,
+    /// "a Vehicle crewed by this creature this turn" (CR 702.122): the
+    /// source was tapped to pay its crew cost this turn (Balthier and
+    /// Fran).
+    CrewedBy,
 }
 
 /// Game-state qualifiers of a filter beyond tapped, attacking, blocking,

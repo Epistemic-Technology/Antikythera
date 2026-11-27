@@ -20541,6 +20541,11 @@ impl P {
                     f.combat_with = Some(r);
                     self.pos += n;
                 }
+                // "a Vehicle crewed by this creature this turn".
+                "crewed" if f.combat_with.is_none() && self.at_words(&["crewed", "by", "this"]) => {
+                    f.combat_with = Some(crate::ast::CombatRef::CrewedByThis);
+                    self.pos += 3;
+                }
                 // "creature that crewed it this turn", "creatures that
                 // saddled it this turn" (CR 702.122, 702.171).
                 "crewed" | "saddled"
