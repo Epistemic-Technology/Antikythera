@@ -17127,7 +17127,15 @@ impl P {
             // In a triggered ability `it` is the triggering object: its
             // counters of every kind ("the number of counters on it",
             // Spider-Man Noir).
-            if self.in_trigger && !self.it_source && !self.in_delayed && !self.cast_trigger {
+            // With no triggering object ("At the beginning of your end
+            // step, ... the number of charge counters on it", Lightning
+            // Reaver), the source.
+            if self.in_trigger
+                && !self.it_source
+                && !self.in_delayed
+                && !self.cast_trigger
+                && !self.no_trigger_obj
+            {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
@@ -17157,7 +17165,12 @@ impl P {
                 // In a triggered ability `it` is the triggering object
                 // ("for each +1/+1 counter on it" of the creature that
                 // left), as a recipient is.
-                if self.in_trigger && !self.it_source && !self.in_delayed && !self.cast_trigger {
+                if self.in_trigger
+                    && !self.it_source
+                    && !self.in_delayed
+                    && !self.cast_trigger
+                    && !self.no_trigger_obj
+                {
                     return Ok(CountExpr::TriggerCounters(kind));
                 }
                 return Ok(CountExpr::SourceCounters { kind, it: true });

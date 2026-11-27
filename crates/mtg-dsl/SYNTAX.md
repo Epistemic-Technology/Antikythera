@@ -2901,7 +2901,10 @@ triggering creature's, "the number of counters on it", Spider-Man Noir;
 in a cast trigger, whose triggering object is a spell, `counters on it`
 and `+1/+1 counters on it` are the source's: `put 1 +1/+1 counter on this
 then this creature deals damage equal +1/+1 counters on it to each
-opponent`, Hallar, the Firefletcher), `permanents sacrificed this turn` ("the number of
+opponent`, Hallar, the Firefletcher; so are they in a trigger with no
+triggering object, "At the beginning of your end step, this creature
+deals damage equal to the number of charge counters on it to each
+opponent.", Lightning Reaver), `permanents sacrificed this turn` ("the number of
 permanents you've sacrificed this turn"), `two to x` (`count where two to x`
 prints "2ˣ": "Target player draws 2ˣ cards."), `creature attacked this
 turn` ("for each creature that attacked this turn": any player's
