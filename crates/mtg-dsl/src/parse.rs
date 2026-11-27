@@ -1733,6 +1733,7 @@ impl P {
                 } else if self.eat_word("with") {
                     g.extra = Some(self.cost()?);
                 }
+                g.counter = self.eat_words(&["enters", "with", "counter"]);
                 card.graveyard_cast = Some(g);
                 self.end_stmt()
             }
@@ -1921,6 +1922,10 @@ impl P {
         // way would be put into your graveyard, exile it instead."
         r.once = self.eat_word("once");
         r.exile = self.eat_words(&["exile", "instead"]);
+        // `each type`: "During each of your turns, you may play a land and
+        // cast a permanent spell of each permanent type from your
+        // graveyard." (Muldrotha).
+        r.each_type = self.eat_words(&["each", "type"]);
         Ok(r)
     }
 
@@ -2764,6 +2769,7 @@ impl P {
                 || p.at_words(&["as", "though", "flash"])
                 || p.at_words(&["pay", "life"])
                 || p.at_words(&["as", "long", "as"])
+                || p.at_word("counter")
         };
         let (lands, spells) = if self.eat_word("cards") {
             more.wording = TopWording::Cards;
@@ -2792,6 +2798,8 @@ impl P {
                 more.flash = true;
             } else if self.eat_words(&["pay", "life"]) {
                 more.life = true;
+            } else if self.eat_word("counter") {
+                more.counter = true;
             } else if self.eat_words(&["as", "long", "as"]) {
                 more.cond = Some(self.static_cond()?);
             } else {
@@ -3084,6 +3092,17 @@ impl P {
             "flagbearer" if self.at_words(&["flagbearer", "rule"]) => {
                 self.pos += 2;
                 self.player_static(mtg_core::card::PlayerStaticKind::Flagbearer)
+            }
+            // "The top card of your library has plot. The plot cost is equal
+            // to its mana cost." (Fblthp).
+            "top" if self.at_words(&["top", "card", "has", "plot"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::TopHasPlot)
+            }
+            // "You may plot nonland cards from the top of your library."
+            "may" if self.at_words(&["may", "plot", "from", "top"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::PlotFromTop)
             }
             "you" if self.at_words(&["you", "have", "hexproof"]) => {
                 self.pos += 3;
@@ -4230,6 +4249,16 @@ impl P {
                 let n = self.number()?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Devour(Some(kind), n)))
+            }
+            // A land's mayhem, with no cost: "Mayhem (You may play this card
+            // from your graveyard if you discarded it this turn. Timing
+            // rules still apply.)" (Oscorp Industries).
+            "mayhem" if matches!(self.peek_at(1), None | Some(Tok::Newline | Tok::RBrace)) => {
+                self.pos += 1;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::Mayhem(
+                    mtg_core::mana::ManaCost::default(),
+                )))
             }
             "ward" | "echo" | "unearth" | "buyback" | "outlast" | "morph" | "megamorph"
             | "disguise" | "evoke" | "madness" | "mayhem" | "foretell" | "plot" | "sneak"
@@ -9781,9 +9810,12 @@ impl P {
             || self.word_pair_at(2) == ("that", "card")
             || self.word_pair_at(2) == ("up", "to")
             || self.word_pair_at(2) == ("any", "number");
+        // `cast free exiled card` after a dig's `exile` (The Key to the
+        // Vault): the card the resolution exiled, not a linked one.
         if self.at_words(&["cast", "now"])
             && (among || self.at_words(&["cast", "now", "exiled", "card"]))
             || self.at_words(&["cast", "free"]) && among
+            || self.revealed && self.at_words(&["cast", "free", "exiled", "card"])
         {
             return self.cast_among();
         }
@@ -14648,6 +14680,12 @@ impl P {
                         None
                     };
                     let face = self.exile_face();
+                    // "Exile the top card of your library. If it's a land
+                    // card, ..." (Bruse Tarl): the exiled card is the
+                    // resolution's card.
+                    if count == mtg_core::card::Num::N(1) && who.is_none() {
+                        self.revealed = true;
+                    }
                     return Ok(Effect::ExileTop {
                         count,
                         of: who.is_some(),
@@ -14993,6 +15031,14 @@ impl P {
                 let top = self.eat_word("top");
                 // `exile plotted`: exiled, and it becomes plotted.
                 let exile_plot = self.eat_words(&["exile", "plotted"]);
+                // `exile`: exiled, the resolution's card ("the exiled
+                // card", Feral Encounter).
+                let exile = !exile_plot && self.eat_word("exile");
+                if exile {
+                    self.revealed = true;
+                }
+                // `cast free`: cast from among them (Cosmic Cube).
+                let cast = !exile_plot && !exile && self.eat_words(&["cast", "free"]);
                 // `onto battlefield [tapped]`: onto the battlefield instead
                 // of into the hand.
                 let onto = if self.eat_words(&["onto", "battlefield"]) {
@@ -15120,6 +15166,8 @@ impl P {
                     second,
                     exile_plot,
                     rest_hand,
+                    exile,
+                    cast,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -15537,9 +15585,17 @@ impl P {
             // graveyard by foraging ..."
             "graveyard" if self.at_words(&["cast", "this", "turn"]) => {
                 self.pos += 3;
-                let cards = self.filter()?;
+                // `graveyard cast this turn cards`: any spells.
+                let cards = if self.at_word("cards") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
                 self.expect_word("cards")?;
-                let rider = self.grave_rider(false)?;
+                let mut rider = self.grave_rider(false)?;
+                // `after`: "you may cast spells from your graveyard this
+                // turn" (Forgotten Cellar).
+                rider.this_turn_after = self.eat_word("after");
                 Ok(Effect::GraveCastTurn { cards, rider })
             }
             "grant" if self.at_words(&["graveyard", "cast", "to"]) => {
@@ -16877,6 +16933,27 @@ impl P {
             self.pos += len + 1;
             return Some(CountExpr::AttachedStat(stat));
         }
+        // In a spell's delayed ability about a target, "its power" is that
+        // target's, as it last existed (End-Blaze Epiphany).
+        if !self.in_trigger
+            && self.in_delayed
+            && at(0).as_deref() == Some("it")
+            && let Some(n) = self.last_object_target()
+        {
+            self.pos += len + 1;
+            return Some(match stat {
+                Stat::ManaValue => CountExpr::TargetManaValue {
+                    n,
+                    that: false,
+                    the_spell: false,
+                },
+                Stat::Power | Stat::Toughness => CountExpr::TargetStat {
+                    n,
+                    toughness: stat == Stat::Toughness,
+                    that: false,
+                },
+            });
+        }
         if self.in_trigger && at(0).as_deref() == Some("it") {
             // After a target, its stat ("you lose life equal to its mana
             // value" of the returned card).
@@ -17338,7 +17415,8 @@ impl P {
             let f = if subtype
                 || self
                     .word_at(0)
-                    .is_some_and(|w| card_type(&w).is_some() || w == "other")
+                    // "among attacking creatures you control" (Cosmic Cube).
+                    .is_some_and(|w| card_type(&w).is_some() || w == "other" || w == "attacking")
             {
                 self.filter()?
             } else {
@@ -17423,6 +17501,11 @@ impl P {
         }
         if self.eat_words(&["damage", "dealt", "to", "it", "this", "turn"]) {
             return Ok(CountExpr::SourceDamage);
+        }
+        // `damage dealt`: the triggering event's amount (Kotis).
+        if self.at_words(&["damage", "dealt"]) && !matches!(self.word_at(2).as_deref(), Some("to" | "this" | "by")) {
+            self.pos += 2;
+            return Ok(CountExpr::TriggerAmount);
         }
         if self.eat_words(&["creatures", "left", "this", "turn"]) {
             return Ok(CountExpr::CreaturesLeftThisTurn);
@@ -21265,6 +21348,14 @@ impl P {
             // `next upkeep`: "at the beginning of the next upkeep".
             if self.eat_words(&["next", "upkeep"]) {
                 return Ok(Trigger::NextUpkeep);
+            }
+            // `the next combat phase`: "at the beginning of the next combat
+            // phase" (a delayed trigger, once: Feral Encounter).
+            if self.eat_words(&["the", "next", "combat", "phase"]) {
+                return Ok(Trigger::Next(Box::new(Trigger::BeginningOfStep {
+                    step: Step::BeginningOfCombat,
+                    whose: Who::Any,
+                })));
             }
             let whose = if self.eat_word("your") {
                 // "your next upkeep" (a delayed trigger).

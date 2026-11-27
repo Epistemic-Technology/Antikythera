@@ -1364,6 +1364,7 @@ impl Compiler<'_> {
                     as_long_as: g.as_long_as,
                     max_speed: g.max_speed,
                     alt_mana: g.mana.is_some(),
+                    counter: g.counter,
                 },
             );
         }
@@ -3405,6 +3406,7 @@ impl Compiler<'_> {
             A::AtLeast(n, inner) => C::AtLeast(*n, Box::new(self.count_expr(inner))),
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
+            A::TriggerAmount => C::TriggerAmount,
             A::CreaturesLeftThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureLeft, TurnWho::You))
             }
@@ -6536,6 +6538,8 @@ impl Compiler<'_> {
                 second,
                 exile_plot,
                 rest_hand,
+                exile,
+                cast,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| mtg_core::card::DigField {
@@ -6549,6 +6553,8 @@ impl Compiler<'_> {
                 let base = CoreEffect::Dig {
                     exile_plot: *exile_plot,
                     rest_hand: *rest_hand,
+                    exile: *exile,
+                    cast: *cast,
                     field,
                     second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                     count: *count,
@@ -9305,6 +9311,7 @@ impl Compiler<'_> {
                         condition,
                         flash: more.flash,
                         life: more.life,
+                        counter: more.counter,
                     },
                 }
             }

@@ -1858,6 +1858,7 @@ fn per_count(
         | CountExpr::TargetLibrary(_)
         | CountExpr::ThatSpellColors
         | CountExpr::SourceDamage
+        | CountExpr::TriggerAmount
         | CountExpr::TargetColors(_)
         | CountExpr::Their(_)
         | CountExpr::PlayersDidntDiscard { .. }
