@@ -17524,7 +17524,9 @@ impl P {
             return Ok(CountExpr::SourceDamage);
         }
         // `damage dealt`: the triggering event's amount (Kotis).
-        if self.at_words(&["damage", "dealt"]) && !matches!(self.word_at(2).as_deref(), Some("to" | "this" | "by")) {
+        if self.at_words(&["damage", "dealt"])
+            && !matches!(self.word_at(2).as_deref(), Some("to" | "this" | "by"))
+        {
             self.pos += 2;
             return Ok(CountExpr::TriggerAmount);
         }

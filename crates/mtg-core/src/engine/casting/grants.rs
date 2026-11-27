@@ -191,12 +191,14 @@ impl GameState {
         if self.grave_permission(p, card).is_none_or(|r| !r.each_type) {
             return;
         }
-        let found = self.grants_with_source(card).find_map(|(src, a, g)| match g {
-            GrantedWay::Cast(r) if r.each_type => {
-                self.grave_type_pick(p, src, a, card).map(|t| (src, a, t))
-            }
-            _ => None,
-        });
+        let found = self
+            .grants_with_source(card)
+            .find_map(|(src, a, g)| match g {
+                GrantedWay::Cast(r) if r.each_type => {
+                    self.grave_type_pick(p, src, a, card).map(|t| (src, a, t))
+                }
+                _ => None,
+            });
         if let Some(e) = found {
             self.grave_types_used.push(e);
         }

@@ -10071,7 +10071,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let bare = Filter {
                     status: mtg_core::card::StatusQuals {
                         bound: None,
-                        ..f.status.clone()
+                        ..f.status
                     },
                     mana_value: None,
                     ..f.clone()

@@ -21637,6 +21637,7 @@ pub(super) struct EffectCtx {
 /// One permission to play the top card of a library
 /// (`GameState::top_permissions`).
 #[derive(Copy, Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub(super) struct TopPerm {
     /// The permanent and ability giving it; `None` for one given until end
     /// of turn (`Effect::TopPermission`).

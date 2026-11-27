@@ -10445,6 +10445,7 @@ pub struct GraveExile {
 /// A card's permission to be cast from its owner's graveyard
 /// (`CardDef::graveyard_cast`).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize, Default)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct GraveyardCast {
     /// Offered only while this holds ("as long as you control a Zombie",
     /// "if you gained life this turn"; "Max speed —").

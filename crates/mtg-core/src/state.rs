@@ -3692,9 +3692,7 @@ impl GameState {
     /// plot.").
     pub fn has_player_static(&self, p: PlayerId, kind: crate::card::PlayerStaticKind) -> bool {
         self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(who, k)| who == p && k == kind)
+            && self.player_statics().any(|(who, k)| who == p && k == kind)
     }
 
     /// "You don't lose unspent red mana as steps and phases end." applies
