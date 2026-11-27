@@ -2576,6 +2576,10 @@ pub enum CountExpr {
     ThatSpellSpent,
     /// "for each color of mana spent to cast that spell".
     ThatSpellSpentColors,
+    /// The X of the spell that triggered the ability ("Whenever you cast a
+    /// spell with {X} in its mana cost, look at the top X cards", CR
+    /// 107.3m); 0 once it has left the stack.
+    ThatSpellX,
     /// The votes the resolution's vote (`Effect::Vote`) gave its `n`th
     /// choice ("for each sprout vote").
     Votes(u8),
@@ -3019,6 +3023,7 @@ impl CountExpr {
             | CountExpr::SpentTotal
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellSpentColors
+            | CountExpr::ThatSpellX
             | CountExpr::TriggerStat(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
@@ -4072,7 +4077,11 @@ pub enum StaticCondition {
     },
     /// "if it wasn't cast or no mana was spent to cast it": no mana was
     /// paid to cast the source (CR 601.2h; cast without paying its mana
-    /// cost, plotted, or not cast at all).
+    /// cost, plotted, or not cast at all); in a trigger with a triggering
+    /// object, that object. In a batched trigger ("if none of them were
+    /// cast or no mana was spent to cast them", Satoru, the Infiltrator)
+    /// it must hold for every object of the batch (`detect_triggers`
+    /// drops the batch's trigger once one fails).
     NoManaSpent,
     /// "If X is 10 or more", "if X is 2 or less" (`at_least` false): X of
     /// the resolving spell or ability (CR 107.3), as its other X effects
@@ -5898,6 +5907,15 @@ pub enum Effect {
     SpellGains {
         what: Recipient,
         keywords: KeywordSet,
+    },
+    /// "Whenever you cast a creature spell, that creature enters with X
+    /// additional +1/+1 counters on it" (Wildgrowth Archaic): each
+    /// recipient spell on the stack, as the permanent it becomes, enters
+    /// with that many more +1/+1 counters (CR 614.1c; the number fixed as
+    /// this resolves, `GameState::spell_counters`).
+    SpellEntersWith {
+        what: Recipient,
+        count: Num,
     },
     /// "Artifact spells you cast this turn cost {1} less to cast", "Spells
     /// you cast this turn that are black and/or red cost {X} less to cast,
@@ -9926,8 +9944,11 @@ pub enum TriggerSpec {
     /// first time is the only time).
     BecomesSaddled(TriggerObj),
     /// "Whenever a creature you control explores" (CR 701.44): the
-    /// exploring creature is the triggering object.
-    Explores(TriggerObj),
+    /// exploring creature is the triggering object. With `Some(true)`,
+    /// "explores a land card" (it revealed a land card); `Some(false)`,
+    /// "explores a nonland card" (a nonland card, or nothing, CR
+    /// 701.44b).
+    Explores(TriggerObj, Option<bool>),
     /// "Whenever you tap an untapped creature an opponent controls": a
     /// spell or ability the controller controls taps an untapped
     /// permanent matching the filter; it is the triggering object.
@@ -10418,7 +10439,7 @@ impl TriggerSpec {
             | TriggerSpec::Scries
             | TriggerSpec::CrewsOrSaddles(_)
             | TriggerSpec::BecomesSaddled(_)
-            | TriggerSpec::Explores(_)
+            | TriggerSpec::Explores(..)
             | TriggerSpec::Activates { .. }
             | TriggerSpec::Transforms
             | TriggerSpec::Acts { .. }
@@ -11525,6 +11546,11 @@ pub enum SpellFrom {
     /// trigger's source was tapped for while the spell was paid for
     /// (`GameState::cast_sources`).
     ManaFromThis,
+    /// "your first Human creature spell each turn" (Torgal, A Fine
+    /// Hound): the first spell matching the trigger's filter its caster
+    /// cast this turn (judged by the trigger from the spells cast this
+    /// turn, by their printed characteristics).
+    FirstEachTurn,
 }
 
 impl SpellFrom {
@@ -11534,7 +11560,7 @@ impl SpellFrom {
         match self {
             // `ManaFromThis` is judged by the trigger from the payment's
             // sources.
-            SpellFrom::Anywhere | SpellFrom::ManaFromThis => true,
+            SpellFrom::Anywhere | SpellFrom::ManaFromThis | SpellFrom::FirstEachTurn => true,
             SpellFrom::Hand => zone == Some(Zone::Hand),
             SpellFrom::Graveyard => zone == Some(Zone::Graveyard),
             SpellFrom::Exile => zone == Some(Zone::Exile),
@@ -14438,6 +14464,11 @@ impl CardPool {
             };
             matches!(t.condition, Some(Condition::Static(i)) if that(i))
                 || t.condition == Some(Condition::Increments)
+                // "if none of them were cast or no mana was spent to cast
+                // them" (Satoru, the Infiltrator): the other creatures'.
+                || (matches!(t.trigger, TriggerSpec::EntersBatch(_))
+                    && matches!(t.condition, Some(Condition::Static(i))
+                        if *self.condition(i) == StaticCondition::NoManaSpent))
                 || a.all_effects().iter().any(|e| {
                     matches!(
                         e,

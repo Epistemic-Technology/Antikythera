@@ -663,6 +663,9 @@ pub enum CountExpr {
     ManaSpent {
         that: bool,
     },
+    /// `x of that spell`: the triggering spell's X, printed "X" ("look at
+    /// the top X cards", Geometer's Arthropod).
+    ThatSpellX,
     /// `opponents graveyards [<filter>]`: "cards in your opponents'
     /// graveyards".
     CardsInOpponentsGraveyards(Option<Filter>),
@@ -1002,6 +1005,9 @@ pub struct Except {
     /// `legendary addition`: "it's legendary in addition to its other
     /// types" (Lazav, the Multifarious). Wording only.
     pub legendary_addition: bool,
+    /// `creature types`: "it's a Reflection in addition to its other
+    /// creature types" (Mirror Room). Wording only.
+    pub creature_types: bool,
     /// `exactly`: "it's a 1/1 green Frog" (its colors and creature types
     /// are these, not added to its own).
     pub exactly: bool,
@@ -1487,6 +1493,10 @@ pub struct Filter {
     /// more counters on it" (Shadow Urchin) rather than "with a counter on
     /// it"; wording only.
     pub counter_many: bool,
+    /// `that isnt Kraken or Leviathan`: `not_subtypes` printed "that isn't
+    /// a Kraken or Leviathan" after the noun (Summon: Leviathan) rather
+    /// than "non-Kraken, non-Leviathan". Wording only.
+    pub isnt_subtypes: bool,
     /// `creature or Vehicle`: an alternative filter.
     pub or: Option<Box<Filter>>,
     /// `Knight or a Soldier`: the alternative written with its own article,
@@ -2595,6 +2605,10 @@ pub enum Ability {
         /// `trigger never permanent when creature enters`: "Creatures
         /// entering don't cause abilities to trigger." (Torpor Orb).
         suppress: bool,
+        /// `as long as <condition>` last: "As long as you have an
+        /// enduring story, if a triggered ability ..." (Bifur, Melodic
+        /// Rider), judged for the source.
+        condition: Option<Box<StaticCond>>,
     },
     /// A keyword ability with a number or cost, printed as the keyword
     /// ("Bushido 2", "Echo {2}{R}") and compiled to what it stands for.
@@ -4341,6 +4355,10 @@ pub enum StaticCond {
         zone: mtg_core::state::Zone,
         wording: u8,
     },
+    /// `none of them cast with mana`: "none of them were cast or no mana
+    /// was spent to cast them" (Satoru, the Infiltrator; every object of a
+    /// batched trigger): `NoManaSpent` in other words.
+    NoneCastWithMana,
     /// `it was cast` (also `he was cast`, `she was cast`, `they were
     /// cast`): "he was cast" by the card's pronoun (Anti-Venom); the same
     /// condition as `you cast it`.
@@ -5390,8 +5408,10 @@ pub enum Trigger {
     /// `whenever this becomes saddled first time each turn`: "Whenever this
     /// creature becomes saddled for the first time each turn".
     BecomesSaddled(TriggerObj),
-    /// `whenever creature you control explores` (CR 701.44).
-    Explores(TriggerObj),
+    /// `whenever creature you control explores` (CR 701.44); `explores
+    /// land card` / `explores nonland card` (`Some(true)` / `Some(false)`):
+    /// "explores a land card", by what it revealed (Nicanzil).
+    Explores(TriggerObj, Option<bool>),
     /// `whenever you tap an untapped creature an opponent controls`: the
     /// filter after `tap` (`untapped` is wording: only an untapped
     /// permanent can be tapped).
@@ -6248,6 +6268,14 @@ pub enum Effect {
     SpellGains {
         what: Recipient,
         keywords: Vec<Keyword>,
+    },
+    /// `that spell enters with count where colors spent that spell
+    /// additional +1/+1 counters`: "that creature enters with X additional
+    /// +1/+1 counters on it, where X is ..." (Wildgrowth Archaic): the
+    /// triggering spell, as the permanent it becomes.
+    SpellEntersWith {
+        what: Recipient,
+        count: Num,
     },
     /// `spells artifact cost {1} less this turn`: "Artifact spells you
     /// cast this turn cost {1} less to cast."; `spells black or red cost

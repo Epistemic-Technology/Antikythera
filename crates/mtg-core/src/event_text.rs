@@ -60,7 +60,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
             format!("{} reveals their hand.", who(*player, viewer))
         }
         Event::Transformed { obj } => format!("{} transforms.", state.name_of_or_lki(*obj)),
-        Event::Explored { obj } => format!("{} explores.", state.name_of_or_lki(*obj)),
+        Event::Explored { obj, .. } => format!("{} explores.", state.name_of_or_lki(*obj)),
         Event::Crewed { crew, vehicle } => format!(
             "{} crews {}.",
             state.name_of_or_lki(*crew),
