@@ -3870,6 +3870,29 @@ impl GameState {
         cap: u32,
         exclude: Option<ObjId>,
     ) -> Sources {
+        self.tap_helpers(p, cap, exclude, false)
+    }
+
+    /// The sources that help pay an activated ability's cost by tapping:
+    /// a waterbend cost's artifacts and creatures (CR 701.67a), or with
+    /// `Cost::convoke` its creatures only (Heirloom Epic).
+    pub(super) fn cost_tap_helpers(
+        &self,
+        p: PlayerId,
+        cost: &crate::card::Cost,
+        cap: u32,
+        exclude: Option<ObjId>,
+    ) -> Sources {
+        self.tap_helpers(p, cap, exclude, cost.convoke)
+    }
+
+    fn tap_helpers(
+        &self,
+        p: PlayerId,
+        cap: u32,
+        exclude: Option<ObjId>,
+        creatures_only: bool,
+    ) -> Sources {
         let mut out = Sources::new();
         for id in self.permanents_of(p) {
             if out.len() >= cap as usize {
@@ -3879,7 +3902,8 @@ impl GameState {
                 continue;
             }
             if self.characteristics(id).is_some_and(|c| {
-                c.is_creature() || c.types.contains(crate::card::CardType::Artifact)
+                c.is_creature()
+                    || (!creatures_only && c.types.contains(crate::card::CardType::Artifact))
             }) {
                 out.push((id, Mana::Colorless));
             }
@@ -4393,6 +4417,15 @@ impl GameState {
             return false;
         };
         let o = &self.objects[src];
+        // "Spells of the chosen type cost {1} more to cast." (Arachne,
+        // Psionic Weaver): the source's choice (CR 607.2a).
+        let filled;
+        let spells = if cc.spells.chosen {
+            filled = cc.spells.with_chosen(o.chosen);
+            &filled
+        } else {
+            &cc.spells
+        };
         let whose = match cc.whose {
             crate::card::Who::Any => true,
             crate::card::Who::You => p == o.controller,
@@ -4437,9 +4470,7 @@ impl GameState {
             && mv_ok
             && first_ok
             && card_ok
-            && cc
-                .spells
-                .matches(id, p, chars, Some(src), Some(o.controller))
+            && spells.matches(id, p, chars, Some(src), Some(o.controller))
             && cc
                 .cond
                 .is_none_or(|i| self.condition_now(self.pool.condition(i), o.controller, src))
@@ -4603,6 +4634,19 @@ impl GameState {
         def.flash_if
             .is_some_and(|c| self.condition_now(self.pool.condition(c), p, id))
             || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
+    }
+
+    /// "Until end of turn, you may activate loyalty abilities of Jace
+    /// planeswalkers you control ... any time you could cast an instant"
+    /// (`GameState::loyalty_any_time`): for `p`'s planeswalker `id`.
+    fn loyalty_any_time_for(&self, p: PlayerId, id: ObjId) -> bool {
+        !self.loyalty_any_time.is_empty()
+            && self.loyalty_any_time.iter().any(|(q, f)| {
+                *q == p
+                    && self
+                        .characteristics(id)
+                        .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
+            })
     }
 
     /// Whether a static ability makes the spell `id` uncounterable ("Spells
@@ -5218,9 +5262,17 @@ impl GameState {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
         let sources = self.spell_sources(spell);
+        // "... as though it had flash if you behold a Dragon as an
+        // additional cost": cast when a sorcery couldn't have been, the
+        // behold is the cost (Molten Exhale).
+        let must_first = def.flash_with_additional
+            && !(o.controller == self.active_player
+                && self.step.is_main()
+                && self.stack.iter().all(|s| *s == spell));
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
+            .filter(|(i, _)| !(must_first && *i == 1))
             .filter(|(i, c)| {
                 let req = self.spell_requirements_as(spell, 0, *i == 1);
                 self.cost_option_payable(o.controller, c, spell, &sources, req, false)
@@ -6206,7 +6258,12 @@ impl GameState {
                 if !allowed {
                     continue;
                 }
-                if ab.sorcery_speed && !sorcery_timing {
+                // Jace's Machinations: loyalty abilities any time an instant
+                // could be cast.
+                if ab.sorcery_speed
+                    && !sorcery_timing
+                    && !(ab.is_loyalty() && self.loyalty_any_time_for(p, id))
+                {
                     continue;
                 }
                 if !self.activation_allowed(ab, *a, p, id) {
@@ -6271,11 +6328,16 @@ impl GameState {
                     source_sources
                 };
                 let bent: Sources;
-                let sources = if ab.cost.waterbend {
+                let sources = if ab.cost.waterbend || ab.cost.convoke {
                     bent = sources
                         .iter()
                         .copied()
-                        .chain(self.waterbend_sources(p, req.generic, ab.cost.tap.then_some(id)))
+                        .chain(self.cost_tap_helpers(
+                            p,
+                            &ab.cost,
+                            req.generic,
+                            ab.cost.tap.then_some(id),
+                        ))
                         .collect();
                     &bent
                 } else {
@@ -6332,7 +6394,9 @@ impl GameState {
                 // CR 606.3: one loyalty ability per planeswalker per turn, at
                 // sorcery speed; CR 606.5: a −N cost needs N loyalty.
                 if ab.is_loyalty() {
-                    if !sorcery_timing || self.loyalty_activated.contains(&id) {
+                    if !(sorcery_timing || self.loyalty_any_time_for(p, id))
+                        || self.loyalty_activated.contains(&id)
+                    {
                         continue;
                     }
                     let need = u32::try_from(-ab.cost.loyalty).unwrap_or(0);
@@ -6584,10 +6648,31 @@ impl GameState {
             return used < 1 + more;
         }
         if k.once_ever() {
-            !self.activated_ever.contains(&(id, a))
+            !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)
         } else {
             self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
         }
+    }
+
+    /// Elvish Refueler: "During your turn, as long as you haven't activated
+    /// an exhaust ability this turn, you may activate exhaust abilities as
+    /// though they haven't been activated." For the exhaust ability of
+    /// `id`, whose controller has such a permanent.
+    fn exhaust_again(&self, k: ActivatedKeyword, id: ObjId) -> bool {
+        if k != ActivatedKeyword::Exhaust || !self.pool.exhaust_again {
+            return false;
+        }
+        let p = self.objects[id].controller;
+        self.active_player == p
+            && self.tallied(crate::card::TurnEvent::ExhaustActivated, p) == 0
+            && self.battlefield.iter().any(|s| {
+                self.objects[*s].controller == p
+                    && self.characteristics(*s).is_some_and(|c| {
+                        c.abilities
+                            .iter()
+                            .any(|x| matches!(self.pool.ability(*x), AbilityDef::ExhaustAgain))
+                    })
+            })
     }
 
     /// The mana an activated ability of `source` costs `p`, its
@@ -6711,10 +6796,16 @@ impl GameState {
         };
         for id in &self.battlefield {
             let holder = &self.objects[*id];
-            if !self.pool.get(holder.def).flags().has_player_static() {
+            if !self.flags_of(holder).has_player_static() {
                 continue;
             }
-            for a in &self.pool.get(holder.def).ability_ids {
+            // A copy exception's abilities too ("except it has 'This
+            // Equipment's equip abilities cost {2} less to activate.'",
+            // Firion, Wild Rose Warrior).
+            let except = holder
+                .except
+                .map_or(&[][..], |x| self.pool.get(x).except_ability_ids.as_slice());
+            for a in self.pool.get(holder.def).ability_ids.iter().chain(except) {
                 // "You may pay {0} rather than pay the equip cost of the
                 // first equip ability you activate each turn."
                 if let AbilityDef::PlayerStatic {
@@ -6744,6 +6835,7 @@ impl GameState {
                             min_one,
                             class,
                             activator,
+                            per,
                         },
                     condition,
                 } = self.pool.ability(*a)
@@ -6777,6 +6869,10 @@ impl GameState {
                     continue;
                 }
                 let mut off = u32::from(*by);
+                // "cost {X} less to activate, where X is Agatha's power".
+                if let Some(n) = per {
+                    off = off.saturating_mul(self.eval_num_of(*n, *id, you));
+                }
                 if *more {
                     req.generic += off;
                     continue;
@@ -6970,6 +7066,11 @@ impl GameState {
         let def = self.objects[source].def;
         if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.loyalty != 0) {
             self.log_event(crate::card::TurnEvent::LoyaltyActivated, player, 1);
+        }
+        if matches!(self.pool.ability(ability),
+            AbilityDef::Activated(a) if a.keyword == Some(ActivatedKeyword::Exhaust))
+        {
+            self.log_event(crate::card::TurnEvent::ExhaustActivated, player, 1);
         }
         if let AbilityDef::Activated(a) = self.pool.ability(ability) {
             if a.is_loyalty() {
@@ -7165,9 +7266,9 @@ impl GameState {
                 if a.cost.tap {
                     s.retain(|(id, _)| *id != source);
                 }
-                if a.cost.waterbend {
+                if a.cost.waterbend || a.cost.convoke {
                     let own = a.cost.tap.then_some(source);
-                    s.extend(self.waterbend_sources(caster, u32::MAX, own));
+                    s.extend(self.cost_tap_helpers(caster, &a.cost, u32::MAX, own));
                 }
                 s
             }
@@ -8088,8 +8189,8 @@ impl GameState {
             self.reduce_for_target(controller, sa.source, ab, t, &mut req);
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
-        if ab.cost.waterbend {
-            sources.extend(self.waterbend_sources(controller, req.generic, None));
+        if ab.cost.waterbend || ab.cost.convoke {
+            sources.extend(self.cost_tap_helpers(controller, &ab.cost, req.generic, None));
         }
         if let Some(k) = life_symbols {
             req.life_symbols = Some(k);
@@ -11648,6 +11749,32 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Parity(k == 0);
             }
+            // "look at an opponent's hand, then choose a card type other
+            // than creature": `choose "N"`, the card types in CR 205.2a's
+            // order, the excepted one left out.
+            ChoiceKind::CardType { except, look } => {
+                if look {
+                    self.look_at_opponents_hand(p);
+                }
+                use crate::card::CardType as T;
+                let types: Vec<T> = [
+                    T::Artifact,
+                    T::Battle,
+                    T::Creature,
+                    T::Enchantment,
+                    T::Instant,
+                    T::Kindred,
+                    T::Land,
+                    T::Planeswalker,
+                    T::Sorcery,
+                ]
+                .into_iter()
+                .filter(|t| Some(*t) != except)
+                .collect();
+                let options: Vec<Choice> = (0..types.len()).map(Choice::Mode).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                return Chosen::CardType(types[k.min(types.len() - 1)]);
+            }
             ChoiceKind::Colors => (
                 DecisionKind::ChooseColor,
                 Color::ALL.into_iter().map(Choice::Color).collect(),
@@ -11674,14 +11801,7 @@ impl GameState {
                 // "Look at an opponent's hand": seen by the chooser only
                 // (CR 701.20a reveals to every player; looking doesn't).
                 if let ChoiceKind::CardName { look: true, .. } = kind {
-                    let opp = self.next_player(p);
-                    if opp != p {
-                        let bit = 1 << p.index().min(7);
-                        for i in 0..self.player(opp).hand.len() {
-                            let id = self.player(opp).hand[i];
-                            self.objects[id].revealed |= bit;
-                        }
-                    }
+                    self.look_at_opponents_hand(p);
                 }
                 // Which names may be chosen: "nonland", "creature", "other
                 // than a basic land card name".
@@ -11751,6 +11871,19 @@ impl GameState {
             Choice::Mode(i) => Chosen::Option(u8::try_from(i).unwrap_or(0)),
             Choice::Discard { def, .. } => Chosen::card(def),
             _ => Chosen::None,
+        }
+    }
+
+    /// "Look at an opponent's hand": seen by `p` only (CR 701.20a reveals
+    /// to every player; looking doesn't).
+    fn look_at_opponents_hand(&mut self, p: PlayerId) {
+        let opp = self.next_player(p);
+        if opp != p {
+            let bit = 1 << p.index().min(7);
+            for i in 0..self.player(opp).hand.len() {
+                let id = self.player(opp).hand[i];
+                self.objects[id].revealed |= bit;
+            }
         }
     }
 
@@ -15403,6 +15536,9 @@ impl GameState {
                 self.top_grants.push((ctx.controller, (**t).clone()));
                 self.bump();
             }
+            Effect::LoyaltyAnyTime(f) => {
+                self.loyalty_any_time.push((ctx.controller, (**f).clone()));
+            }
             Effect::SwitchPt { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -16377,7 +16513,8 @@ impl GameState {
                     | Chosen::Option(_)
                     | Chosen::Card(_)
                     | Chosen::Parity(_)
-                    | Chosen::Number(_) => return,
+                    | Chosen::Number(_)
+                    | Chosen::CardType(_) => return,
                 };
                 let duration = if *indefinite {
                     Duration::Permanent
@@ -16482,7 +16619,8 @@ impl GameState {
                         | Chosen::Option(_)
                         | Chosen::Card(_)
                         | Chosen::Parity(_)
-                        | Chosen::Number(_),
+                        | Chosen::Number(_)
+                        | Chosen::CardType(_),
                         _,
                     ) => {
                         return;

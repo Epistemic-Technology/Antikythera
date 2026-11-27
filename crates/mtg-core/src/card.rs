@@ -1923,6 +1923,8 @@ impl ObjFilter {
             crate::state::Chosen::Subtype(s) if f.status.not_chosen => f.not_subtypes.push(s),
             crate::state::Chosen::Color(c) => f.colors = Some(ColorSet::of([c])),
             crate::state::Chosen::Subtype(s) => f.subtypes.push(s),
+            // "Spells of the chosen type" (a card type).
+            crate::state::Chosen::CardType(t) => f.types = f.types.with(t),
             // "spell with the chosen name".
             crate::state::Chosen::Card(_) => f.named = chosen.card_ref().map(|d| (d, true)),
             // "with mana value of the chosen quality" (odd or even).
@@ -3464,11 +3466,15 @@ pub enum TurnEvent {
     /// token-making instruction, CR 614.1a; "the first time you would
     /// create one or more tokens each turn", `Replacement::CopiesOfAttached`).
     TokenEvents,
+    /// Exhaust abilities the player activated (CR 702.177a; "as long as
+    /// you haven't activated an exhaust ability this turn", Elvish
+    /// Refueler).
+    ExhaustActivated,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 42;
+    pub const COUNT: usize = 43;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3500,6 +3506,7 @@ impl TurnEvent {
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard => true,
             TurnEvent::TokenEvents
+            | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered
             | TurnEvent::LandEntered
@@ -7204,6 +7211,12 @@ pub enum Effect {
     /// (`GameState::top_grants`), as a `AbilityDef::PlayFromTop` would give
     /// it (CR 601.3, 305.1).
     TopPermission(Box<TopPlay>),
+    /// "Until end of turn, you may activate loyalty abilities of Jace
+    /// planeswalkers you control on any player's turn any time you could
+    /// cast an instant." (Jace's Machinations; CR 606.3): the controller's
+    /// matching planeswalkers' loyalty abilities, still once each turn, for
+    /// the rest of the turn (`GameState::loyalty_any_time`).
+    LoyaltyAnyTime(Box<ObjFilter>),
     /// "gains all creature types until end of turn" (`all`), "loses all
     /// creature types until end of turn" (layer 4).
     CreatureTypes {
@@ -7890,6 +7903,13 @@ pub enum ChoiceKind {
     /// "choose a number between 0 and 10" (Expel the Interlopers):
     /// `Chosen::Number`, read by the count `CountExpr::ChosenNumber`.
     Number { min: u8, max: u8 },
+    /// "choose a card type other than creature" (CR 205.2a): `Chosen::
+    /// CardType`, for "spells of the chosen type"; with `look`, "look at
+    /// an opponent's hand, then choose ..." (Arachne, Psionic Weaver).
+    CardType {
+        except: Option<CardType>,
+        look: bool,
+    },
 }
 
 /// How many cards with the chosen name `Effect::ExileChosenName` finds.
@@ -8032,6 +8052,11 @@ pub enum PlayerStaticKind {
         min_one: bool,
         class: AbilityClass,
         activator: Option<RulePlayers>,
+        /// "cost {X} less to activate, where X is Agatha's power": `by`
+        /// this many times, counted for this source as the cost is
+        /// determined.
+        #[serde(default)]
+        per: Option<Num>,
     },
     /// "You may pay {0} rather than pay the equip cost of the first equip
     /// ability you activate each turn" (CR 118.9; `your_turns`: "during
@@ -10270,6 +10295,13 @@ pub struct Cost {
     /// payer controls. Every waterbend cost is generic mana only.
     #[serde(default)]
     pub waterbend: bool,
+    /// "For each mana in this ability's activation cost, you may tap an
+    /// untapped creature you control rather than pay that mana." (Heirloom
+    /// Epic; convoke for an activated ability, CR 702.51a by analogy): the
+    /// generic mana of `mana` may be paid, {1} each, by tapping untapped
+    /// creatures the payer controls.
+    #[serde(default)]
+    pub convoke: bool,
     /// "Exert this creature" (CR 701.43a): it won't untap during its
     /// controller's next untap step.
     #[serde(default)]
@@ -10454,6 +10486,7 @@ impl Cost {
             forage: false,
             craft: None,
             waterbend: false,
+            convoke: false,
             exert: false,
             discard_hand: false,
             life_x: false,
@@ -11317,6 +11350,11 @@ pub enum AbilityDef {
     /// "Each power-up ability of permanents you control can be activated
     /// an additional time." (Wonder Man, Hollywood Hero; CR 702.193a).
     PowerUpAgain,
+    /// "During your turn, as long as you haven't activated an exhaust
+    /// ability this turn, you may activate exhaust abilities as though they
+    /// haven't been activated." (Elvish Refueler; CR 702.177a): the
+    /// controller's exhaust abilities, once a turn.
+    ExhaustAgain,
     /// "You have no maximum hand size" (`delta` None), "Your maximum hand
     /// size is increased by one" (CR 402.2); `whose` from the controller.
     HandSize {
@@ -11457,6 +11495,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::ExhaustAgain
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -11502,6 +11541,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::ExhaustAgain
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -11987,6 +12027,11 @@ pub struct CardDef {
     /// permanent it becomes sacrifices it at the beginning of the next
     /// cleanup step." (Spider Climb).
     pub flash_cleanup: bool,
+    /// "You may cast this spell as though it had flash if you behold a
+    /// Dragon as an additional cost to cast it." (Molten Exhale): cast any
+    /// time a sorcery couldn't have been, it takes the first of its two
+    /// additional costs (the behold, not nothing; CR 601.2b).
+    pub flash_with_additional: bool,
     /// How many of a spell's targets it has unless it was kicked: those
     /// after are declared by "If this spell was kicked, ..." and chosen
     /// only if it was (CR 601.2c, 702.33).
@@ -13150,6 +13195,9 @@ pub struct CardPool {
     /// Whether some card lets power-up abilities be activated an
     /// additional time (`AbilityDef::PowerUpAgain`).
     pub powerup_again: bool,
+    /// Whether some card lets exhaust abilities be activated again
+    /// (`AbilityDef::ExhaustAgain`).
+    pub exhaust_again: bool,
     /// The triggered ability prowess stands for (CR 702.108a).
     prowess: AbilityId,
     /// Exalted, persist, and undying (CR 702.83a, 702.79a, 702.93a).
@@ -13262,6 +13310,7 @@ impl CardPool {
             targeted_life: false,
             stack_grants: false,
             powerup_again: false,
+            exhaust_again: false,
             prowess: AbilityId(0),
             exalted: AbilityId(0),
             persist: AbilityId(0),
@@ -14063,6 +14112,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::PowerUpAgain));
+        self.exhaust_again |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::ExhaustAgain));
         self.spend_grants |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.spend != SpendAs::Normal))
@@ -14232,6 +14285,15 @@ impl CardPool {
                     .as_ref()
                     .is_some_and(|x| self.grants_triggers(&x.abilities));
             def.except_flags.set(DefFlags::TRIGGER_GRANTS, triggers);
+            // "except it has 'This Equipment's equip abilities cost {2}
+            // less to activate.'" (Firion, Wild Rose Warrior): counted
+            // among the player statics.
+            let player_static = def.copy_except.as_ref().is_some_and(|x| {
+                x.abilities
+                    .iter()
+                    .any(|a| matches!(a, AbilityDef::PlayerStatic { .. }))
+            });
+            def.except_flags.set(DefFlags::PLAYER_STATIC, player_static);
         }
         let mask = |abilities: &[AbilityDef]| {
             abilities.iter().fold(0u32, |m, a| match a {
@@ -14859,6 +14921,7 @@ impl Builder {
             additional_or: None,
             flash_if: None,
             flash_cleanup: false,
+            flash_with_additional: false,
             unkicked_targets: None,
             kicked_drops: None,
             cast_snapshot: None,
@@ -15063,6 +15126,12 @@ impl Builder {
     #[must_use]
     pub fn flash_cleanup(mut self) -> Self {
         self.0.flash_cleanup = true;
+        self
+    }
+
+    /// `CardDef::flash_with_additional`.
+    pub fn flash_with_additional(mut self) -> Self {
+        self.0.flash_with_additional = true;
         self
     }
 

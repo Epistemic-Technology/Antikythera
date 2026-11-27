@@ -161,8 +161,11 @@ fn format_inner(card: &Card) -> String {
         None => {}
     }
     if let Some(c) = &card.cast_only {
+        let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
         let c = static_cond(c);
-        if card.cast_only_cant {
+        if early {
+            let _ = writeln!(out, "  cast only not early turn");
+        } else if card.cast_only_cant {
             let _ = writeln!(out, "  cast only unless {c}");
         } else if c.starts_with("during") || c.starts_with("before") {
             let _ = writeln!(out, "  cast only {c}");
@@ -1065,6 +1068,9 @@ impl Fmt {
     #[allow(clippy::too_many_lines)]
     fn effect(&mut self, effect: &Effect, t: &[Target]) -> String {
         match effect {
+            Effect::LoyaltyAnyTime(f) => {
+                format!("loyalty abilities any time this turn of {}", filter(f))
+            }
             Effect::TopPermission(tp) => format!(
                 "play from top this turn{}",
                 top_play_body(tp.lands, tp.spells.as_ref(), &tp.more)
@@ -8104,6 +8110,9 @@ fn cost_text(c: &Cost) -> String {
     if c.x_not_zero {
         parts.push("x can't be 0".to_string());
     }
+    if c.convoke {
+        parts.push("convoke".to_string());
+    }
     if c.restrict.is_empty() {
         if c.sorcery && c.loyalty.is_none() {
             push_sorcery(&mut parts);
@@ -8662,6 +8671,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EachHandEmpty => "no cards in any hand".to_string(),
         StaticCond::LibraryAtMost(n) => format!("library {n} or less"),
         StaticCond::OpponentLostLifeThisTurn => "opponent lost life this turn".to_string(),
+        StaticCond::OpponentCastThisTurn => "opponent cast spell this turn".to_string(),
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
             "permanent left this turn".to_string()
         }
@@ -8833,6 +8843,7 @@ fn static_cond(c: &StaticCond) -> String {
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::FlashPay(n) => format!("pay {{{n}}} more"),
+        StaticCond::FlashBehold => "behold cost".to_string(),
         StaticCond::OrIf(a, b) => format!("{} or if {}", static_cond(a), static_cond(b)),
         StaticCond::OpponentGraveyard(n) => format!("opponent graveyard {n} or more"),
         StaticCond::ManaValuesInGraveyard(n) => format!("{n} mana values in your graveyard"),
@@ -9725,6 +9736,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         static_subject(fl)
                     );
                 }
+                Some(StaticCond::And(a, b)) if *cond_first && **a == StaticCond::DuringYourTurn => {
+                    let _ = writeln!(
+                        out,
+                        "{indent}static during your turn, as long as {}, {}: {mods}",
+                        static_cond(b),
+                        static_subject(fl)
+                    );
+                }
                 Some(c) if *cond_first => {
                     let _ = writeln!(
                         out,
@@ -9840,7 +9859,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::AsEntersChoose { kind, joined } => {
             let who = if *joined { "it" } else { "this" };
-            let look = if matches!(kind, ChoiceKind::CardName { look: true, .. }) {
+            let look = if matches!(
+                kind,
+                ChoiceKind::CardName { look: true, .. } | ChoiceKind::CardType { look: true, .. }
+            ) {
                 "look at opponent's hand then "
             } else {
                 ""
@@ -9873,6 +9895,29 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             if *floor > 0 {
                 let _ = writeln!(out, "{indent}{head}spells cost at least {floor}");
+                return;
+            }
+            // A conditional flash grant: `static as long as <cond>, spells
+            // you cast have flash`.
+            if *generic == 0 && *flash && !*first {
+                let head = match cond {
+                    Some(StaticCond::NotYourTurn) => {
+                        "static during turns other than yours, ".into()
+                    }
+                    Some(StaticCond::DuringYourTurn) => "static during your turn, ".into(),
+                    Some(c) => format!("static as long as {}, ", static_cond(c)),
+                    None => String::new(),
+                };
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                let _ = writeln!(
+                    out,
+                    "{indent}{head}spells{subject} you cast{} have flash",
+                    spell_from(*from)
+                );
                 return;
             }
             let subject = if *f == Filter::default() {
@@ -10575,6 +10620,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::PowerUpAgain => {
             let _ = writeln!(out, "{indent}power-up again");
         }
+        Ability::ExhaustAgain => {
+            let _ = writeln!(out, "{indent}exhaust again");
+        }
         Ability::HandSize { whose, delta, set } => {
             let who = if *whose == Who::Opponents {
                 " opponents"
@@ -10737,6 +10785,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             min_one,
             class,
             activator,
+            per,
         } => {
             use mtg_core::card::{AbilityClass, RulePlayers};
             let head = match class {
@@ -10765,8 +10814,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let _ = writeln!(
                 out,
-                "{indent}{head}{who}{of} cost {{{by}}} {}{}{}",
+                "{indent}{head}{who}{of} cost {{{by}}} {}{}{}{}",
                 if *more { "more" } else { "less" },
+                per.map_or_else(String::new, |n| format!(" {}", num(n))),
                 if *class == AbilityClass::NonMana {
                     " unless mana"
                 } else {
@@ -10966,6 +11016,10 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { except, .. } => match except {
+            Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
+            None => "card type".to_string(),
+        },
     }
 }
 

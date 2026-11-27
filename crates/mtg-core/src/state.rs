@@ -325,6 +325,8 @@ pub enum Chosen {
     Parity(bool),
     /// A number ("Choose a number between 0 and 10.").
     Number(u8),
+    /// A card type ("choose a card type other than creature").
+    CardType(crate::card::CardType),
 }
 
 impl Chosen {
@@ -2445,6 +2447,10 @@ pub struct GameState {
     pub untargetable: Vec<(ObjId, PlayerId, crate::card::TargetBan)>,
     /// Keywords players gained (`PlayerGrant`).
     pub player_grants: Vec<PlayerGrant>,
+    /// Players who may activate loyalty abilities of their planeswalkers
+    /// matching the filter any time they could cast an instant, until end
+    /// of turn (`Effect::LoyaltyAnyTime`).
+    pub loyalty_any_time: Vec<(PlayerId, crate::card::ObjFilter)>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,
