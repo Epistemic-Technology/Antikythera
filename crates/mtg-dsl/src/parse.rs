@@ -3640,6 +3640,13 @@ impl P {
                 self.pos += 2;
                 let filter = if self.eat_word("everything") {
                     Filter::default()
+                } else if self.eat_word("opponents") {
+                    // "protection from each of your opponents" (CR
+                    // 702.16j).
+                    Filter {
+                        who: Some(Who::Opponents),
+                        ..Filter::default()
+                    }
                 } else {
                     self.filter()?
                 };
@@ -10720,6 +10727,40 @@ impl P {
                     self.pos += 1;
                     self.nested_ability()?
                 });
+                // "gains equip {3} and \"...\" and loses all other
+                // abilities" (The Irencrag).
+                if self.at_words(&["and", "ability"])
+                    || self.at_words(&["and", "loses", "all", "other", "abilities"])
+                    || (self.at_word("and") && {
+                        self.pos += 1;
+                        let ahead = self.granted_mechanic_ahead();
+                        self.pos -= 1;
+                        ahead
+                    })
+                {
+                    let mut abilities = vec![*ability];
+                    while self.at_word("and")
+                        && !self.at_words(&["and", "loses", "all", "other", "abilities"])
+                    {
+                        self.pos += 1;
+                        if let Some(a) = self.granted_mechanic()? {
+                            abilities.push(a);
+                        } else {
+                            self.expect_word("ability")?;
+                            abilities.push(self.nested_ability()?);
+                        }
+                    }
+                    self.expect_words(&["and", "loses", "all", "other", "abilities"])?;
+                    let indefinite = self.eat_word("indefinitely");
+                    if !indefinite {
+                        self.until_end_of_turn();
+                    }
+                    return Ok(Effect::GainsAndLoses {
+                        to: subject,
+                        abilities,
+                        indefinite,
+                    });
+                }
                 self.until_end_of_turn();
                 Ok(Effect::GrantAbility {
                     ability,

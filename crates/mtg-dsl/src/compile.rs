@@ -6776,6 +6776,45 @@ impl Compiler<'_> {
                     to: r(*to),
                 });
             }
+            // The loss first, then each grant: later timestamps in layer 6
+            // (CR 613.7), so the granted abilities stay.
+            Effect::GainsAndLoses {
+                to,
+                abilities,
+                indefinite,
+            } => {
+                let mut effects = vec![CoreEffect::Animate {
+                    to: r(*to),
+                    types: TypeSet::of([]),
+                    subtypes: self.subtypes(&[]),
+                    pt: None,
+                    colors: None,
+                    keywords: KeywordSet::NONE,
+                    indefinite: *indefinite,
+                    loses_abilities: true,
+                    in_addition: false,
+                    supertype: None,
+                    name: None,
+                }];
+                let mut grants = Vec::new();
+                for a in abilities {
+                    let def = self.ability(a)?;
+                    let id = self.pool.register_ability(def);
+                    grants.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                    });
+                }
+                if *indefinite {
+                    effects.push(CoreEffect::Lasting {
+                        lasting: mtg_core::card::Lasting::Forever,
+                        effects: grants,
+                    });
+                } else {
+                    effects.extend(grants);
+                }
+                out.extend(effects);
+            }
             // "a creature card and/or a land card": a choice of each in
             // turn, either declined.
             Effect::PutFromHand {

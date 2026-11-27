@@ -2068,6 +2068,25 @@ impl Fmt {
                 self.recipient(*to, t),
                 if *all { "gains" } else { "loses" }
             ),
+            Effect::GainsAndLoses {
+                to,
+                abilities,
+                indefinite,
+            } => {
+                let parts: Vec<String> = abilities
+                    .iter()
+                    .map(|a| {
+                        granted_mechanic(a)
+                            .unwrap_or_else(|| format!("ability {{ {} }}", nested(a, &self.groups)))
+                    })
+                    .collect();
+                format!(
+                    "{} gains {} and loses all other abilities{}",
+                    self.recipient(*to, t),
+                    parts.join(" and "),
+                    if *indefinite { " indefinitely" } else { "" }
+                )
+            }
             Effect::GrantAbility { ability, to } => match granted_mechanic(ability) {
                 Some(m) => format!("{} gains {m}", self.recipient(*to, t)),
                 None => format!(
@@ -10953,6 +10972,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::Protection(f) => {
             if *f == Filter::default() {
                 let _ = writeln!(out, "{indent}protection from everything");
+            } else if *f
+                == (Filter {
+                    who: Some(Who::Opponents),
+                    ..Filter::default()
+                })
+            {
+                let _ = writeln!(out, "{indent}protection from opponents");
             } else {
                 let _ = writeln!(out, "{indent}protection from {}", filter(f));
             }
@@ -11078,6 +11104,15 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {
             Some("protection from everything".to_string())
+        }
+        Ability::Protection(f)
+            if *f
+                == (Filter {
+                    who: Some(Who::Opponents),
+                    ..Filter::default()
+                }) =>
+        {
+            Some("protection from opponents".to_string())
         }
         Ability::Protection(f) => Some(format!("protection from {}", filter(f))),
         Ability::Landwalk(f) => Some(format!("landwalk {}", filter(f))),

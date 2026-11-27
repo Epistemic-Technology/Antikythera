@@ -425,6 +425,45 @@ scenario "Zurgo: outside your end step a Warrior token can be sacrificed" {
   assert life B 19
 }
 
+scenario "Figure of Fable: Scout, then Soldier, then Avatar" {
+  battlefield A: "Figure of Fable", 10 "Plains"
+  turn 1 A: activate "Figure of Fable" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 3
+  run_to turn 1 begin_combat
+  assert power "Figure of Fable" 7
+  assert toughness "Figure of Fable" 8
+  assert is "Figure of Fable" Avatar
+  assert is "Figure of Fable" Kithkin
+  assert is not "Figure of Fable" Soldier
+}
+
+scenario "Figure of Fable: the second ability does nothing unless it's a Scout" {
+  battlefield A: "Figure of Fable", 3 "Plains"
+  turn 1 A: activate "Figure of Fable" ability 2
+  run_to turn 1 begin_combat
+  assert power "Figure of Fable" 1
+  assert is not "Figure of Fable" Soldier
+}
+
+scenario "Figure of Fable: an Avatar has protection from each opponent" {
+  battlefield A: "Figure of Fable", 10 "Plains"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  turn 1 A: activate "Figure of Fable" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 2
+  turn 1 A: wait
+  turn 1 A: activate "Figure of Fable" ability 3
+  turn 1 A: attack "Figure of Fable"
+  illegal turn 1 B: block "Figure of Fable" with "Grizzly Bears"
+  illegal turn 1 end B: cast "Shock" targeting "Figure of Fable"
+  run_to turn 1 cleanup
+  assert life B 13
+}
+
 scenario "Zurgo: only Warrior tokens are protected" {
   battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Soldier", 2 "Mountain"
   turn 1 end A: activate "Scorched Rusalka" sacrificing "Soldier" targeting player B

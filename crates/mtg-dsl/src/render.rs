@@ -10333,6 +10333,41 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(out)
         }
+        Effect::GainsAndLoses {
+            to,
+            abilities,
+            indefinite,
+        } => {
+            let s = ctx.subj(*to);
+            let parts: Vec<String> = abilities
+                .iter()
+                .map(|a| {
+                    // "\"Equipped creature gets +3/+3\"": the holder is
+                    // the Equipment it became, and the quote ends mid-sentence.
+                    granted_keyword(a, ctx.card).unwrap_or_else(|| {
+                        quoted_with(
+                            a,
+                            ctx.card,
+                            &[CardType::Artifact],
+                            &["Equipment"],
+                            ctx.lookup,
+                        )
+                        .replace(".\"", "\"")
+                    })
+                })
+                .collect();
+            let c = Clause::with_subject(
+                *to,
+                s,
+                format!(
+                    "{} {} and {} all other abilities",
+                    ctx.verb(*to, "gains", "gain"),
+                    parts.join(" and "),
+                    ctx.verb(*to, "loses", "lose")
+                ),
+            );
+            if *indefinite { c } else { c.until_eot() }
+        }
         Effect::GrantAbility { ability, to } => {
             let s = ctx.subj(*to);
             // "Target creature can't be blocked this turn except by
@@ -14917,7 +14952,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "a 2/4 Wizard creature with \"Whenever you cast ...\"" (Great
             // Hall of the Biblioplex), "... with flying and \"This creature
             // gets ...\"" (Iron Man Armor).
-            if let Some(a) = ability {
+            // "a Kithkin Avatar with base power and toughness 7/8 and
+            // protection from each of your opponents" (Figure of Fable): a
+            // protection ability, bare.
+            if let Some(a) = ability
+                && let Ability::Protection(f) = a.as_ref()
+            {
+                let p = lowercase_first(&protection_text(f, ctx.card));
+                let join = if keywords.is_empty() && !(*base && pt.is_some()) {
+                    " with"
+                } else {
+                    " and"
+                };
+                let _ = write!(text, "{join} {p}");
+            } else if let Some(a) = ability {
                 let q = quoted(a, ctx.card, CardType::Creature, ctx.lookup);
                 let join = if keywords.is_empty() { " with" } else { " and" };
                 let _ = write!(text, "{join} {q}");
@@ -16723,7 +16771,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "the base power and toughness of ",
                 ]
                 .iter()
-                .any(|p| body.starts_with(p));
+                .any(|p| body.starts_with(p))
+                // "you may have The Irencrag become ...": a name with
+                // "The" in it, lowercased as the clause began.
+                || (ctx.card.name.starts_with("The ")
+                    && body.starts_with(&lowercase_first(&this_ref(ctx.card))));
             if subject_led {
                 let verbs = [
                     ("gets", "get"),
@@ -16742,6 +16794,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ("assigns", "assign"),
                 ];
                 let mut text = body.trim_end_matches('.').to_string();
+                // "you may have The Irencrag become ...": the name keeps
+                // its capital.
+                let named = this_ref(ctx.card);
+                if ctx.card.name.starts_with("The ")
+                    && let Some(rest) = text.strip_prefix(&lowercase_first(&named))
+                {
+                    text = format!("{named}{rest}");
+                }
                 // "you may have this creature's base power and toughness
                 // become 4/2 until end of turn".
                 // "you may have the base power and toughness of each other
@@ -22717,6 +22777,14 @@ fn additional_lands(n: u32) -> String {
 fn protection_text(f: &Filter, card: &Card) -> String {
     if *f == Filter::default() {
         "Protection from everything".to_string()
+    } else if *f
+        == (Filter {
+            who: Some(Who::Opponents),
+            ..Filter::default()
+        })
+    {
+        // CR 702.16j: from everything those players control.
+        "Protection from each of your opponents".to_string()
     } else if f.types.is_empty()
         && f.subtypes.is_empty()
         && f.any_types.is_empty()

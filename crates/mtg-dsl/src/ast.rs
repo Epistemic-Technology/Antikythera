@@ -7966,6 +7966,16 @@ pub enum Effect {
         blocker: Recipient,
         attacker: Recipient,
     },
+    /// `<what> gains equip {3} and ability { ... } and loses all other
+    /// abilities [indefinitely]`: "it gains equip {3} and \"Equipped
+    /// creature gets +3/+3\" and loses all other abilities" (The
+    /// Irencrag): its abilities are removed, then these granted (layer 6,
+    /// by timestamp), until end of turn or with `indefinitely` for good.
+    GainsAndLoses {
+        to: Recipient,
+        abilities: Vec<Ability>,
+        indefinite: bool,
+    },
     /// `<what> gains ability { <ability line> }`: "gains \"...\" until end of
     /// turn".
     GrantAbility {
