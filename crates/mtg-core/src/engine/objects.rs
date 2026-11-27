@@ -991,6 +991,39 @@ impl GameState {
         })
     }
 
+    /// `CountExpr::ExiledStat` and `CountExpr::ExiledColors` for the
+    /// cards exiled with `source` (CR 607.2a, 702.167c): their printed
+    /// values, a face-down card having none (CR 406.3); 0 for any other
+    /// count.
+    pub(crate) fn exiled_with_count(&self, source: ObjId, count: &crate::card::CountExpr) -> u32 {
+        use crate::card::{CountExpr, Stat};
+        let mut sum: i64 = 0;
+        let mut colors = crate::mana::ColorSet::default();
+        for id in self.exiled_with(source) {
+            let o = &self.objects[id];
+            if o.exiled_face_down() {
+                continue;
+            }
+            let c = self.base_characteristics(o);
+            match count {
+                CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
+                CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),
+                CountExpr::ExiledStat(Stat::ManaValue) => {
+                    sum += i64::from(self.pool.get(c.def).mana_cost.mana_value());
+                }
+                _ => {
+                    for col in c.colors.iter() {
+                        colors = colors.with(col);
+                    }
+                }
+            }
+        }
+        if matches!(count, CountExpr::ExiledColors) {
+            return u32::try_from(colors.iter().count()).unwrap_or(0);
+        }
+        u32::try_from(sum.max(0)).unwrap_or(u32::MAX)
+    }
+
     /// The cards `source` exiled that are still in exile (CR 607.2a).
     pub(crate) fn exiled_with(&self, source: ObjId) -> impl Iterator<Item = ObjId> + '_ {
         self.linked_exiles

@@ -780,6 +780,7 @@ impl GameState {
                     whose,
                     from_battlefield,
                     tokens,
+                    not_yours,
                 },
                 Proposed::ZoneChange {
                     obj,
@@ -789,6 +790,7 @@ impl GameState {
             ) => self.objects.get(*obj).is_some_and(|o| {
                 whose_ok(*whose, o.owner)
                     && (!*from_battlefield || o.zone == Zone::Battlefield)
+                    && !(*not_yours && o.controller == controller)
                     // "If a card would be put into your graveyard": a token
                     // isn't a card (CR 108.2).
                     && (*tokens

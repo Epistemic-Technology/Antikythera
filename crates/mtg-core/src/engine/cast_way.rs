@@ -228,6 +228,15 @@ impl GameState {
             {
                 AltCast::PayLife
             }
+            // The same from a permanent's permission to play the cards
+            // exiled with it (Valgavoth, Terror Eater; CR 607.2a).
+            (Zone::Exile, _)
+                if !self.linked_exiles.is_empty()
+                    && self.linked_exiles.iter().any(|l| l.card == id)
+                    && self.linked_permission(player, id).life =>
+            {
+                AltCast::PayLife
+            }
             // CR 701.65a: for {2}.
             (Zone::Exile, AltCast::Airbent) => AltCast::Airbend,
             _ => AltCast::None,
@@ -238,6 +247,26 @@ impl GameState {
         }
     }
 
+    /// "you may play a card exiled with Raphael" (`state::ONE_OF`): `p`
+    /// playing `id` by such a permission ends the permission for the
+    /// other cards it covered.
+    pub(super) fn use_one_of(&mut self, p: PlayerId, id: ObjId) {
+        let Some(e) = &mut self.exile_casts else {
+            return;
+        };
+        let Some(src) = e
+            .playable
+            .iter()
+            .find(|pe| pe.card == id && pe.player == p && pe.own_ends == crate::state::ONE_OF)
+            .map(|pe| pe.source)
+        else {
+            return;
+        };
+        e.playable.retain(|pe| {
+            !(pe.player == p && pe.source == src && pe.own_ends == crate::state::ONE_OF)
+        });
+    }
+
     /// Cast `choice`'s card the way it names: what the choice uses up (a
     /// once-each-turn permission, the creature tapped for harmonize), then
     /// `begin_way`.
@@ -245,6 +274,9 @@ impl GameState {
         let Some(way) = self.way_of(player, choice) else {
             return;
         };
+        if let Choice::Cast(id) = *choice {
+            self.use_one_of(player, id);
+        }
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
@@ -307,7 +339,20 @@ impl GameState {
         {
             self.activated_once.push(key);
         }
+        let remove = match *choice {
+            Choice::Cast(id)
+                if self.objects[id].zone == Zone::Exile
+                    && !self.linked_exiles.is_empty()
+                    && self.linked_exiles.iter().any(|l| l.card == id) =>
+            {
+                self.linked_permission(player, id).remove
+            }
+            _ => 0,
+        };
         let spell = self.begin_way(player, way);
+        if remove > 0 {
+            self.exile_cast_costs.push((spell, remove));
+        }
         if let Some(r) = rider {
             let objects = &self.objects;
             self.grave_cast_spells

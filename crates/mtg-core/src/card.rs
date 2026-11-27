@@ -495,6 +495,10 @@ pub struct CastFreeMore {
     /// "from among cards you own exiled with this creature" (Boiling Rock
     /// Rioter): only cards the caster owns.
     pub owned: bool,
+    /// "If that spell would be put into a graveyard, put it on the bottom
+    /// of its owner's library instead." (Kylox's Voltstrider, CR 614.1a).
+    #[serde(default)]
+    pub bottom: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).
@@ -2589,6 +2593,15 @@ pub enum CountExpr {
     /// (`Recipient::ExiledCard`), still in exile (its ruling: the sum for
     /// several); 0 with none.
     ExiledCardManaValue,
+    /// The total power, toughness, or mana value of the cards exiled with
+    /// the source still in exile, as printed (CR 607.2a, 702.167c:
+    /// "Mastercraft Raptor's power is equal to the total power of the
+    /// exiled cards used to craft it"); 0 with none.
+    ExiledStat(Stat),
+    /// The number of colors among the cards exiled with the source still
+    /// in exile, face-up ones as printed ("the number of colors among the
+    /// exiled cards used to craft it", Sunbird Effigy).
+    ExiledColors,
     /// Cards you own in exile, all or matching the filter ("the number of
     /// cards you own in exile"); with `graveyard`, and in your graveyard
     /// too ("for each creature card you own in exile and in your
@@ -2885,6 +2898,8 @@ impl CountExpr {
             | CountExpr::OpponentsMoreCards
             | CountExpr::OpponentsHandAtMost(_)
             | CountExpr::ExiledWith(_)
+            | CountExpr::ExiledStat(_)
+            | CountExpr::ExiledColors
             | CountExpr::CardsInExile { .. }
             | CountExpr::Speed
             | CountExpr::ColorsAmong(_)
@@ -3175,6 +3190,17 @@ pub struct PlayExiledMore {
     /// "If you cast a spell this way, that creature enters with a finality
     /// counter on it." (CR 122.1h).
     pub finality: bool,
+    /// "If you cast a spell this way, pay life equal to its mana value
+    /// rather than pay its mana cost." (Valgavoth, Terror Eater; CR 118.9,
+    /// 119.4): cast `AltCast::PayLife`.
+    #[serde(default)]
+    pub life: bool,
+    /// "... by removing three counters from among creatures you control
+    /// in addition to paying their other costs" (Dawnhand Dissident; CR
+    /// 601.2b, 118.3): counters of any kind, this many, paid as the spell
+    /// is cast (`GameState::exile_cast_costs`); 0 for none.
+    #[serde(default)]
+    pub remove: u8,
 }
 
 /// How a player may spend mana on a spell or an ability (CR 609.4b).
@@ -3229,6 +3255,10 @@ pub struct CastRider {
     /// Information): cast `AltCast::PayLife`.
     #[serde(default)]
     pub life: bool,
+    /// "If that spell would be put into a graveyard, put it on the bottom
+    /// of its owner's library instead." (CR 614.1a).
+    #[serde(default)]
+    pub bottom: bool,
 }
 
 impl CastRider {
@@ -5567,6 +5597,11 @@ pub enum Effect {
     /// source exiled that are still in exile (its controller chooses);
     /// none without a colored one.
     AddManaExiledColors,
+    /// "For each color among the exiled cards used to craft this
+    /// creature, add one mana of that color." (Sunbird Effigy, CR
+    /// 702.167c): one mana of each color among the face-up cards exiled
+    /// with the source that are still in exile.
+    AddManaEachExiledColor,
     /// "For each color among permanents you control, add one mana of that
     /// color" (vivid): one mana of each color among the controller's
     /// permanents matching the filter.
@@ -7050,6 +7085,11 @@ pub enum Effect {
     /// Manifest (CR 701.34): the top card of the controller's library
     /// onto the battlefield face down as a 2/2 creature.
     Manifest,
+    /// "Until end of turn, you may play a card exiled with Raphael." (CR
+    /// 607.2a, 601.3): this turn the controller may play one of the cards
+    /// exiled with the source (`state::ONE_OF`); playing one ends the
+    /// permission for the others.
+    PlayOneExiledWith,
     /// Cipher's trigger (CR 702.99a): a copy of the encoded card (the
     /// source, in exile) may be cast without paying its mana cost.
     CastCipherCopy,
@@ -7383,6 +7423,7 @@ impl Effect {
             | Effect::AddManaLandCould { .. }
             | Effect::AddManaProduced
             | Effect::AddManaExiledColors
+            | Effect::AddManaEachExiledColor
             | Effect::AddManaColorsAmong(_)
             | Effect::AddManaOneOfTimes { .. }
             | Effect::AddManaCommander { .. } => true,
@@ -8637,6 +8678,12 @@ pub enum Replaces {
         from_battlefield: bool,
         #[serde(default)]
         tokens: bool,
+        /// "If a card you didn't control would be put into ..." (Valgavoth,
+        /// Terror Eater): not a card the replacement's controller controls
+        /// as it moves (a card in a hand or library is its owner's, CR
+        /// 108.4a; a spell its caster's, a permanent its controller's).
+        #[serde(default)]
+        not_yours: bool,
     },
     /// A card matching the filter (judged as it is, in whatever zone)
     /// would be put into a graveyard from anywhere: "If an instant or
@@ -9057,6 +9104,10 @@ pub enum TriggerSpec {
     /// judged as it last existed. `Batch` of it: "one or more ... leave
     /// the battlefield without dying".
     LeavesWithoutDying(TriggerObj),
+    /// "When this creature is exiled from the battlefield while you're
+    /// activating a craft ability" (Market Gnome): exiled as a craft
+    /// cost's material (CR 702.167a; `GameState::craft_exiled`).
+    ExiledWhileCrafting,
     /// "Whenever another nonland permanent you control is returned to its
     /// owner's hand": leaves the battlefield for a hand, judged as it last
     /// existed.
@@ -9847,6 +9898,7 @@ impl TriggerSpec {
             | TriggerSpec::DiesUnderYourControl
             | TriggerSpec::Leaves(_)
             | TriggerSpec::LeavesWithoutDying(_)
+            | TriggerSpec::ExiledWhileCrafting
             | TriggerSpec::ReturnedToHand(_)
             | TriggerSpec::DiesOrExiled(_)
             | TriggerSpec::EntersBatch(_)
@@ -10150,6 +10202,21 @@ pub enum SacCost {
     Granter,
 }
 
+/// Craft's materials (CR 702.167a): "Exile [materials] from among
+/// permanents you control and/or cards in your graveyard".
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct Craft {
+    /// One material for each filter, each a different object: "Craft
+    /// with artifact" is one, "Craft with two creatures" two alike,
+    /// "Craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire" four
+    /// different ones.
+    pub materials: Vec<ObjFilter>,
+    /// "Craft with one or more Dinosaurs", "four or more nonlands": any
+    /// number more matching the last filter. The engine adds every other
+    /// matching card in the payer's graveyard, no more permanents.
+    pub or_more: bool,
+}
+
 /// The cost of an activated ability (CR 118, 602.2b).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize, Default)]
 #[allow(clippy::struct_excessive_bools)] // each is one independent cost part
@@ -10261,10 +10328,10 @@ pub struct Cost {
     #[serde(default)]
     pub forage: bool,
     /// Craft's materials (CR 702.167a): "Exile another artifact you
-    /// control or an artifact card from your graveyard": one permanent the
-    /// payer controls or card in their graveyard matching the filter,
+    /// control or an artifact card from your graveyard": permanents the
+    /// payer controls or cards in their graveyard matching the filters,
     /// other than the source (the engine picks, graveyard cards first).
-    pub craft: Option<Box<ObjFilter>>,
+    pub craft: Option<Box<Craft>>,
     /// "Waterbend {5}" (CR 701.67a): the generic mana of `mana` may be
     /// paid, {1} each, by tapping untapped artifacts and creatures the
     /// payer controls. Every waterbend cost is generic mana only.
@@ -10484,6 +10551,8 @@ impl Cost {
             && (self.count > 1 || self.sacrifice_any > 0))
             // "Discard two cards", "exile two white cards from your hand".
             || ((self.discard > 1 || self.discard_x) && !self.discard_random)
+            // Craft's materials among permanents (`GameState::craft_picks`).
+            || self.craft.is_some()
     }
 
     /// "Tap an untapped creature you control": the chosen permanents are

@@ -703,6 +703,8 @@ impl GameState {
             lki: std::collections::HashMap::default(),
             this_way: None,
             paid_costs: Vec::new(),
+            craft_exiled: Vec::new(),
+            exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
             melded: Vec::new(),
             temp_copies: Vec::new(),
@@ -2152,6 +2154,9 @@ impl GameState {
                 // played it, even a card they don't own (played from
                 // exile).
                 let from = self.objects[id].zone;
+                if from == Zone::Exile {
+                    self.use_one_of(player, id);
+                }
                 let new = self.put_onto_battlefield(id, player);
                 self.player_mut(player).lands_played_this_turn += 1;
                 self.emit(Event::LandPlayed {
@@ -3937,6 +3942,8 @@ impl GameState {
             }
             // Costs of spells and abilities that never resolved.
             self.paid_costs.clear();
+            self.craft_exiled.clear();
+            self.exile_cast_costs.clear();
             self.granters.clear();
             if !self.spent_mana.is_empty() {
                 let objects = &self.objects;

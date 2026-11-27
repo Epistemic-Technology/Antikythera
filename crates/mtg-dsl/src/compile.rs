@@ -180,8 +180,11 @@ pub fn add_card(
             delayed_counts: Vec::new(),
         };
         let from = c.pool.ability_count();
-        let def = c.card()?;
+        let mut def = c.card()?;
         let to = pool.ability_count();
+        // A face's own linked abilities (CR 607.2a), and "the exiled cards
+        // used to craft it" on a back face (CR 702.167c).
+        link_exiles(&mut def);
         let r = pool.add(def);
         pool.set_counts_owner(from, to, r);
         if let Some(prev) = prev {
@@ -2877,7 +2880,7 @@ impl Compiler<'_> {
             StaticCond::LandEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::LandEntered, TurnWho::You)
             }
-            StaticCond::ArtifactEnteredThisTurn => {
+            StaticCond::ArtifactEnteredThisTurn | StaticCond::ThisOrArtifactEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::ArtifactEntered, TurnWho::You)
             }
             StaticCond::CardsDrawnThisTurn(n) | StaticCond::DrawnThisTurn(n) => {
@@ -3294,7 +3297,9 @@ impl Compiler<'_> {
             }
             A::TargetManaValue { n, .. } => C::TargetManaValue(target_index(self.tmap, *n)),
             A::CardManaValue(_) => C::CardManaValue,
-            A::ExiledCardManaValue => C::ExiledCardManaValue,
+            A::ExiledCardManaValue | A::CraftCardManaValue => C::ExiledCardManaValue,
+            A::CraftTotal(s) => C::ExiledStat(*s),
+            A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
             A::SpentColors(_) => C::SpentColors,
@@ -4791,6 +4796,7 @@ impl Compiler<'_> {
             Effect::AddManaColorsAmong(f) => {
                 out.push(CoreEffect::AddManaColorsAmong(self.filter(f)));
             }
+            Effect::AddManaCraftColors => out.push(CoreEffect::AddManaEachExiledColor),
             Effect::AddManaCommander { rider } => {
                 out.push(CoreEffect::AddManaCommander { rider: *rider });
             }
@@ -6089,6 +6095,7 @@ impl Compiler<'_> {
             }
             Effect::ClearEcho => out.push(CoreEffect::ClearEcho),
             Effect::Manifest => out.push(CoreEffect::Manifest),
+            Effect::PlayOneExiledWith => out.push(CoreEffect::PlayOneExiledWith),
             Effect::ManifestDread => out.push(CoreEffect::ManifestDread),
             Effect::ManifestDreadTimes(n) => {
                 out.push(CoreEffect::ManifestDreadTimes { count: *n });
@@ -6944,6 +6951,7 @@ impl Compiler<'_> {
             Trigger::AttacksOrBlocks(o) => TriggerSpec::AttacksOrBlocks(self.trigger_obj(o)),
             Trigger::Leaves(o) => TriggerSpec::Leaves(self.trigger_obj(o)),
             Trigger::LeavesWithoutDying(o) => TriggerSpec::LeavesWithoutDying(self.trigger_obj(o)),
+            Trigger::ExiledWhileCrafting => TriggerSpec::ExiledWhileCrafting,
             Trigger::ReturnedToHand(o) => TriggerSpec::ReturnedToHand(self.trigger_obj(o)),
             Trigger::Blocks(o) => TriggerSpec::Blocks(self.trigger_obj(o)),
             Trigger::BlockPair {
@@ -7331,10 +7339,12 @@ impl Compiler<'_> {
                 whose,
                 from_battlefield,
                 tokens,
+                not_yours,
             } => CoreReplaces::ToGraveyard {
                 whose: *whose,
                 from_battlefield: *from_battlefield,
                 tokens: *tokens && *whose != Who::Any,
+                not_yours: *not_yours,
             },
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
@@ -8860,8 +8870,19 @@ impl Compiler<'_> {
                 // materials] from among permanents you control and/or cards
                 // in your graveyard: Return this card transformed under its
                 // owner's control. Craft only as a sorcery."
-                Mechanic::Craft(f, cost) => {
-                    let f = self.filter(f);
+                Mechanic::Craft(m, cost) => {
+                    let mut materials: Vec<mtg_core::card::ObjFilter> =
+                        m.filters.iter().map(|f| self.filter(f)).collect();
+                    if materials.is_empty() {
+                        materials.push(mtg_core::card::ObjFilter::default());
+                    }
+                    if let [f] = materials.as_slice() {
+                        materials = vec![f.clone(); usize::from(m.count.max(1))];
+                    }
+                    let f = mtg_core::card::Craft {
+                        materials,
+                        or_more: m.more,
+                    };
                     AbilityDef::Activated(ActivatedAbility {
                         counted: false,
                         cost: CoreCost {
@@ -9333,6 +9354,8 @@ impl Compiler<'_> {
                         self.pool.intern_condition(c)
                     }),
                     finality: more.finality,
+                    life: more.life,
+                    remove: more.remove,
                 },
             },
             Ability::TopRevealed { players, hands } => AbilityDef::TopRevealed {
@@ -10421,6 +10444,11 @@ fn link_exiles(def: &mut mtg_core::card::CardDef) {
     if def.oracle_text.contains("exiled with") {
         def.links_exile = true;
     }
+    // "the exiled cards used to craft it" (CR 702.167c): the materials
+    // are linked to the permanent the craft ability returned.
+    if def.oracle_text.contains("used to craft") {
+        def.links_exile = true;
+    }
     // "Add one mana of any of the exiled cards' colors." (Pit of
     // Offerings): what its abilities exile.
     if def.abilities.iter().any(|a| {
@@ -10962,6 +10990,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> mtg_core::card::CastRider {
             more: r.more,
             exile: r.exile,
             life: r.life,
+            bottom: false,
         }
     })
 }

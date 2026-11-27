@@ -2131,6 +2131,13 @@ impl P {
         }
         // "For each color among permanents you control, add one mana of
         // that color."
+        // "For each color among the exiled cards used to craft this
+        // creature, add one mana of that color." (CR 702.167c).
+        if self.eat_words(&[
+            "each", "color", "among", "exiled", "cards", "used", "to", "craft",
+        ]) {
+            return Ok(Effect::AddManaCraftColors);
+        }
         if self.eat_words(&["each", "color", "among"]) {
             return Ok(Effect::AddManaColorsAmong(self.filter()?));
         }
@@ -3739,8 +3746,14 @@ impl P {
                     flash: self.eat_word("flash"),
                     any_type: self.eat_words(&["any", "type"]),
                     finality: self.eat_word("finality"),
+                    life: self.eat_words(&["pay", "life"]),
+                    remove: 0,
                     condition: None,
                 };
+                if self.at_word("remove") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
+                    self.pos += 1;
+                    more.remove = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                }
                 let lands = self.eat_word("lands");
                 let spells = if (!lands || self.eat_word("and")) && self.eat_word("spells") {
                     if self.at_stmt_end() || self.at_word("if") {
@@ -4318,10 +4331,32 @@ impl P {
             // CR 702.167: `craft with artifact {2}{R}`.
             "craft" if self.word_at(1).as_deref() == Some("with") => {
                 self.pos += 2;
-                let f = self.filter()?;
+                // `2 creature`, `1 or more Dinosaur`, `1 or more`,
+                // `Dinosaur and Merfolk and Pirate and Vampire`.
+                let mut count = 1;
+                let mut more = false;
+                if let Some(Tok::Num(n)) = self.peek() {
+                    count = u8::try_from(*n).unwrap_or(u8::MAX);
+                    self.pos += 1;
+                    more = self.eat_words(&["or", "more"]);
+                }
+                let mut filters = Vec::new();
+                if !matches!(self.peek(), Some(Tok::Sym(_))) {
+                    filters.push(self.filter()?);
+                    while count == 1 && !more && self.eat_word("and") {
+                        filters.push(self.filter()?);
+                    }
+                }
                 let c = self.mana_cost()?;
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::Craft(f, c)))
+                Ok(Ability::Mechanic(Mechanic::Craft(
+                    crate::ast::CraftMaterials {
+                        filters,
+                        count,
+                        more,
+                    },
+                    c,
+                )))
             }
             "conspire" if self.peek_at(1).is_none_or(|t| *t == Tok::Newline) => {
                 self.pos += 1;
@@ -7040,6 +7075,9 @@ impl P {
         if self.eat_words(&["artifact", "entered", "this", "turn"]) {
             return Ok(StaticCond::ArtifactEnteredThisTurn);
         }
+        if self.eat_words(&["this", "or", "another", "artifact", "entered", "this", "turn"]) {
+            return Ok(StaticCond::ThisOrArtifactEnteredThisTurn);
+        }
         if self.eat_words(&["this", "has"]) {
             return self.source_counters_cond();
         }
@@ -7845,7 +7883,7 @@ impl P {
         let exiled = (0..8).any(|k| {
             self.word_at(k).as_deref() == Some("exiled")
                 && self.word_at(k + 1).as_deref() == Some("with")
-                && self.word_at(k + 2).as_deref() == Some("this")
+                && matches!(self.word_at(k + 2).as_deref(), Some("this" | "it"))
         }) && !self.at_word("target");
         let mut among = false;
         let (what, filter, max) = if exiled {
@@ -7868,7 +7906,14 @@ impl P {
                 more.owned = self.eat_word("owned");
                 self.expect_word("cards")?;
             }
-            self.expect_words(&["exiled", "with", "this"])?;
+            // `... exiled with it`: printed "exiled with it" (Kylox's
+            // Voltstrider).
+            let mut f = f;
+            if among && self.eat_words(&["exiled", "with", "it"]) {
+                f.exiled_it = true;
+            } else {
+                self.expect_words(&["exiled", "with", "this"])?;
+            }
             let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
                 i
             } else {
@@ -7942,6 +7987,9 @@ impl P {
             more.exile_instants = true;
             true
         } else {
+            // "If that spell would be put into a graveyard, put it on the
+            // bottom of its owner's library instead."
+            more.bottom = self.eat_words(&["bottom", "instead"]);
             false
         };
         Ok(Effect::CastFree {
@@ -9803,6 +9851,7 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
+            || self.at_words(&["put", "each", "card", "exiled", "with", "it", "into", "hand"])
             || (self.at_word("put") && {
                 // `put 1 card exiled with this into hand` ("Put a card
                 // exiled with this Saga into its owner's hand").
@@ -15522,6 +15571,16 @@ impl P {
             // "Until end of turn, you may look at the top card of your
             // library any time, and you may play lands and cast spells from
             // the top of your library."
+            // "until end of turn, you may play a card exiled with Raphael".
+            "play"
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(1).as_deref() == Some("card")
+                    && self.word_at(2).as_deref() == Some("exiled") =>
+            {
+                self.pos += 1;
+                self.expect_words(&["card", "exiled", "with", "this", "this", "turn"])?;
+                Ok(Effect::PlayOneExiledWith)
+            }
             "play" if self.at_words(&["from", "top", "this", "turn"]) => {
                 self.pos += 4;
                 let (lands, spells, more) = self.top_play_body()?;
@@ -16948,6 +17007,9 @@ impl P {
         if self.revealed && self.eat_words(&["its", "mana", "value"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::Its));
         }
+        if self.eat_words(&["mana", "value", "of", "exiled", "card", "used", "to", "craft"]) {
+            return Ok(CountExpr::CraftCardManaValue);
+        }
         if self.eat_words(&["mana", "value", "of", "exiled", "card"]) {
             return Ok(CountExpr::ExiledCardManaValue);
         }
@@ -16956,6 +17018,11 @@ impl P {
         }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
+        }
+        if self.eat_words(&[
+            "colors", "among", "exiled", "cards", "used", "to", "craft",
+        ]) {
+            return Ok(CountExpr::CraftColors);
         }
         if self.at_words(&["colors", "among"]) && self.word_at(2).as_deref() != Some("permanents") {
             self.pos += 2;
@@ -17123,6 +17190,21 @@ impl P {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
+        }
+        // `total power of exiled cards used to craft` (CR 702.167c).
+        if self.at_word("total")
+            && self.word_at(2).as_deref() == Some("of")
+            && self.word_at(3).as_deref() == Some("exiled")
+        {
+            use mtg_core::card::Stat;
+            let stat = match self.word_at(1).as_deref() {
+                Some("power") => Stat::Power,
+                Some("toughness") => Stat::Toughness,
+                _ => return self.unexpected("`power` or `toughness`"),
+            };
+            self.pos += 2;
+            self.expect_words(&["of", "exiled", "cards", "used", "to", "craft"])?;
+            return Ok(CountExpr::CraftTotal(stat));
         }
         // `total power creature you control`.
         if self.eat_word("total") {
@@ -18171,17 +18253,19 @@ impl P {
             self.pos = at;
             return Ok(None);
         };
-        if !self.eat_words(&["card", "exiled", "with"]) {
+        use crate::ast::ExiledWord;
+        let word = if self.eat_words(&["card", "used", "to", "craft"]) {
+            ExiledWord::Craft
+        } else if !self.eat_words(&["card", "exiled", "with"]) {
             self.pos = at;
             return Ok(None);
-        }
-        let it = if self.eat_word("it") {
-            true
+        } else if self.eat_word("it") {
+            ExiledWord::It
         } else {
             self.expect_word("this")?;
-            false
+            ExiledWord::This
         };
-        let random = !it && self.eat_words(&["at", "random"]);
+        let random = word == ExiledWord::This && self.eat_words(&["at", "random"]);
         let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
             i
         } else {
@@ -18195,7 +18279,7 @@ impl P {
         Ok(Some(if random {
             Recipient::RandomExiledWith(i)
         } else {
-            Recipient::OneExiledWith(i, it)
+            Recipient::OneExiledWith(i, word)
         }))
     }
 
@@ -18921,12 +19005,16 @@ impl P {
             // gains".
             let single = !all && self.eat_word("single");
             // `all card exiled with this`: any card.
-            let mut f = if self.at_words(&["card", "exiled", "with", "this"]) {
+            let card_exiled = |s: &Self| {
+                s.at_words(&["card", "exiled", "with", "this"])
+                    || s.at_words(&["card", "exiled", "with", "it"])
+            };
+            let mut f = if card_exiled(self) {
                 self.pos += 1;
                 Filter::default()
             } else {
                 let f = self.filter()?;
-                if self.at_words(&["card", "exiled", "with", "this"]) {
+                if card_exiled(self) {
                     self.pos += 1;
                 }
                 f
@@ -18935,8 +19023,14 @@ impl P {
             f.all_word |= every;
             f.each = single;
             // `all card exiled with this`: the cards this permanent's
-            // abilities exiled (CR 607.2a).
-            let exiled = self.eat_words(&["exiled", "with", "this"]);
+            // abilities exiled (CR 607.2a); `each card exiled with it`
+            // prints "exiled with it".
+            let exiled = if self.eat_words(&["exiled", "with", "it"]) {
+                f.exiled_it = true;
+                true
+            } else {
+                self.eat_words(&["exiled", "with", "this"])
+            };
             // "Zombies you control get +2/+1 ... Other creatures you
             // control get +1/+1" (In Oketra's Name): in a spell, "other"
             // after another group means not that group, but `other`
@@ -22640,6 +22734,10 @@ impl P {
                 self.pos += 2;
                 Ok(Trigger::DealtDamage(obj))
             }
+            "is" if obj == TriggerObj::This && self.at_words(&["exiled", "while", "crafting"]) => {
+                self.pos += 3;
+                Ok(Trigger::ExiledWhileCrafting)
+            }
             "is" if self.at_word("dealt") && matches!(self.peek_at(1), Some(Tok::Num(_))) => {
                 self.pos += 1;
                 let n = self.number()?;
@@ -23941,6 +24039,18 @@ impl P {
             }
             self.pos = start;
         }
+        let not_yours = self.at_words(&["card", "you", "didnt", "control", "put", "into"]);
+        if not_yours {
+            self.pos += 6;
+            self.expect_words(&["an", "opponent's", "graveyard"])?;
+            self.eat_words(&["from", "anywhere"]);
+            return Ok(Replaces::ToGraveyard {
+                whose: Who::Opponents,
+                from_battlefield: false,
+                tokens: false,
+                not_yours,
+            });
+        }
         let tokens = self.eat_words(&["card", "or", "token", "put", "into"]);
         if tokens
             || self.at_words(&["card", "put", "into"])
@@ -23966,6 +24076,7 @@ impl P {
                 whose,
                 from_battlefield,
                 tokens,
+                not_yours: false,
             });
         }
         if matches!(

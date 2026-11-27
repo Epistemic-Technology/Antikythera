@@ -1135,6 +1135,21 @@ impl GameState {
                 };
                 ok.then_some((Some(*old), Some(l.object.controller)))
             }
+            // "When this creature is exiled from the battlefield while
+            // you're activating a craft ability" (Market Gnome).
+            (
+                TriggerSpec::ExiledWhileCrafting,
+                Event::ZoneChange {
+                    old,
+                    from: Zone::Battlefield,
+                    to: Zone::Exile,
+                    ..
+                },
+            ) => {
+                let l = self.lki.get(old)?;
+                (*old == w.source && self.craft_exiled.contains(old))
+                    .then_some((Some(*old), Some(l.object.controller)))
+            }
             (TriggerSpec::BeginningOfStep { step, whose }, Event::StepBegin { step: s }) => {
                 (s == step && whose_ok(*whose, self.active_player))
                     .then_some((None, Some(self.active_player)))

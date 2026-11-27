@@ -463,11 +463,34 @@ impl GameState {
                     {
                         options.push(Choice::PlayLand(card));
                     }
-                } else if spell_ok
-                    && !options.contains(&Choice::Cast(card))
-                    && self.castable(p, def, card, sorcery_timing || flash, &sources, &changers)
-                {
-                    options.push(Choice::Cast(card));
+                } else if spell_ok && !options.contains(&Choice::Cast(card)) {
+                    // "If you cast a spell this way, pay life equal to its
+                    // mana value rather than pay its mana cost." (CR 118.9,
+                    // 119.4: with that much life).
+                    let more = self.linked_permission(p, card);
+                    // "... by removing three counters from among creatures
+                    // you control" (CR 601.2b): payable only with them.
+                    let counters_ok = more.remove == 0
+                        || self
+                            .counters_among(
+                                p,
+                                &crate::card::ObjFilter::creatures().who(crate::card::Who::You),
+                                CounterKind::Any,
+                                u32::from(more.remove),
+                                card,
+                            )
+                            .is_some();
+                    let ok = counters_ok && if more.life {
+                        let mv = def.mana_cost.mana_value();
+                        (sorcery_timing || flash || def.is_instant() || self.has_flash(p, def, card))
+                            && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
+                            && self.exile_castable(p, card, AltCast::PayLife)
+                    } else {
+                        self.castable(p, def, card, sorcery_timing || flash, &sources, &changers)
+                    };
+                    if ok {
+                        options.push(Choice::Cast(card));
+                    }
                 }
             }
         }
@@ -936,6 +959,9 @@ impl GameState {
         let n = match expr {
             CountExpr::Times(k, inner) => return k.saturating_mul(self.eval_count(inner, ctx)),
             CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
+                return self.exiled_with_count(ctx.source, expr);
+            }
             CountExpr::CardsInExile { filter, graveyard } => {
                 self.owned_in_exile(you, filter.as_ref(), *graveyard)
             }
@@ -6130,6 +6156,13 @@ impl GameState {
                     .any(|(s, r)| *s == spell && r.exile)
         {
             Zone::Exile
+        } else if self.exile_casts.as_ref().is_some_and(|e| {
+            e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.bottom)
+        }) {
+            // "If that spell would be put into a graveyard, put it on the
+            // bottom of its owner's library instead." (CR 614.1a).
+            self.move_object(spell, Zone::Library, false);
+            return;
         } else {
             Zone::Graveyard
         };
@@ -9295,7 +9328,19 @@ impl GameState {
             self.add_counters(c, CounterKind::MinusOneMinusOne, cost.blight);
         }
         if cost.evidence > 0 {
+            let before = self.player(p).exile.len();
             self.collect_evidence(p, cost.evidence, this);
+            // "Collect evidence 6: ..." on a permanent that refers to the
+            // cards "exiled with it" (Kylox's Voltstrider, CR 607.2a): the
+            // cards the cost exiled are linked to it.
+            if self.objects.get(this).is_some_and(|o| {
+                o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
+            }) {
+                let new: Vec<ObjId> = self.player(p).exile.iter().skip(before).copied().collect();
+                for c in new {
+                    self.link_exile(this, c, false);
+                }
+            }
         }
         // A processor's cost (CR 400.3: to the owner's graveyard).
         if cost.process > 0 {
@@ -9310,11 +9355,14 @@ impl GameState {
         if cost.forage {
             self.forage(p, this, None);
         }
-        // CR 702.167a: craft's materials, a graveyard card first.
-        if let Some(f) = cost.craft.as_deref()
-            && let Some(m) = self.craft_candidates(p, f, this).first().copied()
-        {
-            self.move_object(m, Zone::Exile, true);
+        // CR 702.167a: craft's materials, graveyard cards first.
+        if let Some(f) = cost.craft.as_deref() {
+            for m in self.choose_craft_picks(p, f, this) {
+                if self.objects[m].zone == Zone::Battlefield {
+                    self.craft_exiled.push(m);
+                }
+                self.move_object(m, Zone::Exile, true);
+            }
         }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
@@ -9389,7 +9437,17 @@ impl GameState {
                                 self.move_object(s, Zone::Hand, false);
                             }
                             crate::card::ChosenCost::Exile => {
-                                self.move_object(s, Zone::Exile, false);
+                                let new = self.move_object(s, Zone::Exile, false);
+                                // CR 607.2q: a card exiled to pay a
+                                // permanent spell's cost is "exiled with"
+                                // the permanent it becomes (Fear of
+                                // Abduction).
+                                if self.objects.get(this).is_some_and(|o| {
+                                    o.zone == Zone::Stack && self.pool.get(o.def).links_exile
+                                }) && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                                {
+                                    self.link_exile(this, new, false);
+                                }
                             }
                             crate::card::ChosenCost::Tap => {
                                 self.tap(s);
@@ -9483,6 +9541,58 @@ impl GameState {
         } else {
             self.discard_card(p, card);
         }
+    }
+
+    /// Craft's materials (CR 702.167a, 601.2h): for each in turn, a card in
+    /// `p`'s graveyard if one will do, else the permanent `p` chooses
+    /// among those that leave the rest payable; for "one or more", then
+    /// every other matching card in the graveyard (`craft_picks`).
+    fn choose_craft_picks(
+        &mut self,
+        p: PlayerId,
+        craft: &crate::card::Craft,
+        this: ObjId,
+    ) -> Vec<ObjId> {
+        let cands: Vec<Vec<ObjId>> = craft
+            .materials
+            .iter()
+            .map(|f| self.craft_candidates(p, f, this))
+            .collect();
+        let mut picks: Vec<ObjId> = Vec::with_capacity(cands.len());
+        for i in 0..cands.len() {
+            let ok: Vec<ObjId> = cands[i]
+                .iter()
+                .copied()
+                .filter(|c| {
+                    let mut t = picks.clone();
+                    if t.contains(c) {
+                        return false;
+                    }
+                    t.push(*c);
+                    GameState::craft_assign(&cands, i + 1, &mut t)
+                })
+                .collect();
+            let grave = &self.player(p).graveyard;
+            let pick = if let Some(g) = ok.iter().find(|c| grave.contains(c)) {
+                *g
+            } else if ok.is_empty() {
+                return picks;
+            } else {
+                self.choose_cost_picks(p, ok, 1, None, false)[0]
+            };
+            picks.push(pick);
+        }
+        if craft.or_more
+            && let Some(last) = cands.last()
+        {
+            let grave = &self.player(p).graveyard;
+            for c in last {
+                if grave.contains(c) && !picks.contains(c) {
+                    picks.push(*c);
+                }
+            }
+        }
+        picks
     }
 
     /// Remember a permanent tapped to pay a cost, for "the tapped
@@ -10280,6 +10390,21 @@ impl GameState {
                 .filter(|(_, r)| r.costs())
                 .map(|(_, r)| r.cost())
         {
+            self.pay_other_costs(caster, &c, spell, None, None);
+        }
+        // "by removing three counters from among creatures you control in
+        // addition to paying their other costs" (Dawnhand Dissident).
+        if !self.exile_cast_costs.is_empty()
+            && let Some(i) = self.exile_cast_costs.iter().position(|(s, _)| *s == spell)
+        {
+            let (_, n) = self.exile_cast_costs.swap_remove(i);
+            let c = crate::card::Cost {
+                remove_counters: Some((CounterKind::Any, u32::from(n))),
+                remove_among: Some(Box::new(
+                    crate::card::ObjFilter::creatures().who(crate::card::Who::You),
+                )),
+                ..crate::card::Cost::default()
+            };
             self.pay_other_costs(caster, &c, spell, None, None);
         }
         // CR 118.9: a granted alternative cost's other parts ("collect
@@ -12848,6 +12973,7 @@ impl GameState {
             crate::card::CastRider {
                 spend: more.spend,
                 exile: exile && (!more.exile_instants || instant),
+                bottom: more.bottom,
                 ..crate::card::CastRider::default()
             }
         };
@@ -14481,9 +14607,12 @@ impl GameState {
                     self.bump();
                 }
             }
-            Effect::AddManaColorsAmong(filter) => {
+            Effect::AddManaColorsAmong(_) | Effect::AddManaEachExiledColor => {
                 let p = ctx.controller;
-                let seen = self.colors_among(p, filter, ctx.source);
+                let seen = match effect {
+                    Effect::AddManaColorsAmong(filter) => self.colors_among(p, filter, ctx.source),
+                    _ => self.exiled_colors(ctx.source),
+                };
                 for col in seen.iter() {
                     self.player_mut(p).mana_pool.add(Mana::Colored(col));
                 }
@@ -19892,6 +20021,27 @@ impl GameState {
                     });
                 }
             }
+            Effect::PlayOneExiledWith => {
+                let p = ctx.controller;
+                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
+                if !cards.is_empty() {
+                    let e = self.exile_casts.get_or_insert_with(Box::default);
+                    for card in cards {
+                        e.playable.push(crate::state::PlayableExile {
+                            card,
+                            player: p,
+                            until: crate::card::PlayUntil::ThisTurn,
+                            cond: None,
+                            own_ends: crate::state::ONE_OF,
+                            cast_only: false,
+                            free: false,
+                            source: ctx.source,
+                            adventure: false,
+                            rider: crate::card::CastRider::default(),
+                        });
+                    }
+                }
+            }
             Effect::Manifest => {
                 let p = ctx.controller;
                 if let Some(top) = self.player(p).library.last().copied() {
@@ -19944,6 +20094,24 @@ impl GameState {
                         self.objects[id].def = back;
                         let new = self.put_onto_battlefield(id, owner);
                         ctx.created = Some(new);
+                        // CR 702.167c: "the exiled cards used to craft it"
+                        // are the materials the cost exiled, still in
+                        // exile, linked to the permanent it returned as.
+                        if self.objects.get(new).is_some_and(|o| {
+                            o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
+                        }) && let Some(log) = &self.this_way
+                        {
+                            let used: Vec<ObjId> = log
+                                .moved
+                                .iter()
+                                .filter(|m| m.to == Zone::Exile && m.from != Zone::Exile)
+                                .map(|m| m.new)
+                                .filter(|c| self.objects.get(*c).is_some_and(|o| o.zone == Zone::Exile))
+                                .collect();
+                            for c in used {
+                                self.link_exile(new, c, false);
+                            }
+                        }
                     }
                 }
             }
