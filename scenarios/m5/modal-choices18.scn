@@ -187,3 +187,80 @@ scenario "Moment of Reckoning: a land card can't be returned" {
   illegal turn 1 A: cast "Moment of Reckoning" mode 11 targeting "Forest"
   run_to turn 1 end
 }
+
+# "Whenever Hawkeye becomes tapped, you may pay {1} up to three times.
+# When you do, choose up to that many —": the number paid is the most
+# modes (`mode N` as bits: 1 Net, 2 Explosive, 4 Boomerang, 7 all three).
+scenario "Hawkeye: paid three times, all three modes" {
+  battlefield A: "Hawkeye, Master Marksman", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hill Giant"
+  library A: 3 "Island"
+  turn 1 A: attack "Hawkeye, Master Marksman"
+  turn 1 A: choose "3"
+  turn 1 A: trigger "Hawkeye, Master Marksman" mode 7 targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Hill Giant"
+  assert hand A contains "Island"
+}
+
+scenario "Hawkeye: paid once, one mode only" {
+  battlefield A: "Hawkeye, Master Marksman", 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Hawkeye, Master Marksman"
+  turn 1 A: choose "1"
+  turn 1 A: trigger "Hawkeye, Master Marksman" mode 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Hawkeye: no more than three times" {
+  battlefield A: "Hawkeye, Master Marksman", 5 "Mountain"
+  turn 1 A: attack "Hawkeye, Master Marksman"
+  illegal turn 1 A: choose "4"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# "When this land enters, choose a land card name. Activated abilities of
+# sources with the chosen name can't be activated unless they're mana
+# abilities. Lands with the chosen name have "{T}: Add {C}.""
+scenario "Petrified Hamlet: the named land's other abilities can't be activated" {
+  battlefield A: "Mountain"
+  battlefield B: "Mishra's Factory", 2 "Plains"
+  hand A: "Petrified Hamlet"
+  turn 1 A: play "Petrified Hamlet"
+  turn 1 A: choose "Mishra's Factory"
+  illegal turn 1 end B: activate "Mishra's Factory"
+  run_to turn 1 cleanup
+  assert is "Mishra's Factory" land
+}
+
+scenario "Petrified Hamlet: lands with the chosen name tap for {C}" {
+  battlefield A: "Mountain"
+  battlefield B: "Watchwolf", "Qasali Pridemage"
+  hand A: "Petrified Hamlet", 2 "Null Elemental Blast"
+  turn 1 A: play "Petrified Hamlet"
+  turn 1 A: choose "Mountain"
+  turn 1 A: cast "Null Elemental Blast" mode 2 targeting "Watchwolf"
+  turn 1 A: wait
+  turn 1 A: cast "Null Elemental Blast" mode 2 targeting "Qasali Pridemage"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Watchwolf"
+  assert graveyard B contains "Qasali Pridemage"
+}
+
+scenario "Petrified Hamlet: another name grants nothing to a Mountain" {
+  battlefield A: "Mountain"
+  battlefield B: "Watchwolf", "Qasali Pridemage"
+  hand A: "Petrified Hamlet", 2 "Null Elemental Blast"
+  turn 1 A: play "Petrified Hamlet"
+  turn 1 A: choose "Plains"
+  turn 1 A: cast "Null Elemental Blast" mode 2 targeting "Watchwolf"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Null Elemental Blast" mode 2 targeting "Qasali Pridemage"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Watchwolf"
+  assert battlefield B contains "Qasali Pridemage"
+}

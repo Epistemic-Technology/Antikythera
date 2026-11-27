@@ -7967,6 +7967,9 @@ impl GameState {
                         crate::card::Num::Count(_) => {
                             self.eval_num_of(n, source.unwrap_or(spell), o.controller)
                         }
+                        // "When you do, choose up to that many —": the
+                        // reflexive ability's amount.
+                        crate::card::Num::ThatMuch => o.ability.map_or(0, |a| a.trigger_amount),
                         n => n.eval(self.x_of(spell)),
                     };
                     u32::from(parts) <= x
@@ -11701,6 +11704,7 @@ impl GameState {
                 let allowed = |d: &crate::card::CardDef| match kind {
                     ChoiceKind::CardName { nonland, .. } => !(nonland && d.is_land()),
                     ChoiceKind::CardNameOf(crate::card::NameKind::Creature) => d.is_creature(),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
                     ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
                         !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
                     }
@@ -16351,6 +16355,17 @@ impl GameState {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
             }
+            Effect::ChooseKept(kind) => {
+                let def = self.source_def(ctx);
+                ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+                if let Some(o) = self.objects.get_mut(ctx.source)
+                    && o.zone == Zone::Battlefield
+                {
+                    o.chosen = ctx.chosen;
+                    // Its statics read the choice (CR 607.2a).
+                    self.cbump();
+                }
+            }
             Effect::HexproofFromChosen { to, abilities } => {
                 let Some(c) = self.resolution_chosen(ctx).color() else {
                     return;
@@ -17019,6 +17034,7 @@ impl GameState {
             Effect::Pay {
                 mana,
                 any_times: true,
+                max_times,
                 ..
             } => {
                 let p = ctx.controller;
@@ -17029,7 +17045,12 @@ impl GameState {
                     }
                     req
                 };
-                let max = (1u32..=30)
+                let most = if *max_times > 0 {
+                    u32::from(*max_times)
+                } else {
+                    30
+                };
+                let max = (1u32..=most)
                     .take_while(|&n| self.can_pay(p, &times(n)))
                     .last()
                     .unwrap_or(0);

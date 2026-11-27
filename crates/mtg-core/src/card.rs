@@ -5913,6 +5913,11 @@ pub enum Effect {
     /// the effect resolves, for the rest of the resolution's "of that
     /// type", "of the chosen color" filters and "becomes that type".
     Choose(ChoiceKind),
+    /// "When this land enters, choose a land card name." (Petrified
+    /// Hamlet): `Choose`, and the choice becomes the source permanent's,
+    /// read by its static abilities as an "as this enters" choice is
+    /// (CR 607.2a); none if it has left the battlefield.
+    ChooseKept(ChoiceKind),
     /// "Each land you control becomes that type until end of turn": the
     /// color, creature type, or basic land type chosen earlier in the
     /// resolution (`Choose`).
@@ -5991,6 +5996,11 @@ pub enum Effect {
         /// times, ...", only if it was paid at least once) sees it.
         #[serde(default)]
         any_times: bool,
+        /// With `any_times`, "you may pay {1} up to three times"
+        /// (Hawkeye, Master Marksman): at most this many times (0: no
+        /// limit).
+        #[serde(default)]
+        max_times: u8,
     },
     /// "If you do, [these]": only if the optional action before happened
     /// (CR 608.2c).
@@ -7528,6 +7538,7 @@ impl Effect {
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
                 | Effect::Choose(_)
+                | Effect::ChooseKept(_)
                 | Effect::IfThisWay { .. }
                 | Effect::IfExcessDamage(_)
                 | Effect::ChooseAct { .. }
@@ -7952,6 +7963,8 @@ pub enum NameKind {
     Creature,
     /// "Choose a card name other than a basic land card name."
     NotBasicLand,
+    /// "Choose a land card name."
+    Land,
 }
 
 /// What a chosen-name ban forbids (`PlayerStaticKind::ChosenName`).

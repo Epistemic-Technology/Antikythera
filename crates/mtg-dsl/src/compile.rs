@@ -5448,6 +5448,10 @@ impl Compiler<'_> {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::Choose(kind));
             }
+            Effect::ChooseKept(kind) => {
+                let kind = self.choice_kind(kind);
+                out.push(CoreEffect::ChooseKept(kind));
+            }
             Effect::BecomeChosen {
                 to,
                 color,
@@ -5816,10 +5820,12 @@ impl Compiler<'_> {
                 mana,
                 life,
                 any_times,
+                max_times,
             } => out.push(CoreEffect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
+                max_times: *max_times,
             }),
             Effect::UnlessYou { act, effect } => {
                 let mut acts = Vec::new();
@@ -9527,6 +9533,7 @@ fn extort(i: u8) -> Ability {
         mana: mtg_core::mana::ManaCost::parse("{W/B}").expect("a mana cost"),
         life: 0,
         any_times: false,
+        max_times: 0,
     }])]);
     let drain = Sentence {
         effects: vec![

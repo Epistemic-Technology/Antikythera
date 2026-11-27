@@ -1268,6 +1268,9 @@ impl P {
         if self.eat_words(&["creature", "card", "name"]) {
             return Ok(ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature));
         }
+        if self.eat_words(&["land", "card", "name"]) {
+            return Ok(ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land));
+        }
         if self.eat_words(&["nonland", "card", "name"]) {
             return Ok(ChoiceKind::CardName {
                 nonland: true,
@@ -9971,7 +9974,9 @@ impl P {
         if self.at_words(&["choose", "up", "to"])
             && (self.word_at(3).is_some_and(|w| w.eq_ignore_ascii_case("x"))
                 && self.peek_at(4) == Some(&Tok::LBrace)
-                || self.word_at(3).as_deref() == Some("count"))
+                || self.word_at(3).as_deref() == Some("count")
+                || self.at_words(&["choose", "up", "to", "that", "much"])
+                    && self.peek_at(5) == Some(&Tok::LBrace))
         {
             self.pos += 3;
             let n = self.num()?;
@@ -13745,7 +13750,13 @@ impl P {
                     || self.at_word("number")
                     || self.at_words(&["nonland", "card", "name"]) =>
             {
-                Ok(Effect::Choose(self.choice_kind(false)?))
+                let kind = self.choice_kind(false)?;
+                // `choose land card name for this`: the choice is the
+                // permanent's, for its statics (Petrified Hamlet).
+                if self.eat_words(&["for", "this"]) {
+                    return Ok(Effect::ChooseKept(kind));
+                }
+                Ok(Effect::Choose(kind))
             }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
@@ -14747,11 +14758,25 @@ impl P {
             "pay" => {
                 let (mana, life) = self.pay_amount()?;
                 // `pay {1}{G} any times`: "any number of times".
-                let any_times = life == 0 && self.eat_words(&["any", "times"]);
+                let mut any_times = life == 0 && self.eat_words(&["any", "times"]);
+                let mut max_times = 0;
+                // `pay {1} up to 3 times`: "up to three times".
+                if life == 0
+                    && !any_times
+                    && self.at_words(&["up", "to"])
+                    && matches!(self.peek_at(2), Some(Tok::Num(k)) if *k > 0)
+                    && self.word_at(3).as_deref() == Some("times")
+                {
+                    self.pos += 2;
+                    max_times = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.pos += 1;
+                    any_times = true;
+                }
                 Ok(Effect::Pay {
                     mana,
                     life,
                     any_times,
+                    max_times,
                 })
             }
             "proliferate" => {

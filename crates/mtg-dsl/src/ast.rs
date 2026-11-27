@@ -6851,6 +6851,10 @@ pub enum Effect {
     /// creature type except Wall`: "Choose a creature type." as the effect
     /// resolves, for `of that type` and `becomes that type` after it.
     Choose(ChoiceKind),
+    /// `choose land card name for this`: "Choose a land card name." as
+    /// the effect resolves, the choice kept as the source permanent's
+    /// (`with chosen name` in its statics), as an "as this enters" one.
+    ChooseKept(ChoiceKind),
     /// `each land you control becomes that type`: the type chosen earlier
     /// (until end of turn).
     BecomeChosen {
@@ -6961,6 +6965,9 @@ pub enum Effect {
         life: u32,
         /// `pay {1}{G} any times`: "pay {1}{G} any number of times".
         any_times: bool,
+        /// `pay {1} up to 3 times`: "pay {1} up to three times" (with
+        /// `any_times`; 0: no limit).
+        max_times: u8,
     },
     /// `if you do, ...`: only if the optional action before happened.
     IfYouDo(Vec<Sentence>),

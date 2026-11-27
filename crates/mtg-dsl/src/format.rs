@@ -4068,6 +4068,7 @@ impl Fmt {
                 if *indefinite { " indefinitely" } else { "" }
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
+            Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
             Effect::ProtectionFromChosen { to } => format!(
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)
@@ -4647,10 +4648,17 @@ impl Fmt {
                 mana,
                 life,
                 any_times,
+                max_times,
             } => format!(
                 "pay {}{}",
                 pay_amount(mana, *life),
-                if *any_times { " any times" } else { "" }
+                if *max_times > 0 {
+                    format!(" up to {max_times} times")
+                } else if *any_times {
+                    " any times".to_string()
+                } else {
+                    String::new()
+                }
             ),
             Effect::Waterbend(mana) => format!("waterbend {mana}"),
             // No syntax of its own: written as the ward keyword.
@@ -10956,6 +10964,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature) => {
             "creature card name".to_string()
         }
+        ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land) => "land card name".to_string(),
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::NotBasicLand) => {
             "card name except basic land".to_string()
         }

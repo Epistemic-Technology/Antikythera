@@ -1937,6 +1937,7 @@ impl Decompiler<'_> {
                 indefinite: *indefinite,
             },
             CoreEffect::Choose(kind) => Effect::Choose(self.choice_kind(*kind)),
+            CoreEffect::ChooseKept(kind) => Effect::ChooseKept(self.choice_kind(*kind)),
             CoreEffect::BecomeChosen {
                 to,
                 color,
@@ -2056,10 +2057,12 @@ impl Decompiler<'_> {
                 mana,
                 life,
                 any_times,
+                max_times,
             } => Effect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
+                max_times: *max_times,
             },
             CoreEffect::UnlessYou { act, effects } => Effect::UnlessYou {
                 act: Box::new(

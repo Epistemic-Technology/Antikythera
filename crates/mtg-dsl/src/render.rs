@@ -4981,6 +4981,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature) => {
             "a creature card name".to_string()
         }
+        ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land) => "a land card name".to_string(),
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::NotBasicLand) => {
             "a card name other than a basic land card name".to_string()
         }
@@ -15142,7 +15143,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let c = Clause::with_subject(*to, s, format!("{verb} {what}"));
             if *indefinite { c } else { c.until_eot() }
         }
-        Effect::Choose(kind) => Clause::imperative(format!("choose {}", choice_noun(kind))),
+        Effect::Choose(kind) | Effect::ChooseKept(kind) => {
+            Clause::imperative(format!("choose {}", choice_noun(kind)))
+        }
         Effect::ProtectionFromChosen { to } => {
             let s = ctx.subj(*to);
             let verb = ctx.verb(*to, "gains", "gain");
@@ -15286,10 +15289,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             mana,
             life,
             any_times,
+            max_times,
         } => Clause::imperative(if *life > 0 && !mana.is_empty() {
             format!("pay {mana} and {life} life")
         } else if *life > 0 {
             format!("pay {life} life")
+        } else if *max_times > 0 {
+            // "When you do, choose up to that many —" follows.
+            format!(
+                "pay {mana} up to {} times",
+                count_words(Num::N(u32::from(*max_times)), "one")
+            )
         } else if *any_times {
             // "When you pay this cost one or more times, ..." follows.
             ctx.paid_times = true;
@@ -27861,6 +27871,7 @@ fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
                 .unwrap_or_default();
             format!("choose up to X, where X is {phrase} —")
         }
+        crate::ast::ModeHead::UpToNum(Num::ThatMuch) => "choose up to that many —".to_string(),
         h => format!("{} —", mode_head_text(h)),
     }
 }
