@@ -4500,6 +4500,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.attacking_you {
         s.push_str(" that's attacking you or a planeswalker you control");
     }
+    if f.status.attacking_opponent {
+        s.push_str(" that's attacking one of your opponents");
+    }
     if f.status.counters_put {
         s.push_str(" that you've put one or more +1/+1 counters on this turn");
     }
@@ -10934,6 +10937,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*to);
             Clause::imperative(format!("put {c} on {each}{o}"))
         }
+        // "put a +1/+1 counter on a Snail you control".
+        Effect::AddCountersChosen {
+            kind,
+            count,
+            filter,
+        } => {
+            let c = counters(*count, *kind);
+            Clause::imperative(format!(
+                "put {c} on {}",
+                with_article(&filter_phrase(filter, ctx.card, false))
+            ))
+        }
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
         Effect::AddCountersCapped {
@@ -13547,6 +13562,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("if {joined}, {}", body.trim_end_matches('.')))
         }
+        Effect::EntersTappedAttacking => {
+            Clause::imperative("it enters tapped and attacking".to_string())
+        }
         Effect::IfThisWay(cond, inner) => {
             let player = cond.verb == mtg_core::card::ThisWay::DamagedPlayer;
             // "If you discard a creature card this way, this creature deals
@@ -13554,7 +13572,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if cond.wording == crate::ast::ThisWayWording::YouNow {
                 ctx.source_mentioned = false;
             }
+            let late = cond.wording == crate::ast::ThisWayWording::IsLate;
             let cond = this_way_text(cond, ctx.card);
+            // "You gain 2 life if a Lesson card is milled this way."
+            if late {
+                let body = sentences(inner, ctx);
+                return Clause::imperative(format!(
+                    "{} if {cond}",
+                    lowercase_first(body.trim_end_matches('.'))
+                ));
+            }
             let mut body = sentences(inner, ctx);
             // "If a player is dealt damage this way, they discard a card."
             // (Sonic Shrieker): the target, a player now.
@@ -13871,11 +13898,33 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     if *tapped { " tapped" } else { "" },
                     with_one_counter(*counter, one)
                 ),
+                // "return it to the battlefield under your control" (Come
+                // Back Wrong).
+                ChooseAct::ThisWayToBattlefield { .. } if *among_them => {
+                    "return it to the battlefield under your control".to_string()
+                }
                 ChooseAct::ThisWayToBattlefield { any } => format!(
                     "return {} put into {} graveyard this way to the battlefield under your control",
                     cards(),
                     if *any { "a" } else { "your" }
                 ),
+                // "put a land card milled this way into your hand"
+                // (Sparring Dummy).
+                ChooseAct::MilledToHand
+                | ChooseAct::MilledToBattlefield
+                | ChooseAct::MilledToTop
+                    if *among_them && *this_way =>
+                {
+                    format!(
+                        "put {} milled this way {}",
+                        cards(),
+                        match act {
+                            ChooseAct::MilledToHand => "into your hand",
+                            ChooseAct::MilledToTop => "on top of your library",
+                            _ => "onto the battlefield",
+                        }
+                    )
+                }
                 ChooseAct::MilledToHand
                 | ChooseAct::MilledToBattlefield
                 | ChooseAct::MilledToTop => format!(
@@ -15173,6 +15222,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             targets,
             effects,
             discarded,
+            when,
         } => {
             // CR 603.12: its own targets; the source and the trigger as the
             // ability around it has them.
@@ -15190,7 +15240,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             // "Draw a card, then discard a card. When you discard a card
             // this way, ...".
-            let when = if let Some(f) = discarded {
+            let when = if let Some(c) = when {
+                format!("when {}", this_way_text(c, ctx.card))
+            } else if let Some(f) = discarded {
                 format!(
                     "when you discard {} this way",
                     with_article(&format!("{} card", card_filter_phrase(f, ctx.card)))
@@ -17107,6 +17159,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     // damage this way".
     let verb = match c.verb {
         mtg_core::card::ThisWay::Damaged | mtg_core::card::ThisWay::DamagedPlayer => "dealt damage",
+        // "If a creature card is put into a graveyard this way" (Come
+        // Back Wrong).
+        mtg_core::card::ThisWay::PutInGraveyard => "put into a graveyard",
         v => crate::ast::this_way_word(v),
     };
     let what = match (&c.filter, c.card) {
@@ -17115,7 +17170,30 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         (Some(f), true) => with_article(&cards_phrase(f, card, false)),
         (Some(f), false) => each_with_article(f, card),
     };
+    // "When excess damage is dealt to the creature an opponent controls
+    // this way" (Rhino's Rampage): the fought target, by its filter.
+    if c.verb == mtg_core::card::ThisWay::ExcessDamaged {
+        let what = c.filter.as_ref().map_or_else(
+            || "a permanent".to_string(),
+            |f| format!("the {}", filter_phrase(f, card, false)),
+        );
+        return format!("excess damage is dealt to {what} this way");
+    }
     match &c.wording {
+        // "If the card's mana value is 1 or less" (Soul Search).
+        ThisWayWording::TheMv(noun) => {
+            let (cmp, n) = c
+                .filter
+                .as_ref()
+                .and_then(|f| f.mana_value)
+                .unwrap_or((mtg_core::card::Cmp::Exactly, 0));
+            let tail = match cmp {
+                mtg_core::card::Cmp::AtMost => " or less",
+                mtg_core::card::Cmp::AtLeast => " or greater",
+                _ => "",
+            };
+            format!("the {noun}'s mana value is {n}{tail}")
+        }
         // "If a permanent you controlled or a token was destroyed this
         // way": control as it was, in the past tense.
         ThisWayWording::Was => format!(
@@ -17123,7 +17201,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             what.replace(" you controlled", " you control")
                 .replace(" you control", " you controlled")
         ),
-        ThisWayWording::Is => format!("{what} is {verb} this way"),
+        ThisWayWording::Is | ThisWayWording::IsLate => format!("{what} is {verb} this way"),
         // "If at least one creature card was exiled this way".
         ThisWayWording::AtLeastOne => {
             let what = match (&c.filter, c.card) {
@@ -17139,9 +17217,18 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInHand => {
             format!("you put {what} into your hand this way")
         }
+        // "If you put a Cave onto the battlefield this way" (Spelunking).
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
+            format!("you put {what} onto the battlefield this way")
+        }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
+            "you search your library this way".to_string()
+        }
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to your hand this way"),
         ThisWayWording::Drew => "you draw one or more cards this way".to_string(),
+        // "If that card is an enchantment card" (Summoner's Grimoire).
+        ThisWayWording::ThatCardIs => format!("that card is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => {
@@ -23352,6 +23439,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::XIs { n, at_least } => {
             format!("X is {n} or {}", if *at_least { "more" } else { "less" })
         }
+        StaticCond::XIsGreater(n) => format!("X is {n} or greater"),
         StaticCond::WebSlung(p) => format!(
             "{} cast using web-slinging",
             match p {
@@ -27851,10 +27939,12 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         SearchZones::HandOr { comma: true } => "your graveyard, hand, and/or library",
         SearchZones::HandOr { comma: false } => "your graveyard, hand and/or library",
         SearchZones::HandAnd => "your graveyard, hand, and library",
+        SearchZones::HandLibrary => "your hand and/or library",
     };
     // "If you search your library this way, shuffle.": the library may go
     // unsearched.
-    let maybe_library = *graveyard && m.zones != SearchZones::HandAnd;
+    let maybe_library =
+        (*graveyard && m.zones != SearchZones::HandAnd) || m.zones == SearchZones::HandLibrary;
     let card_a = |f: &Filter, n: &Option<String>, ctx: &Ctx| match n {
         Some(n) => format!("a card named {}", n.replace('|', " or ")),
         None if f == &Filter::default() => "a card".to_string(),
@@ -27972,10 +28062,13 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
             (false, false) => "it",
             (false, true) => "them",
         };
+        // "... and put it onto the battlefield with X additional +1/+1
+        // counters on it." (Vision Quest).
+        let with = search_counters_text(Some(m), !plural);
         if *reveal {
-            format!("{head}, reveal {pron}, and put {it} {}", place(*to))
+            format!("{head}, reveal {pron}, and put {it} {}{with}", place(*to))
         } else {
-            format!("{head} and put {it} {}", place(*to))
+            format!("{head} and put {it} {}{with}", place(*to))
         }
     } else if m.wording == SearchWording::Repeat {
         // "Then repeat this process for instant cards with mana values 2

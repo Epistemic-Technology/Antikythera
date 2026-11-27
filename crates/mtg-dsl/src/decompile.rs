@@ -1792,6 +1792,7 @@ impl Decompiler<'_> {
                             .collect(),
                         zones: match (m.hand, m.all) {
                             (false, _) => crate::ast::SearchZones::Library,
+                            (true, false) if !*graveyard => crate::ast::SearchZones::HandLibrary,
                             (true, false) => crate::ast::SearchZones::HandOr { comma: true },
                             (true, true) => crate::ast::SearchZones::HandAnd,
                         },
@@ -2049,6 +2050,7 @@ impl Decompiler<'_> {
                     targets: t.targets.iter().map(|t| self.target(*t)).collect(),
                     effects: self.sentences(&t.effects),
                     discarded: None,
+                    when: None,
                 }
             }
             CoreEffect::Waterbend(mana) => Effect::Waterbend(mana.clone()),

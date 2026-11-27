@@ -4918,7 +4918,55 @@ Dragon is dealt damage this way": a permanent the resolution dealt damage
 to, as it is or last existed, The Black Arrow) and `if player is damaged
 this way, ...` ("If a player is dealt damage this way"; a target player
 acting in the sentence prints "they": "they discard a card", Sonic
-Shrieker).
+Shrieker), `if you put Cave onto battlefield this way, ...` ("If you put
+a Cave onto the battlefield this way", Spelunking: a card the resolution
+put onto the battlefield from another zone, judged as it was before),
+`if you search library this way, ...` ("If you search your library this
+way": the resolution searched its controller's library, CR 701.19; a
+declined `you may search` didn't, finding nothing did), `if creature card
+is graveyarded this way, ...` ("If a creature card is put into a
+graveyard this way", Come Back Wrong: any graveyard), and `if the exiled
+card is mana value 1 or less, ...` ("If the card's mana value is 1 or
+less", Soul Search: the card the resolution moved so; `or greater`, or
+neither for exactly). The same checks start a reflexive ability (CR
+603.12): `when you search library this way, put 1 +1/+1 counter on target
+creature you control` ("When you search your library this way, ...",
+Prishe's Wanderings), `when you put Equipment onto battlefield this way,
+...`, and `when excess damage dealt to creature an opponent controls this
+way, destroy up to 1 target ...` ("When excess damage is dealt to the
+creature an opponent controls this way, ...", Rhino's Rampage: a
+permanent matching the filter was dealt damage beyond lethal by the
+resolution, CR 120.4a); each triggers only if its check holds.
+`search hand or library Dragon card to battlefield` is "search your hand
+and/or library for a Dragon card and put it onto the battlefield. If you
+search your library this way, shuffle." (Last Light of Durin's Day: the
+library is shuffled unless the card was found in the hand). `unshuffled`
+then `if you search library this way, ...` puts sentences between the
+search and its shuffle (`search library or graveyard ... unshuffled; if
+x 4 or more, that card gains haste until end of turn; if you search
+library this way, shuffle`, Vision Quest).
+A choice from a graveyard of `1 other ... card` after a sacrifice is of
+a card other than the one sacrificed ("If you sacrificed a permanent this
+way, you may return another permanent card from your graveyard to your
+hand", Deadly Brew).
+`if that card put is enchantment card, it enters tapped and attacking`
+("If that card is an enchantment card, it enters tapped and attacking.",
+Summoner's Grimoire, CR 508.4): after `put ... from hand onto
+battlefield`, the card put, if it matches, is tapped and attacking what
+the source attacks. `if Lesson card is milled this way late, you gain 2
+life` prints the check after the sentence ("You gain 2 life if a Lesson
+card is milled this way.", Sparring Dummy); `put 1 land card from among
+short milled this way cards into hand chosen` is "put a land card milled
+this way into your hand" (the same cards as `milled this way cards`).
+`return 1 creature card put into a graveyard this way it to battlefield
+under your control chosen` prints "return it to the battlefield under
+your control" (Come Back Wrong; `delayed that card: sacrifice it at
+beginning of your next end step` after it is that card). `if x 4 or
+greater, ...` is `if x 4 or more` printed "If X is 4 or greater".
+`put 1 +1/+1 counter on 1 chosen Snail you control` ("put a +1/+1
+counter on a Snail you control", Wick, the Whorled Mind): the controller
+chooses one of their permanents matching the filter as it resolves (not
+targeted, CR 608.2d); with none, nothing happens.
 Two checks joined by "or": `either if that target 1 is with power 2 or
 less, if you control other Lizard, <sentence>` prints "If that creature's
 power is 2 or less or if you control another Lizard, ..." (Reptilian

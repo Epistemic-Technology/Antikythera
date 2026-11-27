@@ -143,6 +143,13 @@ impl Work<'_> {
                     && (!filter.status.you_own
                         || controller.is_some_and(|p| self.state.objects[*id].owner == p))
                     && self.status_ok_working(&rest, *id, c)
+                    // "Each creature that's attacking one of your opponents
+                    // has trample." (Oviya): judged for the effect's
+                    // controller; only the attack target, no
+                    // characteristics.
+                    && (!filter.status.attacking_opponent
+                        || controller
+                            .is_some_and(|p| self.state.player_quals_ok(&filter.status, *id, p)))
                     && (!attached || self.attached_ok(filter, *id, controller))
             })
             .collect()

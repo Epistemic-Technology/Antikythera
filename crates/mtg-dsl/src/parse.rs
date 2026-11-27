@@ -4024,6 +4024,7 @@ impl P {
                         targets,
                         effects,
                         discarded: None,
+                        when: None,
                     },
                 ])]))
             }
@@ -5644,6 +5645,13 @@ impl P {
     /// targets of its own.
     fn when_you_do(&mut self) -> R<Effect> {
         self.pos += 3;
+        self.reflexive_body()
+    }
+
+    /// The reflexive ability after its trigger condition (`when you do`,
+    /// `when you search library this way`): an optional comma, then its
+    /// sentences, with targets of their own.
+    fn reflexive_body(&mut self) -> R<Effect> {
         if self.peek() == Some(&Tok::Comma) {
             self.pos += 1;
         }
@@ -5659,6 +5667,7 @@ impl P {
             targets,
             effects: s?,
             discarded: None,
+            when: None,
         })
     }
 
@@ -6910,6 +6919,9 @@ impl P {
             self.pos += 1;
             let n = self.number()?;
             self.expect_word("or")?;
+            if self.eat_word("greater") {
+                return Ok(StaticCond::XIsGreater(n));
+            }
             let at_least = if self.eat_word("more") {
                 true
             } else {
@@ -9278,6 +9290,7 @@ impl P {
     /// <verb> this way`, `you discarded <filter> card this way`, `you put
     /// <filter> card into hand this way`, `the sacrificed creature was[n't]
     /// <filter> [card]`.
+    #[allow(clippy::too_many_lines)] // one arm per wording
     fn this_way_cond(&mut self) -> R<crate::ast::ThisWayCond> {
         use crate::ast::{ThisWayCond, ThisWayWording, this_way_verb};
         let verb_at = |p: &Self| p.word_at(0).and_then(|w| this_way_verb(&w));
@@ -9287,6 +9300,29 @@ impl P {
             };
             self.pos += 1;
             let noun = self.word()?;
+            // `the exiled card is mana value 1 or less`: "If the card's
+            // mana value is 1 or less" (Soul Search): the card the
+            // resolution moved so, as it last existed.
+            if self.eat_words(&["is", "mana", "value"]) {
+                let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                let cmp = if self.eat_words(&["or", "less"]) {
+                    mtg_core::card::Cmp::AtMost
+                } else if self.eat_words(&["or", "greater"]) {
+                    mtg_core::card::Cmp::AtLeast
+                } else {
+                    mtg_core::card::Cmp::Exactly
+                };
+                return Ok(ThisWayCond {
+                    verb,
+                    filter: Some(Filter {
+                        mana_value: Some((cmp, n)),
+                        ..Filter::default()
+                    }),
+                    card: true,
+                    negated: false,
+                    wording: ThisWayWording::TheMv(noun),
+                });
+            }
             let negated = if self.eat_word("wasn't") {
                 true
             } else {
@@ -9316,6 +9352,44 @@ impl P {
         if let Some(c) = self.this_way_you_wordings()? {
             return Ok(c);
         }
+        // `that card put is enchantment card`: "If that card is an
+        // enchantment card" (Summoner's Grimoire): the card the resolution
+        // just put onto the battlefield.
+        if self.eat_words(&["that", "card", "put", "is"]) {
+            let (filter, card) = self.this_way_what()?;
+            return Ok(ThisWayCond {
+                verb: mtg_core::card::ThisWay::PutOntoBattlefield,
+                filter,
+                card,
+                negated: false,
+                wording: ThisWayWording::ThatCardIs,
+            });
+        }
+        // `excess damage dealt to creature an opponent controls this way`:
+        // "excess damage is dealt to the creature an opponent controls this
+        // way" (CR 120.4a, Rhino's Rampage).
+        if self.eat_words(&["excess", "damage", "dealt", "to"]) {
+            let f = self.filter()?;
+            self.expect_words(&["this", "way"])?;
+            return Ok(ThisWayCond {
+                verb: mtg_core::card::ThisWay::ExcessDamaged,
+                filter: Some(f),
+                card: false,
+                negated: false,
+                wording: ThisWayWording::Is,
+            });
+        }
+        // `you search library this way`: "If you search your library this
+        // way" (CR 701.19).
+        if self.eat_words(&["you", "search", "library", "this", "way"]) {
+            return Ok(ThisWayCond {
+                verb: mtg_core::card::ThisWay::Searched,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::You,
+            });
+        }
         if self.eat_word("you") {
             let verb = if self.eat_word("put") {
                 mtg_core::card::ThisWay::PutInHand
@@ -9327,9 +9401,18 @@ impl P {
                 v
             };
             let (filter, card) = self.this_way_what()?;
-            if verb == mtg_core::card::ThisWay::PutInHand {
-                self.expect_words(&["into", "hand"])?;
-            }
+            // `you put Cave onto battlefield this way`: "If you put a Cave
+            // onto the battlefield this way".
+            let verb = if verb == mtg_core::card::ThisWay::PutInHand
+                && self.eat_words(&["onto", "battlefield"])
+            {
+                mtg_core::card::ThisWay::PutOntoBattlefield
+            } else {
+                if verb == mtg_core::card::ThisWay::PutInHand {
+                    self.expect_words(&["into", "hand"])?;
+                }
+                verb
+            };
             self.expect_words(&["this", "way"])?;
             return Ok(ThisWayCond {
                 verb,
@@ -9365,6 +9448,14 @@ impl P {
         };
         self.pos += 1;
         self.expect_words(&["this", "way"])?;
+        // `if Lesson card is milled this way late, you gain 2 life`: "You
+        // gain 2 life if a Lesson card is milled this way." (Sparring
+        // Dummy).
+        let wording = if wording == ThisWayWording::Is && self.eat_word("late") {
+            ThisWayWording::IsLate
+        } else {
+            wording
+        };
         Ok(ThisWayCond {
             verb,
             filter,
@@ -9966,6 +10057,22 @@ impl P {
             self.pos += 4;
             return self.when_you_do();
         }
+        // "When you search your library this way, ..." (Prishe's
+        // Wanderings), "When you put an Equipment onto the battlefield
+        // this way, ...": only if the check holds.
+        if self.at_words(&["when", "you", "search", "library", "this", "way"])
+            || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
+                && self.this_way_ahead())
+            || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
+        {
+            self.pos += 1;
+            let c = self.this_way_cond()?;
+            let mut e = self.reflexive_body()?;
+            if let Effect::WhenYouDo { when, .. } = &mut e {
+                *when = Some(c);
+            }
+            return Ok(e);
+        }
         // "When you discard a nonland card this way, ..." (Glacial
         // Dragonhunt): only if a matching card was discarded.
         if self.at_words(&["when", "you", "discard"]) {
@@ -10266,10 +10373,20 @@ impl P {
             self.subject = saved;
             return Ok(Effect::IfExcessDamage(vec![s], to_that));
         }
-        if self.at_word("if") && self.this_way_ahead() {
+        if self.at_word("if")
+            && (self.this_way_ahead() || self.at_words(&["if", "that", "card", "put", "is"]))
+        {
             self.pos += 1;
             let cond = self.this_way_cond()?;
             self.expect(&Tok::Comma)?;
+            // "If that card is an enchantment card, it enters tapped and
+            // attacking." (CR 508.4; Summoner's Grimoire).
+            if self.eat_words(&["it", "enters", "tapped", "and", "attacking"]) {
+                return Ok(Effect::IfThisWay(
+                    cond,
+                    vec![Sentence::new(vec![Effect::EntersTappedAttacking])],
+                ));
+            }
             return match self.instead_body(InsteadCond::ThisWay(cond.clone()))? {
                 Ok(e) => Ok(e),
                 Err(s) => Ok(Effect::IfThisWay(cond, vec![s])),
@@ -12668,6 +12785,11 @@ impl P {
                 Some("chosen") if self.word_at(k - 1).as_deref() == Some("to") => {}
                 // `exile up to 4 with chosen name from zones of ...`.
                 Some("chosen") if self.word_at(k + 1).as_deref() == Some("name") => {}
+                // `put 1 +1/+1 counter on 1 chosen Snail you control`.
+                Some("chosen")
+                    if k >= 2
+                        && self.word_at(k - 2).as_deref() == Some("on")
+                        && self.peek_at(k - 1) == Some(&Tok::Num(1)) => {}
                 Some("chosen") => {
                     return verb != "return" || hand || self.word_at(1).as_deref() == Some("up");
                 }
@@ -12901,16 +13023,13 @@ impl P {
                             self.expect_word("your")?;
                             false
                         };
-                        self.expect_words(&[
-                            "graveyard",
-                            "this",
-                            "way",
-                            "to",
-                            "battlefield",
-                            "under",
-                            "your",
-                            "control",
-                        ])?;
+                        self.expect_words(&["graveyard", "this", "way"])?;
+                        // `... this way it to battlefield ...`: "return it to
+                        // the battlefield under your control" (Come Back
+                        // Wrong: after "If a creature card is put into a
+                        // graveyard this way"), wording only.
+                        among_them = self.eat_word("it");
+                        self.expect_words(&["to", "battlefield", "under", "your", "control"])?;
                         (ChooseAct::ThisWayToBattlefield { any }, f)
                     } else {
                         self.expect_words(&["from", "your", "graveyard", "to", "hand"])?;
@@ -13032,6 +13151,12 @@ impl P {
                     among_those = true;
                 } else if self.eat_words(&["milled", "this", "way", "cards"]) {
                     this_way = true;
+                } else if self.eat_words(&["short", "milled", "this", "way", "cards"]) {
+                    // `from among short milled this way cards`: "a land
+                    // card milled this way" (Sparring Dummy), worded
+                    // without "from among" (both flags, wording only).
+                    this_way = true;
+                    among_them = true;
                 } else {
                     self.expect_words(&["milled", "cards"])?;
                 }
@@ -14369,6 +14494,20 @@ impl P {
                     more.push((self.counter_kind()?, n));
                 }
                 self.expect_word("on")?;
+                // `put 1 +1/+1 counter on 1 Snail you control chosen`: a
+                // permanent chosen as it resolves.
+                if more.is_empty()
+                    && matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(1).as_deref() == Some("chosen")
+                {
+                    self.pos += 2;
+                    let filter = self.filter()?;
+                    return Ok(Effect::AddCountersChosen {
+                        kind,
+                        count,
+                        filter,
+                    });
+                }
                 let to = self.recipient()?;
                 if more.is_empty() {
                     return Ok(Effect::AddCounters { kind, count, to });
@@ -15609,8 +15748,15 @@ impl P {
                         return self.unexpected("`or library` or `, and library`");
                     };
                 }
-                let graveyard = more.zones != crate::ast::SearchZones::Library
-                    || self.eat_words(&["library", "or", "graveyard"]);
+                // `search hand or library ...`: "your hand and/or library"
+                // (Last Light of Durin's Day).
+                if self.eat_words(&["hand", "or", "library"]) {
+                    more.zones = crate::ast::SearchZones::HandLibrary;
+                }
+                let graveyard = !matches!(
+                    more.zones,
+                    crate::ast::SearchZones::Library | crate::ast::SearchZones::HandLibrary
+                ) || self.eat_words(&["library", "or", "graveyard"]);
                 let up_to = self.eat_words(&["up", "to"]);
                 // `search exactly 2 card ...`: "for exactly two cards".
                 more.exactly = !up_to && self.eat_word("exactly");
@@ -19647,6 +19793,15 @@ impl P {
                     if (matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
                         || (self.card_filter && self.word_at(1).as_deref() == Some("with")))
                         && (f == Filter::default()
+                            // "another permanent card" (Deadly Brew); the
+                            // formatter writes a bare `other` filter of
+                            // several cards "other permanent cards", which
+                            // stays any card (Bone Dragon).
+                            || (self.word_at(1).as_deref() == Some("card")
+                                && (Filter {
+                                    relation: Filter::default().relation,
+                                    ..f.clone()
+                                }) == Filter::default())
                             || (f.types.is_empty()
                                 && f.not_types.is_empty()
                                 && f.any_types.is_empty()
@@ -20152,6 +20307,20 @@ impl P {
                 {
                     f.status.attacking_you = true;
                     self.pos += 7;
+                }
+                // "that's attacking one of your opponents" (Oviya).
+                "that's"
+                    if self.at_words(&[
+                        "that's",
+                        "attacking",
+                        "one",
+                        "of",
+                        "your",
+                        "opponents",
+                    ]) =>
+                {
+                    f.status.attacking_opponent = true;
+                    self.pos += 6;
                 }
                 // "that doesn't have a +1/+1 counter on it".
                 "that"
