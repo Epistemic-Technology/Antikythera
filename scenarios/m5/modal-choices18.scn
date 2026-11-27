@@ -98,6 +98,64 @@ scenario "The Ruinous Wrecking Crew: X is 0, no mode (the first set offered is n
   assert graveyard A count 0
 }
 
+# "Choose up to two. Return those cards from your graveyard to your hand."
+# over modes that are only targets: the sets of at most two of the four,
+# 1 = artifact, 2 = creature, 3 = both, 4 = enchantment, 5 = 1+4, 6 = 2+4,
+# 7 = land, 8 = 1+7, 9 = 2+7, 10 = 4+7, 11 = none.
+scenario "Call Damage Control: a creature card and a land card" {
+  battlefield A: 2 "Forest"
+  hand A: "Call Damage Control"
+  graveyard A: "Grizzly Bears", "Plains", "Ornithopter"
+  turn 1 A: cast "Call Damage Control" mode 9 targeting "Grizzly Bears", "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Plains"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Call Damage Control: one artifact card" {
+  battlefield A: 2 "Forest"
+  hand A: "Call Damage Control"
+  graveyard A: "Ornithopter", "Grizzly Bears"
+  turn 1 A: cast "Call Damage Control" mode 1 targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Call Damage Control: cards in an opponent's graveyard can't be chosen" {
+  battlefield A: 2 "Forest"
+  hand A: "Call Damage Control"
+  graveyard B: "Grizzly Bears"
+  illegal turn 1 A: cast "Call Damage Control" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+}
+
+# Season of Weaving (pawprint, 1, 2, 3): 12 = 2, 13 = 2+2, 14 = 2+3, 15 = 3.
+scenario "Season of Weaving: copy a creature you control" {
+  battlefield A: 4 "Island", 2 "Plains", "Grizzly Bears", "Memnite"
+  hand A: "Season of Weaving"
+  turn 1 A: cast "Season of Weaving" mode 12
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "Season of Weaving: copy an artifact, then return each nonland, nontoken permanent" {
+  battlefield A: 4 "Island", 2 "Plains", "Ornithopter", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Soldier"
+  hand A: "Season of Weaving"
+  turn 1 A: cast "Season of Weaving" mode 14
+  turn 1 A: choose "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Ornithopter"
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Hill Giant"
+  assert battlefield B contains "Soldier"
+  assert battlefield A contains 4 "Island"
+}
+
 scenario "Moment of Reckoning: destroy the same kind of thing four times" {
   battlefield A: 5 "Plains", 2 "Swamp"
   battlefield B: "Grizzly Bears", "Hill Giant", "Glorious Anthem", "Ornithopter"

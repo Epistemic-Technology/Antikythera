@@ -4207,6 +4207,11 @@ pub enum ModeHead {
     /// choose the same mode more than once." (CR 700.2d), exactly or up
     /// to that many modes, a mode repeated allowed.
     Repeat { n: u8, up_to: bool },
+    /// `choose up to 2 return targets { mode: return target artifact card
+    /// from your graveyard to hand ... }`: "Choose up to two. Return those
+    /// cards from your graveyard to your hand." over modes that are only
+    /// their targets ("• Target artifact card."), as `choose up to 2`.
+    ReturnTargets(u8),
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]

@@ -11115,6 +11115,7 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
             if stop { " stop" } else { "" }
         ),
         crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),
+        crate::ast::ModeHead::ReturnTargets(n) => format!("choose up to {n} return targets"),
         crate::ast::ModeHead::Repeat { n, up_to } => {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }

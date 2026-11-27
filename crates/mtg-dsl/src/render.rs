@@ -24693,12 +24693,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 _ => "Choose one —".to_string(),
             };
+            let only_targets = matches!(
+                a,
+                Ability::ModalOf(crate::ast::ModeHead::ReturnTargets(_), _)
+            );
             for m in modes {
                 let mut ctx = Ctx::new(card, lookup, &m.targets);
                 ctx.current = Some(a);
                 out.push_str("\n• ");
                 push_mode_name(&mut out, m);
-                out.push_str(&sentences(&m.effects, &mut ctx));
+                let text = sentences(&m.effects, &mut ctx);
+                // "• Target artifact card.": the shared return in the head
+                // says where from and to.
+                match only_targets.then(|| {
+                    text.strip_prefix("Return ")?
+                        .strip_suffix(" from your graveyard to your hand.")
+                }) {
+                    Some(Some(t)) => {
+                        out.push_str(&capitalize(t));
+                        out.push('.');
+                    }
+                    _ => out.push_str(&text),
+                }
             }
             out
         }
@@ -27815,6 +27831,10 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
         // The ", where X is ..." is added where the card's counts are at
         // hand (`mode_head_full`).
         crate::ast::ModeHead::UpToNum(_) => "choose up to X".to_string(),
+        crate::ast::ModeHead::ReturnTargets(n) => format!(
+            "choose up to {}. Return those cards from your graveyard to your hand.",
+            count_words(Num::N(u32::from(n)), "one")
+        ),
         crate::ast::ModeHead::Repeat { n, up_to } => format!(
             "choose {}{}. You may choose the same mode more than once.",
             if up_to { "up to " } else { "" },
@@ -27829,7 +27849,9 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
 /// Trials).
 fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
     match head {
-        crate::ast::ModeHead::Repeat { .. } => mode_head_text(head),
+        crate::ast::ModeHead::Repeat { .. } | crate::ast::ModeHead::ReturnTargets(_) => {
+            mode_head_text(head)
+        }
         crate::ast::ModeHead::UpToNum(Num::Count(i)) => {
             let phrase = ctx
                 .card

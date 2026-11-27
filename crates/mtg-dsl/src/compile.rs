@@ -2491,7 +2491,7 @@ impl Compiler<'_> {
             ModeHead::OneOrMore => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
-            ModeHead::UpTo(k) => usize::from(k).min(n),
+            ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
             ModeHead::UpToNum(_) => n,
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
@@ -2514,7 +2514,10 @@ impl Compiler<'_> {
             }
             out.push(m);
         }
-        if matches!(head, ModeHead::UpTo(_) | ModeHead::UpToNum(_)) {
+        if matches!(
+            head,
+            ModeHead::UpTo(_) | ModeHead::UpToNum(_) | ModeHead::ReturnTargets(_)
+        ) {
             out.push(combined_mode(&[]));
         }
         if out.len() > 16 {

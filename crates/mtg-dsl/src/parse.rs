@@ -4595,7 +4595,7 @@ impl P {
                     && matches!(effects.as_slice(), [s] if s.label.is_none()
                         && matches!(s.effects.as_slice(), [Effect::Modes(_) | Effect::ModesTwo(_)
                             | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth
-                                | ModeHead::Repeat { .. }, _)]));
+                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_), _)]));
                 if lone_modes {
                     match effects.pop().and_then(|mut s| s.effects.pop()) {
                         Some(Effect::Modes(modes)) => return Ok(Ability::Modal(modes)),
@@ -5865,6 +5865,9 @@ impl P {
                     },
                     5,
                 ),
+                Some(Tok::Num(k)) if *k > 0 && w(4, "return") && w(5, "targets") => {
+                    (ModeHead::ReturnTargets(u8::try_from(*k).ok()?), 6)
+                }
                 Some(Tok::Num(k)) if *k > 0 => (ModeHead::UpTo(u8::try_from(*k).ok()?), 4),
                 _ => return None,
             }
