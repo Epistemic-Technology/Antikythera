@@ -474,6 +474,20 @@ wrong thing in some case.
   one ability at most 50 times a turn). A loop that never uses the stack
   (state-based actions feeding each other) is not caught.
 
+- **Seventeenth wave, engine bugs the card batches reported** (cards
+  accepted, the scenario for the faulty case dropped; none reproduced by
+  the lead yet): `{S}` is payable with mana from a nonsnow land
+  (Faceless Haven's `{S}{S}{S}` with plain Forests); a planeswalker that
+  becomes a creature loses its planeswalker subtype (Gideon, Ally of
+  Zendikar's +1, so Gideon's Defeat never gains 5 life); `that player
+  discards 1 card at random; if the player can't, you draw 1 card` draws
+  nothing from an empty hand (Urgoros, the Empty One; Brain Pry's `if
+  they can't` works); a loot mode discards without asking which card
+  (Oracle of Tragedy, not confirmed); a kicked `instead` over a divided
+  prevention loses the division (Pollen Remedy, not added: unkicked each
+  target gets the full shield, kicked the player's damage is not
+  prevented).
+
 ## 2. Forms that pass the gate with the wrong meaning
 
 The renderer prints the right Oracle text for these, but the compiled
@@ -676,6 +690,22 @@ by rejecting the form at compile time or by binding it correctly.
 - **Template-author cards written before the first wave's catch-up**
   may read "it" as the source where the text means another object. Not
   audited.
+
+- **Seventeenth wave, forms that gate Match and mean the wrong thing**
+  (cards left out): `that much` in a "one or more creatures attack"
+  trigger is 0 (Basri Ket); `tap this unless you sacrifice 1 another
+  creature chosen` forces the sacrifice, with no way to decline
+  (Apocalypse Demon); `you may return 1 other ... card from your
+  graveyard` after "if you sacrificed a permanent this way" can return
+  the sacrificed card (Deadly Brew); `trigger never permanent when
+  creature dies` is read as the enters form (Hushbringer); `that
+  creature gains haste` after a put onto the battlefield binds nothing
+  (Killer Instinct, already listed above for the reveal forms). Forms
+  the batches found and avoided: `create ...; they gain first strike`
+  (use `those tokens`, Mardu Charm), `delayed this: return that card`
+  on a dies trigger (use `delayed triggering it`, Liesa, Forgotten
+  Archangel), `delayed it: sacrifice it` after a put (use `delayed that
+  card`, Incandescent Soulstoke).
 
 ## 3. Missing features, by cards reported
 
@@ -2346,7 +2376,45 @@ named the feature; a card may need more than one.
     Witness); damage to a player and each creature they control with a
     revealed-land return (Cerebral Eruption); "each have a basic land
     type" and "put up to one of them on top" (Slimefoot's Survey).
-- **Wording near-misses left after the sixteenth wave: 250 cards.** The
+- **Modern, from the seventeenth wave's card batches** (twelve batches,
+  467 never-tried cards, 158 accepted; not yet grouped by form: the 309
+  open lines are in `w19/left-all.tsv` and the `report-q*.tsv` files,
+  218 of them without a `RENDER:`, `MEANING:` or `ENGINE BUG:` mark).
+  Named by more than one card: energy as a payment or a counted gain
+  (Lathnu Hellion, Scurry of Gremlins, Rush of Inspiration // Crackling
+  Falls, Aetherwind Basker, Volatile Stormdrake); "the Ring tempts you"
+  (Aragorn, Company Leader; Nazgûl); devotion to a chosen color (Nyx
+  Lotus; Nykthos, Shrine to Nyx); counters on a chosen, not targeted,
+  permanent (Settle the Score, Liliana's Scrounger, Reckoner Shakedown);
+  searching another player's library (Mimeofacture, Nightmare Incursion,
+  Hide // Seek); "kicker {A} and/or {B}" (Temporal Firestorm, Stronghold
+  Arena); a mana tax for targeting (Icefall Regent, Jubilant Skybonder);
+  "shares a permanent type" (Cloudstone Curio, Role Reversal); conditions
+  on mana spent ("{C} was spent", "for each {U}{U} spent", mana from
+  creatures or Treasures: Drowner of Truth // Drowned Jungle, Bladecoil
+  Serpent, Inga and Esika, Jetmir's Fixer, Forsworn Paladin); counter
+  kinds missing: night, hope, acorn, palliation, hit; "activate
+  abilities of creatures you control as though they had haste" (Tyvar,
+  Jubilant Brawler); a life floor (Elderscale Wurm); "had another
+  creature enter last turn" (Ephara, God of the Polis); "reveal the
+  first card you draw each turn" (Keranos, God of Storms).
+- **Left by the seventeenth wave's wording branches** (need a rule, not
+  words): a wording flag for "Goblins you control and Elementals you
+  control" (Caterwauling Boggart), for "this creature's power" against
+  "its power" in a dies trigger's count (Nested Shambler), for "their
+  other creature types" (Hivestone) and for "put on it instead"
+  (Corpsejack Menace); Torch the Tower's bargained instead; "a land card
+  milled this way" (Sparring Dummy); "each of those creatures you don't
+  control" (Lost in the Maze); an Aura attached to a creature you
+  control (Miracle Worker); "+2/-2 or -2/+2" (Shaper Parasite); a
+  delayed return of an untargeted exiled group (Ghostway); a payment's X
+  beside the spell's own (Repulsive Mutation); `unless` on a granted
+  attack requirement (Marauding Maulhorn); "a creature dealt damage this
+  way dies" as a delayed trigger (Skeletonize); the permanent
+  remembering its cast order (Codespell Cleric). The three branches
+  reached about 50 of 270 lines.
+- **Wording near-misses left after the seventeenth wave: 327 cards**
+  (`w19/render-left.tsv`; 88 are new from this wave's batches). The
   list is regenerated from the batch reports' `RENDER:` lines each wave.
 - **Mechanics not yet in:** harness, cloak, epic,
   offering, companion, mutate, the Everywhere land token;
@@ -2385,6 +2453,17 @@ named the feature; a card may need more than one.
 
 ## 4. Process
 
+- **A token's bare name in a scenario picks the first definition in
+  file order.** A new token named like an old one changes what earlier
+  scenarios set up (the seventeenth wave's 0/0 blue Zombie took the
+  place of the 2/2 black one in four scenarios): name the token by its
+  description (`"2/2 black Zombie creature"`).
+- **Short wording branches reach few lines.** In the seventeenth wave
+  three wording agents with 90 lines and about 280k tokens or 70 minutes
+  each added 33 cards and reached about 50 lines: each renderer change
+  costs a release rebuild and a full gate (about 2.5 minutes). The
+  twelve card batches of the same wave added 158 cards for about the
+  same tokens.
 - **Throughput after the sixteenth wave.** Measured merge by merge as
   before (game-only instructions, `perf stat -e instructions:u` of
   `--games N+1` less `--games 1`; mono-red mirror, 2,000 games, seed 11;

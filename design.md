@@ -3173,3 +3173,21 @@ and all 400 sweep pairs are clean. Coverage: 96.4% of Pauper (10,485
 of 10,881), 92.1% of Standard (4,755 of 5,164), 80.7% of Modern
 (18,323 of 22,718); 21,552 card files, gate 21,082 match. Throughput:
 4,050 games/s on the mono-red mirror (4,065 at the wave's start).
+
+Status 2026-11-26, the seventeenth wave: a short one, sized to the last
+few points of a week's allowance. The template author wrote 22 Modern
+cards. Twelve Sonnet agents took 467 never-tried Modern cards: 158
+accepted (34%, 7 to 20 a batch); two needed a correction at integration
+(Mutavault's "with all creature types" did not parse back; Ugin's
+Insight). Three Opus wording agents with 90 near-miss lines and about
+280k tokens each added 33 cards and reached about 50 lines: a renderer
+change costs a rebuild and a full gate, so a short wording branch does
+little, and the batches gave five times the cards for the same tokens.
+No feature, bug-fix or profiling agent ran; the engine bugs and
+wrong-meaning forms the batches reported are in KNOWN-ISSUES, not
+fixed. Verification was clean at the first run: release and debug
+tests (109), 18,034 scenarios in both builds, both fuzzes and all 400
+sweep pairs. Coverage: 96.6% of Pauper (10,507 of 10,881), 92.1% of
+Standard (4,756 of 5,164), 81.5% of Modern (18,525 of 22,718); gate
+21,293 match. Throughput: 4,024 games/s on the mono-red mirror (4,002
+for the wave's starting binary in the same run).
