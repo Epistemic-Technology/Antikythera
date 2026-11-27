@@ -5823,7 +5823,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         && let Some((cmp, n)) = g.mana_value.take()
     {
         let n = if g.status.mana_value_x {
-            "X".to_string()
+            format!("X{}", x_plus(n))
         } else if g.status.spent_colors {
             "colors spent".to_string()
         } else {

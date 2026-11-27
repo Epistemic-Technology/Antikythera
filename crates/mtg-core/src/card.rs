@@ -10384,6 +10384,7 @@ pub struct UnlessCost {
 /// the spell's permanent ("return the exiled card to its owner's hand",
 /// CR 607.2a).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent parts of the wording
 pub struct Behold {
     pub filter: ObjFilter,
     pub n: u32,
