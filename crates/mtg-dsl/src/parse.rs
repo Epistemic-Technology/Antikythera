@@ -4967,6 +4967,8 @@ impl P {
                     let at = self.pos;
                     if self.eat_words(&["it", "underpaid"]) {
                         Some(crate::ast::TrigCond::Underpaid)
+                    } else if self.eat_words(&["defender", "most", "life"]) {
+                        Some(crate::ast::TrigCond::DefenderMostLife)
                     } else if self.eat_words(&["it", "had", "counter"]) {
                         Some(crate::ast::TrigCond::HadCounter { one_or_more: false })
                     } else if self.eat_words(&["it", "had", "one", "or", "more", "counters"]) {
@@ -7248,6 +7250,12 @@ impl P {
         }
         // `target player life exactly 10`: declares the target (last, so
         // a failed parse declares nothing).
+        if self.eat_words(&["they", "lost", "life", "this", "turn"]) {
+            return Ok(StaticCond::TheyLostLife);
+        }
+        if self.eat_words(&["most", "life"]) {
+            return Ok(StaticCond::MostLife);
+        }
         if self.at_words(&["target", "player", "life"]) {
             self.pos += 3;
             let exactly = self.eat_word("exactly");

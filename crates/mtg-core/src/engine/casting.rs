@@ -2873,6 +2873,15 @@ impl GameState {
                 }
                 _ => false,
             },
+            // "If they lost life this turn": the targeted player.
+            crate::card::StaticCondition::ThatLostLife => ctx
+                .targets
+                .iter()
+                .find_map(|t| match t {
+                    Target::Player(p) => Some(*p),
+                    Target::Object(_) => None,
+                })
+                .is_some_and(|p| self.tallied(crate::card::TurnEvent::LifeLost, p) > 0),
             // "If X is 10 or more": the resolution's X (CR 107.3).
             crate::card::StaticCondition::XIs { n, at_least } => {
                 if at_least {

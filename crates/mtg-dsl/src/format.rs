@@ -8505,6 +8505,8 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YourTurn | StaticCond::DuringYourTurn => "your turn".to_string(),
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
+        StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player life {}",
             match cmp {
@@ -9546,6 +9548,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::Underpaid) => {
                     head.push_str(" if it underpaid");
+                    None
+                }
+                Some(crate::ast::TrigCond::DefenderMostLife) => {
+                    head.push_str(" if defender most life");
                     None
                 }
                 Some(crate::ast::TrigCond::ItsStat {

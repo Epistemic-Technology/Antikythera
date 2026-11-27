@@ -1810,6 +1810,12 @@ struct Ctx<'a> {
     targets: &'a [Target],
     source_mentioned: bool,
     target_mentioned: Vec<bool>,
+    /// The targeted player the last subject called "they" ("If they lost
+    /// life this turn, they reveal their hand"): its verb is plural.
+    they_target: Option<usize>,
+    /// After "If they lost life this turn": a targeted player named again
+    /// is "they".
+    players_they: bool,
     /// What each target is now called after its first mention.
     target_noun: Vec<String>,
     groups_mentioned: HashSet<Recipient>,
@@ -1963,6 +1969,8 @@ impl<'a> Ctx<'a> {
             targets,
             source_mentioned: false,
             target_mentioned: vec![false; targets.len()],
+            they_target: None,
+            players_they: false,
             target_noun: targets.iter().map(target_noun).collect(),
             groups_mentioned: HashSet::new(),
             in_delayed: false,
@@ -2883,6 +2891,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn subj(&mut self, r: Recipient) -> String {
+        self.they_target = None;
         match r {
             Recipient::TriggeringThey => "they".to_string(),
             // "Untap them. They gain haste until end of turn."; "Create
@@ -2910,6 +2919,17 @@ impl<'a> Ctx<'a> {
             {
                 self.target_mentioned[i] = true;
                 format!("that {}", self.target_noun[i])
+            }
+            // "Choose target opponent. If they lost life this turn, they
+            // reveal their hand" (Thought-Stalker Warlock): a player named
+            // again is "they".
+            Recipient::Target(i)
+                if self.players_they
+                    && self.target_mentioned[i]
+                    && self.target_noun[i] == "player" =>
+            {
+                self.they_target = Some(i);
+                "they".to_string()
             }
             Recipient::Target(i) | Recipient::ThatTarget(i) => {
                 if self.target_mentioned[i] {
@@ -3306,6 +3326,7 @@ impl<'a> Ctx<'a> {
     fn verb(&self, r: Recipient, singular: &'static str, plural: &'static str) -> &'static str {
         if r == Recipient::You
             || r == Recipient::TriggeringThey
+            || matches!(r, Recipient::Target(i) if self.they_target == Some(i))
             || (Self::is_plural(r) && !self.each_group(r))
             || self.is_many(r)
             // "The Neutrinos get +1/+0": a card with `pronoun they` takes
@@ -13500,6 +13521,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "they reveal their hand, you choose a nonland card from it,
+            // and they discard that card" (Thought-Stalker Warlock).
+            if s == "they" && !*may && !*top {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand, you choose {what} from it{after}, and they discard that card",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let then = if *may && ctx.before_if_you_dont {
                 "If you do, that player discards"
             } else if s.eq_ignore_ascii_case("that player") {
@@ -15567,6 +15600,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let kicked = *c == StaticCond::Kicked && !has_gift(ctx.card);
             // "If target player has exactly 10 life, ... that player": the
             // target named in the condition.
+            if *c == StaticCond::TheyLostLife {
+                ctx.players_they = true;
+            }
             if let StaticCond::TargetLife { n, .. } = c
                 && let Some(m) = ctx.target_mentioned.get_mut(*n)
             {
@@ -22976,6 +23012,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YourTurn | StaticCond::DuringYourTurn => "it's your turn".to_string(),
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
+        StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player has {}",
             match cmp {
@@ -24940,6 +24978,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // this card to your hand." (Auntie's Snitch).
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     out.push_str(", if this card is in your graveyard");
+                }
+                // "Whenever this creature attacks the player with the most
+                // life or tied for most life".
+                Some(crate::ast::TrigCond::DefenderMostLife) => {
+                    out.push_str(" the player with the most life or tied for most life");
                 }
                 Some(crate::ast::TrigCond::Underpaid) => {
                     out.push_str(

@@ -3664,6 +3664,16 @@ pub enum StaticCondition {
         n: i32,
         cmp: Cmp,
     },
+    /// "If they lost life this turn" (Thought-Stalker Warlock): the
+    /// resolving spell or ability's first targeted player lost life this
+    /// turn (CR 119.3; judged by `Engine::if_condition_holds`, false
+    /// elsewhere).
+    ThatLostLife,
+    /// "Whenever this creature attacks the player with the most life or
+    /// tied for most life" (Preacher of the Schism): the triggering
+    /// attacker attacks a player whose life total no player's exceeds
+    /// (judged by `GameState::condition_for`; false elsewhere).
+    DefenderMostLife,
     /// "if a Rat is attacking" (any attacking creature matching), "if a
     /// creature is attacking you" (`you`: attacking the controller, not a
     /// planeswalker or battle, CR 506.3). Judged as the effect happens or

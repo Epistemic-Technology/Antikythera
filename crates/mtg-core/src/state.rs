@@ -5499,6 +5499,22 @@ impl GameState {
         }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
+        // "attacks the player with the most life or tied for most life".
+        if *cond == crate::card::StaticCondition::DefenderMostLife {
+            let defender = trigger_obj.and_then(|t| {
+                self.combat
+                    .as_ref()
+                    .and_then(|c| c.attacker(t))
+                    .and_then(|a| match a.attacking {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+            });
+            return defender.is_some_and(|d| {
+                let life = self.player(d).life;
+                self.players_in_game().all(|q| self.player(q).life <= life)
+            });
+        }
         if let crate::card::StaticCondition::TriggerIs(f) = cond {
             // "if the amount of mana spent to cast it was less than its mana
             // value" (Tokka & Rahzar).
@@ -5843,6 +5859,8 @@ impl GameState {
             | C::MoreVotes { .. }
             | C::NotTheirTurn
             | C::ThatLife { .. }
+            | C::ThatLostLife
+            | C::DefenderMostLife
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {

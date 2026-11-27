@@ -661,7 +661,7 @@ have Ally creatures you control get +1/+0 ...". `you may target creature gets
 +2/+0 and gains deathtouch until end of turn` prints "you may have target
 creature get +2/+0 and gain deathtouch until end of turn" (Painsmith).
 
-Conditions (intervening "if", CR 603.4): `if it underpaid` after a cast trigger ("Whenever a player casts a spell, if the amount of mana spent to cast it was less than its mana value, ...", Tokka & Rahzar, Terrible Twos: the triggering spell, X counted in both, a spell cast without paying its mana cost having none spent; while a card with it is in the game every cast records what was spent), `if its toughness was less than 1` (also `power`, `mana value`, and `was N or less` / `was N or greater`: the triggering object as it is or last existed, "Whenever a creature an opponent controls dies, if its toughness was less than 1, ..."; `is` for one still there, `if its power is 2 or less`, "Whenever enchanted creature attacks, if its power is 2 or less, ..."), `if its power or toughness greater than this` (evolve's check, printed "if its power is greater than this creature's power or its toughness is greater than this creature's toughness"), `if it wasn't blocking` and `if it was blocking` (in a dies trigger, as it last existed), `if this is untapped`, `if
+Conditions (intervening "if", CR 603.4): `if defender most life` after `whenever this attacks` ("Whenever this creature attacks the player with the most life or tied for most life", Preacher of the Schism: the player it attacks has a life total no player's exceeds), `if it underpaid` after a cast trigger ("Whenever a player casts a spell, if the amount of mana spent to cast it was less than its mana value, ...", Tokka & Rahzar, Terrible Twos: the triggering spell, X counted in both, a spell cast without paying its mana cost having none spent; while a card with it is in the game every cast records what was spent), `if its toughness was less than 1` (also `power`, `mana value`, and `was N or less` / `was N or greater`: the triggering object as it is or last existed, "Whenever a creature an opponent controls dies, if its toughness was less than 1, ..."; `is` for one still there, `if its power is 2 or less`, "Whenever enchanted creature attacks, if its power is 2 or less, ..."), `if its power or toughness greater than this` (evolve's check, printed "if its power is greater than this creature's power or its toughness is greater than this creature's toughness"), `if it wasn't blocking` and `if it was blocking` (in a dies trigger, as it last existed), `if this is untapped`, `if
 this is tapped` ("if this creature is tapped"),
 `if no creatures are on the battlefield`, `if kicked` ("if it was kicked",
 CR 702.33c, for a permanent with `kicker`), `if it had no -1/-1 counters`
@@ -876,7 +876,13 @@ than your hand": cast, and not from the hand; a permanent remembers it from
 its spell), `not cast from hand` ("this spell wasn't cast from your hand",
 Twinned Vision: a copy, never cast, counts too), `put any counter this turn` ("you put a counter on a creature
 this turn": any kind, by a spell or ability you controlled or a cost you
-paid), `attacked with 3 Merfolk this turn` ("you attacked with three or
+paid), `most life` ("you have the most life or are tied for most life":
+no opponent has more; `whenever this attacks while most life`), `they
+lost life this turn` (after `choose target opponent; if ...`: "If they
+lost life this turn, they reveal their hand, you choose a nonland card
+from it, and they discard that card. Otherwise, they discard a card.",
+Thought-Stalker Warlock: the targeted player; after it, `target 1` as a
+subject prints "they"), `attacked with 3 Merfolk this turn` ("you attacked with three or
 more Merfolk this turn"), `attacked this combat with Pirate and Vehicle`
 ("a Pirate and a Vehicle attacked this combat", Fearless Swashbuckler:
 for each filter, one of your creatures declared as an attacker in the

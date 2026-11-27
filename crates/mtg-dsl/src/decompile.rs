@@ -713,6 +713,10 @@ impl Decompiler<'_> {
             StaticCondition::YourTurn => StaticCond::YourTurn,
             StaticCondition::NotYourTurn => StaticCond::NotYourTurn,
             StaticCondition::NotTheirTurn => StaticCond::NotTheirTurn,
+            StaticCondition::ThatLostLife => StaticCond::TheyLostLife,
+            StaticCondition::DefenderMostLife => {
+                unreachable!("only a trigger's condition (`TrigCond::DefenderMostLife`)")
+            }
             StaticCondition::ThatLife { n, cmp } => StaticCond::TargetLife {
                 n: 0,
                 life: *n,

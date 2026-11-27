@@ -553,3 +553,70 @@ scenario "Victor, Valgavoth's Seneschal: first surveil, second discard, third re
   assert graveyard B lacks "Hill Giant"
 }
 
+# "Menace / When this creature enters, choose target opponent. If they lost
+# life this turn, they reveal their hand, you choose a nonland card from
+# it, and they discard that card. Otherwise, they discard a card."
+scenario "Thought-Stalker Warlock: the opponent lost life, you choose the nonland card" {
+  battlefield A: "Mountain", 3 "Swamp"
+  hand A: "Shock", "Thought-Stalker Warlock"
+  hand B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Thought-Stalker Warlock"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Forest"
+  assert has "Thought-Stalker Warlock" menace
+}
+
+scenario "Thought-Stalker Warlock: no life lost, they discard a card of their choice" {
+  battlefield A: 3 "Swamp"
+  hand A: "Thought-Stalker Warlock"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought-Stalker Warlock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert hand B count 0
+}
+
+# "Deathtouch / Whenever this creature attacks the player with the most
+# life or tied for most life, create a 1/1 white Vampire creature token
+# with lifelink. / Whenever this creature attacks while you have the most
+# life or are tied for most life, you draw a card and you lose 1 life."
+scenario "Preacher of the Schism: tied for most life, both trigger" {
+  battlefield A: "Preacher of the Schism"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire"
+  assert hand A count 1
+  assert life A 19
+  assert life B 18
+}
+
+scenario "Preacher of the Schism: you have the most life, a card and no token" {
+  battlefield A: "Preacher of the Schism"
+  life B 10
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Vampire"
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "Preacher of the Schism: the defender has the most life, a token and no card" {
+  battlefield A: "Preacher of the Schism"
+  life A 10
+  start turn 1 A precombat_main
+  turn 1 A: attack "Preacher of the Schism"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire"
+  assert hand A count 0
+  assert life A 10
+}
+

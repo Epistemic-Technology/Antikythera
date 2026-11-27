@@ -2794,6 +2794,10 @@ pub enum Ability {
 #[allow(clippy::large_enum_variant)]
 pub enum TrigCond {
     Core(Condition),
+    /// `if defender most life` after `whenever this attacks`: "Whenever
+    /// this creature attacks the player with the most life or tied for
+    /// most life" (Preacher of the Schism).
+    DefenderMostLife,
     /// `if it underpaid` after a cast trigger: "if the amount of mana spent
     /// to cast it was less than its mana value" (Tokka & Rahzar, Terrible
     /// Twos; `StaticCondition::TriggerIs` with `StatusQuals::underpaid`).
@@ -3516,6 +3520,12 @@ pub enum StaticCond {
         life: i32,
         cmp: mtg_core::card::Cmp,
     },
+    /// `they lost life this turn` (after `if`, with a target player
+    /// declared): "they lost life this turn" (Thought-Stalker Warlock).
+    TheyLostLife,
+    /// `most life`: "you have the most life or are tied for most life"
+    /// (no opponent has more life than you).
+    MostLife,
     /// `attacker Rat`: "a Rat is attacking"; `attacker creature at you`:
     /// "a creature is attacking you".
     AttackerIs {
