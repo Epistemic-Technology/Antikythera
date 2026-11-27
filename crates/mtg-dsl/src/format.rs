@@ -581,10 +581,12 @@ impl Fmt {
             Recipient::ExiledWith(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 let all = f.all;
+                let it = f.exiled_it;
                 let g = Filter {
                     all: false,
                     all_word: false,
                     each: false,
+                    exiled_it: false,
                     ..f
                 };
                 let noun = if g == Filter::default() {
@@ -593,8 +595,9 @@ impl Fmt {
                     format!("{} card", filter(&g))
                 };
                 format!(
-                    "{} {noun} exiled with this",
-                    if all { "all" } else { "each" }
+                    "{} {noun} exiled with {}",
+                    if all { "all" } else { "each" },
+                    if it { "it" } else { "this" }
                 )
             }
             Recipient::OneExiledWith(i, it) => {
@@ -604,7 +607,11 @@ impl Fmt {
                 } else {
                     format!("{} card", filter(&f))
                 };
-                format!("1 {noun} exiled with {}", if it { "it" } else { "this" })
+                match it {
+                    crate::ast::ExiledWord::This => format!("1 {noun} exiled with this"),
+                    crate::ast::ExiledWord::It => format!("1 {noun} exiled with it"),
+                    crate::ast::ExiledWord::Craft => format!("1 {noun} used to craft"),
+                }
             }
             Recipient::RandomExiledWith(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
@@ -906,9 +913,13 @@ impl Fmt {
                 format!("{} card put into a graveyard", filter(f))
             }
             Replaces::ToGraveyard {
+                not_yours: true, ..
+            } => "card you didnt control put into an opponent's graveyard".to_string(),
+            Replaces::ToGraveyard {
                 whose,
                 from_battlefield,
                 tokens,
+                ..
             } => {
                 let mut s = match whose {
                     Who::Any => "card put into a graveyard",
@@ -1178,6 +1189,15 @@ impl Fmt {
             Effect::CreatedAttack => String::new(),
             Effect::ClearEcho => "clear echo".to_string(),
             Effect::Manifest => "manifest".to_string(),
+            Effect::PlayOneExiledWith => "play 1 card exiled with this this turn".to_string(),
+            Effect::ChooseLinked(f) => format!("choose {} card exiled with this", filter(f)),
+            Effect::ExileHandOrTarget { who, filter: f, or } => format!(
+                "reveal hand of {} and exile may {}card or {} until this leaves",
+                self.recipient(*who, t),
+                f.as_ref()
+                    .map_or_else(String::new, |f| format!("{} ", filter(f))),
+                self.recipient(*or, t)
+            ),
             Effect::ManifestDread => "manifest dread".to_string(),
             Effect::ManifestDreadTimes(n) => format!("manifest dread {} times", num(*n)),
             Effect::ManifestDreadBy { who } => {
@@ -3072,10 +3092,15 @@ impl Fmt {
                             // `Ally spell from among owned cards exiled
                             // with this`.
                             if *among {
-                                let o = o.strip_suffix("card exiled with this").unwrap_or(&o);
+                                let it = o.ends_with("exiled with it");
+                                let o = o
+                                    .strip_suffix("card exiled with this")
+                                    .or_else(|| o.strip_suffix("card exiled with it"))
+                                    .unwrap_or(&o);
                                 format!(
-                                    "{o}spell from among {}cards exiled with this",
-                                    if more.owned { "owned " } else { "" }
+                                    "{o}spell from among {}cards exiled with {}",
+                                    if more.owned { "owned " } else { "" },
+                                    if it { "it" } else { "this" }
                                 )
                             } else {
                                 o
@@ -3110,6 +3135,9 @@ impl Fmt {
                 }
                 if more.spend == mtg_core::card::SpendAs::AnyType {
                     s.push_str(" any type");
+                }
+                if more.bottom {
+                    s.push_str(" bottom instead");
                 }
                 if *exile && more.exile_instants {
                     s.push_str(" exile instant or sorcery instead");
@@ -3482,6 +3510,9 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
+            Effect::AddManaCraftColors => {
+                "add each color among exiled cards used to craft".to_string()
+            }
             Effect::AddManaLandCould {
                 whose,
                 basic,
@@ -5458,6 +5489,15 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::SourceToughness => "toughness".to_string(),
         CountExpr::ExiledCardManaValue => "mana value of exiled card".to_string(),
+        CountExpr::CraftCardManaValue => "mana value of exiled card used to craft".to_string(),
+        CountExpr::CraftTotal(s) => format!(
+            "total {} of exiled cards used to craft",
+            match s {
+                mtg_core::card::Stat::Power => "power",
+                _ => "toughness",
+            }
+        ),
+        CountExpr::CraftColors => "colors among exiled cards used to craft".to_string(),
         CountExpr::CardManaValue(w) => match w {
             crate::ast::CardWord::ThatCard => "mana value of that card",
             crate::ast::CardWord::TheCard => "mana value of the card",
@@ -5490,6 +5530,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SpentCave => "cave spent".to_string(),
         CountExpr::CardsInOpponentsGraveyards(None) => "opponents graveyards".to_string(),
         CountExpr::ExiledWith(None) => "exiled with this".to_string(),
+        CountExpr::LastChosen => "last chosen card".to_string(),
         CountExpr::ExiledWith(Some(f)) => format!("exiled with this {} card", card_filter(f)),
         CountExpr::CardsInExile { filter, graveyard } => {
             let mut s = if *graveyard {
@@ -7463,6 +7504,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             "whenever {} leaves the battlefield without dying",
             trigger_obj(o)
         ),
+        Trigger::ExiledWhileCrafting => "when this is exiled while crafting".to_string(),
         Trigger::ReturnedToHand(o) => format!("whenever {} is returned to hand", trigger_obj(o)),
         Trigger::DealsCombatDamageToPlayer(o) => {
             format!(
@@ -8430,6 +8472,10 @@ fn modification(m: &Mod) -> String {
             } else {
                 ""
             };
+            if matches!(from, crate::ast::CountExpr::LastChosen) {
+                return "has all activated and triggered abilities of the last chosen card"
+                    .to_string();
+            }
             let word = match word {
                 GroupWord::The if matches!(from, crate::ast::CountExpr::LibraryTop) => {
                     return format!("has all activated abilities{here} of that card");
@@ -8926,6 +8972,9 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::LandEnteredThisTurn => "land entered this turn".to_string(),
         StaticCond::ArtifactEnteredThisTurn => "artifact entered this turn".to_string(),
+        StaticCond::ThisOrArtifactEnteredThisTurn => {
+            "this or another artifact entered this turn".to_string()
+        }
         StaticCond::CardsDrawnThisTurn(n) => format!("drew {n} cards this turn"),
         StaticCond::ActivatedThisTurn(n) => format!("activated {n} times this turn"),
         StaticCond::HandExactly(n) => format!("hand exactly {n} your"),
@@ -10296,7 +10345,24 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::SpliceCost(c) => format!("splice {}", cost_text(c)),
                 crate::ast::Mechanic::Embalm(c) => format!("embalm {c}"),
                 crate::ast::Mechanic::Encore(c) => format!("encore {c}"),
-                crate::ast::Mechanic::Craft(f, c) => format!("craft with {} {c}", filter(f)),
+                crate::ast::Mechanic::Craft(m, c) => {
+                    let mut s = String::from("craft with ");
+                    if m.count != 1 || m.more {
+                        let _ = write!(s, "{} ", m.count);
+                    }
+                    if m.more {
+                        s.push_str("or more ");
+                    }
+                    let fs: Vec<String> = m.filters.iter().map(filter).collect();
+                    for f in &fs {
+                        s.push_str(f);
+                        s.push(' ');
+                    }
+                    if fs.len() > 1 {
+                        s = format!("craft with {} ", fs.join(" and "));
+                    }
+                    format!("{s}{c}")
+                }
                 crate::ast::Mechanic::Eternalize(c) => format!("eternalize {c}"),
                 crate::ast::Mechanic::Backup(n) => format!("backup {n}"),
                 crate::ast::Mechanic::Offspring(c) => format!("offspring {c}"),
@@ -10667,6 +10733,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if more.finality {
                 s.push_str(" finality");
+            }
+            if more.life {
+                s.push_str(" pay life");
+            }
+            if more.remove > 0 {
+                let _ = write!(s, " remove {}", more.remove);
             }
             if *lands {
                 s.push_str(" lands");

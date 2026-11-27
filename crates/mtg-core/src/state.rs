@@ -388,6 +388,11 @@ pub struct ExileCasts {
 /// from the next turn on (CR 702.185a).
 pub const WARP_LATER: u8 = u8::MAX;
 
+/// `PlayableExile::own_ends` with `PlayUntil::ThisTurn`: one of the cards
+/// with this mark and the same source and player may be played
+/// (`Effect::PlayOneExiledWith`); playing it ends the others'.
+pub const ONE_OF: u8 = u8::MAX - 1;
+
 /// An exiled card a player may play (impulse draw), and until when.
 #[derive(Copy, Clone, Debug)]
 pub struct PlayableExile {
@@ -1783,6 +1788,10 @@ pub struct LinkedExile {
     /// Exiled from a hand "until": it returns there (CR 610.3), not to
     /// the battlefield.
     pub to_hand: bool,
+    /// The card last chosen by the source's "Choose a creature card
+    /// exiled with Koh" (`Effect::ChooseLinked`), whose abilities "the
+    /// last chosen card" names (`CountExpr::LastChosen`).
+    pub chosen: bool,
 }
 
 impl Moved {
@@ -2658,6 +2667,13 @@ pub struct GameState {
     /// on the stack (CR 601.2h, 602.2b), keyed by the stack object: what
     /// "the sacrificed creature" refers to as it resolves.
     pub paid_costs: Vec<(ObjId, Vec<Moved>)>,
+    /// Permanents exiled this turn as a craft cost's materials, as they
+    /// were on the battlefield (`TriggerSpec::ExiledWhileCrafting`).
+    pub craft_exiled: Vec<ObjId>,
+    /// Spells being cast by a permanent's permission to cast the cards
+    /// exiled with it that adds "by removing N counters from among
+    /// creatures you control" (`PlayExiledMore::remove`), and N.
+    pub exile_cast_costs: Vec<(ObjId, u8)>,
     /// Cards exiled by a permanent's ability for its linked ability's "the
     /// exiled card" (CR 607.2a), or until it leaves the battlefield (CR
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
@@ -5403,7 +5419,7 @@ impl GameState {
             && (!c.forage || self.forage_payable(p, except))
             && c.craft
                 .as_deref()
-                .is_none_or(|f| !self.craft_candidates(p, f, except).is_empty())
+                .is_none_or(|f| self.craft_picks(p, f, except).is_some())
             && match (&c.remove_among, c.remove_counters) {
                 (Some(among), Some((kind, n))) => {
                     self.counters_among(p, among, kind, n, except).is_some()
@@ -5497,6 +5513,59 @@ impl GameState {
                     .is_some_and(|c| f.matches(*id, p, &c, Some(except), Some(p)))
         }));
         out
+    }
+
+    /// Whether the materials from the `i`th on can each be a different
+    /// candidate of theirs (`cands`), none of `picks`; extends `picks` with
+    /// the first such choice.
+    pub fn craft_assign(cands: &[Vec<ObjId>], i: usize, picks: &mut Vec<ObjId>) -> bool {
+        let Some(cs) = cands.get(i) else {
+            return true;
+        };
+        for c in cs {
+            if picks.contains(c) {
+                continue;
+            }
+            picks.push(*c);
+            if Self::craft_assign(cands, i + 1, picks) {
+                return true;
+            }
+            picks.pop();
+        }
+        false
+    }
+
+    /// The materials a craft cost exiles (CR 702.167a), or `None` if `p`
+    /// can't pay it: a different object for each filter (the first
+    /// candidate that leaves the later filters satisfiable, graveyard cards
+    /// first), then for "one or more" every other card in `p`'s graveyard
+    /// matching the last filter.
+    pub fn craft_picks(
+        &self,
+        p: PlayerId,
+        craft: &crate::card::Craft,
+        except: ObjId,
+    ) -> Option<Vec<ObjId>> {
+        let cands: Vec<Vec<ObjId>> = craft
+            .materials
+            .iter()
+            .map(|f| self.craft_candidates(p, f, except))
+            .collect();
+        let mut picks = Vec::with_capacity(cands.len());
+        if !Self::craft_assign(&cands, 0, &mut picks) {
+            return None;
+        }
+        if craft.or_more
+            && let Some(last) = cands.last()
+        {
+            let grave = &self.player(p).graveyard;
+            for c in last {
+                if grave.contains(c) && !picks.contains(c) {
+                    picks.push(*c);
+                }
+            }
+        }
+        Some(picks)
     }
 
     pub fn spent_on(&self, id: ObjId) -> SpentMana {

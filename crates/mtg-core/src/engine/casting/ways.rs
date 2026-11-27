@@ -121,6 +121,7 @@ impl GameState {
                 more: a.more.min(b.more),
                 exile: a.exile && b.exile,
                 life: a.life && b.life,
+                bottom: a.bottom && b.bottom,
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -153,6 +154,8 @@ impl GameState {
                     out.spend = out.spend.or(more.spend);
                     out.finality |= more.finality;
                     out.flash |= more.flash;
+                    out.life |= more.life;
+                    out.remove = out.remove.max(more.remove);
                 }
             }
         }

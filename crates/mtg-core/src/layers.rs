@@ -1529,6 +1529,12 @@ fn per_count(
         CountExpr::ExiledWith(f) => {
             source.map_or(0, |s| state.count_exiled_with(s, f.as_ref(), you))
         }
+        CountExpr::LastChosen => return 0,
+        CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
+            return source.map_or(0, |s| {
+                i32::try_from(state.exiled_with_count(s, count)).unwrap_or(i32::MAX)
+            });
+        }
         CountExpr::CardsInExile { filter, graveyard } => {
             state.owned_in_exile(you, filter.as_ref(), *graveyard)
         }
@@ -1947,7 +1953,7 @@ fn activated_of(
     let Some(you) = controller.or_else(|| source.map(|s| work.controller_of(s))) else {
         return out;
     };
-    let mut take = |c: &Characteristics| {
+    let mut take = |c: &Characteristics, triggered: bool| {
         if c.is_land() {
             for s in &c.subtypes {
                 if let Some(color) = s.basic_color() {
@@ -1964,6 +1970,7 @@ fn activated_of(
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => true,
+                AbilityDef::Triggered(_) => triggered,
                 _ => false,
             };
             if activated && !out.contains(&a) {
@@ -1985,7 +1992,7 @@ fn activated_of(
         CountExpr::Permanents(f) => {
             for id in work.matching(&same_filled(work, f, source), source, Some(you)) {
                 if let Some(c) = work.get(id) {
-                    take(c);
+                    take(c, false);
                 }
             }
         }
@@ -1998,7 +2005,7 @@ fn activated_of(
                 }
                 for id in &p.graveyard {
                     if card_ok(id, f.as_deref()) {
-                        take(&state.base_characteristics(&state.objects[*id]));
+                        take(&state.base_characteristics(&state.objects[*id]), false);
                     }
                 }
             }
@@ -2007,7 +2014,24 @@ fn activated_of(
             if let Some(s) = source {
                 for id in state.exiled_with(s) {
                     if card_ok(&id, f.as_ref()) {
-                        take(&state.base_characteristics(&state.objects[id]));
+                        take(&state.base_characteristics(&state.objects[id]), false);
+                    }
+                }
+            }
+        }
+        // "the last chosen card" (Koh): its activated and triggered
+        // abilities, as printed.
+        CountExpr::LastChosen => {
+            if let Some(s) = source {
+                for l in &state.linked_exiles {
+                    if l.source == s
+                        && l.chosen
+                        && state
+                            .objects
+                            .get(l.card)
+                            .is_some_and(|o| o.zone == Zone::Exile && !o.exiled_face_down())
+                    {
+                        take(&state.base_characteristics(&state.objects[l.card]), true);
                     }
                 }
             }
@@ -2016,7 +2040,7 @@ fn activated_of(
         // top card of your library, as printed.
         CountExpr::LibraryTop => {
             if let Some(t) = state.player(you).library.last() {
-                take(&state.base_characteristics(&state.objects[*t]));
+                take(&state.base_characteristics(&state.objects[*t]), false);
             }
         }
         // The card language compiles no other source.

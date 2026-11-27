@@ -1561,6 +1561,9 @@ fn activated_of_phrase(
 ) -> String {
     use crate::ast::{CountExpr, GroupWord};
     let have = if plural_form { "have" } else { "has" };
+    if matches!(from, CountExpr::LastChosen) {
+        return format!("{have} all activated and triggered abilities of the last chosen card");
+    }
     let group = match (word, from) {
         (GroupWord::The, CountExpr::LibraryTop) => "that card".to_string(),
         (GroupWord::The, _) => "the exiled card".to_string(),
@@ -2725,13 +2728,18 @@ impl<'a> Ctx<'a> {
                     .cloned()
                     .unwrap_or_default();
                 let all = f.all;
+                let with = if f.exiled_it {
+                    "it".to_string()
+                } else {
+                    this_ref(self.card)
+                };
                 let g = Filter {
                     all: false,
                     all_word: false,
                     each: false,
+                    exiled_it: false,
                     ..f
                 };
-                let with = this_ref(self.card);
                 if all {
                     format!(
                         "all {} exiled with {with}",
@@ -2752,15 +2760,22 @@ impl<'a> Ctx<'a> {
                     .get(usize::from(i))
                     .cloned()
                     .unwrap_or_default();
-                format!(
-                    "{} exiled with {}",
-                    with_article(&cards_phrase(&f, self.card, false)),
-                    if it {
-                        "it".to_string()
-                    } else {
+                match it {
+                    crate::ast::ExiledWord::Craft => format!(
+                        "{} used to craft {}",
+                        with_article(&format!("exiled {}", cards_phrase(&f, self.card, false))),
                         this_ref(self.card)
-                    }
-                )
+                    ),
+                    _ => format!(
+                        "{} exiled with {}",
+                        with_article(&cards_phrase(&f, self.card, false)),
+                        if it == crate::ast::ExiledWord::It {
+                            "it".to_string()
+                        } else {
+                            this_ref(self.card)
+                        }
+                    ),
+                }
             }
             // "a card at random exiled with this enchantment".
             Recipient::RandomExiledWith(i) => {
@@ -6808,6 +6823,20 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::SourceToughness => return "its toughness".to_string(),
         CountExpr::ExiledCardManaValue => return "the mana value of the exiled card".to_string(),
+        CountExpr::LastChosen => return "the last chosen card".to_string(),
+        CountExpr::CraftCardManaValue => {
+            return "the mana value of the exiled card used to craft it".to_string();
+        }
+        CountExpr::CraftTotal(stat) => {
+            return format!(
+                "the total {} of the exiled cards used to craft it",
+                stat_word(*stat)
+            );
+        }
+        CountExpr::CraftColors => (
+            "color among the exiled cards used to craft it".to_string(),
+            "colors among the exiled cards used to craft it".to_string(),
+        ),
         CountExpr::CardManaValue(w) => {
             return match w {
                 crate::ast::CardWord::ThatCard => "that card's mana value",
@@ -8617,6 +8646,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("venture into Undercity".to_string())
         }
         Effect::Manifest => Clause::imperative("manifest the top card of your library".to_string()),
+        Effect::ExileHandOrTarget { who, filter, or: _ } => {
+            let s = ctx.subj(*who);
+            let verb = ctx.verb(*who, "reveals", "reveal");
+            let f = filter.clone().unwrap_or_default();
+            let what = with_article(&cards_phrase(&f, ctx.card, false));
+            let leave = if ctx.card.pronoun == Some(crate::ast::Pronoun::They) {
+                "leave"
+            } else {
+                "leaves"
+            };
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{verb} their hand. You may exile {what} from their hand or the chosen creature until {} {leave} the battlefield",
+                    this_ref(ctx.card)
+                ),
+            )
+        }
+        Effect::ChooseLinked(f) => Clause::imperative(format!(
+            "choose {} exiled with {}",
+            with_article(&cards_phrase(f, ctx.card, false)),
+            this_ref(ctx.card)
+        )),
+        Effect::PlayOneExiledWith => Clause::imperative(format!(
+            "until end of turn, you may play a card exiled with {}",
+            this_ref(ctx.card)
+        )),
         Effect::ManifestDread => Clause::imperative("manifest dread".to_string()),
         Effect::ManifestDreadTimes(n) => {
             Clause::imperative(format!("manifest dread {} times", digits(*n)))
@@ -13238,7 +13295,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                                 format!("{kind} ")
                             },
                             if more.owned { "you own " } else { "" },
-                            this_ref(ctx.card)
+                            if f.exiled_it {
+                                "it".to_string()
+                            } else {
+                                this_ref(ctx.card)
+                            }
                         ))
                     } else {
                         with_article(&format!(
@@ -13310,6 +13371,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ""
             };
             let tail = match (*exile, more.exile_instants, exile_words) {
+                (false, ..) if more.bottom => " If that spell would be put into a graveyard, put it on the bottom of its owner's library instead".to_string(),
                 (false, ..) => String::new(),
                 (true, true, _) => " If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead".to_string(),
                 (true, false, crate::ast::CastExileWords::Your) => {
@@ -14612,6 +14674,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::AddManaColorsAmong(f) => Clause::imperative(format!(
             "for each color among {}, add one mana of that color",
             filter_phrase(f, ctx.card, true)
+        )),
+        Effect::AddManaCraftColors => Clause::imperative(format!(
+            "for each color among the exiled cards used to craft {}, add one mana of that color",
+            this_ref(ctx.card)
         )),
         Effect::AddManaCommander { rider } => Clause::imperative(format!(
             "add one mana of any color in your commander's color identity{}",
@@ -19591,6 +19657,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever {} leaves the battlefield without dying",
             trigger_subject(o, ctx)
         ),
+        Trigger::ExiledWhileCrafting => format!(
+            "when {} is exiled from the battlefield while you're activating a craft ability",
+            this(ctx)
+        ),
         // "Whenever another nonland permanent you control is returned to
         // its owner's hand".
         Trigger::ReturnedToHand(o) => format!(
@@ -21246,10 +21316,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 whose,
                 from_battlefield,
                 tokens,
+                not_yours,
             },
             outcome,
         ) => {
-            let card = if *tokens { "a card or token" } else { "a card" };
+            let card = if *not_yours {
+                "a card you didn't control"
+            } else if *tokens {
+                "a card or token"
+            } else {
+                "a card"
+            };
             let (what, gy) = match whose {
                 Who::Any => ("a card or token", "a graveyard"),
                 Who::You => (card, "your graveyard"),
@@ -23991,6 +24068,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::ArtifactEnteredThisTurn => {
             "an artifact entered the battlefield under your control this turn".to_string()
         }
+        StaticCond::ThisOrArtifactEnteredThisTurn => {
+            "this artifact or another artifact entered the battlefield under your control this turn"
+                .to_string()
+        }
         StaticCond::CardsDrawnThisTurn(n) => format!(
             "you've drawn {} or more cards this turn",
             count_words(Num::N(*n), "one")
@@ -26578,8 +26659,34 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             crate::ast::Mechanic::Embalm(c) => format!("Embalm {c}"),
             crate::ast::Mechanic::Encore(c) => format!("Encore {c}"),
-            crate::ast::Mechanic::Craft(f, c) => {
-                format!("Craft with {} {c}", filter_phrase(f, card, false))
+            crate::ast::Mechanic::Craft(m, c) => {
+                let what = match m.filters.as_slice() {
+                    [f] if m.count == 1 && !m.more => filter_phrase(f, card, false),
+                    [] | [_] => {
+                        let mut w = number_word(u32::from(m.count));
+                        if m.more {
+                            w.push_str(" or more");
+                        }
+                        if let [f] = m.filters.as_slice() {
+                            w.push(' ');
+                            w.push_str(&filter_phrase(f, card, m.count > 1 || m.more));
+                        }
+                        w
+                    }
+                    fs => {
+                        let parts: Vec<String> = fs
+                            .iter()
+                            .map(|f| with_article(&filter_phrase(f, card, false)))
+                            .collect();
+                        let (last, rest) = parts.split_last().expect("several");
+                        if rest.len() == 1 {
+                            format!("{} and {last}", rest[0])
+                        } else {
+                            format!("{}, and {last}", rest.join(", "))
+                        }
+                    }
+                };
+                format!("Craft with {what} {c}")
             }
             crate::ast::Mechanic::Eternalize(c) => format!("Eternalize {c}"),
             crate::ast::Mechanic::Backup(n) => format!("Backup {n}"),
@@ -26976,7 +27083,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "You may look at the {whose} exiled with {with}, and you may {what}."
                 );
             }
-            let mut s = format!("{lead} may {what}.");
+            let mut s = if more.remove > 0 {
+                format!(
+                    "{lead} may {what} by removing {} counters from among creatures you control in addition to paying their other costs.",
+                    number_word(u32::from(more.remove))
+                )
+            } else {
+                format!("{lead} may {what}.")
+            };
             if more.any_type {
                 s.push_str(" Mana of any type can be spent to cast those spells.");
             }
@@ -26985,6 +27099,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if more.finality {
                 s.push_str(
                     " If you cast a spell this way, that creature enters with a finality counter on it.",
+                );
+            }
+            if more.life {
+                s.push_str(
+                    " If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.",
                 );
             }
             s

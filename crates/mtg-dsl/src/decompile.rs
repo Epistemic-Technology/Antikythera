@@ -491,6 +491,7 @@ impl Decompiler<'_> {
             and_list: false,
             that_are: false,
             all_word: false,
+            exiled_it: false,
             article: false,
             control_late: false,
             pt_word: false,
@@ -1602,6 +1603,7 @@ impl Decompiler<'_> {
                 each: false,
             },
             CoreEffect::AddManaColorsAmong(f) => Effect::AddManaColorsAmong(self.filter(f)),
+            CoreEffect::AddManaEachExiledColor => Effect::AddManaCraftColors,
             CoreEffect::PumpVar {
                 power,
                 toughness,
@@ -2261,6 +2263,13 @@ impl Decompiler<'_> {
             CoreEffect::EmpowerJace { count, .. } => Effect::EmpowerJace { count: *count },
             CoreEffect::ClearEcho => Effect::ClearEcho,
             CoreEffect::Manifest => Effect::Manifest,
+            CoreEffect::PlayOneExiledWith => Effect::PlayOneExiledWith,
+            CoreEffect::ChooseLinked(f) => Effect::ChooseLinked(self.filter(f)),
+            CoreEffect::ExileHandOrTarget { who, filter, or } => Effect::ExileHandOrTarget {
+                who: r(*who),
+                filter: filter.as_ref().map(|f| self.filter(f)),
+                or: r(*or),
+            },
             CoreEffect::ManifestDread => Effect::ManifestDread,
             CoreEffect::HexproofFromChosen { to, .. } => Effect::ColorOfChoiceHexproof { to: r(*to) },
             CoreEffect::ManifestDreadTimes { count } => Effect::ManifestDreadTimes(*count),
@@ -2955,6 +2964,7 @@ impl Decompiler<'_> {
             TriggerSpec::AttacksOrBlocks(o) => Trigger::AttacksOrBlocks(self.trigger_obj(o)),
             TriggerSpec::Leaves(o) => Trigger::Leaves(self.trigger_obj(o)),
             TriggerSpec::LeavesWithoutDying(o) => Trigger::LeavesWithoutDying(self.trigger_obj(o)),
+            TriggerSpec::ExiledWhileCrafting => Trigger::ExiledWhileCrafting,
             TriggerSpec::ReturnedToHand(o) => Trigger::ReturnedToHand(self.trigger_obj(o)),
             TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o)),
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
@@ -3361,10 +3371,12 @@ impl Decompiler<'_> {
                     whose,
                     from_battlefield,
                     tokens,
+                    not_yours,
                 } => Replaces::ToGraveyard {
                     whose: *whose,
                     from_battlefield: *from_battlefield,
                     tokens: *tokens,
+                    not_yours: *not_yours,
                 },
                 CoreReplaces::ThisToGraveyard => Replaces::ThisToGraveyard,
                 CoreReplaces::FilteredToGraveyard { filter } => {
@@ -3737,6 +3749,8 @@ impl Decompiler<'_> {
                     any_type: more.spend != mtg_core::card::SpendAs::Normal,
                     flash: more.flash,
                     finality: more.finality,
+                    life: more.life,
+                    remove: more.remove,
                     the_card: false,
                     condition: more
                         .condition

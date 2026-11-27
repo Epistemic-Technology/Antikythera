@@ -891,6 +891,11 @@ impl GameState {
                         made.out.push(1 << (c as u8));
                     }
                 }
+                Effect::AddManaEachExiledColor => {
+                    for c in self.exiled_colors(id).iter() {
+                        made.out.push(1 << (c as u8));
+                    }
+                }
                 // "one mana of any of the exiled cards' colors".
                 Effect::AddManaExiledColors => {
                     let k = color_kinds(self.exiled_colors(id));

@@ -624,6 +624,16 @@ pub enum CountExpr {
     /// `mana value of exiled card`: "the mana value of the exiled card"
     /// (the source's linked exiled card, CR 607.2a).
     ExiledCardManaValue,
+    /// `mana value of exiled card used to craft`: the same, printed "the
+    /// mana value of the exiled card used to craft it" (CR 702.167c: the
+    /// craft ability's material, linked to the permanent it returned).
+    CraftCardManaValue,
+    /// `total power of exiled cards used to craft`: "the total power of
+    /// the exiled cards used to craft it" (the core `ExiledStat`).
+    CraftTotal(mtg_core::card::Stat),
+    /// `colors among exiled cards used to craft`: "the number of colors
+    /// among the exiled cards used to craft it" (the core `ExiledColors`).
+    CraftColors,
     /// `colors among permanents`: "colors among permanents you control".
     ColorsAmongPermanents,
     /// `colors spent` (converge): "colors of mana spent to cast this
@@ -651,6 +661,9 @@ pub enum CountExpr {
     /// `exiled with this [<filter>]`: "cards exiled with this
     /// enchantment" (CR 607.2a).
     ExiledWith(Option<Filter>),
+    /// `last chosen card` in `has all activated and triggered abilities of
+    /// the last chosen card` (Koh, the Face Stealer).
+    LastChosen,
     /// `exile [<filter>]`: "cards you own in exile"; `exile and graveyard
     /// [<filter>]`: "... you own in exile and in your graveyard" ("the
     /// total number of ..." as a number).
@@ -1556,6 +1569,9 @@ pub struct Filter {
     /// subject ("all other creatures get -2/-2"); otherwise as `all`.
     /// Wording only.
     pub all_word: bool,
+    /// `each card exiled with it`: a `Recipient::ExiledWith` group printed
+    /// "exiled with it" (Fear of Abduction). Wording only.
+    pub exiled_it: bool,
     /// `whenever a creature dies`: written with its article, a trigger's
     /// subject that could be the source prints so ("Whenever a creature
     /// dies") rather than "this creature or another creature". Wording
@@ -2863,6 +2879,29 @@ pub enum ItStat {
     ManaValue,
 }
 
+/// How `Recipient::OneExiledWith` names the source.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+pub enum ExiledWord {
+    /// "exiled with this land".
+    This,
+    /// "exiled with it".
+    It,
+    /// "an exiled creature card used to craft The Grim Captain".
+    Craft,
+}
+
+/// Craft's materials (`Mechanic::Craft`, CR 702.167a).
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub struct CraftMaterials {
+    /// One material for each filter (`count` of each when there is one
+    /// filter); none is any object ("one or more").
+    pub filters: Vec<Filter>,
+    /// How many of the single filter: `2 creature` is two.
+    pub count: u8,
+    /// "or more": any number more like the last.
+    pub more: bool,
+}
+
 /// Keyword abilities with a parameter (CR 702).
 #[derive(Clone, Eq, PartialEq, Debug)]
 pub enum Mechanic {
@@ -3100,8 +3139,12 @@ pub enum Mechanic {
     /// CR 702.167: `craft with artifact {2}{R}`: "{2}{R}, Exile this
     /// artifact, Exile another artifact you control or an artifact card
     /// from your graveyard: Return this card transformed under its owner's
-    /// control. Craft only as a sorcery." One material matching the filter.
-    Craft(Filter, ManaCost),
+    /// control. Craft only as a sorcery." The materials: `artifact` one,
+    /// `2 creature` ("two creatures"), `1 or more Dinosaur` ("one or more
+    /// Dinosaurs"), `1 or more` ("one or more": any other permanent or
+    /// graveyard card), `Dinosaur and Merfolk and Pirate and Vampire` ("a
+    /// Dinosaur, a Merfolk, a Pirate, and a Vampire", one of each).
+    Craft(CraftMaterials, ManaCost),
     /// CR 702.165: `backup 1`: as it enters, N +1/+1 counters on target
     /// creature; another creature also gains the abilities written after
     /// this line until end of turn.
@@ -3362,6 +3405,13 @@ pub struct PlayExiledMore {
     /// `finality`: "If you cast a spell this way, that creature enters with
     /// a finality counter on it."
     pub finality: bool,
+    /// `pay life`: "If you cast a spell this way, pay life equal to its
+    /// mana value rather than pay its mana cost." (Valgavoth).
+    pub life: bool,
+    /// `remove 3`: "... by removing three counters from among creatures
+    /// you control in addition to paying their other costs" (Dawnhand
+    /// Dissident); 0 for none.
+    pub remove: u8,
     /// `the card`: "you may cast the exiled card" (spells only).
     pub the_card: bool,
     /// `if <condition>` last: "As long as <condition>, you may ...".
@@ -3792,6 +3842,10 @@ pub enum StaticCond {
     /// `artifact entered this turn`: "an artifact entered the battlefield
     /// under your control this turn".
     ArtifactEnteredThisTurn,
+    /// `this or another artifact entered this turn`: the same, printed
+    /// "this artifact or another artifact entered the battlefield under
+    /// your control this turn" (Master's Manufactory, itself an artifact).
+    ThisOrArtifactEnteredThisTurn,
     /// `drew 2 cards this turn`: "you've drawn two or more cards this
     /// turn".
     CardsDrawnThisTurn(u32),
@@ -4576,6 +4630,10 @@ pub enum Replaces {
         whose: Who,
         from_battlefield: bool,
         tokens: bool,
+        /// `card you didnt control put into an opponent's graveyard`: "If a
+        /// card you didn't control would be put into an opponent's
+        /// graveyard from anywhere" (Valgavoth, Terror Eater).
+        not_yours: bool,
     },
     /// `instant or sorcery card put into a graveyard`: "If an instant or
     /// sorcery card would be put into a graveyard from anywhere".
@@ -4800,6 +4858,10 @@ pub enum Trigger {
     /// `whenever this or creature you control leaves the battlefield
     /// without dying`.
     LeavesWithoutDying(TriggerObj),
+    /// `when this is exiled while crafting`: "When this creature is
+    /// exiled from the battlefield while you're activating a craft
+    /// ability" (Market Gnome).
+    ExiledWhileCrafting,
     /// `whenever other nonland permanent you control is returned to hand`:
     /// "... is returned to its owner's hand".
     ReturnedToHand(TriggerObj),
@@ -5783,7 +5845,9 @@ pub enum Recipient {
     /// one of the cards this permanent's abilities exiled matching the
     /// `n`th group's filter, chosen as the effect resolves (CR 607.2a,
     /// 608.2d; the core `ChooseAct::ExiledWith`, then `CreatedObject`).
-    OneExiledWith(u16, bool),
+    /// `1 creature card used to craft` (`ExiledWord::Craft`) prints "an
+    /// exiled creature card used to craft The Grim Captain" (CR 702.167c).
+    OneExiledWith(u16, ExiledWord),
     /// `1 card exiled with this at random`: as `OneExiledWith`, the card
     /// picked at random ("choose a card at random exiled with this
     /// enchantment and put it onto the battlefield tapped", Omenpath
@@ -6733,6 +6797,10 @@ pub enum Effect {
     /// `add each color among permanent you control`: "For each color among
     /// permanents you control, add one mana of that color."
     AddManaColorsAmong(Filter),
+    /// `add each color among exiled cards used to craft`: "For each color
+    /// among the exiled cards used to craft this creature, add one mana of
+    /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).
+    AddManaCraftColors,
     Surveil(Num),
     /// `learn` (CR 701.48): there is no sideboard here, so "you may
     /// discard a card; if you do, draw a card" (CR 701.48a's other
@@ -7201,6 +7269,21 @@ pub enum Effect {
     ClearEcho,
     /// `manifest`: "manifest the top card of your library" (CR 701.34).
     Manifest,
+    /// `play 1 card exiled with this this turn`: "until end of turn, you
+    /// may play a card exiled with Raphael" (one of them).
+    PlayOneExiledWith,
+    /// `choose creature card exiled with this`: "Choose a creature card
+    /// exiled with Koh." (the last chosen card, `CountExpr::LastChosen`).
+    ChooseLinked(Filter),
+    /// `reveal hand of target 1 and exile may nonland card or target 2
+    /// until this leaves`: "They reveal their hand. You may exile a
+    /// nonland card from their hand or the chosen creature until Cloak
+    /// and Dagger leave the battlefield." (CR 610.3).
+    ExileHandOrTarget {
+        who: Recipient,
+        filter: Option<Filter>,
+        or: Recipient,
+    },
     /// `manifest dread` (CR 701.62).
     ManifestDread,
     /// `its controller manifests dread` (CR 701.62a): a player other than
