@@ -61,6 +61,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         created_at: None,
         no_trigger_amount: false,
         in_spell: false,
+        reflexive_it: false,
         in_activated: false,
         that_spell_spent: false,
         group_named: false,
@@ -956,6 +957,11 @@ struct P {
     /// of a modal spell): `it` after a target is that target, since the
     /// spell itself can only be the "it" that deals damage.
     in_spell: bool,
+    /// Inside a `when you do` after a sentence with object targets:
+    /// `it` before the reflexive ability's own targets is the object the
+    /// sentence acted on ("Return target creature card ... to the
+    /// battlefield. When you do, it fights ...", Back for More).
+    reflexive_it: bool,
     /// Inside an activated ability's effects: `it` after an object target
     /// is that target, elsewhere the source.
     in_activated: bool,
@@ -5656,12 +5662,29 @@ impl P {
             self.pos += 1;
         }
         let outer = std::mem::take(&mut self.targets);
+        let had_objects = {
+            use mtg_core::card::TargetSpec as S;
+            outer.iter().any(|t| {
+                !matches!(
+                    t.base(),
+                    Target::Spec(
+                        S::Player
+                            | S::Opponent
+                            | S::Any
+                            | S::PlayerOrPlaneswalker
+                            | S::OpponentOrPlaneswalker
+                    )
+                )
+            })
+        };
+        let saved_it = std::mem::replace(&mut self.reflexive_it, had_objects);
         let saved = self.subject.take();
         // "When you do, Bolg deals damage ... . If excess damage was dealt
         // this way, amass Goblins X ...": every later sentence is the
         // reflexive ability's (CR 603.12).
         let s = self.sentences_inline();
         self.subject = saved;
+        self.reflexive_it = saved_it;
         let targets = std::mem::replace(&mut self.targets, outer);
         Ok(Effect::WhenYouDo {
             targets,
@@ -17855,6 +17878,7 @@ impl P {
             created_at: self.created_at,
             no_trigger_amount: self.no_trigger_amount,
             in_spell: self.in_spell,
+            reflexive_it: self.reflexive_it,
             in_activated: self.in_activated,
             that_spell_spent: self.that_spell_spent,
             group_named: self.group_named,
@@ -18370,6 +18394,11 @@ impl P {
                 );
             if after_sacrifice_this && self.at_word("deals") {
                 return Ok(Recipient::SourceIt);
+            }
+            // "When you do, it fights ...": what the sentence before acted
+            // on, the reflexive ability's object (`trigger_obj`).
+            if self.reflexive_it && self.targets.is_empty() && !self.at_word("deals") {
+                return Ok(Recipient::TriggeringIt);
             }
             if self.in_trigger && !self.it_source {
                 // After a target the ability names, `it` is that target
@@ -19127,6 +19156,7 @@ impl P {
                         created_at: None,
                         no_trigger_amount: false,
                         in_spell: false,
+                        reflexive_it: false,
                         in_activated: false,
                         that_spell_spent: false,
                         group_named: false,
