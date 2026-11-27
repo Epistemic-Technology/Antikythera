@@ -480,14 +480,25 @@ impl GameState {
                                 card,
                             )
                             .is_some();
-                    let ok = counters_ok && if more.life {
-                        let mv = def.mana_cost.mana_value();
-                        (sorcery_timing || flash || def.is_instant() || self.has_flash(p, def, card))
-                            && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
-                            && self.exile_castable(p, card, AltCast::PayLife)
-                    } else {
-                        self.castable(p, def, card, sorcery_timing || flash, &sources, &changers)
-                    };
+                    let ok = counters_ok
+                        && if more.life {
+                            let mv = def.mana_cost.mana_value();
+                            (sorcery_timing
+                                || flash
+                                || def.is_instant()
+                                || self.has_flash(p, def, card))
+                                && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
+                                && self.exile_castable(p, card, AltCast::PayLife)
+                        } else {
+                            self.castable(
+                                p,
+                                def,
+                                card,
+                                sorcery_timing || flash,
+                                &sources,
+                                &changers,
+                            )
+                        };
                     if ok {
                         options.push(Choice::Cast(card));
                     }
@@ -9333,9 +9344,11 @@ impl GameState {
             // "Collect evidence 6: ..." on a permanent that refers to the
             // cards "exiled with it" (Kylox's Voltstrider, CR 607.2a): the
             // cards the cost exiled are linked to it.
-            if self.objects.get(this).is_some_and(|o| {
-                o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
-            }) {
+            if self
+                .objects
+                .get(this)
+                .is_some_and(|o| o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile)
+            {
                 let new: Vec<ObjId> = self.player(p).exile.iter().skip(before).copied().collect();
                 for c in new {
                     self.link_exile(this, c, false);
@@ -9444,7 +9457,10 @@ impl GameState {
                                 // Abduction).
                                 if self.objects.get(this).is_some_and(|o| {
                                     o.zone == Zone::Stack && self.pool.get(o.def).links_exile
-                                }) && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                                }) && self
+                                    .objects
+                                    .get(new)
+                                    .is_some_and(|o| o.zone == Zone::Exile)
                                 {
                                     self.link_exile(this, new, false);
                                 }
@@ -20106,7 +20122,9 @@ impl GameState {
                                 .iter()
                                 .filter(|m| m.to == Zone::Exile && m.from != Zone::Exile)
                                 .map(|m| m.new)
-                                .filter(|c| self.objects.get(*c).is_some_and(|o| o.zone == Zone::Exile))
+                                .filter(|c| {
+                                    self.objects.get(*c).is_some_and(|o| o.zone == Zone::Exile)
+                                })
                                 .collect();
                             for c in used {
                                 self.link_exile(new, c, false);

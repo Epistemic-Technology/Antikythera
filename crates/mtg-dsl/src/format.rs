@@ -3437,7 +3437,9 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
-            Effect::AddManaCraftColors => "add each color among exiled cards used to craft".to_string(),
+            Effect::AddManaCraftColors => {
+                "add each color among exiled cards used to craft".to_string()
+            }
             Effect::AddManaLandCould {
                 whose,
                 basic,
@@ -10171,7 +10173,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Craft(m, c) => {
                     let mut s = String::from("craft with ");
                     if m.count != 1 || m.more {
-                        s.push_str(&format!("{} ", m.count));
+                        let _ = write!(s, "{} ", m.count);
                     }
                     if m.more {
                         s.push_str("or more ");

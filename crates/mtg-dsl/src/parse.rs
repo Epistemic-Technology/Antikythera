@@ -7075,7 +7075,9 @@ impl P {
         if self.eat_words(&["artifact", "entered", "this", "turn"]) {
             return Ok(StaticCond::ArtifactEnteredThisTurn);
         }
-        if self.eat_words(&["this", "or", "another", "artifact", "entered", "this", "turn"]) {
+        if self.eat_words(&[
+            "this", "or", "another", "artifact", "entered", "this", "turn",
+        ]) {
             return Ok(StaticCond::ThisOrArtifactEnteredThisTurn);
         }
         if self.eat_words(&["this", "has"]) {
@@ -9851,7 +9853,9 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
-            || self.at_words(&["put", "each", "card", "exiled", "with", "it", "into", "hand"])
+            || self.at_words(&[
+                "put", "each", "card", "exiled", "with", "it", "into", "hand",
+            ])
             || (self.at_word("put") && {
                 // `put 1 card exiled with this into hand` ("Put a card
                 // exiled with this Saga into its owner's hand").
@@ -17007,7 +17011,9 @@ impl P {
         if self.revealed && self.eat_words(&["its", "mana", "value"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::Its));
         }
-        if self.eat_words(&["mana", "value", "of", "exiled", "card", "used", "to", "craft"]) {
+        if self.eat_words(&[
+            "mana", "value", "of", "exiled", "card", "used", "to", "craft",
+        ]) {
             return Ok(CountExpr::CraftCardManaValue);
         }
         if self.eat_words(&["mana", "value", "of", "exiled", "card"]) {
@@ -17019,9 +17025,7 @@ impl P {
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
         }
-        if self.eat_words(&[
-            "colors", "among", "exiled", "cards", "used", "to", "craft",
-        ]) {
+        if self.eat_words(&["colors", "among", "exiled", "cards", "used", "to", "craft"]) {
             return Ok(CountExpr::CraftColors);
         }
         if self.at_words(&["colors", "among"]) && self.word_at(2).as_deref() != Some("permanents") {
@@ -18253,19 +18257,18 @@ impl P {
             self.pos = at;
             return Ok(None);
         };
-        use crate::ast::ExiledWord;
         let word = if self.eat_words(&["card", "used", "to", "craft"]) {
-            ExiledWord::Craft
+            crate::ast::ExiledWord::Craft
         } else if !self.eat_words(&["card", "exiled", "with"]) {
             self.pos = at;
             return Ok(None);
         } else if self.eat_word("it") {
-            ExiledWord::It
+            crate::ast::ExiledWord::It
         } else {
             self.expect_word("this")?;
-            ExiledWord::This
+            crate::ast::ExiledWord::This
         };
-        let random = word == ExiledWord::This && self.eat_words(&["at", "random"]);
+        let random = word == crate::ast::ExiledWord::This && self.eat_words(&["at", "random"]);
         let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
             i
         } else {

@@ -480,6 +480,7 @@ pub enum CastFreeFrom {
 /// your graveyard" paying its costs, "and mana of any type can be spent
 /// to cast that spell" (CR 608.2g, 601.3, 609.4b).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct CastFreeMore {
     /// Its mana cost and other costs paid as usual (no "without paying its
     /// mana cost"): offered only if they can be.
