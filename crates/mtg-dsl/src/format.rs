@@ -8093,6 +8093,11 @@ fn cost_text(c: &Cost) -> String {
                     if b.optional {
                         s.push_str("may ");
                     }
+                    if b.choose {
+                        let _ = write!(s, "choose or reveal {}", filter(&b.filter));
+                        parts.push(s);
+                        continue;
+                    }
                     if b.reveal && b.x {
                         let _ = write!(s, "reveal X {} cards", filter(&b.filter));
                         parts.push(s);

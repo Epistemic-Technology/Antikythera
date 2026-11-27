@@ -213,6 +213,39 @@ scenario "Soul Immolation: X as great as the greatest toughness, and the blighte
   assert life B 18
 }
 
+scenario "Monstrous Emergence: the chosen creature's power, the greater of a permanent and a card" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert known B "Craw Wurm"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Monstrous Emergence: a creature you control alone pays it" {
+  battlefield A: "Grizzly Bears", 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Monstrous Emergence: no creature anywhere, no casting" {
+  battlefield A: 2 "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Monstrous Emergence", "Forest"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Monstrous Emergence" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Monstrous Emergence"
+}
+
 scenario "Reverberating Summons: an empty hand still pays" {
   battlefield A: "Reverberating Summons", 2 "Mountain"
   library A: "Island", "Plains", "Swamp"

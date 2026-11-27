@@ -10400,6 +10400,12 @@ pub struct Behold {
     /// matching cards.
     #[serde(default)]
     pub x: bool,
+    /// "choose a creature you control or reveal a creature card from your
+    /// hand" (Monstrous Emergence, behold's older wording): the one with
+    /// the greatest power is chosen, the payer's best pick for "the power
+    /// of the creature you chose or the card you revealed".
+    #[serde(default)]
+    pub strongest: bool,
 }
 
 /// A cost that exiles cards from its payer's graveyard: `n` of them (X,

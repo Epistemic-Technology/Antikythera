@@ -1789,7 +1789,11 @@ impl Moved {
             // Not a zone change: a card revealed from a hand to pay a
             // cost ("the revealed card's mana value"); a count reads the
             // resolution's revealed cards (`CountExpr::ThisWay`).
-            ThisWay::Revealed => self.from == Zone::Hand && self.to == Zone::Hand,
+            // A permanent chosen to pay a behold cost ("the creature you
+            // chose or the card you revealed") is noted Stack to Stack.
+            ThisWay::Revealed => {
+                self.from == self.to && matches!(self.from, Zone::Hand | Zone::Stack)
+            }
             ThisWay::PutInGraveyard => self.to == Zone::Graveyard && self.from != Zone::Graveyard,
             // Not zone changes (`ThisWayLog::damaged`, `damaged_players`).
             ThisWay::Damaged | ThisWay::DamagedPlayer => false,

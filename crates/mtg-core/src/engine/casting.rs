@@ -4887,15 +4887,34 @@ impl GameState {
     /// 607.2a).
     #[cold]
     fn pay_behold(&mut self, p: PlayerId, b: &crate::card::Behold, this: ObjId) {
-        let picks: SmallVec<[ObjId; 4]> = self
-            .behold_candidates(p, b, this)
-            .into_iter()
-            .take(b.n as usize)
-            .collect();
+        let mut cands = self.behold_candidates(p, b, this);
+        // "choose a creature you control or reveal a creature card from
+        // your hand": the greatest power, what its amount reads.
+        if b.strongest {
+            cands.sort_by_key(|c| {
+                std::cmp::Reverse(self.characteristics(*c).map_or(i16::MIN, |ch| ch.power))
+            });
+        }
+        let picks: SmallVec<[ObjId; 4]> = cands.into_iter().take(b.n as usize).collect();
         if picks.len() < b.n as usize {
             return;
         }
         for id in picks {
+            // "the power of the creature you chose" as the spell resolves.
+            if b.strongest
+                && self.objects[id].zone == Zone::Battlefield
+                && let Some(log) = &mut self.this_way
+            {
+                log.moved.push(crate::state::Moved {
+                    old: id,
+                    new: id,
+                    from: Zone::Stack,
+                    to: Zone::Stack,
+                    owner: p,
+                    sacrificed: false,
+                    destroyed: false,
+                });
+            }
             if self.objects[id].zone == Zone::Hand {
                 self.reveal_in_hand(id);
                 // "the revealed card's mana value" as the spell resolves.

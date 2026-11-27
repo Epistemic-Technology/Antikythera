@@ -2008,7 +2008,13 @@ alone (`additional cost reveal creature card`) "..., reveal a creature
 card from your hand." (castable only with such a card in hand, other
 than the spell; a permanent doesn't pay it); `additional cost may reveal
 Dragon card` "..., you may reveal a Dragon card from your hand." (an
-optional cost, declined with `other_cost`). The revealed card is "the
+optional cost, declined with `other_cost`). `additional cost choose or
+reveal creature` prints "..., choose a creature you control or reveal a
+creature card from your hand." (behold's older wording, Monstrous
+Emergence): the engine picks the one with the greatest power, and `power
+of the revealed choice` prints "the power of the creature you chose or the
+card you revealed" (`deal damage equal power of the revealed choice to
+target creature`). The revealed card is "the
 revealed card": `count equal mana value of the revealed card` prints
 "the revealed card's mana value" (`power of the revealed card`, "the
 revealed card's power"), read as the spell resolves. With a reveal cost,

@@ -5637,6 +5637,18 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             // a Dragon", "Behold three Elementals".
             CostItem::Behold => {
                 if let Some(b) = &cost.behold
+                    && b.choose
+                {
+                    // "choose a creature you control or reveal a creature
+                    // card from your hand".
+                    let mut mine = b.filter.clone();
+                    mine.who = Some(Who::You);
+                    parts.push(format!(
+                        "Choose {} or reveal {} from your hand",
+                        filter_a(&mine, ctx.card),
+                        card_filter_a(&b.filter, ctx.card)
+                    ));
+                } else if let Some(b) = &cost.behold
                     && b.reveal
                     && b.x
                 {
@@ -6948,6 +6960,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             noun,
             that,
         } => {
+            // `power of the revealed choice`: "the power of the creature you
+            // chose or the card you revealed" (Monstrous Emergence).
+            if *verb == mtg_core::card::ThisWay::Revealed && noun == "choice" && !*that {
+                return format!(
+                    "the {} of the creature you chose or the card you revealed",
+                    stat_word(*stat)
+                );
+            }
             let whose = if *that {
                 format!("that {noun}'s")
             } else {

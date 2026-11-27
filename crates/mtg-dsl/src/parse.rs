@@ -23534,6 +23534,26 @@ impl P {
                             cost.order.push(CostItem::Life);
                         }
                     }
+                    // `choose or reveal creature`: "choose a creature you
+                    // control or reveal a creature card from your hand".
+                    "choose"
+                        if self.word_at(1).as_deref() == Some("or")
+                            && self.word_at(2).as_deref() == Some("reveal") =>
+                    {
+                        self.pos += 3;
+                        let filter = self.filter()?;
+                        cost.behold = Some(Box::new(crate::ast::Behold {
+                            filter,
+                            n: 1,
+                            exile: false,
+                            optional: false,
+                            reveal: false,
+                            x: false,
+                            in_hand: false,
+                            choose: true,
+                        }));
+                        cost.order.push(CostItem::Behold);
+                    }
                     "behold" | "may"
                         if self.word_at(0).as_deref() == Some("behold")
                             || self.word_at(1).as_deref() == Some("behold") =>
@@ -23555,6 +23575,7 @@ impl P {
                             reveal: false,
                             x: false,
                             in_hand: false,
+                            choose: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -23631,6 +23652,7 @@ impl P {
                             reveal: true,
                             x,
                             in_hand,
+                            choose: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }

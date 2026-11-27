@@ -689,6 +689,7 @@ impl Decompiler<'_> {
                     reveal: b.hand,
                     x: b.x,
                     in_hand: false,
+                    choose: b.strongest,
                 })
             }),
         }

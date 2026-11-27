@@ -3642,6 +3642,7 @@ impl Compiler<'_> {
                     exile: b.exile,
                     hand: b.reveal,
                     x: b.x,
+                    strongest: b.choose,
                 })
             }),
         }
@@ -6108,6 +6109,7 @@ impl Compiler<'_> {
                     exile: false,
                     hand: *hand,
                     x: false,
+                    strongest: false,
                 })));
             }
             Effect::ReduceSpeed { who } => out.push(CoreEffect::ReduceSpeed { who: r(*who) }),

@@ -1246,6 +1246,9 @@ pub struct Behold {
     /// `reveal blue card in hand`: "Reveal a blue card in your hand"
     /// (Dragon's Eye Savants) for "from your hand". Wording only.
     pub in_hand: bool,
+    /// `choose or reveal creature`: "choose a creature you control or
+    /// reveal a creature card from your hand" (`Behold::strongest`).
+    pub choose: bool,
 }
 
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
