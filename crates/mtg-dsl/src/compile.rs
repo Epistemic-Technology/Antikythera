@@ -5335,6 +5335,20 @@ impl Compiler<'_> {
                     && types.contains(&mtg_core::card::CardType::Creature)
                     && !*in_addition
                     && ability.is_none();
+                // Its planeswalker types stay with the card type (CR
+                // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
+                let subtypes = if still_planeswalker
+                    && !self
+                        .card
+                        .types
+                        .contains(&mtg_core::card::CardType::Creature)
+                {
+                    let own = self.card.subtypes.clone();
+                    let own = self.subtypes(&own);
+                    subtypes.iter().chain(own.iter()).copied().collect()
+                } else {
+                    subtypes
+                };
                 out.push(CoreEffect::Animate {
                     to: r(*to),
                     types: TypeSet::of(types.iter().copied().chain(
