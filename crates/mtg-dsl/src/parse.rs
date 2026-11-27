@@ -64,6 +64,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         in_activated: false,
         that_spell_spent: false,
         group_named: false,
+        counted_group: None,
         those_targets: None,
         delayed_attackers: false,
         or_spell: false,
@@ -966,6 +967,10 @@ struct P {
     /// A group (`each <filter>`, `creatures you control`) has been named
     /// in this ability, for `them` and `those creatures` after it.
     group_named: bool,
+    /// The filter of the last count of permanents in this ability
+    /// (`count each creature you control with +1/+1 counter`), for `those
+    /// creatures` after it.
+    counted_group: Option<Filter>,
     /// `those targets` has been read in this ability: a later `they` is
     /// those targets ("Untap those creatures. They gain haste until end
     /// of turn.", Molten Primordial).
@@ -2901,6 +2906,7 @@ impl P {
         self.in_activated = false;
         self.that_spell_spent = false;
         self.group_named = false;
+        self.counted_group = None;
         self.those_targets = None;
         self.returned = None;
         let w = self.word_at(0).unwrap_or_default();
@@ -4024,6 +4030,7 @@ impl P {
                         targets,
                         effects,
                         discarded: None,
+                        many: false,
                     },
                 ])]))
             }
@@ -5659,6 +5666,7 @@ impl P {
             targets,
             effects: s?,
             discarded: None,
+            many: false,
         })
     }
 
@@ -8553,6 +8561,14 @@ impl P {
         if self.group_named && self.at_those().is_some() {
             return true;
         }
+        // `those creatures` after a count of a group (Inspiring Call).
+        if self.counted_group.is_some()
+            && self
+                .at_those()
+                .is_some_and(|(t, _)| t == crate::ast::Those::Creatures)
+        {
+            return true;
+        }
         if self.at_words(&["controller", "of", "that", "target"]) {
             return true;
         }
@@ -9956,6 +9972,35 @@ impl P {
             self.pos += 2;
             return Ok(Effect::ModesTwo(self.modes_block()?));
         }
+        // `each player returns all creature card from their graveyard not
+        // this way to battlefield` (Bringer of the Last Gift).
+        if self.at_words(&["each", "player", "returns", "all"]) {
+            let at = self.pos;
+            self.pos += 4;
+            let filter = self.filter()?;
+            if self.eat_words(&[
+                "card",
+                "from",
+                "their",
+                "graveyard",
+                "not",
+                "this",
+                "way",
+                "to",
+                "battlefield",
+            ]) {
+                let tapped = self.eat_word("tapped");
+                self.group_named = true;
+                return Ok(Effect::GraveyardToBattlefield {
+                    filter,
+                    tapped,
+                    all_graveyards: false,
+                    each: false,
+                    each_player: true,
+                });
+            }
+            self.pos = at;
+        }
         // "when you do, ...": a reflexive trigger (CR 603.12) after an
         // optional action, with targets of its own.
         if self.at_words(&["when", "you", "do"]) {
@@ -9971,13 +10016,21 @@ impl P {
         // Dragonhunt): only if a matching card was discarded.
         if self.at_words(&["when", "you", "discard"]) {
             self.pos += 3;
+            // `when you discard one or more nonland card this way`.
+            let one_or_more = self.eat_words(&["one", "or", "more"]);
             let f = self.filter()?;
             self.expect_word("card")?;
+            let at = self.pos;
             self.expect_words(&["this", "way"])?;
-            self.pos -= 3;
+            // `when_you_do` skips three words before the comma.
+            self.pos = at - 1;
             let mut e = self.when_you_do()?;
-            if let Effect::WhenYouDo { discarded, .. } = &mut e {
+            if let Effect::WhenYouDo {
+                discarded, many, ..
+            } = &mut e
+            {
                 *discarded = Some(f);
+                *many = one_or_more;
             }
             return Ok(e);
         }
@@ -12827,7 +12880,23 @@ impl P {
                     && card_filter(self).is_ok()
                     && self.at_words(&["from", "your", "hand"]);
                 self.pos = at;
-                if hand {
+                // `exile 1 card from an opponent's graveyard chosen`
+                // (Deadly Cover-Up): any opponent's graveyard.
+                let opponents = !graveyard
+                    && !top
+                    && !with_spell
+                    && (self.at_words(&["card", "from", "an", "opponent's", "graveyard"])
+                        || self.at_words(&["cards", "from", "an", "opponent's", "graveyard"]));
+                if opponents {
+                    self.pos += 5;
+                    (
+                        ChooseAct::ExileFromAnyGraveyard,
+                        Filter {
+                            who: Some(mtg_core::card::Who::Opponents),
+                            ..Filter::default()
+                        },
+                    )
+                } else if hand {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "your", "hand"])?;
                     (ChooseAct::ExileFromHand, f)
@@ -14129,6 +14198,7 @@ impl P {
                     tapped,
                     all_graveyards: true,
                     each: false,
+                    each_player: false,
                 })
             }
             // `put that target 1 onto battlefield tapped`: "put that card
@@ -14507,6 +14577,7 @@ impl P {
                     tapped,
                     all_graveyards: false,
                     each,
+                    each_player: false,
                 })
             }
             "return" if self.at_words(&["those", "exiled", "cards", "to", "hand"]) => {
@@ -16663,6 +16734,9 @@ impl P {
     }
 
     fn push_count(&mut self, c: crate::ast::Count) -> R<Num> {
+        if let crate::ast::CountExpr::Permanents(f) = &c.expr {
+            self.counted_group = Some(f.clone());
+        }
         let i = if let Some(i) = self.counts.iter().position(|x| *x == c) {
             i
         } else {
@@ -17873,6 +17947,7 @@ impl P {
             in_activated: self.in_activated,
             that_spell_spent: self.that_spell_spent,
             group_named: self.group_named,
+            counted_group: self.counted_group.clone(),
             those_targets: self.those_targets,
             delayed_attackers: self.delayed_attackers,
             or_spell: false,
@@ -18174,6 +18249,24 @@ impl P {
             if t == crate::ast::Those::Creatures && !self.in_delayed && self.created_before() {
                 self.pos += n;
                 return Ok(Recipient::CreatedCreatures);
+            }
+            // "Draw a card for each creature you control with a +1/+1
+            // counter on it. Those creatures gain indestructible ..."
+            // (Inspiring Call): the counted group.
+            if t == crate::ast::Those::Creatures
+                && !self.in_delayed
+                && let Some(mut f) = self.counted_group.clone()
+            {
+                self.pos += n;
+                f.those = true;
+                let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                    i
+                } else {
+                    self.groups.push(f);
+                    self.groups.len() - 1
+                };
+                self.group_named = true;
+                return Ok(Recipient::Group(u16::try_from(i).unwrap_or(0)));
             }
             if n == 2 {
                 return self.fail(
@@ -19132,6 +19225,7 @@ impl P {
                         in_activated: false,
                         that_spell_spent: false,
                         group_named: false,
+                        counted_group: None,
                         those_targets: None,
                         delayed_attackers: false,
                         or_spell: false,

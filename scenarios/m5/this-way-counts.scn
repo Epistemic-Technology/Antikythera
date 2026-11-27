@@ -373,3 +373,111 @@ scenario "Miasma Demon: discarding nothing doesn't trigger" {
   assert battlefield B contains "Grizzly Bears"
   assert toughness "Grizzly Bears" 2
 }
+
+scenario "Seasoned Cryomancer: two nonland cards discarded tap and stun two creatures" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  hand A: "Seasoned Cryomancer", "Lightning Bolt", "Shock"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  turn 1 A: trigger "Seasoned Cryomancer" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard A contains "Shock"
+  assert tapped "Hill Giant"
+  assert tapped "Craw Wurm"
+  assert counters "Hill Giant" stun 1
+  assert counters "Craw Wurm" stun 1
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Seasoned Cryomancer: one nonland card discarded allows one target" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Seasoned Cryomancer", "Mountain", "Shock"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  illegal turn 1 A: trigger "Seasoned Cryomancer" targeting "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert graveyard A contains "Shock"
+  assert tapped "Hill Giant"
+  assert untapped "Craw Wurm"
+}
+
+scenario "Seasoned Cryomancer: two lands discarded don't trigger" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Seasoned Cryomancer", "Mountain", "Swamp"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Seasoned Cryomancer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  assert untapped "Hill Giant"
+}
+
+scenario "Inspiring Call: draws for each creature with a +1/+1 counter, and those gain indestructible" {
+  battlefield A: 3 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 2 +1/+1, "Llanowar Elves"
+  start turn 1 A precombat_main
+  hand A: "Inspiring Call"
+  turn 1 A: cast "Inspiring Call"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert has "Grizzly Bears" indestructible
+  assert has "Hill Giant" indestructible
+  assert has not "Llanowar Elves" indestructible
+}
+
+scenario "Deadly Cover-Up: with evidence, the chosen card's name is searched out and its owner draws for the hand" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: "Air Elemental"
+  graveyard A: "Craw Wurm"
+  graveyard B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  library B: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  hand A: "Deadly Cover-Up"
+  turn 1 A: cast "Deadly Cover-Up" kicked
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Air Elemental"
+  assert exile A contains "Craw Wurm"
+  assert exile B contains 3 "Grizzly Bears"
+  assert hand B count 2
+  assert hand B contains "Shock"
+  assert library B count 1
+}
+
+scenario "Deadly Cover-Up: without evidence only the creatures die" {
+  battlefield A: 5 "Swamp", "Hill Giant"
+  battlefield B: "Air Elemental"
+  graveyard B: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  hand A: "Deadly Cover-Up"
+  turn 1 A: cast "Deadly Cover-Up"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Air Elemental"
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 2
+}
+
+scenario "Bringer of the Last Gift: the sacrificed stay, the others return" {
+  battlefield A: 8 "Swamp", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Serra Angel"
+  graveyard B: "Craw Wurm"
+  start turn 1 A precombat_main
+  hand A: "Bringer of the Last Gift"
+  turn 1 A: cast "Bringer of the Last Gift"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bringer of the Last Gift"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}

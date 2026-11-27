@@ -1975,10 +1975,25 @@ impl GameState {
                         .collect()
                 })
             }
+            // "exile a card from an opponent's graveyard" (Deadly
+            // Cover-Up): `who` is judged by the graveyard's owner.
             ChooseAct::ExileFromAnyGraveyard => self
                 .players_in_game()
+                .filter(|q| match filter.who {
+                    Some(crate::card::Who::Opponents) => *q != p,
+                    Some(crate::card::Who::You) => *q == p,
+                    _ => true,
+                })
                 .flat_map(|q| self.player(q).graveyard.iter().copied())
-                .filter(|id| card_ok(*id))
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    let f = crate::card::ObjFilter {
+                        who: None,
+                        ..filter.clone()
+                    };
+                    f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
+                })
                 .collect(),
             // CR 404.2: the most recent matching cards first.
             ChooseAct::ExileTopOfGraveyard => self
@@ -16573,9 +16588,33 @@ impl GameState {
             }
             Effect::IfThisWay { cond, then } => {
                 if self.this_way_holds(ctx, cond) {
+                    // "When you discard one or more nonland cards this way,
+                    // tap up to that many target creatures" (Seasoned
+                    // Cryomancer): the reflexive ability's amount is the
+                    // number of matching cards discarded.
+                    let outer = ctx.trigger_amount;
+                    if let [Effect::Reflexive(_)] = then.as_slice()
+                        && cond.verb == crate::card::ThisWay::Discarded
+                        && let Some(log) = self.this_way.as_ref()
+                    {
+                        let n = log
+                            .moved
+                            .iter()
+                            .filter(|m| {
+                                m.is(cond.verb)
+                                    && (!cond.by_you || m.owner == ctx.controller)
+                                    && cond
+                                        .filter
+                                        .as_ref()
+                                        .is_none_or(|f| self.moved_matches(ctx, m, f))
+                            })
+                            .count();
+                        ctx.trigger_amount = u32::try_from(n).unwrap_or(u32::MAX);
+                    }
                     for e in then {
                         self.apply_effect(ctx, e);
                     }
+                    ctx.trigger_amount = outer;
                 }
             }
             Effect::IfExcessDamage(then) => {
@@ -19247,18 +19286,33 @@ impl GameState {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player_not_this_way,
             } => {
                 let p = ctx.controller;
                 // "each creature card with mana value X": X of the spell.
                 let filter = &*self.chosen_filter(filter, ctx);
-                let players: SmallVec<[PlayerId; 4]> = if *all_graveyards {
-                    self.players_in_game().collect()
+                let players: SmallVec<[PlayerId; 4]> =
+                    if *all_graveyards || *each_player_not_this_way {
+                        self.players_in_game().collect()
+                    } else {
+                        smallvec::smallvec![p]
+                    };
+                // "that weren't put there this way".
+                let put_there: Vec<ObjId> = if *each_player_not_this_way {
+                    self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                        log.moved
+                            .iter()
+                            .filter(|m| m.to == Zone::Graveyard)
+                            .map(|m| m.new)
+                            .collect()
+                    })
                 } else {
-                    smallvec::smallvec![p]
+                    Vec::new()
                 };
                 let cards: Vec<ObjId> = players
                     .iter()
                     .flat_map(|q| self.player(*q).graveyard.iter().copied())
+                    .filter(|id| !put_there.contains(id))
                     .filter(|id| {
                         let o = &self.objects[*id];
                         let c = self.base_characteristics(o);

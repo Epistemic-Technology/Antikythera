@@ -1845,6 +1845,11 @@ mana value X is the spell's (CR 107.3). `put all creature card from all
 graveyards onto battlefield under your control` ("Put all creature cards
 from all graveyards onto the battlefield under your control.", Rise of
 the Dark Realms): every graveyard's, under the controller's control.
+`each player returns all creature card from their graveyard not this way
+to battlefield` ("Then each player returns all creature cards from their
+graveyard that weren't put there this way to the battlefield.", Bringer
+of the Last Gift): every graveyard's, under their owners' control, except
+the cards the resolution put into a graveyard (CR 608.2c).
 After either, `them` is the permanents that entered (`delayed them:
 sacrifice them at beginning of the next end step`: "Sacrifice them at the
 beginning of the next end step.", one delayed trigger about each, Push
@@ -2110,7 +2115,12 @@ them"), also in a conditional sentence after it (`create 2 "Cadet"; if
 cast from graveyard, put count each every 3 graveyard +1/+1 counters on
 each of them`: "If this spell was cast from a graveyard, put a +1/+1
 counter on each of them for every three cards in your graveyard.",
-Recursive Recruitment). `gain control of target creature indefinitely` prints "Gain
+Recursive Recruitment). After a count of a group, `those creatures` is
+that group again (`draw count each creature you control with +1/+1
+counter cards; those creatures gain indestructible until end of turn`:
+"Draw a card for each creature you control with a +1/+1 counter on it.
+Those creatures gain indestructible until end of turn.", Inspiring Call;
+judged again as the effect happens). `gain control of target creature indefinitely` prints "Gain
 control of target creature." (no duration).
 
 Filters may have an alternative: `creature or Vehicle`, `land or
@@ -3821,7 +3831,13 @@ exiled; the engine finds every such card, CR 701.19b; `exile any number
 same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
-each card exiled from their hand this way.", The End). A card
+each card exiled from their hand this way.", The End; of a card the
+resolution chose rather than a target, `exile 1 card from an opponent's
+graveyard chosen; then exile any number same name as that exiled card
+from its controller zones then draws for each from hand` prints "exile a
+card from an opponent's graveyard. Then search its owner's graveyard,
+hand, and library for any number of cards with that name and exile them.
+...", Deadly Cover-Up). A card
 revealed and put into a hand (`reveal to hand`), like every card of a
 revealed hand, is known to every player until it moves (CR 701.20):
 `determinize` keeps it in place),
@@ -3945,7 +3961,10 @@ the reflexive ability's) is the number, and after `you may discard any
 number cards chosen` the number of cards discarded (`...; when you do, up
 to that much target creature each get -2/-2 until end of turn`: "When you
 do, up to that many target creatures each get -2/-2 until end of turn.",
-Miasma Demon); after `draw 1 card then discard 1 card` it prints "When you discard
+Miasma Demon), and after `when you discard one or more nonland card this
+way,` ("When you discard one or more nonland cards this way, ...",
+Seasoned Cryomancer) the number of such cards discarded (`tap up to that
+much target creature and put 1 stun counter on each of them`); after `draw 1 card then discard 1 card` it prints "When you discard
 a card this way, ..."; `when you discard nonland card this way, ...` (any card filter)
 prints "When you discard a nonland card this way, ..." and triggers only
 if a card the resolution discarded matches (Glacial Dragonhunt, Teo,

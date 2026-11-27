@@ -4432,12 +4432,14 @@ impl Compiler<'_> {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player,
                 ..
             } => {
                 out.push(CoreEffect::GraveyardToBattlefield {
                     filter: self.filter(filter),
                     tapped: *tapped,
                     all_graveyards: *all_graveyards,
+                    each_player_not_this_way: *each_player,
                 });
             }
             Effect::GraveyardToHand { filter } => out.push(CoreEffect::GraveyardToHand {
@@ -5671,6 +5673,7 @@ impl Compiler<'_> {
                 targets,
                 effects,
                 discarded,
+                ..
             } => {
                 // "When you do, if it has four or more quest counters on
                 // it, put a +1/+1 counter on target creature you control.

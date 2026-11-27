@@ -2933,6 +2933,16 @@ impl<'a> Ctx<'a> {
                     "those permanents".to_string()
                 }
             }
+            Recipient::Group(i)
+                if self
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .is_some_and(|f| f.those) =>
+            {
+                self.groups_mentioned.insert(r);
+                "those creatures".to_string()
+            }
             Recipient::Group(i) => {
                 if !self.groups_mentioned.insert(r) {
                     "they".to_string()
@@ -8691,6 +8701,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EndTurn => Clause::imperative("end the turn".to_string()),
         Effect::Recruit { you: false } => Clause::imperative("recruit".to_string()),
         Effect::CloakTop => Clause::imperative("cloak the top card of your library".to_string()),
+        // "Then each player returns all creature cards from their
+        // graveyard that weren't put there this way to the battlefield."
+        Effect::GraveyardToBattlefield {
+            filter,
+            tapped,
+            each_player: true,
+            ..
+        } => Clause::imperative(format!(
+            "each player returns all {} from their graveyard that weren't put there this way to the battlefield{}",
+            cards_phrase(filter, ctx.card, true),
+            if *tapped { " tapped" } else { "" }
+        )),
         Effect::GraveyardToBattlefield {
             filter,
             tapped,
@@ -8735,6 +8757,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             each: false,
             all_graveyards: false,
+            each_player: false,
         } if filter.status.put_there_this_turn => {
             let mut f = filter.clone();
             let suffix = put_there_suffix(&mut f, true);
@@ -11733,6 +11756,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "Then that player shuffles"
             };
+            // "exile a card from an opponent's graveyard. Then search its
+            // owner's graveyard, hand, and library for any number of cards
+            // with that name" (Deadly Cover-Up): the card the resolution
+            // chose, not a target.
+            if !matches!(what, Recipient::Target(_)) {
+                return Clause::imperative(format!(
+                    "search its owner's graveyard, hand, and library for {how} cards with that name and exile them. {then}"
+                ));
+            }
             Clause::imperative(format!(
                 "search its controller's graveyard, hand, and library for {how} cards with the same name as {o} and exile them. {then}"
             ))
@@ -13771,6 +13803,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ExileFromHand => {
                     format!("exile {} from your hand", cards())
                 }
+                // "exile a card from an opponent's graveyard" (Deadly
+                // Cover-Up).
+                ChooseAct::ExileFromAnyGraveyard
+                    if *filter
+                        == (Filter {
+                            who: Some(Who::Opponents),
+                            ..Filter::default()
+                        }) =>
+                {
+                    let n = if *count == Num::N(1) && !*up_to {
+                        "a card".to_string()
+                    } else {
+                        format!("{n} cards")
+                    };
+                    format!("exile {n} from an opponent's graveyard")
+                }
                 ChooseAct::ExileFromAnyGraveyard => {
                     format!("exile {} from a graveyard", cards())
                 }
@@ -15227,6 +15275,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             targets,
             effects,
             discarded,
+            many,
         } => {
             // CR 603.12: its own targets; the source and the trigger as the
             // ability around it has them.
@@ -15244,7 +15293,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             // "Draw a card, then discard a card. When you discard a card
             // this way, ...".
-            let when = if let Some(f) = discarded {
+            let when = if let Some(f) = discarded
+                && *many
+            {
+                format!(
+                    "when you discard one or more {} cards this way",
+                    card_filter_phrase(f, ctx.card)
+                )
+            } else if let Some(f) = discarded {
                 format!(
                     "when you discard {} this way",
                     with_article(&format!("{} card", card_filter_phrase(f, ctx.card)))

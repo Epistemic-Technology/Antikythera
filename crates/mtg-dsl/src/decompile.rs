@@ -489,6 +489,7 @@ impl Decompiler<'_> {
             and_list: false,
             that_are: false,
             all_word: false,
+            those: false,
             article: false,
             control_late: false,
             pt_word: false,
@@ -2054,6 +2055,7 @@ impl Decompiler<'_> {
                     targets: t.targets.iter().map(|t| self.target(*t)).collect(),
                     effects: self.sentences(&t.effects),
                     discarded: None,
+                    many: false,
                 }
             }
             CoreEffect::Waterbend(mana) => Effect::Waterbend(mana.clone()),
@@ -2320,11 +2322,13 @@ impl Decompiler<'_> {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player_not_this_way,
             } => Effect::GraveyardToBattlefield {
                 filter: self.filter(filter),
                 tapped: *tapped,
                 all_graveyards: *all_graveyards,
                 each: false,
+                each_player: *each_player_not_this_way,
             },
             CoreEffect::GraveyardToHand { filter } => Effect::GraveyardToHand {
                 filter: self.filter(filter),

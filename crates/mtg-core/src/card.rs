@@ -6883,6 +6883,13 @@ pub enum Effect {
         /// cards, under the controller's control.
         #[serde(default)]
         all_graveyards: bool,
+        /// "Then each player returns all creature cards from their
+        /// graveyard that weren't put there this way to the battlefield."
+        /// (Bringer of the Last Gift): every graveyard's matching cards,
+        /// under their owners' control, except those the resolution put
+        /// into a graveyard (CR 608.2c).
+        #[serde(default)]
+        each_player_not_this_way: bool,
     },
     /// "Return all instant and sorcery cards from your graveyard to your
     /// hand." (Wisdom of Ages): every card in the controller's graveyard

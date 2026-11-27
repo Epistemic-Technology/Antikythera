@@ -622,6 +622,7 @@ impl Fmt {
             },
             Recipient::Group(i) => {
                 let text = match self.groups.get(usize::from(i)) {
+                    Some(f) if f.those => "those creatures".to_string(),
                     Some(f) if f.all => filter(f),
                     Some(f) if f.each => format!(
                         "each single {}",
@@ -2467,6 +2468,16 @@ impl Fmt {
             Effect::GraveyardToBattlefield {
                 filter: f,
                 tapped,
+                each_player: true,
+                ..
+            } => format!(
+                "each player returns all {} card from their graveyard not this way to battlefield{}",
+                filter(f),
+                if *tapped { " tapped" } else { "" }
+            ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
+                tapped,
                 all_graveyards: true,
                 ..
             } => format!(
@@ -2489,6 +2500,7 @@ impl Fmt {
                 tapped,
                 each: false,
                 all_graveyards: false,
+                each_player: false,
             } if f.status.put_there_this_turn => format!(
                 "return all {} to battlefield{}",
                 put_there_group(f, filter),
@@ -4406,6 +4418,16 @@ impl Fmt {
                     ChooseAct::ExileFromAnyGraveyard if unfiltered => {
                         format!("exile {n} {cs} from a graveyard chosen")
                     }
+                    // `exile 1 card from an opponent's graveyard chosen`.
+                    ChooseAct::ExileFromAnyGraveyard
+                        if *filter_ref
+                            == (Filter {
+                                who: Some(Who::Opponents),
+                                ..Filter::default()
+                            }) =>
+                    {
+                        format!("exile {n} {cs} from an opponent's graveyard chosen")
+                    }
                     ChooseAct::ExileFromAnyGraveyard => {
                         format!("exile {n} {f} {cs} from a graveyard chosen")
                     }
@@ -4597,13 +4619,18 @@ impl Fmt {
                 targets,
                 effects,
                 discarded,
+                many,
             } => {
                 // Its own targets, declared afresh (CR 603.12).
                 let outer = std::mem::replace(&mut self.mentioned, vec![false; targets.len()]);
                 let body = self.line(effects, targets);
                 self.mentioned = outer;
                 match discarded {
-                    Some(f) => format!("when you discard {} card this way, {body}", filter(f)),
+                    Some(f) => format!(
+                        "when you discard {}{} card this way, {body}",
+                        if *many { "one or more " } else { "" },
+                        filter(f)
+                    ),
                     None => format!("when you do, {body}"),
                 }
             }

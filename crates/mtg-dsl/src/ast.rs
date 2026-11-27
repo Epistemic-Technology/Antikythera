@@ -1569,6 +1569,11 @@ pub struct Filter {
     /// subject ("all other creatures get -2/-2"); otherwise as `all`.
     /// Wording only.
     pub all_word: bool,
+    /// `those creatures` after a count of a group (`draw count each
+    /// creature you control with +1/+1 counter cards; those creatures gain
+    /// indestructible until end of turn`, Inspiring Call): the counted
+    /// group again, printed "those creatures". Wording only.
+    pub those: bool,
     /// `whenever a creature dies`: written with its article, a trigger's
     /// subject that could be the source prints so ("Whenever a creature
     /// dies") rather than "this creature or another creature". Wording
@@ -6991,6 +6996,10 @@ pub enum Effect {
         /// discard a nonland card this way, ..." (Glacial Dragonhunt): it
         /// triggers only if a card the resolution discarded matches.
         discarded: Option<Filter>,
+        /// `when you discard one or more nonland card this way, ...`:
+        /// "When you discard one or more nonland cards this way, ..."
+        /// (Seasoned Cryomancer); `that much` in it is the number of them.
+        many: bool,
     },
     /// `<clause> unless you pay {2}`, `... unless they pay {2}`: the payer
     /// may pay to stop it.
@@ -7304,6 +7313,11 @@ pub enum Effect {
         /// each artifact and creature card ..." (Fix What's Broken);
         /// wording only.
         each: bool,
+        /// `each player returns all creature card from their graveyard not
+        /// this way to battlefield`: "each player returns all creature
+        /// cards from their graveyard that weren't put there this way to
+        /// the battlefield" (Bringer of the Last Gift).
+        each_player: bool,
     },
     /// `return all instant or sorcery card from your graveyard to hand`:
     /// "Return all instant and sorcery cards from your graveyard to your
