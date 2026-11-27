@@ -130,6 +130,11 @@ impl GameState {
                         | TriggerSpec::CreaturesDealDamage(_)
                         | TriggerSpec::NoncombatDamageToOpponent { batch: true, .. }
                 );
+                // "Whenever one or more creatures you control attack, create
+                // that many ...": the attackers.
+                let amount = self
+                    .attack_batch_amount(&t.trigger, trigger_player, w)
+                    .unwrap_or(event_amount);
                 if player_batch
                     && self.join_player_batch(
                         &mut fired,
@@ -154,7 +159,7 @@ impl GameState {
                         def: w.chars.def,
                         trigger_obj,
                         trigger_player,
-                        trigger_amount: if batch { unit } else { event_amount },
+                        trigger_amount: if batch { unit } else { amount },
                     },
                     timestamp: 0,
                 };
@@ -406,12 +411,17 @@ impl GameState {
             // may exile it": an event with no object of its own (damage to
             // a player) leaves "it" the object the trigger is about.
             let trigger_obj = trigger_obj.or(dt.ability.trigger_obj);
+            // "Whenever one or more nontoken creatures attack this turn,
+            // create that many ..." (Basri Ket): the attackers.
+            let amount = self
+                .attack_batch_amount(spec, trigger_player, &w)
+                .unwrap_or(event_amount);
             fired.push(PendingTrigger {
                 controller: dt.controller,
                 ability: StackAbility {
                     trigger_obj,
                     trigger_player,
-                    trigger_amount: event_amount,
+                    trigger_amount: amount,
                     ..dt.ability
                 },
                 timestamp: 0,
@@ -631,7 +641,7 @@ impl GameState {
                     })
                     && e.as_ref().is_none_or(|e| {
                         cause.as_ref().is_some_and(|(kind, obj, ctl, c)| {
-                            kind == k && e.matches(*obj, *ctl, c, Some(id), Some(controller))
+                            k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
                         })
                     })
                     // "another creature you control of the chosen type"
@@ -647,7 +657,16 @@ impl GameState {
                     && (!filter.enchanted || attached_to == Some(w.source))
                 {
                     if *suppress {
-                        if spec.is_enters() {
+                        // An enters trigger on an entering permanent; on
+                        // a dying creature, whatever its dying would
+                        // trigger ("leaves the battlefield", "put into a
+                        // graveyard from the battlefield" too: Hushbringer's
+                        // rulings).
+                        if spec.is_enters()
+                            || cause
+                                .as_ref()
+                                .is_some_and(|(kind, ..)| *kind == TriggerCause::Dies)
+                        {
                             return None;
                         }
                     } else {
@@ -686,6 +705,47 @@ impl GameState {
             joined = true;
         }
         joined
+    }
+
+    /// "Whenever one or more creatures you control attack, ... that many
+    /// ..." (CR 508.1m): the matching attackers of the declaration (those
+    /// attacking `player`, for "attack a player"); `None` for any other
+    /// trigger.
+    fn attack_batch_amount(
+        &self,
+        spec: &TriggerSpec,
+        player: Option<PlayerId>,
+        w: &Watcher,
+    ) -> Option<u32> {
+        let TriggerSpec::AttacksWithFilter {
+            filter,
+            player: per_player,
+            ..
+        } = spec
+        else {
+            return None;
+        };
+        let c = self.combat.as_ref()?;
+        let n = c
+            .attackers
+            .iter()
+            .filter(|a| {
+                (!*per_player || player.is_some_and(|p| a.attacking == Target::Player(p)))
+                    && self.objects.get(a.id).is_some_and(|o| {
+                        o.controller == w.controller
+                            && self.characteristics(a.id).is_some_and(|ch| {
+                                filter.matches(
+                                    a.id,
+                                    o.controller,
+                                    &ch,
+                                    Some(w.source),
+                                    Some(w.controller),
+                                ) && self.status_ok(filter, a.id)
+                            })
+                    })
+            })
+            .count();
+        u32::try_from(n).ok()
     }
 
     /// Like `join_batch`, for one player: the damage of a waiting "one or

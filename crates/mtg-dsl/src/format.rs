@@ -11065,12 +11065,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         } => {
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
-                    mtg_core::card::TriggerCause::Enters => "enters",
+                    mtg_core::card::TriggerCause::Enters
+                    | mtg_core::card::TriggerCause::EntersOrDies => "enters",
                     mtg_core::card::TriggerCause::Dies => "dies",
                     mtg_core::card::TriggerCause::Attacks => "attacks",
                 };
+                let or_dies = if *cause == mtg_core::card::TriggerCause::EntersOrDies {
+                    " or dies"
+                } else {
+                    ""
+                };
                 format!(
-                    " when {} {verb}{}",
+                    " when {} {verb}{}{or_dies}",
                     filter(e),
                     if *battlefield { " the battlefield" } else { "" }
                 )

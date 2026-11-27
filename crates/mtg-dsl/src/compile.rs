@@ -5542,6 +5542,20 @@ impl Compiler<'_> {
                     && types.contains(&mtg_core::card::CardType::Creature)
                     && !*in_addition
                     && ability.is_none();
+                // Its planeswalker types stay with the card type (CR
+                // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
+                let subtypes = if still_planeswalker
+                    && !self
+                        .card
+                        .types
+                        .contains(&mtg_core::card::CardType::Creature)
+                {
+                    let own = self.card.subtypes.clone();
+                    let own = self.subtypes(&own);
+                    subtypes.iter().chain(own.iter()).copied().collect()
+                } else {
+                    subtypes
+                };
                 out.push(CoreEffect::Animate {
                     to: r(*to),
                     types: TypeSet::of(types.iter().copied().chain(
@@ -7725,6 +7739,18 @@ impl Compiler<'_> {
                     "a granted static ability can only change abilities, power, and toughness",
                 );
             }
+            // A player-level static ability ("You can't lose the game",
+            // Cloudsteel Kirin) is found on the permanents whose printed
+            // card has one (`has_player_static`): granted, it would do
+            // nothing.
+            if matches!(
+                def,
+                AbilityDef::PlayerStatic { .. } | AbilityDef::TriggerAgain { .. }
+            ) {
+                return self.err(
+                    "a player-level static ability (`you can't lose the game`, `trigger never ...`) can't be granted",
+                );
+            }
             return Ok(Modification::AddAbility(self.pool.register_ability(def)));
         }
         let out = self.modification(m);
@@ -9754,6 +9780,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
+        StaticCondition::ThatLife { .. } => Some(
+            "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",
+        ),
         StaticCondition::CountAtLeast(n, _) if !n.in_static() => {
             Some("a static ability can't use this count: it exists only while an effect resolves")
         }

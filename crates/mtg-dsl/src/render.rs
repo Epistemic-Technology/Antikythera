@@ -21737,20 +21737,19 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Who::Any => ("a player", "that player"),
                 Who::Opponents => ("an opponent", "that player"),
             };
+            // "If you would gain life while you have 5 or less life, ..."
+            // (Phial of Galadriel).
+            let subj = format!("{subj} would gain life{}", replacement_while(r, ctx));
             match outcome {
-                Outcome::Prevent => {
-                    format!("If {subj} would gain life, {obj} gains no life instead.")
-                        .replace("you gains", "you gain")
-                }
-                Outcome::Double => {
-                    format!("If {subj} would gain life, {obj} gains twice that much life instead.")
-                        .replace("you gains", "you gain")
-                }
+                Outcome::Prevent => format!("If {subj}, {obj} gains no life instead.")
+                    .replace("you gains", "you gain"),
+                Outcome::Double => format!("If {subj}, {obj} gains twice that much life instead.")
+                    .replace("you gains", "you gain"),
                 Outcome::PlusOne => {
-                    format!("If {subj} would gain life, {obj} gains that much life plus 1 instead.")
+                    format!("If {subj}, {obj} gains that much life plus 1 instead.")
                         .replace("you gains", "you gain")
                 }
-                _ => format!("If {subj} would gain life, something else happens instead."),
+                _ => format!("If {subj}, something else happens instead."),
             }
         }
         (
@@ -21773,6 +21772,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             } else {
                 ""
             };
+            // "If you would draw a card while you have no cards in hand,
+            // ..." (Phial of Galadriel).
+            let cond = format!("{cond}{}", replacement_while(r, ctx));
             match outcome {
                 Outcome::WinGame => {
                     format!("If {subj} would draw a card{cond}, {subj} win the game instead.")
@@ -28088,11 +28090,22 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             entering: Some(e),
             battlefield,
             suppress: true,
+            cause,
             ..
         } => format!(
-            "{} entering{} don't cause abilities to trigger.",
+            "{} {}{}{} don't cause abilities to trigger.",
             capitalize(&controller_first(e, filter_phrase(e, card, true))),
+            match cause {
+                mtg_core::card::TriggerCause::Dies => "dying",
+                mtg_core::card::TriggerCause::Attacks => "attacking",
+                _ => "entering",
+            },
             if *battlefield { " the battlefield" } else { "" },
+            if *cause == mtg_core::card::TriggerCause::EntersOrDies {
+                " or dying"
+            } else {
+                ""
+            },
         ),
         // CR 603.2d.
         Ability::TriggerAgain {
@@ -28108,6 +28121,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 mtg_core::card::TriggerCause::Enters => "entering",
                 mtg_core::card::TriggerCause::Dies => "dying",
                 mtg_core::card::TriggerCause::Attacks => "attacking",
+                mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
             },
             if *battlefield { " the battlefield" } else { "" },
             with_article(&controller_first(f, filter_phrase(f, card, false)))

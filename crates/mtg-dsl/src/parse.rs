@@ -61,6 +61,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         created_at: None,
         no_trigger_amount: false,
         in_spell: false,
+        reflexive_it: false,
         in_activated: false,
         that_spell_spent: false,
         group_named: false,
@@ -71,6 +72,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         subject_each: false,
         votes: Vec::new(),
         returned: None,
+        returned_controller: false,
         revealed: false,
         card_filter: false,
         kicked_targets: None,
@@ -965,6 +967,11 @@ struct P {
     /// of a modal spell): `it` after a target is that target, since the
     /// spell itself can only be the "it" that deals damage.
     in_spell: bool,
+    /// Inside a `when you do` after a sentence with object targets:
+    /// `it` before the reflexive ability's own targets is the object the
+    /// sentence acted on ("Return target creature card ... to the
+    /// battlefield. When you do, it fights ...", Back for More).
+    reflexive_it: bool,
     /// Inside an activated ability's effects: `it` after an object target
     /// is that target, elsewhere the source.
     in_activated: bool,
@@ -993,6 +1000,9 @@ struct P {
     /// The target an earlier effect of the ability returned to its
     /// owner's hand: "that player" is then its owner.
     returned: Option<usize>,
+    /// `returned` was destroyed, not moved: "that player" is the
+    /// permanent's controller as it last existed (Volatile Fault).
+    returned_controller: bool,
     /// A card revealed or looked at earlier in the ability (`reveal top
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
@@ -2962,6 +2972,7 @@ impl P {
         self.group_named = false;
         self.those_targets = None;
         self.returned = None;
+        self.returned_controller = false;
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
             "spend" if self.word_at(1).as_deref() == Some("only") => {
@@ -3056,9 +3067,17 @@ impl P {
                     } else {
                         self.expect_word("enters")?;
                         battlefield = self.eat_words(&["the", "battlefield"]);
+                        // `trigger never permanent when creature enters or
+                        // dies` (Hushbringer).
+                        if suppress && self.eat_words(&["or", "dies"]) {
+                            cause = mtg_core::card::TriggerCause::EntersOrDies;
+                        }
                     }
                 }
                 self.end_stmt()?;
+                if suppress && cause == mtg_core::card::TriggerCause::Attacks {
+                    return self.fail("`trigger never` takes `enters` or `dies`, not `attacks`");
+                }
                 if suppress && entering.is_none() {
                     return self.fail("`trigger never` needs `when <filter> enters`".to_string());
                 }
@@ -5848,12 +5867,29 @@ impl P {
             self.pos += 1;
         }
         let outer = std::mem::take(&mut self.targets);
+        let had_objects = {
+            use mtg_core::card::TargetSpec as S;
+            outer.iter().any(|t| {
+                !matches!(
+                    t.base(),
+                    Target::Spec(
+                        S::Player
+                            | S::Opponent
+                            | S::Any
+                            | S::PlayerOrPlaneswalker
+                            | S::OpponentOrPlaneswalker
+                    )
+                )
+            })
+        };
+        let saved_it = std::mem::replace(&mut self.reflexive_it, had_objects);
         let saved = self.subject.take();
         // "When you do, Bolg deals damage ... . If excess damage was dealt
         // this way, amass Goblins X ...": every later sentence is the
         // reflexive ability's (CR 603.12).
         let s = self.sentences_inline();
         self.subject = saved;
+        self.reflexive_it = saved_it;
         let targets = std::mem::replace(&mut self.targets, outer);
         Ok(Effect::WhenYouDo {
             targets,
@@ -14465,6 +14501,7 @@ impl P {
                     })
                 {
                     self.returned = Some(*i);
+                    self.returned_controller = true;
                 }
                 let no_regen = self.eat_words(&["without", "regeneration"]);
                 let joined = no_regen && self.eat_word("joined");
@@ -15150,6 +15187,7 @@ impl P {
                 {
                     if let [Recipient::Target(i)] = all.as_slice() {
                         self.returned = Some(*i);
+                        self.returned_controller = false;
                     }
                     return Ok(Effect::ReturnToHand {
                         what: all,
@@ -15343,6 +15381,7 @@ impl P {
                     )
                 {
                     self.returned = Some(*i);
+                    self.returned_controller = false;
                 }
                 Ok(Effect::Exile { what })
             }
@@ -17748,6 +17787,16 @@ impl P {
             if self.no_trigger_obj {
                 return None;
             }
+            // After a reveal, "it" is the revealed card (Sapling of
+            // Colfenor's "its power"), not the triggering object: its mana
+            // value is a count, its power and toughness none.
+            if self.revealed {
+                if stat == Stat::ManaValue {
+                    self.pos += len + 1;
+                    return Some(CountExpr::CardManaValue(crate::ast::CardWord::Its));
+                }
+                return None;
+            }
             self.pos += len + 1;
             return Some(CountExpr::TriggerStat {
                 stat,
@@ -17980,7 +18029,15 @@ impl P {
             // In a triggered ability `it` is the triggering object: its
             // counters of every kind ("the number of counters on it",
             // Spider-Man Noir).
-            if self.in_trigger && !self.it_source && !self.in_delayed && !self.cast_trigger {
+            // With no triggering object ("At the beginning of your end
+            // step, ... the number of charge counters on it", Lightning
+            // Reaver), the source.
+            if self.in_trigger
+                && !self.it_source
+                && !self.in_delayed
+                && !self.cast_trigger
+                && !self.no_trigger_obj
+            {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
@@ -18025,7 +18082,12 @@ impl P {
                 // In a triggered ability `it` is the triggering object
                 // ("for each +1/+1 counter on it" of the creature that
                 // left), as a recipient is.
-                if self.in_trigger && !self.it_source && !self.in_delayed && !self.cast_trigger {
+                if self.in_trigger
+                    && !self.it_source
+                    && !self.in_delayed
+                    && !self.cast_trigger
+                    && !self.no_trigger_obj
+                {
                     return Ok(CountExpr::TriggerCounters(kind));
                 }
                 return Ok(CountExpr::SourceCounters { kind, it: true });
@@ -18214,8 +18276,15 @@ impl P {
             let f = if subtype
                 || self
                     .word_at(0)
-                    // "among attacking creatures you control" (Cosmic Cube).
-                    .is_some_and(|w| card_type(&w).is_some() || w == "other" || w == "attacking")
+                    // "among attacking creatures you control" (Cosmic Cube);
+                    // "among non-Human creatures you control" (Return of
+                    // the Wildspeaker).
+                    .is_some_and(|w| {
+                        card_type(&w).is_some()
+                            || w == "other"
+                            || w == "attacking"
+                            || w.starts_with("non-")
+                    })
             {
                 self.filter()?
             } else {
@@ -18716,6 +18785,7 @@ impl P {
             created_at: self.created_at,
             no_trigger_amount: self.no_trigger_amount,
             in_spell: self.in_spell,
+            reflexive_it: self.reflexive_it,
             in_activated: self.in_activated,
             that_spell_spent: self.that_spell_spent,
             group_named: self.group_named,
@@ -18726,6 +18796,7 @@ impl P {
             subject_each: false,
             votes: self.votes.clone(),
             returned: self.returned,
+            returned_controller: self.returned_controller,
             revealed: self.revealed,
             card_filter: self.card_filter,
             kicked_targets: None,
@@ -19199,6 +19270,17 @@ impl P {
             if n == 0 || n > self.targets.len() {
                 return self.fail(format!("target {n} has not been declared"));
             }
+            // In a delayed trigger about that target ("When that creature
+            // dies this turn, ... to the creature's controller", Searing
+            // Blood), which has no targets of its own: the controller of
+            // the object it is about, as it last existed.
+            if self.in_delayed {
+                return Ok(if the {
+                    Recipient::TheTriggeringController
+                } else {
+                    Recipient::TriggeringController { that: true }
+                });
+            }
             return Ok(if the {
                 Recipient::TheControllerOf(n - 1)
             } else {
@@ -19232,6 +19314,11 @@ impl P {
                 );
             if after_sacrifice_this && self.at_word("deals") {
                 return Ok(Recipient::SourceIt);
+            }
+            // "When you do, it fights ...": what the sentence before acted
+            // on, the reflexive ability's object (`trigger_obj`).
+            if self.reflexive_it && self.targets.is_empty() && !self.at_word("deals") {
+                return Ok(Recipient::TriggeringIt);
             }
             if self.in_trigger && !self.it_source {
                 // After a target the ability names, `it` is that target
@@ -19676,7 +19763,11 @@ impl P {
             && self.at_words(&["that", "player"])
         {
             self.pos += 2;
-            return Ok(Recipient::ThatOwner(i));
+            return Ok(if self.returned_controller {
+                Recipient::ThatController(i)
+            } else {
+                Recipient::ThatOwner(i)
+            });
         }
         // Likewise "that player" after a target player ("Target player
         // discards two cards. ... it deals 3 damage to that player"), in
@@ -19750,6 +19841,19 @@ impl P {
         {
             self.pos += 1;
             return Ok(Recipient::Targets(a, n));
+        }
+        // "Reveal the top card of your library. If it's a creature card,
+        // put it onto the battlefield. That creature gains haste ..."
+        // (Killer Instinct, Impromptu Raid): with no triggering object and
+        // no target, the card put onto the battlefield.
+        if self.revealed
+            && !self.in_delayed
+            && (!self.in_trigger || self.no_trigger_obj)
+            && self.last_object_target().is_none()
+            && self.at_words(&["that", "creature"])
+        {
+            self.pos += 2;
+            return Ok(Recipient::CreatedThat);
         }
         for (ws, r) in RECIPIENTS {
             if self.at_words(ws) {
@@ -20015,6 +20119,7 @@ impl P {
                         created_at: None,
                         no_trigger_amount: false,
                         in_spell: false,
+                        reflexive_it: false,
                         in_activated: false,
                         that_spell_spent: false,
                         group_named: false,
@@ -20025,6 +20130,7 @@ impl P {
                         subject_each: false,
                         votes: Vec::new(),
                         returned: None,
+                        returned_controller: false,
                         revealed: false,
                         card_filter: false,
                         kicked_targets: None,

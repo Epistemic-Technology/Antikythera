@@ -1701,6 +1701,9 @@ pub struct Moved {
 #[allow(clippy::struct_excessive_bools)] // independent records
 pub struct ThisWayLog {
     pub moved: Vec<Moved>,
+    /// How many of `moved`, first, the stack object's costs paid (seeded
+    /// by `begin_this_way`) rather than its resolution.
+    pub paid: usize,
     /// Life players lost.
     pub life_lost: u32,
     /// Damage dealt (CR 120.3), and of it the excess (CR 120.4a).
@@ -1722,11 +1725,6 @@ pub struct ThisWayLog {
     /// The permanents dealt excess damage (CR 120.4a), for "When excess
     /// damage is dealt to the creature an opponent controls this way".
     pub excess_to: Vec<ObjId>,
-    /// How many of `moved` the costs paid (they come first): "If you
-    /// sacrificed a permanent this way, ... another permanent card" is
-    /// other than what the effect sacrificed, not the costs (Deadly Brew,
-    /// Blood for Bones).
-    pub paid: usize,
     /// The objects the most recent group recipient denoted ("Untap
     /// them", `Recipient::ThoseObjects`).
     pub group: Vec<ObjId>,

@@ -469,6 +469,10 @@ pub enum Builtin {
     /// CR 702.94a: "When you reveal this card this way, you may cast it
     /// by paying [cost] rather than its mana cost."
     Miracle,
+    /// CR 702.62a: "When the last time counter is removed from this card,
+    /// if it's exiled, you may play it without paying its mana cost if
+    /// able."
+    SuspendCast,
 }
 
 /// Where `Effect::CastFree` without a named card takes it from.
@@ -533,6 +537,9 @@ pub enum ExileCast {
     Transformed,
     /// From the hand, for its miracle cost (CR 702.94a).
     Miracle,
+    /// Without paying its mana cost, the last time counter removed (CR
+    /// 702.62a): cast this way, a creature spell gains haste.
+    Suspend,
 }
 
 /// A set of keywords: two words, aligned as one (a `u128` would align
@@ -10078,6 +10085,19 @@ pub enum TriggerCause {
     Enters,
     Dies,
     Attacks,
+    /// "Creatures entering or dying don't cause abilities to trigger."
+    /// (Hushbringer): either event.
+    EntersOrDies,
+}
+
+impl TriggerCause {
+    /// Whether an ability about `self` is about the event `kind` (one of
+    /// `Enters`, `Dies`, `Attacks`).
+    pub fn covers(self, kind: TriggerCause) -> bool {
+        self == kind
+            || (self == TriggerCause::EntersOrDies
+                && matches!(kind, TriggerCause::Enters | TriggerCause::Dies))
+    }
 }
 
 /// Which activated abilities a `TriggerSpec::Activates` trigger sees.
@@ -10952,6 +10972,9 @@ impl Cost {
             && (self.count > 1 || self.sacrifice_any > 0))
             // "Discard two cards", "exile two white cards from your hand".
             || ((self.discard > 1 || self.discard_x) && !self.discard_random)
+            // "Remove a +1/+1 counter from a creature you control": which
+            // creature is asked as the cost is paid.
+            || (self.remove_from_creature && self.remove_among.is_none())
             // Craft's materials among permanents (`GameState::craft_picks`).
             || self.craft.is_some()
     }
@@ -11378,6 +11401,36 @@ impl ActivatedAbility {
     /// depletion counters on this land, sacrifice it.").
     pub fn is_mana_ability(&self) -> bool {
         self.targets.is_empty() && !self.is_loyalty() && self.effects.iter().any(Effect::adds_mana)
+    }
+
+    /// "{T}: Add {C}." written as an activated ability: a cost of {T}
+    /// alone and one mana, nothing else. The payment plan taps such a
+    /// permanent as it taps a land (`mana_sources`), so its mana pays
+    /// `{S}` and an ability of the same permanent (Faceless Haven).
+    pub fn plain_tap_mana(&self) -> Option<Mana> {
+        let [Effect::AddMana(m)] = self.effects.as_slice() else {
+            return None;
+        };
+        let [one] = m.as_slice() else {
+            return None;
+        };
+        (self.targets.is_empty()
+            && self.conditions.is_empty()
+            && !self.sorcery_speed
+            && self.per_turn == 0
+            && !self.once_ever
+            && !self.from_hand
+            && !self.from_graveyard
+            && self.activators.is_none()
+            && self.keyword.is_none()
+            && self.reduction.is_none()
+            && !self.counted
+            && self.cost
+                == Cost {
+                    tap: true,
+                    ..Cost::default()
+                })
+        .then_some(*one)
     }
 }
 
@@ -13701,7 +13754,7 @@ pub struct CardPool {
     /// but granted with the rest of its activated abilities
     /// (`Modification::AddActivatedOf`).
     basic_mana: [AbilityId; 5],
-    builtins: [AbilityId; 15],
+    builtins: [AbilityId; 16],
     /// A face-down permanent's or spell's characteristics (CR 708.2a): a
     /// nameless, colorless 2/2 creature with no abilities; and the same
     /// with ward {2}, for disguise (CR 702.168b).
@@ -13806,7 +13859,7 @@ impl CardPool {
             exploit: AbilityId(0),
             decayed: AbilityId(0),
             basic_mana: [AbilityId(0); 5],
-            builtins: [AbilityId(0); 15],
+            builtins: [AbilityId(0); 16],
             face_down: CardRef(0),
             face_down_ward: CardRef(0),
             dungeons: Vec::new(),
@@ -14052,6 +14105,15 @@ impl CardPool {
                 condition: None,
                 targets: Vec::new(),
                 effects: vec![Effect::CastExiled(ExileCast::Miracle)],
+            }));
+        pool.builtins[Builtin::SuspendCast as usize] =
+            pool.register(AbilityDef::Triggered(TriggeredAbility {
+                limit: crate::card::TurnLimit::None,
+                from_graveyard: false,
+                trigger: TriggerSpec::Reflexive,
+                condition: None,
+                targets: Vec::new(),
+                effects: vec![Effect::CastExiled(ExileCast::Suspend)],
             }));
         pool.builtins[Builtin::BlitzSacrifice as usize] =
             pool.register(AbilityDef::Triggered(TriggeredAbility {

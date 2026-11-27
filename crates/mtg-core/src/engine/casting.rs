@@ -2064,6 +2064,19 @@ impl GameState {
                 .iter()
                 .copied()
                 .filter(|id| card_ok(*id))
+                // "If you sacrificed a permanent this way, you may return
+                // another permanent card from your graveyard" (Deadly
+                // Brew): other than what the resolution took off the
+                // battlefield (a cost's sacrifice may come back: Blood
+                // for Bones).
+                .filter(|id| {
+                    filter.relation != crate::card::Relation::Other
+                        || !self.this_way.as_ref().is_some_and(|l| {
+                            l.moved[l.paid.min(l.moved.len())..]
+                                .iter()
+                                .any(|m| m.new == *id && m.from == Zone::Battlefield)
+                        })
+                })
                 .collect(),
             // "Destroy up to one Equipment attached to that creature".
             ChooseAct::Destroy => {
@@ -6215,7 +6228,12 @@ impl GameState {
         {
             o.alt = AltCast::None;
             self.suspended_count = self.suspended_count.saturating_sub(1);
-            self.offer_exile_cast(card, AltCast::Suspend);
+            // CR 702.62a: "When the last time counter is removed from this
+            // card, ..." is a triggered ability of its own: the cast
+            // waits on the stack, where players may respond.
+            let (owner, def) = (o.owner, o.def);
+            let ability = self.pool.builtin(crate::card::Builtin::SuspendCast);
+            self.queue_builtin(owner, ability, card, def);
         }
     }
 
@@ -9004,6 +9022,18 @@ impl GameState {
                         }
                     }
                     AbilityDef::TapForMana(m) => list.push((id, *m)),
+                    // `activated {T}: add {C}`: the same as `mana {C}`.
+                    AbilityDef::Activated(a) => {
+                        if let Some(m) = a.plain_tap_mana() {
+                            if m == Mana::Chosen {
+                                if let Some(c) = o.chosen.color() {
+                                    list.push((id, Mana::Colored(c)));
+                                }
+                            } else {
+                                list.push((id, m));
+                            }
+                        }
+                    }
                     // Sources that sacrifice themselves go after the rest.
                     AbilityDef::SacForMana(_) => any_sacrificed = true,
                     _ => {}
@@ -9808,7 +9838,14 @@ impl GameState {
                     self.remove_counters(from, k, m);
                 }
             } else if let Some(from) = if cost.remove_from_creature {
-                self.counter_cost_creature(p, k, n)
+                // The paying player's choice of creature (CR 602.2b).
+                let cands: Vec<ObjId> = self
+                    .creatures_of(p)
+                    .filter(|id| self.objects[*id].counters(k) >= n)
+                    .collect();
+                self.choose_cost_picks(p, cands, 1, None, false)
+                    .first()
+                    .copied()
             } else {
                 Some(this)
             } {
@@ -16904,6 +16941,10 @@ impl GameState {
                 }
             }
             Effect::DiscardRandom { count, who } => {
+                // "That player discards a card at random. If the player
+                // can't, you draw a card." (Urgoros): `ForEachCouldnt`
+                // counts the players who fell short.
+                ctx.couldnt = 0;
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -16913,7 +16954,11 @@ impl GameState {
                     if self.player(p).hand.is_empty() {
                         ctx.did = false;
                     }
-                    for _ in 0..self.eval_num(*count, ctx) {
+                    let n = self.eval_num(*count, ctx);
+                    if (self.player(p).hand.len() as u64) < u64::from(n) {
+                        ctx.couldnt += 1;
+                    }
+                    for _ in 0..n {
                         let n = self.player(p).hand.len();
                         if n == 0 {
                             break;
@@ -19708,6 +19753,7 @@ impl GameState {
                     }
                     crate::card::ExileCast::Madness => AltCast::Madness,
                     crate::card::ExileCast::Free => AltCast::Free,
+                    crate::card::ExileCast::Suspend => AltCast::Suspend,
                     crate::card::ExileCast::Transformed => {
                         // CR 310.12b: "you" (the Siege's controller) may
                         // cast it transformed.
