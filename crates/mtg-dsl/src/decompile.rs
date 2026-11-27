@@ -133,8 +133,10 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::AssassinDamage, ..) => unreachable!("only freerunning's alternative cost"),
         (TurnEvent::TokenEvents, ..) => unreachable!("only a token replacement's \"first time\""),
         (TurnEvent::CombatAttacked, ..) => unreachable!("only a filtered count"),
+        (TurnEvent::ExhaustActivated, ..) => unreachable!("only Elvish Refueler's permission"),
         (TurnEvent::Entered, ..) => unreachable!("only with a filter"),
         (TurnEvent::Cast, _, Cmp::Exactly, n) => StaticCond::SpellNumber(n + 1),
+        (TurnEvent::Cast, TurnWho::Opponent, Cmp::AtLeast, 1) => StaticCond::OpponentCastThisTurn,
         (TurnEvent::Cast, ..) => StaticCond::NoSpellsCastThisTurn { from_hand: false },
         (TurnEvent::CastFromHand, ..) => StaticCond::NoSpellsCastThisTurn { from_hand: true },
         (
@@ -650,6 +652,7 @@ impl Decompiler<'_> {
             evidence: c.evidence,
             forage: c.forage,
             waterbend: c.waterbend,
+            convoke: c.convoke,
             exert: c.exert,
             discard_hand: c.discard_hand,
             life_x: c.life_x,
@@ -2790,6 +2793,7 @@ impl Decompiler<'_> {
                     ..(**rider).clone()
                 },
             },
+            CoreEffect::LoyaltyAnyTime(f) => Effect::LoyaltyAnyTime(self.filter(f)),
             CoreEffect::TopPermission(t) => {
                 Effect::TopPermission(Box::new(crate::ast::TopPlayAst {
                     lands: t.lands,
@@ -3115,7 +3119,7 @@ impl Decompiler<'_> {
                 nth: *nth,
             },
             TriggerSpec::EntersBatch(f) => Trigger::EntersBatch(self.filter(f)),
-            TriggerSpec::LeavesBatch { filter, dies } => Trigger::LeavesBatch {
+            TriggerSpec::LeavesBatch { filter, dies, .. } => Trigger::LeavesBatch {
                 filter: self.filter(filter),
                 dies: *dies,
             },
@@ -3571,9 +3575,11 @@ impl Decompiler<'_> {
                         min_one,
                         class,
                         activator,
+                        per,
                     },
                 ..
             } => Ability::ActivationCost {
+                per: *per,
                 sources: match sources {
                     mtg_core::card::AbilitySources::Filter(f) => {
                         crate::ast::ActivationSources::Filter(Box::new(
@@ -3660,6 +3666,7 @@ impl Decompiler<'_> {
                     .map(|c| self.static_cond(self.pool.condition(c))),
             },
             AbilityDef::PowerUpAgain => Ability::PowerUpAgain,
+            AbilityDef::ExhaustAgain => Ability::ExhaustAgain,
             AbilityDef::HandSize { whose, delta, set } => Ability::HandSize {
                 whose: *whose,
                 delta: *delta,
@@ -3794,7 +3801,9 @@ impl Decompiler<'_> {
                     once: g.alt_once,
                 }
             }
-            AbilityDef::CostChange(c) if c.grant.is_some() && c.generic == 0 => {
+            AbilityDef::CostChange(c)
+                if c.grant.is_some() && c.generic == 0 && c.cond.is_none() =>
+            {
                 let g = c.grant.as_deref().expect("checked");
                 Ability::SpellsHave {
                     filter: self.filter(&c.spells),
@@ -4105,6 +4114,7 @@ impl Decompiler<'_> {
                     .collect(),
             ),
             CoreChoiceKind::Number { min, max } => ChoiceKind::Number { min, max },
+            CoreChoiceKind::CardType { except, look } => ChoiceKind::CardType { except, look },
         }
     }
 }

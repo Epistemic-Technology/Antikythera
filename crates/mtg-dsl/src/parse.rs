@@ -1215,6 +1215,22 @@ impl P {
             };
             return Ok(ChoiceKind::Color { except });
         }
+        // `card type except creature` (CR 205.2a).
+        if self.eat_words(&["card", "type"]) {
+            let except = if self.eat_word("except") {
+                let w = self.word()?;
+                let Some(t) = card_type(&w) else {
+                    return self.fail("expected a card type after `except`");
+                };
+                Some(t)
+            } else {
+                None
+            };
+            return Ok(ChoiceKind::CardType {
+                except,
+                look: false,
+            });
+        }
         if self.eat_words(&["creature", "type", "among"]) {
             let mut types = vec![self.word()?];
             while self.peek() == Some(&Tok::Comma) {
@@ -1750,6 +1766,13 @@ impl P {
                 card.cast_only_cant = self.eat_word("unless");
                 if !card.cast_only_cant {
                     self.eat_word("if");
+                }
+                // `cast only not early turn`: "You can't cast Jace
+                // Reawakened during your first, second, or third turns of
+                // the game."
+                if !card.cast_only_cant && self.eat_words(&["not", "early", "turn"]) {
+                    card.cast_only = Some(StaticCond::Not(Box::new(StaticCond::EarlyTurn)));
+                    return self.end_stmt();
                 }
                 card.cast_only = Some(self.static_cond()?);
                 self.end_stmt()
@@ -2884,6 +2907,11 @@ impl P {
             self.expect_word("less")?;
             false
         };
+        let per = if self.at_word("count") {
+            Some(self.num()?)
+        } else {
+            None
+        };
         let class = if self.eat_words(&["unless", "mana"]) {
             if class != mtg_core::card::AbilityClass::All {
                 return self.fail("`unless mana` needs `activated abilities`");
@@ -2901,6 +2929,7 @@ impl P {
             min_one,
             class,
             activator,
+            per,
         })
     }
 
@@ -3929,6 +3958,11 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::PowerUpAgain)
             }
+            "exhaust" if self.word_at(1).as_deref() == Some("again") => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::ExhaustAgain)
+            }
             "hand" if self.word_at(1).as_deref() == Some("size") => {
                 self.pos += 2;
                 let whose = if self.eat_word("opponents") {
@@ -4305,6 +4339,10 @@ impl P {
                     }
                 }
                 let c = self.mana_cost()?;
+                if w == "strive" && self.eat_word("unlabeled") {
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::StriveUnlabeled(c)));
+                }
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(match w.as_str() {
                     "ward" => Mechanic::Ward(c),
@@ -5170,9 +5208,12 @@ impl P {
                 self.expect_word("choose")?;
                 let mut kind = self.choice_kind(false)?;
                 if look {
-                    let ChoiceKind::CardName { look: l, .. } = &mut kind else {
-                        return self
-                            .fail("`look at opponent's hand then` needs `choose card name`");
+                    let (ChoiceKind::CardName { look: l, .. }
+                    | ChoiceKind::CardType { look: l, .. }) = &mut kind
+                    else {
+                        return self.fail(
+                            "`look at opponent's hand then` needs `choose card name` or `card type`",
+                        );
                     };
                     *l = true;
                 }
@@ -5656,6 +5697,25 @@ impl P {
             let mut filter = filter;
             filter.who = None;
             return self.spells_have(filter, from, true);
+        }
+        // `static as long as opponent cast spell this turn, spells you cast
+        // have flash`: "As long as an opponent has cast a spell this turn,
+        // you may cast spells as though they had flash." (CR 702.8; a
+        // conditional grant).
+        if whose == Who::You && cond.is_some() && self.eat_words(&["have", "flash"]) {
+            self.end_stmt()?;
+            return Ok(Ability::CostChange {
+                filter,
+                whose,
+                generic: 0,
+                cond,
+                per: None,
+                first: false,
+                flash: true,
+                from,
+                floor: 0,
+                off_turn: false,
+            });
         }
         self.expect_word("cost")?;
         // `spells cost at least 3` (Trinisphere).
@@ -6375,6 +6435,9 @@ impl P {
         }
         if self.eat_word("void") {
             return Ok(StaticCond::Void);
+        }
+        if self.eat_words(&["behold", "cost"]) {
+            return Ok(StaticCond::FlashBehold);
         }
         if self.eat_words(&["not", "your", "main", "phase"]) {
             return Ok(StaticCond::NotYourMainPhase);
@@ -7132,6 +7195,9 @@ impl P {
         }
         if self.eat_words(&["opponent", "lost", "life", "this", "turn"]) {
             return Ok(StaticCond::OpponentLostLifeThisTurn);
+        }
+        if self.eat_words(&["opponent", "cast", "spell", "this", "turn"]) {
+            return Ok(StaticCond::OpponentCastThisTurn);
         }
         if self.eat_words(&["permanent", "left", "this", "turn"]) {
             return Ok(StaticCond::PermanentLeftThisTurn { controlled: false });
@@ -15966,6 +16032,13 @@ impl P {
                 Ok(Effect::Discard { count, who: None })
             }
             "scry" => Ok(Effect::Scry(self.num()?)),
+            // "Until end of turn, you may activate loyalty abilities of Jace
+            // planeswalkers you control on any player's turn any time you
+            // could cast an instant."
+            "loyalty" if self.at_words(&["abilities", "any", "time", "this", "turn", "of"]) => {
+                self.pos += 6;
+                Ok(Effect::LoyaltyAnyTime(self.filter()?))
+            }
             // "Until end of turn, you may look at the top card of your
             // library any time, and you may play lands and cast spells from
             // the top of your library."
@@ -16070,7 +16143,9 @@ impl P {
                 Ok(Effect::GrantGraveyardCast(f))
             }
             "investigate"
-                if self.at_words(&["count", "each"]) || self.at_words(&["once", "count"]) =>
+                if self.at_words(&["count", "each"])
+                    || self.at_words(&["count", "where"])
+                    || self.at_words(&["once", "count"]) =>
             {
                 let once = self.eat_word("once");
                 Ok(Effect::InvestigateCount {
@@ -17300,6 +17375,11 @@ impl P {
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
+        // `total power those creatures` (a batch trigger's): before the
+        // filter counts' `total power <filter>`.
+        if self.eat_words(&["total", "power", "those", "creatures"]) {
+            return Ok(crate::ast::CountExpr::BatchPower);
+        }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
         if self.at_word("half") && matches!(self.word_at(1).as_deref(), Some("down" | "up")) {
             let up = self.word_at(1).as_deref() == Some("up");
@@ -17499,6 +17579,9 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per count
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
+        if self.eat_words(&["total", "power", "those", "creatures"]) {
+            return Ok(CountExpr::BatchPower);
+        }
         // The card revealed before: "the card's mana value", "its mana
         // value".
         if self.revealed && self.eat_words(&["mana", "value", "of", "the", "card"]) {
@@ -20331,6 +20414,15 @@ impl P {
                 "other" | "another" => {
                     f.relation = Relation::Other;
                     self.pos += 1;
+                }
+                // `creature those players control`: "creatures those players
+                // control", every player target (Officious Interrogation).
+                "those"
+                    if f.that_player.is_none()
+                        && self.at_words(&["those", "players", "control"]) =>
+                {
+                    self.pos += 3;
+                    f.that_player = Some(mtg_core::card::ThatPlayer::Targets);
                 }
                 // "creatures target player controls": declares the target.
                 "target"
@@ -24318,6 +24410,13 @@ impl P {
                         self.pos += 1;
                         cost.sorcery = true;
                         cost.restrict.push(Restrict::Sorcery);
+                    }
+                    // `convoke`: "For each mana in this ability's activation
+                    // cost, you may tap an untapped creature you control
+                    // rather than pay that mana."
+                    "convoke" => {
+                        self.pos += 1;
+                        cost.convoke = true;
                     }
                     // `x can't be 0` (CR 107.3).
                     "x" if self.word_at(1).as_deref() == Some("can't")

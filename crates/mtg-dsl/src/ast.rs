@@ -510,6 +510,10 @@ pub enum CountExpr {
     /// A filter: "creatures you control"; written with `on battlefield`
     /// when it names no controller.
     Permanents(Filter),
+    /// `total power those creatures`: "the total power of those creatures"
+    /// in a `whenever one or more ... die` trigger (The Skullspore Nexus):
+    /// the batch's amount, counted by power.
+    BatchPower,
     Domain,
     CardsInHand,
     CardsInGraveyard(Option<Filter>),
@@ -1199,6 +1203,11 @@ pub struct Cost {
     /// `waterbend {3}`: "Waterbend {3}" (CR 701.67a): the mana's generic
     /// part may be paid by tapping artifacts and creatures.
     pub waterbend: bool,
+    /// `convoke` (an activated ability's): "For each mana in this
+    /// ability's activation cost, you may tap an untapped creature you
+    /// control rather than pay that mana." (Heirloom Epic), printed after
+    /// the effects.
+    pub convoke: bool,
     /// `exert this`: "Exert this creature" (CR 701.43a).
     pub exert: bool,
     /// `discard hand`: "Discard your hand".
@@ -2042,6 +2051,12 @@ pub enum ChoiceKind {
     Color {
         except: Option<Color>,
     },
+    /// `card type except creature`: "a card type other than creature"; in
+    /// `as this enters look at opponent's hand then choose ...`, `look`.
+    CardType {
+        except: Option<mtg_core::card::CardType>,
+        look: bool,
+    },
     /// `colors of choice`: "the color or colors of your choice".
     Colors,
     CreatureType {
@@ -2475,6 +2490,9 @@ pub enum Ability {
         min_one: bool,
         class: mtg_core::card::AbilityClass,
         activator: Option<mtg_core::card::RulePlayers>,
+        /// `... cost {1} less count where power min one`: `by` this many
+        /// times ("cost {X} less to activate, where X is Agatha's power").
+        per: Option<Num>,
     },
     /// `ban casting noncreature spell with mana value equal chosen
     /// number`: "Noncreature spells with mana value equal to the chosen
@@ -2627,6 +2645,10 @@ pub enum Ability {
     /// `power-up again`: "Each power-up ability of permanents you control
     /// can be activated an additional time." (Wonder Man, Hollywood Hero).
     PowerUpAgain,
+    /// `exhaust again`: "During your turn, as long as you haven't activated
+    /// an exhaust ability this turn, you may activate exhaust abilities as
+    /// though they haven't been activated." (Elvish Refueler).
+    ExhaustAgain,
     /// `hand size none`, `hand size +1`, `hand size opponents -1`: "You
     /// have no maximum hand size.", "Your maximum hand size is increased
     /// by one.", "Each opponent's maximum hand size is reduced by one."
@@ -3020,6 +3042,10 @@ pub enum Mechanic {
     /// `strive {2}{W}`: "Strive — This spell costs {2}{W} more to cast for
     /// each target beyond the first."
     Strive(ManaCost),
+    /// `strive {W}{U} unlabeled`: "This spell costs {W}{U} more to cast for
+    /// each target beyond the first." (Officious Interrogation): strive's
+    /// rule without its keyword.
+    StriveUnlabeled(ManaCost),
     /// `echo discard 1 card`: "Echo—Discard a card." (CR 702.30a).
     EchoCost(Cost),
     /// CR 702.84: from the graveyard as a sorcery: return it with haste,
@@ -3820,6 +3846,9 @@ pub enum StaticCond {
     LibraryAtMost(u32),
     /// `opponent lost life this turn`: "an opponent lost life this turn".
     OpponentLostLifeThisTurn,
+    /// `opponent cast spell this turn`: "an opponent has cast a spell this
+    /// turn" (Captain Mar-Vell, Space-Born).
+    OpponentCastThisTurn,
     /// `permanent left this turn` (revolt): "a permanent left the
     /// battlefield under your control this turn"; `permanent you
     /// controlled left this turn`: "a permanent you controlled left the
@@ -3901,6 +3930,10 @@ pub enum StaticCond {
     /// flash if you pay {2} more to cast it." (flash, and the cost, while
     /// a sorcery couldn't be cast).
     FlashPay(u8),
+    /// `flash if behold cost`: "You may cast this spell as though it had
+    /// flash if you behold a Dragon as an additional cost to cast it."
+    /// (Molten Exhale): the card's optional behold, paid.
+    FlashBehold,
     /// `hand fewer than 10`: "you have fewer than ten cards in hand" (nine
     /// or fewer).
     HandFewerThan(u32),
@@ -8147,6 +8180,11 @@ pub enum Effect {
     /// library. If you cast a spell this way, pay life equal to its mana
     /// value rather than pay its mana cost." The permission lasts the turn.
     TopPermission(Box<TopPlayAst>),
+    /// `loyalty abilities any time this turn of Jace planeswalker you
+    /// control`: "Until end of turn, you may activate loyalty abilities of
+    /// Jace planeswalkers you control on any player's turn any time you
+    /// could cast an instant." (Jace's Machinations).
+    LoyaltyAnyTime(Filter),
     /// `target permanent you control gains protection from artifact or
     /// from color of choice`: "gains protection from artifacts or from the
     /// color of your choice until end of turn" (CR 702.16): the controller

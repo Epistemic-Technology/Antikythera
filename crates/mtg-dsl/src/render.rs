@@ -1218,6 +1218,16 @@ fn ordinal_word(n: u32) -> String {
 }
 
 fn cost_spells_subject(f: &Filter, card: &Card) -> String {
+    // "Spells of the chosen type cost {1} more to cast." (Arachne,
+    // Psionic Weaver): the choice after "spells".
+    if let Some(c) = f.chosen
+        && (Filter {
+            chosen: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("Spells{}", of_chosen(c));
+    }
     let second = |s: String, keep_case: bool| if keep_case { s } else { lowercase_first(&s) };
     if let Some(alt) = &f.or {
         let (b, a) = crate::format::factor_qualifiers(f, alt);
@@ -4417,6 +4427,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     match f.that_player {
         // "for each tapped artifact they control" after "target player".
         Some(_) if f.they_control => s.push_str(" they control"),
+        Some(mtg_core::card::ThatPlayer::Targets) => s.push_str(" those players control"),
         Some(mtg_core::card::ThatPlayer::Target(_)) if f.that_opponent => {
             s.push_str(" target opponent controls");
         }
@@ -5061,6 +5072,10 @@ fn choice_noun(k: &ChoiceKind) -> String {
         } => "a number".to_string(),
         ChoiceKind::Number { min, max } => format!("a number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
+        ChoiceKind::CardType { except, .. } => match except {
+            Some(t) => format!("a card type other than {}", type_noun(*t)),
+            None => "a card type".to_string(),
+        },
         ChoiceKind::CardName {
             nonland: false,
             look: false,
@@ -6465,6 +6480,19 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
     if let CountExpr::Times(_, inner) = c {
         return count_phrase(inner, card, each);
     }
+    // "the total number of creatures those players control" (Officious
+    // Interrogation: over several players).
+    if !each
+        && let CountExpr::Permanents(f) = c
+        && f.that_player == Some(mtg_core::card::ThatPlayer::Targets)
+    {
+        let mut g = f.clone();
+        g.that_player = None;
+        return format!(
+            "the total number of {} those players control",
+            filter_phrase(&g, card, true)
+        );
+    }
     // "half the number of artifacts you control, rounded down"; "for
     // every seven cards in your graveyard".
     if let CountExpr::Divided { by, up, inner } = c {
@@ -6738,6 +6766,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         | CountExpr::Minus {
             difference: true, ..
         } => return "the difference".to_string(),
+        CountExpr::BatchPower => return "the total power of those creatures".to_string(),
         CountExpr::SourcePower => {
             return if each {
                 "for each power".to_string()
@@ -8036,6 +8065,16 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .text
                     .replacen("becomes X", &format!("becomes {phrase}"), 1);
             }
+            // "counter up to one target spell unless its controller pays
+            // mana equal to the greatest power among creatures you control"
+            // (Repulsive Mutation: the spell's own X is another amount).
+            // Printed by the token's own words (`Effect::CreateToken`).
+            CountStyle::Equal if matches!(e, Effect::CreateToken { sized: Some(_), .. }) => {}
+            CountStyle::Equal if matches!(e, Effect::CounterUnlessPays { .. }) => {
+                c.text = c.text.replacen("{X}", "mana", 1);
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                let _ = write!(c.tail, " equal to {phrase}");
+            }
             CountStyle::Equal => {
                 // "Create a number of 1/1 red Goblin creature tokens equal
                 // to ...", "put a number of +1/+1 counters on it equal to
@@ -8279,6 +8318,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "until end of turn, you may look at the top card of your library
         // any time, and you may play lands and cast spells from the top of
         // your library".
+        Effect::LoyaltyAnyTime(f) => Clause::imperative(format!(
+            "until end of turn, you may activate loyalty abilities of {} on any player's turn \
+             any time you could cast an instant",
+            filter_phrase(f, ctx.card, true)
+        )),
         Effect::TopPermission(t) => {
             let (body, after) = top_play_text(t.lands, t.spells.as_ref(), false, &t.more, ctx.card);
             let after = after
@@ -12506,9 +12550,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.last_token = Some(token.clone());
             ctx.last_token_tapped = *tapped && !*attacking;
             let mut what = token_description(token, *count, *tapped && !*attacking, *it_has, ctx);
-            // "an X/X green Elemental creature token" (the definition's
-            // power and toughness stand for X).
-            if sized.is_some()
+            // "a green Fungus Dinosaur creature token with base power and
+            // toughness each equal to the total power of those creatures"
+            // (The Skullspore Nexus): no X.
+            let equal = sized.and_then(|n| match n {
+                Num::Count(i) => ctx
+                    .card
+                    .counts
+                    .get(usize::from(i))
+                    .filter(|c| c.style == crate::ast::CountStyle::Equal)
+                    .map(|c| c.expr.clone()),
+                _ => None,
+            });
+            if let Some(expr) = &equal
+                && let Some(t) = ctx.lookup.get(token)
+                && let Some((p, q)) = t.pt
+            {
+                what = what.replacen(&format!("{p}/{q} "), "", 1);
+                let _ = write!(
+                    what,
+                    " with base power and toughness each equal to {}",
+                    count_phrase_in(expr, ctx, false)
+                );
+            } else if sized.is_some()
                 && let Some(t) = ctx.lookup.get(token)
                 && let Some((p, q)) = t.pt
             {
@@ -13047,8 +13111,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             )
         }
         // The count's "for each ..." follows (`clause`).
-        Effect::InvestigateCount { once, .. } => Clause::imperative(if *once {
+        Effect::InvestigateCount { once, count } => Clause::imperative(if *once {
             "investigate once".to_string()
+        } else if let Num::Count(i) = count
+            && ctx
+                .card
+                .counts
+                .get(usize::from(*i))
+                .is_some_and(|c| c.style == crate::ast::CountStyle::Where)
+        {
+            // "Investigate X times, where X is ...".
+            "investigate X times".to_string()
         } else {
             "investigate".to_string()
         }),
@@ -14128,6 +14201,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 if one {
                     with_article(&cards_phrase(filter, ctx.card, false))
+                } else if n == "all"
+                    && filter.or.is_none()
+                    && filter.any_types.len() == 2
+                    && matches!(act, ChooseAct::MilledToHand)
+                {
+                    // "put all instant and sorcery cards from among them
+                    // into your hand" (Gleam of Death): every card of
+                    // either type.
+                    format!(
+                        "all {}",
+                        cards_phrase(filter, ctx.card, true).replacen(" or ", " and ", 1)
+                    )
                 } else {
                     format!(
                         "{n} {}",
@@ -15645,6 +15730,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Parity => "odd or even".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
+                ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
                     "the card name of your choice".to_string()
                 }
@@ -18697,6 +18783,15 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         out = out
             .replace("until end of turn", "until end of combat")
             .replace("this turn", "this combat");
+    }
+    // "Until end of turn, target creature ... can attack as though it
+    // didn't have defender." (The Pride of Hull Clade): the duration
+    // already said.
+    if s.eot_first {
+        out = out.replace(
+            "can attack this turn as though it didn't have defender",
+            "can attack as though it didn't have defender",
+        );
     }
     // "It loses all abilities for as long as ...": no clause printed a
     // duration of its own.
@@ -23941,6 +24036,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             count_words(Num::N(*n), "one")
         ),
         StaticCond::OpponentLostLifeThisTurn => "an opponent lost life this turn".to_string(),
+        StaticCond::OpponentCastThisTurn => "an opponent has cast a spell this turn".to_string(),
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
             "a permanent left the battlefield under your control this turn".to_string()
         }
@@ -24332,6 +24428,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
+        StaticCond::FlashBehold => {
+            let what = card
+                .additional
+                .as_ref()
+                .and_then(|c| c.behold.as_ref())
+                .map_or_else(String::new, |b| filter_a(&b.filter, card));
+            format!("you behold {what} as an additional cost to cast it")
+        }
         StaticCond::Or(a, b) => format!(
             "{} or {}",
             static_cond_text(a, card),
@@ -25058,10 +25162,21 @@ fn conditional_static(
 ) -> String {
     // "During your turn, as long as Kaito has one or more loyalty counters
     // on him, he's a 3/4 Ninja creature and has hexproof."
+    // "During your turn, as long as Cloud is equipped, it has double
+    // strike and indestructible."
     if first
         && let StaticCond::And(a, b) = c
         && **a == StaticCond::DuringYourTurn
     {
+        // The source named in the condition, "it" in the body.
+        let name = format!("{} ", short_name(card));
+        if about_source(b)
+            && let Some(rest) = body.strip_prefix(&name)
+        {
+            let cond =
+                static_cond_text(b, card).replacen("it's", &format!("{} is", this_ref(card)), 1);
+            return format!("During your turn, as long as {cond}, it {rest}");
+        }
         let rest = conditional_static(body, b, true, card, subtype_first);
         return format!("During your turn, {}", lowercase_first(&rest));
     }
@@ -25218,6 +25333,12 @@ pub fn ability_text(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             .replace(".\", and \"", ",\" and \"")
             .replace(".\", \"", ",\" \"");
     }
+    // 'gets +1/+0, gains "Whenever ..., draw cards equal to its
+    // toughness," and can attack ...' (The Pride of Hull Clade): a quoted
+    // ability before the list's last item.
+    if text.contains(".\", and ") {
+        return text.replace(".\", and ", ",\" and ");
+    }
     text
 }
 
@@ -25267,7 +25388,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         Ability::AsEntersChoose { kind, joined } => {
             let what = choice_noun(kind);
-            let look = if matches!(kind, ChoiceKind::CardName { look: true, .. }) {
+            let look = if matches!(
+                kind,
+                ChoiceKind::CardName { look: true, .. } | ChoiceKind::CardType { look: true, .. }
+            ) {
                 "look at an opponent's hand, then "
             } else {
                 ""
@@ -25590,6 +25714,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 text = format!("{} — {text}", k.name());
             }
             text.push_str(&reduce_text(cost, card));
+            if cost.convoke {
+                text.push_str(
+                    " For each mana in this ability's activation cost, you may tap an untapped \
+                     creature you control rather than pay that mana.",
+                );
+            }
             text.push_str(&restrictions_text(cost, card));
             text
         }
@@ -26237,6 +26367,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     format!("{head}{each}")
                 };
             }
+            // "As long as an opponent has cast a spell this turn, you may
+            // cast spells as though they had flash." (a conditional grant).
+            if *generic == 0 && *flash && !*first {
+                let body = format!(
+                    "you may cast {}{} as though they had flash.",
+                    lowercase_first(&cost_spells_subject(filter, card)),
+                    spell_from_text(*from)
+                );
+                return match cond {
+                    Some(StaticCond::DuringYourTurn) => format!("During your turn, {body}"),
+                    Some(StaticCond::NotYourTurn) => {
+                        format!("During turns other than yours, {body}")
+                    }
+                    Some(c) => format!("As long as {}, {body}", static_cond_text(c, card)),
+                    None => capitalize(&body),
+                };
+            }
             // "Each spell costs {3} more to cast except during its
             // controller's turn." (Defense Grid).
             if *off_turn {
@@ -26297,6 +26444,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
                     ) {
                         phrase.replacen("its", &format!("{}'s", this_ref(card)), 1)
+                    } else if let crate::ast::CountExpr::AttachedStat(stat) = c.expr {
+                        // "where X is equipped creature's power" (Glamdring,
+                        // Foe-hammer).
+                        let host = if card.subtypes.iter().any(|s| s == "Equipment") {
+                            "equipped creature".to_string()
+                        } else {
+                            format!("enchanted {}", enchanted_noun(card))
+                        };
+                        format!("{host}'s {}", stat_word(stat))
                     } else {
                         phrase
                     };
@@ -26366,10 +26522,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 alt.mana_value = None;
             }
-            let (f, mv) = match mv {
+            let (mut f, mut mv) = match mv {
                 Some((cmp, n)) => (f, format!(" with mana value {n}{}", cmp_words(cmp))),
                 None => (filter.clone(), String::new()),
             };
+            // "Permanent spells you cast that have an Adventure cost {1}
+            // less to cast." (Beluna Grandsquall, CR 715.2a).
+            if std::mem::take(&mut f.status.adventure) {
+                mv.push_str(" that have an Adventure");
+            }
             let amount = if per_where {
                 "X".to_string()
             } else {
@@ -26863,6 +27024,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Strive(c) => format!(
                 "Strive \u{2014} This spell costs {c} more to cast for each target beyond the first."
             ),
+            crate::ast::Mechanic::StriveUnlabeled(c) => {
+                format!("This spell costs {c} more to cast for each target beyond the first.")
+            }
             crate::ast::Mechanic::Bargain => "Bargain".to_string(),
             crate::ast::Mechanic::Conspire => "Conspire".to_string(),
             crate::ast::Mechanic::Compleated => "Compleated".to_string(),
@@ -27392,6 +27556,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "Each power-up ability of permanents you control can be activated an additional time."
                 .to_string()
         }
+        Ability::ExhaustAgain => "During your turn, as long as you haven't activated an exhaust \
+                                  ability this turn, you may activate exhaust abilities as though \
+                                  they haven't been activated."
+            .to_string(),
         Ability::HandSize { whose, delta, set } => {
             let (subject, have) = if *whose == Who::Opponents {
                 ("Each opponent's", "Each opponent has")
@@ -27641,6 +27809,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             min_one,
             class,
             activator,
+            per,
         } => {
             use mtg_core::card::{AbilityClass, RulePlayers};
             let nonmana = *class == AbilityClass::NonMana;
@@ -27661,6 +27830,35 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(_) => " your opponents activate",
                 None => "",
             };
+            // "This Equipment's equip abilities cost {2} less to activate."
+            // (Firion, Wild Rose Warrior: the abilities of its source).
+            if let crate::ast::ActivationSources::Filter(f) = sources
+                && f.relation == mtg_core::card::Relation::This
+                && **f
+                    == (Filter {
+                        relation: mtg_core::card::Relation::This,
+                        ..Filter::default()
+                    })
+                && activator.is_none()
+                && !nonmana
+                && per.is_none()
+            {
+                let this = if *class == AbilityClass::Equip {
+                    "This Equipment".to_string()
+                } else {
+                    capitalize(&this_ref(card))
+                };
+                let min = if *min_one {
+                    " This effect can't reduce the mana in that cost to less than one mana."
+                } else {
+                    ""
+                };
+                return format!(
+                    "{this}'s {} cost {{{by}}} {} to activate.{min}",
+                    lowercase_first(what),
+                    if *more { "more" } else { "less" }
+                );
+            }
             let of = match sources {
                 crate::ast::ActivationSources::Filter(f) => {
                     format!(" of {}", filter_phrase(f, card, true))
@@ -27682,8 +27880,31 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 ""
             };
+            // "... cost {X} less to activate, where X is Agatha's power."
+            let (amount, per_text) = match per.and_then(|n| match n {
+                Num::Count(i) => card.counts.get(usize::from(i)),
+                _ => None,
+            }) {
+                Some(c) if c.style == crate::ast::CountStyle::Where => {
+                    let phrase = count_phrase(&c.expr, card, false);
+                    let phrase = if matches!(
+                        c.expr,
+                        crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
+                    ) {
+                        phrase.replacen("its", &format!("{}'s", this_ref(card)), 1)
+                    } else {
+                        phrase
+                    };
+                    ("X".to_string(), format!(", where X is {phrase}"))
+                }
+                Some(c) => (
+                    by.to_string(),
+                    format!(" {}", count_phrase(&c.expr, card, true)),
+                ),
+                None => (by.to_string(), String::new()),
+            };
             format!(
-                "{what}{who}{of}{pre} cost {{{by}}} {} to activate{post}.{min}",
+                "{what}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
                 if *more { "more" } else { "less" }
             )
         }
@@ -28103,6 +28324,14 @@ fn cast_only_text(card: &Card) -> Option<String> {
         ));
     }
     let when = match card.cast_only.as_ref()? {
+        // "You can't cast Jace Reawakened during your first, second, or
+        // third turns of the game." (CR 601.3).
+        StaticCond::Not(a) if **a == StaticCond::EarlyTurn => {
+            return Some(format!(
+                "You can't cast {} during your first, second, or third turns of the game.",
+                this_ref(card)
+            ));
+        }
         StaticCond::During(t) => turn_time_text(*t).to_string(),
         StaticCond::DuringYourTurn => "during your turn".to_string(),
         c => format!("if {}", static_cond_text(c, card)),
@@ -28237,7 +28466,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     }
     // Oracle prints an additional cost before keywords ("... sacrifice a
     // creature or pay {1}{B}.\nMenace").
-    if let Some(cost) = &card.additional {
+    if let Some(cost) = &card.additional
+        && card.flash_if != Some(StaticCond::FlashBehold)
+    {
         let mut ctx = Ctx::new(card, lookup, &[]);
         let c = additional_text(cost, &mut ctx);
         let c = match &card.additional_or {

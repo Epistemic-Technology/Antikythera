@@ -655,6 +655,7 @@ impl GameState {
             name_rules: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
+            loyalty_any_time: Vec::new(),
             replacement_sources: 0,
             drawn_before_draw_step: 0,
             control_sources: 0,
@@ -3674,6 +3675,7 @@ impl GameState {
         self.granted_flashback.clear();
         self.granted_graveyard_cast.clear();
         self.top_grants.clear();
+        self.loyalty_any_time.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         // CR 603.7c: "when that creature dies this turn" ends unfired.

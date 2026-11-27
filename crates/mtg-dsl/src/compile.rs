@@ -974,7 +974,7 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Offspring(cost)) => {
                     b = b.offspring(cost.clone());
                 }
-                Ability::Mechanic(Mechanic::Strive(cost)) => {
+                Ability::Mechanic(Mechanic::Strive(cost) | Mechanic::StriveUnlabeled(cost)) => {
                     b = b.strive(cost.clone());
                 }
                 Ability::Mechanic(Mechanic::Bargain) => {
@@ -1256,7 +1256,27 @@ impl Compiler<'_> {
             b = b.cond_cost(i32::from(*n), self.pool.intern_condition(c));
         }
         if let Some(c) = &card.flash_if {
-            let c = self.static_cond(c);
+            // "... if you behold a Dragon as an additional cost": castable
+            // so while a Dragon could be beheld, and then beheld.
+            let c = if *c == StaticCond::FlashBehold {
+                let Some(bh) = card.additional.as_ref().and_then(|c| c.behold.as_ref()) else {
+                    return self
+                        .err("`flash if behold cost` needs `additional cost may behold ...`");
+                };
+                b = b.flash_with_additional();
+                let f = self.filter(&bh.filter);
+                StaticCondition::Or(
+                    Box::new(StaticCondition::YouControl {
+                        filter: f.clone(),
+                        at_least: 1,
+                    }),
+                    Box::new(StaticCondition::Not(Box::new(
+                        StaticCondition::NoCardInHand(f),
+                    ))),
+                )
+            } else {
+                self.static_cond(c)
+            };
             b = b.flash_if(self.pool.intern_condition(c));
         }
         if card.flash_cleanup {
@@ -1805,6 +1825,7 @@ impl Compiler<'_> {
                             | Mechanic::Teamwork(_)
                             | Mechanic::Ripple(_)
                             | Mechanic::Strive(_)
+                            | Mechanic::StriveUnlabeled(_)
                             | Mechanic::Ascend
                             | Mechanic::Storied
                             | Mechanic::StartYourEngines
@@ -2864,6 +2885,9 @@ impl Compiler<'_> {
             StaticCond::OpponentLostLifeThisTurn => {
                 StaticCondition::happened(TurnEvent::LifeLost, TurnWho::Opponent)
             }
+            StaticCond::OpponentCastThisTurn => {
+                StaticCondition::happened(TurnEvent::Cast, TurnWho::Opponent)
+            }
             StaticCond::PermanentLeftThisTurn { .. } => {
                 StaticCondition::happened(TurnEvent::PermanentLeft, TurnWho::You)
             }
@@ -2931,7 +2955,9 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
-            StaticCond::FlashPay(_) => {
+            // `FlashBehold` only as `flash if` (compiled there); elsewhere
+            // as `FlashPay`.
+            StaticCond::FlashPay(_) | StaticCond::FlashBehold => {
                 StaticCondition::Not(Box::new(StaticCondition::SorceryTiming))
             }
             StaticCond::Or(a, b) | StaticCond::OrIf(a, b) => {
@@ -3232,6 +3258,8 @@ impl Compiler<'_> {
             A::CardsInHand => C::CardsInHand,
             A::CardsInGraveyard(f) => C::CardsInGraveyard(f.as_ref().map(|f| self.filter(f))),
             A::SourcePower => C::SourcePower,
+            // Read only as `sized` (`Num::ThatMuch`, the batch's power).
+            A::BatchPower => C::TriggerStat(mtg_core::card::Stat::Power),
             A::TargetStat { n, toughness, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(if *toughness {
                     mtg_core::card::Stat::Toughness
@@ -3620,6 +3648,7 @@ impl Compiler<'_> {
             evidence: c.evidence,
             forage: c.forage,
             waterbend: c.waterbend,
+            convoke: c.convoke,
             exert: c.exert,
             discard_hand: c.discard_hand,
             life_x: c.life_x,
@@ -4033,6 +4062,10 @@ impl Compiler<'_> {
             ChoiceKind::Number { min, max } => CoreChoiceKind::Number {
                 min: *min,
                 max: *max,
+            },
+            ChoiceKind::CardType { except, look } => CoreChoiceKind::CardType {
+                except: *except,
+                look: *look,
             },
         }
     }
@@ -4672,7 +4705,12 @@ impl Compiler<'_> {
                 };
                 // CR 111.3: X fixed before the token exists.
                 if let Some(n) = sized {
-                    out.push(CoreEffect::TokenPtX(*n));
+                    // "each equal to the total power of those creatures":
+                    // the batch trigger's amount.
+                    let batch = matches!(n, Num::Count(i)
+                        if self.card.counts.get(usize::from(*i))
+                            .is_some_and(|c| c.expr == crate::ast::CountExpr::BatchPower));
+                    out.push(CoreEffect::TokenPtX(if batch { Num::ThatMuch } else { *n }));
                 }
                 if attached.is_some() && self.pool.get(token_ref).enchant().is_none() {
                     return self.err(format!("token \"{token}\" created attached is not an Aura"));
@@ -6703,6 +6741,10 @@ impl Compiler<'_> {
                     harmonize: *harmonize,
                 });
             }
+            Effect::LoyaltyAnyTime(f) => {
+                let f = self.filter(f);
+                out.push(CoreEffect::LoyaltyAnyTime(Box::new(f)));
+            }
             Effect::TopPermission(t) => {
                 if t.more.cond.is_some() || t.more.flash {
                     return self.err("a permission until end of turn takes no condition or flash");
@@ -7212,6 +7254,11 @@ impl Compiler<'_> {
             Trigger::LeavesBatch { filter, dies } => TriggerSpec::LeavesBatch {
                 filter: self.filter(filter),
                 dies: *dies,
+                power: self
+                    .card
+                    .counts
+                    .iter()
+                    .any(|c| c.expr == crate::ast::CountExpr::BatchPower),
             },
             Trigger::Draws { whose } => TriggerSpec::Draws { whose: *whose },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
@@ -8605,6 +8652,7 @@ impl Compiler<'_> {
                 min_one,
                 class,
                 activator,
+                per,
             } => {
                 let sources = match sources {
                     crate::ast::ActivationSources::Filter(filter) => {
@@ -8624,6 +8672,7 @@ impl Compiler<'_> {
                         min_one: *min_one,
                         class: *class,
                         activator: *activator,
+                        per: *per,
                     },
                     condition: None,
                 }
@@ -8722,6 +8771,7 @@ impl Compiler<'_> {
                 | Mechanic::Teamwork(_)
                 | Mechanic::Ripple(_)
                 | Mechanic::Strive(_)
+                | Mechanic::StriveUnlabeled(_)
                 | Mechanic::Ascend
                 | Mechanic::Storied
                 | Mechanic::StartYourEngines
@@ -9276,6 +9326,7 @@ impl Compiler<'_> {
                 })
             }
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
+            Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
             Ability::HandSize { whose, delta, set } => AbilityDef::HandSize {
                 whose: *whose,
                 delta: *delta,
@@ -10472,6 +10523,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Backup(_)
         | Mechanic::Offspring(_)
         | Mechanic::Strive(_)
+        | Mechanic::StriveUnlabeled(_)
         | Mechanic::Bargain
         | Mechanic::Conspire
         | Mechanic::Compleated

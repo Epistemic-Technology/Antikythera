@@ -111,6 +111,17 @@ impl GameState {
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
                 );
+                // "the total power of those creatures": each joins with its
+                // power as it last existed (CR 603.10a).
+                let unit = match (&t.trigger, event) {
+                    (
+                        TriggerSpec::LeavesBatch { power: true, .. },
+                        Event::ZoneChange { old, .. },
+                    ) => self.lki.get(old).map_or(0, |l| {
+                        u32::try_from(l.characteristics.power.max(0)).unwrap_or(0)
+                    }),
+                    _ => 1,
+                };
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
                 let player_batch = matches!(
@@ -130,7 +141,7 @@ impl GameState {
                 {
                     continue;
                 }
-                if (batch && self.join_batch(&mut fired, ability, w.source))
+                if (batch && self.join_batch(&mut fired, ability, w.source, unit))
                     || !self.count_trigger(limit, w.source, ability)
                 {
                     continue;
@@ -143,7 +154,7 @@ impl GameState {
                         def: w.chars.def,
                         trigger_obj,
                         trigger_player,
-                        trigger_amount: if batch { 1 } else { event_amount },
+                        trigger_amount: if batch { unit } else { event_amount },
                     },
                     timestamp: 0,
                 };
@@ -658,6 +669,7 @@ impl GameState {
         fired: &mut SmallVec<[PendingTrigger; 2]>,
         ability: AbilityId,
         source: ObjId,
+        unit: u32,
     ) -> bool {
         let mut joined = false;
         let from = self.batch_from;
@@ -670,7 +682,7 @@ impl GameState {
             )
             .filter(|p| p.ability.ability == ability && p.ability.source == source)
         {
-            p.ability.trigger_amount += 1;
+            p.ability.trigger_amount += unit;
             joined = true;
         }
         joined
@@ -1180,7 +1192,7 @@ impl GameState {
                     .then_some((Some(host), Some(self.active_player)))
             }
             (
-                TriggerSpec::LeavesBatch { filter, dies },
+                TriggerSpec::LeavesBatch { filter, dies, .. },
                 Event::ZoneChange {
                     old,
                     from: Zone::Battlefield,
