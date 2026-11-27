@@ -41,13 +41,13 @@ AGENTS = [
 SCREEN = (r'\bmutate\b|\bcompanion\b|\bhideaway\b|\bcloak|\bpiles?\b|choose a number|odd or even'
           r'|\bvote|face[- ]down|\bmeld|\bsticker|\battraction|roll (a|two|x) d\d|flip a coin'
           r'|\bante\b|\bdraft\b|\bventure\b|\bdungeon\b|initiative|\bmonarch\b')
-BATCH_FORMAT, BATCH_SIZE, BATCHES, SEED = 'standard', 36, 0, 11
+BATCH_FORMAT, BATCH_SIZE, BATCHES, SEED = 'modern', 40, 12, 19
 # RETRY: batches are drawn from cards of BATCH_FORMAT that an earlier
 # batch reported unsupported or failed, oldest report first (the most has
 # landed since), not from never-tried cards; each batch gets
 # batches/hints-<name>.tsv with the earlier report. Cards in a retry
 # batch are left out of the feature agents' lists.
-RETRY = True
+RETRY = False
 
 fmt = collections.defaultdict(set)
 reason = {}
