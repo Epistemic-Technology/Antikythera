@@ -283,15 +283,24 @@ impl GameState {
                                 Who::Opponents => active != dt.controller,
                             }
                     }
+                    // "At the beginning of the next combat phase this turn"
+                    // (Feral Encounter): once, and gone with the turn.
+                    TriggerSpec::Next(inner) => {
+                        matches!(**inner, TriggerSpec::BeginningOfStep { step: s, .. } if s == step)
+                    }
                     _ => false,
                 },
                 _ => false,
             };
+            let next = matches!(
+                self.pool.ability(dt.ability.ability),
+                AbilityDef::Triggered(t) if matches!(t.trigger, TriggerSpec::Next(_))
+            );
             if at {
                 // "... for the rest of the game" (paradigm) stays, and so
                 // does "At the beginning of each combat this turn" (Full
                 // Throttle), until the cleanup step ends it (CR 603.7c).
-                if dt.forever || dt.this_turn {
+                if dt.forever || dt.this_turn && !next {
                     i += 1;
                 } else {
                     self.delayed_triggers.remove(i);

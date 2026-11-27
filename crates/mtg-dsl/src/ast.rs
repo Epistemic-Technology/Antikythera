@@ -822,6 +822,9 @@ pub enum CountExpr {
     /// `damage dealt to it this turn`: "the amount of damage dealt to it
     /// this turn" (the source's).
     SourceDamage,
+    /// `damage dealt`: "the amount of damage dealt", the triggering
+    /// event's amount (Kotis, the Fangkeeper).
+    TriggerAmount,
     /// `creatures left this turn`: "for each creature that left the
     /// battlefield under your control this turn".
     CreaturesLeftThisTurn,
@@ -1057,6 +1060,9 @@ pub struct GraveyardCast {
     pub mana: Option<ManaCost>,
     /// `with discard 1 card`: in addition to its other costs.
     pub extra: Option<Cost>,
+    /// `enters with counter` last: "If you do, this creature enters with a
+    /// +1/+1 counter on it." (Undead Sprinter).
+    pub counter: bool,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -5315,6 +5321,9 @@ pub struct TopMore {
     /// `pay life`: "If you cast a spell this way, pay life equal to its
     /// mana value rather than pay its mana cost."
     pub life: bool,
+    /// `counter`: "If you cast a creature spell this way, that creature
+    /// enters with an additional +1/+1 counter on it." (Mikey & Don).
+    pub counter: bool,
     /// `cards`, `card`: how "lands and spells" is worded.
     pub wording: TopWording,
 }
@@ -7524,6 +7533,18 @@ pub enum Effect {
         /// the rest into your hand." (`rest_hand`: the rest into the hand).
         exile_plot: bool,
         rest_hand: bool,
+        /// `take creature card may exile rest bottom random`: "You may
+        /// exile a creature card from among them. Put the rest on the
+        /// bottom of your library in a random order." (Feral Encounter):
+        /// the card taken is exiled, the resolution's card ("the exiled
+        /// card").
+        exile: bool,
+        /// `take nonland with mana value at most count ... card may cast
+        /// free rest bottom random`: "You may cast a spell from among them
+        /// with mana value less than or equal to ... without paying its
+        /// mana cost. Put the rest ..." (Cosmic Cube): the card taken is
+        /// cast from the library as the effect finishes.
+        cast: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -7862,6 +7883,10 @@ pub enum Effect {
         /// `exile top 1 card of each player`: "exile the top card of each
         /// player's library" (`who` is the players, printed after).
         of: bool,
+        /// `exile top count where ... cards of their`: "exile the top X
+        /// cards of their library" (Kotis: the player dealt damage;
+        /// wording only).
+        their: bool,
     },
     /// `choose one { mode: ... }` as a triggered ability's effect: "When
     /// this creature enters, choose one —" (CR 603.3c).
@@ -7989,6 +8014,9 @@ pub enum Effect {
     /// spell this way, that creature enters with a finality counter on
     /// it." (`mtg_core::card::Effect::GraveCastTurn`).
     GraveCastTurn {
+        /// `is Vampire` last: "... and is a Vampire in addition to its
+        /// other types" (`GraveRider::subtype`).
+        subtype: Option<String>,
         cards: Filter,
         rider: mtg_core::card::GraveRider,
     },

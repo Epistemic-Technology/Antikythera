@@ -534,6 +534,8 @@ impl GameState {
             emblems: Vec::new(),
             loyalty_activated: Vec::new(),
             activated_once: Vec::new(),
+            grave_types_used: Vec::new(),
+            top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
             resolution_number: 0,
             limited_this_turn: Vec::new(),
@@ -2157,6 +2159,16 @@ impl GameState {
                 // played it, even a card they don't own (played from
                 // exile).
                 let from = self.objects[id].zone;
+                // "you may play a land ... from your graveyard" (Muldrotha):
+                // its land is used, unless "You may play lands from your
+                // graveyard." allows it.
+                if from == Zone::Graveyard
+                    && self.pool.card_grants
+                    && self.player_static_sources > 0
+                    && !self.lands_from_graveyard(player)
+                {
+                    self.use_grave_type(player, id);
+                }
                 let new = self.put_onto_battlefield(id, player);
                 self.player_mut(player).lands_played_this_turn += 1;
                 self.emit(Event::LandPlayed {
@@ -2281,7 +2293,14 @@ impl GameState {
                 // CR 702.170a-b: a special action; the player keeps
                 // priority.
                 let def = self.pool.get(self.objects[id].def);
-                if let Some(cost) = def.plot.as_deref().cloned() {
+                // From the top of the library (Fblthp): its plot cost or
+                // its mana cost, with no hand's discount.
+                if self.objects[id].zone == Zone::Library {
+                    if let Some(cost) = self.top_plot_cost(player, id) {
+                        self.pay(player, &cost.requirements(0));
+                        self.plot(id);
+                    }
+                } else if let Some(cost) = def.plot.as_deref().cloned() {
                     let req = self.plot_requirements(player, &cost);
                     self.pay(player, &req);
                     self.plot(id);
@@ -3951,6 +3970,7 @@ impl GameState {
             }
             self.loyalty_activated.clear();
             self.activated_once.clear();
+            self.grave_types_used.clear();
             self.limited_this_turn.clear();
             self.resolved_this_turn.clear();
             self.modes_chosen.retain(|e| !e.3);

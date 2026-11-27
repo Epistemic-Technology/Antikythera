@@ -485,6 +485,23 @@ impl GameState {
                 }
             }
         }
+        // CR 702.170a: "You may plot nonland cards from the top of your
+        // library." (Fblthp), as a sorcery.
+        if self.player_static_sources > 0
+            && sorcery_timing
+            && let Some(&top) = ps.library.last()
+            && let Some(cost) = self.top_plot_cost(p, top)
+            && self.payable(
+                p,
+                &sources,
+                &ps.mana_pool,
+                &cost.requirements(0),
+                ps.life,
+                None,
+            )
+        {
+            options.push(Choice::Plot(top));
+        }
         // CR 601.3, 305.1: the top card of the library, by a permanent's
         // permission ("You may cast creature spells from the top of your
         // library").
@@ -618,6 +635,19 @@ impl GameState {
                     continue;
                 }
                 if def.flashback.is_none() {
+                    // A land's mayhem: "You may play this card from your
+                    // graveyard if you discarded it this turn. Timing rules
+                    // still apply." (CR 305.1).
+                    if def.mayhem.is_some() && def.is_land() {
+                        if sorcery_timing
+                            && self.mayhem_discarded.contains(id)
+                            && self.may_play_another_land(p)
+                            && !options.contains(&Choice::PlayLand(*id))
+                        {
+                            options.push(Choice::PlayLand(*id));
+                        }
+                        continue;
+                    }
                     if (def.escape.is_some() && self.escape_castable(p, *id, sorcery_timing))
                         || (def.mayhem.is_some() && self.mayhem_castable(p, *id, sorcery_timing))
                     {
@@ -1341,6 +1371,8 @@ impl GameState {
                 self.characteristics_or_lki(t)
                     .map_or(0, |c| c.colors.iter().count())
             }),
+            // "where X is the amount of damage dealt" (Kotis).
+            CountExpr::TriggerAmount => return ctx.trigger_amount,
             // CR 608.2h: as the source last existed on the battlefield.
             CountExpr::SourceDamage => {
                 return match self.objects.get(ctx.source) {
@@ -3630,6 +3662,29 @@ impl GameState {
     /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
     /// by the permanents they control that make plotting cheaper ("Plotting
     /// cards from your hand costs {2} less.").
+    /// The cost for which `p` may plot `card`, the top card of their
+    /// library, by "You may plot nonland cards from the top of your
+    /// library." (Fblthp; CR 702.170a): its own plot cost, or its mana cost
+    /// by "The top card of your library has plot. The plot cost is equal to
+    /// its mana cost." A hand's plot discount doesn't apply.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn top_plot_cost(&self, p: PlayerId, card: ObjId) -> Option<crate::mana::ManaCost> {
+        let o = self.objects.get(card)?;
+        if o.zone != Zone::Library || self.player(o.owner).library.last() != Some(&card) {
+            return None;
+        }
+        let def = self.pool.get(o.def);
+        if def.is_land() || !self.has_player_static(p, crate::card::PlayerStaticKind::PlotFromTop) {
+            return None;
+        }
+        if let Some(c) = def.plot.as_deref() {
+            return Some(c.clone());
+        }
+        (!def.no_mana_cost && self.has_player_static(p, crate::card::PlayerStaticKind::TopHasPlot))
+            .then(|| def.mana_cost.clone())
+    }
+
     pub(super) fn plot_requirements(
         &self,
         p: PlayerId,
@@ -4008,6 +4063,7 @@ impl GameState {
                     once: false,
                     flash: false,
                     life: g.life,
+                    counter: false,
                 });
             }
         }
@@ -4048,6 +4104,7 @@ impl GameState {
                         once: *once,
                         flash: more.flash,
                         life: more.life,
+                        counter: more.counter,
                     });
                 }
             }
@@ -10989,11 +11046,42 @@ impl GameState {
                     self.objects[spell].kind = ObjKind::Token;
                 }
                 self.choose_copy_on_resolving(spell);
-                let counters = self.cast_way_counters(spell);
+                // "... and is a Vampire in addition to its other types"
+                // (The Tomb of Aclazotz).
+                let added_type = if self.grave_cast_spells.is_empty() {
+                    None
+                } else {
+                    self.grave_cast_spells
+                        .iter()
+                        .find(|(s, _)| *s == spell)
+                        .and_then(|(_, r)| r.subtype)
+                };
+                let mut counters = self.cast_way_counters(spell);
+                // "You may cast this card from your graveyard if .... If
+                // you do, this creature enters with a +1/+1 counter on it."
+                // (Undead Sprinter): cast by its own permission, which
+                // casts it with flashback (CR 614.1c).
+                if counters.is_none()
+                    && obj.cast.flashback()
+                    && obj.cast.cast_from() == Some(Zone::Graveyard)
+                    && def.graveyard_cast.as_ref().is_some_and(|g| g.counter)
+                {
+                    counters = Some((CounterKind::PlusOnePlusOne, 1));
+                }
+                // "If you cast a creature spell this way, that creature
+                // enters with an additional +1/+1 counter on it." (Mikey &
+                // Don, from the top of the library).
+                if counters.is_none()
+                    && !self.top_counter_spells.is_empty()
+                    && let Some(i) = self.top_counter_spells.iter().position(|s| *s == spell)
+                {
+                    self.top_counter_spells.swap_remove(i);
+                    counters = Some((CounterKind::PlusOnePlusOne, 1));
+                }
                 if counters.is_some() {
                     // "that creature enters with a finality counter on it"
                     // (the permission it was cast from a graveyard by).
-                    self.put_onto_battlefield_with(
+                    let new = self.put_onto_battlefield_with(
                         spell,
                         obj.controller,
                         super::replace::Enter {
@@ -11001,6 +11089,23 @@ impl GameState {
                             ..Default::default()
                         },
                     );
+                    if let Some(t) = added_type
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let timestamp = self.tick();
+                        self.effects.push(ContinuousEffect {
+                            source: Some(new),
+                            controller: obj.controller,
+                            timestamp,
+                            duration: Duration::Permanent,
+                            affected: Affected::Objects(smallvec::smallvec![new]),
+                            parts: smallvec::smallvec![Modification::AddSubtype(t)],
+                        });
+                        self.cbump();
+                    }
                 } else if obj.alt == AltCast::Sneak {
                     self.enter_sneaking(spell, obj.controller);
                 } else if obj.alt == AltCast::Impending
@@ -13055,6 +13160,9 @@ impl GameState {
                     .push((p, card, alt));
             }
         }
+        // "If you don't, ..." (Kellan, the Kid) sees whether one will be
+        // cast.
+        ctx.did = !chosen.is_empty();
         if riding && let Some(e) = self.exile_casts.as_mut() {
             // Only the cards that will be cast keep theirs.
             let pending = &e.pending;
@@ -19600,6 +19708,8 @@ impl GameState {
                 second,
                 exile_plot,
                 rest_hand,
+                exile,
+                cast,
             } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx) as usize;
@@ -19705,6 +19815,10 @@ impl GameState {
                                 !taken.contains(id)
                                     && matches(self, f, *id)
                                     && bound.is_none_or(|b| used + mv(self, *id) <= b)
+                                    // "You may cast a spell from among them
+                                    // without paying its mana cost": one
+                                    // that can be cast so.
+                                    && (!*cast || self.exile_castable(p, *id, AltCast::Free))
                             })
                             .map(|id| Choice::Target(Target::Object(id)))
                             .collect();
@@ -19766,6 +19880,25 @@ impl GameState {
                             },
                         );
                         ctx.created = Some(new);
+                    }
+                } else if *cast {
+                    // CR 608.2g: cast from the library as the effect
+                    // finishes (the last pending is cast first).
+                    ctx.did = !taken.is_empty();
+                    let e = self.exile_casts.get_or_insert_with(Box::default);
+                    for id in taken.iter().rev() {
+                        e.pending.push((p, *id, AltCast::Free));
+                    }
+                } else if *exile {
+                    // "You may exile a creature card from among them." (CR
+                    // 406.3: face up): "the exiled card" after, none if
+                    // none was.
+                    ctx.created = None;
+                    for id in &taken {
+                        let new = self.move_object(*id, Zone::Exile, false);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            ctx.created = Some(new);
+                        }
                     }
                 } else if *exile_plot {
                     // "You may exile a nonland card from among them. If you
@@ -21671,6 +21804,7 @@ pub(super) struct EffectCtx {
 /// One permission to play the top card of a library
 /// (`GameState::top_permissions`).
 #[derive(Copy, Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub(super) struct TopPerm {
     /// The permanent and ability giving it; `None` for one given until end
     /// of turn (`Effect::TopPermission`).
@@ -21681,6 +21815,9 @@ pub(super) struct TopPerm {
     pub flash: bool,
     /// "pay life equal to its mana value rather than pay its mana cost".
     pub life: bool,
+    /// "If you cast a creature spell this way, that creature enters with
+    /// an additional +1/+1 counter on it."
+    pub counter: bool,
 }
 
 /// How a permission to cast a spell without paying its mana cost is used

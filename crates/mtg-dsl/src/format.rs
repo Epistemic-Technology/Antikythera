@@ -199,6 +199,9 @@ fn format_inner(card: &Card) -> String {
         } else if let Some(c) = &g.extra {
             let _ = write!(line, " with {}", cost_text(c));
         }
+        if g.counter {
+            line.push_str(" enters with counter");
+        }
         let _ = writeln!(out, "{line}");
     }
     for a in &card.abilities {
@@ -1827,6 +1830,7 @@ impl Fmt {
                 who,
                 face,
                 of,
+                their,
             } => {
                 let n = num(*count);
                 let cs = if *count == Num::N(1) { "card" } else { "cards" };
@@ -1836,6 +1840,7 @@ impl Fmt {
                     mtg_core::card::ExileFace::Look => " face down look",
                 };
                 match who {
+                    Some(_) if *their => format!("exile top {n} {cs} of their{face}"),
                     Some(w) if *of => {
                         format!("exile top {n} {cs} of {}{face}", self.recipient(*w, t))
                     }
@@ -1873,6 +1878,8 @@ impl Fmt {
                 second,
                 exile_plot,
                 rest_hand,
+                exile,
+                cast,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -1942,6 +1949,12 @@ impl Fmt {
                 }
                 if *exile_plot {
                     s.push_str(" exile plotted");
+                }
+                if *exile {
+                    s.push_str(" exile");
+                }
+                if *cast {
+                    s.push_str(" cast free");
                 }
                 if let Some(tapped) = onto {
                     s.push_str(" onto battlefield");
@@ -2065,10 +2078,23 @@ impl Fmt {
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
-            Effect::GraveCastTurn { cards, rider } => format!(
-                "graveyard cast this turn {} cards{}",
-                filter(cards),
-                grave_rider(rider)
+            Effect::GraveCastTurn {
+                cards,
+                rider,
+                subtype,
+            } => format!(
+                "graveyard cast this turn {}cards{}{}{}{}",
+                if *cards == Filter::default() {
+                    String::new()
+                } else {
+                    format!("{} ", filter(cards))
+                },
+                grave_rider(rider),
+                if rider.this_turn_after { " after" } else { "" },
+                if rider.one { " one" } else { "" },
+                subtype
+                    .as_ref()
+                    .map_or(String::new(), |s| format!(" is {s}"))
             ),
             Effect::ProtectionOr { to, filter: f } => format!(
                 "{} gains protection from {} or from color of choice",
@@ -5538,6 +5564,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::AtLeast(n, inner) => format!("max {n} {}", count_expr_text(inner)),
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
+        CountExpr::TriggerAmount => "damage dealt".to_string(),
         CountExpr::CreaturesLeftThisTurn => "creatures left this turn".to_string(),
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
@@ -7211,6 +7238,15 @@ pub fn trigger_text(t: &Trigger, next: bool) -> String {
 fn trigger_text_one(t: &Trigger, next: bool) -> String {
     match t {
         Trigger::When(_) => unreachable!("unwrapped by trigger_text"),
+        Trigger::Next(inner)
+            if **inner
+                == Trigger::BeginningOfStep {
+                    step: Step::BeginningOfCombat,
+                    whose: Who::Any,
+                } =>
+        {
+            "at beginning of the next combat phase".to_string()
+        }
         Trigger::Next(inner) => trigger_text(inner, next).replacen("whenever", "when next", 1),
         Trigger::Batch(inner) => match &**inner {
             Trigger::PutIntoGraveyard(f) => format!(
@@ -8508,6 +8544,9 @@ fn top_play_body(lands: bool, spells: Option<&Filter>, more: &crate::ast::TopMor
     }
     if more.life {
         s.push_str(" pay life");
+    }
+    if more.counter {
+        s.push_str(" counter");
     }
     if let Some(c) = &more.cond {
         let _ = write!(s, " as long as {}", static_cond(c));
@@ -10160,6 +10199,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Morph(c) => format!("morph {c}"),
                 crate::ast::Mechanic::Evoke(c) => format!("evoke {c}"),
                 crate::ast::Mechanic::Madness(c) => format!("madness {c}"),
+                crate::ast::Mechanic::Mayhem(c) if c.is_empty() => "mayhem".to_string(),
                 crate::ast::Mechanic::Mayhem(c) => format!("mayhem {c}"),
                 crate::ast::Mechanic::Foretell(c) => format!("foretell {c}"),
                 crate::ast::Mechanic::Plot(c) => format!("plot {c}"),
@@ -10877,6 +10917,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "first equip free during your turns".to_string()
                 }
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
+                K::TopHasPlot => "top card has plot".to_string(),
+                K::PlotFromTop => "may plot from top".to_string(),
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
@@ -11265,6 +11307,9 @@ fn grave_rider(r: &mtg_core::card::GraveRider) -> String {
     }
     if r.exile {
         s.push_str(" exile instead");
+    }
+    if r.each_type {
+        s.push_str(" each type");
     }
     s
 }

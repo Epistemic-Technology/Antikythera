@@ -2646,6 +2646,9 @@ pub enum CountExpr {
     /// damage dealt to it this turn" of a creature that died): the damage
     /// marked on it, as it last existed on the battlefield (CR 120.6).
     SourceDamage,
+    /// The triggering event's amount as a count ("where X is the amount of
+    /// damage dealt", Kotis, the Fangkeeper): `Num::ThatMuch`'s value.
+    TriggerAmount,
     /// The colors of the `n`th target ("for each of its colors"), as it
     /// last existed once it has left (CR 608.2h).
     TargetColors(usize),
@@ -2963,6 +2966,7 @@ impl CountExpr {
             | CountExpr::TargetLibrary(_)
             | CountExpr::ThatSpellColors
             | CountExpr::SourceDamage
+            | CountExpr::TriggerAmount
             | CountExpr::TargetColors(_)
             | CountExpr::Their(_)
             | CountExpr::PlayersDidntDiscard { .. }
@@ -6590,6 +6594,19 @@ pub enum Effect {
         exile_plot: bool,
         #[serde(default)]
         rest_hand: bool,
+        /// "You may exile a creature card from among them." (Feral
+        /// Encounter, The Key to the Vault): the cards taken are exiled,
+        /// the last the resolution's card ("the exiled card").
+        #[serde(default)]
+        exile: bool,
+        /// "You may cast a spell from among them with mana value less than
+        /// or equal to ... without paying its mana cost. Put the rest on
+        /// the bottom of your library in a random order." (Cosmic Cube; CR
+        /// 608.2g): the card taken, castable without paying its mana cost,
+        /// stays in the library and is cast from there as the effect
+        /// finishes; the rest go as usual.
+        #[serde(default)]
+        cast: bool,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -8072,6 +8089,16 @@ pub enum PlayerStaticKind {
     /// controller may play land cards from their graveyard, using their
     /// land plays.
     LandsFromGraveyard,
+    /// "The top card of your library has plot. The plot cost is equal to
+    /// its mana cost." (Fblthp, Lost on the Range; CR 702.170a, 113.6):
+    /// with `PlotFromTop`, the controller may plot the top card of their
+    /// library for its mana cost.
+    TopHasPlot,
+    /// "You may plot nonland cards from the top of your library." (CR
+    /// 702.170a): a special action at sorcery speed exiles the nonland
+    /// top card of the controller's library plotted, for its plot cost
+    /// (its own, or its mana cost by `TopHasPlot`; its own first).
+    PlotFromTop,
     /// "You don't lose unspent red mana as steps and phases end." (CR
     /// 500.4, 106.4): the controller's red mana stays in their pool as
     /// each step and phase ends, cleanup included.
@@ -8480,6 +8507,30 @@ pub struct GraveRider {
     /// it instead." (CR 614.1a): exiled as it leaves the stack.
     #[serde(default)]
     pub exile: bool,
+    /// "During each of your turns, you may play a land and cast a
+    /// permanent spell of each permanent type from your graveyard."
+    /// (Muldrotha, the Gravetide; CR 601.3, 305.1): in each of the
+    /// controller's turns, one card of each permanent type by this
+    /// permission (`GameState::grave_types_used`); a card of several
+    /// types uses one of them still open, the engine's pick (land,
+    /// artifact, enchantment, planeswalker, battle, then creature).
+    #[serde(default)]
+    pub each_type: bool,
+    /// "you may cast spells from your graveyard this turn" (Forgotten
+    /// Cellar) rather than "Until end of turn, you may cast ..." (wording
+    /// only, `Effect::GraveCastTurn`).
+    #[serde(default)]
+    pub this_turn_after: bool,
+    /// "You may cast a creature spell from your graveyard this turn."
+    /// (The Tomb of Aclazotz): one spell by the permission, which ends as
+    /// it is cast (`Effect::GraveCastTurn` only).
+    #[serde(default)]
+    pub one: bool,
+    /// "... and is a Vampire in addition to its other types": the
+    /// permanent the spell becomes has this subtype too, for as long as
+    /// it stays on the battlefield (CR 613.1d, layer 4).
+    #[serde(default)]
+    pub subtype: Option<Subtype>,
 }
 
 /// The rest of a permission to play from the top of the library
@@ -8500,6 +8551,12 @@ pub struct TopPlayMore {
     /// rather than pay its mana cost." (Bolas's Citadel; CR 118.9, 119.4):
     /// an alternative cost, `AltCast::PayLife`.
     pub life: bool,
+    /// "If you cast a creature spell this way, that creature enters with
+    /// an additional +1/+1 counter on it." (Mikey & Don, Party Planners;
+    /// CR 614.1c): recorded as the spell is cast
+    /// (`GameState::top_counter_spells`).
+    #[serde(default)]
+    pub counter: bool,
 }
 
 /// A permission to play from the top of the library given until end of
@@ -10476,6 +10533,7 @@ pub struct GraveExile {
 /// A card's permission to be cast from its owner's graveyard
 /// (`CardDef::graveyard_cast`).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize, Default)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct GraveyardCast {
     /// Offered only while this holds ("as long as you control a Zombie",
     /// "if you gained life this turn"; "Max speed —").
@@ -10488,6 +10546,11 @@ pub struct GraveyardCast {
     /// than paying its mana cost"); otherwise it is the mana cost and the
     /// rest is paid in addition.
     pub alt_mana: bool,
+    /// "If you do, this creature enters with a +1/+1 counter on it."
+    /// (Undead Sprinter; CR 614.1c): a permanent spell cast by this
+    /// permission enters with one.
+    #[serde(default)]
+    pub counter: bool,
 }
 
 /// "You may pay {1} and return a basic land you control to its owner's hand

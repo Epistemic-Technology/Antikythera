@@ -2164,6 +2164,14 @@ pub struct GameState {
     pub loyalty_activated: Vec<ObjId>,
     /// "Activate only once each turn" abilities used this turn.
     pub activated_once: Vec<(ObjId, crate::card::AbilityId)>,
+    /// "a land and ... a permanent spell of each permanent type from your
+    /// graveyard" (`GraveRider::each_type`, Muldrotha): each permission's
+    /// permanent types used this turn, as bits of `CardType` (CR 601.3).
+    pub grave_types_used: Vec<(ObjId, crate::card::AbilityId, u16)>,
+    /// Creature spells cast from the top of a library by a permission with
+    /// "that creature enters with an additional +1/+1 counter on it"
+    /// (`TopPlayMore::counter`), while they're on the stack.
+    pub top_counter_spells: Vec<ObjId>,
     /// Triggered abilities limited each turn (`TurnLimit`): one entry each
     /// time one triggered (`TurnLimit::Triggers`) or its controller did
     /// what it limits (`TurnLimit::Do`) this turn. A new object has a new
@@ -3704,6 +3712,14 @@ impl GameState {
             && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::LandsFromGraveyard
             })
+    }
+
+    /// Whether a static ability of a permanent `p` controls gives them
+    /// `kind` (a kind without data: "The top card of your library has
+    /// plot.").
+    pub fn has_player_static(&self, p: PlayerId, kind: crate::card::PlayerStaticKind) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, k)| who == p && k == kind)
     }
 
     /// "You don't lose unspent red mana as steps and phases end." applies

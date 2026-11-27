@@ -245,6 +245,7 @@ impl GameState {
         let Some(way) = self.way_of(player, choice) else {
             return;
         };
+        let mut top_counter = false;
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
@@ -265,6 +266,10 @@ impl GameState {
                 {
                     self.activated_once.push((src, a));
                 }
+                // "If you cast a creature spell this way, that creature
+                // enters with an additional +1/+1 counter on it."
+                top_counter = perms.iter().any(|t| t.counter)
+                    && self.pool.get(self.objects[id].def).is_creature();
             }
             // "Once each turn, you may pay {0} rather than pay the mana
             // cost ...": that permanent's grant is used.
@@ -307,7 +312,27 @@ impl GameState {
         {
             self.activated_once.push(key);
         }
+        // "You may cast a creature spell from your graveyard this turn."
+        // (The Tomb of Aclazotz): that permission is used up.
+        if let Some(r) = rider.as_ref().filter(|r| r.one)
+            && let Some(i) = self
+                .grave_turn_grants
+                .iter()
+                .position(|(who, _, g)| *who == player && g == r)
+        {
+            self.grave_turn_grants.remove(i);
+        }
+        // "a permanent spell of each permanent type": that type is used.
+        if rider.as_ref().is_some_and(|r| r.each_type) {
+            self.use_grave_type(player, way.card);
+        }
         let spell = self.begin_way(player, way);
+        if top_counter {
+            let objects = &self.objects;
+            self.top_counter_spells
+                .retain(|s| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
+            self.top_counter_spells.push(spell);
+        }
         if let Some(r) = rider {
             let objects = &self.objects;
             self.grave_cast_spells

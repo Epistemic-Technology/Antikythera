@@ -91,7 +91,7 @@ impl GameState {
         }
         // Fewer riders first: no added cost, then no finality counter,
         // then not once each turn.
-        let rank = |r: &GraveRider| (r.costs(), r.finality, r.once || r.exile);
+        let rank = |r: &GraveRider| (r.costs(), r.finality, r.once || r.exile || r.each_type);
         let take = |r: &'a GraveRider, found: &mut Option<&'a GraveRider>| {
             if found.is_none_or(|b| rank(r) < rank(b)) {
                 *found = Some(r);
@@ -117,6 +117,7 @@ impl GameState {
             for (src, a, g) in self.grants_with_source(card) {
                 if let GrantedWay::Cast(r) = g
                     && (!r.once || self.grave_once_open(p, src, a))
+                    && (!r.each_type || self.grave_type_pick(p, src, a, card).is_some())
                 {
                     take(r, &mut found);
                 }
@@ -130,6 +131,77 @@ impl GameState {
     /// turn, not yet used this turn.
     fn grave_once_open(&self, p: PlayerId, src: ObjId, a: crate::card::AbilityId) -> bool {
         self.active_player == p && !self.activated_once.contains(&(src, a))
+    }
+
+    /// The permanent type (a `CardType` bit) `card` would use of the
+    /// "a land and ... a permanent spell of each permanent type"
+    /// permission `src`'s ability `a` gives `p` (Muldrotha; CR 601.3):
+    /// during their own turn, one of the card's permanent types not used
+    /// by that permission this turn. A land played is a land (CR 305.1);
+    /// a spell of several types takes the first open of artifact,
+    /// enchantment, planeswalker, battle, creature (the engine's pick).
+    fn grave_type_pick(
+        &self,
+        p: PlayerId,
+        src: ObjId,
+        a: crate::card::AbilityId,
+        card: ObjId,
+    ) -> Option<u16> {
+        if self.active_player != p {
+            return None;
+        }
+        let o = self.objects.get(card)?;
+        // A spell already cast by it has used its type (recorded as the
+        // cast began); its costs and rider are still this permission's.
+        if o.zone == Zone::Stack {
+            return Some(0);
+        }
+        let def = self.pool.get(o.def);
+        let used = self
+            .grave_types_used
+            .iter()
+            .filter(|(s, b, _)| *s == src && *b == a)
+            .fold(0u16, |m, (_, _, t)| m | t);
+        let bit = |t: CardType| 1u16 << (t as u16);
+        let order: &[CardType] = if def.is_land() {
+            &[CardType::Land]
+        } else {
+            &[
+                CardType::Artifact,
+                CardType::Enchantment,
+                CardType::Planeswalker,
+                CardType::Battle,
+                CardType::Creature,
+            ]
+        };
+        order
+            .iter()
+            .find(|t| def.types.contains(**t) && used & bit(**t) == 0)
+            .map(|t| bit(*t))
+    }
+
+    /// Records the permanent type a card played or cast from the
+    /// graveyard by an "each permanent type" permission uses
+    /// (`grave_types_used`, Muldrotha): the first such permission open
+    /// for it, when no permission without that limit lets it be played.
+    pub(in crate::engine) fn use_grave_type(&mut self, p: PlayerId, card: ObjId) {
+        if !(self.pool.card_grants && self.player_static_sources > 0) {
+            return;
+        }
+        if self.grave_permission(p, card).is_none_or(|r| !r.each_type) {
+            return;
+        }
+        let found = self
+            .grants_with_source(card)
+            .find_map(|(src, a, g)| match g {
+                GrantedWay::Cast(r) if r.each_type => {
+                    self.grave_type_pick(p, src, a, card).map(|t| (src, a, t))
+                }
+                _ => None,
+            });
+        if let Some(e) = found {
+            self.grave_types_used.push(e);
+        }
     }
 
     /// The once-each-turn permission a cast of `card` from the graveyard

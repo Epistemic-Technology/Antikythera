@@ -816,6 +816,11 @@ fn restricted_mana_text(card: &Card, m: Mana, r: &crate::ast::ManaRestriction) -
 /// spells": a restriction's spells in the plural, alternatives joined by
 /// `join`.
 fn plural_spells(f: &Filter, card: &Card, join: &str) -> String {
+    // "you may cast spells from your graveyard this turn" (Forgotten
+    // Cellar).
+    if *f == Filter::default() {
+        return "spells".to_string();
+    }
     let one = |g: &Filter| {
         let s = spells_subject(g, card);
         let s = s.strip_suffix(" spells").unwrap_or(&s).to_string();
@@ -1321,6 +1326,11 @@ fn top_play_text(
             " If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.",
         );
     }
+    if more.counter {
+        after.push_str(
+            " If you cast a creature spell this way, that creature enters with an additional +1/+1 counter on it.",
+        );
+    }
     (body, after)
 }
 
@@ -1345,6 +1355,27 @@ fn top_spells(f: &Filter, card: &Card) -> String {
             None => s,
         }
     };
+    // "Mutant, Ninja, or Turtle spells" (Mikey & Don): three or more lone
+    // subtypes.
+    let mut subs = Vec::new();
+    let mut at = Some(f);
+    while let Some(g) = at {
+        match g.subtypes.as_slice() {
+            [s] if Filter {
+                subtypes: Vec::new(),
+                or: None,
+                ..g.clone()
+            } == Filter::default() =>
+            {
+                subs.push(s.clone());
+            }
+            _ => break,
+        }
+        at = g.or.as_deref();
+    }
+    if at.is_none() && subs.len() >= 3 {
+        return format!("{} spells", or_list(&subs));
+    }
     if let Some(alt) = &f.or {
         let (b, a) = crate::format::factor_qualifiers(f, alt);
         let (b, a) = (one(&b), one(&a));
@@ -1458,6 +1489,14 @@ fn sentence(s: &str) -> String {
 /// ", and mana of any type can be spent to cast that spell" (`plural`:
 /// "them"), ". A spell cast this way costs {2} more to cast"; empty for
 /// none.
+/// Whether a spell's mana value bound is a `count where ...` count, its X
+/// named by the sentence before ("exile the top X cards ..., where X is
+/// ...").
+fn named_x(mv: Option<Num>, ctx: &Ctx) -> bool {
+    matches!(mv, Some(Num::Count(i)) if ctx.card.counts.get(usize::from(i))
+        .is_some_and(|c| c.style == crate::ast::CountStyle::Where))
+}
+
 fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
     use crate::ast::SpendWording;
     use mtg_core::card::SpendAs;
@@ -7266,6 +7305,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::SourceDamage => {
             return "the amount of damage dealt to it this turn".to_string();
         }
+        CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
         CountExpr::TargetColors(_) => {
             return if each {
                 "for each of its colors".to_string()
@@ -7725,10 +7765,18 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = if c.text.contains(" until you reveal X ") {
                     c.text
                         .replacen(". ", &format!(", where X is {phrase}. "), 1)
-                } else {
+                } else if c.text.contains(" cards of your library") {
                     c.text.replacen(
                         " cards of your library",
                         &format!(" cards of your library, where X is {phrase}"),
+                        1,
+                    )
+                } else {
+                    // "exile the top X cards of their library, where X is
+                    // the amount of damage dealt" (Kotis).
+                    c.text.replacen(
+                        " cards of their library",
+                        &format!(" cards of their library, where X is {phrase}"),
                         1,
                     )
                 };
@@ -7888,6 +7936,9 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     c.text = c.text.replacen("X cards", &phrase, 1);
                 }
             }
+            // "exile a number of cards from the top of your library equal
+            // to its power" (End-Blaze Epiphany): worded by the effect.
+            CountStyle::Equal if matches!(e, Effect::ExilePlayable { .. }) => {}
             // "Each player's life total becomes the number of creatures
             // they control." (Biorhythm).
             CountStyle::Equal if matches!(e, Effect::LifeBecomes { .. }) => {
@@ -8868,6 +8919,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             who,
             face,
             of,
+            their,
         } => {
             let one = *count == Num::N(1);
             // "the top card of each player's library" (Etali).
@@ -8880,6 +8932,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             });
             let whose = match &of_whose {
+                _ if *their => "their",
                 Some(w) => w.as_str(),
                 None if who.is_some() => "their",
                 None => "your",
@@ -9002,9 +9055,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 // "exile that many cards from the top of your library".
                 format!("{exile} that many cards from the top of {whose} library")
+            } else if let Num::Count(i) = count
+                && let Some(c) = ctx.card.counts.get(usize::from(*i))
+                && c.style == crate::ast::CountStyle::Equal
+            {
+                // "exile a number of cards from the top of your library
+                // equal to its power, then choose a card exiled this way"
+                // (End-Blaze Epiphany); "Exile cards from the top of your
+                // library equal to the excess damage dealt to that
+                // creature this way." (Archaic's Agony).
+                let phrase = count_phrase_in(&c.expr.clone(), ctx, false);
+                if *choose {
+                    format!(
+                        "{exile} a number of cards from the top of {whose} library equal to {phrase}"
+                    )
+                } else {
+                    let phrase = phrase.strip_prefix("the amount of ").map_or(phrase.clone(), |p| format!("the {p}"));
+                    format!("{exile} cards from the top of {whose} library equal to {phrase}")
+                }
             } else {
                 format!("{exile} {top}")
             };
+            let equal = matches!(count, Num::Count(i) if ctx.card.counts.get(usize::from(*i))
+                .is_some_and(|c| c.style == crate::ast::CountStyle::Equal));
             // "Exile the top two cards of target opponent's library face
             // down." (CR 406.3).
             let head = if *face_down && !look_first {
@@ -9020,6 +9093,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // play that card."
             let head = if *choose_one {
                 format!("{head}. Choose one")
+            } else if *choose && equal {
+                format!("{head}, then choose a card exiled this way")
             } else if *choose {
                 format!("{head}. Choose one of them")
             } else {
@@ -9293,7 +9368,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         AmongWords::ThisWay => "cards exiled this way",
                         _ => "the exiled cards",
                     };
-                    format!("{many} {kind}spells from among {among}")
+                    // "any number of spells with mana value X or less from
+                    // among them" (Kotis): X named before by a `where`
+                    // count.
+                    let x = if !*below && named_x(*mv, ctx) {
+                        " with mana value X or less"
+                    } else {
+                        ""
+                    };
+                    format!("{many} {kind}spells{x} from among {among}")
                 }
             };
             let free = match (cost, words.many()) {
@@ -9307,6 +9390,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // gained this turn".
             let bound = match (mv, below) {
                 (None, _) => String::new(),
+                _ if words.many() && !*below && named_x(*mv, ctx) => String::new(),
                 (Some(Num::N(n)), false) => format!(" if that spell's mana value is {n} or less"),
                 (Some(Num::N(n)), true) => format!(" if that spell's mana value is less than {n}"),
                 (Some(n), below) => {
@@ -9939,6 +10023,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             second,
             exile_plot,
             rest_hand,
+            exile,
+            cast,
         } => {
             // "Reveal cards from the top of your library until you reveal
             // two land cards. Put those land cards onto the battlefield
@@ -10034,6 +10120,48 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "You may exile a nonland card from among them. If you do, it
             // becomes plotted. Put the rest into your hand." (Make Your Own
             // Luck).
+            // "You may exile a creature card from among them. Put the rest
+            // on the bottom of your library in a random order." (Feral
+            // Encounter).
+            // "You may cast a spell from among them with mana value less than
+            // or equal to the greatest power among attacking creatures you
+            // control without paying its mana cost. Put the rest on the
+            // bottom of your library in a random order." (Cosmic Cube).
+            if *cast {
+                let f = filter.clone().unwrap_or_default();
+                let bare = Filter {
+                    status: mtg_core::card::StatusQuals {
+                        bound: None,
+                        ..f.status
+                    },
+                    mana_value: None,
+                    ..f.clone()
+                };
+                let head_words = card_filter_a(&bare, ctx.card);
+                let quality = f
+                    .status
+                    .bound
+                    .map_or(String::new(), |b| format!(" with {}", bound_phrase(b, ctx.card)));
+                let kind = head_words
+                    .strip_suffix(" card")
+                    .unwrap_or(&head_words)
+                    .replace("a nonland", "a")
+                    .replace("an nonland", "a");
+                let may = if *optional { "You may cast" } else { "Cast" };
+                return Clause::imperative(format!(
+                    "{head}. {may} {kind} spell from among them{quality} without paying its mana cost. Put {}",
+                    rest("the rest")
+                ));
+            }
+            if *exile {
+                let f = filter.clone().unwrap_or_default();
+                let w = card_filter_a(&f, ctx.card);
+                let may = if *optional { "You may exile" } else { "Exile" };
+                return Clause::imperative(format!(
+                    "{head}. {may} {w} from among them. Put {}",
+                    rest("the rest")
+                ));
+            }
             if *exile_plot {
                 let f = filter.clone().unwrap_or_default();
                 let w = card_filter_a(&f, ctx.card);
@@ -10778,7 +10906,43 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Until end of turn, you may cast creature spells from your
         // graveyard by foraging in addition to paying their other costs.
         // If you cast a spell this way, ..."
-        Effect::GraveCastTurn { cards, rider } => Clause::imperative(format!(
+        // "you may cast spells from your graveyard this turn" (Forgotten
+        // Cellar).
+        // "You may cast a creature spell from your graveyard this turn. If
+        // you do, it enters with a finality counter on it and is a Vampire
+        // in addition to its other types." (The Tomb of Aclazotz).
+        Effect::GraveCastTurn {
+            cards,
+            rider,
+            subtype,
+        } if rider.one => {
+            let kind = card_filter_phrase(cards, ctx.card);
+            let kind = kind.trim();
+            let spell = if kind.is_empty() {
+                "a spell".to_string()
+            } else {
+                with_article(&format!("{kind} spell"))
+            };
+            let mut riders = Vec::new();
+            if rider.finality {
+                riders.push("it enters with a finality counter on it".to_string());
+            }
+            if let Some(s) = subtype {
+                riders.push(format!("is {} in addition to its other types", with_article(s)));
+            }
+            let tail = if riders.is_empty() {
+                String::new()
+            } else {
+                format!(". If you do, {}", riders.join(" and "))
+            };
+            Clause::imperative(format!(
+                "you may cast {spell} from your graveyard this turn{tail}"
+            ))
+        }
+        Effect::GraveCastTurn { cards, rider, .. } if rider.this_turn_after => Clause::imperative(
+            format!("you may {} this turn", grave_rider_text(cards, rider, ctx.card)),
+        ),
+        Effect::GraveCastTurn { cards, rider, .. } => Clause::imperative(format!(
             "until end of turn, you may {}",
             grave_rider_text(cards, rider, ctx.card)
         )),
@@ -13083,11 +13247,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         }
                         None => "spell".to_string(),
                     };
+                    let noun = noun.trim().to_string();
                     // "a spell with mana value 4 or less from your hand",
                     // but "a spell from your hand with mana value less
                     // than or equal to that damage".
                     match max {
                         None => format!("{} {from_words}", with_article(&noun)),
+                        // "a permanent spell with equal or lesser mana value
+                        // from your hand" (Kellan, the Kid): the triggering
+                        // spell's.
+                        Some(Num::Count(i))
+                            if matches!(
+                                ctx.card.counts[usize::from(*i)].expr,
+                                crate::ast::CountExpr::TriggerStat {
+                                    stat: mtg_core::card::Stat::ManaValue,
+                                    spell: true,
+                                    ..
+                                }
+                            ) =>
+                        {
+                            format!(
+                                "{} with equal or lesser mana value {from_words}",
+                                with_article(&noun)
+                            )
+                        }
                         Some(Num::ThatMuch) => format!(
                             "{} from your hand with mana value less than or equal to that damage",
                             with_article(&noun)
@@ -17595,6 +17778,13 @@ fn card_grant_text(
     lookup: &dyn Lookup,
 ) -> String {
     use crate::ast::Granted;
+    // "During each of your turns, you may play a land and cast a permanent
+    // spell of each permanent type from your graveyard." (Muldrotha).
+    if let Granted::Cast(r) = grant
+        && r.each_type
+    {
+        return "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard.".to_string();
+    }
     // "During your turn, you may cast instant and sorcery spells from your
     // graveyard by paying 1 life in addition to their other costs."
     // "Once during each of your turns, you may cast a Zombie creature
@@ -18616,6 +18806,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::When(_) => unreachable!("unwrapped above"),
         // "When you next cast an instant or sorcery spell" (the delayed
         // trigger adds "this turn").
+        // "At the beginning of the next combat phase this turn" (Feral
+        // Encounter).
+        Trigger::Next(inner) if matches!(**inner, Trigger::BeginningOfStep { .. }) => {
+            "at the beginning of the next combat phase".to_string()
+        }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
             .replacen("whenever you cast", "when you next cast", 1)
             .replacen("whenever you attack", "when you next attack", 1),
@@ -20987,7 +21182,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             if *whose == Who::Any && *from_battlefield {
                 return format!("If a permanent would be put into a graveyard, {instead}.");
             }
-            format!("If {what} would be put into {gy} {from}, {instead}.")
+            // "if a card would be put into your graveyard from anywhere this
+            // turn, exile it instead" (Forgotten Cellar) as an effect.
+            let turn = if this_turn { " this turn" } else { "" };
+            format!("If {what} would be put into {gy} {from}{turn}, {instead}.")
         }
         (Replaces::FilteredToGraveyard(f), outcome) => {
             let instead = match outcome {
@@ -23044,6 +23242,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 | CountExpr::DifferentPowers(_) => {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
                     format!("there are {} {many}", or_more(*n))
+                }
+                // "a non-Zombie creature died this turn" (Undead Sprinter).
+                CountExpr::DiedThisTurn(f) if *n == 1 => {
+                    format!("{} died this turn", filter_a(f, card))
                 }
                 _ => format!("{phrase} is {} or greater", number_word(*n)),
             }
@@ -26216,6 +26418,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Morph(c) => format!("Morph {c}"),
             crate::ast::Mechanic::Evoke(c) => format!("Evoke {c}"),
             crate::ast::Mechanic::Madness(c) => format!("Madness {c}"),
+            // A land's mayhem has no cost (Oscorp Industries).
+            crate::ast::Mechanic::Mayhem(c) if c.is_empty() => "Mayhem".to_string(),
             crate::ast::Mechanic::Mayhem(c) => format!("Mayhem {c}"),
             crate::ast::Mechanic::Foretell(c) => format!("Foretell {c}"),
             crate::ast::Mechanic::Plot(c) => format!("Plot {c}"),
@@ -27143,6 +27347,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                 ),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
+                K::TopHasPlot => {
+                    "the top card of your library has plot. The plot cost is equal to its mana cost"
+                        .to_string()
+                }
+                K::PlotFromTop => {
+                    "you may plot nonland cards from the top of your library".to_string()
+                }
                 K::KeepRedMana => {
                     "you don't lose unspent red mana as steps and phases end".to_string()
                 }
@@ -27469,6 +27680,9 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
         );
     }
     s.push('.');
+    if g.counter {
+        s.push_str(" If you do, this creature enters with a +1/+1 counter on it.");
+    }
     s
 }
 
