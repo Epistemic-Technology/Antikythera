@@ -7447,6 +7447,18 @@ impl Compiler<'_> {
                     "a granted static ability can only change abilities, power, and toughness",
                 );
             }
+            // A player-level static ability ("You can't lose the game",
+            // Cloudsteel Kirin) is found on the permanents whose printed
+            // card has one (`has_player_static`): granted, it would do
+            // nothing.
+            if matches!(
+                def,
+                AbilityDef::PlayerStatic { .. } | AbilityDef::TriggerAgain { .. }
+            ) {
+                return self.err(
+                    "a player-level static ability (`you can't lose the game`, `trigger never ...`) can't be granted",
+                );
+            }
             return Ok(Modification::AddAbility(self.pool.register_ability(def)));
         }
         let out = self.modification(m);
@@ -9411,6 +9423,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
+        StaticCondition::ThatLife { .. } => {
+            Some("\"that player's life\" has no player in a static ability: write `your life` or `opponent life`")
+        }
         StaticCondition::CountAtLeast(n, _) if !n.in_static() => {
             Some("a static ability can't use this count: it exists only while an effect resolves")
         }
