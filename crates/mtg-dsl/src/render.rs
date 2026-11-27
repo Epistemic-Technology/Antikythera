@@ -24721,6 +24721,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // CR 702.183: "Tiered (Choose one additional cost.)", then
         // "• Thunder — {3} — <effects>" per mode.
         Ability::Tiered(modes) => {
+            const PT: &str = "base power and toughness ";
             let mut out = "Tiered (Choose one additional cost.)".to_string();
             // "... and has the chosen base power and toughness." then
             // "• Galian Beast — {0} — 3/2." (Vincent's Limit Break): modes
@@ -24733,7 +24734,6 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     sentences(&m.effects, &mut ctx)
                 })
                 .collect();
-            const PT: &str = "base power and toughness ";
             let split = |t: &str| -> Option<(String, String)> {
                 let i = t.find(PT)?;
                 let rest = &t[i + PT.len()..];

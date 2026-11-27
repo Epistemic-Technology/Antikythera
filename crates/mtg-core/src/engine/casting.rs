@@ -6396,10 +6396,10 @@ impl GameState {
                         // names": that many names among them.
                         if ab.cost.different_names {
                             let mut defs: SmallVec<[_; 8]> = SmallVec::new();
-                            for s in &c {
-                                let d = self.objects[*s].def;
-                                if !defs.contains(&d) {
-                                    defs.push(d);
+                            for cand in &c {
+                                let def = self.objects[*cand].def;
+                                if !defs.contains(&def) {
+                                    defs.push(def);
                                 }
                             }
                             if defs.len() < ab.cost.chosen_count() {
@@ -6410,11 +6410,15 @@ impl GameState {
                         // X": the sacrificed permanent's mana value is X,
                         // so only one some target fits with (CR 601.2c).
                         if ab.cost.sacrifice_sets_x() {
-                            c.retain(|s| {
-                                let x = self.pool.get(self.objects[*s].def).mana_cost.mana_value();
+                            c.retain(|cand| {
+                                let mv = self
+                                    .pool
+                                    .get(self.objects[*cand].def)
+                                    .mana_cost
+                                    .mana_value();
                                 ab.targets
                                     .iter()
-                                    .all(|t| self.x_fits_from(p, *t, id, id, x))
+                                    .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
                             });
                         }
                         c.into_iter().map(Some).collect()
@@ -7248,7 +7252,7 @@ impl GameState {
                 .iter()
                 .filter(|&&c| self.objects[c].controller == caster)
                 .filter_map(|&c| self.characteristics(c))
-                .filter(|c| c.is_creature())
+                .filter(crate::state::Characteristics::is_creature)
                 .map(|c| c.toughness.max(0))
                 .max()
                 .unwrap_or(0);
