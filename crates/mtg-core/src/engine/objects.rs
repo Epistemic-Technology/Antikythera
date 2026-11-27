@@ -1413,14 +1413,52 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(super) fn end_temp_copies(&mut self, next_turn_of: Option<PlayerId>) {
-        let mut ending: SmallVec<[crate::state::TempCopy; 2]> = SmallVec::new();
-        self.temp_copies.retain(|t| {
-            let ends = t.next_turn_of == next_turn_of;
-            if ends {
-                ending.push(*t);
-            }
-            !ends
+        self.end_temp_copies_where(|_, t| {
+            t.next_turn_of == next_turn_of && t.linked.is_none() && !t.end_step
         });
+    }
+
+    /// "until the next end step": the copy effects ending as an end step
+    /// begins.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn end_step_copies(&mut self) -> bool {
+        self.end_temp_copies_where(|_, t| t.end_step)
+    }
+
+    /// CR 611.2b: the copy effects lasting while their source is on the
+    /// battlefield ("until this Aura leaves the battlefield") or attached
+    /// to the copy ("for as long as this Equipment remains attached to
+    /// it") whose source no longer is; checked with the state-based
+    /// actions. Whether any ended.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn expire_linked_copies(&mut self) -> bool {
+        self.end_temp_copies_where(|st, t| {
+            let Some((src, attached)) = t.linked else {
+                return false;
+            };
+            !st.objects.get(src).is_some_and(|o| {
+                o.zone == Zone::Battlefield && (!attached || o.attached_to == Some(t.obj))
+            })
+        })
+    }
+
+    /// End the copy effects `ends` picks; whether any did.
+    fn end_temp_copies_where(
+        &mut self,
+        ends: impl Fn(&GameState, &crate::state::TempCopy) -> bool,
+    ) -> bool {
+        let mut ending: SmallVec<[crate::state::TempCopy; 2]> = SmallVec::new();
+        let all = std::mem::take(&mut self.temp_copies);
+        for t in all {
+            if ends(self, &t) {
+                ending.push(t);
+            } else {
+                self.temp_copies.push(t);
+            }
+        }
+        let any = !ending.is_empty();
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
             if self
@@ -1431,6 +1469,7 @@ impl GameState {
                 self.set_copy_def(t.obj, t.def, t.except, t.sized);
             }
         }
+        any
     }
 
     /// Give `id` the copiable values of `def` with `x`'s exceptions (and

@@ -2296,6 +2296,12 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, false)
                 )
             }
+            // "target creature on the battlefield or creature card in a
+            // graveyard" (Taskmaster, Mercenary Mimic).
+            Target::PermanentOrGraveyard(f) => {
+                let p = filter_phrase(f, self.card, false);
+                format!("target {p} on the battlefield or {p} card in a graveyard")
+            }
             Target::ExileCard {
                 filter,
                 who,
@@ -2320,6 +2326,7 @@ impl<'a> Ctx<'a> {
                     }
                     _ if filter.that_player.is_some() => "that player's graveyard",
                     Who::You => "your graveyard",
+                    Who::Opponents if filter.defending => "defending player's graveyard",
                     Who::Opponents => "an opponent's graveyard",
                     Who::Any if *graveyards => "graveyards",
                     Who::Any => "a graveyard",
@@ -2731,6 +2738,8 @@ impl<'a> Ctx<'a> {
             Recipient::Granter => self.card.name.clone(),
             Recipient::GranterIt => "it".to_string(),
             Recipient::GranterController => format!("{}'s controller", self.card.name),
+            // "for each of them" (Kambal, Profiteering Mayor).
+            Recipient::Batch(_) => "each of them".to_string(),
             Recipient::ExiledWith(i) => {
                 // CR 607.2a: "all cards exiled with this artifact", "each
                 // creature card exiled with this land".
@@ -3288,6 +3297,13 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            Target::PermanentOrGraveyard(f) => {
+                let p = filter_phrase(f, self.card, false);
+                format!(
+                    "{} on the battlefield and/or {p} cards in graveyards",
+                    filter_phrase(f, self.card, true)
+                )
+            }
             Target::ExileCard {
                 filter,
                 who,
@@ -3314,6 +3330,7 @@ impl<'a> Ctx<'a> {
                     }
                     _ if filter.that_player.is_some() => "that player's graveyard",
                     Who::You => "your graveyard",
+                    Who::Opponents if filter.defending => "defending player's graveyard",
                     Who::Opponents => "an opponent's graveyard",
                     Who::Any if *graveyards => "graveyards",
                     Who::Any => "a single graveyard",
@@ -3416,7 +3433,9 @@ fn target_noun(t: &Target) -> String {
         Target::Spell(_) => "spell".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
-        Target::PermanentOrSuspended(_) => "permanent or card".to_string(),
+        Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
+            "permanent or card".to_string()
+        }
         Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
         Target::Spec(s) => match s {
             TargetSpec::Any | TargetSpec::AnyOther | TargetSpec::AnyDamaged => {
@@ -3453,7 +3472,7 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::CreatureCardInYourGraveyard
             | TargetSpec::GraveyardCard { .. }
             | TargetSpec::ExileCard { .. } => "card".to_string(),
-            TargetSpec::PermanentOrSuspended(_) => "permanent or card".to_string(),
+            TargetSpec::PermanentOrSuspended(_) | TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
             TargetSpec::Spell
             | TargetSpec::CreatureSpell
             | TargetSpec::NoncreatureSpell
@@ -3578,6 +3597,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::GraveyardCard { .. } => "target card from a graveyard",
         TargetSpec::ExileCard { .. } => "target card in exile",
         TargetSpec::PermanentOrSuspended(_) => "target permanent or suspended card",
+        TargetSpec::PermanentOrGraveyard(_) => "target permanent or card in a graveyard",
         TargetSpec::UpTo(_) => "up to one target permanent",
         TargetSpec::Many(_) => "any number of target permanents",
     }
@@ -6063,6 +6083,17 @@ fn token_description_plain(
             plural(count, "token")
         );
     }
+    // "create a tapped Mutavault token" (Mutable Explorer): a land token
+    // with no subtype is named for the card it is, its abilities in the
+    // reminder text.
+    if token.types == [CardType::Land] && token.pt.is_none() && token.subtypes.is_empty() {
+        let shown = token.display_name.as_deref().unwrap_or(&token.name);
+        return format!(
+            "{} {tap}{shown} {}",
+            count_words(count, if tapped { "a" } else { article(shown) }),
+            plural(count, "token")
+        );
+    }
     let mut words: Vec<String> = Vec::new();
     if tapped {
         words.push("tapped".to_string());
@@ -6117,11 +6148,12 @@ fn token_description_plain(
         words.join(" "),
         plural(count, "token")
     );
+    let mut that_part = String::new();
     if all_colors {
-        s.push_str(" that's all colors");
+        that_part.push_str(" that's all colors");
     }
     if let Some(cs) = &that_colors {
-        let _ = write!(s, " that's {cs}");
+        let _ = write!(that_part, " that's {cs}");
     }
     // A creature token whose name is not its subtypes is named (CR
     // 111.4): "a 2/2 colorless Wizard Soldier creature token named Cadet".
@@ -6134,7 +6166,7 @@ fn token_description_plain(
     // colorless artifact token named Munitions with ..." (Weapons
     // Manufacturing).
     let unnamed_type = token.subtypes.is_empty() && !token.types.contains(&CardType::Creature);
-    let named = ((token.types.contains(&CardType::Creature) || equipment || unnamed_type)
+    let mut named = ((token.types.contains(&CardType::Creature) || equipment || unnamed_type)
         && shown != token.subtypes.join(" "))
     .then(|| format!(" named {shown}"));
     let mut equip_last: Vec<String> = Vec::new();
@@ -6177,6 +6209,16 @@ fn token_description_plain(
         }
     }
     merge_token_restrictions(&mut quoted);
+    // "a 4/4 Dragon creature token named Reliquary Dragon that's all
+    // colors. It has flying, ..." (Dragonbroods' Relic): with `it has`,
+    // the name comes before the colors.
+    if it_has
+        && !that_part.is_empty()
+        && let Some(named) = named.take()
+    {
+        s.push_str(&named);
+    }
+    s.push_str(&that_part);
     // Keywords alone print before the name ("a 1/1 green Insect creature
     // token with flying named Butterfly"); quoted abilities after it.
     if let Some(named) = &named
@@ -6254,8 +6296,7 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     }
     // "he's a legendary 4/4 Human Villain creature in addition to his
     // other types": the supertype joins the added types.
-    let legendary_joined =
-        x.legendary && !x.exactly && (!x.subtypes.is_empty() || !x.types.is_empty());
+    let legendary_joined = x.legendary && (!x.subtypes.is_empty() || !x.types.is_empty());
     if x.not_legendary {
         parts.push(
             if x.the_token {
@@ -6279,6 +6320,10 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     // creature types are these.
     if x.exactly {
         let mut words: Vec<String> = Vec::new();
+        // "he's a legendary Human Mercenary Villain creature" (Taskmaster).
+        if legendary_joined {
+            words.push("legendary".to_string());
+        }
         if let Some((p, t)) = x.pt {
             words.push(format!("{p}/{t}"));
         }
@@ -9858,6 +9903,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             shares_type,
             revealed,
             after,
+            token,
             then,
         } => {
             let body = sentences(then, ctx);
@@ -9872,6 +9918,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 target_predicate(filter, ctx.card)
             };
             let cond = match (that, negated) {
+                _ if *token && *negated => format!("the token isn't {pred}"),
+                _ if *token => format!("the token is {pred}"),
                 _ if *revealed => format!("{pred} is revealed this way"),
                 _ if *shares_type => {
                     format!("it shares a creature type with {}", this_ref(ctx.card))
@@ -10743,6 +10791,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::GrantAbility { ability, to } => {
             let s = ctx.subj(*to);
+            // "It gains this card's other abilities." (Symbiote
+            // Spider-Man): an ability of the card's graveyard ability
+            // granting the card's one other ability.
+            let others: Vec<&Ability> = ctx
+                .card
+                .abilities
+                .iter()
+                .filter(|a| {
+                    ctx.current.is_none_or(|c| {
+                        *a != c && !matches!(a, Ability::Labeled { ability, .. } if **ability == *c)
+                    })
+                })
+                .collect();
+            if ctx.current.is_some() && others.len() == 1 && *others[0] == **ability && *to != Recipient::Source {
+                return Clause::with_subject(
+                    *to,
+                    s,
+                    format!("{} this card's other abilities", ctx.verb(*to, "gains", "gain")),
+                );
+            }
             // "Target creature can't be blocked this turn except by
             // artifact creatures and/or red creatures."
             // After "Until end of turn," the rule is quoted: "gains
@@ -12035,6 +12103,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::ExileAllGraveyards => Clause::imperative("exile all graveyards".to_string()),
+        Effect::SuspendSpell(n) => Clause::imperative(format!(
+            "exile the spell you cast with {} time {} on it. If it doesn't have suspend, it gains suspend",
+            count_words(Num::N(*n), "one"),
+            if *n == 1 { "counter" } else { "counters" }
+        )),
         Effect::ExileAllCardsFromAllGraveyards => {
             Clause::imperative("exile all cards from all graveyards".to_string())
         }
@@ -12836,7 +12909,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             attacking,
             trailing,
             who,
+            each_opponent,
+            alt_except,
         } => {
+            // "for each opponent, create a tapped token that's a copy of
+            // the exiled card attacking that opponent" (Mardu
+            // Siegebreaker).
+            if *each_opponent {
+                let o = match of {
+                    Recipient::ACardExiledWith => "the exiled card".to_string(),
+                    r => ctx.obj(*r),
+                };
+                ctx.last_token = None;
+                return Clause::imperative(format!(
+                    "for each opponent, create a tapped token that's a copy of {o} attacking that opponent"
+                ));
+            }
             // "Create a token that's a copy of target creature. If this
             // spell was kicked, create five of those tokens instead." (Rite
             // of Replication): the same copy again.
@@ -12905,6 +12993,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // copies of that permanent." (Doppelgang).
             let many = ctx.is_many(*of);
             let mut text = match (of, o.strip_prefix("each ")) {
+                (Recipient::Batch(_), _) => format!("for each of them, create {copies} it"),
                 // "For each card exiled this way, create a token that's a
                 // copy of that card" (Hour of Eternity); "For each creature
                 // card exiled this way, ... a copy of it" (Foggy Swamp
@@ -12929,6 +13018,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     x = x.replace("the token isn't", "the tokens aren't");
                 }
                 let _ = write!(text, ", except {x}");
+            }
+            // `with exceptions alt`: the card's `except alt` block
+            // (Ember Island Production's second mode).
+            if *alt_except {
+                let mut alt = ctx.card.clone();
+                alt.except.clone_from(&ctx.card.except_alt);
+                let _ = write!(text, ", except {}", except_text(&alt, ctx.current));
             }
             // "... and that's tapped and attacking" (Flamerush Rider).
             if *trailing {
@@ -13078,9 +13174,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 o = "that creature".to_string();
             }
-            let mut text = format!("becomes a copy of {o}");
+            // "Shards you control become copies of it until the next end
+            // step." (Niko, Light of Hope): a plural group.
+            let mut text = if matches!(who, Recipient::Group(_))
+                && !s.to_lowercase().starts_with("each ")
+            {
+                format!("become copies of {o}")
+            } else {
+                format!("becomes a copy of {o}")
+            };
             match until {
-                mtg_core::card::CopyUntil::Permanent => {}
+                // "for as long as this Equipment remains attached to it,
+                // that creature becomes a copy of ...": the duration first,
+                // below.
+                mtg_core::card::CopyUntil::Permanent | mtg_core::card::CopyUntil::WhileAttached => {}
+                // "Enchanted creature becomes a copy of that creature until
+                // this Aura leaves the battlefield." (Secret Invasion)
+                mtg_core::card::CopyUntil::ThisLeaves => {
+                    let _ = write!(text, " until {} leaves the battlefield", this_ref(ctx.card));
+                }
+                mtg_core::card::CopyUntil::NextEndStep => text.push_str(" until the next end step"),
                 // "Until end of turn, it becomes a copy of ..." (Fleeting
                 // Reflection), "Until your next turn, Absorbing Man becomes
                 // a copy of ...": the duration printed first.
@@ -13098,6 +13211,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     except_text(ctx.card, ctx.current)
                 };
                 let _ = write!(text, ", except {x}");
+            }
+            // "for as long as this Equipment remains attached to it, that
+            // creature becomes a copy of ..." (Assimilation Aegis): the
+            // duration first.
+            if *until == mtg_core::card::CopyUntil::WhileAttached {
+                return Clause::imperative(format!(
+                    "for as long as {} remains attached to it, {s} {text}",
+                    this_ref(ctx.card)
+                ));
             }
             Clause::with_subject(if source { Recipient::Source } else { *who }, s, text)
         }
@@ -16814,6 +16936,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     format!("{verb} {}", or_list(&types))
                 }
+                // "if that creature isn't legendary" (Coiling Rebirth).
+                (TargetTense::ThatIs, None)
+                    if check.not == Some(crate::ast::NotWording::Isnt)
+                        && f.not_types.is_empty()
+                        && !f.not_supertypes.is_empty() =>
+                {
+                    let sups: Vec<String> = f
+                        .not_supertypes
+                        .iter()
+                        .map(|s| format!("{s:?}").to_lowercase())
+                        .collect();
+                    format!("that {noun} isn't {}", or_list(&sups))
+                }
                 // "destroy target creature if it's tapped" (Deathbringer
                 // Liege): a state as it resolves.
                 (TargetTense::Is, None) if let Some(state) = status_only(f) => {
@@ -17140,6 +17275,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 None => body,
             };
+            // "Then if the gift was promised and that creature isn't
+            // legendary, create ..." (Coiling Rebirth): a condition inside
+            // joins the kicker's with "and".
+            if let Some(rest) = body.strip_prefix("if ") {
+                return Clause::imperative(format!(
+                    "if {} and {}",
+                    kicked_text(ctx.card),
+                    rest.trim_end_matches('.')
+                ));
+            }
             Clause::imperative(format!(
                 "if {}, {}",
                 kicked_text(ctx.card),
@@ -17359,6 +17504,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     mtg_core::card::CopyUntil::Permanent => "",
                     mtg_core::card::CopyUntil::EndOfTurn => " until end of turn",
                     mtg_core::card::CopyUntil::YourNextTurn => " until your next turn",
+                    mtg_core::card::CopyUntil::NextEndStep => " until the next end step",
+                    // Not written in a "you may" (no card says it).
+                    mtg_core::card::CopyUntil::ThisLeaves
+                    | mtg_core::card::CopyUntil::WhileAttached => " (unsupported duration)",
                 };
                 let mut text = format!("you may have {s} become a copy of {o}{until}");
                 if *except {
@@ -25174,8 +25323,11 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
     let mut out = String::new();
     // "X can't be 0. Activate only during your turn." (Katara, Water
     // Tribe's Hope).
-    if cost.x_not_zero {
-        out.push_str(" X can't be 0.");
+    match (cost.uncopyable, cost.x_not_zero) {
+        (true, true) => out.push_str(" This ability can't be copied and X can't be 0."),
+        (true, false) => out.push_str(" This ability can't be copied."),
+        (false, true) => out.push_str(" X can't be 0."),
+        (false, false) => {}
     }
     if cost.restrict.is_empty() {
         // Written without an order: each its own sentence.
@@ -25541,6 +25693,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             | Target::Spell(f)
             | Target::SpellOr(f)
             | Target::PermanentOrSuspended(f)
+            | Target::PermanentOrGraveyard(f)
             | Target::GraveyardCard { filter: f, .. }
             | Target::ExileCard { filter: f, .. } => {
                 format!("Enchant {}", filter_phrase(f, card, false))
@@ -28241,6 +28394,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let x = own_except_text(card, None);
             if !x.is_empty() {
                 let _ = write!(s, ", except {x}");
+            }
+            // "When you do, exile that card." (Superior Spider-Man).
+            if way.exile_copied {
+                return format!("{} When you do, exile that card.", sentence(&s));
             }
             sentence(&s)
         }

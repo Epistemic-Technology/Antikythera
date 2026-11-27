@@ -292,7 +292,7 @@ impl GameState {
                 .iter()
                 .filter(|(s, _)| s == id)
                 .fold(0, |k, (_, m)| k | kinds_of(*m));
-            let Some(extra) = self.boost_outs(p, *id, &[own]) else {
+            let Some((extra, tie)) = self.boost_outs(p, *id, &[own]) else {
                 continue;
             };
             let mut made: Outs = smallvec::smallvec![own];
@@ -312,7 +312,7 @@ impl GameState {
                 exile: false,
                 times: 1,
                 out: made,
-                tie: Tie::Free,
+                tie,
                 weight: 1,
             });
         }
@@ -459,9 +459,14 @@ impl GameState {
     /// The kinds of the extra mana triggered mana abilities add as
     /// `tapped` is tapped for mana, making `own` (the kinds of each of its
     /// mana), and the extra mana a mana replacement makes of it; `None`
-    /// without any (or with any the planner can't foresee).
-    fn boost_outs(&self, p: PlayerId, tapped: ObjId, own: &[Kinds]) -> Option<Outs> {
+    /// without any (or with any the planner can't foresee). The tie is
+    /// `Same` when the extra mana is "of any type that land produced" for
+    /// a permanent making one mana of a choice of kinds (Roxanne, Starfall
+    /// Savant tapping an artifact token for one mana of any color): the
+    /// extra mana is of the kind chosen for its own.
+    fn boost_outs(&self, p: PlayerId, tapped: ObjId, own: &[Kinds]) -> Option<(Outs, Tie)> {
         let mut out = Outs::new();
+        let mut tie = Tie::Free;
         let all = own.iter().fold(0, |k, m| k | m);
         let (triggers, times) = self.mana_boosts(tapped);
         if times > 1 {
@@ -490,18 +495,24 @@ impl GameState {
             // making one kind, that kind.
             if matches!(effects, [Effect::AddManaProduced]) {
                 if all.count_ones() != 1 {
-                    return None;
+                    if own.len() != 1 || times > 1 {
+                        return None;
+                    }
+                    tie = Tie::Same;
                 }
                 out.push(all);
                 continue;
             }
-            let (made, tie, rest) = self.mana_made(p, b.source, effects)?;
-            if (tie != Tie::Free && made.len() > 1) || rest {
+            let (made, made_tie, rest) = self.mana_made(p, b.source, effects)?;
+            if (made_tie != Tie::Free && made.len() > 1) || rest || tie == Tie::Same {
                 return None;
             }
             out.extend(made);
         }
-        (!out.is_empty()).then_some(out)
+        if tie == Tie::Same && out.iter().any(|k| *k != own[0]) {
+            return None;
+        }
+        (!out.is_empty()).then_some((out, tie))
     }
 
     /// CR 605.4a: the triggered mana abilities of `tapped`, just tapped for
@@ -703,9 +714,9 @@ impl GameState {
         // to what it makes.
         if cost.tap
             && self.mana_trigger_sources > 0
-            && let Some(extra) = self.boost_outs(p, id, &out)
+            && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
         {
-            if tie != Tie::Free {
+            if tie != Tie::Free || extra_tie != Tie::Free {
                 return None;
             }
             out.extend(extra);

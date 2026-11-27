@@ -4911,6 +4911,10 @@ pub enum TargetSpec {
     /// filter, or a card in exile that has suspend and a time counter on
     /// it (any owner's).
     PermanentOrSuspended(u16),
+    /// "target creature on the battlefield or creature card in a
+    /// graveyard" (Taskmaster, Mercenary Mimic): a permanent matching the
+    /// pool's filter, or a card in any graveyard matching it.
+    PermanentOrGraveyard(u16),
 }
 
 /// `TargetSpec::OnStack::quals`: "target activated or triggered ability
@@ -5138,6 +5142,13 @@ pub enum Recipient {
     /// exiled with this artifact to their owner's hand", "each creature
     /// card exiled with this land".
     ExiledWith(u16),
+    /// The permanents of the batch that triggered a "one or more ...
+    /// enter" ability (CR 603.2c), matching the pool's `n`th filter:
+    /// "Whenever one or more tokens your opponents control enter, for each
+    /// of them, ..." (Kambal, Profiteering Mayor): the first
+    /// `trigger_amount` such permanents on the battlefield that entered at
+    /// or after the triggering object.
+    Batch(u16),
     /// The objects the most recent group of this resolution denoted
     /// (`Group`, `EachCreature`, `EachCreatureYouControl`,
     /// `EachPermanentYouControl`), those still on the battlefield: "Gain
@@ -5161,6 +5172,15 @@ pub enum CopyUntil {
     EndOfTurn,
     /// "until your next turn": the effect's controller's.
     YourNextTurn,
+    /// "until this Aura leaves the battlefield" (Secret Invasion): while
+    /// the effect's source is on the battlefield (CR 611.2b).
+    ThisLeaves,
+    /// "for as long as this Equipment remains attached to it" (Assimilation
+    /// Aegis): while the source is attached to the copy.
+    WhileAttached,
+    /// "until the next end step" (Niko, Light of Hope): ends as the next
+    /// end step begins.
+    NextEndStep,
 }
 
 /// What a life total becomes (`Effect::LifeBecomes`, CR 119.5).
@@ -5790,6 +5810,11 @@ pub enum Effect {
     },
     /// Exile every card in every graveyard.
     ExileAllGraveyards,
+    /// "exile the spell you cast with four time counters on it. If it
+    /// doesn't have suspend, it gains suspend." (Taigam, Master
+    /// Opportunist; CR 702.62): the triggering spell, if still on the
+    /// stack, is exiled suspended with that many time counters.
+    SuspendSpell(u32),
     /// Exile every card in the recipient players' graveyards ("Exile target
     /// player's graveyard", "Exile each opponent's graveyard"); with a
     /// filter, those matching it ("Exile all creature cards from target
@@ -6406,6 +6431,11 @@ pub enum Effect {
         /// `None` is the effect's controller.
         #[serde(default)]
         who: Option<Recipient>,
+        /// The definition whose `copy_except` applies instead of the
+        /// source's (Ember Island Production: each mode its own
+        /// exceptions, a definition the card language derives).
+        #[serde(default)]
+        except_from: Option<CardRef>,
     },
     /// "Each opponent gets a poison counter" (CR 122.1f).
     AddPoison {
@@ -7602,6 +7632,11 @@ pub enum Effect {
     /// tokens", CR 508.4: never declared as attackers), what the source
     /// is attacking, or else an opponent.
     CreatedAttack,
+    /// "for each opponent, create a tapped token that's a copy of ...
+    /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
+    /// the effect before it created enter attacking the opponent (the game
+    /// has one), whatever the source attacks.
+    CreatedAttackOpponent,
     /// "... onto the battlefield tapped and attacking" (CR 508.4): the
     /// permanent the resolution just put onto the battlefield (from a hand
     /// or a graveyard) is attacking what the source is attacking, or else
@@ -10543,6 +10578,11 @@ pub struct Cost {
     /// activation's X is chosen from 1 up.
     #[serde(default)]
     pub x_not_zero: bool,
+    /// "This ability can't be copied" (Gogo, Master of Mimicry; CR
+    /// 707.10): an effect that would copy the ability on the stack makes
+    /// no copy.
+    #[serde(default)]
+    pub uncopyable: bool,
     /// "Discard this card" (cycling, CR 702.29): the source leaves the hand
     /// as the cost is paid.
     pub discard_self: bool,
@@ -10839,6 +10879,7 @@ impl Cost {
         Cost {
             mana: ManaCost::parse(mana).unwrap_or_else(|e| panic!("{mana}: {e}")),
             x_not_zero: false,
+            uncopyable: false,
             discard_self: false,
             exile_self: false,
             exile_this: false,
@@ -11569,6 +11610,11 @@ pub struct EntersCopy {
     /// "... a copy of any land card in a graveyard" (Echoing Deeps): what
     /// it may copy is a card in any graveyard, not a permanent (CR 707.2).
     pub graveyard: bool,
+    /// "When you do, exile that card." (Superior Spider-Man): with
+    /// `graveyard`, a reflexive trigger (CR 603.12) exiles the card copied
+    /// once it has entered (the card's `TriggerSpec::Reflexive` ability).
+    #[serde(default)]
+    pub exile_copied: bool,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says

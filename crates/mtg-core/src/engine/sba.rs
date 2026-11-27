@@ -136,6 +136,11 @@ impl GameState {
             if self.linked_durations > 0 && self.expire_linked() {
                 self.sync_control();
             }
+            // Copy effects lasting while their source is there or attached
+            // (Secret Invasion, Assimilation Aegis).
+            if !self.temp_copies.is_empty() && self.expire_linked_copies() {
+                acted = true;
+            }
             // 704.5a, 704.5b, 704.5c
             for i in 0..self.num_players() {
                 let p = PlayerId(u8::try_from(i).unwrap_or(0));

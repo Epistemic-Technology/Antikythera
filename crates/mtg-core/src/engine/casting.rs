@@ -8807,6 +8807,21 @@ impl GameState {
             }
             return true;
         }
+        // "target creature on the battlefield or creature card in a
+        // graveyard": the graveyards, then the permanents.
+        if matches!(spec, TargetSpec::PermanentOrGraveyard(_)) {
+            for p in self.players_in_game() {
+                for id in &self.player(p).graveyard {
+                    let t = Target::Object(*id);
+                    if Some(*id) != source
+                        && self.is_legal_target_for(caster, spec, t, source)
+                        && !f(t)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
         if spec.is_exile() || matches!(spec, TargetSpec::PermanentOrSuspended(_)) {
             for p in self.players_in_game() {
                 for id in &self.player(p).exile {
@@ -12104,6 +12119,13 @@ impl GameState {
             // copied the same way ("Copy target triggered ability you
             // control"); the copy has the same source (CR 707.10b).
             Some(o) if o.zone == Zone::Stack && o.kind == ObjKind::Ability => {
+                // "This ability can't be copied" (Gogo, Master of Mimicry).
+                if o.ability.is_some_and(|sa| {
+                    matches!(self.pool.ability(sa.ability),
+                        crate::card::AbilityDef::Activated(ab) if ab.cost.uncopyable)
+                }) {
+                    return None;
+                }
                 return Some(self.copy_ability_object(of, controller, new_targets));
             }
             Some(o) if o.zone == Zone::Stack && o.kind == ObjKind::Card => o.clone(),
@@ -12482,6 +12504,9 @@ impl GameState {
             .get(id)
             .is_some_and(|o| {
                 matches!(o.zone, Zone::Graveyard | Zone::Exile) && !o.exiled_face_down()
+                    // "becomes a copy of that spell" (The Myriad Pools): a
+                    // spell's copiable values are its card's (CR 707.2).
+                    || (o.zone == Zone::Stack && o.kind == ObjKind::Card)
             })
             .then_some(id)
     }
@@ -12552,6 +12577,35 @@ impl GameState {
         s.sized = sized;
         self.bump();
         self.emit(Event::BecameCopy { obj, of: def });
+        // "When you do, exile that card." (Superior Spider-Man): the
+        // card's reflexive ability, about the card copied (CR 603.12).
+        if way.exile_copied {
+            let d = self.pool.get(card);
+            let reflexive = d
+                .abilities
+                .iter()
+                .zip(d.ability_ids.iter())
+                .find_map(|(a, id)| {
+                    matches!(a, crate::card::AbilityDef::Triggered(t)
+                    if t.trigger == crate::card::TriggerSpec::Reflexive)
+                    .then_some(*id)
+                });
+            if let Some(ability) = reflexive {
+                let timestamp = self.tick();
+                self.pending_triggers.push(crate::state::PendingTrigger {
+                    controller,
+                    ability: StackAbility {
+                        ability,
+                        source: obj,
+                        def: card,
+                        trigger_obj: Some(of),
+                        trigger_player: None,
+                        trigger_amount: 0,
+                    },
+                    timestamp,
+                });
+            }
+        }
         true
     }
 
@@ -12983,6 +13037,36 @@ impl GameState {
             Recipient::Group(f) => {
                 self.group_into(ctx, f, &mut out);
                 self.note_group(&out);
+            }
+            Recipient::Batch(f) => {
+                // CR 603.2c: the objects entering together, from the first
+                // (the triggering object) on, as many as joined the batch.
+                let first = ctx.trigger_obj.and_then(|o| {
+                    self.objects
+                        .get(o)
+                        .map(|o| o.timestamp)
+                        .or_else(|| self.lki.get(&o).map(|l| l.object.timestamp))
+                });
+                if let Some(first) = first {
+                    let mut all: SmallVec<[Target; 2]> = SmallVec::new();
+                    self.group_into(ctx, f, &mut all);
+                    let mut members: Vec<(crate::ids::Timestamp, ObjId)> = all
+                        .into_iter()
+                        .filter_map(|t| match t {
+                            Target::Object(id) => Some((self.objects[id].timestamp, id)),
+                            Target::Player(_) => None,
+                        })
+                        .filter(|(ts, _)| *ts >= first)
+                        .collect();
+                    members.sort_unstable();
+                    let n = usize::try_from(ctx.trigger_amount.max(1)).unwrap_or(usize::MAX);
+                    out.extend(
+                        members
+                            .into_iter()
+                            .take(n)
+                            .map(|(_, id)| Target::Object(id)),
+                    );
+                }
             }
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
@@ -15609,6 +15693,24 @@ impl GameState {
                             self.move_object(id, Zone::Exile, true);
                         }
                     }
+                }
+            }
+            Effect::SuspendSpell(n) => {
+                // CR 702.62: exiled with time counters, it is suspended
+                // (its owner casts it free as the last is removed), with
+                // suspend or not.
+                let Some(spell) = ctx.trigger_obj.filter(|s| {
+                    self.objects
+                        .get(*s)
+                        .is_some_and(|o| o.zone == Zone::Stack && o.kind == ObjKind::Card)
+                }) else {
+                    return;
+                };
+                let new = self.move_object(spell, Zone::Exile, true);
+                if let Some(o) = self.objects.get_mut(new) {
+                    o.alt = AltCast::Suspended;
+                    o.add_counters(CounterKind::Time, *n);
+                    self.suspended_count += 1;
                 }
             }
             Effect::ExileAllGraveyards => {
@@ -18701,6 +18803,7 @@ impl GameState {
                 who,
                 until,
             } => {
+                use crate::card::CopyUntil;
                 // The exceptions are the source card's (`except` block).
                 let x = if *except {
                     self.objects
@@ -18739,11 +18842,28 @@ impl GameState {
                         let o = &self.objects[id];
                         (o.def, o.except, o.sized)
                     };
+                    // CR 611.2b: a copy effect lasting while its source is
+                    // there, or attached, doesn't begin if it isn't.
+                    let source_on = self
+                        .objects
+                        .get(ctx.source)
+                        .filter(|o| o.zone == Zone::Battlefield);
+                    let linked = match until {
+                        CopyUntil::ThisLeaves if source_on.is_none() => continue,
+                        CopyUntil::WhileAttached
+                            if source_on.is_none_or(|o| o.attached_to != Some(id)) =>
+                        {
+                            continue;
+                        }
+                        CopyUntil::ThisLeaves => Some((ctx.source, false)),
+                        CopyUntil::WhileAttached => Some((ctx.source, true)),
+                        _ => None,
+                    };
                     self.become_copy(id, of_obj, x);
                     let next_turn_of = match until {
-                        crate::card::CopyUntil::Permanent => continue,
-                        crate::card::CopyUntil::EndOfTurn => None,
-                        crate::card::CopyUntil::YourNextTurn => Some(ctx.controller),
+                        CopyUntil::Permanent => continue,
+                        CopyUntil::YourNextTurn => Some(ctx.controller),
+                        _ => None,
                     };
                     let copied = self.objects[id].def;
                     self.temp_copies.push(crate::state::TempCopy {
@@ -18753,6 +18873,8 @@ impl GameState {
                         sized,
                         copied,
                         next_turn_of,
+                        linked,
+                        end_step: *until == CopyUntil::NextEndStep,
                     });
                 }
             }
@@ -21230,12 +21352,13 @@ impl GameState {
                     }
                 }
             }
-            Effect::CreatedAttack | Effect::EnteredAttack => {
+            Effect::CreatedAttack | Effect::EnteredAttack | Effect::CreatedAttackOpponent => {
                 let defender = self
                     .combat
                     .as_ref()
                     .and_then(|c| c.attacker(ctx.source))
                     .map(|a| a.attacking)
+                    .filter(|_| !matches!(effect, Effect::CreatedAttackOpponent))
                     .or_else(|| {
                         self.players_in_game()
                             .find(|q| *q != ctx.controller)
@@ -21296,6 +21419,7 @@ impl GameState {
                 count,
                 tapped,
                 who,
+                except_from,
             } => {
                 // "Target player creates a token that's a copy of ...": the
                 // token is that player's (CR 111.2).
@@ -21309,12 +21433,14 @@ impl GameState {
                         None => return,
                     },
                 };
-                let x = except.then(|| {
-                    self.objects
-                        .get(ctx.source)
-                        .map(|o| o.card)
-                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
-                        .expect("a resolving spell or its last known information exists")
+                let x = except_from.or_else(|| {
+                    except.then(|| {
+                        self.objects
+                            .get(ctx.source)
+                            .map(|o| o.card)
+                            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                            .expect("a resolving spell or its last known information exists")
+                    })
                 });
                 let n = self.eval_num(*count, ctx);
                 ctx.created_tokens.clear();
