@@ -5510,7 +5510,16 @@ impl Compiler<'_> {
                     } else {
                         u8::try_from(*n).unwrap_or(u8::MAX)
                     },
-                    filter: Box::new(self.filter(f)),
+                    filter: Box::new({
+                        let mut g = self.filter(f);
+                        // "If that creature had a +1/+1 counter on it": as
+                        // it last existed (CR 608.2h).
+                        g.status.last_known = matches!(
+                            check.tense,
+                            crate::ast::TargetTense::Had | crate::ast::TargetTense::ThatHad
+                        ) && g.status.counter.is_some();
+                        g
+                    }),
                     then,
                     negated: check.negated,
                 });

@@ -21107,7 +21107,7 @@ impl GameState {
                 && self.status_ok(filter, id))
             // "If it was tapped", "If it was attacking": as it last
             // existed on the battlefield (CR 608.2h).
-            || (filter.status.counter.is_none()
+            || ((filter.status.counter.is_none() || filter.status.last_known)
                 && filter.status.suspected.is_none()
                 && self
                     .objects

@@ -1601,6 +1601,12 @@ pub struct StatusQuals {
     /// judged like `attacking_you`.
     #[serde(default)]
     pub damaged_you: bool,
+    /// "If that creature had a +1/+1 counter on it" (Rite of the
+    /// Serpent): an `Effect::IfTarget` whose counter qualifier is judged
+    /// as the target last existed on the battlefield once it has left (CR
+    /// 608.2h). Not a qualifier of its own: `any` leaves it out.
+    #[serde(default)]
+    pub last_known: bool,
 }
 
 /// What a chosen number is compared with (`StatusQuals::equal_chosen`).

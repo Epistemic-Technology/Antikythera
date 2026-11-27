@@ -34,3 +34,72 @@ scenario "Bound in Gold: a mana ability still works" {
   run_to turn 3 end
   assert power "Llanowar Elves" 4
 }
+scenario "Searing Blaze: 1 damage to the player and 1 to their creature without landfall" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 1 end
+  assert life B 19
+  assert damage "Hill Giant" 1
+}
+
+scenario "Searing Blaze: landfall makes it 3 damage to each" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Searing Blaze", "Mountain"
+  turn 1 A: play "Mountain"
+  turn 1 A: cast "Searing Blaze" targeting player B, "Hill Giant"
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Searing Blaze: a creature the targeted player doesn't control can't be targeted" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Searing Blaze"
+  illegal turn 1 A: cast "Searing Blaze" targeting player B, "Grizzly Bears"
+  run_to turn 1 end
+}
+
+scenario "Sneaky Homunculus: a power-2 creature can't block it" {
+  battlefield A: "Sneaky Homunculus"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Sneaky Homunculus"
+  illegal turn 3 B: block "Sneaky Homunculus" with "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 19
+}
+
+scenario "Sneaky Homunculus: it can't block a power-2 attacker but can block a 1/1" {
+  battlefield A: "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Sneaky Homunculus"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Llanowar Elves"
+  illegal turn 3 B: block "Grizzly Bears" with "Sneaky Homunculus"
+  turn 3 B: block "Llanowar Elves" with "Sneaky Homunculus"
+  run_to turn 3 end
+  assert life B 18
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Rite of the Serpent: a creature with a +1/+1 counter leaves a Snake" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 +1/+1
+  hand A: "Rite of the Serpent"
+  turn 1 A: cast "Rite of the Serpent" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Snake"
+}
+
+scenario "Rite of the Serpent: no counter, no Snake" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rite of the Serpent"
+  turn 1 A: cast "Rite of the Serpent" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Snake"
+}

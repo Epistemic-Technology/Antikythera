@@ -8267,7 +8267,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     ""
                 };
-                format!("{each}{}", ctx.obj_list(to, false))
+                let mut objs = format!("{each}{}", ctx.obj_list(to, false));
+                // "deals 3 damage to that player or planeswalker and 3
+                // damage to that creature instead" (Searing Blaze): the
+                // player-or-planeswalker target named whole again.
+                if let [Recipient::ThatTarget(n), ..] = to.as_slice()
+                    && matches!(
+                        ctx.targets.get(*n).map(Target::base),
+                        Some(Target::Spec(TargetSpec::PlayerOrPlaneswalker))
+                    )
+                    && (objs == "that player" || objs.starts_with("that player and "))
+                {
+                    objs.replace_range(..11, "that player or planeswalker");
+                }
+                objs
             };
             Clause::with_subject(
                 Recipient::Source,
@@ -15855,6 +15868,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "If that creature had power 2 or less" (Driftgloom
                 // Coyote).
+                // "If that creature had a +1/+1 counter on it, ..." (Rite
+                // of the Serpent): as it last existed.
+                (TargetTense::Had, Some(h)) if h.ends_with(" counter on it") => {
+                    format!("that {noun} had {h}")
+                }
+                (TargetTense::ThatHad, Some(h)) if h.ends_with(" counter on it") => {
+                    let was = target_noun(&ctx.targets[*n]);
+                    format!("that {was} had {h}")
+                }
                 (TargetTense::Had, _) if let Some((cmp, p)) = power_only => {
                     // As it last existed: the noun it was targeted by,
                     // not "card" after it was exiled.
@@ -27219,6 +27241,25 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                         text.clone()
                     };
                     *last = format!("{subject} and {rest}");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
+            // "This creature can't block or be blocked by creatures with
+            // power 2 or greater." (Sneaky Homunculus): `can't block <f>`
+            // then `can't be blocked by <f>`, one sentence.
+            Ability::BlockRule(crate::ast::BlockRule::NotBy(g))
+                if i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::BlockRule(crate::ast::BlockRule::CantBlock(f)) if f == g) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && let Some(head) = last.strip_suffix('.')
+                    && let Some((who, _)) = head.split_once(" can't block ")
+                    && let Some((_, by)) = text.split_once(" can't be blocked by ")
+                {
+                    *last = format!("{who} can't block or be blocked by {by}");
                     i += 1;
                     continue;
                 }
