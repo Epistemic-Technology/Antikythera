@@ -170,6 +170,7 @@ pub fn start_engine(pool: &Arc<CardPool>, sc: &Scenario) -> Result<Engine, Failu
 }
 
 impl Runner {
+    #[allow(clippy::too_many_lines)] // one block per setup line
     fn new(pool: &Arc<CardPool>, sc: &Scenario) -> Res<Runner> {
         let (turn_number, active_player, step) =
             sc.setup.start.unwrap_or((1, PlayerId(0), Step::Untap));

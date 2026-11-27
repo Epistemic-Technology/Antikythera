@@ -2488,11 +2488,10 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
-            ModeHead::OneOrMore => n,
+            ModeHead::OneOrMore | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
-            ModeHead::UpToNum(_) => n,
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
         // The chosen mode is kept in four bits (`CastInfo`).

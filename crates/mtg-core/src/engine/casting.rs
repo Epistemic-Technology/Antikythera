@@ -7908,7 +7908,8 @@ impl GameState {
     /// controller (none if fewer can be found: "exactly"); with `keep`
     /// fewer, the next opponent picks `keep` of them. The kept ones go to
     /// the hand; with `library` the rest are shuffled into the library.
-    fn from_outside(
+    #[allow(clippy::too_many_lines)] // the picks, then the moves
+    fn bring_from_outside(
         &mut self,
         ctx: &mut EffectCtx,
         reveal: u8,
@@ -8095,7 +8096,7 @@ impl GameState {
                 m.up_to.is_none_or(|(n, parts)| {
                     let x = match n {
                         crate::card::Num::Count(_) => {
-                            self.eval_num_of(n, source.unwrap_or(spell), o.controller)
+                            self.eval_num_of(n, o.ability.map_or(spell, |a| a.source), o.controller)
                         }
                         // "When you do, choose up to that many —": the
                         // reflexive ability's amount.
@@ -16511,7 +16512,7 @@ impl GameState {
                 keep,
                 legendary_creature,
                 library,
-            } => self.from_outside(ctx, *reveal, *keep, *legendary_creature, *library),
+            } => self.bring_from_outside(ctx, *reveal, *keep, *legendary_creature, *library),
             Effect::ChooseKept(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
