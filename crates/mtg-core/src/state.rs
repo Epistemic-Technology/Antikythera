@@ -4603,9 +4603,13 @@ impl GameState {
         let xd = self.pool.get(except);
         // "except it's a 1/1 green Frog": its colors and creature types are
         // these instead (CR 707.9b).
-        if xd.copy_except.as_ref().is_some_and(|ce| ce.exactly) {
+        if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
             c.subtypes.retain(|s| !s.is_creature_type());
-            c.colors = crate::mana::ColorSet::default();
+            // "he's a legendary Human Mercenary Villain creature": no
+            // colors named, its colors stay.
+            if ce.colors != crate::mana::ColorSet::default() {
+                c.colors = crate::mana::ColorSet::default();
+            }
         }
         for s in &xd.except_subtype_ids {
             if !c.subtypes.contains(s) {
@@ -5178,6 +5182,7 @@ impl GameState {
             | TargetSpec::GraveyardCard { .. }
             | TargetSpec::ExileCard { .. }
             | TargetSpec::PermanentOrSuspended(_)
+            | TargetSpec::PermanentOrGraveyard(_)
             | TargetSpec::UpTo(_)
             | TargetSpec::Many(_)
             | TargetSpec::CreatureCardInYourGraveyard => false,
@@ -6914,6 +6919,21 @@ impl GameState {
                 }
                 // "target permanent or suspended card": the permanent as
                 // a filtered target, the card if it's suspended.
+                // "target creature on the battlefield or creature card in a
+                // graveyard": the card as a graveyard target, else the
+                // permanent.
+                if let TargetSpec::PermanentOrGraveyard(f) = spec {
+                    let as_spec = if obj.zone == Zone::Graveyard {
+                        TargetSpec::GraveyardCard {
+                            filter: f,
+                            who: crate::card::Who::Any,
+                            graveyards: false,
+                        }
+                    } else {
+                        TargetSpec::Filtered(f)
+                    };
+                    return self.spec_matches(caster, as_spec, target, source, x, targeting);
+                }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
                         return self.is_suspended(obj);
@@ -7143,6 +7163,7 @@ impl GameState {
                     | TargetSpec::GraveyardCard { .. }
                     | TargetSpec::ExileCard { .. }
                     | TargetSpec::PermanentOrSuspended(_)
+                    | TargetSpec::PermanentOrGraveyard(_)
                     | TargetSpec::Player
                     | TargetSpec::Opponent
                     | TargetSpec::Spell

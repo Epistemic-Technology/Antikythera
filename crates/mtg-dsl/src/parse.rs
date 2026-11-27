@@ -19167,6 +19167,11 @@ impl P {
         if self.eat_words(&["suspended", "card", "or"]) {
             return Ok(Target::PermanentOrSuspended(self.filter()?));
         }
+        // `target battlefield or graveyard creature` (Taskmaster,
+        // Mercenary Mimic).
+        if self.eat_words(&["battlefield", "or", "graveyard"]) {
+            return Ok(Target::PermanentOrGraveyard(self.filter()?));
+        }
         // "target spell or creature" (CR 115.1).
         if self.at_words(&["spell", "or"])
             && !matches!(

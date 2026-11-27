@@ -529,6 +529,9 @@ impl Decompiler<'_> {
             TargetSpec::PermanentOrSuspended(i) => {
                 Target::PermanentOrSuspended(self.filter(self.pool.filter(i)))
             }
+            TargetSpec::PermanentOrGraveyard(i) => {
+                Target::PermanentOrGraveyard(self.filter(self.pool.filter(i)))
+            }
             TargetSpec::GraveyardCard {
                 filter,
                 who,

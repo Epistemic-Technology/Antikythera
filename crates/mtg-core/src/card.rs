@@ -4770,6 +4770,10 @@ pub enum TargetSpec {
     /// filter, or a card in exile that has suspend and a time counter on
     /// it (any owner's).
     PermanentOrSuspended(u16),
+    /// "target creature on the battlefield or creature card in a
+    /// graveyard" (Taskmaster, Mercenary Mimic): a permanent matching the
+    /// pool's filter, or a card in any graveyard matching it.
+    PermanentOrGraveyard(u16),
 }
 
 /// `TargetSpec::OnStack::quals`: "target activated or triggered ability

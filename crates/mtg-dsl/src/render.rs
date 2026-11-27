@@ -2232,6 +2232,12 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, false)
                 )
             }
+            // "target creature on the battlefield or creature card in a
+            // graveyard" (Taskmaster, Mercenary Mimic).
+            Target::PermanentOrGraveyard(f) => {
+                let p = filter_phrase(f, self.card, false);
+                format!("target {p} on the battlefield or {p} card in a graveyard")
+            }
             Target::ExileCard {
                 filter,
                 who,
@@ -3202,6 +3208,13 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            Target::PermanentOrGraveyard(f) => {
+                let p = filter_phrase(f, self.card, false);
+                format!(
+                    "{} on the battlefield and/or {p} cards in graveyards",
+                    filter_phrase(f, self.card, true)
+                )
+            }
             Target::ExileCard {
                 filter,
                 who,
@@ -3331,6 +3344,7 @@ fn target_noun(t: &Target) -> String {
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
         Target::PermanentOrSuspended(_) => "permanent or card".to_string(),
+        Target::PermanentOrGraveyard(_) => "permanent or card".to_string(),
         Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
         Target::Spec(s) => match s {
             TargetSpec::Any | TargetSpec::AnyOther | TargetSpec::AnyDamaged => {
@@ -3367,6 +3381,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::GraveyardCard { .. }
             | TargetSpec::ExileCard { .. } => "card".to_string(),
             TargetSpec::PermanentOrSuspended(_) => "permanent or card".to_string(),
+            TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
             TargetSpec::Spell
             | TargetSpec::CreatureSpell
             | TargetSpec::NoncreatureSpell
@@ -3490,6 +3505,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::GraveyardCard { .. } => "target card from a graveyard",
         TargetSpec::ExileCard { .. } => "target card in exile",
         TargetSpec::PermanentOrSuspended(_) => "target permanent or suspended card",
+        TargetSpec::PermanentOrGraveyard(_) => "target permanent or card in a graveyard",
         TargetSpec::UpTo(_) => "up to one target permanent",
         TargetSpec::Many(_) => "any number of target permanents",
     }
@@ -6122,8 +6138,7 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     }
     // "he's a legendary 4/4 Human Villain creature in addition to his
     // other types": the supertype joins the added types.
-    let legendary_joined =
-        x.legendary && !x.exactly && (!x.subtypes.is_empty() || !x.types.is_empty());
+    let legendary_joined = x.legendary && (!x.subtypes.is_empty() || !x.types.is_empty());
     if x.not_legendary {
         parts.push(
             if x.the_token {
@@ -6147,6 +6162,10 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     // creature types are these.
     if x.exactly {
         let mut words: Vec<String> = Vec::new();
+        // "he's a legendary Human Mercenary Villain creature" (Taskmaster).
+        if legendary_joined {
+            words.push("legendary".to_string());
+        }
         if let Some((p, t)) = x.pt {
             words.push(format!("{p}/{t}"));
         }
@@ -24666,6 +24685,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             | Target::Spell(f)
             | Target::SpellOr(f)
             | Target::PermanentOrSuspended(f)
+            | Target::PermanentOrGraveyard(f)
             | Target::GraveyardCard { filter: f, .. }
             | Target::ExileCard { filter: f, .. } => {
                 format!("Enchant {}", filter_phrase(f, card, false))

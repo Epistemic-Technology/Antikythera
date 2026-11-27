@@ -8371,6 +8371,21 @@ impl GameState {
             }
             return true;
         }
+        // "target creature on the battlefield or creature card in a
+        // graveyard": the graveyards, then the permanents.
+        if matches!(spec, TargetSpec::PermanentOrGraveyard(_)) {
+            for p in self.players_in_game() {
+                for id in &self.player(p).graveyard {
+                    let t = Target::Object(*id);
+                    if Some(*id) != source
+                        && self.is_legal_target_for(caster, spec, t, source)
+                        && !f(t)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
         if spec.is_exile() || matches!(spec, TargetSpec::PermanentOrSuspended(_)) {
             for p in self.players_in_game() {
                 for id in &self.player(p).exile {

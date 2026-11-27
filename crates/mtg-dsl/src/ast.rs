@@ -1955,6 +1955,10 @@ pub enum Target {
     /// permanent or suspended card" (CR 702.62b), a permanent matching
     /// the filter or a suspended card.
     PermanentOrSuspended(Filter),
+    /// `target battlefield or graveyard creature`: "target creature on
+    /// the battlefield or creature card in a graveyard" (the core
+    /// `PermanentOrGraveyard`).
+    PermanentOrGraveyard(Filter),
     /// `up to 2 target creatures`: an optional target (CR 601.2c); the
     /// optional targets of an ability come last.
     UpTo(Box<Target>),
