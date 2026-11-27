@@ -1061,7 +1061,7 @@ impl GameState {
         match from {
             Affects::Any => true,
             Affects::This => src == source,
-            Affects::You | Affects::Players(_) => false,
+            Affects::You | Affects::Players(_) | Affects::TriggerPlayerAnd => false,
             Affects::Objects(f) | Affects::YouAnd(f) | Affects::OpponentsAnd(f) => {
                 self.source_matches(f, src, source, controller)
             }
@@ -1069,7 +1069,6 @@ impl GameState {
             | Affects::Targets(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(Target::Object(src)),
-            Affects::TriggerPlayerAnd => false,
             Affects::OtherThanTarget(f, _) => {
                 locked != Some(Target::Object(src))
                     && self.source_matches(f, src, source, controller)
