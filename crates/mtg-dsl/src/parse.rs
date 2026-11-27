@@ -14374,6 +14374,7 @@ impl P {
 
     /// `battlefield_tail` after `battlefield` (or, with `no_zone`, right
     /// after `return <what>`: "return that card under your control").
+    #[allow(clippy::too_many_lines)] // one word per way of entering
     fn battlefield_rest(&mut self, what: Recipient, put: bool, no_zone: bool) -> R<Effect> {
         let first = !put && self.eat_word("first");
         let mut tapped = self.eat_word("tapped");
@@ -19050,8 +19051,7 @@ impl P {
                             || w == "other"
                             || w == "attacking"
                             || w.starts_with("non-")
-                    })
-            {
+                    }) {
                 self.filter()?
             } else {
                 Filter {
@@ -20215,7 +20215,9 @@ impl P {
         // a target (Super-Soldier Serum's "attach any number of target
         // Equipment you control to it").
         if self.at_words(&["triggering", "it"]) {
-            if !self.in_trigger || self.no_trigger_obj {
+            // In a reflexive ability it is that ability's object ("When
+            // you do, it fights ...", Back for More).
+            if (!self.in_trigger || self.no_trigger_obj) && !self.reflexive_it {
                 return self.fail("`triggering it`: this ability has no triggering object");
             }
             self.pos += 2;

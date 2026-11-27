@@ -3424,6 +3424,7 @@ impl SpendAs {
 /// {2} more to cast."). Seen by the offer and by payment alike
 /// (`cost_of`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent riders
 pub struct CastRider {
     pub spend: SpendAs,
     /// Generic mana more.
@@ -5391,6 +5392,7 @@ impl From<u32> for Num {
 
 /// Effects of spells and abilities.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::large_enum_variant)] // filters are held inline, as in `AbilityDef`
 pub enum Effect {
     DealDamage {
         amount: Num,

@@ -7558,7 +7558,7 @@ impl GameState {
                     }
                     TargetSpec::CreatureOrPlaneswalker => c.is_creature() || c.is_planeswalker(),
                     TargetSpec::PlayerOrBattle => c.is_battle(),
-                    TargetSpec::PermanentOrPlayer => true,
+                    TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
                     }
@@ -7582,7 +7582,6 @@ impl GameState {
                     }
                     TargetSpec::Artifact => c.types.contains(CardType::Artifact),
                     TargetSpec::Enchantment => c.types.contains(CardType::Enchantment),
-                    TargetSpec::Permanent => true,
                     TargetSpec::OtherPermanent => Some(id) != source,
                     TargetSpec::ArtifactOrCreature => {
                         c.is_creature() || c.types.contains(CardType::Artifact)

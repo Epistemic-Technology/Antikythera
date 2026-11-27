@@ -7615,6 +7615,7 @@ impl GameState {
     /// CR 602.2a: announce an activated ability; it goes on the stack and
     /// its targets are chosen next (`Flow::Casting`), then costs are paid
     /// (`finish_activation`).
+    #[allow(clippy::too_many_lines)] // one check per way an ability can't be activated
     pub(super) fn activate(
         &mut self,
         player: PlayerId,

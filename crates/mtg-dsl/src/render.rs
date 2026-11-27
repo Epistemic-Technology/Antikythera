@@ -6661,12 +6661,12 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Discover(n)
         // "Bolster X, where X is the number of cards in your hand."
         // (Sunbringer's Touch).
-        | Effect::Bolster(n) => vec![*n],
-        Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
-        Effect::CopySpells { times, .. } => vec![*times],
+        | Effect::Bolster(n)
         // "Proliferate X times, where X is the number of planeswalker
         // types among planeswalkers you control." (Tam, the Possibility).
-        Effect::Proliferate { times: Some(n) } => vec![*n],
+        | Effect::Proliferate { times: Some(n) } => vec![*n],
+        Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
+        Effect::CopySpells { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::Scry(n)
@@ -8707,7 +8707,7 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     c
 }
 
-#[allow(clippy::too_many_lines)] // one arm per effect kind
+#[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per effect kind
 fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
     match e {
         // "until end of turn, you may look at the top card of your library
@@ -25060,7 +25060,7 @@ fn works_from_graveyard(a: Option<&Ability>) -> bool {
     }
 }
 
-#[allow(clippy::too_many_lines)] // one arm per condition
+#[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per condition
 fn static_cond_text(c: &StaticCond, card: &Card) -> String {
     let or_more = |n: u32| format!("{} or more", count_words(Num::N(n), "one"));
     match c {
@@ -29844,6 +29844,7 @@ const FLASH_CLEANUP: &str = "You may cast this spell as though it had flash. If 
 /// enters with three additional +1/+1 counters on it." (Thunderous
 /// Velocipede): two `replace each ... enters` abilities in a row whose
 /// filters differ only in a mana value of N or less and N+1 or more.
+#[allow(clippy::many_single_char_names, clippy::items_after_statements)] // a pair of abilities, side by side
 fn others_enter_by_mana_value(card: &Card, i: usize) -> Option<String> {
     use mtg_core::card::Cmp;
     let (Some(Ability::Replacement(a)), Some(Ability::Replacement(b))) =
