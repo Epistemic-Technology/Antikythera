@@ -471,3 +471,30 @@ scenario "Zurgo: only Warrior tokens are protected" {
   assert battlefield A lacks "Soldier"
   assert life B 19
 }
+
+# ----- The Irencrag: becomes Everflame, an Equipment with equip {3}
+
+scenario "The Irencrag becomes Everflame when a legendary creature enters" {
+  battlefield A: "The Irencrag", 4 "Plains", "Grizzly Bears"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: accept "The Irencrag"
+  turn 1 A: wait
+  turn 1 A: activate "Everflame, Heroes' Legacy" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert is "Everflame, Heroes' Legacy" equipment
+  assert is "Everflame, Heroes' Legacy" legendary
+  assert attached "Everflame, Heroes' Legacy" to "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}
+
+scenario "The Irencrag: declining keeps it a mana rock" {
+  battlefield A: "The Irencrag", "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: decline "The Irencrag"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "The Irencrag"
+  assert is not "The Irencrag" equipment
+}
