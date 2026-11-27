@@ -2086,6 +2086,9 @@ struct Ctx<'a> {
     /// on it are "an additional +1/+1 counter on that land" (Toph,
     /// Hardheaded Teacher).
     earthbent: Option<usize>,
+    /// The trigger's condition named the source ("if Rip is tapped"):
+    /// "where X is its power" after it, even for a dig.
+    cond_named: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -2146,6 +2149,7 @@ impl<'a> Ctx<'a> {
             returned_cards: 0,
             in_where: false,
             earthbent: None,
+            cond_named: false,
         }
     }
 
@@ -4517,6 +4521,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_modular {
         s.push_str(" with modular");
     }
+    if f.status.different_powers {
+        s.push_str(" with different powers");
+    }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
     }
@@ -6657,6 +6664,9 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Bolster(n) => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
         Effect::CopySpells { times, .. } => vec![*times],
+        // "Proliferate X times, where X is the number of planeswalker
+        // types among planeswalkers you control." (Tam, the Possibility).
+        Effect::Proliferate { times: Some(n) } => vec![*n],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::Scry(n)
@@ -6717,6 +6727,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         return format!("for every {} {many}", count_words(Num::N(*by), "one"));
     }
     let (one, many) = match c {
+        // A prime count reads as its count ("that many" after a "prime
+        // number of" condition).
+        CountExpr::Prime(inner) => return count_phrase(inner, card, each),
         // "the greatest power among creatures you control".
         CountExpr::GreatestPower(f) => {
             return format!("the greatest power among {}", filter_phrase(f, card, true));
@@ -7167,6 +7180,36 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             } else {
                 ""
             };
+            // "the total number of cards you own in exile and in your
+            // graveyard that are Oozes or are named Slime Against
+            // Humanity".
+            if filter.is_some() && f.types.is_empty() && f.any_types.is_empty() {
+                let mut parts = Vec::new();
+                let mut g = Some(&f);
+                while let Some(h) = g {
+                    let mut one = h.clone();
+                    one.or = None;
+                    if one.same == Some(crate::ast::SameRef::NamedThis)
+                        && (Filter {
+                            same: None,
+                            ..one.clone()
+                        }) == Filter::default()
+                    {
+                        parts.push(format!("are named {}", card.name));
+                    } else {
+                        parts.push(filter_phrase(&one, card, true));
+                    }
+                    g = h.or.as_deref();
+                }
+                let many = format!(
+                    "cards you own in exile{tail} that are {}",
+                    parts.join(" or ")
+                );
+                if *graveyard && !each {
+                    return format!("the total number of {many}");
+                }
+                return many;
+            }
             let (mut one, mut many) = (cards_phrase(&f, card, false), cards_phrase(&f, card, true));
             // "instant and sorcery cards you own in exile".
             if !f.any_types.is_empty() {
@@ -7221,6 +7264,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             )
         }
         CountExpr::ThatSpellX => ("X".to_string(), "X".to_string()),
+        // "where X is the amount of mana spent to cast this creature"
+        // (Astelli Reclaimer).
+        CountExpr::ManaSpentThis => {
+            return format!("the amount of mana spent to cast {}", this_ref(card));
+        }
         CountExpr::ManaSpent { that } => {
             let it = if *that {
                 "that spell"
@@ -7677,6 +7725,47 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("card type among {}", filter_phrase(f, card, true)),
             format!("card types among {}", filter_phrase(f, card, true)),
         ),
+        // "the number of planeswalker types among planeswalkers you
+        // control" (Tam, the Possibility).
+        CountExpr::PlaneswalkerTypesAmong(f) => (
+            format!("planeswalker type among {}", filter_phrase(f, card, true)),
+            format!("planeswalker types among {}", filter_phrase(f, card, true)),
+        ),
+        // "the number of different color pairs among permanents you
+        // control that are exactly two colors" (Niv-Mizzet, Guildpact).
+        CountExpr::ColorPairsAmong(f) => (
+            format!(
+                "different color pair among {} that are exactly two colors",
+                filter_phrase(f, card, true)
+            ),
+            format!(
+                "different color pairs among {} that are exactly two colors",
+                filter_phrase(f, card, true)
+            ),
+        ),
+        // "the number of opponents who control an artifact" (Journey On).
+        CountExpr::OpponentsControlling(f) => (
+            format!("opponent who controls {}", filter_a(f, card)),
+            format!("opponents who control {}", filter_a(f, card)),
+        ),
+        // "the number of nonbasic lands that player controls" (Sunspine
+        // Lynx).
+        CountExpr::TheirPermanents(f) => (
+            format!("{} that player controls", filter_phrase(f, card, false)),
+            format!("{} that player controls", filter_phrase(f, card, true)),
+        ),
+        // "the number of unlocked doors among Rooms you control" (Misty
+        // Salon).
+        CountExpr::UnlockedDoors => (
+            "unlocked door among Rooms you control".to_string(),
+            "unlocked doors among Rooms you control".to_string(),
+        ),
+        // "for each of its creature types, to a maximum of 10" (Diligent
+        // Zookeeper).
+        CountExpr::ItsCreatureTypes(n) => (
+            format!("of its creature types, to a maximum of {n}"),
+            format!("its creature types, to a maximum of {n}"),
+        ),
         CountExpr::CardTypesCastThisTurn => (
             "card type among spells you've cast this turn".to_string(),
             "card types among spells you've cast this turn".to_string(),
@@ -8111,7 +8200,9 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mentioned = ctx.source_mentioned;
                 // "look at the top X cards of your library, where X is this
                 // creature's power" (Famished Worldsire): a dig names it.
-                if named_in_cost_only(ctx, &c) || matches!(e, Effect::Dig { .. }) {
+                if named_in_cost_only(ctx, &c)
+                    || (matches!(e, Effect::Dig { .. }) && !ctx.cond_named)
+                {
                     ctx.source_mentioned = false;
                 }
                 let phrase = count_phrase_in(&count.expr, ctx, false);
@@ -10395,9 +10486,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 target_predicate(filter, ctx.card)
             };
+            // "If its mana value is less than or equal to the number of
+            // lands you control" (Part in Friendship).
+            let bound_only = filter.status.bound.filter(|_| {
+                !*card
+                    && (Filter {
+                        status: mtg_core::card::StatusQuals::default(),
+                        ..filter.clone()
+                    }) == Filter::default()
+            });
             let cond = match (that, negated) {
                 _ if *token && *negated => format!("the token isn't {pred}"),
                 _ if *token => format!("the token is {pred}"),
+                (false, false) if let Some(b) = bound_only => {
+                    format!("its {}", bound_words(b, ctx.card, " is"))
+                }
                 _ if *revealed => format!("{pred} is revealed this way"),
                 // "If an instant or sorcery card is exiled this way".
                 _ if *exiled => format!("{pred} is exiled this way"),
@@ -10432,6 +10535,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 CardWords::AllRevealed => "all cards revealed this way",
                 CardWords::Those => "those cards",
                 CardWords::TheRevealed => "the revealed cards",
+                CardWords::TheRest => "the rest",
                 CardWords::OtherRevealed => "all other cards revealed this way",
                 CardWords::ExiledUnlessCast => {
                     return Clause::imperative(
@@ -11219,6 +11323,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 (Some(w), false, true) => format!(
                     "You may put {w} from among them into your hand. Put {}",
+                    rest("the rest")
+                ),
+                // "Put any number of creature and/or Vehicle cards with
+                // different powers from among them into your hand. Put the
+                // rest on the bottom ..." (Rip, Spawn Hunter).
+                (Some(w), false, false) if w.contains(" with different powers ") => format!(
+                    "Put {} from among them into your hand. Put {}",
+                    w.replacen(" with different powers cards", " cards with different powers", 1),
                     rest("the rest")
                 ),
                 (Some(w), false, false) => format!(
@@ -12284,6 +12396,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if_creature_way,
             transformed,
             front_up,
+            first,
             enters_attacking,
             no_zone,
         } => {
@@ -12589,6 +12702,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 let where_x = text[i..i + j].to_string();
                 text = format!("{}{}{where_x}", &text[..i], &text[i + j..]);
+            }
+            // "Return to the battlefield target nonland permanent card in
+            // your graveyard with mana value ..." (Squirming Emergence).
+            if *first
+                && let Some(rest) = text.strip_prefix("return ")
+                && let Some(i) = rest.rfind(" from your graveyard to the battlefield")
+            {
+                let tail = &rest[i + " from your graveyard to the battlefield".len()..];
+                let mut what = rest[..i].to_string();
+                if let Some(k) = what.find(" card") {
+                    what.insert_str(k + " card".len(), " in your graveyard");
+                }
+                text = format!("return to the battlefield {what}{tail}");
             }
             Clause::imperative(text)
         }
@@ -14673,16 +14799,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let cards = if *n == Num::N(1) { "card" } else { "cards" };
             let (lead, first) = match n {
                 Num::Count(i) => {
-                    let phrase = ctx
-                        .card
-                        .counts
-                        .get(usize::from(*i))
+                    let c = ctx.card.counts.get(usize::from(*i));
+                    let phrase = c
                         .map(|c| count_phrase_in(&c.expr, ctx, false))
                         .unwrap_or_default();
-                    (
-                        format!("{verb} X cards from their hand, where X is {phrase}"),
-                        ". You choose one of those cards".to_string(),
-                    )
+                    // "reveals a number of cards from their hand equal to
+                    // one plus the number of creature cards in your
+                    // graveyard. You choose one of them." (Klaw, Sonic
+                    // Subjugator).
+                    if c.is_some_and(|c| c.style == crate::ast::CountStyle::Equal) {
+                        (
+                            format!(
+                                "{verb} a number of cards from their hand equal to {phrase}"
+                            ),
+                            ". You choose one of them".to_string(),
+                        )
+                    } else {
+                        (
+                            format!("{verb} X cards from their hand, where X is {phrase}"),
+                            ". You choose one of those cards".to_string(),
+                        )
+                    }
                 }
                 _ => (
                     format!("{verb} {} {cards} from their hand", count_words(*n, "a")),
@@ -17439,7 +17576,31 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ..f.clone()
                 }) == Filter::default()
             });
+            // "Destroy target creature if no other creature has greater
+            // power." (Getaway Glamer).
+            let greatest_all = f.status.greatest.filter(|_| {
+                f.status.greatest_all
+                    && (Filter {
+                        status: mtg_core::card::StatusQuals::default(),
+                        types: Vec::new(),
+                        ..f.clone()
+                    }) == Filter::default()
+                    && f.status
+                        == mtg_core::card::StatusQuals {
+                            greatest: f.status.greatest,
+                            greatest_all: true,
+                            ..mtg_core::card::StatusQuals::default()
+                        }
+            });
             let cond = match (check.tense, has) {
+                (TargetTense::Is, _) if let Some(stat) = greatest_all => {
+                    let stat = match stat {
+                        mtg_core::card::Stat::Power => "power",
+                        mtg_core::card::Stat::Toughness => "toughness",
+                        mtg_core::card::Stat::ManaValue => "mana value",
+                    };
+                    format!("no other {noun} has greater {stat}")
+                }
                 // "If the creature you control entered this turn" (Malamet
                 // Battle Glyph).
                 (TargetTense::TheFullIs, _) => {
@@ -24928,6 +25089,33 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))
                 }
+                // "you control a prime number of lands" (Zimone,
+                // All-Questioning).
+                CountExpr::Prime(inner)
+                    if *n == 1
+                        && matches!(&**inner, CountExpr::Permanents(f) if f.who == Some(mtg_core::card::Who::You)) =>
+                {
+                    let CountExpr::Permanents(f) = &**inner else {
+                        unreachable!()
+                    };
+                    let mut g = f.clone();
+                    g.who = None;
+                    format!(
+                        "you control a prime number of {}",
+                        filter_phrase(&g, card, true)
+                    )
+                }
+                // "you control ten or more Gates with different names"
+                // (Maze's End).
+                CountExpr::DifferentlyNamed(f) if f.who == Some(mtg_core::card::Who::You) => {
+                    let mut g = f.clone();
+                    g.who = None;
+                    format!(
+                        "you control {} {} with different names",
+                        or_more(*n),
+                        filter_phrase(&g, card, true)
+                    )
+                }
                 _ => format!("{phrase} is {} or greater", number_word(*n)),
             }
         }
@@ -27204,6 +27392,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // it" likewise.
                     if cond.starts_with(&format!("if {} is ", this_ref(card))) {
                         ctx.source_mentioned = true;
+                        ctx.cond_named = true;
                     }
                     out.push_str(&cond);
                 }
@@ -29599,10 +29788,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     with_article(&filter_phrase(f, card, false))
                 )
             } else {
+                // "any creature on the battlefield with mana value less
+                // than or equal to the amount of mana spent to cast this
+                // creature" (Mockingbird): the place before the bound.
+                let p = filter_phrase(f, card, false);
+                let (what, bound) = match p.find(" with mana value ") {
+                    Some(i) if f.status.bound.is_some() => p.split_at(i),
+                    _ => (p.as_str(), ""),
+                };
                 format!(
-                    "You may have {} {enter} as a copy of any {} on the battlefield",
+                    "You may have {} {enter} as a copy of any {what} on the battlefield{bound}",
                     this_ref(card),
-                    filter_phrase(f, card, false)
                 )
             };
             let x = own_except_text(card, None);

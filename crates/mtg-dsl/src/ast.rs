@@ -87,6 +87,11 @@ pub struct TargetCheck {
     /// Written after the sentence: `put 1 +1/+1 counter on target creature
     /// you control if target 1 is legendary` ("... if it's legendary").
     pub after: bool,
+    /// `... then destroy the chosen target 1 if target 1 last is ...`:
+    /// with `after`, the check covers only the sentence's last clause
+    /// ("Mill two cards, then destroy the chosen permanent if its mana
+    /// value is ...", Quag Feast).
+    pub last: bool,
     /// `if target 1 isnt creature` ("If it isn't a creature") and `if
     /// target 1 is not creature` ("If it's not a creature"): the check is
     /// the filter with those types negated (`noncreature`). Wording only.
@@ -174,6 +179,9 @@ pub enum CardWords {
     Those,
     /// `the revealed`: "the revealed cards".
     TheRevealed,
+    /// `the rest`: "the rest" (Part in Friendship's "Put the rest on the
+    /// bottom of your library in a random order."), the same cards.
+    TheRest,
     /// `all other revealed`: "all other cards revealed this way".
     OtherRevealed,
     /// `put exiled card into hand unless cast`: "Put the exiled card into
@@ -684,6 +692,9 @@ pub enum CountExpr {
     /// `x of that spell`: the triggering spell's X, printed "X" ("look at
     /// the top X cards", Geometer's Arthropod).
     ThatSpellX,
+    /// `mana spent this`: "the amount of mana spent to cast this
+    /// creature" (Astelli Reclaimer), the same count as `mana spent`.
+    ManaSpentThis,
     /// `opponents graveyards [<filter>]`: "cards in your opponents'
     /// graveyards".
     CardsInOpponentsGraveyards(Option<Filter>),
@@ -895,6 +906,28 @@ pub enum CountExpr {
     /// `card types among other nonland permanent you control`: "the number
     /// of card types among other nonland permanents you control".
     CardTypesAmong(Filter),
+    /// `planeswalker types among planeswalker you control`: "the number of
+    /// planeswalker types among planeswalkers you control".
+    PlaneswalkerTypesAmong(Filter),
+    /// `color pairs among permanent you control`: "the number of
+    /// different color pairs among permanents you control that are
+    /// exactly two colors".
+    ColorPairsAmong(Filter),
+    /// `opponents controlling artifact`: "the number of opponents who
+    /// control an artifact".
+    OpponentsControlling(Filter),
+    /// `their nonbasic land`: "the number of nonbasic lands that player
+    /// controls", the acting player's.
+    TheirPermanents(Filter),
+    /// `unlocked doors`: "the number of unlocked doors among Rooms you
+    /// control".
+    UnlockedDoors,
+    /// `its creature types max 10`: "for each of its creature types, to a
+    /// maximum of 10" (each creature's own, in a static over a group).
+    ItsCreatureTypes(u32),
+    /// `prime <count>`: the count if it is prime, else 0 ("you control a
+    /// prime number of lands").
+    Prime(Box<CountExpr>),
     /// `card types among spells cast this turn`: "for each card type among
     /// spells you've cast this turn".
     CardTypesCastThisTurn,
@@ -6315,6 +6348,10 @@ pub enum Effect {
         /// put onto the battlefield is front face up unless told
         /// otherwise, CR 712.14).
         front_up: bool,
+        /// `return target ... card from your graveyard to battlefield
+        /// first`: "Return to the battlefield target ... card in your
+        /// graveyard with ..." (Squirming Emergence). Wording only.
+        first: bool,
         /// `...; it enters tapped and attacking that player`: "It enters
         /// tapped and attacking that player." as a sentence of its own
         /// (Shark Shredder; with `tapped` and `attacking`, wording only).

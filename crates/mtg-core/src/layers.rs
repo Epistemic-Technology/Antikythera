@@ -541,6 +541,29 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     }
                     continue;
                 }
+                // "Each non-Human creature you control gets +1/+1 for each
+                // of its creature types": each creature's own count.
+                if let Modification::ModifyPtPer {
+                    power,
+                    toughness,
+                    count: count @ crate::card::CountExpr::ItsCreatureTypes(_),
+                } = part
+                {
+                    for t in &targets {
+                        if let Some(&wi) = work.index.get(t) {
+                            let n = per_count(work, Some(*t), l.controller, count);
+                            apply(
+                                work,
+                                wi,
+                                &Modification::ModifyPt {
+                                    power: power.saturating_mul(n),
+                                    toughness: toughness.saturating_mul(n),
+                                },
+                            );
+                        }
+                    }
+                    continue;
+                }
                 // "for each ...": the count is the source's, once.
                 let part = match part {
                     Modification::ModifyPtPer {
@@ -571,6 +594,19 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
         }
     }
     granted_static
+}
+
+/// The number of creature types an object has (CR 205.3m): every one with
+/// changeling or "all creature types" (CR 702.73a).
+pub(crate) fn creature_type_count(c: &Characteristics) -> u32 {
+    if c.has(crate::card::Keyword::Changeling)
+        || c.subtypes
+            .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
+    {
+        return u32::MAX;
+    }
+    let n = c.subtypes.iter().filter(|s| s.is_creature_type()).count();
+    u32::try_from(n).unwrap_or(u32::MAX)
 }
 
 /// Whether a filter looks at power or toughness.
@@ -1575,7 +1611,7 @@ fn per_count(
             });
         }
         CountExpr::CardsInExile { filter, graveyard } => {
-            state.owned_in_exile(you, filter.as_ref(), *graveyard)
+            state.owned_in_exile(you, filter.as_ref(), *graveyard, source)
         }
         // "for each Aura and Equipment attached to it": judged from the
         // characteristics computed so far ("Aura or Equipment" needs no
@@ -1870,6 +1906,8 @@ fn per_count(
         // creature types are set before power and toughness, CR 613.4).
         CountExpr::ColorsAmong(f)
         | CountExpr::CardTypesAmong(f)
+        | CountExpr::PlaneswalkerTypesAmong(f)
+        | CountExpr::ColorPairsAmong(f)
         | CountExpr::CountersAmong(_, f)
         | CountExpr::CounterKindsAmong(f)
         | CountExpr::SharingCreatureType(f) => {
@@ -1882,6 +1920,18 @@ fn per_count(
             return i32::try_from(state.group_count(count, &group)).unwrap_or(i32::MAX);
         }
         CountExpr::PermanentTypesInGraveyard => state.permanent_types_in_graveyard(you) as usize,
+        CountExpr::UnlockedDoors => state.unlocked_doors(you) as usize,
+        CountExpr::Prime(inner) => {
+            let n = u32::try_from(per_count(work, source, controller, inner).max(0)).unwrap_or(0);
+            return i32::try_from(CountExpr::prime_or_zero(n)).unwrap_or(0);
+        }
+        // "for each of its creature types, to a maximum of 10": the
+        // creature's types as layer 4 left them.
+        CountExpr::ItsCreatureTypes(max) => {
+            return source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+                i32::try_from(creature_type_count(&work.chars[*wi]).min(*max)).unwrap_or(0)
+            });
+        }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
         CountExpr::CardsInHand => state.player(you).hand.len(),
         CountExpr::Life => usize::try_from(state.player(you).life.max(0)).unwrap_or(0),
@@ -1935,6 +1985,8 @@ fn per_count(
         | CountExpr::TriggerAmount
         | CountExpr::TargetColors(_)
         | CountExpr::Their(_)
+        | CountExpr::TheirPermanents(_)
+        | CountExpr::OpponentsControlling(_)
         | CountExpr::PlayersDidntDiscard { .. }
         | CountExpr::OpponentsControlledThisWay { .. }
         | CountExpr::LibraryTop

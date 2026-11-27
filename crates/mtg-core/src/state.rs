@@ -4675,6 +4675,30 @@ impl GameState {
                 }
                 best
             }
+            // CR 205.3j: planeswalker types, from the printed subtypes
+            // (the interner keeps them among the creature types).
+            CountExpr::PlaneswalkerTypesAmong(_) => {
+                let mut seen: SmallVec<[crate::card::Subtype; 8]> = SmallVec::new();
+                for (_, c) in group {
+                    for s in &self.pool.get(c.def).subtype_ids {
+                        if s.is_creature_type() && !seen.contains(s) {
+                            seen.push(*s);
+                        }
+                    }
+                }
+                seen.len()
+            }
+            // "different color pairs among permanents ... that are exactly
+            // two colors".
+            CountExpr::ColorPairsAmong(_) => {
+                let mut seen: SmallVec<[crate::mana::ColorSet; 10]> = SmallVec::new();
+                for (_, c) in group {
+                    if c.colors.count() == 2 && !seen.contains(&c.colors) {
+                        seen.push(c.colors);
+                    }
+                }
+                seen.len()
+            }
             _ => 0,
         };
         u32::try_from(n).unwrap_or(u32::MAX)
@@ -5105,9 +5129,10 @@ impl GameState {
         let Some(mine) = value(id) else {
             return false;
         };
+        let all = f.status.greatest_all;
         self.battlefield.iter().all(|&x| {
             x == id
-                || self.objects[x].controller != o.controller
+                || (!all && self.objects[x].controller != o.controller)
                 || !self
                     .characteristics(x)
                     .is_some_and(|c| g.matches(x, o.controller, &c, None, None))

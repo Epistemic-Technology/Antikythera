@@ -1580,6 +1580,17 @@ pub struct StatusQuals {
     /// the group is the object's controller's.
     #[serde(default)]
     pub greatest: Option<Stat>,
+    /// With `greatest`, the comparison is with every permanent matching
+    /// the rest of the filter, whoever controls it ("if no other creature
+    /// has greater power", Getaway Glamer).
+    #[serde(default)]
+    pub greatest_all: bool,
+    /// "any number of creature and/or Vehicle cards with different powers
+    /// from among them" (Rip, Spawn Hunter): no two cards taken by a dig
+    /// share a power. A constraint on the set taken, judged by the dig's
+    /// choice; matching one object it doesn't restrict.
+    #[serde(default)]
+    pub different_powers: bool,
     /// "creatures that aren't of the chosen type" (Kindred Judgment): the
     /// choice `ObjFilter::chosen` fills in is excluded instead of required
     /// (a changeling is of every type, CR 702.73a). A characteristic, not
@@ -2787,6 +2798,38 @@ pub enum CountExpr {
     /// number of card types among other nonland permanents you control",
     /// CR 205.2a).
     CardTypesAmong(ObjFilter),
+    /// Planeswalker types (CR 205.3j) among battlefield permanents
+    /// matching the filter ("the number of planeswalker types among
+    /// planeswalkers you control", Tam, the Possibility): the subtypes
+    /// printed on their cards that aren't noncreature subtypes.
+    PlaneswalkerTypesAmong(ObjFilter),
+    /// Different color pairs among battlefield permanents matching the
+    /// filter that are exactly two colors ("the number of different color
+    /// pairs among permanents you control that are exactly two colors",
+    /// Niv-Mizzet, Guildpact).
+    ColorPairsAmong(ObjFilter),
+    /// Opponents who control a permanent matching the filter ("the number
+    /// of opponents who control an artifact", Journey On).
+    OpponentsControlling(ObjFilter),
+    /// Permanents matching the filter that the player a per-player effect
+    /// is acting on controls ("deals damage to each player equal to the
+    /// number of nonbasic lands that player controls", Sunspine Lynx);
+    /// 0 outside such an effect.
+    TheirPermanents(ObjFilter),
+    /// Unlocked doors among Rooms you control (CR 709.5: "the number of
+    /// unlocked doors among Rooms you control", Misty Salon).
+    UnlockedDoors,
+    /// The creature types of the object the count is read for, at most
+    /// `max` ("Each non-Human creature you control gets +1/+1 for each of
+    /// its creature types, to a maximum of 10", Diligent Zookeeper): in a
+    /// static ability over a group, each creature's own (a changeling has
+    /// every creature type, CR 702.73a); elsewhere the source's.
+    ItsCreatureTypes(u32),
+    /// The count if it is a prime number, else 0 ("you control a prime
+    /// number of lands", Zimone, All-Questioning: as a condition, the
+    /// count at least 1; "put that many +1/+1 counters" after it, the
+    /// count itself).
+    Prime(Box<CountExpr>),
     /// Card types among spells you've cast this turn ("for each card type
     /// among spells you've cast this turn"), from the cards cast.
     CardTypesCastThisTurn,
@@ -2876,6 +2919,13 @@ pub enum PlayerCount {
 }
 
 impl CountExpr {
+    /// `n` if it is a prime number, else 0 (`CountExpr::Prime`).
+    #[must_use]
+    pub fn prime_or_zero(n: u32) -> u32 {
+        let prime = n >= 2 && (2..=n.isqrt()).all(|d| !n.is_multiple_of(d));
+        if prime { n } else { 0 }
+    }
+
     /// `n` divided by `by`, rounded down or (`up`) up (CR 107.1a).
     #[must_use]
     pub fn divide(n: u32, by: u32, up: bool) -> u32 {
@@ -2974,7 +3024,8 @@ impl CountExpr {
             | CountExpr::Times(_, c)
             | CountExpr::Difference(_, c)
             | CountExpr::Less(_, c)
-            | CountExpr::AtLeast(_, c) => c.in_static(),
+            | CountExpr::AtLeast(_, c)
+            | CountExpr::Prime(c) => c.in_static(),
             CountExpr::Divided { inner, .. } => inner.in_static(),
             CountExpr::Permanents(_)
             | CountExpr::Domain
@@ -3003,6 +3054,10 @@ impl CountExpr {
             | CountExpr::Speed
             | CountExpr::ColorsAmong(_)
             | CountExpr::CardTypesAmong(_)
+            | CountExpr::PlaneswalkerTypesAmong(_)
+            | CountExpr::ColorPairsAmong(_)
+            | CountExpr::UnlockedDoors
+            | CountExpr::ItsCreatureTypes(_)
             | CountExpr::PermanentTypesInGraveyard
             | CountExpr::GraveyardsWithAtLeast(_)
             | CountExpr::CountersAmong(..)
@@ -3058,6 +3113,8 @@ impl CountExpr {
             | CountExpr::TriggerAmount
             | CountExpr::TargetColors(_)
             | CountExpr::Their(_)
+            | CountExpr::TheirPermanents(_)
+            | CountExpr::OpponentsControlling(_)
             | CountExpr::PlayersDidntDiscard { .. }
             | CountExpr::OpponentsControlledThisWay { .. }
             | CountExpr::LibraryTop
