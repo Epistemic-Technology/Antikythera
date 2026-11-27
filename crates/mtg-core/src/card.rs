@@ -1601,12 +1601,6 @@ pub struct StatusQuals {
     /// judged like `attacking_you`.
     #[serde(default)]
     pub damaged_you: bool,
-    /// "If that creature had a +1/+1 counter on it" (Rite of the
-    /// Serpent): an `Effect::IfTarget` whose counter qualifier is judged
-    /// as the target last existed on the battlefield once it has left (CR
-    /// 608.2h). Not a qualifier of its own: `any` leaves it out.
-    #[serde(default)]
-    pub last_known: bool,
 }
 
 /// What a chosen number is compared with (`StatusQuals::equal_chosen`).
@@ -6091,6 +6085,12 @@ pub enum Effect {
         then: Vec<Effect>,
         #[serde(default)]
         negated: bool,
+        /// "If that creature had a +1/+1 counter on it" (Rite of the
+        /// Serpent): a counter qualifier judged as the target last existed
+        /// on the battlefield once it has left (CR 608.2h), not only while
+        /// it is there.
+        #[serde(default)]
+        last_known: bool,
     },
     /// "If you control a Treefolk, [these]": the pool's `n`th static
     /// condition, judged for the controller as the effect resolves.

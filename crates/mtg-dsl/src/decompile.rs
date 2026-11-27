@@ -2019,6 +2019,7 @@ impl Decompiler<'_> {
                 filter,
                 then,
                 negated,
+                ..
             } => Effect::IfTarget(
                 if *n == mtg_core::card::IF_TRIGGER_OBJ {
                     crate::ast::IT_TRIGGER

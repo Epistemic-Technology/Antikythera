@@ -5510,18 +5510,15 @@ impl Compiler<'_> {
                     } else {
                         u8::try_from(*n).unwrap_or(u8::MAX)
                     },
-                    filter: Box::new({
-                        let mut g = self.filter(f);
-                        // "If that creature had a +1/+1 counter on it": as
-                        // it last existed (CR 608.2h).
-                        g.status.last_known = matches!(
-                            check.tense,
-                            crate::ast::TargetTense::Had | crate::ast::TargetTense::ThatHad
-                        ) && g.status.counter.is_some();
-                        g
-                    }),
+                    filter: Box::new(self.filter(f)),
                     then,
                     negated: check.negated,
+                    // "If that creature had a +1/+1 counter on it": as it
+                    // last existed (CR 608.2h).
+                    last_known: matches!(
+                        check.tense,
+                        crate::ast::TargetTense::Had | crate::ast::TargetTense::ThatHad
+                    ) && f.status.counter.is_some(),
                 });
             }
             Effect::KeepRedManaThisTurn => out.push(CoreEffect::KeepRedManaThisTurn),
@@ -7585,6 +7582,7 @@ impl Compiler<'_> {
                 }),
                 then: grants,
                 negated: false,
+                last_known: false,
             });
         }
         Ok(AbilityDef::Triggered(TriggeredAbility {
