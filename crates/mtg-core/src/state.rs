@@ -193,6 +193,11 @@ pub const OBJ_PLOT_ON_RESOLVE: u16 = 1 << 10;
 /// (`Condition::Harnessed`). A zone change makes a new object (CR
 /// 400.7), not harnessed.
 pub const OBJ_HARNESSED: u16 = 1 << 12;
+/// A spell that gained rebound ("Whenever you cast an instant spell from
+/// your hand, it gains rebound.", Ojer Pakpatiq; CR 702.88a): cast from
+/// the hand, it is exiled as it resolves and may be cast again at its
+/// owner's next upkeep.
+pub const OBJ_REBOUND: u16 = 1 << 14;
 
 impl GameObject {
     pub const fn renowned(&self) -> bool {
@@ -2757,6 +2762,10 @@ pub struct GameState {
     pub pending_triggers: Vec<PendingTrigger>,
     /// Delayed triggered abilities waiting for their event (CR 603.7).
     pub delayed_triggers: Vec<DelayedTrigger>,
+    /// A permanent with a "When the chosen creature leaves the
+    /// battlefield" trigger and the permanent its "choose a creature ..."
+    /// chose (Zenos yae Galvus); empty in most games.
+    pub chosen_links: Vec<(ObjId, ObjId)>,
     /// Paradigm spells that have resolved (CR 702.192a): their controller,
     /// the card, and the exiled card that is the source of the delayed
     /// trigger copying it (the copy is made even if that card has left
@@ -5998,6 +6007,7 @@ impl GameState {
                 let d = self.player(you).life - self.starting_life;
                 if *below { d < 0 } else { d >= *at_least }
             }
+            C::LifeAtMostHalfStarting => 2 * self.player(you).life <= self.starting_life,
             C::AnyPlayerLifeAtMost(n) => self.players_in_game().any(|p| self.player(p).life <= *n),
             C::MoreLifeThanOpponent => {
                 let l = self.player(you).life;

@@ -3830,6 +3830,9 @@ pub enum StaticCondition {
         at_least: i32,
         below: bool,
     },
+    /// "your life total is less than or equal to half your starting life
+    /// total" (CR 103.4; Cecil, Dark Knight).
+    LifeAtMostHalfStarting,
     /// "a player has 13 or less life".
     AnyPlayerLifeAtMost(i32),
     /// "you have more life than an opponent".
@@ -4209,6 +4212,7 @@ impl StaticCondition {
             | StaticCondition::YourLife { .. }
             | StaticCondition::YourLifeExactly(_)
             | StaticCondition::LifeVsStarting { .. }
+            | StaticCondition::LifeAtMostHalfStarting
             | StaticCondition::MoreLifeThanOpponent
             | StaticCondition::AnyPlayerLifeAtMost(_)
             | StaticCondition::OpponentPoison(_) => true,
@@ -9439,6 +9443,10 @@ pub enum TriggerSpec {
     AttacksOrBlocks(TriggerObj),
     /// "When this creature leaves the battlefield" (to any zone).
     Leaves(TriggerObj),
+    /// "When the chosen creature leaves the battlefield, transform Zenos
+    /// yae Galvus.": the permanent this object's earlier "choose a
+    /// creature ..." chose (`GameState::chosen_links`).
+    ChosenLeaves,
     /// "Whenever this creature or another creature you control leaves the
     /// battlefield without dying": to any zone but a graveyard (CR 700.4),
     /// judged as it last existed. `Batch` of it: "one or more ... leave
@@ -10249,6 +10257,7 @@ impl TriggerSpec {
             | TriggerSpec::Dies(_)
             | TriggerSpec::DiesUnderYourControl
             | TriggerSpec::Leaves(_)
+            | TriggerSpec::ChosenLeaves
             | TriggerSpec::LeavesWithoutDying(_)
             | TriggerSpec::ExiledWhileCrafting
             | TriggerSpec::ReturnedToHand(_)

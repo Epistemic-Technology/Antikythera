@@ -6555,7 +6555,14 @@ fn filter_one(f: &Filter) -> String {
         words.push("other than enchanted".to_string());
     }
     if f.other_than_this {
-        words.push("other than this".to_string());
+        words.push(
+            if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::AndChosen {
+                "other than this and chosen"
+            } else {
+                "other than this"
+            }
+            .to_string(),
+        );
     }
     if f.not_granter {
         words.push("other than granter".to_string());
@@ -6621,7 +6628,7 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.unchosen {
         match f.unchosen_wording {
-            crate::ast::UnchosenWording::Other => {}
+            crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
             crate::ast::UnchosenWording::NotChosen => words.push("not chosen this way".to_string()),
             crate::ast::UnchosenWording::Except => {
                 words.push("except chosen this way".to_string());
@@ -7184,6 +7191,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::Dies(TriggerObj::This)
             | Trigger::DiesOrExiled(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
+            | Trigger::ChosenLeaves
             | Trigger::Sacrificed {
                 obj: TriggerObj::This,
                 ..
@@ -8097,6 +8105,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {}", activates_words(*whose, *kind))
         }
         Trigger::Transforms => "whenever this transforms".to_string(),
+        Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
         Trigger::EntersBatch(f) => format!("whenever one or more {} enter", filter(f)),
         Trigger::LeavesBatch { filter: f, dies } => format!(
             "whenever one or more {} {}",
@@ -9114,6 +9123,7 @@ fn static_cond(c: &StaticCond) -> String {
             _ => "life below starting".to_string(),
         },
         StaticCond::YourLifeExactly(n) => format!("your life exactly {n}"),
+        StaticCond::LifeAtMostHalfStarting => "life at most half starting".to_string(),
         StaticCond::YourLife { n, at_least } => {
             format!(
                 "your life {n} or {}",
@@ -9349,13 +9359,17 @@ fn static_cond(c: &StaticCond) -> String {
 
 /// `{C} only to cast instant or sorcery spell`: a restricted mana
 /// ability's mana and restriction (CR 106.6).
-fn restricted_mana(m: Mana, r: &crate::ast::ManaRestriction) -> String {
-    let sym = match m {
-        Mana::Colorless => "{C}".to_string(),
-        Mana::Colored(c) => format!("{{{}}}", c.letter()),
-        Mana::Any => "any".to_string(),
-        Mana::Chosen => "chosen".to_string(),
-    };
+fn restricted_mana(ms: &[Mana], r: &crate::ast::ManaRestriction) -> String {
+    let sym = ms
+        .iter()
+        .map(|m| match m {
+            Mana::Colorless => "{C}".to_string(),
+            Mana::Colored(c) => format!("{{{}}}", c.letter()),
+            Mana::Any => "any".to_string(),
+            Mana::Chosen => "chosen".to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" or ");
     format!("{sym} {}", restriction_text(r))
 }
 
@@ -9545,7 +9559,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let _ = writeln!(out, "{indent}mana {}", syms.join(" or "));
         }
         Ability::RestrictedMana { mana, restriction } => {
-            let _ = writeln!(out, "{indent}mana {}", restricted_mana(*mana, restriction));
+            let _ = writeln!(out, "{indent}mana {}", restricted_mana(mana, restriction));
         }
         Ability::XManaColor(c) => {
             let _ = writeln!(
@@ -10695,6 +10709,20 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::AuraStays => {
             let _ = writeln!(out, "{indent}protection doesn't remove this");
+        }
+        Ability::TwoPlayer(l) => {
+            let _ = writeln!(
+                out,
+                "{indent}{}",
+                match l {
+                    crate::ast::TwoPlayerLine::AsTransformsChooseOpponent => {
+                        "as this transforms choose opponent"
+                    }
+                    crate::ast::TwoPlayerLine::ChosenPlayerLosesYouWin => {
+                        "when chosen player loses you win"
+                    }
+                }
+            );
         }
         Ability::StationLevel { n, keywords } => {
             let ks: Vec<&str> = keywords.iter().map(|k| k.name()).collect();

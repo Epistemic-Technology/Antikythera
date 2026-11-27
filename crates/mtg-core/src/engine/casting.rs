@@ -1927,6 +1927,19 @@ impl GameState {
         } else {
             filter
         };
+        // "a permanent card with mana value less than or equal to <a
+        // count>": the count as the effect happens (unfilled, the bound
+        // wouldn't restrict at all).
+        let bounded;
+        let filter = if let Some(b) = filter.status.bound {
+            let mut g = filter.clone();
+            let v = self.eval_num(b.n, ctx);
+            GameState::fill_bound(&mut g, v);
+            bounded = g;
+            &bounded
+        } else {
+            filter
+        };
         // "If you sacrificed a permanent this way, you may return another
         // permanent card from your graveyard to your hand" (Deadly Brew):
         // "another" is other than the card the resolution put there.
@@ -1949,10 +1962,13 @@ impl GameState {
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
         // the player's own (CR 701.21a).
-        let any_controller = matches!(
+        // "Choose a creature an opponent controls" (Zenos yae Galvus): a
+        // choice is of anyone's, the filter's controller judged as usual.
+        let any_controller = (matches!(
             act,
-            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::Choose | ChooseAct::RemoveCounter(_)
-        ) && filter.who.is_none();
+            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
+        ) && filter.who.is_none())
+            || act == ChooseAct::Choose;
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -2012,9 +2028,15 @@ impl GameState {
                                 .any(|(c, n)| *n > 0 && (k == CounterKind::Any || *c == k)),
                             _ => true,
                         }
-                        && self
-                            .characteristics(*id)
-                            .is_some_and(|c| filter.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                        && self.characteristics(*id).is_some_and(|c| {
+                            filter.matches(
+                                *id,
+                                self.objects[*id].controller,
+                                &c,
+                                Some(ctx.source),
+                                Some(p),
+                            )
+                        })
                         && self.status_ok(filter, *id)
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
@@ -2416,6 +2438,18 @@ impl GameState {
                 ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
+                    // "When the chosen creature leaves the battlefield"
+                    // (Zenos yae Galvus): the source remembers it.
+                    if act == ChooseAct::Choose
+                        && let Some(src) = self.objects.get(ctx.source)
+                        && src.zone == Zone::Battlefield
+                        && self.pool.get(src.def).abilities.iter().any(|a| {
+                            matches!(a, AbilityDef::Triggered(t)
+                                if t.trigger == crate::card::TriggerSpec::ChosenLeaves)
+                        })
+                    {
+                        self.chosen_links.push((ctx.source, id));
+                    }
                 }
                 ChooseAct::Tap => self.tap_by(id, ctx.controller),
                 ChooseAct::Enlist => {
@@ -10934,7 +10968,13 @@ impl GameState {
         if self.objects[spell].alt == AltCast::Granted
             && let Some(c) = self.granted_alt_rest(spell)
         {
-            self.pay_other_costs(caster, &c, spell, None, None);
+            // Web-slinging's tapped creature, chosen as it was cast.
+            let pick = if c.sacrifice.is_some() {
+                sacrifice.take()
+            } else {
+                None
+            };
+            self.pay_other_costs(caster, &c, spell, pick, None);
         }
         // CR 702.33a: a kicker cost other than mana, its permanent chosen
         // after targets (`additional_of`).
@@ -11694,7 +11734,10 @@ impl GameState {
                 // "exile that spell instead of putting it into your
                 // graveyard as it resolves. If you do, it becomes plotted."
                 self.plot(spell);
-            } else if obj.alt == AltCast::Hand && def.keywords.contains(Keyword::Rebound) {
+            } else if obj.alt == AltCast::Hand
+                && (def.keywords.contains(Keyword::Rebound)
+                    || obj.marks & crate::state::OBJ_REBOUND != 0)
+            {
                 self.rebound(spell);
             } else if def.keywords.contains(Keyword::Paradigm) {
                 self.paradigm(spell);
@@ -15093,7 +15136,15 @@ impl GameState {
                 }
             }
             Effect::CreateEmblem { emblem } => {
-                self.create_emblem(*emblem, ctx.controller);
+                let id = self.create_emblem(*emblem, ctx.controller);
+                // "Choose a creature type. You get an emblem with
+                // \"Creatures you control of the chosen type get +3/+3
+                // ...\"" (Oko, Shadowmoor Scion): the emblem keeps the
+                // choice its statics read.
+                if ctx.chosen != Chosen::None {
+                    self.objects[id].chosen = ctx.chosen;
+                    self.cbump();
+                }
             }
             Effect::Counter { to, dest } => {
                 for t in self.recipients(ctx, *to) {
@@ -15831,6 +15882,14 @@ impl GameState {
                     if let Target::Object(id) = t
                         && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
                     {
+                        // "it gains rebound" (Ojer Pakpatiq): the spell is
+                        // exiled as it resolves (CR 702.88a), a mark on this
+                        // object (CR 400.7).
+                        if keywords.contains(Keyword::Rebound)
+                            && let Some(o) = self.objects.get_mut(id)
+                        {
+                            o.marks |= crate::state::OBJ_REBOUND;
+                        }
                         self.spell_gains.push((id, *keywords));
                     }
                 }

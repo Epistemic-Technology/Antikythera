@@ -1844,6 +1844,7 @@ impl Compiler<'_> {
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
                     | Ability::AuraStays
+                    | Ability::TwoPlayer(_)
                     | Ability::SelfCost { .. }
                     | Ability::TargetCost { .. }
                     | Ability::CondCost { .. }
@@ -2810,6 +2811,7 @@ impl Compiler<'_> {
             },
             StaticCond::AnyPlayerLifeAtMost(n) => StaticCondition::AnyPlayerLifeAtMost(*n),
             StaticCond::YourLifeExactly(n) => StaticCondition::YourLifeExactly(*n),
+            StaticCond::LifeAtMostHalfStarting => StaticCondition::LifeAtMostHalfStarting,
             StaticCond::OpponentPoisonAtLeast(n) => StaticCondition::OpponentPoisonAtLeast(*n),
             StaticCond::SourceCounters { kind, n, at_least } => StaticCondition::SourceCounters {
                 kind: *kind,
@@ -7541,6 +7543,7 @@ impl Compiler<'_> {
                 kind: *kind,
             },
             Trigger::Transforms => TriggerSpec::Transforms,
+            Trigger::ChosenLeaves => TriggerSpec::ChosenLeaves,
             Trigger::Or { first, second, .. } => {
                 TriggerSpec::Either(Box::new((self.trigger(first), self.trigger(second))))
             }
@@ -7965,6 +7968,9 @@ impl Compiler<'_> {
             Ability::AuraStays => {
                 return self.err("`protection doesn't remove this` is not an ability");
             }
+            Ability::TwoPlayer(_) => {
+                return self.err("a two-player line is a card's, not a granted ability");
+            }
             Ability::Mana(m) => {
                 // One ability per choice; `Ability::Mana` with several
                 // choices is split by the caller through `abilities()`.
@@ -7974,9 +7980,14 @@ impl Compiler<'_> {
                 }
             }
             Ability::SacMana(m) => AbilityDef::SacForMana(*m),
-            Ability::RestrictedMana { mana, restriction } => AbilityDef::RestrictedMana {
-                mana: *mana,
-                restriction: self.mana_restriction(restriction),
+            Ability::RestrictedMana { mana, restriction } => match mana.as_slice() {
+                [one] => AbilityDef::RestrictedMana {
+                    mana: *one,
+                    restriction: self.mana_restriction(restriction),
+                },
+                _ => {
+                    return self.err("a restricted `mana` line with several choices must be split");
+                }
             },
             Ability::XManaColor(c) => AbilityDef::XManaColor(*c),
             Ability::Enchant(t) => AbilityDef::Enchant(self.target(t)),
@@ -8385,6 +8396,19 @@ impl Compiler<'_> {
                             // 613.1f: the effect's parts in order).
                             if *m == Mod::RemoveAllAbilities {
                                 parts.insert(0, Modification::RemoveAllAbilities);
+                                continue;
+                            }
+                            // "Creatures you control have \"{T}: Add {R}, {G},
+                            // or {W}.\"": one mana ability per choice, as on a
+                            // card (`split_mana`).
+                            if let Mod::AddAbility(a) = m
+                                && let Ability::Mana(ms) = &**a
+                                && ms.len() > 1
+                            {
+                                for one in ms {
+                                    let one = Mod::AddAbility(Box::new(Ability::Mana(vec![*one])));
+                                    parts.push(self.modification_or_grant(&one)?);
+                                }
                                 continue;
                             }
                             parts.push(self.modification_or_grant(m)?);
@@ -10924,6 +10948,14 @@ pub fn split_mana(card: &mut Card) {
             Ability::Mana(m) if m.len() > 1 => {
                 for one in m {
                     out.push(Ability::Mana(vec![one]));
+                }
+            }
+            Ability::RestrictedMana { mana, restriction } if mana.len() > 1 => {
+                for one in mana {
+                    out.push(Ability::RestrictedMana {
+                        mana: vec![one],
+                        restriction: restriction.clone(),
+                    });
                 }
             }
             other => out.push(other),
