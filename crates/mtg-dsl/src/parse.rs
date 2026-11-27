@@ -16937,6 +16937,16 @@ impl P {
             if self.no_trigger_obj {
                 return None;
             }
+            // After a reveal, "it" is the revealed card (Sapling of
+            // Colfenor's "its power"), not the triggering object: its mana
+            // value is a count, its power and toughness none.
+            if self.revealed {
+                if stat == Stat::ManaValue {
+                    self.pos += len + 1;
+                    return Some(CountExpr::CardManaValue(crate::ast::CardWord::Its));
+                }
+                return None;
+            }
             self.pos += len + 1;
             return Some(CountExpr::TriggerStat {
                 stat,
