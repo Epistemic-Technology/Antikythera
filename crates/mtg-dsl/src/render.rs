@@ -26617,11 +26617,22 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             entering: Some(e),
             battlefield,
             suppress: true,
+            cause,
             ..
         } => format!(
-            "{} entering{} don't cause abilities to trigger.",
+            "{} {}{}{} don't cause abilities to trigger.",
             capitalize(&controller_first(e, filter_phrase(e, card, true))),
+            match cause {
+                mtg_core::card::TriggerCause::Dies => "dying",
+                mtg_core::card::TriggerCause::Attacks => "attacking",
+                _ => "entering",
+            },
             if *battlefield { " the battlefield" } else { "" },
+            if *cause == mtg_core::card::TriggerCause::EntersOrDies {
+                " or dying"
+            } else {
+                ""
+            },
         ),
         // CR 603.2d.
         Ability::TriggerAgain {
@@ -26637,6 +26648,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 mtg_core::card::TriggerCause::Enters => "entering",
                 mtg_core::card::TriggerCause::Dies => "dying",
                 mtg_core::card::TriggerCause::Attacks => "attacking",
+                mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
             },
             if *battlefield { " the battlefield" } else { "" },
             with_article(&controller_first(f, filter_phrase(f, card, false)))

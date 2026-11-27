@@ -9671,6 +9671,19 @@ pub enum TriggerCause {
     Enters,
     Dies,
     Attacks,
+    /// "Creatures entering or dying don't cause abilities to trigger."
+    /// (Hushbringer): either event.
+    EntersOrDies,
+}
+
+impl TriggerCause {
+    /// Whether an ability about `self` is about the event `kind` (one of
+    /// `Enters`, `Dies`, `Attacks`).
+    pub fn covers(self, kind: TriggerCause) -> bool {
+        self == kind
+            || (self == TriggerCause::EntersOrDies
+                && matches!(kind, TriggerCause::Enters | TriggerCause::Dies))
+    }
 }
 
 /// Which activated abilities a `TriggerSpec::Activates` trigger sees.

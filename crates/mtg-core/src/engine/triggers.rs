@@ -611,7 +611,7 @@ impl GameState {
                     })
                     && e.as_ref().is_none_or(|e| {
                         cause.as_ref().is_some_and(|(kind, obj, ctl, c)| {
-                            kind == k && e.matches(*obj, *ctl, c, Some(id), Some(controller))
+                            k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
                         })
                     })
                     // "another creature you control of the chosen type"
@@ -627,7 +627,16 @@ impl GameState {
                     && (!filter.enchanted || attached_to == Some(w.source))
                 {
                     if *suppress {
-                        if spec.is_enters() {
+                        // An enters trigger on an entering permanent; on
+                        // a dying creature, whatever its dying would
+                        // trigger ("leaves the battlefield", "put into a
+                        // graveyard from the battlefield" too: Hushbringer's
+                        // rulings).
+                        if spec.is_enters()
+                            || cause
+                                .as_ref()
+                                .is_some_and(|(kind, ..)| *kind == TriggerCause::Dies)
+                        {
                             return None;
                         }
                     } else {

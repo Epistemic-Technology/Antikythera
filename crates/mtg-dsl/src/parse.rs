@@ -2997,9 +2997,17 @@ impl P {
                     } else {
                         self.expect_word("enters")?;
                         battlefield = self.eat_words(&["the", "battlefield"]);
+                        // `trigger never permanent when creature enters or
+                        // dies` (Hushbringer).
+                        if suppress && self.eat_words(&["or", "dies"]) {
+                            cause = mtg_core::card::TriggerCause::EntersOrDies;
+                        }
                     }
                 }
                 self.end_stmt()?;
+                if suppress && cause == mtg_core::card::TriggerCause::Attacks {
+                    return self.fail("`trigger never` takes `enters` or `dies`, not `attacks`");
+                }
                 if suppress && entering.is_none() {
                     return self.fail("`trigger never` needs `when <filter> enters`".to_string());
                 }

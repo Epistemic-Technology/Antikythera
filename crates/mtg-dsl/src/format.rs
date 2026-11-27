@@ -10645,9 +10645,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     mtg_core::card::TriggerCause::Enters => "enters",
                     mtg_core::card::TriggerCause::Dies => "dies",
                     mtg_core::card::TriggerCause::Attacks => "attacks",
+                    mtg_core::card::TriggerCause::EntersOrDies => "enters",
+                };
+                let or_dies = if *cause == mtg_core::card::TriggerCause::EntersOrDies {
+                    " or dies"
+                } else {
+                    ""
                 };
                 format!(
-                    " when {} {verb}{}",
+                    " when {} {verb}{}{or_dies}",
                     filter(e),
                     if *battlefield { " the battlefield" } else { "" }
                 )
