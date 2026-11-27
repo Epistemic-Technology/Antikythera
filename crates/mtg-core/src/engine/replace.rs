@@ -844,7 +844,7 @@ impl GameState {
                     && match by {
                         crate::card::CountersBy::Any => true,
                         crate::card::CountersBy::Effect => self.effect_controller.is_some(),
-                        crate::card::CountersBy::You => {
+                        crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers => {
                             self.effect_controller
                                 .or_else(|| self.objects.get(*obj).map(|o| o.controller))
                                 == Some(controller)
@@ -870,8 +870,10 @@ impl GameState {
                         .objects
                         .get(*obj)
                         .is_some_and(|o| self.enters_with_own_counters(o.def)))
-                    && (*by != crate::card::CountersBy::You
-                        || self.effect_controller.unwrap_or(*ctl) == controller)
+                    && (!matches!(
+                        by,
+                        crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
+                    ) || self.effect_controller.unwrap_or(*ctl) == controller)
                     && self.objects.get(*obj).is_some_and(|o| {
                         on.matches(
                             *obj,
@@ -899,14 +901,29 @@ impl GameState {
                 let what = &*self.with_source_chosen(what, source);
                 *obj != source
                     && self.objects.get(*obj).is_some_and(|o| {
-                        o.zone != Zone::Battlefield
-                            && what.matches(
-                                *obj,
-                                *ctl,
-                                &self.printed(o.def),
-                                Some(source),
-                                Some(controller),
-                            )
+                        if o.zone == Zone::Battlefield {
+                            return false;
+                        }
+                        // A mana value ("if its mana value is 4 or less",
+                        // Thunderous Velocipede) isn't a characteristic
+                        // `matches` reads: each side checks its own, by
+                        // the card's mana cost.
+                        let c = self.printed(o.def);
+                        let mv = self.pool.get(o.def).mana_cost.mana_value();
+                        let mut side = Some(what);
+                        while let Some(g) = side {
+                            let mut one = g.clone();
+                            one.or = None;
+                            if one.matches(*obj, *ctl, &c, Some(source), Some(controller))
+                                && one
+                                    .mana_value
+                                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                            {
+                                return true;
+                            }
+                            side = g.or.as_deref();
+                        }
+                        false
                     })
             }
             (
@@ -1069,6 +1086,43 @@ impl GameState {
     }
 
     /// Whether battlefield object `id` matches `f`, judged for `source`.
+    /// What counters `by` gives a player are multiplied by: twice for each
+    /// "If you would put one or more counters on a permanent or player,
+    /// put twice that many ..." (Innkeeper's Talent) `by` controls. Poison
+    /// and energy counters are kept as numbers, not proposed events, so
+    /// they are scaled here as they are given.
+    pub(super) fn player_counter_factor(&self, by: PlayerId) -> u32 {
+        if self.replacement_sources == 0 {
+            return 1;
+        }
+        let granted = self.grant_sources > 0;
+        let mut factor = 1u32;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller != by || (!granted && !self.flags_of(o).has_replacements()) {
+                continue;
+            }
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            for ability in c.abilities.iter().copied() {
+                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
+                    && matches!(
+                        r.replaces,
+                        Replaces::AnyCounters {
+                            by: crate::card::CountersBy::YouOrPlayers,
+                            ..
+                        }
+                    )
+                    && matches!(r.replacement, Replacement::Double)
+                {
+                    factor = factor.saturating_mul(2);
+                }
+            }
+        }
+        factor
+    }
+
     pub(super) fn filter_matches(
         &self,
         f: &ObjFilter,
@@ -1887,6 +1941,22 @@ impl GameState {
                 // with ... for each Angel you already control" (Giada):
                 // counted for that permanent, by its card's counts.
                 let other = c.source != obj;
+                // CR 614.12: its own "As this enters, choose ..." comes
+                // before a count that reads the choice ("for each creature
+                // you control of the chosen type", Banner of Kinship).
+                if !other
+                    && matches!(n, crate::card::Num::Count(_))
+                    && self.entering_chosen.is_none_or(|(o, _)| o != obj)
+                    && let Some(def) = self.objects.get(obj).map(|o| o.def)
+                    && let Some(k) = self.pool.get(def).enters_choice()
+                {
+                    let ch = self.choose_kind(controller, k, def);
+                    self.entering_chosen = Some((obj, ch));
+                    // The count reads it from the entering object.
+                    if let Some(o) = self.objects.get_mut(obj) {
+                        o.chosen = ch;
+                    }
+                }
                 let n = match n {
                     crate::card::Num::Count(_) => {
                         let ctx = EffectCtx {

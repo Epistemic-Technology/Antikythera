@@ -951,12 +951,18 @@ impl Fmt {
             Replaces::PlusCounters { on, you: true } => {
                 format!("+1/+1 counters you put on {}", filter(on))
             }
+            Replaces::AnyCounters {
+                by: mtg_core::card::CountersBy::YouOrPlayers,
+                ..
+            } => "counters you put on permanent or player".to_string(),
             Replaces::AnyCounters { on, by } => format!(
                 "counters {} {}",
                 match by {
                     mtg_core::card::CountersBy::Any => "put on",
                     mtg_core::card::CountersBy::Effect => "put by effect on",
-                    mtg_core::card::CountersBy::You => "you put on",
+                    mtg_core::card::CountersBy::You | mtg_core::card::CountersBy::YouOrPlayers => {
+                        "you put on"
+                    }
                 },
                 filter(on)
             ),
@@ -1406,6 +1412,9 @@ impl Fmt {
                 kind,
                 count,
             } => match (kind, count) {
+                (None, None) if *from == Recipient::SourceNamed => {
+                    format!("put this creature counters on {}", self.recipient(*to, t))
+                }
                 (None, None) if matches!(from, Recipient::Source | Recipient::TriggeringIt) => {
                     format!("put its counters on {}", self.recipient(*to, t))
                 }
@@ -1417,6 +1426,12 @@ impl Fmt {
                 (Some(k), None) if *from == Recipient::Source => format!(
                     "put its {} on {}",
                     counter(*k, Num::N(2)),
+                    self.recipient(*to, t)
+                ),
+                (Some(k), Some(mtg_core::card::MOVE_X)) => format!(
+                    "move X {} from {} onto {}",
+                    counter(*k, Num::N(2)),
+                    self.recipient(*from, t),
                     self.recipient(*to, t)
                 ),
                 (Some(k), Some(mtg_core::card::MOVE_ANY_NUMBER)) => format!(
@@ -2356,12 +2371,24 @@ impl Fmt {
             Effect::RemoveCounterChosen { to, up_to: 0 } => {
                 format!("remove 1 counter from {}", self.recipient(*to, t))
             }
+            Effect::RemoveCounterChosen { to, up_to: u8::MAX } => {
+                format!("remove any number counters from {}", self.recipient(*to, t))
+            }
             Effect::RemoveCounterChosen { to, up_to } => {
                 format!(
                     "remove up to {up_to} counters from {}",
                     self.recipient(*to, t)
                 )
             }
+            Effect::KeywordCountersFrom { from, kinds } => format!(
+                "keyword counters {} from {}",
+                kinds
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                self.recipient(*from, t)
+            ),
             Effect::RemoveAllCounters { to } => {
                 format!("remove all counters from {}", self.recipient(*to, t))
             }
@@ -2416,7 +2443,9 @@ impl Fmt {
                 if *under_you {
                     s.push_str(" under your control");
                 }
-                if let Some((kind, n)) = counters {
+                if let Some((kind, mtg_core::card::RETURN_ONE_FEWER)) = counters {
+                    let _ = write!(s, " with one fewer {}", counter(*kind, Num::N(1)));
+                } else if let Some((kind, n)) = counters {
                     let add = if *additional { "additional " } else { "" };
                     let _ = write!(s, " with {n} {add}{}", counter(*kind, Num::N(*n)));
                     if let Some((k, m)) = more {
@@ -3724,6 +3753,13 @@ impl Fmt {
                     format!("{verb} {who} {pt}")
                 }
             }
+            Effect::DoubleCounters {
+                kind: Some(mtg_core::card::CounterKind::Any),
+                to,
+            } => format!(
+                "give another counter of each kind to {}",
+                self.recipient(*to, t)
+            ),
             Effect::DoubleCounters { kind, to } => format!(
                 "double the number of {} on {}",
                 kind.map_or("each kind of counter".to_string(), |k| counter(
@@ -4366,6 +4402,9 @@ impl Fmt {
                         format!("choose {n} {f} card exiled with this at random")
                     }
                     ChooseAct::Untap => format!("untap {n} {f} chosen"),
+                    ChooseAct::RemoveCounter(k) => {
+                        format!("remove 1 {} from {n} {f} chosen", counter(*k, Num::N(1)))
+                    }
                     ChooseAct::Transform => format!("transform {n} {f} chosen"),
                     ChooseAct::Sacrifice => format!("sacrifice {n} {f} chosen"),
                     ChooseAct::Bounce => format!("return {n} {f} to hand chosen"),
@@ -6665,6 +6704,10 @@ pub fn factor_qualifiers(base: &Filter, alt: &Filter) -> (Filter, Filter) {
     if b.status.entered_this_turn && a.status.entered_this_turn {
         b.status.entered_this_turn = false;
         b.entered_long = false;
+    }
+    // A mana value shared out by parsing prints once, after the last side.
+    if b.mana_value.is_some() && b.mana_value == a.mana_value && !a.status.mana_value_x {
+        b.mana_value = None;
     }
     if b.who.is_some()
         && b.who == a.who

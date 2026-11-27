@@ -134,6 +134,10 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         &["can't", "become", "untapped"],
         Keyword::CantBecomeUntapped,
     ),
+    (
+        &["can't", "have", "counters", "put", "on", "it"],
+        Keyword::CantHaveCounters,
+    ),
     (&["can't", "be", "blocked"], Keyword::Unblockable),
     (&["can't", "attack", "alone"], Keyword::CantAttackAlone),
     (&["can't", "block", "alone"], Keyword::CantBlockAlone),
@@ -695,6 +699,10 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::PlayerOrPlaneswalker,
     ),
     (&["player", "or", "battle"], TargetSpec::PlayerOrBattle),
+    (
+        &["permanent", "or", "player"],
+        TargetSpec::PermanentOrPlayer,
+    ),
     (
         &["creature", "or", "planeswalker"],
         TargetSpec::CreatureOrPlaneswalker,
@@ -12647,6 +12655,22 @@ impl P {
         let Some(verb) = self.word_at(0) else {
             return false;
         };
+        // `remove 1 counter from 1 creature you control chosen`.
+        if verb == "remove" {
+            let mut k = 1;
+            loop {
+                match self.peek_at(k) {
+                    None | Some(Tok::Semi | Tok::Newline) => return false,
+                    _ => {}
+                }
+                match self.word_at(k).as_deref() {
+                    Some("chosen") => return self.word_at(k - 1).as_deref() != Some("the"),
+                    Some("and" | "then") => return false,
+                    _ => {}
+                }
+                k += 1;
+            }
+        }
         // `destroy up to 1 Equipment attached to target 1 chosen`.
         let destroy = verb == "destroy"
             && (self.word_at(1).as_deref() == Some("up")
@@ -12705,6 +12729,42 @@ impl P {
     fn chosen_act(&mut self) -> R<Effect> {
         use mtg_core::card::ChooseAct;
         let verb = self.word()?;
+        // `remove 1 counter from 1 creature you control chosen`, `remove 1
+        // +1/+1 counter from 2 creature you control chosen`, `remove 1 lore
+        // counter from any number Saga you control chosen`: a counter from
+        // each chosen permanent.
+        if verb == "remove" {
+            if !matches!(self.peek(), Some(Tok::Num(1))) {
+                return self.fail("expected `1` after `remove` in a chosen removal");
+            }
+            self.pos += 1;
+            let kind = if self.eat_word("counter") {
+                mtg_core::card::CounterKind::Any
+            } else {
+                let k = self.counter_kind()?;
+                self.eat_word("counter");
+                k
+            };
+            self.expect_word("from")?;
+            let (up_to, count) = if self.eat_words(&["any", "number"]) {
+                (true, Num::N(crate::ast::ANY_NUMBER))
+            } else {
+                (self.eat_words(&["up", "to"]), self.num()?)
+            };
+            let filter = self.filter()?;
+            self.expect_word("chosen")?;
+            return Ok(Effect::ChooseAct {
+                act: ChooseAct::RemoveCounter(kind),
+                count,
+                up_to,
+                filter,
+                among_them: false,
+                among_those: false,
+                this_way: false,
+                returns: false,
+                by: None,
+            });
+        }
         // `exile top 1 creature card from your graveyard chosen`: "exile
         // the top creature card of your graveyard".
         let top = verb == "exile" && self.eat_word("top");
@@ -13349,7 +13409,12 @@ impl P {
         let mut if_creature_late = false;
         let mut if_creature_way = false;
         let counters = if self.eat_word("with") {
-            let n = self.count()?;
+            // `with one fewer revival counter` (Nine-Lives Familiar).
+            let n = if self.eat_words(&["one", "fewer"]) {
+                mtg_core::card::RETURN_ONE_FEWER
+            } else {
+                self.count()?
+            };
             additional = self.eat_word("additional");
             let kind = self.counter_kind()?;
             // `with 1 hexproof counter and 1 indestructible counter`.
@@ -13758,6 +13823,8 @@ impl P {
             // players."
             "choose"
                 if self.at_word("target")
+                    // "Choose another target creature." (Super-Adaptoid).
+                    || self.at_words(&["another", "target"])
                     || self.at_words(&["any", "target"])
                     // "Choose up to one target creature."
                     || self.at_words(&["up", "to"])
@@ -14001,6 +14068,18 @@ impl P {
                 })
             }
             // "put its counters on target creature you control".
+            // `put this creature counters on target 1`: "Put Zack Fair's
+            // counters on that creature", the source named.
+            "put" if self.at_words(&["this", "creature", "counters", "on"]) => {
+                self.pos += 4;
+                let to = self.recipient()?;
+                Ok(Effect::MoveCounters {
+                    from: Recipient::SourceNamed,
+                    to,
+                    kind: None,
+                    count: None,
+                })
+            }
             "put" if self.at_words(&["its", "counters", "on"]) => {
                 self.pos += 3;
                 let to = self.recipient()?;
@@ -14053,6 +14132,11 @@ impl P {
                     // `move any number +1/+1 counters from ...`.
                     let k = self.counter_kind()?;
                     (Some(k), Some(mtg_core::card::MOVE_ANY_NUMBER))
+                } else if self.eat_word("X") || self.eat_word("x") {
+                    // `move X +1/+1 counters from this onto ...`: the X paid.
+                    let k = self.counter_kind()?;
+                    self.eat_word("counters");
+                    (Some(k), Some(mtg_core::card::MOVE_X))
                 } else {
                     let n = self.number()?;
                     let k = self.counter_kind()?;
@@ -14389,6 +14473,36 @@ impl P {
                 self.expect_words(&["from", "combat"])?;
                 Ok(Effect::RemoveFromCombat { what })
             }
+            // `keyword counters haste, flying from target 1` (Super-Adaptoid).
+            "keyword" if self.at_word("counters") => {
+                self.pos += 1;
+                // Kind names alone, comma-separated ("first strike").
+                let mut kinds = Vec::new();
+                loop {
+                    let mut words = Vec::new();
+                    while let Some(w) = self.word_at(0) {
+                        if w == "from" {
+                            break;
+                        }
+                        words.push(w);
+                        self.pos += 1;
+                    }
+                    let name = words.join(" ");
+                    let Some(k) = CounterKind::by_name(&name).filter(|k| k.keyword().is_some())
+                    else {
+                        return self.fail(format!("unknown keyword counter `{name}`"));
+                    };
+                    kinds.push(k);
+                    if self.peek() == Some(&Tok::Comma) {
+                        self.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+                self.expect_word("from")?;
+                let from = self.recipient()?;
+                Ok(Effect::KeywordCountersFrom { from, kinds })
+            }
             "remove" => {
                 if self.eat_words(&["all", "counters", "from"]) {
                     let to = self.recipient()?;
@@ -14401,6 +14515,14 @@ impl P {
                     self.pos += 3;
                     let to = self.recipient()?;
                     return Ok(Effect::RemoveCounterChosen { to, up_to: 0 });
+                }
+                // `remove any number counters from target creature you
+                // control` (Rhys, the Evermore): one at a time, as many as
+                // the controller likes (`up_to` `u8::MAX`).
+                if self.at_words(&["any", "number", "counters", "from"]) {
+                    self.pos += 4;
+                    let to = self.recipient()?;
+                    return Ok(Effect::RemoveCounterChosen { to, up_to: u8::MAX });
                 }
                 // `remove up to 3 counters from target creature`.
                 if self.at_words(&["up", "to"])
@@ -15886,6 +16008,16 @@ impl P {
                     toughness,
                     of: false,
                     triple: true,
+                })
+            }
+            // `give another counter of each kind to target permanent or
+            // player` (Powerful Broker).
+            "give" if self.at_words(&["another", "counter", "of", "each", "kind", "to"]) => {
+                self.pos += 6;
+                let to = self.recipient()?;
+                Ok(Effect::DoubleCounters {
+                    kind: Some(mtg_core::card::CounterKind::Any),
+                    to,
                 })
             }
             "double" => {
@@ -20767,6 +20899,18 @@ impl P {
                     match self.filter() {
                         Ok(mut alt) if f.or.is_none() => {
                             crate::format::share_qualifiers(&mut f, &mut alt);
+                            // "each other Vehicle and creature you control
+                            // with mana value 4 or less" (Thunderous
+                            // Velocipede): a mana value after the last side
+                            // bounds every side, unless that side has an
+                            // article of its own.
+                            if !own_article
+                                && f.mana_value.is_none()
+                                && alt.mana_value.is_some()
+                                && !alt.status.mana_value_x
+                            {
+                                f.mana_value = alt.mana_value;
+                            }
                             if own_article && f.relation == Relation::Other {
                                 alt.relation = Relation::Any;
                             } else if own_article {
@@ -23995,6 +24139,12 @@ impl P {
             self.pos += 1;
             let by = if self.eat_words(&["put", "by", "effect", "on"]) {
                 mtg_core::card::CountersBy::Effect
+            } else if self.eat_words(&["you", "put", "on", "permanent", "or", "player"]) {
+                // "on a permanent or player" (Innkeeper's Talent).
+                return Ok(Replaces::AnyCounters {
+                    on: Filter::default(),
+                    by: mtg_core::card::CountersBy::YouOrPlayers,
+                });
             } else if self.eat_words(&["you", "put", "on"]) {
                 mtg_core::card::CountersBy::You
             } else {

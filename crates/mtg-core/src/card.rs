@@ -285,6 +285,10 @@ pub enum Keyword {
     /// step included), so a stun counter on it stays (CR 122.1d needs it
     /// to be about to become untapped).
     CantBecomeUntapped,
+    /// "Can't have counters put on it" (Blossombind): no counter is put on
+    /// it (CR 122.6 doesn't happen; a replacement that would add more has
+    /// nothing to modify).
+    CantHaveCounters,
     /// CR 702.51: creatures tapped while casting pay for {1} or one mana of
     /// their color.
     Convoke,
@@ -660,7 +664,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 81] = [
+    pub const ALL: [Keyword; 82] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -724,6 +728,7 @@ impl Keyword {
         Keyword::CantActivate,
         Keyword::CantActivateNonMana,
         Keyword::CantBecomeUntapped,
+        Keyword::CantHaveCounters,
         Keyword::Banding,
         Keyword::CantCrew,
         Keyword::Decayed,
@@ -796,6 +801,7 @@ impl Keyword {
             Keyword::Flanking => "flanking",
             Keyword::DoesntUntap => "doesn't untap during its controller's untap step",
             Keyword::CantBecomeUntapped => "can't become untapped",
+            Keyword::CantHaveCounters => "can't have counters put on it",
             Keyword::Banding => "banding",
             Keyword::Decayed => "decayed",
             Keyword::Phasing => "phasing",
@@ -4376,6 +4382,8 @@ pub enum CounterKind {
     Conqueror,
     /// Brass's Tunnel-Grinder.
     Bore,
+    /// A haste counter (CR 122.1b): the permanent has haste.
+    Haste,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -4425,7 +4433,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 92] = [
+    pub const NAMED: [(&'static str, CounterKind); 93] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -4518,6 +4526,7 @@ impl CounterKind {
         ("decayed", CounterKind::Decayed),
         ("conqueror", CounterKind::Conqueror),
         ("bore", CounterKind::Bore),
+        ("haste", CounterKind::Haste),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -4619,6 +4628,7 @@ impl CounterKind {
             CounterKind::Indestructible => Keyword::Indestructible,
             CounterKind::DoubleStrike => Keyword::DoubleStrike,
             CounterKind::Decayed => Keyword::Decayed,
+            CounterKind::Haste => Keyword::Haste,
             _ => return None,
         })
     }
@@ -4711,6 +4721,8 @@ pub enum TargetSpec {
     ArtifactOrCreature,
     /// "target player or battle".
     PlayerOrBattle,
+    /// "target permanent or player" (Powerful Broker).
+    PermanentOrPlayer,
     /// "target attacking or blocking creature".
     AttackingOrBlockingCreature,
     /// "target attacking creature".
@@ -5188,6 +5200,14 @@ pub enum Effect {
     /// Remove all counters from the recipient (Vampire Hexmage).
     RemoveAllCounters {
         to: Recipient,
+    },
+    /// "If that creature has haste and Super-Adaptoid doesn't, put a haste
+    /// counter on Super-Adaptoid. Do the same for flying, ...": for each
+    /// keyword counter kind in turn, one on the source if `from` has that
+    /// keyword and the source doesn't (CR 122.1b).
+    KeywordCountersFrom {
+        from: Recipient,
+        kinds: Vec<CounterKind>,
     },
     /// "Remove a counter from target permanent": one counter of a kind
     /// the controller chooses among those on it. With `up_to` N, "remove
@@ -6700,7 +6720,8 @@ pub enum Effect {
         from: Recipient,
         to: Recipient,
         kind: Option<CounterKind>,
-        /// `None`: all of them; `Some(MOVE_ANY_NUMBER)`: "any number of",
+        /// `None`: all of them; `Some(MOVE_X)`: the resolution's X;
+        /// `Some(MOVE_ANY_NUMBER)`: "any number of",
         /// chosen as it resolves.
         count: Option<u32>,
     },
@@ -6768,7 +6789,11 @@ pub enum Effect {
     },
     /// "Double the number of +1/+1 counters on ..." (`kind`), "... of each
     /// kind of counter on ..." (`None`) (CR 701.10e): each recipient gets
-    /// as many of those counters as it already has.
+    /// as many of those counters as it already has. `Some(CounterKind::Any)`
+    /// is "For each kind of counter on target permanent or player, give
+    /// that permanent or player another counter of that kind" (Powerful
+    /// Broker): one more of each kind, a player's poison and energy
+    /// included.
     DoubleCounters {
         kind: Option<CounterKind>,
         to: Recipient,
@@ -7673,6 +7698,14 @@ pub enum SkipWhat {
 /// `Effect::MoveCounters::count` for "move any number of +1/+1 counters":
 /// the controller chooses how many as it resolves.
 pub const MOVE_ANY_NUMBER: u32 = u32::MAX;
+/// `ReturnToBattlefield::counters` count for "return it to the battlefield
+/// with one fewer revival counter on it" (Nine-Lives Familiar): one less
+/// than the source had of that kind as it last existed on the battlefield
+/// (none if it had one).
+pub const RETURN_ONE_FEWER: u32 = u32::MAX;
+/// `MoveCounters::count` for "move X +1/+1 counters" (Tester of the
+/// Tangential): the resolution's X.
+pub const MOVE_X: u32 = u32::MAX - 1;
 
 /// `Effect::IfTarget::n` for a check of the triggering object rather than
 /// a target ("If that land is a Mountain, add {R}."), judged as it is or
@@ -7716,6 +7749,14 @@ pub struct ChooseSlot {
 pub enum ChooseAct {
     /// "tap another untapped Citizen you control" (permanents you control).
     Tap,
+    /// "remove a counter from a creature you control", "remove a +1/+1
+    /// counter from each of two creatures you control", "remove a lore
+    /// counter from each of any number of Sagas you control": one counter
+    /// of the kind (`CounterKind::Any`: of a kind the controller chooses)
+    /// from each chosen permanent (anyone's unless the filter names a
+    /// controller) that has one. Each counter removed adds one to the
+    /// resolution's X, "the number of lore counters removed this way".
+    RemoveCounter(CounterKind),
     /// "sacrifice a creature" (permanents you control).
     Sacrifice,
     /// "untap up to two lands" (tapped permanents; anyone's unless the
@@ -8718,6 +8759,10 @@ pub enum CountersBy {
     /// "If you would put one or more counters on ...": the replacement's
     /// controller's spells, abilities, and costs.
     You,
+    /// "If you would put one or more counters on a permanent or player"
+    /// (Innkeeper's Talent): as `You`, and the counters the controller
+    /// gives players too (poison and energy; doubling only).
+    YouOrPlayers,
 }
 
 /// `Effect::PayEnergy`'s "any amount of {E}".
@@ -12379,6 +12424,10 @@ impl DefFlags {
     /// battlefield, players becoming targets are reported
     /// (`Event::PlayerTargeted`).
     const PLAYER_TARGETED: u64 = 1 << 33;
+    /// "can't have counters put on it" (`Keyword::CantHaveCounters`), its
+    /// own or granted by a static ability (Blossombind): putting counters
+    /// checks the permanent's keywords only while one is on the battlefield.
+    const NO_COUNTERS: u64 = 1 << 34;
     /// A static ability that names a permanent or makes it legendary
     /// (`Modification::SetName`, `AddSupertype`): names and the legend
     /// rule then read characteristics (`GameState::renamed`).
@@ -12527,6 +12576,10 @@ impl DefFlags {
 
     pub const fn watches_player_targets(self) -> bool {
         self.has(DefFlags::PLAYER_TARGETED)
+    }
+
+    pub const fn denies_counters(self) -> bool {
+        self.has(DefFlags::NO_COUNTERS)
     }
 
     pub const fn has_top_static(self) -> bool {
@@ -12795,6 +12848,16 @@ impl DefFlags {
             abilities
                 .iter()
                 .any(|a| matches!(a, AbilityDef::Triggered(t) if t.trigger.is_valiant())),
+        );
+        flags.set(
+            DefFlags::NO_COUNTERS,
+            keywords.contains(Keyword::CantHaveCounters)
+                || abilities.iter().any(|a| {
+                    matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(
+                        m,
+                        Modification::AddKeywords(ks) if ks.contains(Keyword::CantHaveCounters)
+                    )))
+                }),
         );
         flags.set(
             DefFlags::PLAYER_TARGETED,

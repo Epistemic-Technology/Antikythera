@@ -1781,6 +1781,28 @@ impl GameState {
         }
     }
 
+    /// The kind of counter the controller removes from `id` ("remove a
+    /// counter from ..."): asked when it has more than one kind.
+    fn choose_counter_kind(&mut self, ctx: &EffectCtx, id: ObjId) -> Option<CounterKind> {
+        let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+            .counters
+            .iter()
+            .filter(|(_, n)| *n > 0)
+            .map(|(k, _)| *k)
+            .collect();
+        if kinds.len() <= 1 {
+            return kinds.first().copied();
+        }
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def)?;
+        let options: Vec<Choice> = (0..kinds.len()).map(Choice::Mode).collect();
+        let i = self.choose_mid(ctx.controller, DecisionKind::ChooseOption { def }, options);
+        kinds.get(i).copied()
+    }
+
     /// What `Effect::ChooseAct` may act on, for its controller.
     #[allow(clippy::too_many_lines)] // one arm per act
     fn act_candidates(
@@ -1823,7 +1845,7 @@ impl GameState {
         // the player's own (CR 701.21a).
         let any_controller = matches!(
             act,
-            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::Choose
+            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::Choose | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none();
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
@@ -1853,6 +1875,7 @@ impl GameState {
             | ChooseAct::Transform
             | ChooseAct::Exile
             | ChooseAct::Choose
+            | ChooseAct::RemoveCounter(_)
             | ChooseAct::AttachToTarget(_)
             | ChooseAct::AttachToCreated => self
                 .battlefield
@@ -1868,6 +1891,21 @@ impl GameState {
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
+                        // "attach an Equipment that was attached to Zack
+                        // Fair": attached to the source, or until the
+                        // source left (CR 704.5n unattached it).
+                        && (!matches!(act, ChooseAct::AttachToTarget(_))
+                            || filter.attached_to != Some(crate::card::AttachedTo::Source)
+                            || self.objects[*id].attached_to == Some(ctx.source)
+                            || self.unattached_from.contains(&(*id, ctx.source)))
+                        // Only a permanent with such a counter to remove.
+                        && match act {
+                            ChooseAct::RemoveCounter(k) => self.objects[*id]
+                                .counters
+                                .iter()
+                                .any(|(c, n)| *n > 0 && (k == CounterKind::Any || *c == k)),
+                            _ => true,
+                        }
                         && self
                             .characteristics(*id)
                             .is_some_and(|c| filter.matches(*id, p, &c, Some(ctx.source), Some(p)))
@@ -2295,6 +2333,18 @@ impl GameState {
                     }
                 }
                 ChooseAct::Untap => self.untap(id),
+                ChooseAct::RemoveCounter(k) => {
+                    let kind = if k == CounterKind::Any {
+                        self.choose_counter_kind(ctx, id)
+                    } else {
+                        Some(k)
+                    };
+                    if let Some(kind) = kind {
+                        self.remove_counters(id, kind, 1);
+                        // "for each lore counter removed this way".
+                        ctx.x += 1;
+                    }
+                }
                 ChooseAct::Transform => self.transform_by_effect(id),
                 ChooseAct::Sacrifice => self.sacrifice(id),
                 ChooseAct::Destroy => {
@@ -2723,7 +2773,7 @@ impl GameState {
         if life > 0 {
             self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
         }
-        self.add_poison(p, a.poison);
+        self.add_poison_by(p, a.poison, Some(p));
         // CR 701.9: the payer chooses what to discard, or it is chosen at
         // random (CR 701.9b).
         for _ in 0..c.discard {
@@ -14166,6 +14216,33 @@ impl GameState {
                     }
                 }
             }
+            Effect::KeywordCountersFrom { from, kinds } => {
+                let Some(other) = self
+                    .recipients(ctx, *from)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t))
+                else {
+                    return;
+                };
+                let src = ctx.source;
+                for k in kinds {
+                    let Some(kw) = k.keyword() else {
+                        continue;
+                    };
+                    if !self
+                        .objects
+                        .get(src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        return;
+                    }
+                    let theirs = self.characteristics(other).is_some_and(|c| c.has(kw));
+                    let mine = self.characteristics(src).is_some_and(|c| c.has(kw));
+                    if theirs && !mine {
+                        self.add_counters(src, *k, 1);
+                    }
+                }
+            }
             Effect::RemoveAllCounters { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -17816,6 +17893,18 @@ impl GameState {
                             .get(o.def)
                             .types
                             .contains(crate::card::CardType::Creature);
+                    // "with one fewer revival counter on it": the source's
+                    // as it last existed on the battlefield, less one.
+                    let counters = match counters {
+                        Some((k, crate::card::RETURN_ONE_FEWER)) => {
+                            let had = self
+                                .lki
+                                .get(&ctx.source)
+                                .map_or(0, |l| l.object.counters(*k));
+                            (had > 1).then(|| (*k, had - 1))
+                        }
+                        c => *c,
+                    };
                     let new = self.put_onto_battlefield_with(
                         id,
                         controller,
@@ -17908,6 +17997,9 @@ impl GameState {
             }
             Effect::AddEnergy { count, who } => {
                 let n = self.eval_num(*count, ctx);
+                // "If you would put one or more counters on a permanent or
+                // player, put twice that many ..." (Innkeeper's Talent).
+                let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.player_mut(p).energy += n;
@@ -17952,7 +18044,7 @@ impl GameState {
                     if let Target::Player(p) = t
                         && n > 0
                     {
-                        self.add_poison(p, n);
+                        self.add_poison_by(p, n, Some(ctx.controller));
                     }
                 }
             }
@@ -18947,6 +19039,38 @@ impl GameState {
                             toughness: tough,
                         }],
                     );
+                }
+            }
+            // "For each kind of counter on target permanent or player, give
+            // that permanent or player another counter of that kind."
+            Effect::DoubleCounters {
+                kind: Some(CounterKind::Any),
+                to,
+            } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Target::Player(p) = t {
+                        if self.player(p).poison > 0 {
+                            self.add_poison_by(p, 1, Some(ctx.controller));
+                        }
+                        if self.player(p).energy > 0 {
+                            let n = self.player_counter_factor(ctx.controller);
+                            self.player_mut(p).energy += n;
+                            self.bump();
+                        }
+                        continue;
+                    }
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                        .counters
+                        .iter()
+                        .filter(|(_, n)| *n > 0)
+                        .map(|(k, _)| *k)
+                        .collect();
+                    for k in kinds {
+                        self.add_counters(id, k, 1);
+                    }
                 }
             }
             Effect::DoubleCounters { kind, to } => {
@@ -20219,7 +20343,7 @@ impl GameState {
             self.players_in_game().filter(|q| *q != p).collect();
         for q in opponents {
             if self.player(q).poison > 0 {
-                self.add_poison(q, 1);
+                self.add_poison_by(q, 1, Some(p));
             }
         }
     }
@@ -20443,6 +20567,8 @@ impl GameState {
                 options,
             );
             Some(have.saturating_sub(u32::try_from(k).unwrap_or(0)))
+        } else if count == Some(crate::card::MOVE_X) {
+            Some(ctx.x)
         } else {
             count
         };
