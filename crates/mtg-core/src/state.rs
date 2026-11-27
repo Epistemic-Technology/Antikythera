@@ -1792,6 +1792,9 @@ impl Moved {
             ThisWay::PutInGraveyard => self.to == Zone::Graveyard && self.from != Zone::Graveyard,
             // Not zone changes (`ThisWayLog::damaged`, `damaged_players`).
             ThisWay::Damaged | ThisWay::DamagedPlayer => false,
+            ThisWay::Drawn => self.from == Zone::Library && self.to == Zone::Hand,
+            // Not a zone change: kept on top by a scry or surveil.
+            ThisWay::PutOnTop => self.from == Zone::Library && self.to == Zone::Library,
         }
     }
 }

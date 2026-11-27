@@ -7297,6 +7297,7 @@ impl P {
             return Ok(StaticCond::YourLifeExactly(n));
         }
         if self.eat_words(&["your", "life"]) {
+            let total = self.eat_word("total");
             let n = i32::try_from(self.number()?).unwrap_or(0);
             self.expect_word("or")?;
             let at_least = if self.eat_word("more") {
@@ -7305,7 +7306,7 @@ impl P {
                 self.expect_word("less")?;
                 false
             };
-            return Ok(StaticCond::YourLife { n, at_least });
+            return Ok(StaticCond::YourLife { n, at_least, total });
         }
         // "As long as you control enchanted creature" (Mishra's
         // Domination): the attached object is yours.
@@ -12715,6 +12716,9 @@ impl P {
         // cards".
         let (up_to, count) = if self.eat_words(&["any", "number"]) {
             (true, Num::N(crate::ast::ANY_NUMBER))
+        } else if self.eat_words(&["one", "or", "more"]) {
+            // `exile one or more creature card from your graveyard chosen`.
+            (true, Num::N(crate::ast::ONE_OR_MORE))
         } else if self.eat_word("all") {
             // `put all Elf card from among them into hand chosen`: every
             // one, none chosen.
@@ -13561,10 +13565,12 @@ impl P {
     /// `verb_first` (whose frame is large in a debug build).
     #[inline(never)]
     fn exile_same_name(&mut self) -> R<Effect> {
+        let any = self.eat_words(&["any", "number"]);
         self.pos += 3;
         let what = self.recipient()?;
         self.expect_words(&["from", "its", "controller", "zones"])?;
-        Ok(Effect::ExileSameName { what })
+        let draw = self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        Ok(Effect::ExileSameName { what, any, draw })
     }
 
     /// After `may` (`owner may`): `play target ...` / `cast that card ...`
@@ -14609,7 +14615,9 @@ impl P {
                 // "Search its controller's graveyard, hand, and library for
                 // all cards with the same name as that spell and exile
                 // them. Then that player shuffles."
-                if self.at_words(&["same", "name", "as"]) {
+                if self.at_words(&["same", "name", "as"])
+                    || self.at_words(&["any", "number", "same", "name", "as"])
+                {
                     return self.exile_same_name();
                 }
                 // `exile up to 4 with chosen name from zones of target
@@ -16699,7 +16707,10 @@ impl P {
         if let Some(verb) = self
             .word_at(0)
             .and_then(|w| crate::ast::this_way_verb(&w))
-            .filter(|_| self.word_at(1).as_deref() == Some("this"))
+            .filter(|_| {
+                self.word_at(1).as_deref() == Some("this")
+                    && self.word_at(2).as_deref() == Some("way")
+            })
         {
             self.pos += 1;
             self.expect_words(&["this", "way"])?;
@@ -16762,6 +16773,19 @@ impl P {
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
+        // `greatest mana value discarded this way`: "the greatest mana
+        // value among cards discarded this way".
+        if self.at_words(&["greatest", "mana", "value"])
+            && self.word_at(4).as_deref() == Some("this")
+            && self.word_at(5).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(3).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 6;
+            return Ok(crate::ast::CountExpr::GreatestThisWay {
+                verb,
+                stat: mtg_core::card::Stat::ManaValue,
+            });
+        }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
         if self.at_word("half") && matches!(self.word_at(1).as_deref(), Some("down" | "up")) {
             let up = self.word_at(1).as_deref() == Some("up");
@@ -16921,9 +16945,10 @@ impl P {
                 spell,
             });
         }
-        let that = match at(0).as_deref() {
-            Some("the") => false,
-            Some("that") => true,
+        let (that, its) = match at(0).as_deref() {
+            Some("the") => (false, false),
+            Some("that") => (true, false),
+            Some("its") => (true, true),
             _ => return None,
         };
         let verb = at(1).and_then(|w| crate::ast::this_way_verb(&w))?;
@@ -16934,6 +16959,7 @@ impl P {
             stat,
             noun,
             that,
+            its,
         })
     }
 
@@ -17082,6 +17108,18 @@ impl P {
             };
             self.pos += 2;
             return Ok(CountExpr::Their(what));
+        }
+        // `opponents controlled creature returned this way`: "opponent who
+        // controlled a creature returned this way".
+        if self.at_words(&["opponents", "controlled"]) {
+            self.pos += 2;
+            let filter = self.filter()?;
+            let Some(verb) = self.word_at(0).and_then(|w| crate::ast::this_way_verb(&w)) else {
+                return self.unexpected("`returned`, `exiled`, ...");
+            };
+            self.pos += 1;
+            self.expect_words(&["this", "way"])?;
+            return Ok(CountExpr::OpponentsControlledThisWay { verb, filter });
         }
         // `opponents didn't discard 2 nonland card`, `those opponents
         // didn't discard 1 card with mana value 4 or greater`.
@@ -24605,6 +24643,10 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         // "Whenever you gain life, target opponent loses that much life":
         // the life gained (CR 119.10).
         Trigger::Batch(_) | Trigger::GainsLife { .. } => false,
+        // "Whenever one or more creatures you control with power 4 or
+        // greater attack, search your library for up to that many basic
+        // land cards" (The Earth King): the matching attackers.
+        Trigger::OneOrMoreAttack(..) | Trigger::AttacksWithFilter { .. } => false,
         Trigger::Either(a, b) => no_trigger_amount(a) && no_trigger_amount(b),
         Trigger::CastsSpell { .. }
         | Trigger::CastsFiltered { .. }

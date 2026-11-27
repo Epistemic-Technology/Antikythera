@@ -2527,8 +2527,15 @@ pub enum CountExpr {
     /// A characteristic of the first object the resolution, or its costs,
     /// moved `verb`'s way ("life equal to the sacrificed creature's
     /// toughness", "sacrifices a creature, then gains life equal to that
-    /// creature's toughness"), as it last existed (CR 608.2h).
-    MovedStat { verb: ThisWay, stat: Stat },
+    /// creature's toughness"), as it last existed (CR 608.2h). With
+    /// `greatest`, the greatest among all of them ("the greatest mana value
+    /// among cards discarded this way", Ill-Timed Explosion; 0 with none).
+    MovedStat {
+        verb: ThisWay,
+        stat: Stat,
+        #[serde(default)]
+        greatest: bool,
+    },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
     TargetHand(usize),
@@ -2664,6 +2671,11 @@ pub enum CountExpr {
     /// cards this way, you draw a card."), judged by the discarded cards
     /// as they last existed.
     PlayersDidntDiscard { n: u32, filter: Option<ObjFilter> },
+    /// Opponents who controlled an object the resolution moved `verb`'s
+    /// way that matches the filter, as it last existed ("For each opponent
+    /// who controlled a creature returned this way", Faerie Slumber Party,
+    /// CR 608.2h).
+    OpponentsControlledThisWay { verb: ThisWay, filter: ObjFilter },
     /// The top card of your library (1, or 0 with an empty library): "this
     /// creature has all activated abilities of that card" (Conspicuous
     /// Snoop, `Modification::AddActivatedOf`), its printed abilities.
@@ -2942,6 +2954,7 @@ impl CountExpr {
             | CountExpr::TargetColors(_)
             | CountExpr::Their(_)
             | CountExpr::PlayersDidntDiscard { .. }
+            | CountExpr::OpponentsControlledThisWay { .. }
             | CountExpr::LibraryTop
             | CountExpr::CardTypesCastThisTurn
             | CountExpr::CardTypesThisWay(_)
@@ -5757,8 +5770,16 @@ pub enum Effect {
     /// and name as it last existed (CR 608.2h); every card of that name
     /// in those zones is exiled (CR 701.19b lets a searcher fail to find
     /// them; the engine finds them all), then that library is shuffled.
+    /// `any`: "for any number of cards with the same name as that
+    /// permanent" (The End; the engine still finds them all); `draw`:
+    /// "That player shuffles, then draws a card for each card exiled from
+    /// their hand this way."
     ExileSameName {
         what: Recipient,
+        #[serde(default)]
+        any: bool,
+        #[serde(default)]
+        draw: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then
@@ -7628,6 +7649,13 @@ pub enum ThisWay {
     /// A player dealt damage ("If a player is dealt damage this way"):
     /// `ThisWayLog::damaged_players`; in a condition only, no filter.
     DamagedPlayer,
+    /// Drawn (CR 121.1): from a library to a hand ("You lose life equal
+    /// to the number of cards drawn this way", Rise of the Deathbringer).
+    Drawn,
+    /// Left on top of the library by a scry or surveil ("for each card you
+    /// put on top of your library", Starving Revenant, CR 701.22a,
+    /// 701.25a): recorded where it stays, in the library.
+    PutOnTop,
 }
 
 /// "If a creature card was exiled this way", "If you discarded a card this

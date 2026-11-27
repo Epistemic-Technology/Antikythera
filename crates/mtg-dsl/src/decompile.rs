@@ -751,6 +751,7 @@ impl Decompiler<'_> {
             StaticCondition::YourLife { n, at_least } => StaticCond::YourLife {
                 n: *n,
                 at_least: *at_least,
+                total: false,
             },
             StaticCondition::AnyPlayerLifeAtMost(n) => StaticCond::AnyPlayerLifeAtMost(*n),
             StaticCondition::YourLifeExactly(n) => StaticCond::YourLifeExactly(*n),
@@ -1372,7 +1373,11 @@ impl Decompiler<'_> {
             },
             CoreEffect::Tap { to } => Effect::Tap { to: vec![r(*to)] },
             CoreEffect::TapOrUntap { to } => Effect::TapOrUntap { to: r(*to) },
-            CoreEffect::ExileSameName { what } => Effect::ExileSameName { what: r(*what) },
+            CoreEffect::ExileSameName { what, any, draw } => Effect::ExileSameName {
+                what: r(*what),
+                any: *any,
+                draw: *draw,
+            },
             CoreEffect::ExileChosenName {
                 who,
                 limit,

@@ -2534,9 +2534,15 @@ impl Fmt {
             ),
             Effect::Tap { to } => format!("tap {}", self.recipients(to, t)),
             Effect::TapOrUntap { to } => format!("tap or untap {}", self.recipient(*to, t)),
-            Effect::ExileSameName { what } => format!(
-                "exile same name as {} from its controller zones",
-                self.recipient(*what, t)
+            Effect::ExileSameName { what, any, draw } => format!(
+                "exile {}same name as {} from its controller zones{}",
+                if *any { "any number " } else { "" },
+                self.recipient(*what, t),
+                if *draw {
+                    " then draws for each from hand"
+                } else {
+                    ""
+                }
             ),
             Effect::ExileChosenName {
                 who,
@@ -4350,6 +4356,8 @@ impl Fmt {
                     "all".to_string()
                 } else if *count == Num::N(crate::ast::ANY_NUMBER) {
                     "any number".to_string()
+                } else if *count == Num::N(crate::ast::ONE_OR_MORE) {
+                    "one or more".to_string()
                 } else {
                     format!("{}{}", if *up_to { "up to " } else { "" }, num(*count))
                 };
@@ -5419,10 +5427,22 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             stat,
             noun,
             that,
+            its,
         } => format!(
             "{} of {} {} {noun}",
             stat_word(*stat),
-            if *that { "that" } else { "the" },
+            if *its {
+                "its"
+            } else if *that {
+                "that"
+            } else {
+                "the"
+            },
+            crate::ast::this_way_word(*verb)
+        ),
+        CountExpr::GreatestThisWay { verb, stat } => format!(
+            "greatest {} {} this way",
+            stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
@@ -5469,6 +5489,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             mtg_core::card::PlayerCount::Graveyard => "their graveyard",
         }
         .to_string(),
+        CountExpr::OpponentsControlledThisWay { verb, filter: f } => format!(
+            "opponents controlled {} {} this way",
+            filter(f),
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::PlayersDidntDiscard {
             n,
             filter: f,
@@ -8803,9 +8828,10 @@ fn static_cond(c: &StaticCond) -> String {
             _ => "life below starting".to_string(),
         },
         StaticCond::YourLifeExactly(n) => format!("your life exactly {n}"),
-        StaticCond::YourLife { n, at_least } => {
+        StaticCond::YourLife { n, at_least, total } => {
             format!(
-                "your life {n} or {}",
+                "your life {}{n} or {}",
+                if *total { "total " } else { "" },
                 if *at_least { "more" } else { "less" }
             )
         }

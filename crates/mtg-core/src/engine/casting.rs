@@ -1168,6 +1168,24 @@ impl GameState {
                     })
                     .count()
             }
+            CountExpr::OpponentsControlledThisWay { verb, filter } => {
+                let Some(log) = self.this_way.as_ref() else {
+                    return 0;
+                };
+                let mut who: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                for m in &log.moved {
+                    if !m.is(*verb) || !self.moved_matches(ctx, m, filter) {
+                        continue;
+                    }
+                    if let Some(c) = self.lki.get(&m.old).map(|l| l.object.controller)
+                        && c != ctx.controller
+                        && !who.contains(&c)
+                    {
+                        who.push(c);
+                    }
+                }
+                who.len()
+            }
             CountExpr::ChosenNumber => {
                 return match self.resolution_chosen(ctx) {
                     Chosen::Number(n) => u32::from(n),
@@ -1469,7 +1487,21 @@ impl GameState {
                     .map_or(0, |id| self.stat_value(id, *stat));
             }
             // CR 608.2h: the moved object as it last existed.
-            CountExpr::MovedStat { verb, stat } => {
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                greatest: true,
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(*verb))
+                        .map(|m| self.stat_value(m.old, *stat))
+                        .max()
+                        .unwrap_or(0)
+                });
+            }
+            CountExpr::MovedStat { verb, stat, .. } => {
                 return self.this_way.as_ref().map_or(0, |log| {
                     log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
                         // Station's "the tapped creature's power" (the only
@@ -10748,6 +10780,21 @@ impl GameState {
                 lib.insert(0, *id);
             }
         }
+        // "for each card you put on top of your library" (Starving
+        // Revenant): the cards kept on top (`ThisWay::PutOnTop`).
+        if let Some(log) = &mut self.this_way {
+            for id in top.iter().filter(|id| !down.contains(id)) {
+                log.moved.push(crate::state::Moved {
+                    old: *id,
+                    new: *id,
+                    from: Zone::Library,
+                    to: Zone::Library,
+                    owner: p,
+                    sacrificed: false,
+                    destroyed: false,
+                });
+            }
+        }
         self.emit(Event::Scried {
             player: p,
             looked: u32::try_from(n).unwrap_or(0),
@@ -14980,7 +15027,7 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
-            Effect::ExileSameName { what } => {
+            Effect::ExileSameName { what, draw, .. } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
                         continue;
@@ -15009,10 +15056,19 @@ impl GameState {
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
                         .collect();
+                    let mut from_hand = 0u32;
                     for c in cards {
+                        from_hand += u32::from(self.objects[c].zone == Zone::Hand);
                         self.move_object(c, Zone::Exile, true);
                     }
                     self.shuffle_library(owner_ctl);
+                    // "That player shuffles, then draws a card for each card
+                    // exiled from their hand this way." (The End)
+                    if *draw {
+                        self.set_acting(Some(owner_ctl));
+                        self.draw_n(owner_ctl, from_hand);
+                        self.set_acting(None);
+                    }
                 }
             }
             // CR 701.19b: the searcher may fail to find cards; the engine
@@ -16552,6 +16608,11 @@ impl GameState {
                 let did = self.choose_act(ctx, *act, filter, n, *up_to);
                 if did == 0 {
                     ctx.did = false;
+                } else if *act == crate::card::ChooseAct::Discard && *up_to {
+                    // "You may discard any number of cards. When you do, up
+                    // to that many target creatures each get -2/-2" (Miasma
+                    // Demon): the reflexive ability's amount.
+                    ctx.trigger_amount = u32::try_from(did).unwrap_or(u32::MAX);
                 }
             }
             Effect::OneOf(options) => {

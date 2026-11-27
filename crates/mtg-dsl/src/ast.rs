@@ -687,12 +687,20 @@ pub enum CountExpr {
     /// toughness"), `mana value of the sacrificed permanent`, `toughness
     /// of that sacrificed creature` ("that creature's toughness" after
     /// "sacrifices a creature"): the object moved this way, `noun` its
-    /// printed noun.
+    /// printed noun; `mana value of its discarded card` prints "its mana
+    /// value" (The Ancient One, after "When you discard a card this way").
     MovedStat {
         verb: mtg_core::card::ThisWay,
         stat: mtg_core::card::Stat,
         noun: String,
         that: bool,
+        its: bool,
+    },
+    /// `greatest mana value discarded this way`: "the greatest mana value
+    /// among cards discarded this way" (Ill-Timed Explosion).
+    GreatestThisWay {
+        verb: mtg_core::card::ThisWay,
+        stat: mtg_core::card::Stat,
     },
     /// `hand of target 1`: "the number of cards in that player's hand".
     TargetHand(usize),
@@ -797,6 +805,12 @@ pub enum CountExpr {
         n: u32,
         filter: Option<Filter>,
         those: bool,
+    },
+    /// `opponents controlled creature returned this way`: "opponent who
+    /// controlled a creature returned this way" (Faerie Slumber Party).
+    OpponentsControlledThisWay {
+        verb: mtg_core::card::ThisWay,
+        filter: Filter,
     },
     /// `that card` in `has all activated abilities of that card`: the top
     /// card of your library ("As long as the top card of your library is
@@ -954,6 +968,11 @@ pub enum TargetNoun {
 
 /// A search's count meaning "any number of cards" (`search any number`).
 pub const ANY_NUMBER: u32 = u32::MAX;
+
+/// A chosen act's count `one or more` ("you may exile one or more creature
+/// cards from your graveyard", Specter of Mortality): `ANY_NUMBER` with "up
+/// to", worded so (after "you may", choosing none is not doing it).
+pub const ONE_OR_MORE: u32 = u32::MAX - 1;
 
 #[derive(Clone, Eq, PartialEq, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // one per exception line
@@ -3525,10 +3544,13 @@ pub enum StaticCond {
     Suspected(bool),
     /// `opponent life 10 or less`: "an opponent has 10 or less life".
     OpponentLifeAtMost(i32),
-    /// `your life 30 or more`: "you have 30 or more life".
+    /// `your life 30 or more`: "you have 30 or more life"; `your life
+    /// total 5 or less`: "your life total is 5 or less" (The End; wording
+    /// only).
     YourLife {
         n: i32,
         at_least: bool,
+        total: bool,
     },
     /// `your life exactly 1`: "you have exactly 1 life".
     YourLifeExactly(i32),
@@ -6011,9 +6033,15 @@ pub enum Effect {
     /// `exile same name as target 1 from its controller zones`: "Search its
     /// controller's graveyard, hand, and library for all cards with the
     /// same name as that spell and exile them. Then that player
-    /// shuffles."
+    /// shuffles." `exile any number same name as target 1 from its
+    /// controller zones then draws for each from hand`: "... for any number
+    /// of cards with the same name as that permanent and exile them. That
+    /// player shuffles, then draws a card for each card exiled from their
+    /// hand this way." (The End).
     ExileSameName {
         what: Recipient,
+        any: bool,
+        draw: bool,
     },
     /// `exile up to 4 with chosen name from zones of target opponent`
     /// (`any number`, `all`): "Search target opponent's graveyard, hand,
@@ -8122,6 +8150,8 @@ pub fn this_way_word(v: mtg_core::card::ThisWay) -> &'static str {
         ThisWay::Revealed => "revealed",
         ThisWay::PutInGraveyard => "graveyarded",
         ThisWay::Damaged | ThisWay::DamagedPlayer => "damaged",
+        ThisWay::Drawn => "drawn",
+        ThisWay::PutOnTop => "topped",
     }
 }
 
@@ -8142,6 +8172,8 @@ pub fn this_way_verb(w: &str) -> Option<mtg_core::card::ThisWay> {
         ThisWay::Revealed,
         ThisWay::PutInGraveyard,
         ThisWay::Damaged,
+        ThisWay::Drawn,
+        ThisWay::PutOnTop,
     ]
     .into_iter()
     .find(|v| this_way_word(*v) == w)
