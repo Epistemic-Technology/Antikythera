@@ -32,8 +32,8 @@ fn is_ward(effects: &[crate::card::Effect]) -> bool {
         [Effect::CounterUnlessPays {
             to: Recipient::TriggeringObject,
             ..
-        }] | [Effect::UnlessPaysCost { .. }]
-            | [Effect::UnlessSacrifices { .. }]
+        } | Effect::UnlessPaysCost { .. }
+            | Effect::UnlessSacrifices { .. }]
     )
 }
 

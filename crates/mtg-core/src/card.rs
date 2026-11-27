@@ -4188,6 +4188,8 @@ pub enum TurnTime {
     EndOfCombat,
     /// "during your main phase" (CR 505.1).
     YourMain,
+    /// "during your end step" (CR 513.1).
+    YourEnd,
     /// "during the declare attackers step".
     DeclareAttackers,
     /// "during combat before blockers are declared".
@@ -4215,6 +4217,7 @@ impl TurnTime {
         match self {
             TurnTime::YourUpkeep => step == Step::Upkeep && active == you,
             TurnTime::YourMain => step.is_main() && active == you,
+            TurnTime::YourEnd => step == Step::End && active == you,
             TurnTime::OpponentUpkeep => step == Step::Upkeep && active != you,
             TurnTime::Combat => matches!(
                 step,
@@ -11332,6 +11335,10 @@ pub enum AbilityDef {
     /// "Each power-up ability of permanents you control can be activated
     /// an additional time." (Wonder Man, Hollywood Hero; CR 702.193a).
     PowerUpAgain,
+    /// "This token can't be sacrificed." (Zurgo, Thunder's Decree; CR
+    /// 701.21): the permanent can't be sacrificed, chosen for a sacrifice
+    /// cost, or chosen by an edict (`GameState::can_be_sacrificed`).
+    CantBeSacrificed,
     /// "You have no maximum hand size" (`delta` None), "Your maximum hand
     /// size is increased by one" (CR 402.2); `whose` from the controller.
     HandSize {
@@ -11472,6 +11479,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -11517,6 +11525,7 @@ impl AbilityDef {
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
+            | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -12402,6 +12411,9 @@ impl DefFlags {
     /// (`Replacement::CopiesOfAttached`): creating tokens then may need a
     /// mid-event decision (`GameState::token_copy_sources`).
     const TOKEN_COPIES: u64 = 1 << 51;
+    /// "can't be sacrificed", had or granted (`AbilityDef::CantBeSacrificed`):
+    /// sacrifices then check it (`GameState::cant_sac_sources`).
+    const CANT_SAC: u64 = 1 << 52;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -12558,6 +12570,10 @@ impl DefFlags {
 
     pub const fn has_token_copies(self) -> bool {
         self.has(DefFlags::TOKEN_COPIES)
+    }
+
+    pub const fn has_cant_sac(self) -> bool {
+        self.has(DefFlags::CANT_SAC)
     }
 
     /// Flags describing a list of abilities (and trigger keywords).
@@ -14323,6 +14339,18 @@ impl CardPool {
         flags.set(
             DefFlags::TRIGGER_GRANTS,
             flags.grants_abilities() && self.grants_triggers(&def.abilities),
+        );
+        // "can't be sacrificed", or a static granting it.
+        flags.set(
+            DefFlags::CANT_SAC,
+            def.abilities.iter().any(|a| match a {
+                AbilityDef::CantBeSacrificed => true,
+                AbilityDef::Static(s) => s.parts.iter().any(|m| {
+                    matches!(m, Modification::AddAbility(id)
+                        if matches!(self.abilities.get(id.0 as usize), Some(AbilityDef::CantBeSacrificed)))
+                }),
+                _ => false,
+            }),
         );
         flags.set(
             DefFlags::EQUIPMENT,

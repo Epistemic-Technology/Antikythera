@@ -3618,6 +3618,7 @@ impl Decompiler<'_> {
                     .map(|c| self.static_cond(self.pool.condition(c))),
             },
             AbilityDef::PowerUpAgain => Ability::PowerUpAgain,
+            AbilityDef::CantBeSacrificed => Ability::CantBeSacrificed { token: false },
             AbilityDef::HandSize { whose, delta, set } => Ability::HandSize {
                 whose: *whose,
                 delta: *delta,

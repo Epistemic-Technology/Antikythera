@@ -16437,17 +16437,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }),
                 _ => None,
             };
-            let p = phrase(power).unwrap_or_else(|| digits(*power));
+            let pow = phrase(power).unwrap_or_else(|| digits(*power));
             let v = match toughness {
-                None => format!("equal to {p}"),
-                Some(t) => {
-                    let t = phrase(t).unwrap_or_else(|| digits(*t));
+                None => format!("equal to {pow}"),
+                Some(tn) => {
+                    let tough = phrase(tn).unwrap_or_else(|| digits(*tn));
                     // "equal to Galion's power and toughness".
-                    match (p.strip_suffix("'s power"), t.strip_suffix("'s toughness")) {
-                        (Some(a), Some(b)) if a == b => {
-                            format!("equal to {a}'s power and toughness")
+                    match (
+                        pow.strip_suffix("'s power"),
+                        tough.strip_suffix("'s toughness"),
+                    ) {
+                        (Some(who), Some(same)) if who == same => {
+                            format!("equal to {who}'s power and toughness")
                         }
-                        _ => format!("equal to {p} and {t}"),
+                        _ => format!("equal to {pow} and {tough}"),
                     }
                 }
             };
@@ -24190,6 +24193,7 @@ fn turn_time_text(t: mtg_core::card::TurnTime) -> &'static str {
         T::DeclareBlockers => "during the declare blockers step",
         T::EndOfCombat => "during the end of combat step",
         T::YourMain => "during your main phase",
+        T::YourEnd => "during your end step",
         T::DeclareAttackers => "during the declare attackers step",
         T::BeforeBlockers => "during combat before blockers are declared",
         T::AfterBlockers => "during combat after blockers are declared",
@@ -24479,6 +24483,8 @@ fn conditional_static(
         };
         if *c == StaticCond::DuringYourTurn {
             format!("During your turn, {rest}")
+        } else if let StaticCond::During(t @ mtg_core::card::TurnTime::YourEnd) = c {
+            format!("{}, {rest}", capitalize(turn_time_text(*t)))
         } else if *c == StaticCond::NotYourTurn {
             format!("During turns other than yours, {rest}")
         } else {
@@ -26620,6 +26626,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => capitalize(&text),
             }
         }
+        Ability::CantBeSacrificed { token } => format!(
+            "This {} can't be sacrificed.",
+            if *token {
+                "token".to_string()
+            } else {
+                self_noun(card)
+            }
+        ),
         Ability::PowerUpAgain => {
             "Each power-up ability of permanents you control can be activated an additional time."
                 .to_string()

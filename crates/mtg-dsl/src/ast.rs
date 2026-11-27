@@ -2583,6 +2583,13 @@ pub enum Ability {
     /// `power-up again`: "Each power-up ability of permanents you control
     /// can be activated an additional time." (Wonder Man, Hollywood Hero).
     PowerUpAgain,
+    /// `cant be sacrificed`, `cant be sacrificed token`: "This creature
+    /// can't be sacrificed.", "This token can't be sacrificed." (CR
+    /// 701.21; `token` is wording only, for a quoted ability granted to
+    /// tokens).
+    CantBeSacrificed {
+        token: bool,
+    },
     /// `hand size none`, `hand size +1`, `hand size opponents -1`: "You
     /// have no maximum hand size.", "Your maximum hand size is increased
     /// by one.", "Each opponent's maximum hand size is reduced by one."

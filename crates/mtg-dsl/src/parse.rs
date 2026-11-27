@@ -3908,6 +3908,12 @@ impl P {
                     cond,
                 })
             }
+            "cant" if self.at_words(&["cant", "be", "sacrificed"]) => {
+                self.pos += 3;
+                let token = self.eat_word("token");
+                self.end_stmt()?;
+                Ok(Ability::CantBeSacrificed { token })
+            }
             "power-up" if self.word_at(1).as_deref() == Some("again") => {
                 self.pos += 2;
                 self.end_stmt()?;
@@ -5407,6 +5413,10 @@ impl P {
                     self.expect(&Tok::Comma)?;
                 } else if self.eat_words(&["during", "turns", "other", "than", "yours"]) {
                     condition = Some(StaticCond::NotYourTurn);
+                    cond_first = true;
+                    self.expect(&Tok::Comma)?;
+                } else if self.eat_words(&["during", "your", "end", "step"]) {
+                    condition = Some(StaticCond::During(mtg_core::card::TurnTime::YourEnd));
                     cond_first = true;
                     self.expect(&Tok::Comma)?;
                 }
@@ -7472,6 +7482,8 @@ impl P {
             StaticCond::During(T::EndOfCombat)
         } else if self.eat_words(&["your", "main", "phase"]) {
             StaticCond::During(T::YourMain)
+        } else if self.eat_words(&["your", "end", "step"]) {
+            StaticCond::During(T::YourEnd)
         } else if self.eat_words(&["declare", "attackers", "if", "attacked"]) {
             StaticCond::During(T::AttackedThisStep)
         } else if self.eat_words(&["declare", "attackers"]) {

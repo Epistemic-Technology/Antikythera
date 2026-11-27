@@ -9202,6 +9202,7 @@ impl Compiler<'_> {
                 })
             }
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
+            Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
             Ability::HandSize { whose, delta, set } => AbilityDef::HandSize {
                 whose: *whose,
                 delta: *delta,

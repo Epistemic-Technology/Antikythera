@@ -2473,6 +2473,9 @@ pub struct GameState {
     /// replacement that may ask (`DefFlags::has_token_copies`): creating
     /// tokens may then need a mid-event decision.
     pub token_copy_sources: u32,
+    /// Battlefield objects whose definition has or grants "can't be
+    /// sacrificed" (`DefFlags::has_cant_sac`).
+    pub cant_sac_sources: u32,
     /// Battlefield objects whose definition has an activated ability, so
     /// that listing a player's options costs nothing extra without any.
     pub activated_sources: u32,
@@ -3745,6 +3748,20 @@ impl GameState {
         self.player_static_sources > 0
             && self.player_statics().any(|(who, kind)| {
                 who != p && kind == crate::card::PlayerStaticKind::ExposeOpponentsCreatures
+            })
+    }
+
+    /// Whether `id` may be sacrificed: not if it has "This token can't be
+    /// sacrificed." (CR 701.21).
+    pub fn can_be_sacrificed(&self, id: ObjId) -> bool {
+        self.cant_sac_sources == 0
+            || !self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(
+                        self.pool.ability(*a),
+                        crate::card::AbilityDef::CantBeSacrificed
+                    )
+                })
             })
     }
 

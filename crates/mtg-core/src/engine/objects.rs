@@ -1043,6 +1043,7 @@ impl GameState {
             // Sticky (`GameState::renamed`).
             self.renamed |= flags.has_renames();
             self.token_copy_sources += d(flags.has_token_copies());
+            self.cant_sac_sources += d(flags.has_cant_sac());
             self.trigger_sources += d(flags.has_triggers());
             self.replacement_sources += d(flags.has_replacements());
             self.control_sources += d(flags.has_control_static());
@@ -1074,6 +1075,7 @@ impl GameState {
             self.mana_from_watchers += d(flags.watches_mana_from());
         } else {
             self.token_copy_sources -= d(flags.has_token_copies());
+            self.cant_sac_sources -= d(flags.has_cant_sac());
             self.trigger_sources -= d(flags.has_triggers());
             self.replacement_sources -= d(flags.has_replacements());
             self.control_sources -= d(flags.has_control_static());
@@ -1408,7 +1410,7 @@ impl GameState {
         let Some(o) = self.objects.get(id) else {
             return;
         };
-        if o.zone != Zone::Battlefield {
+        if o.zone != Zone::Battlefield || !self.can_be_sacrificed(id) {
             return;
         }
         let (def, who) = (o.def, o.controller);

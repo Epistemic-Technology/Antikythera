@@ -385,3 +385,50 @@ scenario "Tam: Tam itself has no hexproof" {
   run_to turn 2 postcombat_main
   assert power "Tam, Mindful First-Year" 5
 }
+
+# ----- Zurgo, Thunder's Decree: Warrior tokens can't be sacrificed during
+# your end step (CR 701.21)
+
+scenario "Zurgo: the mobilized Warriors survive their end step sacrifice" {
+  battlefield A: "Zurgo, Thunder's Decree"
+  turn 1 A: attack "Zurgo, Thunder's Decree"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert battlefield A contains 2 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Warrior"
+}
+
+scenario "Without Zurgo, mobilized Warriors are sacrificed" {
+  battlefield A: "Shock Brigade"
+  turn 1 A: attack "Shock Brigade"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Warrior"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "Zurgo: during your end step a Warrior token can't pay a sacrifice cost" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Warrior", 2 "Mountain"
+  illegal turn 1 end A: activate "Scorched Rusalka" sacrificing "Warrior" targeting player B
+  turn 1 end A: activate "Scorched Rusalka" sacrificing "Scorched Rusalka" targeting player B
+  run_to turn 1 cleanup
+  assert battlefield A contains "Warrior"
+  assert life B 19
+}
+
+scenario "Zurgo: outside your end step a Warrior token can be sacrificed" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Warrior", "Mountain"
+  turn 1 A: activate "Scorched Rusalka" sacrificing "Warrior" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Warrior"
+  assert life B 19
+}
+
+scenario "Zurgo: only Warrior tokens are protected" {
+  battlefield A: "Zurgo, Thunder's Decree", "Scorched Rusalka", "Soldier", 2 "Mountain"
+  turn 1 end A: activate "Scorched Rusalka" sacrificing "Soldier" targeting player B
+  run_to turn 1 cleanup
+  assert battlefield A lacks "Soldier"
+  assert life B 19
+}

@@ -9049,6 +9049,7 @@ fn static_cond(c: &StaticCond) -> String {
                 T::DeclareBlockers => "during declare blockers",
                 T::EndOfCombat => "during end of combat",
                 T::YourMain => "during your main phase",
+                T::YourEnd => "during your end step",
                 T::DeclareAttackers => "during declare attackers",
                 T::BeforeBlockers => "during combat before blockers",
                 T::AfterBlockers => "during combat after blockers",
@@ -9750,6 +9751,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     let _ = writeln!(
                         out,
                         "{indent}static during turns other than yours, {}: {mods}",
+                        static_subject(fl)
+                    );
+                }
+                Some(StaticCond::During(mtg_core::card::TurnTime::YourEnd)) if *cond_first => {
+                    let _ = writeln!(
+                        out,
+                        "{indent}static during your end step, {}: {mods}",
                         static_subject(fl)
                     );
                 }
@@ -10603,6 +10611,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::PowerUpAgain => {
             let _ = writeln!(out, "{indent}power-up again");
+        }
+        Ability::CantBeSacrificed { token } => {
+            let _ = writeln!(
+                out,
+                "{indent}cant be sacrificed{}",
+                if *token { " token" } else { "" }
+            );
         }
         Ability::HandSize { whose, delta, set } => {
             let who = if *whose == Who::Opponents {
