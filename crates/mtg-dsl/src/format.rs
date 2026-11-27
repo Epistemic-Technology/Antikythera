@@ -2636,10 +2636,9 @@ impl Fmt {
             Effect::TurnFaceDown { what } => {
                 format!("turn face down {}", self.recipient(*what, t))
             }
-            Effect::FlickerWith { also } => format!(
-                "flicker this and up to 1 {} chosen",
-                filter(also)
-            ),
+            Effect::FlickerWith { also } => {
+                format!("flicker this and up to 1 {} chosen", filter(also))
+            }
             Effect::ReturnFaceDownTurnUp { what } => {
                 format!(
                     "return {} face down then turn face up",

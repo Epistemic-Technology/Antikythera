@@ -8613,7 +8613,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "It gains hexproof until end of turn. If it's suspected,
             // it's no longer suspected." (Airtight Alibi).
-            if s == "it" && !matches!(what, Recipient::Source) {
+            if s == "it" && !matches!(what, Recipient::Source | Recipient::Target(_)) {
                 return Clause::imperative(
                     "if it's suspected, it's no longer suspected".to_string(),
                 );

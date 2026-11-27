@@ -18190,9 +18190,9 @@ impl GameState {
                     .copied()
                     .filter(|id| {
                         !go.contains(id)
-                            && self
-                                .characteristics(*id)
-                                .is_some_and(|c| also.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                            && self.characteristics(*id).is_some_and(|c| {
+                                also.matches(*id, p, &c, Some(ctx.source), Some(p))
+                            })
                             && self.status_ok(also, *id)
                             && self.combat_with_ok(also.combat_with, Some(ctx.source), *id)
                     })
@@ -18208,9 +18208,11 @@ impl GameState {
                 let mut exiled: Vec<ObjId> = Vec::new();
                 for id in go {
                     let new = self.move_object(id, Zone::Exile, true);
-                    if self.objects.get(new).is_some_and(|o| {
-                        o.zone == Zone::Exile && o.kind == ObjKind::Card
-                    }) {
+                    if self
+                        .objects
+                        .get(new)
+                        .is_some_and(|o| o.zone == Zone::Exile && o.kind == ObjKind::Card)
+                    {
                         exiled.push(new);
                     }
                 }
