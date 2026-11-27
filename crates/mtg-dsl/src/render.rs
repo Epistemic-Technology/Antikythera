@@ -15147,6 +15147,31 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let c = Clause::with_subject(*to, s, format!("{verb} {what}"));
             if *indefinite { c } else { c.until_eot() }
         }
+        // CR 400.11a.
+        Effect::FromOutside {
+            reveal,
+            keep,
+            legendary_creature,
+            library,
+        } => {
+            let n = |k: u8| count_words(Num::N(u32::from(k)), "one");
+            let kind = if *legendary_creature { "legendary creature " } else { "" };
+            Clause::imperative(if *reveal == 1 {
+                "put a card you own from outside the game into your hand".to_string()
+            } else if *library {
+                format!(
+                    "search your library and/or outside the game for exactly {} {kind}cards you own with different names, then reveal those cards. An opponent chooses {} of them. Put the chosen cards into your hand and shuffle the rest into your library",
+                    n(*reveal),
+                    n(*keep)
+                )
+            } else {
+                format!(
+                    "reveal exactly {} {kind}cards you own with different names from outside the game. An opponent chooses {} of them. You put that card into your hand",
+                    n(*reveal),
+                    n(*keep)
+                )
+            })
+        }
         Effect::Choose(kind) | Effect::ChooseKept(kind) => {
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }

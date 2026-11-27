@@ -5926,6 +5926,22 @@ pub enum Effect {
     /// read by its static abilities as an "as this enters" choice is
     /// (CR 607.2a); none if it has left the battlefield.
     ChooseKept(ChoiceKind),
+    /// Cards from outside the game (CR 400.11a; in the engine a player's
+    /// sideboard, `PlayerState::sideboard`, cards not yet objects): the
+    /// controller chooses `reveal` cards they own with different names
+    /// (with `library`, from their library and/or outside the game; with
+    /// `legendary_creature`, only legendary creature cards), exactly that
+    /// many or none; with `keep` fewer, the next opponent chooses `keep`
+    /// of them. Those go to the hand; with `library` the rest are
+    /// shuffled into the library, otherwise they stay where they were.
+    /// North Wind Avatar (1, 1), Extrapolate the Impossible (2, 1),
+    /// Turtles Forever (4, 2, legendary creatures, library).
+    FromOutside {
+        reveal: u8,
+        keep: u8,
+        legendary_creature: bool,
+        library: bool,
+    },
     /// "Each land you control becomes that type until end of turn": the
     /// color, creature type, or basic land type chosen earlier in the
     /// resolution (`Choose`).
@@ -7548,6 +7564,7 @@ impl Effect {
                 | Effect::OfChoice { .. }
                 | Effect::Choose(_)
                 | Effect::ChooseKept(_)
+                | Effect::FromOutside { .. }
                 | Effect::IfThisWay { .. }
                 | Effect::IfExcessDamage(_)
                 | Effect::ChooseAct { .. }

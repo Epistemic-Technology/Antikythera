@@ -302,3 +302,79 @@ scenario "Aerith Rescue Mission: three Hero tokens" {
   run_to turn 1 postcombat_main
   assert battlefield A contains 3 "Hero"
 }
+
+# Cards from outside the game (CR 400.11a): each player's sideboard.
+scenario "North Wind Avatar: a card from outside the game into your hand" {
+  battlefield A: 2 "Island", 3 "Mountain"
+  hand A: "North Wind Avatar"
+  sideboard A: "Lightning Bolt", "Serra Angel"
+  turn 1 A: cast "North Wind Avatar"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A count 1
+}
+
+scenario "North Wind Avatar: declined, nothing comes in" {
+  battlefield A: 2 "Island", 3 "Mountain"
+  hand A: "North Wind Avatar"
+  sideboard A: "Lightning Bolt"
+  turn 1 A: cast "North Wind Avatar"
+  turn 1 A: decline "North Wind Avatar"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Extrapolate the Impossible: two revealed, the opponent picks one" {
+  battlefield A: 2 "Swamp"
+  hand A: "Extrapolate the Impossible"
+  sideboard A: "Lightning Bolt", "Serra Angel", "Shock"
+  turn 1 A: cast "Extrapolate the Impossible"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A count 1
+}
+
+scenario "Extrapolate the Impossible: two cards with one name can't be revealed" {
+  battlefield A: 2 "Swamp"
+  hand A: "Extrapolate the Impossible"
+  sideboard A: 2 "Lightning Bolt"
+  turn 1 A: cast "Extrapolate the Impossible"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Turtles Forever: four legends from the library and outside, two to hand, the rest shuffled in" {
+  battlefield A: 4 "Plains"
+  hand A: "Turtles Forever"
+  library A: "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", 3 "Island"
+  sideboard A: "Hawkeye, Master Marksman", "Bumi, King of Three Trials", "Serra Angel"
+  turn 1 A: cast "Turtles Forever"
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  turn 1 A: choose "Thalia, Guardian of Thraben"
+  turn 1 A: choose "Hawkeye, Master Marksman"
+  turn 1 A: choose "Bumi, King of Three Trials"
+  turn 1 B: choose "Thalia, Guardian of Thraben"
+  turn 1 B: choose "Bumi, King of Three Trials"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Thalia, Guardian of Thraben"
+  assert hand A contains "Bumi, King of Three Trials"
+  assert hand A count 2
+  assert library A contains "Isamaru, Hound of Konda"
+  assert library A contains "Hawkeye, Master Marksman"
+  assert library A count 5
+}
+
+scenario "Turtles Forever: three legends are not exactly four" {
+  battlefield A: 4 "Plains"
+  hand A: "Turtles Forever"
+  library A: "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", 3 "Island"
+  sideboard A: "Hawkeye, Master Marksman", "Serra Angel"
+  turn 1 A: cast "Turtles Forever"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 5
+}

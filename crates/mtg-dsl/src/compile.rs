@@ -5455,6 +5455,17 @@ impl Compiler<'_> {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::Choose(kind));
             }
+            Effect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => out.push(CoreEffect::FromOutside {
+                reveal: *reveal,
+                keep: *keep,
+                legendary_creature: *legendary_creature,
+                library: *library,
+            }),
             Effect::ChooseKept(kind) => {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::ChooseKept(kind));

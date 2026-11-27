@@ -4074,6 +4074,24 @@ impl Fmt {
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
             Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
+            Effect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => {
+                let mut s = "wish".to_string();
+                if *library {
+                    s.push_str(" search");
+                }
+                if *legendary_creature {
+                    s.push_str(" legendary creature");
+                }
+                if *reveal > 1 || *keep > 1 {
+                    let _ = write!(s, " reveal {reveal} keep {keep}");
+                }
+                s
+            }
             Effect::ProtectionFromChosen { to } => format!(
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)

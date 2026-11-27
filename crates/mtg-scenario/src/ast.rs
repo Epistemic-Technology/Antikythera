@@ -63,6 +63,9 @@ pub struct SetupSpec {
     /// `speed A: 3`: starting speed (CR 702.179).
     pub speed: [u8; 2],
     pub zones: Vec<ZoneSpec>,
+    /// `sideboard A: "Lightning Bolt"`: cards outside the game (CR
+    /// 400.11a), for "a card you own from outside the game".
+    pub sideboards: Vec<ZoneSpec>,
     /// `start turn N P [step]`.
     pub start: Option<(u32, PlayerId, Step)>,
     pub seed: Option<u64>,

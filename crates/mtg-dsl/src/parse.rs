@@ -14398,6 +14398,28 @@ impl P {
                 let who = self.recipient()?;
                 Ok(Effect::ReduceSpeed { who })
             }
+            // `wish`, `wish reveal 2 keep 1`, `wish search legendary
+            // creature reveal 4 keep 2`: cards from outside the game.
+            "wish" => {
+                let library = self.eat_word("search");
+                let legendary_creature = library && self.eat_words(&["legendary", "creature"]);
+                let (reveal, keep) = if self.eat_word("reveal") {
+                    let r = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.expect_word("keep")?;
+                    (r, u8::try_from(self.number()?).unwrap_or(u8::MAX))
+                } else {
+                    (1, 1)
+                };
+                if keep == 0 || keep > reveal {
+                    return self.fail("`wish reveal N keep K`: K from 1 to N");
+                }
+                Ok(Effect::FromOutside {
+                    reveal,
+                    keep,
+                    legendary_creature,
+                    library,
+                })
+            }
             "dread" if self.at_words(&["card", "to", "hand"]) => {
                 self.pos += 3;
                 Ok(Effect::DreadCardToHand)

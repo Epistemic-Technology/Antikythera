@@ -6863,6 +6863,18 @@ pub enum Effect {
     /// the effect resolves, the choice kept as the source permanent's
     /// (`with chosen name` in its statics), as an "as this enters" one.
     ChooseKept(ChoiceKind),
+    /// `wish` ("put a card you own from outside the game into your
+    /// hand"), `wish reveal 2 keep 1` ("reveal exactly two cards you own
+    /// with different names from outside the game. An opponent chooses one
+    /// of them. You put that card into your hand"), `wish search legendary
+    /// creature reveal 4 keep 2` (Turtles Forever: from the library and/or
+    /// outside the game, the rest shuffled into the library).
+    FromOutside {
+        reveal: u8,
+        keep: u8,
+        legendary_creature: bool,
+        library: bool,
+    },
     /// `each land you control becomes that type`: the type chosen earlier
     /// (until end of turn).
     BecomeChosen {

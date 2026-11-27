@@ -90,6 +90,9 @@ pub struct PlayerSetup {
     pub battlefield: Vec<SetupPermanent>,
     pub graveyard: Vec<CardRef>,
     pub exile: Vec<CardRef>,
+    /// Cards outside the game (CR 400.11a), for "a card you own from
+    /// outside the game" (scenarios: `sideboard A: ...`).
+    pub sideboard: Vec<CardRef>,
 }
 
 #[derive(Clone, Debug)]
@@ -221,6 +224,7 @@ impl Engine {
                 let id = state.new_object(*def, p, Zone::Exile);
                 state.player_mut(p).exile.push(id);
             }
+            state.player_mut(p).sideboard.clone_from(&ps.sideboard);
             for perm in &ps.battlefield {
                 // A Room set up by its full name has neither door unlocked,
                 // as one put onto the battlefield by an effect (CR 709.5d).
@@ -613,6 +617,7 @@ impl GameState {
                 .iter()
                 .map(|life| PlayerState {
                     life: *life,
+                    sideboard: Vec::new(),
                     library: Vec::new(),
                     hand: Vec::new(),
                     graveyard: Vec::new(),

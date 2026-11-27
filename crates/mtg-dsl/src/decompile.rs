@@ -1943,6 +1943,17 @@ impl Decompiler<'_> {
             },
             CoreEffect::Choose(kind) => Effect::Choose(self.choice_kind(*kind)),
             CoreEffect::ChooseKept(kind) => Effect::ChooseKept(self.choice_kind(*kind)),
+            CoreEffect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => Effect::FromOutside {
+                reveal: *reveal,
+                keep: *keep,
+                legendary_creature: *legendary_creature,
+                library: *library,
+            },
             CoreEffect::BecomeChosen {
                 to,
                 color,

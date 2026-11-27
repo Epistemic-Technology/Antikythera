@@ -218,6 +218,16 @@ impl Runner {
                 library_given[z.player.index()] = true;
             }
         }
+        for z in &sc.setup.sideboards {
+            for card in &z.cards {
+                let Some(def) = pool.lookup(&card.name) else {
+                    return fail(z.line, format!("\"{}\" is not in the card pool", card.name));
+                };
+                for _ in 0..card.count {
+                    players[z.player.index()].sideboard.push(def);
+                }
+            }
+        }
         for (i, p) in players.iter_mut().enumerate() {
             if library_given[i] {
                 // Scenario files list the top card first; the engine wants
