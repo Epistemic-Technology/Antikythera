@@ -18361,6 +18361,17 @@ impl P {
             if n == 0 || n > self.targets.len() {
                 return self.fail(format!("target {n} has not been declared"));
             }
+            // In a delayed trigger about that target ("When that creature
+            // dies this turn, ... to the creature's controller", Searing
+            // Blood), which has no targets of its own: the controller of
+            // the object it is about, as it last existed.
+            if self.in_delayed {
+                return Ok(if the {
+                    Recipient::TheTriggeringController
+                } else {
+                    Recipient::TriggeringController { that: true }
+                });
+            }
             return Ok(if the {
                 Recipient::TheControllerOf(n - 1)
             } else {
