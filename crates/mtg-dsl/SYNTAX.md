@@ -5169,6 +5169,15 @@ cards a player scries) to that player, until it moves or its library is
 shuffled (`GameObject::revealed`); a search's `determinize` keeps known
 cards where they are in a library, as it does revealed cards in a hand.
 
+After a reveal in an ability with no triggering object and no target
+(a spell, an activated ability, an upkeep trigger), `that creature` is
+the revealed card put onto the battlefield: `reveal top card; if it is
+creature card, put it onto battlefield; that creature gains haste until
+end of turn` ("That creature gains haste until end of turn.", Killer
+Instinct). `mana value of it` after a reveal in a trigger is the
+revealed card's mana value; `power of it` and `toughness of it` there
+are errors (they read the triggering object).
+
 ```
 triggered when this enters: reveal top card; if it is land card, put it onto battlefield; otherwise, put that card into hand
 spell: choose any target; reveal until nonland card; this deals damage equal mana value of that card to that target 1; put the revealed on bottom of library

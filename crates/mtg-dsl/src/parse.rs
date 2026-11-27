@@ -18850,6 +18850,19 @@ impl P {
             self.pos += 1;
             return Ok(Recipient::Targets(a, n));
         }
+        // "Reveal the top card of your library. If it's a creature card,
+        // put it onto the battlefield. That creature gains haste ..."
+        // (Killer Instinct, Impromptu Raid): with no triggering object and
+        // no target, the card put onto the battlefield.
+        if self.revealed
+            && !self.in_delayed
+            && (!self.in_trigger || self.no_trigger_obj)
+            && self.last_object_target().is_none()
+            && self.at_words(&["that", "creature"])
+        {
+            self.pos += 2;
+            return Ok(Recipient::CreatedThat);
+        }
         for (ws, r) in RECIPIENTS {
             if self.at_words(ws) {
                 // "each creature with flying" is a group, not "each creature";
