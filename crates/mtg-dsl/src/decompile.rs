@@ -2643,6 +2643,12 @@ impl Decompiler<'_> {
             } => Effect::MayCastExiled {
                 those: false,
                 free: *free,
+                play: false,
+                until: mtg_core::card::PlayUntil::ThisTurn,
+                owner: false,
+                joined: false,
+                players: false,
+                rider: None,
             },
             CoreEffect::MayPlayCard {
                 until,
@@ -2680,6 +2686,8 @@ impl Decompiler<'_> {
                 remains: false,
                 owner: *owner,
                 exiled: false,
+                nonland: false,
+                eot: false,
                 rider: ast_rider(*rider, *more_opponents),
             },
             CoreEffect::RevealUntil { who, filter } => Effect::RevealUntil {
@@ -2696,6 +2704,7 @@ impl Decompiler<'_> {
                 revealed,
                 then,
             } => Effect::IfCard {
+                exiled: false,
                 filter: self.filter(filter),
                 negated: *negated,
                 card: true,
@@ -2733,6 +2742,9 @@ impl Decompiler<'_> {
                 face_down,
                 cond,
                 rider,
+                by,
+                cast_only,
+                dig,
             } => Effect::ExilePlayable {
                 count: *count,
                 until: *until,
@@ -2750,6 +2762,11 @@ impl Decompiler<'_> {
                 cond: cond.map(|c| self.static_cond(self.pool.condition(c))),
                 rider: ast_rider(*rider, false),
                 alt: None,
+                by: by.map(Self::recipient),
+                spells: *cast_only,
+                this_creature: false,
+                equal: false,
+                dig: *dig,
             },
             CoreEffect::Dig {
                 count,
@@ -3335,6 +3352,7 @@ impl Decompiler<'_> {
                     source,
                     to: *to,
                     combat: *combat,
+                    one_of: false,
                 }
             }
             TriggerSpec::YouOrYoursTargeted { whose, and_or } => Trigger::YouOrYoursTargeted {
@@ -4257,5 +4275,7 @@ fn ast_rider(r: mtg_core::card::CastRider, more_opponents: bool) -> Option<crate
         more_opponents,
         exile: r.exile,
         life: r.life,
+        each: false,
+        land_tapped: r.land_tapped,
     })
 }

@@ -3189,6 +3189,12 @@ impl P {
                 self.player_static(mtg_core::card::PlayerStaticKind::EnchantedUntargetable(ban))
             }
             // The Flagbearer rule (Coalition Honor Guard).
+            // "You may activate abilities of creatures you control as though
+            // those creatures had haste." (CR 302.6).
+            "activate" if self.at_words(&["activate", "as", "though", "haste"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::ActivateAsHaste)
+            }
             "flagbearer" if self.at_words(&["flagbearer", "rule"]) => {
                 self.pos += 2;
                 self.player_static(mtg_core::card::PlayerStaticKind::Flagbearer)
@@ -8640,6 +8646,7 @@ impl P {
                 that: false,
                 shares_type: false,
                 revealed: false,
+                exiled: false,
                 after: true,
                 token: false,
                 then: vec![s],
@@ -9233,6 +9240,7 @@ impl P {
                 that: false,
                 shares_type: true,
                 revealed: false,
+                exiled: false,
                 after: false,
                 token: false,
                 then: vec![s],
@@ -9257,6 +9265,7 @@ impl P {
             that,
             shares_type: false,
             revealed: false,
+            exiled: false,
             after: false,
             token: false,
             then: vec![s],
@@ -9450,6 +9459,7 @@ impl P {
             that: false,
             shares_type: false,
             revealed: true,
+            exiled: false,
             after: false,
             token: false,
             then: vec![s],
@@ -10372,14 +10382,13 @@ impl P {
         }
         // `may cast cards exiled this way this turn free`, `may cast those
         // cards this turn free` (CR 601.3).
-        if self.at_words(&[
-            "may", "cast", "cards", "exiled", "this", "way", "this", "turn",
-        ]) || self.at_words(&["may", "cast", "those", "cards", "this", "turn"])
+        if self.at_words(&["may", "cast", "cards", "exiled", "this", "way"])
+            || self.at_words(&["may", "play", "cards", "exiled", "this", "way"])
+            || self.at_words(&["may", "cast", "those", "cards"])
+            || self.at_words(&["may", "play", "those", "cards"])
         {
-            let those = self.word_at(2).as_deref() == Some("those");
-            self.pos += if those { 6 } else { 8 };
-            let free = self.eat_word("free");
-            return Ok(Effect::MayCastExiled { those, free });
+            self.pos += 1;
+            return self.may_play(false);
         }
         // Casting from among the cards the resolution exiled or revealed
         // (CR 608.2g): `cast now that card`, `cast free it ...`, `cast
@@ -10844,6 +10853,18 @@ impl P {
         if self.revealed && self.at_words(&["if", "revealed"]) {
             return self.if_revealed_card();
         }
+        // `if exiled instant or sorcery card, ...` after a card is exiled.
+        if self.at_words(&["if", "exiled"]) {
+            let mut e = self.if_revealed_card()?;
+            if let Effect::IfCard {
+                revealed, exiled, ..
+            } = &mut e
+            {
+                *revealed = false;
+                *exiled = true;
+            }
+            return Ok(e);
+        }
         // `if it is land card, ...` after a card is revealed.
         if self.revealed
             && (self.at_words(&["if", "it"]) || self.at_words(&["if", "that", "card"]))
@@ -10882,6 +10903,7 @@ impl P {
                 shares_type: false,
                 revealed: false,
                 after: false,
+                exiled: false,
                 token: true,
                 then: vec![s],
             });
@@ -11892,7 +11914,7 @@ impl P {
                 if ((matches!(self.peek(), Some(Tok::Num(_)))
                     || self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x")))
                     && matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
-                    && self.word_at(2).as_deref() == Some("discarding"))
+                    && matches!(self.word_at(2).as_deref(), Some("discarding" | "exiling")))
                     || self.at_words(&["count", "where"]) =>
             {
                 let n = self.num()?;
@@ -11907,7 +11929,12 @@ impl P {
                 if !(self.eat_word("cards") || self.eat_word("card")) {
                     return self.unexpected("`cards`");
                 }
-                self.expect_word("discarding")?;
+                // `... cards exiling card`: "That player exiles it."
+                // (Taster of Wares).
+                let exiling = self.eat_word("exiling");
+                if !exiling {
+                    self.expect_word("discarding")?;
+                }
                 let take = match self.peek() {
                     Some(Tok::Num(k)) if self.word_at(1).is_some() => {
                         let k = u8::try_from(*k).map_err(|_| ParseError {
@@ -11920,8 +11947,11 @@ impl P {
                     _ => 1,
                 };
                 let mut e = self.discard_chosen(subject, false)?;
-                if let Effect::DiscardChosen { reveal, .. } = &mut e {
+                if let Effect::DiscardChosen { reveal, exile, .. } = &mut e {
                     *reveal = Some((n, take));
+                    if exiling {
+                        *exile = Some(true);
+                    }
                 }
                 Ok(e)
             }
@@ -12361,6 +12391,7 @@ impl P {
                         // "that player may put a +1/+1 counter on this
                         // creature" (Cheering Crowd).
                         || (self.at_word("put") && matches!(self.peek_at(1), Some(Tok::Num(_))))
+                        || self.at_word("impulse")
                         || self.at_words(&["have", "you"])
                         // "That creature's controller may have this
                         // artifact deal 1 damage to it." (Requiem
@@ -14090,6 +14121,8 @@ impl P {
             mtg_core::card::PlayUntil::Forever
         } else if self.eat_words(&["while", "you", "control", "this"]) {
             mtg_core::card::PlayUntil::WhileYouControlSource
+        } else if self.eat_words(&["before", "next", "turn"]) {
+            mtg_core::card::PlayUntil::UntilYourNextTurn
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })
@@ -14571,6 +14604,35 @@ impl P {
     /// with a duration and a `CastRider`.
     fn may_play(&mut self, owner: bool) -> R<Effect> {
         let cast = self.word()? == "cast";
+        // `may play cards exiled this way next turn`, `owner may play cards
+        // exiled this way joined remains`, `may cast those cards this turn
+        // free` (CR 601.3).
+        if self.at_words(&["cards", "exiled", "this", "way"]) || self.at_words(&["those", "cards"])
+        {
+            let those = self.eat_words(&["those", "cards"]);
+            if !those {
+                self.pos += 4;
+            }
+            let joined = self.eat_word("joined");
+            let remains = self.eat_word("remains");
+            let until = if remains {
+                mtg_core::card::PlayUntil::Forever
+            } else {
+                self.play_until()?
+            };
+            let free = self.eat_word("free");
+            let rider = self.cast_rider()?;
+            return Ok(Effect::MayCastExiled {
+                those,
+                free,
+                play: !cast,
+                until,
+                owner,
+                joined,
+                players: false,
+                rider,
+            });
+        }
         // `may cast target Zombie creature card from your graveyard this
         // turn`.
         if self.at_word("target") || self.at_words(&["this", "card"]) {
@@ -14594,17 +14656,24 @@ impl P {
             });
         }
         let it = self.eat_word("it");
-        let exiled = !it && self.eat_words(&["exiled", "card"]);
+        let nonland = !it && self.eat_words(&["exiled", "nonland", "card"]);
+        let exiled = nonland || !it && self.eat_words(&["exiled", "card"]);
         if !it && !exiled {
             self.expect_words(&["that", "card"])?;
         }
         let from_exile = self.eat_words(&["from", "exile"]);
         let remains = self.eat_word("remains");
+        let mut eot = !remains && self.eat_words(&["until", "end", "of", "turn"]);
         let until = if remains {
             mtg_core::card::PlayUntil::Forever
+        } else if eot {
+            mtg_core::card::PlayUntil::ThisTurn
         } else {
             self.play_until()?
         };
+        if until == mtg_core::card::PlayUntil::WhileYouControlSource && self.eat_word("creature") {
+            eot = true;
+        }
         let first = self.eat_word("first");
         let free = self.eat_word("free");
         let rider = self.cast_rider()?;
@@ -14618,6 +14687,8 @@ impl P {
             remains,
             owner,
             exiled,
+            nonland,
+            eot,
             rider,
         })
     }
@@ -14653,6 +14724,14 @@ impl P {
             rider.spend = k;
             if self.eat_word("it") {
                 rider.wording = SpendWording::CanBeSpentIt;
+            } else if self.eat_word("bare") {
+                rider.wording = SpendWording::Bare;
+            } else if self.eat_words(&["those", "spells"]) {
+                rider.wording = SpendWording::ThoseSpells;
+            } else if self.eat_words(&["spells", "this", "way"]) {
+                rider.wording = SpendWording::SpellsThisWay;
+            } else if self.eat_words(&["a", "spell", "this", "way"]) {
+                rider.wording = SpendWording::ASpellThisWay;
             }
         }
         if self.eat_word("costs") {
@@ -14660,7 +14739,9 @@ impl P {
             self.expect_word("more")?;
             rider.more = u8::try_from(n).unwrap_or(u8::MAX);
             rider.more_opponents = self.eat_word("opponent");
+            rider.each = !rider.more_opponents && self.eat_word("each");
         }
+        rider.land_tapped = self.eat_words(&["lands", "tapped"]);
         rider.exile = self.eat_words(&["exile", "instead"]);
         rider.life = self.eat_words(&["pay", "life"]);
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
@@ -15751,7 +15832,11 @@ impl P {
                         face,
                     });
                 }
-                if self.at_words(&["hand", "face", "down"]) {
+                // `exile hand`: "Exile all the cards from your hand" (Hex
+                // Magic).
+                if self.at_words(&["hand", "face", "down"])
+                    || self.at_word("hand") && self.word_at(1).is_none()
+                {
                     self.pos += 1;
                     let face = self.exile_face();
                     return Ok(Effect::ExileFromHand {
@@ -16063,6 +16148,7 @@ impl P {
             // "Discover X, where X is that spell's mana value."
             "discover" => Ok(Effect::Discover(self.num()?)),
             "impulse" => {
+                let equal = self.eat_word("equal");
                 let count = self.num()?;
                 // `remains`: `forever`, printed "for as long as they remain
                 // exiled".
@@ -16071,6 +16157,14 @@ impl P {
                     mtg_core::card::PlayUntil::Forever
                 } else {
                     self.play_until()?
+                };
+                let this_creature = until == mtg_core::card::PlayUntil::WhileYouControlSource
+                    && self.eat_word("creature");
+                let spells = self.eat_word("spells");
+                let dig = if self.eat_word("dig") {
+                    u8::try_from(self.number()?).unwrap_or(u8::MAX)
+                } else {
+                    0
                 };
                 let first = self.eat_word("first");
                 let it = self.eat_word("it");
@@ -16085,6 +16179,11 @@ impl P {
                 let face_down = self.eat_words(&["face", "down"]);
                 let possessive = self.at_word("from");
                 let from = if self.eat_word("of") || self.eat_word("from") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
+                let by = if self.eat_word("by") {
                     Some(self.recipient()?)
                 } else {
                     None
@@ -16123,6 +16222,11 @@ impl P {
                     look_those,
                     cond,
                     rider,
+                    by,
+                    spells,
+                    this_creature,
+                    equal,
+                    dig,
                 })
             }
             "dig" if self.eat_words(&["face", "down"]) => {
@@ -16422,9 +16526,12 @@ impl P {
             // `owner may play ...`: the card's owner's permission.
             "may"
                 if (self.at_word("play") || self.at_word("cast"))
-                    && (matches!(self.word_at(1).as_deref(), Some("target" | "it" | "that"))
+                    && (matches!(
+                        self.word_at(1).as_deref(),
+                        Some("target" | "it" | "that" | "those")
+                    ) || self.word_pair_at(1) == ("cards", "exiled")
                         || (self.word_at(1).as_deref() == Some("exiled")
-                            && self.word_at(2).as_deref() == Some("card"))
+                            && matches!(self.word_at(2).as_deref(), Some("card" | "nonland")))
                         || (self.word_at(1).as_deref() == Some("this")
                             && self.word_at(2).as_deref() == Some("card"))) =>
             {
@@ -17791,9 +17898,22 @@ impl P {
                     cond: None,
                 }))
             }
+            // `players may play cards exiled this way before next turn`:
+            // "players may play cards they exiled this way" (each card's
+            // owner, CR 108.3; Memory Vessel).
+            "players" if self.at_words(&["may", "play", "cards", "exiled", "this", "way"]) => {
+                self.pos += 1;
+                let mut e = self.may_play(true)?;
+                if let Effect::MayCastExiled { players, .. } = &mut e {
+                    *players = true;
+                }
+                Ok(e)
+            }
             "players" => {
                 self.expect_word("can't")?;
-                let kind = if self.eat_words(&["draw", "cards"]) {
+                let kind = if self.eat_words(&["play", "cards", "from", "hand"]) {
+                    RuleKind::NoPlayFromHand
+                } else if self.eat_words(&["draw", "cards"]) {
                     if self.eat_words(&["or", "gain", "life"]) {
                         RuleKind::NoDrawOrLifeGain
                     } else {
@@ -17869,6 +17989,9 @@ impl P {
     /// exile it instead ..."), `to library top`, or nothing.
     fn countered_to(&mut self) -> crate::ast::CounteredTo {
         use crate::ast::CounteredTo;
+        if self.eat_words(&["to", "exile", "if", "permanent"]) {
+            return CounteredTo::ExilePermanent;
+        }
         if self.eat_words(&["to", "exile"]) {
             return CounteredTo::Exile;
         }
@@ -22210,6 +22333,12 @@ impl P {
                     f.status.transformed = true;
                     self.pos += 1;
                 }
+                // CR 108.3: `unowned creature you control`, "creatures you
+                // control but don't own".
+                "unowned" if !f.status.not_own => {
+                    f.status.not_own = true;
+                    self.pos += 1;
+                }
                 // CR 701.60: "suspected creature".
                 "suspected" if f.status.suspected.is_none() => {
                     f.status.suspected = Some(true);
@@ -23613,6 +23742,11 @@ impl P {
         if self.eat_words(&["you", "cast", "a", "spell", "you", "don't", "own"]) {
             return Ok(Trigger::CastsNotOwned { whose: Who::You });
         }
+        // "Whenever a player casts a spell they don't own" (Gonti, Night
+        // Minister): that player is the caster.
+        if self.eat_words(&["a", "player", "casts", "a", "spell", "they", "don't", "own"]) {
+            return Ok(Trigger::CastsNotOwned { whose: Who::Any });
+        }
         // "enchanted player is dealt damage", "you're dealt combat damage".
         if self.eat_words(&["enchanted", "player", "is", "dealt"]) {
             let combat = self.eat_word("combat");
@@ -23749,6 +23883,7 @@ impl P {
                     source: true,
                     to,
                     combat,
+                    one_of: false,
                 });
             }
             self.pos = at;
@@ -24728,6 +24863,20 @@ impl P {
                         source: false,
                         to,
                         combat,
+                        one_of: false,
+                    });
+                }
+                // "Whenever a creature deals combat damage to one of your
+                // opponents" (CR 120.3).
+                if let TriggerObj::Filter(f) = &obj
+                    && self.eat_words(&["to", "one", "of", "your", "opponents"])
+                {
+                    return Ok(Trigger::SourceDealsDamage {
+                        from: f.clone(),
+                        source: false,
+                        to: mtg_core::card::DamageVictim::Opponent,
+                        combat,
+                        one_of: true,
                     });
                 }
                 let to = if self.at_words(&["to", "that", "player"]) {

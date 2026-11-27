@@ -3743,6 +3743,16 @@ impl GameState {
     /// Whether `caster`, choosing targets for a spell they cast or an
     /// ability they activate, must choose a Flagbearer if able: an
     /// opponent has the Flagbearer rule (`PlayerStaticKind::Flagbearer`).
+    /// Whether `p` may activate abilities of creatures they control as
+    /// though those creatures had haste (`PlayerStaticKind::
+    /// ActivateAsHaste`, CR 302.6).
+    pub fn activates_as_haste(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
+                who == p && kind == crate::card::PlayerStaticKind::ActivateAsHaste
+            })
+    }
+
     pub fn flagbearer_rule(&self, caster: PlayerId) -> bool {
         self.player_static_sources > 0
             && self.player_statics().any(|(who, kind)| {
@@ -7577,6 +7587,7 @@ impl GameState {
                             && self.status_ok(&f, id)
                             // "target creature you own".
                             && (!f.status.you_own || obj.owner == caster)
+                            && (!f.status.not_own || obj.owner != caster)
                             && (!f.status.player_quals() || self.player_quals_ok(&f.status, id, caster))
                             && self.combat_with_ok(f.combat_with, source, id)
                             // "other than enchanted creature".

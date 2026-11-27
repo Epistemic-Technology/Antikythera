@@ -122,6 +122,7 @@ impl GameState {
                 exile: a.exile && b.exile,
                 life: a.life && b.life,
                 bottom: a.bottom && b.bottom,
+                land_tapped: a.land_tapped && b.land_tapped,
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a

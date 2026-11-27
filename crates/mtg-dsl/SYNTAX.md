@@ -617,7 +617,7 @@ onto the battlefield if it is still there.
 | `whenever instant or sorcery spell you control that targets only a single creature deals damage to that creature` | "Whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature" (Imodane, the Pyrohammer): every target of the resolving spell is that creature; `that much` is the damage |
 | `when one or more opponents are dealt combat damage during your turn` | "When one or more of your opponents are dealt combat damage during your turn" (Fblthp, Impossibly Lost): once for the combat damage dealt at once (`during your turn` optional) |
 | `whenever a source you control deals noncombat damage to an opponent`, `whenever an opponent is dealt noncombat damage`, `whenever one or more opponents are dealt noncombat damage` | damage other than combat damage (CR 120.2) to an opponent, from a source you control (a spell as it resolves, as it last existed) or any source; the last once for the damage dealt to each opponent at once. The opponent is `that player`, `that much` the damage |
-| `whenever source an opponent controls deals damage to you`, `whenever source deals damage to this`, `whenever source you control other than this deals damage to an opponent`, `whenever creature deals combat damage to you`, `whenever permanent deals damage to you`, `... to you or a permanent you control` | "Whenever a source an opponent controls deals damage to you", "Whenever a source deals damage to this creature", "Whenever a source you control other than this artifact deals damage to an opponent", "Whenever a creature deals combat damage to you" (CR 120.3): once per damage event from a matching source (a spell, a permanent, or one that has left, judged as it last existed) to that recipient; `combat`: combat damage only. The source is `it` (`destroy it`, `return it to hand`); its controller is `that player` or `controller of that source` ("that source's controller"), except after `to an opponent`, where `that player` is the opponent; the damage is `that much` ("that many"). `source` with no type matches any source; any other filter (`creature`, `Human`, `permanent`) is a source of that kind |
+| `whenever source an opponent controls deals damage to you`, `whenever source deals damage to this`, `whenever source you control other than this deals damage to an opponent`, `whenever creature deals combat damage to you`, `whenever permanent deals damage to you`, `... to you or a permanent you control` | "Whenever a source an opponent controls deals damage to you", "Whenever a source deals damage to this creature", "Whenever a source you control other than this artifact deals damage to an opponent", "Whenever a creature deals combat damage to you" (`whenever creature deals combat damage to one of your opponents`: "... to one of your opponents", an opponent of the controller; `that player` is the opponent and `its controller` the creature's) (CR 120.3): once per damage event from a matching source (a spell, a permanent, or one that has left, judged as it last existed) to that recipient; `combat`: combat damage only. The source is `it` (`destroy it`, `return it to hand`); its controller is `that player` or `controller of that source` ("that source's controller"), except after `to an opponent`, where `that player` is the opponent; the damage is `that much` ("that many"). `source` with no type matches any source; any other filter (`creature`, `Human`, `permanent`) is a source of that kind |
 | `whenever you commit a crime`, `whenever you commit a crime during your turn` | "Whenever you commit a crime" (CR 700.13): as you finish casting a spell, activating an ability, or putting a triggered ability on the stack that targets an opponent, something an opponent controls, or a card in an opponent's graveyard; once per spell or ability. A copy put on the stack commits none. `during your turn` (Overzealous Muscle) only on your turn |
 | `whenever you gain life first time each turn` | "Whenever you gain life for the first time each turn": the gain that starts the life you gained this turn (one of several simultaneous lifelink gains); with `during your turn` after it, "Whenever you gain life for the first time during each of your turns" |
 | `whenever you lose life first time each turn` | "Whenever you lose life for the first time each turn" (CR 119.3; Vengeful Warchief): the life-losing event, damage included, that starts the life you lost this turn; `that much` is the amount lost |
@@ -703,7 +703,7 @@ onto the battlefield if it is still there.
 | `whenever an opponent searches their library`, `whenever a player searches their library`, `whenever you search your library` | "Whenever an opponent searches their library" (CR 701.19): once per search of a player's own library, whatever it finds (a search the player chose not to make, "you may search", is none); that player is `that player` |
 | `whenever you play a land`, `whenever you play a land or cast a spell`, `whenever you play a land from exile or cast a spell from exile` | "Whenever you play a land" (CR 305.1: as a land play, from the hand or wherever a permission allows; a land put onto the battlefield otherwise isn't played), `from exile` only one played from exile; `or cast a spell` is one ability with both events ("Whenever you play a land or cast a spell, draw a card.", The Endstone; the spell's `from exile` too, Ghost-Spider). The land is the triggering object. `a player plays`, `an opponent plays` likewise |
 | `whenever enchanted player is dealt damage`, `whenever you're dealt combat damage`, `whenever you're dealt damage` | "Whenever enchanted player is dealt damage, they lose half their life, rounded up." (a Curse, Grievous Wound: the player it enchants), "Whenever you're dealt combat damage" (the controller): once per damage event to that player, any source (`combat`: combat damage only); that player is `that player` ("they"), the damage `that much` |
-| `whenever you cast a spell you don't own` | "Whenever you cast a spell you don't own" (CR 108.3: an opponent's card cast from exile or wherever a permission allows; Nita, Vaan); the spell is `that spell` |
+| `whenever you cast a spell you don't own`, `whenever a player casts a spell they don't own` | "Whenever you cast a spell you don't own" (CR 108.3: an opponent's card cast from exile or wherever a permission allows; Nita, Vaan); the spell is `that spell`; with `a player ... they`, any player's, the caster `that player` (Gonti, Night Minister) |
 | `whenever you untap one or more permanents during your untap step` | (CR 502.3) once for the permanents the controller untaps together in their own untap step, their number `that much` ("put that many time counters on The Millennium Calendar"); a permanent that stays tapped, or one untapped another way, doesn't count |
 | `whenever you cast creature with mana value equal to count equal power spell` | "Whenever you cast a creature spell with mana value equal to Jackal's power" (`at most`: "less than or equal to", also in `when next you cast ...` of a delayed trigger, Loki Laufeyson): the count is the source's as the spell is cast |
 | `whenever you attack with 2 or more Spider` | "Whenever you attack with two or more Spiders": once as you declare attackers if at least that many matching creatures attack (CR 508.1m); `with 3 or more creatures` is the unfiltered form |
@@ -2508,6 +2508,17 @@ and an effect's groups, by the caster or the effect's controller;
 elsewhere it doesn't restrict. In a count, `count each permanent you own
 your opponents control` prints "for each permanent you own that your
 opponents control" (Iroh, Tea Master).
+`unowned` is the opposite, and is also
+judged for a static ability's group: `static plural unowned creature you
+control: add subtype Mercenary` is "Creatures you control but don't own
+are Mercenaries in addition to their other types." (Laughing Jasper
+Flint).
+
+`activate as though haste` is "You may activate abilities of creatures
+you control as though those creatures had haste." (Shang-Chi, Master of
+Kung Fu; CR 302.6): the controller's creatures' {T} abilities, mana
+abilities included, may be activated the turn they come under the
+controller's control.
 `commander creature you own` ("commander creatures you own") and
 `commander creature or planeswalker` ("a commander that's a creature or
 planeswalker") match nothing: the game has no commanders (CR 903.3).
@@ -3359,7 +3370,35 @@ each opponent.": a land can't be cast, so it counts as not cast).
 you may cast cards exiled this way without paying their mana costs."
 (`may cast those cards this turn free`: "... cast those cards ..."): every
 card the resolution exiled, still in exile, may be cast by the
-controller this turn with its usual timing (Dream Harvest).
+controller this turn with its usual timing (Dream Harvest). `play` for
+`cast` takes lands too, and the durations are impulse's: `exile hand,
+then draw count that many exiled this way cards; may play cards exiled
+this way next turn` is "Exile all the cards from your hand, then draw
+that many cards. Until the end of your next turn, you may play cards
+exiled this way." (Hex Magic; `exile hand` is "Exile all the cards from
+your hand"). `owner may play cards exiled this way next turn` gives each
+card's owner the permission (CR 108.3): "For each of those cards, its
+owner may play it until the end of their next turn." (Suspend
+Aggression's `exile target nonland permanent and exile top 1 card; ...`,
+whose first sentence is "Exile target nonland permanent and the top card
+of your library."); `joined` after the cards prints "may play that card"
+for a clause after `and`: `each opponent exiles 1 card from hand and owner
+may play cards exiled this way joined remains costs {1} more each lands
+tapped` is "each opponent exiles a card from their hand and may play that
+card for as long as it remains exiled. Each spell cast this way costs {1}
+more to cast. Each land played this way enters tapped." (Lightstall
+Inquisitor). A rider comes last. `before next turn` is "until your
+next turn" (until the effect's controller's next turn begins, CR
+611.2b): `each player exiles top 7 cards; until your next turn, players
+may play cards exiled this way before next turn and players can't play
+cards from hand this turn` is "Each player exiles the top seven cards of
+their library. Until your next turn, players may play cards they exiled
+this way, and they can't play cards from their hand." (Memory Vessel:
+`players may play cards exiled this way` gives each card's owner the
+permission; `players can't play cards from hand this turn`, a rule on
+every player, "Players can't play cards from their hand this turn." alone,
+lasts as the sentence says: no spell is cast and no land played from a
+hand).
 `dig face down 5 them` is hideaway's body as an effect: "Look at the top
 five cards of your library. Exile one of them face down and put the rest
 on the bottom of your library in a random order." (the controller
@@ -3661,7 +3700,14 @@ choose among those; `... 3 cards discarding 2 card`: "... You choose two
 of them. That player discards those cards."; `<who> reveals count where
 Faerie you control, cards discarding card`: "... reveals X cards from
 their hand, where X is the number of Faeries you control. You choose one
-of those cards. ...", the comma ending the count; scenarios: the
+of those cards. ...", the comma ending the count; `exiling` for
+`discarding`: "... That player exiles it." (the card is then `it`, and
+`if exiled instant or sorcery card, may cast it while you control this
+creature any type` is "If an instant or sorcery card is exiled this way,
+you may cast it for as long as you control this creature, and mana of any
+type can be spent to cast that spell.", Taster of Wares: judged for the
+exiled card; `while you control this creature` after `may cast it`
+prints "this creature" for the name); scenarios: the
 revealing player's `choose "Card"` lines, then your `discard "Card"`),
 `<who> reveals hand discarding
 nonland card` (Duress: you choose the card; `<who> reveals hand and
@@ -4207,7 +4253,7 @@ the usual timing permissions and a land only with a land play left, CR
 305.2, 601.3; `impulse 1 this turn` is "You may play that card this
 turn.", `first` puts the duration first ("Until end of turn, you may
 play that card."), `it` prints "it" for "that card", and `next end step`
-is "until your next end step", which ends as that step begins; `while you control this` is "You may play that card for as long as you control Lightning" (the source on the battlefield under its controller's control, the same object); `choose`
+is "until your next end step", which ends as that step begins; `while you control this` is "You may play that card for as long as you control Lightning" (the source on the battlefield under its controller's control, the same object; `while you control this creature` prints "this creature", Gwen Stacy); `spells` after the duration is "you may cast spells from among those cards" (spells only, no land; `impulse count where outlaw you control this turn spells first from target opponent any type those spells`: "exile the top X cards of target opponent's library, where X is the number of outlaws you control. Until end of turn, you may cast spells from among those cards, and mana of any type can be spent to cast those spells.", Laughing Jasper Flint); `equal` before the count prints "exile cards equal to its mana value from the top of target player's library" (`impulse equal count equal mana value of it next end step first from target player any type those spells`, Rakdos, the Muscle); `dig 9` after the duration is "look at the top nine cards of target opponent's library, exile two of them face down, then put the rest on the bottom of their library in a random order. You may play the exiled cards for as long as they remain exiled." (`impulse 2 remains dig 9 from target opponent any type spells this way`, Black Cat, Cunning Thief: the player chooses the cards, scenarios `choose "Shock"` for each, and knows them, CR 406.3); `by <who>` after `of`/`from` gives the exile and the permission to that player: `impulse 1 remains look face down from that player by its controller any type a spell this way` is "its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to cast a spell this way." (Gonti, Night Minister: after a trigger on damage to an opponent, that player is "that opponent"); another player's "may" (`its controller may impulse that much next turn`: "its controller may exile that many cards from the top of their library. They may play those cards until the end of their next turn.", Expedited Inheritance) is that player's exile and permission, "their next turn" theirs; `choose`
 adds "Choose one of them." and only that card may be played (`choose
 one`: "Choose one.", wording only), `this way`
 prints "cards exiled this way", `of target opponent` takes the cards from
@@ -4259,7 +4305,13 @@ card named ~ in each graveyard", `count where
 mana value of target 1` is "{X}, where X is its mana value"), and after
 either `to exile` / `to library top` ("If that spell is countered this
 way, exile it instead of putting it into its owner's graveyard" / "put it
-on top of its owner's library instead of into that player's graveyard").
+on top of its owner's library instead of into that player's graveyard";
+`to exile if permanent`: "If a permanent spell is countered this way,
+exile it instead of putting it into its owner's graveyard.", only a
+permanent spell, which is then `that card`: Thranduil's Decree's `counter
+target spell to exile if permanent; may cast that card remains free`,
+"... You may cast that card without paying its mana cost for as long as
+it remains exiled.").
 Targets on the stack also include abilities (CR 701.5a: a countered
 ability leaves the stack): `target spell or ability`, `target activated
 or triggered ability`, `target activated ability`, `target triggered
@@ -5609,7 +5661,12 @@ add up to that much, or the library runs out. `may cast that card this turn` ("Y
 turn."; `may play that card next turn first`: "Until the end of your next
 turn, you may play that card."; `free`: "... without paying its mana
 cost"; `it` for "it"; `exiled card` for "the exiled card", Reno and
-Rude's `if you do, may play exiled card this turn any type it`; the
+Rude's `if you do, may play exiled card this turn any type it`;
+`exiled nonland card` for "the exiled nonland card" and `until end of
+turn` for `this turn` printed after it, Black Widow's `if you dont, may
+cast exiled nonland card until end of turn any type bare` ("If you
+don't, you may cast the exiled nonland card until end of turn and mana of
+any type can be spent to cast that spell."); the
 durations are impulse's; `may play that card
 remains`: "You may play that card for as long as it remains exiled.") lets
 the controller play or cast the resolution's card from exile, also after
@@ -5635,7 +5692,11 @@ A permission (`may play that card ...`, `may play target ...`, `impulse
 ...`) takes a rider last, seen by both the offer and the payment of the
 spell cast by it (CR 601.3): `any type` (", and mana of any type can be
 spent to cast that spell", "... to cast them" after an impulse of several
-cards; `any type it`: "... to cast it"; CR 609.4b: each colored, hybrid,
+cards; `any type it`: "... to cast it"; `any type bare`: " and mana of any
+type ..." without the comma; `any type those spells`: "..., and mana of
+any type can be spent to cast those spells"; `any type spells this way`
+and `any type a spell this way`: ". Mana of any type can be spent to cast
+spells this way" / "... a spell this way"; CR 609.4b: each colored, hybrid,
 and {C} symbol of the total cost is paid with any mana, after cost
 changes; Phyrexian and snow symbols are unchanged), `spend any color`
 (", and you may spend mana as though it were mana of any color to cast
@@ -5644,7 +5705,11 @@ that spell": {C} still needs colorless mana), `spend any type this way`
 mana of any type to cast it", Outrageous Robbery), then `costs {2} more`
 (". A spell cast this way costs {2} more to cast", Elite Spellbinder;
 `costs {2} more opponent`: "A spell cast by an opponent this way ...",
-Soul Partition, only for an owner who is an opponent of the controller),
+Soul Partition, only for an owner who is an opponent of the controller;
+`costs {1} more each`: "Each spell cast this way ..."), then `lands
+tapped` (". Each land played this way enters tapped", Lightstall
+Inquisitor: a land played from exile by such a permission enters tapped,
+CR 614.1c),
 then `exile instead` (". If that spell would be put into a graveyard,
 exile it instead", Dire Fleet Daredevil: exiled as it leaves the stack), then `pay life` (". If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost", Inside Information: `impulse X this turn from target opponent pay life`; an alternative cost, X is 0, offered only with that much life, CR 118.9, 119.4; a land is played as usual).
 Hostage Taker: `exile another target creature or artifact until this

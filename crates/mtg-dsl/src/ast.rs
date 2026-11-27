@@ -30,6 +30,7 @@ pub struct ChoiceForm {
 /// cast"; `costs {2} more opponent`: "A spell cast by an opponent this way
 /// ...", only for an owner who is an opponent).
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed rider
 pub struct Rider {
     pub spend: mtg_core::card::SpendAs,
     pub wording: SpendWording,
@@ -41,6 +42,11 @@ pub struct Rider {
     /// `pay life`: ". If you cast a spell this way, pay life equal to its
     /// mana value rather than pay its mana cost".
     pub life: bool,
+    /// `costs {1} more each`: ". Each spell cast this way costs {1} more
+    /// to cast" (wording only).
+    pub each: bool,
+    /// `lands tapped`: ". Each land played this way enters tapped".
+    pub land_tapped: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -57,6 +63,18 @@ pub enum SpendWording {
     /// "If you cast a spell this way, you may spend mana as though it
     /// were mana of any type to cast it."
     ThisWay,
+    /// `any type bare`: " and mana of any type can be spent to cast that
+    /// spell" (no comma, Black Widow, Super Spy).
+    Bare,
+    /// `any type those spells`: ", and mana of any type can be spent to
+    /// cast those spells".
+    ThoseSpells,
+    /// `any type spells this way`: ". Mana of any type can be spent to
+    /// cast spells this way."
+    SpellsThisWay,
+    /// `any type a spell this way`: ". Mana of any type can be spent to
+    /// cast a spell this way."
+    ASpellThisWay,
 }
 
 /// How `Effect::IfTarget` words its check.
@@ -5526,6 +5544,10 @@ pub enum Trigger {
         source: bool,
         to: mtg_core::card::DamageVictim,
         combat: bool,
+        /// `to one of your opponents` for `to an opponent`: "deals combat
+        /// damage to one of your opponents" (Gonti, Night Minister;
+        /// wording only).
+        one_of: bool,
     },
     /// `whenever this becomes attached to creature`, `whenever this
     /// becomes unattached from permanent` (`TriggerSpec::ThisAttachment`).
@@ -8159,9 +8181,27 @@ pub enum Effect {
     /// costs." (`those`: `may cast those cards this turn free`, "... cast
     /// those cards ..."): every card the resolution exiled, still in
     /// exile, may be cast from there this turn (CR 601.3).
+    ///
+    /// `may play cards exiled this way next turn`: "Until the end of your
+    /// next turn, you may play cards exiled this way." (lands too; the
+    /// durations are impulse's); `owner may play cards exiled this way next
+    /// turn`: "For each of those cards, its owner may play it until the end
+    /// of their next turn." (each card's owner's permission, CR 108.3);
+    /// `owner may play cards exiled this way joined remains`, after `<who>
+    /// exiles 1 card from hand and`: "... and may play that card for as
+    /// long as it remains exiled"; a rider (`Rider`) last.
     MayCastExiled {
         those: bool,
         free: bool,
+        play: bool,
+        until: mtg_core::card::PlayUntil,
+        owner: bool,
+        joined: bool,
+        /// `players may play cards exiled this way before next turn`:
+        /// "players may play cards they exiled this way" (with `owner`;
+        /// the duration printed first by the sentence, Memory Vessel).
+        players: bool,
+        rider: Option<Rider>,
     },
     /// Casting from among the cards the resolution exiled or revealed
     /// (CR 608.2g): `cast now that card` ("You may cast that card."),
@@ -8210,6 +8250,14 @@ pub enum Effect {
         /// this turn" (Reno and Rude; wording only, the resolution's card
         /// as for "that card").
         exiled: bool,
+        /// `may cast exiled nonland card ...`: "the exiled nonland card"
+        /// (Black Widow, Super Spy; wording only).
+        nonland: bool,
+        /// `until end of turn` for `this turn`: "you may cast ... until
+        /// end of turn"; `while you control this creature`: "for as long
+        /// as you control this creature" rather than the name (wording
+        /// only).
+        eot: bool,
         /// `any type`: "..., and mana of any type can be spent to cast that
         /// spell"; `costs {2} more`: "A spell cast this way costs {2} more
         /// to cast." (`CastRider`).
@@ -8278,6 +8326,10 @@ pub enum Effect {
         /// `if revealed creature card, ...`: "If a creature card is
         /// revealed this way, ..." (the card must have been revealed).
         revealed: bool,
+        /// `if exiled instant or sorcery card, ...`: "If an instant or
+        /// sorcery card is exiled this way, ..." (the resolution's card, in
+        /// exile; Taster of Wares).
+        exiled: bool,
         /// `<sentence> if it is <filter>`: the condition printed after
         /// ("You may put that card onto the battlefield if it's a
         /// permanent card with mana value 3 or less.", Matter Reshaper;
@@ -8396,6 +8448,23 @@ pub enum Effect {
         /// additional cost was paid, exile the top three cards instead."
         /// after the first sentence (CR 608.2c; Burning Curiosity).
         alt: Option<Box<(InsteadCond, Num)>>,
+        /// `by controller of that source`: "Its controller looks at the top
+        /// card of that opponent's library and exiles it face down. They
+        /// may play that card ..." (that player exiles and may play).
+        by: Option<Recipient>,
+        /// `spells`: "you may cast spells from among those cards" (cast
+        /// only).
+        spells: bool,
+        /// `while you control this creature`: "for as long as you control
+        /// this creature" rather than the name (wording only).
+        this_creature: bool,
+        /// `equal`: "exile cards equal to <count> from the top of ..."
+        /// (Rakdos, the Muscle; wording only).
+        equal: bool,
+        /// `dig 9`: "look at the top nine cards of ..., exile <count> of
+        /// them face down, then put the rest on the bottom of their library
+        /// in a random order. You may play the exiled cards ..." (0: none).
+        dig: u8,
     },
     /// `exile top 3 cards`: "Exile the top three cards of your library."
     /// (`exile top 1 card`: "the top card"); `each opponent exiles top 1

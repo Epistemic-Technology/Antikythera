@@ -6820,15 +6820,22 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
             }),
-            Effect::MayCastExiled { free, .. } => out.push(CoreEffect::MayPlayCard {
-                until: mtg_core::card::PlayUntil::ThisTurn,
-                cast: true,
+            Effect::MayCastExiled {
+                free,
+                play,
+                until,
+                owner,
+                rider,
+                ..
+            } => out.push(CoreEffect::MayPlayCard {
+                until: *until,
+                cast: !*play,
                 free: *free,
                 what: Some(CoreRecipient::ExiledThisWay),
                 adventure: false,
-                rider: mtg_core::card::CastRider::default(),
-                owner: false,
-                more_opponents: false,
+                rider: core_rider(rider.as_ref()),
+                owner: *owner,
+                more_opponents: rider.is_some_and(|r| r.more_opponents),
             }),
             Effect::MayPlayTarget {
                 what,
@@ -6970,6 +6977,9 @@ impl Compiler<'_> {
                 cond,
                 rider,
                 alt,
+                by,
+                spells,
+                dig,
                 ..
             } => {
                 let cond = cond.as_ref().map(|c| {
@@ -6984,6 +6994,9 @@ impl Compiler<'_> {
                     face_down: *face_down,
                     cond,
                     rider: core_rider(rider.as_ref()),
+                    by: by.map(r),
+                    cast_only: *spells,
+                    dig: *dig,
                 };
                 // CR 608.2c: "If this spell's additional cost was paid,
                 // exile the top three cards instead.": the same impulse,
@@ -11689,6 +11702,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> mtg_core::card::CastRider {
             exile: r.exile,
             life: r.life,
             bottom: false,
+            land_tapped: r.land_tapped,
         }
     })
 }

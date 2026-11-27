@@ -2236,7 +2236,19 @@ impl GameState {
                 {
                     self.use_grave_type(player, id);
                 }
-                let new = self.put_onto_battlefield(id, player);
+                // "Each land played this way enters tapped." (a
+                // permission's rider, CR 614.1c).
+                let tapped = from == Zone::Exile
+                    && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+                    && self.permission_rider(player, id).land_tapped;
+                let new = self.put_onto_battlefield_with(
+                    id,
+                    player,
+                    replace::Enter {
+                        tapped,
+                        ..replace::Enter::default()
+                    },
+                );
                 self.player_mut(player).lands_played_this_turn += 1;
                 self.emit(Event::LandPlayed {
                     player,
@@ -4160,7 +4172,8 @@ impl GameState {
                                 }
                                 true
                             }
-                            crate::card::PlayUntil::YourNextEndStep => true,
+                            crate::card::PlayUntil::YourNextEndStep
+                            | crate::card::PlayUntil::UntilYourNextTurn => true,
                             // Ends when its source leaves or changes
                             // control (CR 400.7).
                             crate::card::PlayUntil::WhileYouControlSource => {
@@ -4206,6 +4219,14 @@ impl GameState {
             self.player_mut(self.active_player).turns_begun += 1;
             // CR 611.2b: "until your next turn" ends as that turn begins.
             let ends = Duration::UntilYourNextTurn(self.active_player);
+            if let Some(e) = &mut self.exile_casts
+                && !e.playable.is_empty()
+            {
+                let me = u8::try_from(self.active_player.index()).unwrap_or(0);
+                e.playable.retain(|pe| {
+                    pe.until != crate::card::PlayUntil::UntilYourNextTurn || pe.own_ends != me
+                });
+            }
             if self.effects.iter().any(|e| e.duration == ends) {
                 self.effects.retain(|e| e.duration != ends);
             }

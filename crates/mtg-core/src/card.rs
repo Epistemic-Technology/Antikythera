@@ -1465,6 +1465,10 @@ pub struct StatusQuals {
     /// groups; elsewhere it doesn't restrict.
     #[serde(default)]
     pub you_own: bool,
+    /// "creatures you control but don't own" (CR 108.3): owned by another
+    /// player than the one judging; judged like `you_own`.
+    #[serde(default)]
+    pub not_own: bool,
     /// "nonattacking creature": not an attacking creature (CR 508.1).
     #[serde(default)]
     pub nonattacking: bool,
@@ -1733,6 +1737,7 @@ impl StatusQuals {
             || self.morph
             || self.suspected.is_some()
             || self.you_own
+            || self.not_own
             || self.nonattacking
             || self.bound.is_some()
             || self.commander.is_some()
@@ -3090,6 +3095,11 @@ pub enum CounteredTo {
     /// "put it on top of its owner's library instead of into that
     /// player's graveyard".
     LibraryTop,
+    /// "If a permanent spell is countered this way, exile it instead of
+    /// putting it into its owner's graveyard." (Thranduil's Decree): only
+    /// a permanent spell; the exiled card is the resolution's card ("that
+    /// card").
+    ExilePermanent,
 }
 
 /// Which cards an `Effect::PutCard` moves.
@@ -3282,6 +3292,11 @@ pub enum PlayUntil {
     /// the source stays on the battlefield under the player's control
     /// (the same object, CR 400.7).
     WhileYouControlSource,
+    /// "Until your next turn, players may play cards they exiled this
+    /// way" (Memory Vessel): until the effect's controller's next turn
+    /// begins (CR 611.2b; `PlayableExile::own_ends` holds that player's
+    /// index).
+    UntilYourNextTurn,
 }
 
 /// The rest of a permission to play the cards exiled with a permanent
@@ -3368,6 +3383,10 @@ pub struct CastRider {
     /// of its owner's library instead." (CR 614.1a).
     #[serde(default)]
     pub bottom: bool,
+    /// "Each land played this way enters tapped." (Lightstall
+    /// Inquisitor; CR 305.1, 614.1c).
+    #[serde(default)]
+    pub land_tapped: bool,
 }
 
 impl CastRider {
@@ -6988,6 +7007,23 @@ pub enum Effect {
         /// "..., and mana of any type can be spent to cast them".
         #[serde(default)]
         rider: CastRider,
+        /// "Its controller looks at the top card of that opponent's library
+        /// and exiles it face down. They may play that card ...": this
+        /// player exiles (from their own library unless `from`) and holds
+        /// the permission, not the controller.
+        #[serde(default)]
+        by: Option<Recipient>,
+        /// "you may cast spells from among those cards": spells only.
+        #[serde(default)]
+        cast_only: bool,
+        /// "look at the top nine cards of target opponent's library, exile
+        /// two of them face down, then put the rest on the bottom of their
+        /// library in a random order" (Black Cat, Cunning Thief): with a
+        /// nonzero `dig`, the top `dig` cards are looked at and `count` of
+        /// them, chosen by the player, are exiled face down (known to
+        /// them, CR 406.3); the rest go to the bottom at random.
+        #[serde(default)]
+        dig: u8,
     },
     /// "Look at the top three cards of your library, then put them back in
     /// any order" (the engine keeps the order). `who` owns the library
@@ -7847,6 +7883,13 @@ impl Effect {
 
     #[allow(clippy::too_many_lines)] // one arm per effect that asks
     pub const fn asks(&self) -> bool {
+        // "look at the top nine cards ..., exile two of them face down"
+        // (Black Cat, Cunning Thief): the player chooses.
+        if let Effect::ExilePlayable { dig, .. } = self
+            && *dig > 0
+        {
+            return true;
+        }
         matches!(
             self,
             Effect::YouMay(_)
@@ -8462,6 +8505,11 @@ pub enum NameBan {
 /// What a player-level static ability does (`AbilityDef::PlayerStatic`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum PlayerStaticKind {
+    /// "You may activate abilities of creatures you control as though
+    /// those creatures had haste." (Shang-Chi, Master of Kung Fu; CR
+    /// 302.6): the controller's creatures' {T} and {Q} abilities aren't
+    /// held back by summoning sickness.
+    ActivateAsHaste,
     /// "You may play an additional land on each of your turns." (CR
     /// 305.2): `n` more land plays on the controller's turns; with
     /// `each_player`, on each player's own turns ("Each player may play an
@@ -9036,6 +9084,9 @@ pub enum RuleKind {
     /// "Players can't search libraries." (Mindlock Orb, CR 701.19): a
     /// library search finds nothing; a "then shuffle" still shuffles.
     NoSearch,
+    /// "... they can't play cards from their hand" (Memory Vessel, CR
+    /// 101.2): no spell is cast and no land played from a hand.
+    NoPlayFromHand,
 }
 
 /// A "can't" effect on certain players until end of turn (CR 614.17):
