@@ -467,6 +467,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::AssignsNegativePower
             | Keyword::StationsToughness
             | Keyword::CantTransform
+            | Keyword::CantBeSuspected
     )
 }
 
@@ -547,6 +548,7 @@ fn restriction_phrase(ks: &[Keyword]) -> String {
                 | Keyword::CantBecomeUntapped
                 | Keyword::AssignsToughness
                 | Keyword::StationsToughness
+                | Keyword::CantBeSuspected
         ) || is_block_rule(*k)
         {
             parts.push(keyword_name(*k).to_string());
@@ -2460,6 +2462,7 @@ impl<'a> Ctx<'a> {
             }
             Recipient::TheTriggeringObject => "the creature".to_string(),
             Recipient::TriggeringOneOfThem => "one of them".to_string(),
+            Recipient::TriggeringOneOfOthers => "one of the other creatures".to_string(),
             Recipient::SameToken | Recipient::CreatedThatToken => "that token".to_string(),
             Recipient::SameTheToken => "the token".to_string(),
             Recipient::TriggeringPlayer
@@ -8607,6 +8610,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "if any of them are suspected, they're no longer suspected".to_string(),
                 );
             }
+            // "It gains hexproof until end of turn. If it's suspected,
+            // it's no longer suspected." (Airtight Alibi).
+            if s == "it" && !matches!(what, Recipient::Source) {
+                return Clause::imperative(
+                    "if it's suspected, it's no longer suspected".to_string(),
+                );
+            }
             Clause::with_subject(
                 *what,
                 s,
@@ -11804,6 +11814,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::TurnFaceUpChosen { filter } => {
             Clause::imperative(format!("turn {} face up", filter_a(filter, ctx.card)))
         }
+        Effect::FlickerWith { also } => Clause::imperative(format!(
+            "exile it and up to one {}, then return those cards to the battlefield under \
+             their owner's control",
+            filter_phrase(also, ctx.card, false)
+        )),
         Effect::ReturnFaceDownTurnUp { what } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!(
@@ -17874,6 +17889,9 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     let mut prev_subject: Option<Recipient> = None;
     let mut suffix_done = false;
+    // "draw X cards, then put up to X land cards ..., where X is ...": the
+    // X a later clause names again is explained at the sentence's end.
+    let mut deferred_where: Option<String> = None;
     for (i, c) in clauses.iter().enumerate() {
         if i > 0 {
             // "put it into your hand, shuffle, then discard a card at
@@ -18065,6 +18083,16 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         // ...": one X, explained once at the end.
         let shared_where = c.tail.starts_with(", where X is ")
             && clauses[i + 1..].iter().any(|d| d.tail == c.tail);
+        if c.tail.starts_with(", where X is ")
+            && !shared_where
+            && s.joins.get(i) == Some(&Join::Then)
+            && clauses[i + 1..]
+                .iter()
+                .any(|d| d.tail.is_empty() && d.text.contains(" up to X "))
+        {
+            deferred_where = Some(c.tail.clone());
+            continue;
+        }
         // "gains menace and gets +X/+0 until end of turn, where X is ...":
         // the shared duration before the last clause's X.
         if shared_suffix
@@ -18081,6 +18109,9 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     if shared_suffix && !s.eot_first && !suffix_done {
         push_suffix(&mut out, &sfx(clauses[0].suffix.expect("shared")));
+    }
+    if let Some(w) = deferred_where {
+        out.push_str(&w);
     }
     // "blocks it this combat if able", "can't block this combat" (CR
     // 500.5a): the one-turn wording printed inside a clause.
@@ -25036,6 +25067,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 // "When this creature dies, if it wasn't a Demon, ..."
                 // (Infernal Vessel): as it last existed (CR 603.10a).
+                // "Whenever one or more other creatures you control enter,
+                // if this creature is suspected, ..." (Frantic Scapegoat):
+                // the source not named in the event is named here.
+                Some(crate::ast::TrigCond::Static(StaticCond::Suspected(b)))
+                    if !out.contains(&this_ref(card)) =>
+                {
+                    let _ = write!(
+                        out,
+                        ", if {} {} suspected",
+                        this_ref(card),
+                        if *b { "is" } else { "isn't" }
+                    );
+                }
                 Some(crate::ast::TrigCond::Static(StaticCond::Is(f)))
                     if matches!(trigger, Trigger::Dies(TriggerObj::This))
                         && f.not_subtypes.len() == 1

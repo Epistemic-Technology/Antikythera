@@ -18176,6 +18176,49 @@ impl GameState {
                     self.turn_face_down(id);
                 }
             }
+            Effect::FlickerWith { also } => {
+                let p = ctx.controller;
+                let mut go: Vec<ObjId> = Vec::new();
+                if let Some(id) = self.current_object_from_battlefield(ctx.source)
+                    && self.objects[id].zone == Zone::Battlefield
+                {
+                    go.push(id);
+                }
+                let mut options: Vec<Choice> = self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        !go.contains(id)
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| also.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                            && self.status_ok(also, *id)
+                            && self.combat_with_ok(also.combat_with, Some(ctx.source), *id)
+                    })
+                    .map(|id| Choice::Target(Target::Object(id)))
+                    .collect();
+                if !options.is_empty() {
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Target(Target::Object(id)) = options[k] {
+                        go.push(id);
+                    }
+                }
+                let mut exiled: Vec<ObjId> = Vec::new();
+                for id in go {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    if self.objects.get(new).is_some_and(|o| {
+                        o.zone == Zone::Exile && o.kind == ObjKind::Card
+                    }) {
+                        exiled.push(new);
+                    }
+                }
+                for card in exiled {
+                    let owner = self.objects[card].owner;
+                    ctx.created = Some(self.put_onto_battlefield(card, owner));
+                }
+            }
             Effect::ReturnFaceDownTurnUp { what } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
@@ -19069,6 +19112,14 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t) {
                         // CR 701.60b: a permanent already suspected can't
                         // become suspected again; nothing changes.
+                        // "can't become suspected" (Airtight Alibi).
+                        if *on
+                            && self
+                                .characteristics(id)
+                                .is_some_and(|c| c.has(Keyword::CantBeSuspected))
+                        {
+                            continue;
+                        }
                         if *on {
                             self.objects[id].marks |= crate::state::OBJ_SUSPECTED;
                         } else {

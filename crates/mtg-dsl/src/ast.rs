@@ -5577,6 +5577,10 @@ pub enum Recipient {
     /// one of them"): the triggering object, the first of the batch that
     /// made it trigger (the engine picks it for the player).
     TriggeringOneOfThem,
+    /// `one of the other creatures`: the same, worded after "one or more
+    /// other creatures ... enter" ("you may suspect one of the other
+    /// creatures", Frantic Scapegoat).
+    TriggeringOneOfOthers,
     TriggeringPlayer,
     DefendingPlayer,
     /// `that defending player`: the defending player, printed "defending
@@ -6081,6 +6085,12 @@ pub enum Effect {
     /// card, then turn it face up" (Yarus).
     ReturnFaceDownTurnUp {
         what: Recipient,
+    },
+    /// `flicker this and up to 1 creature saddled it chosen`: "exile it and up to one creature that saddled it this
+    /// turn, then return those cards to the battlefield under their
+    /// owner's control" (Fortune, Loyal Steed).
+    FlickerWith {
+        also: Filter,
     },
     /// `look at hand top and face-down of target player`: "Look at target
     /// player's hand, the top card of that player's library, and any

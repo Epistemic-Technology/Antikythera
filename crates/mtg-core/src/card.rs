@@ -396,6 +396,9 @@ pub enum Keyword {
     /// 701.27): no effect transforms it. A restriction kept with the
     /// keywords.
     CantTransform,
+    /// "can't become suspected" (Airtight Alibi; CR 701.60): suspecting it
+    /// does nothing. A restriction kept with the keywords.
+    CantBeSuspected,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -660,7 +663,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 81] = [
+    pub const ALL: [Keyword; 82] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -742,6 +745,7 @@ impl Keyword {
         Keyword::CantBeEquipped,
         Keyword::AssignsNegativePower,
         Keyword::StationsToughness,
+        Keyword::CantBeSuspected,
     ];
 
     /// The keyword as Oracle prints it.
@@ -827,6 +831,7 @@ impl Keyword {
             Keyword::UntapsDuringOthers => "untaps during each other player's untap step",
             Keyword::MayNotUntap => "may choose not to untap",
             Keyword::CantBeEquipped => "can't be equipped",
+            Keyword::CantBeSuspected => "can't become suspected",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -5771,6 +5776,15 @@ pub enum Effect {
     ReturnFaceDownTurnUp {
         what: Recipient,
     },
+    /// "exile it and up to one creature that saddled it this turn, then
+    /// return those cards to the battlefield under their owner's control"
+    /// (Fortune, Loyal Steed; CR 400.7): the source, if it is still on the
+    /// battlefield, and up to one permanent matching `also` the controller
+    /// chooses as it resolves are exiled together, then each card that
+    /// reached exile returns under its owner's control.
+    FlickerWith {
+        also: ObjFilter,
+    },
     /// "Look at target player's hand, the top card of that player's
     /// library, and any face-down creatures they control." (CR 708.5):
     /// the controller learns those cards; information only.
@@ -7606,6 +7620,7 @@ impl Effect {
                 | Effect::CloakTop { .. }
                 | Effect::Cloak { .. }
                 | Effect::ReturnFaceDownTurnUp { .. }
+                | Effect::FlickerWith { .. }
                 | Effect::CastParadigmCopy
         )
     }

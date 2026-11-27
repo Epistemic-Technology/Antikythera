@@ -466,6 +466,7 @@ impl Fmt {
             Recipient::TriggeringObject | Recipient::SameThat => "that creature".to_string(),
             Recipient::TheTriggeringObject => "the creature".to_string(),
             Recipient::TriggeringOneOfThem => "one of them".to_string(),
+            Recipient::TriggeringOneOfOthers => "one of the other creatures".to_string(),
             Recipient::TriggeringCard => "triggering card".to_string(),
             Recipient::TriggeringController { that: true } => {
                 "controller of that creature".to_string()
@@ -2635,6 +2636,10 @@ impl Fmt {
             Effect::TurnFaceDown { what } => {
                 format!("turn face down {}", self.recipient(*what, t))
             }
+            Effect::FlickerWith { also } => format!(
+                "flicker this and up to 1 {} chosen",
+                filter(also)
+            ),
             Effect::ReturnFaceDownTurnUp { what } => {
                 format!(
                     "return {} face down then turn face up",

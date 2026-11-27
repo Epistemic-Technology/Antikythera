@@ -3737,7 +3737,8 @@ impl Compiler<'_> {
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
             | Recipient::TheTriggeringObject
-            | Recipient::TriggeringOneOfThem => CoreRecipient::TriggeringObject,
+            | Recipient::TriggeringOneOfThem
+            | Recipient::TriggeringOneOfOthers => CoreRecipient::TriggeringObject,
             Recipient::TriggeringThey if tmap.they_target => CoreRecipient::ControllerOf(ti(0)),
             Recipient::TriggeringPlayer | Recipient::TriggeringThey => {
                 CoreRecipient::TriggeringPlayer
@@ -4579,6 +4580,11 @@ impl Compiler<'_> {
                 });
             }
             Effect::TurnFaceDown { what } => out.push(CoreEffect::TurnFaceDown { what: r(*what) }),
+            Effect::FlickerWith { also } => {
+                out.push(CoreEffect::FlickerWith {
+                    also: self.filter(also),
+                });
+            }
             Effect::ReturnFaceDownTurnUp { what } => {
                 out.push(CoreEffect::ReturnFaceDownTurnUp { what: r(*what) });
             }

@@ -576,7 +576,7 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `whenever you attack`, `whenever you attack with 3 or more creatures`, `label "Battalion" triggered whenever this and at least 2 other creatures attack` | once as the controller declares attackers (CR 508.1m), if at least that many attack (battalion: this creature among them); "Whenever this creature and at least two other creatures attack"; `whenever one or more creatures you control attack` is the same trigger in the older wording |
 | `whenever a player attacks with 3 or more creatures`, `whenever an opponent attacks with 2 or more creatures` | "Whenever a player attacks with three or more creatures": once per declaration of attackers by such a player (CR 508.1m) if at least that many attack; the attacking player is `that player`. `whenever 2 or more creatures your opponents control attack` is the opponent's form in the older wording ("Whenever two or more creatures your opponents control attack"), the same trigger |
 | `whenever this saddles a Mount or crews a Vehicle while your main phase` | "Whenever this creature saddles a Mount or crews a Vehicle during your main phase" (CR 702.122b, 702.171c): it is tapped to pay a crew or saddle cost (the engine picks the creatures); the Mount or Vehicle is "that Mount or Vehicle". `while your main phase` after a trigger prints "during your main phase" |
-| `whenever this becomes saddled first time each turn` | "Whenever this creature becomes saddled for the first time each turn" (CR 702.171b: saddled until the turn ends, so once); `target Mount you control becomes saddled` is the effect ("... becomes saddled until end of turn"); `choose up to 1 target Mount or Vehicle you control; if target 1 is Mount, target 1 becomes saddled; if target 1 is Vehicle, target 1 becomes artifact creature until end of turn` prints "... Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's a Vehicle." (Alacrian Armory). The condition `not saddled` prints "this creature isn't saddled" (`you lose count equal mana value of that card life if not saddled; otherwise, each opponent loses that much life`: "... if this creature isn't saddled. Otherwise, each opponent loses that much life.", Caustic Bronco: after a life loss with a count, `that much` in the `otherwise` sentence is that count). With `it has`, a token count printed with "where X is" comes first: `create count where entered andor Mount or Vehicle this turn "..." it has` prints "Create X ... tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tokens have \"...\"" (Cloudspire Coordinator) |
+| `whenever this becomes saddled first time each turn` | "Whenever this creature becomes saddled for the first time each turn" (CR 702.171b: saddled until the turn ends, so once); `target Mount you control becomes saddled` is the effect ("... becomes saddled until end of turn"); `choose up to 1 target Mount or Vehicle you control; if target 1 is Mount, target 1 becomes saddled; if target 1 is Vehicle, target 1 becomes artifact creature until end of turn` prints "... Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's a Vehicle." (Alacrian Armory). The condition `not saddled` prints "this creature isn't saddled" (`you lose count equal mana value of that card life if not saddled; otherwise, each opponent loses that much life`: "... if this creature isn't saddled. Otherwise, each opponent loses that much life.", Caustic Bronco: after a life loss with a count, `that much` in the `otherwise` sentence is that count). With `it has`, a token count printed with "where X is" comes first: `create count where entered andor Mount or Vehicle this turn "..." it has` prints "Create X ... tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tokens have \"...\"" (Cloudspire Coordinator). `you may sacrifice 1 creature saddled it chosen; if you do, draw count where power of the sacrificed creature cards, then put up to count where power of the sacrificed creature land card from hand onto battlefield tapped chosen` prints "... If you do, draw X cards, then put up to X land cards from your hand onto the battlefield tapped, where X is the sacrificed creature's power." (The Gitrog: an X named again by an "up to X" after `then` is explained at the sentence's end) |
 | `whenever this attacks and isn't blocked` | as blockers are declared, for an attacking creature no creature blocks (CR 509.1h) |
 | `whenever this becomes blocked`, `whenever this blocks or becomes blocked` | |
 | `whenever this blocks a creature with flying`, `whenever this becomes blocked by a creature`, `whenever this blocks or becomes blocked by a nonblack creature` | once for each attacker it blocks (CR 509.3b) or each creature blocking it (CR 509.3d); the other creature, which must match the filter, is "that creature"; `a creature with Equipment` prints "an equipped creature", `a creature that was dealt damage this turn` "... that has been dealt damage this turn". `... by one or more blue or black creature` ("by one or more blue and/or black creatures", CR 509.3c, 509.3e) triggers once, on the first matching pair, and "it" is the blocking or blocked creature itself (`whenever equipped creature becomes blocked by one or more colorless creature: it gains deathtouch until end of turn`) |
@@ -1844,6 +1844,12 @@ effect you controlled). `disguise {5}{R} less count each graveyard instant
 or sorcery` prints "Disguise {5}{R}. This cost is reduced by {1} for each
 instant and sorcery card in your graveyard." (Fugitive Codebreaker: the
 generic part of the cost to turn it face up, counted as it is turned).
+`flicker this and up to 1 creature saddled it chosen` prints "exile it
+and up to one creature that saddled it this turn, then return those cards
+to the battlefield under their owner's control" (Fortune, Loyal Steed, in
+`delayed this: at end of combat, ...`: the source if still on the
+battlefield and the creature its controller chooses as it resolves are
+exiled together, and each card returns under its owner's control).
 `return it face down then turn face up` prints "return it to the
 battlefield face down under its owner's control if it's a permanent card,
 then turn it face up" (Yarus, Roar of the Old Gods: a card in a graveyard
@@ -2072,7 +2078,15 @@ your opponents control gets -2/-0; those creatures no longer suspected`:
 Eliminate the Impossible), the filter word `suspected` ("Sacrifice a suspected creature"), and the
 conditions `suspected` / `not suspected` ("if it's not suspected"; at the
 start of an activated ability's sentence, "If this creature is suspected,
-... it"). `each opponent blights 1` (CR 701.68a): each of those players
+... it"; as a trigger condition about other objects, "if this creature is
+suspected", Frantic Scapegoat). The keyword `can't become suspected`
+(`static enchanted: +2/+2, has can't become suspected`: "Enchanted
+creature gets +2/+2 and can't become suspected.", Airtight Alibi):
+suspecting it does nothing. `enchanted creature no longer suspected` after
+the creature is named prints "If it's suspected, it's no longer
+suspected." In a batch trigger about other creatures, `one of the other
+creatures` ("you may suspect one of the other creatures") is the first
+of the batch, as `one of them` is. `each opponent blights 1` (CR 701.68a): each of those players
 puts the counters on a creature of their own choice.
 
 Manifest dread: after it, `manifested creature` is the creature

@@ -130,6 +130,7 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     ),
     (&["can't", "activate"], Keyword::CantActivate),
     (&["can't", "crew", "Vehicles"], Keyword::CantCrew),
+    (&["can't", "become", "suspected"], Keyword::CantBeSuspected),
     (
         &["can't", "become", "untapped"],
         Keyword::CantBecomeUntapped,
@@ -14524,6 +14525,17 @@ impl P {
                     each,
                 })
             }
+            // `flicker this and up to 1 creature saddled it chosen`
+            // (Fortune, Loyal Steed).
+            "flicker" if self.at_words(&["this", "and", "up", "to"]) => {
+                self.pos += 4;
+                if self.number()? != 1 {
+                    return self.fail("`exile this and up to 1 ...`");
+                }
+                let also = self.filter()?;
+                self.expect_word("chosen")?;
+                Ok(Effect::FlickerWith { also })
+            }
             // `return it face down then turn face up` (Yarus).
             "return"
                 if (1..4).any(|k| {
@@ -18542,6 +18554,12 @@ impl P {
         }
         if self.in_trigger && !self.in_delayed && self.eat_words(&["one", "of", "them"]) {
             return Ok(Recipient::TriggeringOneOfThem);
+        }
+        if self.in_trigger
+            && !self.in_delayed
+            && self.eat_words(&["one", "of", "the", "other", "creatures"])
+        {
+            return Ok(Recipient::TriggeringOneOfOthers);
         }
         // "Exile them at the beginning of the next end step." (the
         // tokens a delayed trigger is about).

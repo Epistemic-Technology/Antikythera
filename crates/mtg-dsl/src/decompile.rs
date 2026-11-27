@@ -1426,6 +1426,9 @@ impl Decompiler<'_> {
             CoreEffect::TurnFaceDown { what } => Effect::TurnFaceDown { what: r(*what) },
             CoreEffect::LookAtFaceDown { what } => Effect::LookAtFaceDown { what: r(*what) },
             CoreEffect::RevealFaceDown { what } => Effect::RevealFaceDown { what: r(*what) },
+            CoreEffect::FlickerWith { also } => Effect::FlickerWith {
+                also: self.filter(also),
+            },
             CoreEffect::ReturnFaceDownTurnUp { what } => {
                 Effect::ReturnFaceDownTurnUp { what: r(*what) }
             }
