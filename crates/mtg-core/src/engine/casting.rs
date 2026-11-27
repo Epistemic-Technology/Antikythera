@@ -9279,7 +9279,14 @@ impl GameState {
                     self.remove_counters(from, k, m);
                 }
             } else if let Some(from) = if cost.remove_from_creature {
-                self.counter_cost_creature(p, k, n)
+                // The paying player's choice of creature (CR 602.2b).
+                let cands: Vec<ObjId> = self
+                    .creatures_of(p)
+                    .filter(|id| self.objects[*id].counters(k) >= n)
+                    .collect();
+                self.choose_cost_picks(p, cands, 1, None, false)
+                    .first()
+                    .copied()
             } else {
                 Some(this)
             } {

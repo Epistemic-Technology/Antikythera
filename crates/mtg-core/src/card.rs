@@ -10504,6 +10504,9 @@ impl Cost {
             && (self.count > 1 || self.sacrifice_any > 0))
             // "Discard two cards", "exile two white cards from your hand".
             || ((self.discard > 1 || self.discard_x) && !self.discard_random)
+            // "Remove a +1/+1 counter from a creature you control": which
+            // creature is asked as the cost is paid.
+            || (self.remove_from_creature && self.remove_among.is_none())
     }
 
     /// "Tap an untapped creature you control": the chosen permanents are
