@@ -5868,6 +5868,13 @@ pub enum Effect {
     RemoveAllCounters {
         to: Recipient,
     },
+    /// `keyword counters haste, flying from target 1`: "If that creature
+    /// has haste and Super-Adaptoid doesn't, put a haste counter on
+    /// Super-Adaptoid. Do the same for flying."
+    KeywordCountersFrom {
+        from: Recipient,
+        kinds: Vec<CounterKind>,
+    },
     /// `remove 1 counter from target permanent`: "remove a counter from
     /// target permanent" (of a kind the controller chooses); `remove up to
     /// 3 counters from target creature` (`up_to` 3).

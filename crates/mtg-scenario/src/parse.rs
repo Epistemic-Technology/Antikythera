@@ -325,6 +325,13 @@ impl Line {
             let n = self.unsigned()?;
             let kind = self.ident()?;
             counters.push((kind, n));
+            // `with 2 -1/-1 and 1 +1/+1`: counters of several kinds.
+            while self.peek_ident("and") {
+                self.pos += 1;
+                let n = self.unsigned()?;
+                let kind = self.ident()?;
+                counters.push((kind, n));
+            }
         }
         Ok(CardSpec {
             name,

@@ -300,6 +300,7 @@ impl GameState {
                 let from = self.objects[id].attached_to.take();
                 self.cbump();
                 if let Some(from) = from {
+                    self.unattached_from.push((id, from));
                     self.emit(Event::Unattached { obj: id, from });
                 }
                 acted = true;

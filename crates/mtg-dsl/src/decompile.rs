@@ -1318,6 +1318,10 @@ impl Decompiler<'_> {
                 to: r(*to),
             },
             CoreEffect::RemoveAllCounters { to } => Effect::RemoveAllCounters { to: r(*to) },
+            CoreEffect::KeywordCountersFrom { from, kinds } => Effect::KeywordCountersFrom {
+                from: r(*from),
+                kinds: kinds.clone(),
+            },
             CoreEffect::RemoveCounterChosen { to, up_to } => Effect::RemoveCounterChosen {
                 to: r(*to),
                 up_to: *up_to,

@@ -294,6 +294,7 @@ impl Engine {
                 state.valiant_watchers += u32::from(def.flags().has_valiant());
                 state.object_first_watchers += u32::from(def.flags().has_object_firsts());
                 state.player_target_watchers += u32::from(def.flags().watches_player_targets());
+                state.counter_deniers += u32::from(def.flags().denies_counters());
                 state.state_trigger_sources += u32::from(def.flags().has_state_trigger());
                 state.mark_sources += u32::from(def.flags().has_marks());
                 state.banding_sources += u32::from(def.flags().has_banding());
@@ -713,6 +714,9 @@ impl GameState {
             valiant_watchers: 0,
             object_first_watchers: 0,
             player_target_watchers: 0,
+            counter_deniers: 0,
+            entering_chosen: None,
+            unattached_from: Vec::new(),
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
             pending_triggers: Vec::new(),
@@ -3924,6 +3928,7 @@ impl GameState {
             // A delayed trigger about an object that has left keeps its
             // last known information ("at the beginning of the next end
             // step, create a token that's a copy of that artifact").
+            self.unattached_from.clear();
             if self.delayed_triggers.is_empty() {
                 self.lki.clear();
             } else {

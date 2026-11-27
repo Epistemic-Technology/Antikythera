@@ -480,11 +480,19 @@ impl GameState {
         let counters = self.entering_counters(def, to, enter, life_symbols);
         // CR 614.12: "As this enters, choose ..." is chosen before it
         // enters, by the player it enters under.
+        let early = self
+            .entering_chosen
+            .take_if(|(o, _)| *o == id)
+            .map(|(_, c)| c);
         let chosen = if to == Zone::Battlefield {
-            self.pool
-                .get(def)
-                .enters_choice()
-                .map_or(Chosen::None, |k| self.choose_kind(controller, k, def))
+            match early {
+                Some(c) => c,
+                None => self
+                    .pool
+                    .get(def)
+                    .enters_choice()
+                    .map_or(Chosen::None, |k| self.choose_kind(controller, k, def)),
+            }
         } else {
             Chosen::None
         };
@@ -1061,6 +1069,7 @@ impl GameState {
             self.valiant_watchers += d(flags.has_valiant());
             self.object_first_watchers += d(flags.has_object_firsts());
             self.player_target_watchers += d(flags.watches_player_targets());
+            self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
             self.mark_sources += d(flags.has_marks());
             self.banding_sources += d(flags.has_banding());
@@ -1092,6 +1101,7 @@ impl GameState {
             self.valiant_watchers -= d(flags.has_valiant());
             self.object_first_watchers -= d(flags.has_object_firsts());
             self.player_target_watchers -= d(flags.watches_player_targets());
+            self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
             self.mark_sources -= d(flags.has_marks());
             self.banding_sources -= d(flags.has_banding());
@@ -1746,10 +1756,13 @@ impl GameState {
     /// read them ("as long as an opponent has three or more poison
     /// counters"), and poison changes are rare, so every cached
     /// characteristic is invalidated.
-    pub(super) fn add_poison(&mut self, p: PlayerId, n: u32) {
+    /// `by` is the player putting them (doubled by their "If you would put
+    /// one or more counters on a permanent or player", Innkeeper's Talent).
+    pub(super) fn add_poison_by(&mut self, p: PlayerId, n: u32, by: Option<PlayerId>) {
         if n == 0 {
             return;
         }
+        let n = by.map_or(n, |b| n.saturating_mul(self.player_counter_factor(b)));
         self.player_mut(p).poison += n;
         self.cbump();
         self.sba_touch();
@@ -1946,7 +1959,7 @@ impl GameState {
                 }
                 if infect {
                     // CR 702.90b: damage to a player as poison counters.
-                    self.add_poison(p, amount);
+                    self.add_poison_by(p, amount, controller);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
                     // loss.
@@ -1956,7 +1969,7 @@ impl GameState {
                 if combat && let Some(c) = src.as_ref() {
                     let toxic = self.toxic_total(c);
                     if toxic > 0 {
-                        self.add_poison(p, toxic);
+                        self.add_poison_by(p, toxic, controller);
                     }
                 }
             }
@@ -2136,6 +2149,15 @@ impl GameState {
             .get(id)
             .is_some_and(|o| o.zone == Zone::Battlefield);
         if !on_battlefield || n == 0 {
+            return;
+        }
+        // "Enchanted creature ... can't have counters put on it."
+        // (Blossombind).
+        if self.counter_deniers > 0
+            && self
+                .characteristics(id)
+                .is_some_and(|c| c.has(Keyword::CantHaveCounters))
+        {
             return;
         }
         self.propose(Proposed::AddCounters { obj: id, kind, n });

@@ -451,6 +451,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::CantBlockAlone
             | Keyword::DoesntUntap
             | Keyword::CantBecomeUntapped
+            | Keyword::CantHaveCounters
             | Keyword::MustBlock
             | Keyword::MustBeBlocked
             | Keyword::BlockAdditional
@@ -545,6 +546,7 @@ fn restriction_phrase(ks: &[Keyword]) -> String {
                 | Keyword::Unblockable
                 | Keyword::DoesntUntap
                 | Keyword::CantBecomeUntapped
+                | Keyword::CantHaveCounters
                 | Keyword::AssignsToughness
                 | Keyword::StationsToughness
         ) || is_block_rule(*k)
@@ -3346,6 +3348,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::Player
             | TargetSpec::Opponent
             | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
+            TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
             TargetSpec::Land => "land".to_string(),
             TargetSpec::ArtifactCreatureOrLand
             | TargetSpec::ArtifactOrEnchantment
@@ -3459,6 +3462,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
         TargetSpec::PlayerOrBattle => "target player or battle",
+        TargetSpec::PermanentOrPlayer => "target permanent or player",
         TargetSpec::CreatureOrPlaneswalker => "target creature or planeswalker",
         TargetSpec::Land => "target land",
         TargetSpec::Player => "target player",
@@ -9088,6 +9092,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let src = ctx.source_name();
                 Clause::imperative(format!("put {} counters on that token", possessive(&src)))
             }
+            // "Put Zack Fair's counters on that creature." (the source not
+            // yet named in the ability).
+            (None, None) if *from == Recipient::SourceNamed => {
+                let src = ctx.source_name();
+                ctx.source_mentioned = true;
+                let o = ctx.obj(*to);
+                Clause::imperative(format!("put {} counters on {o}", possessive(&src)))
+            }
             (None, None)
                 if matches!(
                     from,
@@ -9110,6 +9122,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 let o = ctx.obj(*to);
                 Clause::imperative(format!("put its {} counters on {o}", counter_name(*kind)))
+            }
+            // "move X +1/+1 counters from this creature onto another
+            // target creature" (Tester of the Tangential).
+            (Some(kind), Some(mtg_core::card::MOVE_X)) => {
+                let src = ctx.obj(*from);
+                let dst = ctx.obj(*to);
+                Clause::imperative(format!(
+                    "move X {} counters from {src} onto {dst}",
+                    counter_name(*kind)
+                ))
             }
             // "move any number of +1/+1 counters from this creature onto
             // another target creature" (Scrounging Bandar).
@@ -11002,6 +11024,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*to);
             Clause::imperative(format!("distribute {c} among {o}"))
         }
+        // "Remove any number of counters from target creature you
+        // control." (Rhys, the Evermore).
+        Effect::RemoveCounterChosen {
+            to,
+            up_to: u8::MAX,
+        } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!("remove any number of counters from {o}"))
+        }
         Effect::RemoveCounterChosen { to, up_to } if *up_to > 0 => {
             let o = ctx.obj(*to);
             Clause::imperative(format!(
@@ -11012,6 +11043,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::RemoveCounterChosen { to, .. } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("remove a counter from {o}"))
+        }
+        // "If that creature has haste and Super-Adaptoid doesn't, put a
+        // haste counter on Super-Adaptoid. Do the same for flying, first
+        // strike, ... and vigilance."
+        Effect::KeywordCountersFrom { from, kinds } => {
+            let that = ctx.obj(*from);
+            let this = this_ref(ctx.card);
+            let Some((first, rest)) = kinds.split_first() else {
+                return Clause::imperative(String::new());
+            };
+            let mut s = format!(
+                "if {that} has {} and {this} doesn't, put {} on {this}",
+                counter_name(*first),
+                counters(Num::N(1), *first)
+            );
+            if !rest.is_empty() {
+                let names: Vec<String> = rest.iter().map(|k| counter_name(*k).to_string()).collect();
+                let _ = write!(s, ". Do the same for {}", list(&names));
+            }
+            Clause::imperative(s)
         }
         Effect::RemoveAllCounters { to } => {
             let o = ctx.obj_written(*to);
@@ -11401,7 +11452,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield{tapped} under {its} owner's control")
             };
             if let Some((kind, n)) = c {
-                let mut what = counters(Num::N(*n), *kind);
+                let mut what = if *n == mtg_core::card::RETURN_ONE_FEWER {
+                    // "return it to the battlefield with one fewer revival
+                    // counter on it" (Nine-Lives Familiar): no owner named.
+                    text = text.replace(" under its owner's control", "");
+                    format!("one fewer {} counter", counter_name(*kind))
+                } else {
+                    counters(Num::N(*n), *kind)
+                };
                 // "with a hexproof counter and an indestructible counter".
                 if let Some((k, m)) = more {
                     let _ = write!(what, " and {}", counters(Num::N(*m), *k));
@@ -13687,6 +13745,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose => format!("choose {}", permanents()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
+                // "remove a counter from a creature you control", "remove a
+                // +1/+1 counter from each of two creatures you control".
+                ChooseAct::RemoveCounter(k) => format!(
+                    "remove {} from {}{}",
+                    counters(Num::N(1), *k),
+                    if one { "" } else { "each of " },
+                    permanents()
+                ),
                 ChooseAct::Transform => format!("transform {}", permanents()),
                 // "sacrifice any number of artifacts, enchantments, and/or
                 // tokens" (Malevolent Witchkite).
@@ -13821,6 +13887,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     format!("attach {} to {it}", permanents())
                 }
+                // "attach an Equipment that was attached to Zack Fair to
+                // that creature".
+                ChooseAct::AttachToTarget(i)
+                    if one && filter.attached_to == Some(crate::ast::AttachedRef::Source) =>
+                {
+                    let mut f = filter.clone();
+                    f.attached_to = None;
+                    let host = ctx.obj(Recipient::ThatTarget(usize::from(*i)));
+                    format!(
+                        "attach {} that was attached to {} to {host}",
+                        with_article(&filter_phrase(&f, ctx.card, false)),
+                        ctx.source_name()
+                    )
+                }
                 ChooseAct::AttachToTarget(i) => {
                     let host = ctx.obj(Recipient::Target(usize::from(*i)));
                     format!("attach {} to {host}", permanents())
@@ -13897,6 +13977,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                 ),
             })
+        }
+        // "put a flying, lifelink, or +1/+1 counter on it" (Reluctant Role
+        // Model): one counter of a kind chosen as it resolves.
+        Effect::OneOf(options) if one_counter_of_kinds(options).is_some() => {
+            let (to, kinds) = one_counter_of_kinds(options).expect("checked above");
+            let kinds: Vec<String> = kinds.into_iter().map(|k| counter_name(k).to_string()).collect();
+            let o = ctx.obj(to);
+            Clause::imperative(format!(
+                "put {} counter on {o}",
+                with_article(&or_list(&kinds))
+            ))
         }
         Effect::OneOf(options) => {
             // "sacrifice an artifact or discard a card"; "create a Food
@@ -14373,6 +14464,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let s = ctx.subj(*to);
                 Clause::imperative(format!("{verb} {} {pt}{eot}", possessive(&s)))
             }
+        }
+        // "For each kind of counter on target permanent or player, give
+        // that permanent or player another counter of that kind."
+        // (Powerful Broker).
+        Effect::DoubleCounters {
+            kind: Some(CounterKind::Any),
+            to,
+        } => {
+            let o = ctx.obj(*to);
+            let that = o.replacen("target ", "that ", 1);
+            Clause::imperative(format!(
+                "for each kind of counter on {o}, give {that} another counter of that kind"
+            ))
         }
         Effect::DoubleCounters { kind, to } => {
             let what = kind.map_or("each kind of counter".to_string(), |k| {
@@ -17732,6 +17836,20 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             {
                 ctx.source_mentioned = false;
             }
+            // "remove those counters, transform this artifact, and create
+            // three Treasure tokens" (Treasure Map): in a list, Oracle
+            // names the source again.
+            if i > 0
+                && s.joins.get(i - 1) == Some(&Join::Comma)
+                && matches!(
+                    e,
+                    Effect::Transform {
+                        what: Recipient::Source
+                    }
+                )
+            {
+                ctx.source_mentioned = false;
+            }
             clause(e, ctx)
         })
         .collect();
@@ -20953,6 +21071,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // Doubling Season.
                 CountersBy::Effect => format!(
                     "If an effect would put one or more counters on {on_text}, it puts {many} of those counters on that permanent instead."
+                ),
+                // Innkeeper's Talent.
+                CountersBy::YouOrPlayers => format!(
+                    "If you would put one or more counters on a permanent or player, put {many} of each of those kinds of counters on that permanent or player instead."
                 ),
                 // Doc Samson.
                 CountersBy::You => format!(
@@ -24327,8 +24449,9 @@ fn conditional_static(
         ) && body.starts_with(&this)
         {
             // "As long as this creature has four or more oil counters on
-            // it, it gets +2/+0."
-            format!("it {}", &body[this.len()..])
+            // it, it gets +2/+0."; "..., it's an artifact creature." (War
+            // Balloon): Oracle contracts the verb after the condition.
+            it_after_cond(&body[this.len()..])
         } else if matches!(c, StaticCond::SourceHistory { .. }) && body.starts_with(&this) {
             // "As long as you've put one or more +1/+1 counters on Beast
             // this turn, he has flying."
@@ -24352,7 +24475,7 @@ fn conditional_static(
             cond = cond.replace("it entered", &format!("{} entered", this_ref(card)));
             // "As long as this creature's power is 5 or greater, ..."
             cond = cond.replace("its power", &format!("{}'s power", this_ref(card)));
-            format!("it {}", &body[this.len()..])
+            it_after_cond(&body[this.len()..])
         } else if let StaticCond::AttachedIs(_) = c
             && let Some(rest) = body
                 .strip_prefix("Equipped creature ")
@@ -27031,6 +27154,102 @@ const FLASH_CLEANUP: &str = "You may cast this spell as though it had flash. If 
 /// Zombie.", "... by paying {2}{W} rather than paying its mana cost.", "...
 /// by paying 3 life and discarding a card in addition to paying its other
 /// costs." (CR 601.3).
+/// `enters with 1 finality counter if cast from graveyard` on a card that
+/// may be cast from its graveyard prints after that permission, "If you
+/// do, it enters with ..." (Hundred-Battle Veteran).
+/// "Each other Vehicle and creature you control enters with an additional
+/// +1/+1 counter on it if its mana value is 4 or less. Otherwise, it
+/// enters with three additional +1/+1 counters on it." (Thunderous
+/// Velocipede): two `replace each ... enters` abilities in a row whose
+/// filters differ only in a mana value of N or less and N+1 or more.
+fn others_enter_by_mana_value(card: &Card, i: usize) -> Option<String> {
+    use mtg_core::card::Cmp;
+    let (Some(Ability::Replacement(a)), Some(Ability::Replacement(b))) =
+        (card.abilities.get(i), card.abilities.get(i + 1))
+    else {
+        return None;
+    };
+    let (
+        Replaces::OthersEnter {
+            what: fa,
+            each: true,
+        },
+        Outcome::EnterWithCounters {
+            kind: ka,
+            n: Num::N(na),
+        },
+        Replaces::OthersEnter {
+            what: fb,
+            each: true,
+        },
+        Outcome::EnterWithCounters {
+            kind: kb,
+            n: Num::N(nb),
+        },
+    ) = (&a.event, &a.outcome, &b.event, &b.outcome)
+    else {
+        return None;
+    };
+    // The mana value may sit on the last alternative ("Vehicle or
+    // creature ... with mana value 4 or less").
+    fn take_mv(f: &mut Filter) -> Option<(mtg_core::card::Cmp, u8)> {
+        let rest = f.or.as_deref_mut().and_then(take_mv);
+        f.mana_value.take().or(rest)
+    }
+    let mut base = fa.clone();
+    let mut other = fb.clone();
+    let (Some((Cmp::AtMost, m)), Some((Cmp::AtLeast, m2))) =
+        (take_mv(&mut base), take_mv(&mut other))
+    else {
+        return None;
+    };
+    if ka != kb
+        || u32::from(m) + 1 != u32::from(m2)
+        || !a.then.is_empty()
+        || !b.then.is_empty()
+        || base != other
+    {
+        return None;
+    }
+    let additional = |n: u32| {
+        let c = counters(Num::N(n), *ka);
+        match c.split_once(' ') {
+            Some((x, rest)) if x == "a" || x == "an" => format!("an additional {rest}"),
+            Some((x, rest)) => format!("{x} additional {rest}"),
+            None => c,
+        }
+    };
+    Some(format!(
+        "Each {} enters with {} on it if its mana value is {m} or less. Otherwise, it enters with {} on it.",
+        controller_first(&base, filter_phrase(&base, card, false)),
+        additional(*na),
+        additional(*nb)
+    ))
+}
+
+/// The subject "it" after a leading condition about the source: "it gets
+/// +2/+0", and "it's" for "is" ("it's an artifact creature", Oracle's
+/// contraction).
+fn it_after_cond(rest: &str) -> String {
+    let rest = rest.trim_start();
+    match rest.strip_prefix("is ") {
+        Some(r) => format!("it's {r}"),
+        None => format!("it {rest}"),
+    }
+}
+
+fn graveyard_cast_rider(card: &Card, a: &Ability) -> bool {
+    card.graveyard_cast.is_some()
+        && matches!(
+            a,
+            Ability::EntersWithIf {
+                cond: StaticCond::CastFrom(mtg_core::state::Zone::Graveyard),
+                first: false,
+                ..
+            }
+        )
+}
+
 fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     let mut s = String::new();
     if g.max_speed {
@@ -27078,6 +27297,29 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     }
     s.push('.');
     s
+}
+
+/// `put 1 flying counter on this or put 1 lifelink counter on this or ...`:
+/// one counter each, all on the same recipient, of different kinds.
+fn one_counter_of_kinds(options: &[Effect]) -> Option<(Recipient, Vec<CounterKind>)> {
+    let mut to = None;
+    let mut kinds = Vec::new();
+    for o in options {
+        let Effect::AddCounters {
+            kind,
+            count: Num::N(1),
+            to: t,
+        } = o
+        else {
+            return None;
+        };
+        if to.is_some_and(|r| r != *t) {
+            return None;
+        }
+        to = Some(*t);
+        kinds.push(*kind);
+    }
+    (kinds.len() >= 2).then(|| (to.expect("nonempty"), kinds))
 }
 
 /// "Cast this spell only during combat.", "Cast this spell only if you
@@ -27316,11 +27558,17 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             lines.push(ability_text(card, &Ability::Mana(all), lookup));
             continue;
         }
-        if cost_line(&card.abilities[i]) || (i == 0 && tapped_and_doesnt_untap(card, i)) {
+        if cost_line(&card.abilities[i])
+            || (i == 0 && tapped_and_doesnt_untap(card, i))
+            || graveyard_cast_rider(card, &card.abilities[i])
+        {
             i += 1;
             continue;
         }
-        if let Some(line) = enters_tapped_with(card, i).or_else(|| alone_abilities(card, i)) {
+        if let Some(line) = enters_tapped_with(card, i)
+            .or_else(|| alone_abilities(card, i))
+            .or_else(|| others_enter_by_mana_value(card, i))
+        {
             lines.push(line);
             i += 2;
             continue;
@@ -27343,6 +27591,21 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         let joined = match &card.abilities[i] {
             Ability::AsEntersChoose { joined, .. } => *joined,
             Ability::AuraStays => true,
+            // "As this artifact enters, choose a creature type. This
+            // artifact enters with a fellowship counter on it for each
+            // creature you control of the chosen type." (Banner of
+            // Kinship): counters counted by the choice, one paragraph.
+            Ability::Replacement(r)
+                if r.event == Replaces::Enters
+                    && matches!(r.outcome, Outcome::EnterWithCounters { .. })
+                    && i > 0
+                    && matches!(
+                        card.abilities[i - 1],
+                        Ability::AsEntersChoose { joined: false, .. }
+                    ) =>
+            {
+                true
+            }
             Ability::XManaColor(_) => {
                 i > 0 && matches!(card.abilities[i - 1], Ability::Activated { .. })
             }
@@ -27477,7 +27740,22 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     }
     // CR 601.3: "You may cast this card from your graveyard ...".
     if let Some(g) = &card.graveyard_cast {
-        lines.push(graveyard_cast_text(card, g));
+        let mut line = graveyard_cast_text(card, g);
+        // "You may cast this card from your graveyard. If you do, it enters
+        // with a finality counter on it." (Hundred-Battle Veteran): the
+        // enters-with rider judged on the zone it was cast from.
+        if let Some(Ability::EntersWithIf { n, kind, more, .. }) = card
+            .abilities
+            .iter()
+            .find(|a| graveyard_cast_rider(card, a))
+        {
+            let mut what = counters(Num::N(*n), *kind);
+            if let Some((m, k)) = more {
+                let _ = write!(what, " and {}", counters(Num::N(*m), *k));
+            }
+            let _ = write!(line, " If you do, it enters with {what} on it.");
+        }
+        lines.push(line);
     }
     // Oracle prints rebound after the spell's effect.
     if card.keywords.contains(&Keyword::Rebound) {

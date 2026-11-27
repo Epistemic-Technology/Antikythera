@@ -596,6 +596,10 @@ impl Compiler<'_> {
             && !card.abilities.iter().any(
                 |a| matches!(a, Ability::Activated { cost, .. } if cost.remove_x && !cost.mana.has_x()),
             )
+            // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
+            // counters removed are the resolution's X (Garnet, Princess of
+            // Alexandria).
+            && !format!("{:?}", card.abilities).contains("RemoveCounter(")
         {
             return self.err("`counters removed this way` needs a `remove X ... counters` cost");
         }
@@ -4326,6 +4330,12 @@ impl Compiler<'_> {
                 out.push(CoreEffect::RemoveCounterChosen {
                     to: r(*to),
                     up_to: *up_to,
+                });
+            }
+            Effect::KeywordCountersFrom { from, kinds } => {
+                out.push(CoreEffect::KeywordCountersFrom {
+                    from: r(*from),
+                    kinds: kinds.clone(),
                 });
             }
             Effect::RemoveAllCounters { to } => {

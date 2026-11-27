@@ -2666,6 +2666,19 @@ pub struct GameState {
     /// Battlefield permanents with `DefFlags::watches_player_targets`:
     /// while nonzero, targeting a player emits `Event::PlayerTargeted`.
     pub player_target_watchers: u32,
+    /// Battlefield permanents with `DefFlags::denies_counters`: while
+    /// nonzero, putting counters on a permanent checks for
+    /// `Keyword::CantHaveCounters`.
+    pub counter_deniers: u32,
+    /// An "As this enters, choose ..." choice made early, while its own
+    /// "enters with a counter for each creature of the chosen type"
+    /// replacement was counting (CR 614.12: the choice comes first): the
+    /// zone change uses it instead of asking again (Banner of Kinship).
+    pub entering_chosen: Option<(ObjId, Chosen)>,
+    /// Equipment state-based actions unattached this turn, with what it
+    /// was attached to (CR 704.5n): "attach an Equipment that was attached
+    /// to Zack Fair" after Zack Fair was sacrificed.
+    pub unattached_from: Vec<(ObjId, ObjId)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
     /// this turn", `Condition::FirstTime`).
@@ -5164,6 +5177,7 @@ impl GameState {
             | TargetSpec::OnStack { .. }
             | TargetSpec::PlayerOrPlaneswalker
             | TargetSpec::PlayerOrBattle
+            | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
             | TargetSpec::SpellFiltered(_)
             | TargetSpec::SpellOr(_)
@@ -6830,7 +6844,8 @@ impl GameState {
                         | TargetSpec::AnyOther
                         | TargetSpec::Player
                         | TargetSpec::PlayerOrPlaneswalker
-                        | TargetSpec::PlayerOrBattle => true,
+                        | TargetSpec::PlayerOrBattle
+                        | TargetSpec::PermanentOrPlayer => true,
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
                         }
@@ -7066,6 +7081,7 @@ impl GameState {
                     }
                     TargetSpec::CreatureOrPlaneswalker => c.is_creature() || c.is_planeswalker(),
                     TargetSpec::PlayerOrBattle => c.is_battle(),
+                    TargetSpec::PermanentOrPlayer => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
                     }
