@@ -1898,6 +1898,19 @@ impl GameState {
                 .iter()
                 .copied()
                 .filter(|id| card_ok(*id))
+                // "If you sacrificed a permanent this way, you may return
+                // another permanent card from your graveyard" (Deadly
+                // Brew): other than what the resolution took off the
+                // battlefield (a cost's sacrifice may come back: Blood
+                // for Bones).
+                .filter(|id| {
+                    filter.relation != crate::card::Relation::Other
+                        || !self.this_way.as_ref().is_some_and(|l| {
+                            l.moved[l.paid.min(l.moved.len())..]
+                                .iter()
+                                .any(|m| m.new == *id && m.from == Zone::Battlefield)
+                        })
+                })
                 .collect(),
             // "Destroy up to one Equipment attached to that creature".
             ChooseAct::Destroy => {
@@ -9540,6 +9553,7 @@ impl GameState {
             && let Some(i) = self.paid_costs.iter().position(|(o, _)| *o == obj)
         {
             log.moved = self.paid_costs.swap_remove(i).1;
+            log.paid = log.moved.len();
         }
         if !self.granters.is_empty()
             && let Some(i) = self.granters.iter().position(|(o, _)| *o == obj)

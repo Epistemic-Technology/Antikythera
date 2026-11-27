@@ -1687,6 +1687,9 @@ pub struct Moved {
 #[derive(Clone, Debug, Default)]
 pub struct ThisWayLog {
     pub moved: Vec<Moved>,
+    /// How many of `moved`, first, the stack object's costs paid (seeded
+    /// by `begin_this_way`) rather than its resolution.
+    pub paid: usize,
     /// Life players lost.
     pub life_lost: u32,
     /// Damage dealt (CR 120.3), and of it the excess (CR 120.4a).

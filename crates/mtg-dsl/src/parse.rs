@@ -19655,6 +19655,11 @@ impl P {
                     if (matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
                         || (self.card_filter && self.word_at(1).as_deref() == Some("with")))
                         && (f == Filter::default()
+                            // "another permanent card" (Deadly Brew).
+                            || f == Filter {
+                                relation: Relation::Other,
+                                ..Filter::default()
+                            }
                             || (f.types.is_empty()
                                 && f.not_types.is_empty()
                                 && f.any_types.is_empty()
