@@ -5901,6 +5901,10 @@ pub enum Effect {
         /// with two additional +1/+1 counters on it if it's a creature."
         /// (What Must Be Done). Wording only.
         if_creature_late: bool,
+        /// `... if creature this way`: "If a creature enters this way, it
+        /// enters with an additional +1/+1 counter on it." (Recommission).
+        /// Wording only.
+        if_creature_way: bool,
         /// `... to battlefield transformed`, `tapped and transformed`:
         /// "return it to the battlefield transformed under your control"
         /// (CR 712.14a).

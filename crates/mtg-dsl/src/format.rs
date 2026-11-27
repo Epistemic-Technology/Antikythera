@@ -2383,6 +2383,7 @@ impl Fmt {
                 more,
                 if_creature,
                 if_creature_late,
+                if_creature_way,
                 transformed,
                 front_up,
                 enters_attacking,
@@ -2422,6 +2423,9 @@ impl Fmt {
                     }
                     if *if_creature_late {
                         s.push_str(" late");
+                    }
+                    if *if_creature_way {
+                        s.push_str(" this way");
                     }
                 }
                 if let Some(a) = attached {

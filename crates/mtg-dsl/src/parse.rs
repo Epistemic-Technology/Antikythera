@@ -13316,6 +13316,7 @@ impl P {
         let mut more = None;
         let mut if_creature = false;
         let mut if_creature_late = false;
+        let mut if_creature_way = false;
         let counters = if self.eat_word("with") {
             let n = self.count()?;
             additional = self.eat_word("additional");
@@ -13329,6 +13330,7 @@ impl P {
             self.eat_words(&["on", "it"]);
             if_creature = self.eat_words(&["if", "creature"]);
             if_creature_late = if_creature && self.eat_word("late");
+            if_creature_way = if_creature && self.eat_words(&["this", "way"]);
             Some((kind, n))
         } else {
             None
@@ -13396,6 +13398,7 @@ impl P {
             more,
             if_creature,
             if_creature_late,
+            if_creature_way,
             transformed,
             front_up,
             enters_attacking,
