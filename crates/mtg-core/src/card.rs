@@ -10899,6 +10899,36 @@ impl ActivatedAbility {
     pub fn is_mana_ability(&self) -> bool {
         self.targets.is_empty() && !self.is_loyalty() && self.effects.iter().any(Effect::adds_mana)
     }
+
+    /// "{T}: Add {C}." written as an activated ability: a cost of {T}
+    /// alone and one mana, nothing else. The payment plan taps such a
+    /// permanent as it taps a land (`mana_sources`), so its mana pays
+    /// `{S}` and an ability of the same permanent (Faceless Haven).
+    pub fn plain_tap_mana(&self) -> Option<Mana> {
+        let [Effect::AddMana(m)] = self.effects.as_slice() else {
+            return None;
+        };
+        let [one] = m.as_slice() else {
+            return None;
+        };
+        (self.targets.is_empty()
+            && self.conditions.is_empty()
+            && !self.sorcery_speed
+            && self.per_turn == 0
+            && !self.once_ever
+            && !self.from_hand
+            && !self.from_graveyard
+            && self.activators.is_none()
+            && self.keyword.is_none()
+            && self.reduction.is_none()
+            && !self.counted
+            && self.cost
+                == Cost {
+                    tap: true,
+                    ..Cost::default()
+                })
+        .then_some(*one)
+    }
 }
 
 /// How a face-down card turns face up (CR 702.37, 702.168).

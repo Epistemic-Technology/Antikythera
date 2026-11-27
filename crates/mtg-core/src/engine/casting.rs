@@ -8519,6 +8519,18 @@ impl GameState {
                         }
                     }
                     AbilityDef::TapForMana(m) => list.push((id, *m)),
+                    // `activated {T}: add {C}`: the same as `mana {C}`.
+                    AbilityDef::Activated(a) => {
+                        if let Some(m) = a.plain_tap_mana() {
+                            if m == Mana::Chosen {
+                                if let Some(c) = o.chosen.color() {
+                                    list.push((id, Mana::Colored(c)));
+                                }
+                            } else {
+                                list.push((id, m));
+                            }
+                        }
+                    }
                     // Sources that sacrifice themselves go after the rest.
                     AbilityDef::SacForMana(_) => any_sacrificed = true,
                     _ => {}
