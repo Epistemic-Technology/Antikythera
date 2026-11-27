@@ -4234,11 +4234,16 @@ impl Fmt {
             Effect::IfTarget(n, f, inner, check)
                 if check.tense == crate::ast::TargetTense::Is
                     && !check.after
-                    && *f == Filter::warped() =>
+                    && (*f == Filter::warped() || *f == Filter::underpaid()) =>
             {
                 format!(
-                    "if target {} warped, {}{}",
+                    "if target {} {}, {}{}",
                     n + 1,
+                    if *f == Filter::warped() {
+                        "warped"
+                    } else {
+                        "underpaid"
+                    },
                     if check.also { "also " } else { "" },
                     self.line(inner, t)
                 )
@@ -4527,6 +4532,9 @@ impl Fmt {
                     ),
                     ChooseAct::DiscardedToBattlefield => format!(
                         "put {n} {f} {cs} discarded this way onto battlefield tapped chosen"
+                    ),
+                    ChooseAct::AnyGraveyardToBattlefield => format!(
+                        "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
                     ),
                     ChooseAct::GraveyardToBattlefield {
                         tapped,
@@ -6432,6 +6440,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
     }
+    if f.status.controller_combat_damaged {
+        words.push("whose controller was dealt combat damage by this this turn".to_string());
+    }
     match f.attached_to {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
@@ -7116,6 +7127,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::OfCreature => "an ability of a creature",
         K::Exhaust => "an exhaust ability",
         K::Loyalty => "a loyalty ability",
+        K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
     };
@@ -8536,6 +8548,8 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::YourTurn | StaticCond::DuringYourTurn => "your turn".to_string(),
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
+        StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player life {}",
             match cmp {
@@ -8682,6 +8696,10 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttackedThisTurn => "attacked this turn".to_string(),
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
+        StaticCond::AttackedThisCombat(fs) => format!(
+            "attacked this combat with {}",
+            fs.iter().map(filter).collect::<Vec<_>>().join(" and ")
+        ),
         StaticCond::EnteredWith {
             filter: f,
             had: false,
@@ -9571,6 +9589,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" if in graveyard");
                     None
                 }
+                Some(crate::ast::TrigCond::Underpaid) => {
+                    head.push_str(" if it underpaid");
+                    None
+                }
+                Some(crate::ast::TrigCond::DefenderMostLife) => {
+                    head.push_str(" if defender most life");
+                    None
+                }
                 Some(crate::ast::TrigCond::ItsStat {
                     stat,
                     cmp,
@@ -9765,6 +9791,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     let _ = writeln!(
                         out,
                         "{indent}static during turns other than yours, {}: {mods}",
+                        static_subject(fl)
+                    );
+                }
+                Some(StaticCond::And(a, b)) if *cond_first && **a == StaticCond::DuringYourTurn => {
+                    let _ = writeln!(
+                        out,
+                        "{indent}static during your turn, as long as {}, {}: {mods}",
+                        static_cond(b),
                         static_subject(fl)
                     );
                 }

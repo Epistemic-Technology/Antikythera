@@ -2669,6 +2669,11 @@ impl Compiler<'_> {
             StaticCond::YourTurn | StaticCond::DuringYourTurn => StaticCondition::YourTurn,
             StaticCond::NotYourTurn => StaticCondition::NotYourTurn,
             StaticCond::NotTheirTurn => StaticCondition::NotTheirTurn,
+            StaticCond::TheyLostLife => StaticCondition::ThatLostLife,
+            // No opponent has more life: the most or tied for most.
+            StaticCond::MostLife => StaticCondition::Not(Box::new(
+                StaticCondition::OpponentHasMore(mtg_core::card::MoreWhat::Life),
+            )),
             StaticCond::TargetLife { life, cmp, .. } => StaticCondition::ThatLife {
                 n: *life,
                 cmp: *cmp,
@@ -2831,6 +2836,11 @@ impl Compiler<'_> {
             }
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
+            StaticCond::AttackedThisCombat(fs) => fs
+                .iter()
+                .map(|f| listed(TurnEvent::CombatAttacked, self.filter(f), 1, false))
+                .reduce(|a, b| StaticCondition::And(Box::new(a), Box::new(b)))
+                .expect("a filter"),
             // `had` is wording.
             StaticCond::EnteredWith { filter, .. } => {
                 listed(TurnEvent::Entered, self.filter(filter), 1, false)
@@ -7936,6 +7946,21 @@ impl Compiler<'_> {
                         }
                         None
                     }
+                    Some(crate::ast::TrigCond::DefenderMostLife) => {
+                        Some(mtg_core::card::Condition::Static(
+                            self.pool.intern_condition(
+                                mtg_core::card::StaticCondition::DefenderMostLife,
+                            ),
+                        ))
+                    }
+                    Some(crate::ast::TrigCond::Underpaid) => {
+                        let mut f = ObjFilter::default();
+                        f.status.underpaid = true;
+                        Some(mtg_core::card::Condition::Static(
+                            self.pool
+                                .intern_condition(mtg_core::card::StaticCondition::TriggerIs(f)),
+                        ))
+                    }
                     Some(crate::ast::TrigCond::ItsStat { stat, cmp, n, .. }) => {
                         let mut f = ObjFilter::default();
                         match stat {
@@ -9407,6 +9432,8 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
+        StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
+        StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::CountAtLeast(n, _) if !n.in_static() => {
             Some("a static ability can't use this count: it exists only while an effect resolves")
         }

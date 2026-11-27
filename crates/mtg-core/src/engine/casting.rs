@@ -1981,7 +1981,7 @@ impl GameState {
                         .collect()
                 })
             }
-            ChooseAct::ExileFromAnyGraveyard => self
+            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
                 .players_in_game()
                 .flat_map(|q| self.player(q).graveyard.iter().copied())
                 .filter(|id| card_ok(*id))
@@ -2407,6 +2407,7 @@ impl GameState {
                 }
                 ChooseAct::MilledToBattlefield
                 | ChooseAct::GraveyardToBattlefield { .. }
+                | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. } => {
                     let (tapped, counter) = match act {
@@ -2420,7 +2421,8 @@ impl GameState {
                     };
                     // "under your control": a card from another graveyard.
                     let controller = match act {
-                        ChooseAct::ThisWayToBattlefield { .. } => p,
+                        ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::AnyGraveyardToBattlefield => p,
                         _ => self.objects[id].owner,
                     };
                     let new = self.put_onto_battlefield_with(
@@ -2921,6 +2923,15 @@ impl GameState {
                 }
                 _ => false,
             },
+            // "If they lost life this turn": the targeted player.
+            crate::card::StaticCondition::ThatLostLife => ctx
+                .targets
+                .iter()
+                .find_map(|t| match t {
+                    Target::Player(p) => Some(*p),
+                    Target::Object(_) => None,
+                })
+                .is_some_and(|p| self.tallied(crate::card::TurnEvent::LifeLost, p) > 0),
             // "If X is 10 or more": the resolution's X (CR 107.3).
             crate::card::StaticCondition::XIs { n, at_least } => {
                 if at_least {
@@ -12732,8 +12743,32 @@ impl GameState {
             && f.status.bound.is_none()
             && !f.enchanted_player
             && !f.status.except_your_tokens
+            && !f.status.controller_combat_damaged
         {
             return std::borrow::Cow::Borrowed(f);
+        }
+        // "each nonland permanent ... whose controller was dealt combat
+        // damage by this creature this turn" (Steel Hellkite): the players
+        // the source dealt combat damage to this turn.
+        if f.status.controller_combat_damaged {
+            let mut g = f.clone();
+            g.status.controller_combat_damaged = false;
+            let source = self.current_object(ctx.source).unwrap_or(ctx.source);
+            let hit: Vec<PlayerId> = self
+                .players_in_game()
+                .filter(|p| {
+                    self.combat_damaged_players_this_turn
+                        .contains(&(source, *p))
+                })
+                .collect();
+            match hit.as_slice() {
+                [p] => g.controlled_by = Some(*p),
+                // No player: nothing matches.
+                [] => g.named = Some((crate::card::CardRef(u32::MAX), true)),
+                // Every player (CR 802 has more; this game has two).
+                _ => {}
+            }
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
         }
         // "each creature except for tokens you control": the effect's
         // controller's.
@@ -21103,6 +21138,7 @@ impl GameState {
                     q.mana_value_x = false;
                     q.protector = None;
                     q.warped = false;
+                    q.underpaid = false;
                     q.any()
                 }
         }
@@ -21144,6 +21180,11 @@ impl GameState {
                 o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
             })
         {
+            return false;
+        }
+        // "If the amount of mana spent to cast that spell was less than its
+        // mana value" (Unravel): as it last existed.
+        if filter.status.underpaid && !self.underpaid(id) {
             return false;
         }
         // "If an opponent protects it" (CR 310.8): a battle still on the

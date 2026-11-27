@@ -628,6 +628,26 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             types.len() >= *n
         }
         StaticCondition::YouControl { filter, at_least } => {
+            // "As long as you control eight or more permanents named Phoenix
+            // Fleet Airship": "named ~" filled in from the source's
+            // definition (its name, which no layer here changes).
+            let filled;
+            let filter = if let Some(crate::card::Same {
+                of: crate::card::SameOf::Source,
+                what: crate::card::SameWhat::Name | crate::card::SameWhat::NotName,
+            }) = filter.same
+                && let Some(o) = state.objects.get(source)
+            {
+                filled = filter.with_same(
+                    Some(o.def),
+                    crate::mana::ColorSet::default(),
+                    None,
+                    crate::card::TypeSet::EMPTY,
+                );
+                &filled
+            } else {
+                filter
+            };
             let n = work
                 .ids
                 .iter()

@@ -4973,7 +4973,11 @@ impl P {
                     Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn))
                 } else if self.eat_word("if") {
                     let at = self.pos;
-                    if self.eat_words(&["it", "had", "counter"]) {
+                    if self.eat_words(&["it", "underpaid"]) {
+                        Some(crate::ast::TrigCond::Underpaid)
+                    } else if self.eat_words(&["defender", "most", "life"]) {
+                        Some(crate::ast::TrigCond::DefenderMostLife)
+                    } else if self.eat_words(&["it", "had", "counter"]) {
                         Some(crate::ast::TrigCond::HadCounter { one_or_more: false })
                     } else if self.eat_words(&["it", "had", "one", "or", "more", "counters"]) {
                         Some(crate::ast::TrigCond::HadCounter { one_or_more: true })
@@ -5389,6 +5393,16 @@ impl P {
                     condition = Some(StaticCond::DuringYourTurn);
                     cond_first = true;
                     self.expect(&Tok::Comma)?;
+                    // `during your turn, as long as <condition>,`: "During
+                    // your turn, as long as Kaito has one or more loyalty
+                    // counters on him, ..." (both hold).
+                    if self.eat_words(&["as", "long", "as"]) {
+                        condition = Some(StaticCond::And(
+                            Box::new(StaticCond::DuringYourTurn),
+                            Box::new(self.static_cond()?),
+                        ));
+                        self.expect(&Tok::Comma)?;
+                    }
                 } else if self.eat_words(&["during", "turns", "other", "than", "yours"]) {
                     condition = Some(StaticCond::NotYourTurn);
                     cond_first = true;
@@ -6867,6 +6881,13 @@ impl P {
         if self.eat_words(&["attacked", "a", "battle", "this", "turn"]) {
             return Ok(StaticCond::AttackedBattleThisTurn);
         }
+        if self.eat_words(&["attacked", "this", "combat", "with"]) {
+            let mut all = vec![self.filter()?];
+            while self.eat_word("and") {
+                all.push(self.filter()?);
+            }
+            return Ok(StaticCond::AttackedThisCombat(all));
+        }
         if self.eat_words(&["attacked", "with"]) {
             let f = self.filter()?;
             self.expect_words(&["this", "turn"])?;
@@ -7237,6 +7258,12 @@ impl P {
         }
         // `target player life exactly 10`: declares the target (last, so
         // a failed parse declares nothing).
+        if self.eat_words(&["they", "lost", "life", "this", "turn"]) {
+            return Ok(StaticCond::TheyLostLife);
+        }
+        if self.eat_words(&["most", "life"]) {
+            return Ok(StaticCond::MostLife);
+        }
         if self.at_words(&["target", "player", "life"]) {
             self.pos += 3;
             let exactly = self.eat_word("exactly");
@@ -9003,7 +9030,7 @@ impl P {
 
     /// `if target 1 warped, [also] ...`: "If that creature was cast for
     /// its warp cost, it also ..." (Full Bore), after the number.
-    fn if_target_warped(&mut self, n: usize) -> R<Effect> {
+    fn if_target_warped(&mut self, n: usize, check: Filter) -> R<Effect> {
         if n == 0 || n > self.targets.len() {
             return self.fail(format!("target {n} has not been declared"));
         }
@@ -9014,7 +9041,7 @@ impl P {
         self.subject = saved;
         Ok(Effect::IfTarget(
             n - 1,
-            Filter::warped(),
+            check,
             vec![s],
             crate::ast::TargetCheck {
                 tense: crate::ast::TargetTense::Is,
@@ -9037,7 +9064,12 @@ impl P {
             return self.fail(format!("target {n} has not been declared"));
         }
         if !full && !that && self.eat_word("warped") {
-            return self.if_target_warped(n);
+            return self.if_target_warped(n, Filter::warped());
+        }
+        // `if target 1 underpaid, ...`: "If the amount of mana spent to
+        // cast that spell was less than its mana value, ..." (Unravel).
+        if !full && !that && self.eat_word("underpaid") {
+            return self.if_target_warped(n, Filter::underpaid());
         }
         // `if target 1 isnt creature`: "If it isn't a creature", the
         // check `noncreature`.
@@ -13017,6 +13049,30 @@ impl P {
                 let f = card_filter(self)?;
                 self.pos += 7;
                 (ChooseAct::GraveyardToTop, f)
+            }
+            // `put 1 creature card from a graveyard onto battlefield under
+            // your control chosen` (Victor, Valgavoth's Seneschal).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "from",
+                            "a",
+                            "graveyard",
+                            "onto",
+                            "battlefield",
+                            "under",
+                            "your",
+                            "control",
+                        ]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 8;
+                (ChooseAct::AnyGraveyardToBattlefield, f)
             }
             // `put any number creature card from hand onto battlefield
             // chosen`, `put 1 land card from hand or graveyard onto
@@ -20219,6 +20275,25 @@ impl P {
                     f.status.damaged_by_source = true;
                     self.pos += 6;
                 }
+                // "whose controller was dealt combat damage by this creature
+                // this turn" (Steel Hellkite).
+                "whose"
+                    if self.at_words(&[
+                        "whose",
+                        "controller",
+                        "was",
+                        "dealt",
+                        "combat",
+                        "damage",
+                        "by",
+                        "this",
+                        "this",
+                        "turn",
+                    ]) =>
+                {
+                    f.status.controller_combat_damaged = true;
+                    self.pos += 10;
+                }
                 // In a delayed trigger about a creature (Touch of
                 // Moonglove): "a creature dealt damage by that creature
                 // this turn", that creature being what it is about.
@@ -21277,7 +21352,12 @@ impl P {
     /// whenever you cast ...").
     fn trigger(&mut self) -> R<Trigger> {
         let first = self.trigger_one()?;
-        if self.at_words(&["and", "when"]) || self.at_words(&["and", "whenever"]) {
+        // "When this enchantment enters and at the beginning of your
+        // upkeep" (Obsessive Pursuit): `and at beginning ...`.
+        if self.at_words(&["and", "when"])
+            || self.at_words(&["and", "whenever"])
+            || self.at_words(&["and", "at", "beginning"])
+        {
             self.pos += 1;
             let when = self.at_word("when");
             let mut second = self.trigger_one()?;
@@ -21610,7 +21690,14 @@ impl P {
             } else if self.eat_words(&["an", "exhaust", "ability"]) {
                 ActivationKind::Exhaust
             } else if self.eat_words(&["a", "loyalty", "ability"]) {
-                ActivationKind::Loyalty
+                // `removing 2`: ", if you removed two or more loyalty
+                // counters to activate it".
+                if self.eat_word("removing") {
+                    let n = self.number()?;
+                    ActivationKind::LoyaltyRemoving(u8::try_from(n).unwrap_or(u8::MAX))
+                } else {
+                    ActivationKind::Loyalty
+                }
             } else if self.eat_words(&["a", "ninjutsu", "ability"]) {
                 ActivationKind::Ninjutsu
             } else if self.eat_words(&[

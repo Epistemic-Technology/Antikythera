@@ -1812,6 +1812,12 @@ struct Ctx<'a> {
     targets: &'a [Target],
     source_mentioned: bool,
     target_mentioned: Vec<bool>,
+    /// The targeted player the last subject called "they" ("If they lost
+    /// life this turn, they reveal their hand"): its verb is plural.
+    they_target: Option<usize>,
+    /// After "If they lost life this turn": a targeted player named again
+    /// is "they".
+    players_they: bool,
     /// What each target is now called after its first mention.
     target_noun: Vec<String>,
     groups_mentioned: HashSet<Recipient>,
@@ -1965,6 +1971,8 @@ impl<'a> Ctx<'a> {
             targets,
             source_mentioned: false,
             target_mentioned: vec![false; targets.len()],
+            they_target: None,
+            players_they: false,
             target_noun: targets.iter().map(target_noun).collect(),
             groups_mentioned: HashSet::new(),
             in_delayed: false,
@@ -2885,6 +2893,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn subj(&mut self, r: Recipient) -> String {
+        self.they_target = None;
         match r {
             Recipient::TriggeringThey => "they".to_string(),
             // "Untap them. They gain haste until end of turn."; "Create
@@ -2912,6 +2921,17 @@ impl<'a> Ctx<'a> {
             {
                 self.target_mentioned[i] = true;
                 format!("that {}", self.target_noun[i])
+            }
+            // "Choose target opponent. If they lost life this turn, they
+            // reveal their hand" (Thought-Stalker Warlock): a player named
+            // again is "they".
+            Recipient::Target(i)
+                if self.players_they
+                    && self.target_mentioned[i]
+                    && self.target_noun[i] == "player" =>
+            {
+                self.they_target = Some(i);
+                "they".to_string()
             }
             Recipient::Target(i) | Recipient::ThatTarget(i) => {
                 if self.target_mentioned[i] {
@@ -3308,6 +3328,7 @@ impl<'a> Ctx<'a> {
     fn verb(&self, r: Recipient, singular: &'static str, plural: &'static str) -> &'static str {
         if r == Recipient::You
             || r == Recipient::TriggeringThey
+            || matches!(r, Recipient::Target(i) if self.they_target == Some(i))
             || (Self::is_plural(r) && !self.each_group(r))
             || self.is_many(r)
             // "The Neutrinos get +1/+0": a card with `pronoun they` takes
@@ -4530,6 +4551,14 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "a creature dealt damage by this creature this turn".
     if f.status.damaged_by_source {
         let _ = write!(s, " dealt damage by {} this turn", this_ref(card));
+    }
+    // "whose controller was dealt combat damage by this creature this turn".
+    if f.status.controller_combat_damaged {
+        let _ = write!(
+            s,
+            " whose controller was dealt combat damage by {} this turn",
+            this_ref(card)
+        );
     }
     if let Some(c) = f.chosen
         && !chosen_first
@@ -8303,13 +8332,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 objs
             };
+            // "Tokka & Rahzar deal 3 damage to that player": a source with
+            // `pronoun they` takes the plural verb.
+            let deals = if *by == Recipient::Source
+                && ctx.card.pronoun == Some(crate::ast::Pronoun::They)
+                && s != "it"
+            {
+                "deal"
+            } else {
+                "deals"
+            };
             Clause::with_subject(
                 Recipient::Source,
                 s,
                 if *that_amount {
-                    format!("deals that amount of damage to {objs}")
+                    format!("{deals} that amount of damage to {objs}")
                 } else {
-                    format!("deals {} damage to {objs}", digits(*amount))
+                    format!("{deals} {} damage to {objs}", digits(*amount))
                 },
             )
         }
@@ -10432,7 +10471,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::BlocksIfAble { blocker, attacker } => {
             let s = ctx.subj(*blocker);
-            let a = ctx.obj(*attacker);
+            // "Whenever a Wolf you control attacks, ..., target creature an
+            // opponent controls blocks that Wolf this combat if able."
+            // (Tolsimir, Midnight's Light): the attacker named by its one
+            // creature type.
+            let a = match (attacker, ctx.trigger) {
+                (
+                    Recipient::TriggeringObject,
+                    Some(Trigger::Attacks(crate::ast::TriggerObj::Filter(f))),
+                ) if f.subtypes.len() == 1 && f.types.is_empty() => {
+                    format!("that {}", f.subtypes[0])
+                }
+                _ => ctx.obj(*attacker),
+            };
             Clause::with_subject(*blocker, s, format!("blocks {a} this turn if able"))
         }
         Effect::CantBlockThis { blocker, attacker } => {
@@ -13528,6 +13579,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "they reveal their hand, you choose a nonland card from it,
+            // and they discard that card" (Thought-Stalker Warlock).
+            if s == "they" && !*may && !*top {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand, you choose {what} from it{after}, and they discard that card",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let then = if *may && ctx.before_if_you_dont {
                 "If you do, that player discards"
             } else if s.eq_ignore_ascii_case("that player") {
@@ -13919,6 +13982,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChooseAct::DiscardedToBattlefield => format!(
                     "put {} discarded this way onto the battlefield tapped under your control",
+                    cards()
+                ),
+                ChooseAct::AnyGraveyardToBattlefield => format!(
+                    "put {} from a graveyard onto the battlefield under your control",
                     cards()
                 ),
                 ChooseAct::GraveyardToBattlefield {
@@ -15637,6 +15704,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let kicked = *c == StaticCond::Kicked && !has_gift(ctx.card);
             // "If target player has exactly 10 life, ... that player": the
             // target named in the condition.
+            if *c == StaticCond::TheyLostLife {
+                ctx.players_they = true;
+            }
             if let StaticCond::TargetLife { n, .. } = c
                 && let Some(m) = ctx.target_mentioned.get_mut(*n)
             {
@@ -15659,6 +15729,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // spell. If X is 4 or more, draw a card." (Shantotto): the
                 // X named before.
                 format!("X is {at_least} or more")
+            } else if let StaticCond::SacrificedWith {
+                n: Some(n),
+                have: false,
+                ..
+            } = c
+                && ctx.card.counts.iter().any(|k| {
+                    k.style == crate::ast::CountStyle::Where
+                        && k.expr == crate::ast::CountExpr::SacrificedThisTurn
+                })
+            {
+                // "..., where X is the number of permanents you've
+                // sacrificed this turn. If X is three or more, ..."
+                // (Obsessive Pursuit): the X named before.
+                format!("X is {} or more", number_word(*n))
             } else if matches!(c, StaticCond::Suspected(_))
                 && !is_spell(ctx.card)
                 && !ctx.source_mentioned
@@ -16092,6 +16176,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // gains trample and haste until end of turn." (Full Bore).
                 (TargetTense::Is, _) if *f == Filter::warped() => {
                     format!("that {noun} was cast for its warp cost")
+                }
+                // "If the amount of mana spent to cast that spell was less
+                // than its mana value, you draw a card." (Unravel).
+                (TargetTense::Is, _) if *f == Filter::underpaid() => {
+                    format!(
+                        "the amount of mana spent to cast that {noun} was less than its mana value"
+                    )
                 }
                 // "If an opponent protects it, remove a defense counter
                 // from it." (Portent Tracker).
@@ -18923,6 +19014,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             trigger_subject(o, ctx)
         ),
         Trigger::YouTap(f) => format!("whenever you tap {}", filter_a(f, ctx.card)),
+        // "Whenever you activate a loyalty ability, if you removed two or
+        // more loyalty counters to activate it, draw a card."
+        Trigger::Activates {
+            whose,
+            kind: mtg_core::card::ActivationKind::LoyaltyRemoving(n),
+        } => format!(
+            "whenever {}, if you removed {} or more loyalty counters to activate it",
+            crate::format::activates_words(*whose, mtg_core::card::ActivationKind::Loyalty),
+            number_word(u32::from(*n))
+        ),
         Trigger::Activates { whose, kind } => {
             format!("whenever {}", crate::format::activates_words(*whose, *kind))
         }
@@ -22000,6 +22101,43 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         words.extend(types.iter().map(|t| type_noun(*t).to_string()));
         return format!("{subject} is a {}.", words.join(" "));
     }
+    // "This Case is a 4/4 Gorgon creature with deathtouch and lifelink in
+    // addition to its other types." (Case of the Gorgon's Kiss): the same
+    // noun phrase with keywords.
+    if let [
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        subs @ ..,
+        Mod::AddTypes(types),
+        Mod::AddKeywords(ks),
+    ] = mods
+        && !plural_form
+        && !filter.enchanted
+        && subs.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
+    {
+        let mut words = vec![format!("{p}/{t}")];
+        words.extend(subs.iter().filter_map(|m| match m {
+            Mod::AddSubtype(s) => Some(s.clone()),
+            _ => None,
+        }));
+        words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+        // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
+        // Nightmares): a planeswalker that is a creature too.
+        if card.types.contains(&CardType::Planeswalker) {
+            return format!(
+                "{subject} is a {} and has {}.",
+                words.join(" "),
+                keywords_list(ks)
+            );
+        }
+        return format!(
+            "{subject} is a {} with {} in addition to its other types.",
+            words.join(" "),
+            keywords_list(ks)
+        );
+    }
     // "Enchanted land is a 2/2 blue Elemental creature with flying. It's
     // still a land." (Wind Zendikon): base P/T, a set color, subtypes, and
     // a type added to a land as one noun phrase.
@@ -22996,6 +23134,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YourTurn | StaticCond::DuringYourTurn => "it's your turn".to_string(),
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
+        StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player has {}",
             match cmp {
@@ -23022,9 +23162,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             kind.name()
         ),
         StaticCond::SourceCountersOneOrMore(kind) => format!(
-            "{} has one or more {} counters on it",
+            "{} has one or more {} counters on {}",
             this_ref(card),
-            kind.name()
+            kind.name(),
+            it_obj(card)
         ),
         StaticCond::SourceHasNoCounters(kind) => format!(
             "{} has no {} counters on {}",
@@ -23598,6 +23739,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
         }
+        // "if a Pirate and a Vehicle attacked this combat".
+        StaticCond::AttackedThisCombat(fs) => format!(
+            "{} attacked this combat",
+            fs.iter()
+                .map(|f| filter_a(f, card))
+                .collect::<Vec<_>>()
+                .join(" and ")
+        ),
         StaticCond::EnteredWith {
             filter: f,
             had: false,
@@ -24419,6 +24568,15 @@ fn conditional_static(
     card: &Card,
     subtype_first: bool,
 ) -> String {
+    // "During your turn, as long as Kaito has one or more loyalty counters
+    // on him, he's a 3/4 Ninja creature and has hexproof."
+    if first
+        && let StaticCond::And(a, b) = c
+        && **a == StaticCond::DuringYourTurn
+    {
+        let rest = conditional_static(body, b, true, card, subtype_first);
+        return format!("During your turn, {}", lowercase_first(&rest));
+    }
     let mut cond = static_cond_text(c, card);
     // "as long as it's enchanted" about the subject; "as long as this
     // creature is enchanted" when the subject is something else.
@@ -24450,8 +24608,13 @@ fn conditional_static(
         {
             // "As long as this creature has four or more oil counters on
             // it, it gets +2/+0."; "..., it's an artifact creature." (War
-            // Balloon): Oracle contracts the verb after the condition.
-            it_after_cond(&body[this.len()..])
+            // Balloon): Oracle contracts the verb after the condition;
+            // "..., he's a 3/4 Ninja creature" (Kaito, Bane of Nightmares).
+            let pred = body[this.len()..].trim_start();
+            match pred.strip_prefix("is ") {
+                Some(p) => format!("{} {p}", its_is(card)),
+                None => format!("{} {pred}", it_subj(card)),
+            }
         } else if matches!(c, StaticCond::SourceHistory { .. }) && body.starts_with(&this) {
             // "As long as you've put one or more +1/+1 counters on Beast
             // this turn, he has flying."
@@ -24938,6 +25101,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // this card to your hand." (Auntie's Snitch).
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     out.push_str(", if this card is in your graveyard");
+                }
+                // "Whenever this creature attacks the player with the most
+                // life or tied for most life".
+                Some(crate::ast::TrigCond::DefenderMostLife) => {
+                    out.push_str(" the player with the most life or tied for most life");
+                }
+                Some(crate::ast::TrigCond::Underpaid) => {
+                    out.push_str(
+                        ", if the amount of mana spent to cast it was less than its mana value",
+                    );
                 }
                 // "if that creature has greater power or toughness than
                 // this creature" (Evolving Adaptive).

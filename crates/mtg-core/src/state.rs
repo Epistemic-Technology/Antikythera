@@ -1267,6 +1267,7 @@ impl Duration {
 
 /// What a stored continuous effect applies to.
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)] // a filter, as written; few are stored
 pub enum Affected {
     /// A set locked in when the effect was created (CR 611.2c).
     Objects(SmallVec<[ObjId; 2]>),
@@ -2208,6 +2209,10 @@ pub struct GameState {
     /// turn ("target creature that dealt damage to you this turn"), each
     /// once.
     pub damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// The same for combat damage alone ("each nonland permanent ...
+    /// whose controller was dealt combat damage by this creature this
+    /// turn", Steel Hellkite), each once.
+    pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
     /// Counters put on permanents this turn, with the player who put them
     /// and whether they were +1/+1 counters ("as long as you've put one or
     /// more +1/+1 counters on this creature this turn"), each once; kept
@@ -2858,9 +2863,18 @@ impl GameState {
         use crate::card::TurnEvent;
         let whose = |controller: PlayerId| p.is_none_or(|p| controller == p);
         let n = match c.kind {
-            TurnEvent::Attacked => self
+            TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn
                 .iter()
+                // "attacked this combat": declared in the current combat,
+                // still attacking or removed from combat since.
+                .filter(|id| {
+                    c.kind == TurnEvent::Attacked
+                        || self
+                            .combat
+                            .as_ref()
+                            .is_some_and(|cb| cb.attacker(**id).is_some() || cb.left.contains(*id))
+                })
                 .filter(|id| {
                     let (controller, ch) = match self.objects.get(**id) {
                         Some(o) => (o.controller, self.characteristics(**id)),
@@ -5455,6 +5469,31 @@ impl GameState {
             .unwrap_or_default()
     }
 
+    /// Whether less mana was spent to cast spell `id` than its mana value
+    /// (CR 601.2h, 202.3; `StatusQuals::underpaid`): X counts in both, and
+    /// a spell cast without paying its mana cost had none spent. A spell
+    /// no longer on the stack is judged as it last existed.
+    pub fn underpaid(&self, id: ObjId) -> bool {
+        let Some(o) = self
+            .objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+        else {
+            return false;
+        };
+        let cost = &self.pool.get(o.def).mana_cost;
+        let mut mv = cost.mana_value();
+        if cost.has_x() {
+            let xs = cost
+                .symbols()
+                .iter()
+                .filter(|s| **s == crate::mana::ManaSymbol::X)
+                .count();
+            mv += u32::try_from(xs).unwrap_or(1) * self.x_of(id);
+        }
+        self.spent_on(id).count(crate::card::SpentKind::Total) < mv
+    }
+
     /// `condition_now` for an ability that `trigger_obj` triggered: "that
     /// spell" in a condition is that object (CR 603.4).
     pub fn condition_for(
@@ -5475,7 +5514,28 @@ impl GameState {
         }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
+        // "attacks the player with the most life or tied for most life".
+        if *cond == crate::card::StaticCondition::DefenderMostLife {
+            let defender = trigger_obj.and_then(|t| {
+                self.combat
+                    .as_ref()
+                    .and_then(|c| c.attacker(t))
+                    .and_then(|a| match a.attacking {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+            });
+            return defender.is_some_and(|d| {
+                let life = self.player(d).life;
+                self.players_in_game().all(|q| self.player(q).life <= life)
+            });
+        }
         if let crate::card::StaticCondition::TriggerIs(f) = cond {
+            // "if the amount of mana spent to cast it was less than its mana
+            // value" (Tokka & Rahzar).
+            if f.status.underpaid && !trigger_obj.is_some_and(|t| self.underpaid(t)) {
+                return false;
+            }
             return trigger_obj.is_some_and(|t| {
                 let controller = self
                     .objects
@@ -5814,6 +5874,8 @@ impl GameState {
             | C::MoreVotes { .. }
             | C::NotTheirTurn
             | C::ThatLife { .. }
+            | C::ThatLostLife
+            | C::DefenderMostLife
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {

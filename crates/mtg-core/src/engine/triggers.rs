@@ -2631,6 +2631,15 @@ impl GameState {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Exhaust)
                     }
                     crate::card::ActivationKind::Loyalty => ab.is_loyalty(),
+                    // CR 606.4: the loyalty counters removed to pay the cost.
+                    crate::card::ActivationKind::LoyaltyRemoving(n) => {
+                        let removed = if ab.cost.loyalty_x {
+                            self.x_of(*obj)
+                        } else {
+                            u32::try_from(-ab.cost.loyalty).unwrap_or(0)
+                        };
+                        removed >= u32::from(*n)
+                    }
                     crate::card::ActivationKind::Ninjutsu => {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Ninjutsu)
                     }

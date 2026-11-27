@@ -1627,6 +1627,18 @@ impl Filter {
         }
     }
 
+    /// A spell cast for less mana than its mana value (CR 601.2h, 202.3):
+    /// `if target 1 underpaid, ...` (Unravel).
+    pub fn underpaid() -> Filter {
+        Filter {
+            status: mtg_core::card::StatusQuals {
+                underpaid: true,
+                ..Default::default()
+            },
+            ..Filter::default()
+        }
+    }
+
     /// A battle its protector is `who` of (CR 310.8): `if an opponent
     /// protects target 1, ...`, `if you protect target 1, ...`.
     pub fn protected_by(who: Who) -> Filter {
@@ -2782,6 +2794,14 @@ pub enum Ability {
 #[allow(clippy::large_enum_variant)]
 pub enum TrigCond {
     Core(Condition),
+    /// `if defender most life` after `whenever this attacks`: "Whenever
+    /// this creature attacks the player with the most life or tied for
+    /// most life" (Preacher of the Schism).
+    DefenderMostLife,
+    /// `if it underpaid` after a cast trigger: "if the amount of mana spent
+    /// to cast it was less than its mana value" (Tokka & Rahzar, Terrible
+    /// Twos; `StaticCondition::TriggerIs` with `StatusQuals::underpaid`).
+    Underpaid,
     Static(StaticCond),
     /// `while <condition>` after an attack or block trigger: judged only as
     /// the event happens ("Whenever this creature attacks while you control
@@ -3500,6 +3520,12 @@ pub enum StaticCond {
         life: i32,
         cmp: mtg_core::card::Cmp,
     },
+    /// `they lost life this turn` (after `if`, with a target player
+    /// declared): "they lost life this turn" (Thought-Stalker Warlock).
+    TheyLostLife,
+    /// `most life`: "you have the most life or are tied for most life"
+    /// (no opponent has more life than you).
+    MostLife,
     /// `attacker Rat`: "a Rat is attacking"; `attacker creature at you`:
     /// "a creature is attacking you".
     AttackerIs {
@@ -3678,6 +3704,11 @@ pub enum StaticCond {
     /// `attacked with Spacecraft this turn`: "you attacked with a
     /// Spacecraft this turn".
     AttackedWith(Filter),
+    /// `attacked this combat with Pirate and Vehicle`: "a Pirate and a
+    /// Vehicle attacked this combat" (Fearless Swashbuckler): for each
+    /// filter, one of your creatures declared as an attacker in the
+    /// current combat matches it (one creature may match several).
+    AttackedThisCombat(Vec<Filter>),
     /// `entered another Knight this turn`: "another Knight entered the
     /// battlefield under your control this turn" (judged as it is or as it
     /// last existed); `had another creature enter this turn`: "you had
