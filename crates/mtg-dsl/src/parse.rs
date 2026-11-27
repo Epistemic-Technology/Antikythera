@@ -7608,6 +7608,7 @@ impl P {
         let per_player = self.at_words(&["for", "each", "player"])
             && self.peek_at(3) == Some(&Tok::Comma)
             && self.word_at(4).as_deref() != Some("choose")
+            && !self.untargeted_destroy_ahead()
             && !(self.word_at(4).as_deref() == Some("you")
                 && self.word_at(5).as_deref() == Some("choose"));
         if per_player {
@@ -8605,6 +8606,7 @@ impl P {
             return true;
         }
         self.at_words(&["an", "opponent", "gains", "control"])
+            || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
 
@@ -9623,6 +9625,16 @@ impl P {
         Ok(None)
     }
 
+    /// At `for each player, destroy up to 1 <filter> that player
+    /// controls` with no `target` (`ChooseBy::Destroy`).
+    fn untargeted_destroy_ahead(&self) -> bool {
+        self.word_at(4).as_deref() == Some("destroy")
+            && self.word_at(5).as_deref() == Some("up")
+            && self.word_at(6).as_deref() == Some("to")
+            && matches!(self.peek_at(7), Some(Tok::Num(_)))
+            && self.word_at(8).as_deref() != Some("target")
+    }
+
     /// After `<who> chooses` or `for each player, [you] choose`: what is
     /// chosen among each player's permanents (`Effect::ChooseFor`; one
     /// permanent by each player is `Effect::PlayerChooses`).
@@ -9664,8 +9676,11 @@ impl P {
             owner(self, &mut f)?;
             among = Some(f);
         }
-        let up_to = self.eat_words(&["up", "to"]);
-        let count = if matches!(self.peek(), Some(Tok::Num(_))) {
+        let any_number = self.eat_words(&["any", "number"]);
+        let up_to = any_number || self.eat_words(&["up", "to"]);
+        let count = if any_number {
+            Num::N(crate::ast::ANY_NUMBER)
+        } else if matches!(self.peek(), Some(Tok::Num(_))) {
             self.num()?
         } else {
             Num::N(1)
@@ -9698,7 +9713,21 @@ impl P {
             }
         }
         let each_type = self.eat_words(&["of", "each", "permanent", "type"]);
-        if each && !up_to && count == Num::N(1) && types.is_empty() && among.is_none() && !each_type
+        // "with total power 4 or less" (Destined Confrontation).
+        let total_power = if self.eat_words(&["with", "total", "power"]) {
+            let n = i32::try_from(self.number()?).unwrap_or(i32::MAX);
+            self.expect_words(&["or", "less"])?;
+            Some(n)
+        } else {
+            None
+        };
+        if each
+            && !up_to
+            && count == Num::N(1)
+            && types.is_empty()
+            && among.is_none()
+            && !each_type
+            && total_power.is_none()
         {
             return Ok(Effect::PlayerChooses { who, filter });
         }
@@ -9711,6 +9740,7 @@ impl P {
             types,
             each_type,
             among,
+            total_power,
         })
     }
 
@@ -9746,6 +9776,8 @@ impl P {
                 Some((crate::ast::ChooseBy::You, 6))
             } else if self.word_at(4).as_deref() == Some("choose") {
                 Some((crate::ast::ChooseBy::Bare, 5))
+            } else if self.untargeted_destroy_ahead() {
+                Some((crate::ast::ChooseBy::Destroy, 5))
             } else {
                 None
             };
@@ -11300,6 +11332,12 @@ impl P {
                 }
             }
             "lose" | "loses" if self.eat_word("game") => Ok(Effect::LoseGame { who: subject }),
+            // "Two target players each reveal the top card of their
+            // library. They each lose life equal to the mana value of the
+            // card revealed by the other player. ..." (Parker Luck).
+            "cross" if self.eat_words(&["reveal", "top", "card"]) => {
+                Ok(Effect::CrossReveal { who: subject })
+            }
             // CR 701.12c: "Two target players exchange life totals."
             "exchange" if self.eat_words(&["life", "totals"]) => {
                 Ok(Effect::ExchangeLifeBetween { who: subject })
@@ -11583,6 +11621,9 @@ impl P {
                         || self.at_word("discard")
                         || self.at_word("sacrifice")
                         || self.at_word("shuffle")
+                        // "that player may put a +1/+1 counter on this
+                        // creature" (Cheering Crowd).
+                        || (self.at_word("put") && matches!(self.peek_at(1), Some(Tok::Num(_))))
                         || self.at_words(&["have", "you"])
                         || self.at_words(&["copy", "this"])) =>
             {
@@ -11594,6 +11635,18 @@ impl P {
                     who: subject,
                     inner: vec![s],
                     have_you,
+                })
+            }
+            // `controller of that target 1 does amass Goblins ...`: "Its
+            // controller amasses Goblins X, ..." (`PlayerDoes`: the player
+            // does the sentence written for "you").
+            "does" if subject != Recipient::You => {
+                let saved = self.subject.take();
+                let s = self.sentence()?;
+                self.subject = saved;
+                Ok(Effect::PlayerDoes {
+                    who: subject,
+                    inner: vec![s],
                 })
             }
             // "Its controller may search their library for ...": the
@@ -13327,6 +13380,12 @@ impl P {
     fn battlefield_tail(&mut self, what: Recipient, put: bool) -> R<Effect> {
         self.eat_word("the");
         self.expect_word("battlefield")?;
+        self.battlefield_rest(what, put, false)
+    }
+
+    /// `battlefield_tail` after `battlefield` (or, with `no_zone`, right
+    /// after `return <what>`: "return that card under your control").
+    fn battlefield_rest(&mut self, what: Recipient, put: bool, no_zone: bool) -> R<Effect> {
         let mut tapped = self.eat_word("tapped");
         let mut attacking = tapped && self.eat_words(&["and", "attacking"]);
         // CR 712.14a: `transformed`, `tapped and transformed`.
@@ -13433,6 +13492,7 @@ impl P {
             transformed,
             front_up,
             enters_attacking,
+            no_zone,
         })
     }
 
@@ -14308,6 +14368,12 @@ impl P {
                     None => self.recipient()?,
                 };
                 let place = self.library_place(shuffle)?;
+                // "The owner of target artifact ... shuffles it into their
+                // library. Then that player discovers X" (Zoyowa's
+                // Justice): "that player" is that owner.
+                if of && let Recipient::Target(i) = what {
+                    self.returned = Some(i);
+                }
                 // "Gandalf's owner shuffles him into their library and
                 // draws three cards": the owner stays the subject.
                 if !of && what == Recipient::Source {
@@ -14510,6 +14576,12 @@ impl P {
             "return" => {
                 let all = self.recipients()?;
                 let what = all[0];
+                // "return that card under your control with a finality
+                // counter on it" (Meathook Massacre II): to the
+                // battlefield, the zone unsaid.
+                if all.len() == 1 && self.at_words(&["under", "your", "control"]) {
+                    return self.battlefield_rest(what, false, true);
+                }
                 self.expect_word("to")?;
                 // `to owner's hand`: "to their owner's hand".
                 let owner_hand = self.eat_words(&["owner's", "hand"]);
@@ -17118,8 +17190,15 @@ impl P {
             self.expect_word("it")?;
             // In a triggered ability `it` is the triggering object: its
             // counters of every kind ("the number of counters on it",
-            // Spider-Man Noir).
-            if self.in_trigger && !self.it_source && !self.in_delayed && !self.cast_trigger {
+            // Spider-Man Noir). With no triggering object (a phase or step
+            // trigger), it is the source: "they add {C} for each counter
+            // on it" (Cheering Crowd).
+            if self.in_trigger
+                && !self.it_source
+                && !self.no_trigger_obj
+                && !self.in_delayed
+                && !self.cast_trigger
+            {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
@@ -18201,6 +18280,12 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one check per recipient form
     fn recipient_inner(&mut self) -> R<Recipient> {
+        // "Choose another player. That player gains control of ..."
+        // (Discerning Financier).
+        if self.at_words(&["another", "player", "gains", "control"]) {
+            self.pos += 2;
+            return Ok(Recipient::AnotherPlayer);
+        }
         // "A creature dealt damage this way can't be regenerated this turn."
         if self.eat_words(&["creature", "dealt", "damage", "this", "way"]) {
             return Ok(Recipient::DamagedThisWay);
@@ -19868,6 +19953,17 @@ impl P {
                     self.pos += 2;
                 }
                 // "for each opponent, ... that player controls".
+                // `that named opponent controls`: printed "that opponent
+                // controls" (Omega, Heartless Evolution; wording only).
+                "that"
+                    if self.per_opponent
+                        && self.at_words(&["that", "named", "opponent", "controls"]) =>
+                {
+                    f.who = Some(Who::Opponents);
+                    f.per_opponent = true;
+                    f.your_opponents = true;
+                    self.pos += 4;
+                }
                 "that" if self.per_opponent && self.at_words(&["that", "opponent", "controls"]) => {
                     f.who = Some(Who::Opponents);
                     f.per_opponent = true;

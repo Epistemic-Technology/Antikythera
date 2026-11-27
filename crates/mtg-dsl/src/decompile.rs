@@ -1352,6 +1352,7 @@ impl Decompiler<'_> {
                 transformed: *transformed,
                 front_up: false,
                 enters_attacking: false,
+                no_zone: false,
             },
             CoreEffect::Regenerate { to } => Effect::Regenerate { to: r(*to) },
             CoreEffect::Exile { what } | CoreEffect::ExileLinked { what, until: false } => {
@@ -1678,6 +1679,7 @@ impl Decompiler<'_> {
                     types,
                     each_type,
                     among: c.among.as_ref().map(|f| self.filter(f)),
+                    total_power: c.total_power,
                 }
             }
             CoreEffect::CantBeTargeted { what, ban } => Effect::CantBeTargeted {
@@ -1971,6 +1973,10 @@ impl Decompiler<'_> {
                 who: Self::recipient(*who),
                 inner: self.sentences(effects),
                 have_you: *have_you,
+            },
+            CoreEffect::PlayerDoes { who, effects } => Effect::PlayerDoes {
+                who: Self::recipient(*who),
+                inner: self.sentences(effects),
             },
             CoreEffect::IfKicked(inner) => Effect::IfKicked(self.sentences(inner)),
             CoreEffect::KeepMana(inner) => Effect::KeepMana(self.sentences(inner)),
@@ -2330,6 +2336,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::ExchangeLife { with } => Effect::ExchangeLife { with: r(*with) },
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
+            CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::GiveControl { of, to } => Effect::GiveControl {
                 of: r(*of),
                 to: r(*to),

@@ -5969,6 +5969,23 @@ pub enum Effect {
         #[serde(default)]
         have_you: bool,
     },
+    /// "Two target players each reveal the top card of their library. They
+    /// each lose life equal to the mana value of the card revealed by the
+    /// other player. Then they each put the card they revealed into their
+    /// hand." (Parker Luck): the two players `who` names; a player with an
+    /// empty library reveals nothing, which has mana value 0.
+    CrossReveal {
+        who: Recipient,
+    },
+    /// "Its controller amasses Goblins X", "that player discovers X",
+    /// "target player discards any number of cards, then draws that many
+    /// cards": each player `who` names, in turn order, does these as their
+    /// own (CR 608.2d: the instructions are that player's; the effect's
+    /// targets and amounts are still the resolving ability's).
+    PlayerDoes {
+        who: Recipient,
+        effects: Vec<Effect>,
+    },
     /// "Any player may pay 5 life", "any opponent may sacrifice a creature
     /// of their choice" (CR 608.2d): starting with the active player and in
     /// turn order (CR 101.4), each player (each opponent, with
@@ -7426,6 +7443,7 @@ impl Effect {
                 // controller's choice (CR 609.7a).
                 | Effect::CreateReplacement(_)
                 | Effect::PlayerMay { .. }
+                | Effect::PlayerDoes { .. }
                 | Effect::AnyPlayerMay { .. }
                 | Effect::ForEachCouldnt(_)
                 | Effect::EachPutsFromGraveyard { .. }
@@ -7702,6 +7720,12 @@ pub struct ChooseFor {
     pub among: Option<ObjFilter>,
     /// "up to two creatures": the chooser may choose fewer.
     pub up_to: bool,
+    /// "any number of creatures they control with total power 4 or less"
+    /// (Destined Confrontation): the powers of what each chooser chooses
+    /// add up to at most this (a negative power subtracts, per its
+    /// ruling).
+    #[serde(default)]
+    pub total_power: Option<i32>,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.
@@ -11567,6 +11591,7 @@ impl AbilityDef {
             out.push(e);
             if let Effect::YouMay(inner)
             | Effect::PlayerMay { effects: inner, .. }
+            | Effect::PlayerDoes { effects: inner, .. }
             | Effect::AnyPlayerMay { effects: inner, .. }
             | Effect::IfKicked(inner)
             | Effect::IfYouDo(inner)

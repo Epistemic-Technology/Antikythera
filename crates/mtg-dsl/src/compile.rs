@@ -3711,7 +3711,8 @@ impl Compiler<'_> {
             Recipient::EachOpponent
             | Recipient::EachOtherPlayer
             | Recipient::EachOfYourOpponents
-            | Recipient::AnOpponent => CoreRecipient::EachOpponent,
+            | Recipient::AnOpponent
+            | Recipient::AnotherPlayer => CoreRecipient::EachOpponent,
             Recipient::Source
             | Recipient::SourceNamed
             | Recipient::SourceCard
@@ -4352,6 +4353,7 @@ impl Compiler<'_> {
                 transformed,
                 front_up: _,
                 enters_attacking: _,
+                no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
                 // then the target.
@@ -4423,6 +4425,9 @@ impl Compiler<'_> {
                 }),
                 _ => return self.err("exchange control of two permanents"),
             },
+            Effect::CrossReveal { who } => {
+                out.push(CoreEffect::CrossReveal { who: r(*who) });
+            }
             Effect::ExchangeLifeBetween { who } => {
                 out.push(CoreEffect::ExchangeLifeBetween { who: r(*who) });
             }
@@ -4976,6 +4981,7 @@ impl Compiler<'_> {
                 types,
                 each_type,
                 among,
+                total_power,
             } => {
                 use mtg_core::card::{CardType as T, ChooseSlot};
                 let Num::N(n) = count else {
@@ -5019,7 +5025,15 @@ impl Compiler<'_> {
                     slots,
                     among,
                     up_to: *up_to,
+                    total_power: *total_power,
                 })));
+                // "For each player, destroy up to one nonbasic land that
+                // player controls.": what was chosen.
+                if *by == crate::ast::ChooseBy::Destroy {
+                    out.push(CoreEffect::Destroy {
+                        to: CoreRecipient::ThoseObjects,
+                    });
+                }
             }
             Effect::CantBeTargeted { what, ban } => out.push(CoreEffect::CantBeTargeted {
                 what: r(*what),
@@ -5488,6 +5502,13 @@ impl Compiler<'_> {
                 if let Some(rest) = rest {
                     out.extend(self.sentences(std::slice::from_ref(&rest))?);
                 }
+            }
+            Effect::PlayerDoes { who, inner } => {
+                let effects = self.sentences(inner)?;
+                out.push(CoreEffect::PlayerDoes {
+                    who: r(*who),
+                    effects,
+                });
             }
             Effect::UnlessAnyPlayer { act, effect } => {
                 let mut acts = Vec::new();
@@ -10185,6 +10206,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         transformed: false,
                         front_up: false,
                         enters_attacking: false,
+                        no_zone: false,
                     },
                     E::Grant {
                         keywords: vec![mtg_core::card::Keyword::Haste],

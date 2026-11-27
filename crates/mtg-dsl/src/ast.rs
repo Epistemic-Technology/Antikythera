@@ -4380,6 +4380,11 @@ pub enum ChooseBy {
     You,
     /// `for each player, choose ...`: the controller, no "you".
     Bare,
+    /// `for each player, destroy up to 1 nonbasic land that player
+    /// controls`: "For each player, destroy up to one nonbasic land that
+    /// player controls." (Krenko's Buzzcrusher; not targeted, the
+    /// controller chooses, CR 608.2d), then each chosen one is destroyed.
+    Destroy,
 }
 
 /// A row of a results table (CR 706.3a): `result 1 to 9`, `result 20`,
@@ -5525,6 +5530,11 @@ pub enum Recipient {
     /// gains control of this artifact." (the first opponent; the game
     /// has one).
     AnOpponent,
+    /// `another player` as the subject of `gains control of`: "Choose
+    /// another player. That player gains control of target Treasure you
+    /// control." (Discerning Financier: the controller's choice; the game
+    /// has two players, so it is the opponent).
+    AnotherPlayer,
     /// `this`: the source, "this creature" (a spell's or a legendary
     /// permanent's name, CR 201.5) at its first mention, "it" after.
     Source,
@@ -5929,6 +5939,11 @@ pub enum Effect {
         /// tapped and attacking that player." as a sentence of its own
         /// (Shark Shredder; with `tapped` and `attacking`, wording only).
         enters_attacking: bool,
+        /// `return that card under your control ...` (no `to
+        /// battlefield`): "return that card under your control with a
+        /// finality counter on it" (Meathook Massacre II's Oracle wording;
+        /// wording only).
+        no_zone: bool,
     },
     Regenerate {
         to: Recipient,
@@ -6461,6 +6476,10 @@ pub enum Effect {
         each_type: bool,
         /// `from among <filter> they control`.
         among: Option<Filter>,
+        /// `any number creature they control with total power 4 or less`:
+        /// "any number of creatures they control with total power 4 or
+        /// less" (Destined Confrontation).
+        total_power: Option<i32>,
     },
     /// `target 1 can't be targeted by opponents this turn`: "Target
     /// creature can't be the target of spells or abilities your opponents
@@ -6878,6 +6897,15 @@ pub enum Effect {
         /// decides; the effect's controller acts.
         have_you: bool,
     },
+    /// `controller of target 1 amasses Goblins count where power of that
+    /// target 1`, `that player discovers count where ...`, `target player
+    /// discards any number cards chosen then draws ...`: "Its controller
+    /// amasses Goblins X, where X is that creature's power." (the player
+    /// does what the inner sentence, written for "you", says).
+    PlayerDoes {
+        who: Recipient,
+        inner: Vec<Sentence>,
+    },
     /// `any player may pay 5 life`, `any opponent may sacrifice 1 creature
     /// chosen`, `any player may this deals 6 damage to you`: "Any player
     /// may pay 5 life", "any opponent may sacrifice a creature of their
@@ -7255,6 +7283,14 @@ pub enum Effect {
     /// following `if you do,` prints "If you lost life this way, ...".
     ExchangeLife {
         with: Recipient,
+    },
+    /// `2 target player cross reveal top card`: "Two target players each
+    /// reveal the top card of
+    /// their library. They each lose life equal to the mana value of the
+    /// card revealed by the other player. Then they each put the card they
+    /// revealed into their hand." (Parker Luck).
+    CrossReveal {
+        who: Recipient,
     },
     /// `2 target player exchange life totals`: "Two target players
     /// exchange life totals." (CR 701.12c).
