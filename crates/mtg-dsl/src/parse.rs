@@ -15128,6 +15128,18 @@ impl P {
                 self.pos += 1;
                 Ok(Effect::PayEnergy(n))
             }
+            // `pay life count equal power of it`: "pay life equal to its
+            // power".
+            "pay" if self.at_word("life") => {
+                self.pos += 1;
+                let n = self.num()?;
+                Ok(Effect::Pay {
+                    mana: ManaCost::default(),
+                    life: 0,
+                    any_times: false,
+                    life_count: Some(n),
+                })
+            }
             "pay" => {
                 let (mana, life) = self.pay_amount()?;
                 // `pay {1}{G} any times`: "any number of times".
@@ -15136,6 +15148,7 @@ impl P {
                     mana,
                     life,
                     any_times,
+                    life_count: None,
                 })
             }
             "proliferate" => {
@@ -15717,7 +15730,15 @@ impl P {
                 Ok(Effect::ManifestDread)
             }
             "blight" => Ok(Effect::Blight(self.count()?)),
-            "collect" if self.eat_word("evidence") => Ok(Effect::CollectEvidence(self.count()?)),
+            // `collect evidence X`: X chosen as it happens.
+            "collect" if self.eat_word("evidence") => Ok(Effect::CollectEvidence(
+                if self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x")) {
+                    self.pos += 1;
+                    mtg_core::card::COLLECT_EVIDENCE_X
+                } else {
+                    self.count()?
+                },
+            )),
             "forage" => Ok(Effect::Forage),
             "waterbend" => Ok(Effect::Waterbend(self.mana_cost()?)),
             "manifest" => {
@@ -20471,6 +20492,16 @@ impl P {
                     if self.at_words(&["with", "mana", "value", "x"]) && f.mana_value.is_none() =>
                 {
                     self.pos += 4;
+                    // `with mana value X plus 1` (Sidisi, Regent of the
+                    // Mire): X and that much more.
+                    let plus = if self.word_at(0).as_deref() == Some("plus")
+                        && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    {
+                        self.pos += 1;
+                        u8::try_from(self.number()?).unwrap_or(u8::MAX)
+                    } else {
+                        0
+                    };
                     let cmp = if self.eat_words(&["or", "less"]) {
                         Cmp::AtMost
                     } else if self.eat_words(&["or", "greater"]) {
@@ -20478,7 +20509,7 @@ impl P {
                     } else {
                         Cmp::Exactly
                     };
-                    f.mana_value = Some((cmp, 0));
+                    f.mana_value = Some((cmp, plus));
                     f.status.mana_value_x = true;
                 }
                 // Converge: "with mana value less than or equal to the
@@ -20869,6 +20900,20 @@ impl P {
                     self.pos += 6;
                     let g = self.filter()?;
                     f.name_unlike = Some(Box::new(g));
+                }
+                // "with the same name as a legendary permanent you control".
+                "with"
+                    if f.name_like.is_none()
+                        && self.at_words(&["with", "same", "name", "as"])
+                        // `with same name as target 1` names a target.
+                        && !matches!(
+                            self.word_at(4).as_deref(),
+                            Some("target" | "that" | "it" | "this" | "triggering")
+                        ) =>
+                {
+                    self.pos += 4;
+                    let g = self.filter()?;
+                    f.name_like = Some(Box::new(g));
                 }
                 // "with modular", "with a kicker ability", "with flashback
                 // or disturb": judged on the card.
@@ -23773,6 +23818,10 @@ impl P {
                             if let Some(Tok::Num(n)) = self.peek() {
                                 cost.count = *n;
                                 self.pos += 1;
+                                // `sacrifice 3 differently named artifact
+                                // token`: "Sacrifice three artifact tokens
+                                // with different names" (CR 201.2).
+                                cost.different_names = self.eat_words(&["differently", "named"]);
                             }
                             cost.sacrifice = Some(SacCost::Filter(self.filter()?));
                         }
@@ -24052,8 +24101,13 @@ impl P {
                         } else {
                             // "discard a creature card": one card matching
                             // a filter.
-                            let f = self.filter()?;
+                            let mut f = self.filter()?;
                             self.cards_word()?;
+                            // "a legendary card with the same name as a
+                            // legendary permanent you control".
+                            if self.eat_words(&["with", "same", "name", "as"]) {
+                                f.name_like = Some(Box::new(self.filter()?));
+                            }
                             cost.discard = 1;
                             cost.discard_filter = Some(f);
                         }
@@ -24138,6 +24192,26 @@ impl P {
                             cost.order.push(CostItem::Life);
                         }
                     }
+                    // `choose or reveal creature`: "choose a creature you
+                    // control or reveal a creature card from your hand".
+                    "choose"
+                        if self.word_at(1).as_deref() == Some("or")
+                            && self.word_at(2).as_deref() == Some("reveal") =>
+                    {
+                        self.pos += 3;
+                        let filter = self.filter()?;
+                        cost.behold = Some(Box::new(crate::ast::Behold {
+                            filter,
+                            n: 1,
+                            exile: false,
+                            optional: false,
+                            reveal: false,
+                            x: false,
+                            in_hand: false,
+                            choose: true,
+                        }));
+                        cost.order.push(CostItem::Behold);
+                    }
                     "behold" | "may"
                         if self.word_at(0).as_deref() == Some("behold")
                             || self.word_at(1).as_deref() == Some("behold") =>
@@ -24159,6 +24233,7 @@ impl P {
                             reveal: false,
                             x: false,
                             in_hand: false,
+                            choose: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -24173,6 +24248,12 @@ impl P {
                             self.pos += 1;
                         }
                         cost.order.push(CostItem::Mana);
+                    }
+                    // `blight X` (a spell's additional cost, CR 601.2b).
+                    "blight" if self.word_at(1).is_some_and(|w| w.eq_ignore_ascii_case("x")) => {
+                        self.pos += 2;
+                        cost.blight_x = true;
+                        cost.order.push(CostItem::Blight);
                     }
                     "blight" if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
                         self.pos += 1;
@@ -24229,6 +24310,7 @@ impl P {
                             reveal: true,
                             x,
                             in_hand,
+                            choose: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }

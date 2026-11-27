@@ -1810,7 +1810,11 @@ impl Moved {
             // Not a zone change: a card revealed from a hand to pay a
             // cost ("the revealed card's mana value"); a count reads the
             // resolution's revealed cards (`CountExpr::ThisWay`).
-            ThisWay::Revealed => self.from == Zone::Hand && self.to == Zone::Hand,
+            // A permanent chosen to pay a behold cost ("the creature you
+            // chose or the card you revealed") is noted Stack to Stack.
+            ThisWay::Revealed => {
+                self.from == self.to && matches!(self.from, Zone::Hand | Zone::Stack)
+            }
             ThisWay::PutInGraveyard => self.to == Zone::Graveyard && self.from != Zone::Graveyard,
             ThisWay::PutOntoBattlefield => {
                 self.to == Zone::Battlefield && self.from != Zone::Battlefield
@@ -4810,6 +4814,12 @@ impl GameState {
         {
             return false;
         }
+        // "with the same name as a legendary permanent you control".
+        if let Some(g) = &f.name_like
+            && !self.name_like_ok(g, id, o)
+        {
+            return false;
+        }
         !f.status.any() || self.status_quals_ok(f.status, id, o)
     }
 
@@ -4826,6 +4836,30 @@ impl GameState {
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
         !self.battlefield.iter().any(|&x| {
+            x != id
+                && self.objects[x].controller == o.controller
+                && self.characteristics(x).is_some_and(|cx| {
+                    cx.def == c.def
+                        && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                        && self.status_ok(&g, x)
+                })
+        })
+    }
+
+    /// "with the same name as a legendary permanent you control"
+    /// (`ObjFilter::name_like`): another permanent `id`'s controller
+    /// controls matching `g` has its name (CR 201.2); a face-down object
+    /// has none.
+    fn name_like_ok(&self, g: &crate::card::ObjFilter, id: ObjId, o: &GameObject) -> bool {
+        let Some(c) = self.characteristics(id) else {
+            return false;
+        };
+        if self.pool.is_face_down(c.def) {
+            return false;
+        }
+        let mut g = g.clone();
+        g.relation = crate::card::Relation::Any;
+        self.battlefield.iter().any(|&x| {
             x != id
                 && self.objects[x].controller == o.controller
                 && self.characteristics(x).is_some_and(|cx| {
@@ -6582,7 +6616,7 @@ impl GameState {
             g.status.mana_value_x = false;
             g.mana_value = g
                 .mana_value
-                .map(|(cmp, _)| (cmp, u8::try_from(x).unwrap_or(u8::MAX)));
+                .map(|(cmp, n)| (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n)));
         }
         if f.status.spent_colors
             && let Some(s) = source

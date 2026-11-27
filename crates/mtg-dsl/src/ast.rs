@@ -1211,6 +1211,9 @@ pub struct Cost {
     /// `put 1 -1/-1 counter on creature you control`: "Put a -1/-1 counter
     /// on a creature you control", blight's older wording.
     pub blight_put: bool,
+    /// `blight X` (a spell's additional cost): "blight X. X can't be
+    /// greater than the greatest toughness among creatures you control."
+    pub blight_x: bool,
     /// `put 1 card an opponent owns from exile into graveyard`: "Put a
     /// card an opponent owns from exile into that player's graveyard".
     pub process: u32,
@@ -1228,6 +1231,9 @@ pub struct Cost {
     /// `remove X ki counters from this`: "Remove X ki counters from this
     /// creature", X the ability's.
     pub remove_x: bool,
+    /// `sacrifice 3 artifact token with different names`: "Sacrifice three
+    /// artifact tokens with different names".
+    pub different_names: bool,
     /// `remove any number +1/+1 counters from this` (with `remove_x`):
     /// "Remove any number of +1/+1 counters from ~", the ability's X
     /// called "that many" in its effects. Wording only.
@@ -1259,6 +1265,9 @@ pub struct Behold {
     /// `reveal blue card in hand`: "Reveal a blue card in your hand"
     /// (Dragon's Eye Savants) for "from your hand". Wording only.
     pub in_hand: bool,
+    /// `choose or reveal creature`: "choose a creature you control or
+    /// reveal a creature card from your hand" (`Behold::strongest`).
+    pub choose: bool,
 }
 
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
@@ -1539,6 +1548,9 @@ pub struct Filter {
     /// `that doesn't have same name as token you control`: "that doesn't
     /// have the same name as a token you control" (`ObjFilter::name_unlike`).
     pub name_unlike: Option<Box<Filter>>,
+    /// `with same name as legendary permanent you control`: "with the same
+    /// name as a legendary permanent you control" (`ObjFilter::name_like`).
+    pub name_like: Option<Box<Filter>>,
     /// How `status.unchosen` is worded: `unchosen` ("all other
     /// creatures"), `not chosen this way` ("all nonland permanents not
     /// chosen this way"), `except chosen this way` ("all creatures except
@@ -7078,6 +7090,9 @@ pub enum Effect {
         life: u32,
         /// `pay {1}{G} any times`: "pay {1}{G} any number of times".
         any_times: bool,
+        /// `pay life count equal power of it`: "pay life equal to its
+        /// power" (in place of `life`).
+        life_count: Option<Num>,
     },
     /// `if you do, ...`: only if the optional action before happened.
     IfYouDo(Vec<Sentence>),

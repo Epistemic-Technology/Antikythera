@@ -2278,6 +2278,7 @@ impl Compiler<'_> {
             enchanted_player: f.enchanted_player,
             controlled_by: None,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
+            name_like: f.name_like.as_ref().map(|g| Box::new(self.filter(g))),
             or: f.or.as_ref().map(|a| Box::new(self.filter(a))),
             targeting: f.targeting.as_ref().map(|t| {
                 Box::new(mtg_core::card::SpellTargets {
@@ -3624,11 +3625,13 @@ impl Compiler<'_> {
             life_x: c.life_x,
             half_life: c.half_life,
             blight_put: c.blight_put,
+            blight_x: c.blight_x,
             process: c.process,
             remove_from_creature: c.remove_from_creature,
             remove_among: c.remove_among.as_ref().map(|f| Box::new(self.filter(f))),
             sacrifice_any: c.sacrifice_any,
             remove_x: c.remove_x,
+            different_names: c.different_names,
             untap: c.untap,
             chosen: c.chosen,
             life: c.life,
@@ -3665,6 +3668,7 @@ impl Compiler<'_> {
                     exile: b.exile,
                     hand: b.reveal,
                     x: b.x,
+                    strongest: b.choose,
                 })
             }),
         }
@@ -5820,10 +5824,12 @@ impl Compiler<'_> {
                 mana,
                 life,
                 any_times,
+                life_count,
             } => out.push(CoreEffect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
+                life_count: *life_count,
             }),
             Effect::UnlessYou { act, effect } => {
                 let mut acts = Vec::new();
@@ -6174,6 +6180,7 @@ impl Compiler<'_> {
                     exile: false,
                     hand: *hand,
                     x: false,
+                    strongest: false,
                 })));
             }
             Effect::ReduceSpeed { who } => out.push(CoreEffect::ReduceSpeed { who: r(*who) }),
@@ -7886,7 +7893,15 @@ impl Compiler<'_> {
                 once_ever: cost.once_ever,
                 counted: effects.iter().any(counts_activations),
                 activators: cost.activators,
-                from_hand: *cycling || cost.discard_self || cost.reveal_this || cost.exile_hand,
+                from_hand: *cycling
+                    || cost.discard_self
+                    || cost.reveal_this
+                    || cost.exile_hand
+                    // "Put this card from your hand onto the battlefield"
+                    // (Urban Retreat): activated from the hand.
+                    || effects.iter().flat_map(|s| &s.effects).any(|e| {
+                        matches!(e, Effect::PutFromHand { filter, .. } if *filter == Filter::this())
+                    }),
                 cycling: *cycling,
                 from_graveyard: cost.from_graveyard || cost.exile_self,
                 keyword: cost.keyword,
@@ -9594,6 +9609,7 @@ fn extort(i: u8) -> Ability {
         mana: mtg_core::mana::ManaCost::parse("{W/B}").expect("a mana cost"),
         life: 0,
         any_times: false,
+        life_count: None,
     }])]);
     let drain = Sentence {
         effects: vec![

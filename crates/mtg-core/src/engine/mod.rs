@@ -3057,6 +3057,7 @@ impl GameState {
             || (self.objects[spell].cast.kicked() && def.kicker.as_ref().is_some_and(|k| k.has_x()))
             || add.discard_x
             || add.life_x
+            || add.blight_x
             || add.sacrifice_any > 0
             || add.exile_cards.as_ref().is_some_and(|g| g.x)
         {
