@@ -20620,20 +20620,23 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Who::Any => ("a player", "that player"),
                 Who::Opponents => ("an opponent", "that player"),
             };
+            // "If you would gain life while you have 5 or less life, ..."
+            // (Phial of Galadriel).
+            let subj = format!("{subj} would gain life{}", replacement_while(r, ctx));
             match outcome {
                 Outcome::Prevent => {
-                    format!("If {subj} would gain life, {obj} gains no life instead.")
+                    format!("If {subj}, {obj} gains no life instead.")
                         .replace("you gains", "you gain")
                 }
                 Outcome::Double => {
-                    format!("If {subj} would gain life, {obj} gains twice that much life instead.")
+                    format!("If {subj}, {obj} gains twice that much life instead.")
                         .replace("you gains", "you gain")
                 }
                 Outcome::PlusOne => {
-                    format!("If {subj} would gain life, {obj} gains that much life plus 1 instead.")
+                    format!("If {subj}, {obj} gains that much life plus 1 instead.")
                         .replace("you gains", "you gain")
                 }
-                _ => format!("If {subj} would gain life, something else happens instead."),
+                _ => format!("If {subj}, something else happens instead."),
             }
         }
         (
@@ -20656,6 +20659,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             } else {
                 ""
             };
+            // "If you would draw a card while you have no cards in hand,
+            // ..." (Phial of Galadriel).
+            let cond = format!("{cond}{}", replacement_while(r, ctx));
             match outcome {
                 Outcome::WinGame => {
                     format!("If {subj} would draw a card{cond}, {subj} win the game instead.")
