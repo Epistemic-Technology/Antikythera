@@ -16463,8 +16463,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Num::XPlus(k) => format!("X plus {k}"),
                 n => digits(*n),
             };
-            c.text
-                .push_str(&format!(" with base power and toughness each equal to {v}"));
+            let _ = write!(c.text, " with base power and toughness each equal to {v}");
             c
         }
         Effect::BasePtBecome {
