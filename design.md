@@ -3191,3 +3191,29 @@ sweep pairs. Coverage: 96.6% of Pauper (10,507 of 10,881), 92.1% of
 Standard (4,756 of 5,164), 81.5% of Modern (18,525 of 22,718); gate
 21,293 match. Throughput: 4,024 games/s on the mono-red mirror (4,002
 for the wave's starting binary in the same run).
+
+Status 2026-11-27, the eighteenth wave: Standard only, and the target
+for Standard is now every card, not 95%. The template author had
+nothing waiting and all but four of the 408 open Standard cards had
+been tried, so the wave was feature agents alone: the 408 cards were
+read and split into eighteen groups by the kind of rule each lacks
+(counters, transform, costs, "this way" results, ...), one Opus agent
+a group, each card on one list, with a bug-fix agent on KNOWN-ISSUES
+sections 1 and 2 and a profiling agent. Twenty agents building and
+testing at once ran the 28 GB machine out of memory: the kernel killed
+the lead's process twice, and the agents were resumed from their
+worktrees, the second time three at a time and only to commit and
+write their notes. The branches added 282 Standard cards (11 to 22
+each); the bug-fix branch closed seventeen entries. Five pairs of
+branches had built the same form, each found at merge. Because the
+agents had been told to leave `cargo test` to the lead, twelve cards
+failed the format round trip after the merges; one agent fixed them.
+Verification after that: release and debug tests (114), 18,880
+scenarios in both builds, both fuzzes and all 400 sweep pairs clean at
+the first run. Coverage: 96.7% of Pauper (10,520 of 10,881), 97.6% of
+Standard (5,038 of 5,164), 82.8% of Modern (18,816 of 22,718); gate
+21,584 match. The 126 Standard cards left are listed with what each
+needs in KNOWN-ISSUES section 3. Throughput, quiet machine, pinned,
+best of five: 3,901 games/s on the mono-red mirror (3,938 for the
+wave's starting binary in the same run); the frozen random decks 711
+games/s a core (684).

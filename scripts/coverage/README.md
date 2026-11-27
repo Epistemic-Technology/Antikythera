@@ -172,6 +172,38 @@ in. Modern went from 77.1% to 80.7%.
   (`trace.rs`), reproduce in a scenario, fix, and rerun the whole
   verification.
 
+## Twenty builders are too many for this machine (eighteenth wave)
+
+Eighteen feature agents, a bug-fix agent and a profiling agent ran at
+once on 408 open Standard cards split by kind of rule, and added 282.
+The partition worked; the scale did not.
+
+- The machine has 28 GB. Twenty worktrees building and running debug
+  test binaries (one held 9.3 GB) brought the kernel's OOM killer,
+  which took the lead's process twice (`journalctl -k | grep -i
+  "killed process"`). Run about six build-running agents at once.
+- A killed lead stops every agent. Their worktrees survive, and
+  `SendMessage` to an agent's id resumes it from its transcript, but
+  nine of twenty had committed nothing after hours of work: tell
+  agents to commit after every card group, not at the end.
+- Resume few at a time, and for wrap-up only (commit what works, write
+  the notes, stop): a resumed agent re-reads its whole transcript.
+- Agents do not run the debug `cargo test` (the lead runs it once
+  after the merges), but they must run `cargo test --release -p
+  mtg-dsl`: with no test run at all, twelve cards failed the format
+  round trip after the merges. A throwaway test that formats and
+  parses every card and prints each failure lists them in one run.
+- The stale notes on the lists cost little: agents told to try each
+  card before believing its note found the three forms the transform
+  list was built around already in the language.
+- Many cards are left only because they need another agent's feature
+  from the same wave. After the merges those are the cheapest cards
+  there are: retry them before partitioning again.
+- Same-form twins again (five pairs). Naming forms in the assignment
+  list did not prevent it where two lists each held a card needing
+  the form; the merge finds them as duplicate fields or a gate
+  mismatch.
+
 ## Quick cross-pool backlog (no census inputs needed)
 
     for f in pauper standard modern; do
