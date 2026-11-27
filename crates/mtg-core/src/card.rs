@@ -2472,6 +2472,11 @@ pub enum CountExpr {
     /// The `n`th target's power, or toughness (last known information
     /// once it has left: CR 608.2h).
     TargetStat { n: usize, toughness: bool },
+    /// The loyalty of the `n`th target, a planeswalker: the loyalty
+    /// counters on it (CR 306.5b), last known information once it has
+    /// left (CR 608.2h). "Target planeswalker you control deals damage
+    /// equal to its loyalty to ..." (Compel Brutality).
+    TargetLoyalty(usize),
     /// Your life total.
     Life,
     /// Your speed (CR 702.179: "where X is your speed"; 0 with none).
@@ -2998,6 +3003,7 @@ impl CountExpr {
             CountExpr::TwoToX
             | CountExpr::SourcePower
             | CountExpr::TargetStat { .. }
+            | CountExpr::TargetLoyalty(_)
             | CountExpr::ThisWay(..)
             | CountExpr::LifeLostThisWay
             | CountExpr::ChosenNumber
@@ -4930,6 +4936,12 @@ pub enum TargetSpec {
     /// ability's "target" words chose (Boulder Dash's "2 damage to any
     /// target and 1 damage to any other target").
     AnyOther,
+    /// "any other target" of an Aura's ability in which the enchanted
+    /// creature deals the damage ("When this Aura enters, enchanted
+    /// creature deals damage equal to its power to any other target",
+    /// Pain for All): as `AnyOther`, and not what the source is attached
+    /// to either.
+    AnyOtherHost,
     /// "any target that was dealt damage this turn" (Needle Drop): as
     /// `Any`, but only a player or permanent dealt damage this turn.
     AnyDamaged,
@@ -8884,6 +8896,10 @@ pub enum RuleKind {
     /// "Combat damage can't be prevented." (Frenzied Baloth): as
     /// `DamageCantBePrevented`, for combat damage only.
     CombatDamageCantBePrevented,
+    /// "Spells and abilities can't be countered." (Spider-Punk; CR
+    /// 701.6): an effect that counters a spell or ability does nothing to
+    /// it.
+    NothingCountered,
     /// "Cards in graveyards can't be the targets of spells or abilities."
     /// (CR 115.4): no graveyard card is a legal target.
     GraveyardUntargetable,
@@ -8955,6 +8971,13 @@ pub enum Affects {
     /// resolution has dealt damage to so far, one effect locked to each
     /// as it is created (stored effects only).
     DamagedThisWay,
+    /// "that player or a permanent that player controls" (Lightning, Army
+    /// of One): the triggering player, locked in as the effect is created
+    /// (stored effects only), and the permanents they control.
+    TriggerPlayerAnd,
+    /// "a permanent dealt damage by Torch the Tower" (CR 608.2c, 700.4): as
+    /// `DamagedThisWay`, a planeswalker dying too.
+    PermanentsDamagedThisWay,
     /// Anything but objects matching the filter: as a damage source,
     /// "Prevent all combat damage that would be dealt this turn except
     /// combat damage that would be dealt by enchanted creatures and
@@ -9196,6 +9219,11 @@ impl Replaces {
 pub enum Replacement {
     /// Prevent all of the damage, or the player gains no life.
     Prevent,
+    /// "If damage would be dealt to Wolverine, instead that damage is
+    /// dealt, but all other damage already dealt to him is healed."
+    /// (CR 614.1a): the damage marked on the permanent is removed, then
+    /// the damage is dealt.
+    HealFirst,
     /// A shield: prevent the next N damage (CR 615.7); N is evaluated as
     /// the effect is created ("where X is the number of Clerics on the
     /// battlefield").
@@ -9520,6 +9548,26 @@ pub enum TriggerSpec {
     /// (CR 603.2c): any damage, once for each player dealt damage by
     /// matching creatures at once; that player is the triggering player.
     CreaturesDealDamage(ObjFilter),
+    /// "Whenever a source you control deals noncombat damage to a creature
+    /// equal to that creature's toughness" (Taii Wakeen, Perfect Shot):
+    /// one damage event of exactly the creature's toughness as it is
+    /// dealt; the creature is the triggering object.
+    NoncombatDamageEqualToughness,
+    /// "When one or more of your opponents are dealt combat damage during
+    /// your turn" (Fblthp, Impossibly Lost; CR 603.2c): once for the
+    /// combat damage dealt at once, during the controller's turn only with
+    /// `your_turn`; the first such opponent is the triggering player.
+    OpponentsDealtCombatDamage { your_turn: bool },
+    /// "Whenever one or more creatures your opponents control are dealt
+    /// excess noncombat damage" (Magmatic Galleon; CR 120.4a): noncombat
+    /// damage beyond lethal damage given the damage already marked (1
+    /// from a deathtouch source), once for the damage dealt at once.
+    OpponentsCreaturesExcessNoncombat,
+    /// "Whenever an instant or sorcery spell you control that targets only
+    /// a single creature deals damage to that creature" (Imodane, the
+    /// Pyrohammer): the resolving spell's targets are all that creature;
+    /// the creature is the triggering object, the damage "that much".
+    SingleTargetSpellDamage,
     /// "Whenever a source you control deals noncombat damage to an
     /// opponent" (`yours`), "Whenever an opponent is dealt noncombat
     /// damage", "Whenever one or more opponents are dealt noncombat damage"
@@ -10356,6 +10404,10 @@ impl TriggerSpec {
             | TriggerSpec::CreaturesDealCombatDamage(_)
             | TriggerSpec::CreaturesDealDamage(_)
             | TriggerSpec::NoncombatDamageToOpponent { .. }
+            | TriggerSpec::NoncombatDamageEqualToughness
+            | TriggerSpec::OpponentsDealtCombatDamage { .. }
+            | TriggerSpec::OpponentsCreaturesExcessNoncombat
+            | TriggerSpec::SingleTargetSpellDamage
             | TriggerSpec::DealsCombatDamageToPlayerOrBattle(_)
             | TriggerSpec::DealsCombatDamageToPlayerOrPlaneswalker(_)
             | TriggerSpec::DealtDamage(_)

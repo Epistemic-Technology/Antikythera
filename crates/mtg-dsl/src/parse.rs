@@ -3000,6 +3000,14 @@ impl P {
                     mtg_core::card::NameBan::Cast,
                 ))
             }
+            "spells"
+                if self.at_words(&["spells", "and", "abilities", "can't", "be", "countered"]) =>
+            {
+                self.pos += 6;
+                self.player_static(mtg_core::card::PlayerStaticKind::Rule(
+                    mtg_core::card::RuleKind::NothingCountered,
+                ))
+            }
             "spells" => self.cost_change(None),
             // `untargetable by blue or black spells` (CR 115.4).
             "untargetable" if self.word_at(1).as_deref() == Some("by") => {
@@ -7974,7 +7982,18 @@ impl P {
         if eot_first && self.peek() == Some(&Tok::Comma) {
             self.pos += 1;
         }
-        let first = self.clause()?;
+        // "Until your next turn, if a source would deal damage to that
+        // player ..., it deals double that damage instead." (Lightning,
+        // Army of One): `until your next turn, replace <event>: <outcome>`.
+        let first =
+            if lasting == Some(mtg_core::card::Lasting::YourNextTurn) && self.eat_word("replace") {
+                let mut r = self.replacement_inline()?;
+                r.wording = self.then_wording();
+                r.then = self.created_then()?;
+                Effect::CreateReplacement(r)
+            } else {
+                self.clause()?
+            };
         let mut clauses = vec![self.unless_suffix(first)?];
         let mut joins = Vec::new();
         loop {
@@ -8664,6 +8683,30 @@ impl P {
                 effect: Box::new(e),
             });
         }
+        // `unless controller of target 1 may this deals count equal power
+        // damage to you`: "unless its controller has Combustion Man deal
+        // damage to them equal to his power".
+        if self.at_words(&["unless", "controller", "of", "that"])
+            || self.at_words(&["unless", "its", "controller", "may"])
+        {
+            let at = self.pos;
+            self.pos += 1;
+            if let Ok(who) = self.recipient()
+                && self.eat_words(&["may", "this", "deals"])
+            {
+                self.pos -= 2;
+                let act = self.clause()?;
+                if !matches!(act, Effect::DealDamage { .. }) {
+                    return self.fail("`unless <player> may` takes `this deals ... damage to you`");
+                }
+                return Ok(Effect::UnlessPlayer {
+                    who,
+                    act: Box::new(act),
+                    effect: Box::new(e),
+                });
+            }
+            self.pos = at;
+        }
         // `unless you sacrifice 1 Forest chosen`: an act, not a payment.
         if self.at_words(&["unless", "you"])
             && !matches!(self.word_at(2).as_deref(), Some("pay" | "do"))
@@ -9020,6 +9063,9 @@ impl P {
                     | "reveals"
                     | "reveal"
                     | "returns"
+                    // "deals X damage to any other target and X damage to
+                    // itself" (Self-Destruct: `... and target 1 deals ...`).
+                    | "deals"
             )
         )
     }
@@ -11179,6 +11225,11 @@ impl P {
                         | Recipient::Attached
                         | Recipient::Granter
                         | Recipient::GranterIt
+                        // "Target creature you control deals X damage to
+                        // any other target" (Self-Destruct): the target is
+                        // the damage's source (CR 120.3).
+                        | Recipient::Target(_)
+                        | Recipient::ThatTarget(_)
                 ) =>
             {
                 self.pos -= 1;
@@ -12151,9 +12202,17 @@ impl P {
                         || self.at_word("sacrifice")
                         || self.at_word("shuffle")
                         || self.at_words(&["have", "you"])
+                        // "That creature's controller may have this
+                        // artifact deal 1 damage to it." (Requiem
+                        // Monolith): the player decides; the source deals
+                        // the damage.
+                        || self.at_words(&["have", "this", "deal"])
                         || self.at_words(&["copy", "this"])) =>
             {
                 let have_you = self.eat_words(&["have", "you"]);
+                if !have_you && self.at_words(&["have", "this", "deal"]) {
+                    self.pos += 1;
+                }
                 let saved = self.subject.take();
                 let s = self.sentence()?;
                 self.subject = saved;
@@ -12354,7 +12413,10 @@ impl P {
             }
             "bites" => {
                 let twice = self.eat_word("twice");
-                let to = if !twice && self.eat_word("itself") {
+                // `bites twice itself` (after `bites itself`, in an
+                // "instead": "it deals twice that much damage to itself
+                // instead", Cut Propulsion).
+                let to = if self.eat_word("itself") {
                     subject
                 } else if matches!(self.peek(), Some(Tok::Num(_))) {
                     // "deals damage equal to its power to each of two
@@ -12375,16 +12437,14 @@ impl P {
                     self.recipient()?
                 };
                 // "Enchanted creature deals damage equal to its power to
-                // any other target" (Pain for All): `another target any`
-                // excludes the source, the Aura, not the creature dealing
-                // the damage, so it would mean something else.
+                // any other target" (Pain for All): "other" excludes the
+                // enchanted creature, the one dealing the damage, as well
+                // as the source, the Aura.
                 if subject == Recipient::Attached
                     && let Recipient::Target(i) = to
                     && self.targets.get(i) == Some(&Target::Spec(TargetSpec::AnyOther))
                 {
-                    return self.fail(
-                        "`enchanted creature bites another target any`: \"other\" would exclude the Aura, not the creature",
-                    );
+                    self.targets[i] = Target::Spec(TargetSpec::AnyOtherHost);
                 }
                 Ok(Effect::Bite {
                     source: subject,
@@ -18098,6 +18158,14 @@ impl P {
         if self.eat_words(&["loyalty", "of", "this"]) {
             return Ok(CountExpr::SourceLoyalty);
         }
+        // `loyalty of target 1`: "its loyalty" (Compel Brutality).
+        if self.eat_words(&["loyalty", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetLoyalty(n - 1));
+        }
         if self.eat_words(&["damage", "dealt", "this", "way"]) {
             return Ok(CountExpr::DamageThisWay {
                 excess: false,
@@ -22376,6 +22444,17 @@ impl P {
             self.pos += 2;
             return Ok(Affects::OpponentsAnd(self.filter()?));
         }
+        if self.eat_words(&[
+            "that",
+            "player",
+            "and",
+            "permanent",
+            "that",
+            "player",
+            "controls",
+        ]) {
+            return Ok(Affects::ThatPlayerAnd);
+        }
         if self.eat_word("you") {
             return Ok(Affects::You);
         }
@@ -22687,6 +22766,47 @@ impl P {
         let whenever = self.at_word("whenever");
         if !(self.eat_word("when") || self.eat_word("whenever")) {
             return self.unexpected("`when`, `whenever`, or `at`");
+        }
+        // "Whenever an instant or sorcery spell you control that targets
+        // only a single creature deals damage to that creature" (Imodane).
+        if self.eat_words(&[
+            "instant", "or", "sorcery", "spell", "you", "control", "that", "targets", "only", "a",
+            "single", "creature", "deals", "damage", "to", "that", "creature",
+        ]) {
+            return Ok(Trigger::SingleTargetSpellDamage);
+        }
+        // "Whenever one or more creatures your opponents control are dealt
+        // excess noncombat damage" (Magmatic Galleon).
+        if self.eat_words(&[
+            "one",
+            "or",
+            "more",
+            "creature",
+            "your",
+            "opponents",
+            "control",
+            "are",
+            "dealt",
+            "excess",
+            "noncombat",
+            "damage",
+        ]) {
+            return Ok(Trigger::OpponentsCreaturesExcessNoncombat);
+        }
+        // "When one or more of your opponents are dealt combat damage
+        // during your turn" (Fblthp, Impossibly Lost).
+        if self.eat_words(&[
+            "one",
+            "or",
+            "more",
+            "opponents",
+            "are",
+            "dealt",
+            "combat",
+            "damage",
+        ]) {
+            let your_turn = self.eat_words(&["during", "your", "turn"]);
+            return Ok(Trigger::OpponentsDealtCombatDamage { your_turn });
         }
         // CR 702.55b: "When the creature this card haunts dies".
         if !whenever && self.eat_words(&["haunted", "dies"]) {
@@ -23180,6 +23300,23 @@ impl P {
                 TriggerObj::Filter(self.filter()?)
             };
             return Ok(Trigger::YouPutCounters { obj, kind, many });
+        }
+        if self.eat_words(&[
+            "a",
+            "source",
+            "you",
+            "control",
+            "deals",
+            "noncombat",
+            "damage",
+            "to",
+            "a",
+            "creature",
+            "equal",
+            "to",
+            "toughness",
+        ]) {
+            return Ok(Trigger::NoncombatDamageEqualToughness);
         }
         if self.eat_words(&[
             "a",
@@ -25303,6 +25440,14 @@ impl P {
                 to: Affects::DamagedThisWay,
             });
         }
+        // `permanent dealt damage by this dies`: "If a permanent dealt
+        // damage by Torch the Tower would die this turn" (the same
+        // permanents, a paragraph after the damage).
+        if self.eat_words(&["permanent", "dealt", "damage", "by", "this", "dies"]) {
+            return Ok(Replaces::Dies {
+                to: Affects::DamagedByThis,
+            });
+        }
         // "Each Dragon you control enters with ...", "Other creatures you
         // control enter with ..." (CR 614.1c).
         if self.eat_word("each") {
@@ -25665,6 +25810,10 @@ impl P {
                     // `plus count where power`: "instead it deals that much
                     // damage plus X, where X is Hawkeye's power".
                     Outcome::PlusCount(self.num()?)
+                } else if self.eat_word("x") || self.eat_word("X") {
+                    // `this turn, replace ...: plus X` (Taii Wakeen): the
+                    // ability's X, locked in as the effect is created.
+                    Outcome::PlusCount(Num::X)
                 } else {
                     // `plus 2`, `plus 1 to that`: damage (Torbran, Jaya).
                     let n = self.number()?;
@@ -25695,6 +25844,14 @@ impl P {
             }
             "tapped" => Outcome::EnterTapped,
             "untapped" => Outcome::EnterUntapped,
+            // `replace other Spider you control enter: riot`: "Other
+            // Spiders you control have riot." (Spider-Punk; CR 702.136a,
+            // 614.12: each enters with a +1/+1 counter or gains haste).
+            "riot" => Outcome::EnterWithCountersMay {
+                kind: CounterKind::PlusOnePlusOne,
+                n: 1,
+                haste: true,
+            },
             // `instead { you draw 1 card }`: those effects, then the event.
             "instead" => Outcome::First,
             "with" => {
@@ -25703,6 +25860,9 @@ impl P {
                 Outcome::EnterWithCounters { kind, n }
             }
             "regenerate" => Outcome::Regenerate,
+            // `replace damage to this: heal`: "instead that damage is
+            // dealt, but all other damage already dealt to him is healed".
+            "heal" => Outcome::HealFirst,
             "umbra" => {
                 self.expect_word("armor")?;
                 Outcome::UmbraArmor

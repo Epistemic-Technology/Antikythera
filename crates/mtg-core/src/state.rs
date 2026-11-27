@@ -4383,6 +4383,10 @@ impl GameState {
                             || d.flags().has_renames()
                             || (self.legendary_count >= 1 && d.is_legendary())
                             || (replacers >= 1 && d.modifies_entering())
+                            // "Other Spiders you control have riot."
+                            // (Spider-Punk): another permanent's "you may"
+                            // as this one enters.
+                            || (replacers >= 1 && choosers && self.others_enter_may())
                             // A spell that makes a token copy or returns
                             // a card to the battlefield (Self-Reflection
                             // copying a legendary creature) is judged like
@@ -4392,6 +4396,26 @@ impl GameState {
                     }
                 }
             }))
+    }
+
+    /// Whether a permanent on the battlefield has a "you may" replacement
+    /// of other permanents entering ("Other Spiders you control have
+    /// riot.", Spider-Punk). Only asked with an enters-choice card in the
+    /// game and a replacement source on the battlefield.
+    #[cold]
+    #[inline(never)]
+    fn others_enter_may(&self) -> bool {
+        self.battlefield.iter().any(|id| {
+            self.pool
+                .get(self.objects[*id].def)
+                .abilities
+                .iter()
+                .any(|a| {
+                    a.enters_may()
+                        && matches!(a, crate::card::AbilityDef::Replacement(r)
+                        if matches!(r.replaces, crate::card::Replaces::OthersEnter { .. }))
+                })
+        })
     }
 
     /// Whether `action` leaves the stack as it is, nothing on it resolving:
@@ -5318,6 +5342,7 @@ impl GameState {
         match spec {
             TargetSpec::Any
             | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::Creature
             | TargetSpec::CreatureYouControl
@@ -6958,6 +6983,16 @@ impl GameState {
             return true;
         };
         let filter = self.pool.filter(f);
+        // "Exile up to one target Equipment attached to that creature"
+        // (Fiery Annihilation): attached to the earlier target, as the
+        // targets are chosen and as the spell resolves (CR 608.2b).
+        if let Some(crate::card::AttachedTo::Target(n)) = filter.attached_to
+            && let Some(Target::Object(host)) = targets.get(usize::from(n))
+            && !matches!(t, Target::Object(id)
+                if self.objects.get(id).is_some_and(|o| o.attached_to == Some(*host)))
+        {
+            return false;
+        }
         // "two target creature cards that share a creature type": against
         // the earlier target, as it is or last existed.
         if let Some(crate::card::Same {
@@ -7127,6 +7162,7 @@ impl GameState {
                     && match spec {
                         TargetSpec::Any
                         | TargetSpec::AnyOther
+                        | TargetSpec::AnyOtherHost
                         | TargetSpec::Player
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle
@@ -7374,6 +7410,14 @@ impl GameState {
                     TargetSpec::AnyOther => {
                         (c.is_creature() || c.is_planeswalker() || c.is_battle())
                             && Some(id) != source
+                    }
+                    TargetSpec::AnyOtherHost => {
+                        (c.is_creature() || c.is_planeswalker() || c.is_battle())
+                            && Some(id) != source
+                            && source
+                                .and_then(|s| self.objects.get(s))
+                                .and_then(|s| s.attached_to)
+                                != Some(id)
                     }
                     TargetSpec::AnyDamaged => {
                         (c.is_creature() || c.is_planeswalker() || c.is_battle())

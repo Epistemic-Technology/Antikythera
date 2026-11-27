@@ -2253,7 +2253,18 @@ impl<'a> Ctx<'a> {
                 None => format!("{count} target {noun}"),
             };
         }
-        let phrase = self.target_phrase_of(i);
+        let mut phrase = self.target_phrase_of(i);
+        // "up to one target Equipment attached to that creature" (Fiery
+        // Annihilation): a relation to an earlier target.
+        if let Target::Filter(f) = self.targets[i].base()
+            && matches!(
+                f.attached_to,
+                Some(AttachedRef::Target(_) | AttachedRef::ThatTarget(_))
+            )
+        {
+            let f = f.clone();
+            phrase = self.attached_phrase(&f, phrase);
+        }
         if matches!(self.targets[i], Target::UpTo(_)) {
             // "up to one other target permanent you control".
             match phrase.strip_prefix("another ") {
@@ -3490,7 +3501,10 @@ fn target_noun(t: &Target) -> String {
         }
         Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
         Target::Spec(s) => match s {
-            TargetSpec::Any | TargetSpec::AnyOther | TargetSpec::AnyDamaged => {
+            TargetSpec::Any
+            | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherHost
+            | TargetSpec::AnyDamaged => {
                 "permanent or player".to_string()
             }
             TargetSpec::Creature
@@ -3616,7 +3630,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
     match s {
         TargetSpec::OnStack { .. } => unreachable!("above"),
         TargetSpec::Any => "any target",
-        TargetSpec::AnyOther => "any other target",
+        TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
@@ -7278,6 +7292,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::LifeLostThisTurn => return "the life you've lost this turn".to_string(),
         // CR 306.5b: "Nissa's loyalty".
         CountExpr::SourceLoyalty => return format!("{}'s loyalty", this_ref(card)),
+        CountExpr::TargetLoyalty(_) => return "its loyalty".to_string(),
         // "the number of +1/+1 counters on this creature", "for each
         // scream counter on this Aura", "the number of age counters on it".
         // "for each +1/+1 counter on it" of the triggering object.
@@ -8658,8 +8673,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             that_amount,
         } => {
             let s = ctx.subj(*by);
+            // A target dealing the damage (Self-Destruct): it is the
+            // clause's subject, so its second clause drops "deals".
+            let (key, target_by) = match by {
+                Recipient::Target(n) | Recipient::ThatTarget(n) => (Recipient::Target(*n), Some(*n)),
+                _ => (Recipient::Source, None),
+            };
             // "deals X damage to any target and X damage to itself".
-            let objs = if *by == Recipient::Source && to.as_slice() == [Recipient::Source] {
+            let objs = if (*by == Recipient::Source && to.as_slice() == [Recipient::Source])
+                || target_by.is_some_and(|n| {
+                    matches!(to.as_slice(), [Recipient::Target(m) | Recipient::ThatTarget(m)] if *m == n)
+                }) {
                 "itself".to_string()
             } else if let [Recipient::ThoseTargets(a, 1)] = to.as_slice()
                 && ctx.is_many(Recipient::Target(*a))
@@ -8705,7 +8729,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "deals"
             };
             Clause::with_subject(
-                Recipient::Source,
+                key,
                 s,
                 if *that_amount {
                     format!("{deals} that amount of damage to {objs}")
@@ -15603,12 +15627,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*b);
             Clause::with_subject(*a, s, format!("fights {o}"))
         }
-        Effect::Bite { source, to, .. } if source == to => {
+        Effect::Bite { source, to, twice } if source == to => {
             let s = ctx.subj(*source);
             Clause::with_subject(
                 *source,
                 s,
-                "deals damage to itself equal to its power".to_string(),
+                if *twice {
+                    // In an "instead" after `bites itself` (Cut
+                    // Propulsion): twice its power.
+                    "deals twice that much damage to itself".to_string()
+                } else {
+                    "deals damage to itself equal to its power".to_string()
+                },
             )
         }
         Effect::Bite { source, to, twice } => {
@@ -17674,6 +17704,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let _ = write!(c.tail, " unless a player {body}");
             c
         }
+        // "destroy target permanent unless its controller has Combustion
+        // Man deal damage to them equal to his power".
+        Effect::UnlessPlayer { who, act, effect } => {
+            let mut c = clause(effect, ctx);
+            let who = ctx.obj(*who);
+            ctx.source_mentioned = false;
+            let a = clause(act, ctx);
+            let text = format!("{}{}", a.text, a.tail);
+            let text = text.trim_end_matches('.');
+            let body = match (&a.subject, text.strip_prefix("deals ")) {
+                (Some((_, s)), Some(dmg)) => {
+                    format!("has {s} deal {}", dmg.replacen(" to you", " to them", 1))
+                }
+                _ => text.to_string(),
+            };
+            let _ = write!(c.tail, " unless {who} {body}");
+            c
+        }
         Effect::AnyPlayerMay { opponents, inner } => {
             let body = sentences(inner, ctx);
             let body = if starts_with_name(&body, ctx.card) {
@@ -17759,6 +17807,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = if !you && !*have_you && body.starts_with("sacrifice ") {
                 let b = body.trim_end_matches('.');
                 format!("{b} of their choice")
+            } else {
+                body
+            };
+            // "may have this artifact deal 1 damage to it": the source
+            // deals it (Requiem Monolith).
+            let body = if let [one] = inner.as_slice()
+                && let [Effect::DealDamage { by, .. }] = one.effects.as_slice()
+                && matches!(by, Recipient::Source | Recipient::SourceNamed)
+                && let Some((s, rest)) = body.split_once(" deals ")
+            {
+                format!("have {s} deal {rest}")
             } else {
                 body
             };
@@ -18062,7 +18121,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
         }
         Effect::CreateReplacement(r) => {
-            let text = replacement_text(r, ctx, true);
+            // "Until your next turn, if a source would deal damage ...":
+            // the sentence's duration, not "this turn".
+            let this_turn = ctx.lasting.is_none();
+            let text = replacement_text(r, ctx, this_turn);
             // The sentence ends after any ", where X is ..." tail.
             let text = text.strip_suffix('.').unwrap_or(&text);
             Clause::imperative(lowercase_first(text))
@@ -18085,6 +18147,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Rule(RuleKind::CombatDamageCantBePrevented) => {
             Clause::imperative("combat damage can't be prevented this turn".to_string())
         }
+        Effect::Rule(RuleKind::NothingCountered) => Clause::imperative(
+            "spells and abilities can't be countered this turn".to_string(),
+        ),
         Effect::Rule(RuleKind::GraveyardUntargetable) => Clause::imperative(
             "cards in graveyards can't be the targets of spells or abilities this turn".to_string(),
         ),
@@ -19166,6 +19231,15 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             {
                 out.push_str("you ");
             }
+            // "instead it deals 3 damage to that permanent and you scry
+            // 1" (Torch the Tower): after the source's clause as "it".
+            if s.joins.get(i - 1) == Some(&Join::And)
+                && c.subject.is_none()
+                && matches!(&clauses[i - 1].subject, Some((Recipient::Source, t)) if t == "it")
+                && c.text.starts_with("scry ")
+            {
+                out.push_str("you ");
+            }
         }
         // "Chromium becomes a Human ..., loses all abilities, and gains
         // hexproof": in a list the source isn't named again.
@@ -19986,6 +20060,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::CreaturesDealDamage(f) => format!(
             "whenever one or more {} deal damage to a player",
             controller_first(f, filter_phrase(f, ctx.card, true))
+        ),
+        Trigger::NoncombatDamageEqualToughness => "whenever a source you control deals noncombat damage to a creature equal to that creature's toughness".to_string(),
+        Trigger::SingleTargetSpellDamage => "whenever an instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        Trigger::OpponentsCreaturesExcessNoncombat => "whenever one or more creatures your opponents control are dealt excess noncombat damage".to_string(),
+        Trigger::OpponentsDealtCombatDamage { your_turn } => format!(
+            "whenever one or more of your opponents are dealt combat damage{}",
+            if *your_turn { " during your turn" } else { "" }
         ),
         Trigger::NoncombatDamageToOpponent { yours, batch } => match (yours, batch) {
             (true, _) => {
@@ -21292,6 +21373,8 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         ),
         Affects::Chosen(f) => chosen_source(f, ctx.card),
         Affects::DamagedThisWay => "a creature dealt damage this way".to_string(),
+        Affects::DamagedByThis => format!("a permanent dealt damage by {}", ctx.card.name),
+        Affects::ThatPlayerAnd => "that player or a permanent that player controls".to_string(),
         Affects::Except(f) => format!("sources other than {}", filter_phrase(f, ctx.card, true)),
     }
 }
@@ -21730,6 +21813,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 None => "damage",
             };
             let to_text = affects_to(to, ctx);
+            // "... to a permanent or player this turn, it deals that much
+            // damage plus X instead." (Taii Wakeen, Perfect Shot).
+            let when = if this_turn { " this turn" } else { "" };
+            // "... to a permanent or player while there are four or more
+            // card types among cards in your graveyard, it deals double
+            // that damage instead." (The Rollercrusher Ride).
+            let cond = replacement_while(r, ctx);
+            let when = format!("{when}{cond}");
             // "to that permanent or player", but "to you", "to this
             // creature" (Goldnight Castigator).
             // "to that player" after "enchanted player" (Curse of
@@ -21751,12 +21842,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!("that much damage plus {n}{that}")
                 }
                 Outcome::PlusCount(_) => "that much damage plus X".to_string(),
+                _ if !cond.is_empty() || matches!(to, Affects::ThatPlayerAnd) => {
+                    "double that damage".to_string()
+                }
                 _ if matches!(to, Affects::OpponentsAnd(_)) => format!("double that {kind}"),
                 _ => format!("double that {kind}{that}"),
             };
             let text = match from {
                 None => format!(
-                    "If a source would deal {kind} to {to_text}, it deals {} instead.",
+                    "If a source would deal {kind} to {to_text}{when}, it deals {} instead.",
                     deals(&that)
                 ),
                 // "If a source you control would deal damage to a
@@ -21777,7 +21871,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         p.replacen(" you control", " source you control", 1)
                     };
                     format!(
-                        "If {by} would deal {kind} to {to_text}, it deals {} instead.",
+                        "If {by} would deal {kind} to {to_text}{when}, it deals {} instead.",
                         deals(&that)
                     )
                 }
@@ -21789,7 +21883,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 {
                     let by = affects_to(f, ctx);
                     format!(
-                        "If {by} would deal {kind} to {to_text}, it deals double that damage{that} instead."
+                        "If {by} would deal {kind} to {to_text}{when}, it deals double that damage{that} instead."
                     )
                 }
                 Some(f) => {
@@ -21798,7 +21892,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         other => affects_to(other, ctx),
                     };
                     format!(
-                        "If {by} would deal {kind} to {to_text}, it deals {} instead.",
+                        "If {by} would deal {kind} to {to_text}{when}, it deals {} instead.",
                         deals("")
                     )
                 }
@@ -22386,6 +22480,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // "Creatures your opponents control enter tapped." (CR 614.1c),
         // "Artifacts, creatures, and lands your opponents control ...".
         // "Lands you control enter untapped." (Spelunking).
+        // "Other Spiders you control have riot." (Spider-Punk).
+        (
+            Replaces::OthersEnter { what, each: false },
+            Outcome::EnterWithCountersMay { haste: true, .. },
+        ) => format!(
+            "{} have riot.",
+            capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
+        ),
         (Replaces::OthersEnter { what, each: false }, Outcome::EnterUntapped) => format!(
             "{} enter untapped.",
             capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
@@ -22587,6 +22689,15 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
+        // "If damage would be dealt to Wolverine, instead that damage is
+        // dealt, but all other damage already dealt to him is healed."
+        (Replaces::Damage { to, .. }, Outcome::HealFirst) => {
+            let to = affects_to(to, ctx);
+            format!(
+                "If damage would be dealt to {to}, instead that damage is dealt, but all other damage already dealt to {} is healed.",
+                it_obj(ctx.card)
+            )
+        }
         // A static regeneration (CR 701.15, 614.8): "If this creature
         // would be destroyed, regenerate it." (Clergy of the Holy Nimbus).
         (Replaces::Destroy { to }, Outcome::Regenerate) if !this_turn => {
@@ -28789,6 +28900,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::Rule(mtg_core::card::RuleKind::CombatDamageCantBePrevented) => {
                     "combat damage can't be prevented".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NothingCountered) => {
+                    "spells and abilities can't be countered".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::GraveyardUntargetable) => {
                     "cards in graveyards can't be the targets of spells or abilities".to_string()

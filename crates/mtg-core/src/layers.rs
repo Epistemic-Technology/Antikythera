@@ -1893,6 +1893,7 @@ fn per_count(
         // (`CountExpr::in_static`), so none reaches here from a card.
         CountExpr::SourcePower
         | CountExpr::TargetStat { .. }
+        | CountExpr::TargetLoyalty(_)
         | CountExpr::ThisWay(..)
         | CountExpr::LifeLostThisWay
         | CountExpr::ChosenNumber

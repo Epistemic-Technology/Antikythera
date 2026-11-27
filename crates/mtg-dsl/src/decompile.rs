@@ -3220,6 +3220,16 @@ impl Decompiler<'_> {
             TriggerSpec::CreaturesDealCombatDamage(f) => {
                 Trigger::CreaturesDealCombatDamage(self.filter(f))
             }
+            TriggerSpec::NoncombatDamageEqualToughness => Trigger::NoncombatDamageEqualToughness,
+            TriggerSpec::SingleTargetSpellDamage => Trigger::SingleTargetSpellDamage,
+            TriggerSpec::OpponentsCreaturesExcessNoncombat => {
+                Trigger::OpponentsCreaturesExcessNoncombat
+            }
+            TriggerSpec::OpponentsDealtCombatDamage { your_turn } => {
+                Trigger::OpponentsDealtCombatDamage {
+                    your_turn: *your_turn,
+                }
+            }
             TriggerSpec::NoncombatDamageToOpponent { yours, batch } => {
                 Trigger::NoncombatDamageToOpponent {
                     yours: *yours,
@@ -3395,6 +3405,8 @@ impl Decompiler<'_> {
             CoreAffects::OtherThanTarget(f, i) => Affects::OtherThanTarget(self.filter(f), *i),
             CoreAffects::Chosen(f) => Affects::Chosen(self.filter(f)),
             CoreAffects::DamagedThisWay => Affects::DamagedThisWay,
+            CoreAffects::PermanentsDamagedThisWay => Affects::DamagedByThis,
+            CoreAffects::TriggerPlayerAnd => Affects::ThatPlayerAnd,
             CoreAffects::Except(f) => Affects::Except(self.filter(f)),
         }
     }

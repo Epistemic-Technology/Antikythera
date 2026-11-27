@@ -995,7 +995,11 @@ impl GameState {
                     // ("If that creature or planeswalker would die") counts.
                     && self.characteristics(*obj).is_some_and(|c| {
                         c.is_creature()
-                            || (c.is_planeswalker() && matches!(to, Affects::Target(_)))
+                            || (c.is_planeswalker()
+                                && matches!(
+                                    to,
+                                    Affects::Target(_) | Affects::PermanentsDamagedThisWay
+                                ))
                     })
                     && self.affects(to, Target::Object(*obj), source, controller, lock)
             }
@@ -1041,8 +1045,14 @@ impl GameState {
                 Target::Player(p) => p != controller,
                 Target::Object(id) => self.filter_matches(f, id, source, controller),
             },
-            Affects::Target(_) | Affects::Targets(..) | Affects::DamagedThisWay => {
+            Affects::Target(_)
+            | Affects::Targets(..)
+            | Affects::DamagedThisWay
+            | Affects::PermanentsDamagedThisWay => locked == Some(target),
+            Affects::TriggerPlayerAnd => {
                 locked == Some(target)
+                    || matches!(target, Target::Object(id)
+                        if self.objects.get(id).is_some_and(|o| locked == Some(Target::Player(o.controller))))
             }
             Affects::OtherThanTarget(f, _) => {
                 locked != Some(target)
@@ -1070,13 +1080,14 @@ impl GameState {
         match from {
             Affects::Any => true,
             Affects::This => src == source,
-            Affects::You | Affects::Players(_) => false,
+            Affects::You | Affects::Players(_) | Affects::TriggerPlayerAnd => false,
             Affects::Objects(f) | Affects::YouAnd(f) | Affects::OpponentsAnd(f) => {
                 self.source_matches(f, src, source, controller)
             }
-            Affects::Target(_) | Affects::Targets(..) | Affects::DamagedThisWay => {
-                locked == Some(Target::Object(src))
-            }
+            Affects::Target(_)
+            | Affects::Targets(..)
+            | Affects::DamagedThisWay
+            | Affects::PermanentsDamagedThisWay => locked == Some(Target::Object(src)),
             Affects::OtherThanTarget(f, _) => {
                 locked != Some(Target::Object(src))
                     && self.source_matches(f, src, source, controller)
@@ -1455,6 +1466,22 @@ impl GameState {
                         }
                     }
                 }
+            }
+            // "instead that damage is dealt, but all other damage already
+            // dealt to him is healed" (Wolverine, Fierce Fighter).
+            (
+                Replacement::HealFirst,
+                ev @ Proposed::Damage {
+                    target: Target::Object(id),
+                    ..
+                },
+            ) => {
+                if let Some(o) = self.objects.get_mut(id) {
+                    o.damage = 0;
+                    o.deathtouch_damage = false;
+                }
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(ev)
             }
             (Replacement::UmbraArmor, Proposed::Destroy { obj, .. }) => {
                 // CR 702.89a: remove all damage from it and destroy this

@@ -1163,6 +1163,19 @@ impl GameState {
                     _ => 0,
                 };
             }
+            CountExpr::TargetLoyalty(n) => {
+                use crate::card::CounterKind;
+                let Some(Target::Object(id)) = ctx.targets.get(*n) else {
+                    return 0;
+                };
+                return match self.objects.get(*id) {
+                    Some(o) if o.zone == Zone::Battlefield => o.counters(CounterKind::Loyalty),
+                    _ => self
+                        .lki
+                        .get(id)
+                        .map_or(0, |l| l.object.counters(CounterKind::Loyalty)),
+                };
+            }
             CountExpr::Life => return u32::try_from(self.player(you).life.max(0)).unwrap_or(0),
             CountExpr::Speed => return u32::from(self.desig.speed(you)),
             CountExpr::Votes(i) => {
@@ -8214,6 +8227,7 @@ impl GameState {
         let index = o.targets.len();
         // "that share a card type" (`SameWhat::SharesType`) relates to an
         // earlier target too.
+        // "attached to that creature" (Fiery Annihilation) too.
         let shares = matches!(
             self.pool.base_spec(spec),
             TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } if matches!(
@@ -8225,6 +8239,9 @@ impl GameState {
                         | crate::card::SameWhat::SameController,
                     ..
                 })
+            ) || matches!(
+                self.pool.filter(f).attached_to,
+                Some(crate::card::AttachedTo::Target(_))
             )
         );
         if shares || self.that_player_of(spec).is_some() {
@@ -8318,10 +8335,13 @@ impl GameState {
             },
             // "Move all counters from target creature onto another target
             // creature": the other target is a different creature too.
-            TargetSpec::OtherCreature | TargetSpec::OtherPermanent | TargetSpec::AnyOther => {
+            TargetSpec::OtherCreature
+            | TargetSpec::OtherPermanent
+            | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherHost => {
                 let base = match s {
                     TargetSpec::OtherCreature => TargetSpec::Creature,
-                    TargetSpec::AnyOther => TargetSpec::Any,
+                    TargetSpec::AnyOther | TargetSpec::AnyOtherHost => TargetSpec::Any,
                     _ => TargetSpec::Permanent,
                 };
                 let need = specs.iter().filter(|x| **x == s || **x == base).count();
@@ -11378,6 +11398,10 @@ impl GameState {
             return;
         };
         if o.zone != Zone::Stack {
+            return;
+        }
+        // "Spells and abilities can't be countered." (Spider-Punk).
+        if self.rule_in_force(crate::card::RuleKind::NothingCountered) {
             return;
         }
         // CR 701.5a: a countered ability is removed from the stack.
@@ -22753,7 +22777,7 @@ impl GameState {
         // "If a creature dealt damage this way would die this turn" (CR
         // 608.2c): one effect locked to each permanent dealt damage so far.
         if let Replaces::Dies {
-            to: Affects::DamagedThisWay,
+            to: Affects::DamagedThisWay | Affects::PermanentsDamagedThisWay,
         } = r.replaces
         {
             let damaged = self
@@ -22762,6 +22786,19 @@ impl GameState {
                 .map_or_else(Vec::new, |log| log.damaged.clone());
             for id in damaged {
                 self.store_replacement(ctx, r, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // "until your next turn, if a source would deal damage to that
+        // player or a permanent that player controls" (Lightning, Army of
+        // One): locked to the triggering player.
+        if let Replaces::Damage {
+            to: Affects::TriggerPlayerAnd,
+            ..
+        } = r.replaces
+        {
+            if let Some(p) = ctx.trigger_player {
+                self.store_replacement(ctx, r, Some(Target::Player(p)), None);
             }
             return;
         }
@@ -22856,6 +22893,15 @@ impl GameState {
         // would deal this turn" (Prismatic Strands): the color chosen as
         // the spell resolved (CR 608.2d), locked into the effect.
         let mut ability = r.clone();
+        // "{X}, {T}: If a source you control would deal noncombat damage
+        // ... this turn, it deals that much damage plus X instead." (Taii
+        // Wakeen): X as the ability resolved.
+        if ability.replacement == Replacement::PlusCount(crate::card::Num::X) {
+            ability.replacement = Replacement::PlusN {
+                n: ctx.x,
+                to_that: false,
+            };
+        }
         if ctx.chosen != crate::state::Chosen::None {
             ability.replaces.fill_chosen(ctx.chosen);
         }

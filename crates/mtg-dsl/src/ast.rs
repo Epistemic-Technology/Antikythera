@@ -732,6 +732,9 @@ pub enum CountExpr {
     /// this planeswalker (CR 306.5b; `loyalty counters on this` prints
     /// "the number of loyalty counters on Nissa").
     SourceLoyalty,
+    /// `loyalty of target 1`: "its loyalty", the loyalty counters on that
+    /// target planeswalker (CR 306.5b; Compel Brutality).
+    TargetLoyalty(usize),
     /// `damage dealt this way`, `excess damage dealt this way`;
     /// `excess damage dealt to that creature this way` prints "the amount
     /// of excess damage dealt to that creature this way" (wording only).
@@ -4880,6 +4883,14 @@ pub enum Affects {
     /// `creature dealt damage this way`: "a creature dealt damage this
     /// way", each permanent the resolution dealt damage to (CR 608.2c).
     DamagedThisWay,
+    /// `that player and permanent that player controls`: "that player or
+    /// a permanent that player controls", the triggering player locked in
+    /// as the effect is created (Lightning, Army of One).
+    ThatPlayerAnd,
+    /// `permanent dealt damage by this`: "a permanent dealt damage by
+    /// Torch the Tower", the same permanents worded after the spell (a
+    /// paragraph of its own).
+    DamagedByThis,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -5354,6 +5365,22 @@ pub enum Trigger {
     CreaturesDealCombatDamage(Filter),
     /// `whenever one or more Hero you control deal damage to a player`.
     CreaturesDealDamage(Filter),
+    /// `whenever a source you control deals noncombat damage to a creature
+    /// equal to toughness`: "... to a creature equal to that creature's
+    /// toughness" (Taii Wakeen).
+    NoncombatDamageEqualToughness,
+    /// `when one or more opponents are dealt combat damage during your
+    /// turn`: "When one or more of your opponents are dealt combat damage
+    /// during your turn" (Fblthp, Impossibly Lost).
+    OpponentsDealtCombatDamage {
+        your_turn: bool,
+    },
+    /// `whenever one or more creature your opponents control are dealt
+    /// excess noncombat damage` (Magmatic Galleon).
+    OpponentsCreaturesExcessNoncombat,
+    /// `whenever instant or sorcery spell you control that targets only a
+    /// single creature deals damage to that creature` (Imodane).
+    SingleTargetSpellDamage,
     /// `whenever a source you control deals noncombat damage to an
     /// opponent` (`yours`), `whenever an opponent is dealt noncombat
     /// damage`, `whenever one or more opponents are dealt noncombat damage`
@@ -7221,6 +7248,16 @@ pub enum Effect {
     /// unless a player has this creature deal 4 damage to them" (the
     /// clause happens if no player does it; `AnyPlayerMay`).
     UnlessAnyPlayer {
+        act: Box<Effect>,
+        effect: Box<Effect>,
+    },
+    /// `destroy target permanent unless controller of target 1 may this
+    /// deals count equal power damage to you`: "... unless its controller
+    /// has Combustion Man deal damage to them equal to his power" (that
+    /// player decides, `you` in the act being them; the clause happens
+    /// if they don't: `PlayerMay`, then `Otherwise`).
+    UnlessPlayer {
+        who: Recipient,
         act: Box<Effect>,
         effect: Box<Effect>,
     },

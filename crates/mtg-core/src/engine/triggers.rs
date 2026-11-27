@@ -147,6 +147,8 @@ impl GameState {
                         | TriggerSpec::DiscardsBatch { .. }
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
+                        | TriggerSpec::OpponentsDealtCombatDamage { .. }
+                        | TriggerSpec::OpponentsCreaturesExcessNoncombat
                 );
                 // "the total power of those creatures": each joins with its
                 // power as it last existed (CR 603.10a).
@@ -1592,6 +1594,109 @@ impl GameState {
             ) => {
                 filter_on_battlefield(f, *source)?;
                 Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::OpponentsDealtCombatDamage { your_turn },
+                Event::Damage {
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) => {
+                if *p == w.controller || (*your_turn && self.active_player != w.controller) {
+                    return None;
+                }
+                Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::SingleTargetSpellDamage,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    ..
+                },
+            ) => {
+                // The spell as it resolves, on the stack.
+                let s = self.objects.get(*source)?;
+                if s.zone != crate::state::Zone::Stack
+                    || s.kind == crate::state::ObjKind::Ability
+                    || s.controller != w.controller
+                    || s.targets.is_empty()
+                    || s.targets.iter().any(|t| *t != Target::Object(*obj))
+                {
+                    return None;
+                }
+                let sc = self.characteristics_or_lki(*source)?;
+                if !(sc.types.contains(crate::card::CardType::Instant)
+                    || sc.types.contains(crate::card::CardType::Sorcery))
+                {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                c.is_creature().then_some((Some(*obj), None))
+            }
+            (
+                TriggerSpec::OpponentsCreaturesExcessNoncombat,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    amount,
+                    combat: false,
+                },
+            ) => {
+                // The damage is marked as the event is emitted: the excess
+                // is what went beyond lethal damage given the damage marked
+                // before it (CR 120.4a, 702.2c).
+                let o = self.objects.get(*obj)?;
+                if o.controller == w.controller || o.zone != crate::state::Zone::Battlefield {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                if !c.is_creature() {
+                    return None;
+                }
+                let (deathtouch, wither) = self.characteristics_or_lki(*source).map_or(
+                    (false, false),
+                    |s| {
+                        (
+                            s.has(crate::card::Keyword::Deathtouch),
+                            s.has(crate::card::Keyword::Wither)
+                                || s.has(crate::card::Keyword::Infect),
+                        )
+                    },
+                );
+                let prior = if wither {
+                    o.damage
+                } else {
+                    o.damage.saturating_sub(*amount)
+                };
+                let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
+                let lethal = t.saturating_sub(prior);
+                let lethal = if deathtouch { lethal.min(1) } else { lethal };
+                (*amount > lethal).then_some((Some(*obj), Some(o.controller)))
+            }
+            (
+                TriggerSpec::NoncombatDamageEqualToughness,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    amount,
+                    combat: false,
+                },
+            ) => {
+                // The source as it is, or as it last existed (a spell that
+                // has left the stack).
+                let controller = self
+                    .objects
+                    .get(*source)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(source).map(|l| l.object.controller));
+                if controller != Some(w.controller) {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                (c.is_creature() && i64::from(c.toughness()) == i64::from(*amount))
+                    .then_some((Some(*obj), None))
             }
             (
                 TriggerSpec::NoncombatDamageToOpponent { yours, .. },

@@ -769,6 +769,8 @@ impl Fmt {
                 }
             }
             Affects::DamagedThisWay => "creature dealt damage this way".to_string(),
+            Affects::DamagedByThis => "permanent dealt damage by this".to_string(),
+            Affects::ThatPlayerAnd => "that player and permanent that player controls".to_string(),
             Affects::Except(f) => format!("except from {}", filter(f)),
         }
     }
@@ -1074,6 +1076,17 @@ impl Fmt {
                     }
                     continue;
                 }
+            }
+            // `until your next turn, replace ...` (Lightning, Army of
+            // One): the sentence's duration, not "this turn".
+            if i == 0
+                && s.eot_first
+                && s.lasting == Some(mtg_core::card::Lasting::YourNextTurn)
+                && matches!(e, Effect::CreateReplacement(_))
+            {
+                let text = self.effect(e, targets);
+                out.push_str(text.strip_prefix("this turn, ").unwrap_or(&text));
+                continue;
             }
             out.push_str(&self.effect(e, targets));
         }
@@ -4082,9 +4095,11 @@ impl Fmt {
             Effect::Fight { a, b } => {
                 format!("{} fights {}", self.recipient(*a, t), self.recipient(*b, t))
             }
-            Effect::Bite { source, to, .. } if source == to => {
-                format!("{} bites itself", self.recipient(*source, t))
-            }
+            Effect::Bite { source, to, twice } if source == to => format!(
+                "{} bites {}itself",
+                self.recipient(*source, t),
+                if *twice { "twice " } else { "" }
+            ),
             Effect::Bite { source, to, twice } => {
                 format!(
                     "{} bites {}{}",
@@ -4302,13 +4317,33 @@ impl Fmt {
             } => {
                 let who = self.recipient(*who, t);
                 let have = if *have_you { "have you " } else { "" };
-                format!("{who} may {have}{}", self.line(inner, t))
+                let line = self.line(inner, t);
+                // `that player may have this deal 1 damage to target 1`.
+                if !*have_you
+                    && let [one] = inner.as_slice()
+                    && let [Effect::DealDamage { by, .. }] = one.effects.as_slice()
+                    && matches!(by, Recipient::Source | Recipient::SourceNamed)
+                    && let Some(rest) = line
+                        .strip_prefix("deal ")
+                        .or_else(|| line.split_once(" deals ").map(|(_, r)| r))
+                {
+                    return format!("{who} may have this deal {rest}");
+                }
+                format!("{who} may {have}{line}")
             }
             Effect::UnlessAnyPlayer { act, effect } => format!(
                 "{} unless any player may {}",
                 self.effect(effect, t),
                 self.effect(act, t)
             ),
+            Effect::UnlessPlayer { who, act, effect } => {
+                let e = self.effect(effect, t);
+                format!(
+                    "{e} unless {} may {}",
+                    self.recipient(*who, t),
+                    self.effect(act, t)
+                )
+            }
             Effect::AnyPlayerMay { opponents, inner } => format!(
                 "any {} may {}",
                 if *opponents { "opponent" } else { "player" },
@@ -5155,6 +5190,10 @@ impl Fmt {
                 "combat damage can't be prevented this turn".to_string()
             }
             // Not written as an effect (only a static ability).
+            Effect::Rule(RuleKind::NothingCountered) => {
+                "spells and abilities can't be countered this turn".to_string()
+            }
+            // Not written as an effect (only a static ability).
             Effect::Rule(RuleKind::GraveyardUntargetable) => {
                 "graveyard cards can't be targeted this turn".to_string()
             }
@@ -5710,6 +5749,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
+        CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
         CountExpr::DamageThisWay {
             excess: true,
@@ -5880,6 +5920,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::First => "instead".to_string(),
         Outcome::EnterUntapped => "untapped".to_string(),
         Outcome::WinGame => "win".to_string(),
+        Outcome::EnterWithCountersMay { haste: true, .. } => "riot".to_string(),
         Outcome::EnterTappedUnless(_)
         | Outcome::EnterTappedUnlessReveal { .. }
         | Outcome::EnterWithCountersIf { .. }
@@ -5898,6 +5939,7 @@ fn outcome(o: &Outcome) -> String {
             format!("with {} {}", num(*n), counter(*kind, *n))
         }
         Outcome::Regenerate => "regenerate".to_string(),
+        Outcome::HealFirst => "heal".to_string(),
         Outcome::UmbraArmor => "umbra armor".to_string(),
         Outcome::RedirectToAttached => "redirect to attached".to_string(),
         Outcome::PreventNextTime => "prevent next time".to_string(),
@@ -8066,6 +8108,19 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::CreaturesDealDamage(f) => {
             format!("whenever one or more {} deal damage to a player", filter(f))
         }
+        Trigger::NoncombatDamageEqualToughness => {
+            "whenever a source you control deals noncombat damage to a creature equal to toughness"
+                .to_string()
+        }
+        Trigger::SingleTargetSpellDamage => "whenever instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        Trigger::OpponentsCreaturesExcessNoncombat => {
+            "whenever one or more creature your opponents control are dealt excess noncombat damage"
+                .to_string()
+        }
+        Trigger::OpponentsDealtCombatDamage { your_turn } => format!(
+            "whenever one or more opponents are dealt combat damage{}",
+            if *your_turn { " during your turn" } else { "" }
+        ),
         Trigger::NoncombatDamageToOpponent { yours, batch } => match (yours, batch) {
             (true, _) => {
                 "whenever a source you control deals noncombat damage to an opponent".to_string()
@@ -11380,6 +11435,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Rule(mtg_core::card::RuleKind::CombatDamageCantBePrevented) => {
                     "combat damage can't be prevented".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NothingCountered) => {
+                    "spells and abilities can't be countered".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::GraveyardUntargetable) => {
                     "graveyard cards can't be targeted".to_string()
