@@ -17782,7 +17782,16 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         let repeat = i > 0
             && matches!(s.joins.get(i - 1), Some(Join::AndRepeat | Join::ThenRepeat))
             && !(s.joins[..i - 1].contains(&Join::Comma)
-                && matches!(c.subject, Some((Recipient::Source, _))));
+                && match &c.subject {
+                    Some((Recipient::Source, _)) => true,
+                    // "each opponent discards a card, loses 2 life, and
+                    // exiles the top three cards of their library"
+                    // (Malboro): a list of one player group's actions.
+                    Some((r @ Recipient::EachOpponent, _)) => clauses[..i]
+                        .iter()
+                        .all(|d| d.subject.as_ref().map(|x| x.0) == Some(*r)),
+                    _ => false,
+                });
         let mut same_subject = false;
         // "you draw that many cards, create that many tapped Treasure
         // tokens, then lose that much life" (Kain, Traitorous Dragoon): a

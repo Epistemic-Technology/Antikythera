@@ -103,3 +103,19 @@ scenario "Rite of the Serpent: no counter, no Snake" {
   assert graveyard B contains "Grizzly Bears"
   assert battlefield A lacks "Snake"
 }
+
+scenario "Malboro: each opponent discards a card, loses 2 life, and exiles three cards" {
+  battlefield A: 6 "Swamp"
+  hand A: "Malboro"
+  hand B: "Hill Giant"
+  library B: "Forest", "Island", "Mountain", "Plains"
+  turn 1 A: cast "Malboro"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+  assert life A 20
+  assert exile B contains "Forest"
+  assert exile B contains "Island"
+  assert exile B contains "Mountain"
+  assert exile B lacks "Plains"
+}
