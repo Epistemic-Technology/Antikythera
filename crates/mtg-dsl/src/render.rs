@@ -18004,9 +18004,12 @@ fn target_in_life_amount(out: &str) -> Option<String> {
         None => (true, out.strip_prefix("choose target ")?),
     };
     let (what, rest) = rest.split_once(". ")?;
-    let (gain, rest) = ["You gain life equal to that ", "You may gain life equal to that "]
-        .into_iter()
-        .find_map(|g| rest.strip_prefix(g).map(|r| (g, r)))?;
+    let (gain, rest) = [
+        "You gain life equal to that ",
+        "You may gain life equal to that ",
+    ]
+    .into_iter()
+    .find_map(|g| rest.strip_prefix(g).map(|r| (g, r)))?;
     let (noun, stat) = rest.strip_suffix('.')?.split_once("'s ")?;
     if !matches!(stat, "power" | "toughness") || what.contains(['.', ',']) {
         return None;
