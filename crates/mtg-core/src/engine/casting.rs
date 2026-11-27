@@ -1269,6 +1269,24 @@ impl GameState {
                     })
                     .count()
             }
+            CountExpr::OpponentsControlledThisWay { verb, filter } => {
+                let Some(log) = self.this_way.as_ref() else {
+                    return 0;
+                };
+                let mut who: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                for m in &log.moved {
+                    if !m.is(*verb) || !self.moved_matches(ctx, m, filter) {
+                        continue;
+                    }
+                    if let Some(c) = self.lki.get(&m.old).map(|l| l.object.controller)
+                        && c != ctx.controller
+                        && !who.contains(&c)
+                    {
+                        who.push(c);
+                    }
+                }
+                who.len()
+            }
             CountExpr::ChosenNumber => {
                 return match self.resolution_chosen(ctx) {
                     Chosen::Number(n) => u32::from(n),
@@ -1572,7 +1590,21 @@ impl GameState {
                     .map_or(0, |id| self.stat_value(id, *stat));
             }
             // CR 608.2h: the moved object as it last existed.
-            CountExpr::MovedStat { verb, stat } => {
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                greatest: true,
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(*verb))
+                        .map(|m| self.stat_value(m.old, *stat))
+                        .max()
+                        .unwrap_or(0)
+                });
+            }
+            CountExpr::MovedStat { verb, stat, .. } => {
                 return self.this_way.as_ref().map_or(0, |log| {
                     log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
                         // Station's "the tapped creature's power" (the only
@@ -2142,10 +2174,25 @@ impl GameState {
                         .collect()
                 })
             }
+            // "exile a card from an opponent's graveyard" (Deadly
+            // Cover-Up): `who` is judged by the graveyard's owner.
             ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
                 .players_in_game()
+                .filter(|q| match filter.who {
+                    Some(crate::card::Who::Opponents) => *q != p,
+                    Some(crate::card::Who::You) => *q == p,
+                    _ => true,
+                })
                 .flat_map(|q| self.player(q).graveyard.iter().copied())
-                .filter(|id| card_ok(*id))
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    let f = crate::card::ObjFilter {
+                        who: None,
+                        ..filter.clone()
+                    };
+                    f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
+                })
                 .collect(),
             // CR 404.2: the most recent matching cards first.
             ChooseAct::ExileTopOfGraveyard => self
@@ -2484,7 +2531,12 @@ impl GameState {
                         self.chosen_links.push((ctx.source, id));
                     }
                 }
-                ChooseAct::Tap => self.tap_by(id, ctx.controller),
+                ChooseAct::Tap => {
+                    self.tap_by(id, ctx.controller);
+                    // "for each creature tapped this way" (Orphans of the
+                    // Wheat, CR 608.2c).
+                    self.note_tapped_for_cost(id);
+                }
                 ChooseAct::Enlist => {
                     self.tap(id);
                     let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
@@ -10367,7 +10419,8 @@ impl GameState {
     }
 
     /// Remember a permanent tapped to pay a cost, for "the tapped
-    /// creature's power" as the ability resolves (`ThisWay::Tapped`).
+    /// creature's power" as the ability resolves, or by a resolving
+    /// "tap any number of ..." (`ThisWay::Tapped`).
     fn note_tapped_for_cost(&mut self, id: ObjId) {
         let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
             return;
@@ -11652,6 +11705,21 @@ impl GameState {
                 let lib = &mut self.player_mut(p).library;
                 lib.retain(|x| x != id);
                 lib.insert(0, *id);
+            }
+        }
+        // "for each card you put on top of your library" (Starving
+        // Revenant): the cards kept on top (`ThisWay::PutOnTop`).
+        if let Some(log) = &mut self.this_way {
+            for id in top.iter().filter(|id| !down.contains(id)) {
+                log.moved.push(crate::state::Moved {
+                    old: *id,
+                    new: *id,
+                    from: Zone::Library,
+                    to: Zone::Library,
+                    owner: p,
+                    sacrificed: false,
+                    destroyed: false,
+                });
             }
         }
         self.emit(Event::Scried {
@@ -16210,7 +16278,7 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
-            Effect::ExileSameName { what } => {
+            Effect::ExileSameName { what, draw, .. } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
                         continue;
@@ -16239,10 +16307,19 @@ impl GameState {
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
                         .collect();
+                    let mut from_hand = 0u32;
                     for c in cards {
+                        from_hand += u32::from(self.objects[c].zone == Zone::Hand);
                         self.move_object(c, Zone::Exile, true);
                     }
                     self.shuffle_library(owner_ctl);
+                    // "That player shuffles, then draws a card for each card
+                    // exiled from their hand this way." (The End)
+                    if *draw {
+                        self.set_acting(Some(owner_ctl));
+                        self.draw_n(owner_ctl, from_hand);
+                        self.set_acting(None);
+                    }
                 }
             }
             // CR 701.19b: the searcher may fail to find cards; the engine
@@ -17806,9 +17883,33 @@ impl GameState {
                     if let [Effect::Reflexive(_)] = then.as_slice() {
                         ctx.did = true;
                     }
+                    // "When you discard one or more nonland cards this way,
+                    // tap up to that many target creatures" (Seasoned
+                    // Cryomancer): the reflexive ability's amount is the
+                    // number of matching cards discarded.
+                    let outer = ctx.trigger_amount;
+                    if let [Effect::Reflexive(_)] = then.as_slice()
+                        && cond.verb == crate::card::ThisWay::Discarded
+                        && let Some(log) = self.this_way.as_ref()
+                    {
+                        let n = log
+                            .moved
+                            .iter()
+                            .filter(|m| {
+                                m.is(cond.verb)
+                                    && (!cond.by_you || m.owner == ctx.controller)
+                                    && cond
+                                        .filter
+                                        .as_ref()
+                                        .is_none_or(|f| self.moved_matches(ctx, m, f))
+                            })
+                            .count();
+                        ctx.trigger_amount = u32::try_from(n).unwrap_or(u32::MAX);
+                    }
                     for e in then {
                         self.apply_effect(ctx, e);
                     }
+                    ctx.trigger_amount = outer;
                 }
             }
             Effect::IfExcessDamage(then) => {
@@ -17841,6 +17942,11 @@ impl GameState {
                 let did = self.choose_act(ctx, *act, filter, n, *up_to);
                 if did == 0 {
                     ctx.did = false;
+                } else if *act == crate::card::ChooseAct::Discard && *up_to {
+                    // "You may discard any number of cards. When you do, up
+                    // to that many target creatures each get -2/-2" (Miasma
+                    // Demon): the reflexive ability's amount.
+                    ctx.trigger_amount = u32::try_from(did).unwrap_or(u32::MAX);
                 }
             }
             Effect::OneOf(options) => {
@@ -20691,18 +20797,33 @@ impl GameState {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player_not_this_way,
             } => {
                 let p = ctx.controller;
                 // "each creature card with mana value X": X of the spell.
                 let filter = &*self.chosen_filter(filter, ctx);
-                let players: SmallVec<[PlayerId; 4]> = if *all_graveyards {
-                    self.players_in_game().collect()
+                let players: SmallVec<[PlayerId; 4]> =
+                    if *all_graveyards || *each_player_not_this_way {
+                        self.players_in_game().collect()
+                    } else {
+                        smallvec::smallvec![p]
+                    };
+                // "that weren't put there this way".
+                let put_there: Vec<ObjId> = if *each_player_not_this_way {
+                    self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                        log.moved
+                            .iter()
+                            .filter(|m| m.to == Zone::Graveyard)
+                            .map(|m| m.new)
+                            .collect()
+                    })
                 } else {
-                    smallvec::smallvec![p]
+                    Vec::new()
                 };
                 let cards: Vec<ObjId> = players
                     .iter()
                     .flat_map(|q| self.player(*q).graveyard.iter().copied())
+                    .filter(|id| !put_there.contains(id))
                     .filter(|id| {
                         let o = &self.objects[*id];
                         let c = self.base_characteristics(o);

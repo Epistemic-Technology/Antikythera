@@ -128,6 +128,14 @@ impl GameState {
                         continue;
                     }
                 }
+                // "search your library for up to that many basic land
+                // cards" (The Earth King): the matching attackers.
+                let attackers = if let TriggerSpec::AttacksWithFilter { .. } = t.trigger {
+                    let n = self.own_attackers(w.controller, &t.trigger, trigger_player);
+                    Some(u32::try_from(n.len()).unwrap_or(0))
+                } else {
+                    None
+                };
                 let (mut copies, limit) = (chapter_copies(&t.trigger, event), t.limit);
                 // A source of "triggers an additional time" leaving in the
                 // same event still counts (CR 603.10a, `extra_triggers`).
@@ -198,7 +206,11 @@ impl GameState {
                         def: w.chars.def,
                         trigger_obj,
                         trigger_player,
-                        trigger_amount: if batch { unit } else { amount },
+                        trigger_amount: if batch {
+                            unit
+                        } else {
+                            attackers.unwrap_or(amount)
+                        },
                     },
                     timestamp: 0,
                 };
@@ -3419,11 +3431,30 @@ impl GameState {
         trigger: &TriggerSpec,
         attacked: Option<PlayerId>,
     ) {
-        let (Some(_), Some(c)) = (&self.this_way, &self.combat) else {
+        if self.this_way.is_none() {
             return;
+        }
+        let group = self.own_attackers(controller, trigger, attacked);
+        if let Some(log) = &mut self.this_way {
+            log.group.clear();
+            log.group.extend(group);
+        }
+    }
+
+    /// The creatures `controller` attacks with that match a
+    /// `TriggerSpec::AttacksWithFilter` (attacking `attacked`, with
+    /// `player`), or all of them for `AttacksWith`.
+    #[cold]
+    fn own_attackers(
+        &self,
+        controller: PlayerId,
+        trigger: &TriggerSpec,
+        attacked: Option<PlayerId>,
+    ) -> Vec<ObjId> {
+        let Some(c) = &self.combat else {
+            return Vec::new();
         };
-        let group: Vec<ObjId> = c
-            .attackers
+        c.attackers
             .iter()
             .filter(|a| {
                 let Some(o) = self.objects.get(a.id) else {
@@ -3443,11 +3474,7 @@ impl GameState {
                     }
             })
             .map(|a| a.id)
-            .collect();
-        if let Some(log) = &mut self.this_way {
-            log.group.clear();
-            log.group.extend(group);
-        }
+            .collect()
     }
 
     /// An ability's intervening "if", evaluated against the current state.

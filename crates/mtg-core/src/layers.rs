@@ -1932,6 +1932,7 @@ fn per_count(
         | CountExpr::TargetColors(_)
         | CountExpr::Their(_)
         | CountExpr::PlayersDidntDiscard { .. }
+        | CountExpr::OpponentsControlledThisWay { .. }
         | CountExpr::LibraryTop
         | CountExpr::CardTypesCastThisTurn
         | CountExpr::CardTypesThisWay(_)

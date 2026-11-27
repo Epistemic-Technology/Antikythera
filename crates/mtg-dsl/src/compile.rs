@@ -165,6 +165,7 @@ pub fn add_card(
             implied: Vec::new(),
             implied_used: std::rc::Rc::default(),
             chose_target: None,
+            created_tokens: false,
             scavenge: None,
             station: None,
             delayed_targets: Vec::new(),
@@ -241,6 +242,7 @@ pub fn add_card(
             cast_snapshot: None,
             granting: false,
             delayed_counts: Vec::new(),
+            created_tokens: false,
         };
         let from = c.pool.ability_count();
         let def = c.card()?;
@@ -261,6 +263,7 @@ pub fn add_card(
                 implied: Vec::new(),
                 implied_used: std::rc::Rc::default(),
                 chose_target: None,
+                created_tokens: false,
                 scavenge: None,
                 station: None,
                 delayed_targets: Vec::new(),
@@ -299,6 +302,7 @@ pub fn add_card(
         implied: Vec::new(),
         implied_used: std::rc::Rc::default(),
         chose_target: None,
+        created_tokens: false,
         scavenge: None,
         station: None,
         delayed_targets: Vec::new(),
@@ -402,6 +406,7 @@ fn add_stages(
             implied: Vec::new(),
             implied_used: std::rc::Rc::default(),
             chose_target: None,
+            created_tokens: false,
             scavenge: None,
             station: None,
             delayed_targets: Vec::new(),
@@ -516,6 +521,11 @@ struct Compiler<'a> {
     /// ("Choose up to that many target creatures you control. Put a +1/+1
     /// counter on each of them."), for "each of them" after it.
     chose_target: Option<Recipient>,
+    /// Tokens were created earlier in the ability ("Create two ... Cadet.
+    /// If this spell was cast from a graveyard, put a +1/+1 counter on each
+    /// of them ...", Recursive Recruitment: the conditional sentence is
+    /// compiled on its own).
+    created_tokens: bool,
     /// Scavenge's count (the card's power), once added to the counts.
     scavenge: Option<u8>,
     /// Station's count (the tapped creature's power), likewise.
@@ -1112,6 +1122,7 @@ impl Compiler<'_> {
                     counts.push(mtg_core::card::CountExpr::MovedStat {
                         verb: mtg_core::card::ThisWay::Tapped,
                         stat: mtg_core::card::Stat::Power,
+                        greatest: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -2865,7 +2876,7 @@ impl Compiler<'_> {
                 at_least: *at_least,
                 below: *below,
             },
-            StaticCond::YourLife { n, at_least } => StaticCondition::YourLife {
+            StaticCond::YourLife { n, at_least, .. } => StaticCondition::YourLife {
                 n: *n,
                 at_least: *at_least,
             },
@@ -3411,6 +3422,10 @@ impl Compiler<'_> {
             A::Life => C::Life,
             A::Speed => C::Speed,
             A::Their(what) => C::Their(*what),
+            A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
+                verb: *verb,
+                filter: self.filter(filter),
+            },
             A::PlayersDidntDiscard { n, filter, .. } => C::PlayersDidntDiscard {
                 n: *n,
                 filter: filter.as_ref().map(|f| self.filter(f)),
@@ -3521,6 +3536,12 @@ impl Compiler<'_> {
             A::MovedStat { verb, stat, .. } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
+                greatest: false,
+            },
+            A::GreatestThisWay { verb, stat } => C::MovedStat {
+                verb: *verb,
+                stat: *stat,
+                greatest: true,
             },
             A::TargetHand(n) | A::TargetHandDeclared { n, .. } => {
                 C::TargetHand(target_index(self.tmap, *n))
@@ -4218,6 +4239,7 @@ impl Compiler<'_> {
 
     /// An effect; one on "all enchantments of the color of your choice"
     /// asks first (CR 608.2d), unless the resolution already chose.
+    #[allow(clippy::too_many_lines)] // the rewrites around one effect
     fn effect(&mut self, e: &Effect, out: &mut Vec<CoreEffect>) -> Result<(), CompileError> {
         self.implied_used.set(None);
         // "Return a creature card exiled with this land to the
@@ -4268,6 +4290,7 @@ impl Compiler<'_> {
             to: Recipient::CreatedThem,
             ..
         } = e
+            && !self.created_tokens
             && !out[..start].iter().any(|c| {
                 matches!(
                     c,
@@ -4314,6 +4337,16 @@ impl Compiler<'_> {
                     out.push(c);
                 }
             }
+        }
+        if out[start..].iter().any(|c| {
+            matches!(
+                c,
+                CoreEffect::CreateToken { .. }
+                    | CoreEffect::CreateTokenCopy { .. }
+                    | CoreEffect::Amass { .. }
+            )
+        }) {
+            self.created_tokens = true;
         }
         if let Some(k) = self.implied_used.take()
             && !out[..start]
@@ -4625,12 +4658,14 @@ impl Compiler<'_> {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player,
                 ..
             } => {
                 out.push(CoreEffect::GraveyardToBattlefield {
                     filter: self.filter(filter),
                     tapped: *tapped,
                     all_graveyards: *all_graveyards,
+                    each_player_not_this_way: *each_player,
                 });
             }
             Effect::GraveyardToHand { filter } => out.push(CoreEffect::GraveyardToHand {
@@ -4689,8 +4724,12 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Sacrifice { what: r(*what) });
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
-            Effect::ExileSameName { what } => {
-                out.push(CoreEffect::ExileSameName { what: r(*what) });
+            Effect::ExileSameName { what, any, draw } => {
+                out.push(CoreEffect::ExileSameName {
+                    what: r(*what),
+                    any: *any,
+                    draw: *draw,
+                });
             }
             Effect::ExileChosenName {
                 who,
@@ -5960,6 +5999,7 @@ impl Compiler<'_> {
                 effects,
                 discarded,
                 when,
+                ..
             } => {
                 // "When you do, if it has four or more quest counters on
                 // it, put a +1/+1 counter on target creature you control.
@@ -7290,7 +7330,11 @@ impl Compiler<'_> {
             } => out.push(CoreEffect::ChooseAct {
                 act: *act,
                 filter: self.filter(filter),
-                count: *count,
+                count: if *count == Num::N(crate::ast::ONE_OR_MORE) {
+                    Num::N(crate::ast::ANY_NUMBER)
+                } else {
+                    *count
+                },
                 up_to: *up_to,
             }),
             Effect::OneOf(options) => {
@@ -8179,6 +8223,7 @@ impl Compiler<'_> {
     fn ability_def(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
         self.many = None;
         self.tmap = TargetMap::default();
+        self.created_tokens = false;
         Ok(match a {
             Ability::Keyword(_) => return self.err("a keyword is not an ability definition"),
             Ability::LevelBand { .. } => {

@@ -3094,6 +3094,16 @@ impl<'a> Ctx<'a> {
                     "those permanents".to_string()
                 }
             }
+            Recipient::Group(i)
+                if self
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .is_some_and(|f| f.those) =>
+            {
+                self.groups_mentioned.insert(r);
+                "those creatures".to_string()
+            }
             Recipient::Group(i) => {
                 if !self.groups_mentioned.insert(r) {
                     "they".to_string()
@@ -6904,6 +6914,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     stat,
                     noun,
                     that: false,
+                    ..
                 } = &**inner
             {
                 return format!(
@@ -6980,6 +6991,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "{} put into a graveyard this way",
                 cards_phrase(f, card, true)
             ),
+        ),
+        // "for each card you put on top of your library" (Starving
+        // Revenant: after a surveil, no "this way").
+        CountExpr::ThisWay {
+            verb: mtg_core::card::ThisWay::PutOnTop,
+            filter: None,
+        } => (
+            "card you put on top of your library".to_string(),
+            "cards you put on top of your library".to_string(),
         ),
         CountExpr::ThisWay { verb, filter } => {
             let mut return_own = false;
@@ -7247,6 +7267,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             stat,
             noun,
             that,
+            its,
         } => {
             // `power of the revealed choice`: "the power of the creature you
             // chose or the card you revealed" (Monstrous Emergence).
@@ -7256,12 +7277,22 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     stat_word(*stat)
                 );
             }
-            let whose = if *that {
+            let whose = if *its {
+                "its".to_string()
+            } else if *that {
                 format!("that {noun}'s")
             } else {
                 format!("the {} {noun}'s", crate::ast::this_way_word(*verb))
             };
             return format!("{whose} {}", stat_word(*stat));
+        }
+        // "the greatest mana value among cards discarded this way".
+        CountExpr::GreatestThisWay { verb, stat } => {
+            return format!(
+                "the greatest {} among cards {} this way",
+                stat_word(*stat),
+                crate::ast::this_way_word(*verb)
+            );
         }
         CountExpr::TargetHand(_) => (
             "card in that player's hand".to_string(),
@@ -7515,6 +7546,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         // way", "For each of those opponents who didn't discard a card
         // with mana value 4 or greater".
         CountExpr::LibraryTop => ("that card".to_string(), "that card".to_string()),
+        CountExpr::OpponentsControlledThisWay { verb, filter } => {
+            let one = format!(
+                "opponent who controlled {} {} this way",
+                with_article(&filter_phrase(filter, card, false)),
+                crate::ast::this_way_word(*verb)
+            );
+            (one.clone(), one)
+        }
         CountExpr::PlayersDidntDiscard { n, filter, those } => {
             let what = match filter {
                 Some(f) if *n == 1 => {
@@ -8372,19 +8411,36 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "For each land you control, create a Treasure token."
             CountStyle::ForEach => {
-                c.text = c
-                    .text
-                    .replacen("X ", "a ", 1)
-                    .replacen("a cards", "a card", 1);
-                if matches!(e, Effect::CreateToken { .. }) {
-                    c.text = c.text.replacen(" tokens", " token", 1);
+                // `count foreach 2 <expr>`: "For each opponent who ..., you
+                // create two 1/1 blue Faerie creature tokens" (Faerie
+                // Slumber Party).
+                let (per, expr) = match &count.expr {
+                    crate::ast::CountExpr::Times(n, inner) if *n > 1 => (Some(*n), &**inner),
+                    other => (None, other),
+                };
+                if let Some(n) = per {
+                    // "you lose 3 life": an amount of life as a digit.
+                    let n = if c.text.contains("X life") {
+                        n.to_string()
+                    } else {
+                        count_words(Num::N(n), "a")
+                    };
+                    c.text = c.text.replacen("X ", &format!("{n} "), 1);
+                } else {
+                    c.text = c
+                        .text
+                        .replacen("X ", "a ", 1)
+                        .replacen("a cards", "a card", 1);
+                    if matches!(e, Effect::CreateToken { .. }) {
+                        c.text = c.text.replacen(" tokens", " token", 1);
+                    }
+                    // "For each nonland card revealed this way, put a +1/+1
+                    // counter on this creature." (parley).
+                    if matches!(e, Effect::AddCounters { .. }) {
+                        c.text = c.text.replacen(" counters ", " counter ", 1);
+                    }
                 }
-                // "For each nonland card revealed this way, put a +1/+1
-                // counter on this creature." (parley).
-                if matches!(e, Effect::AddCounters { .. }) {
-                    c.text = c.text.replacen(" counters ", " counter ", 1);
-                }
-                let lead = count_phrase(&count.expr, ctx.card, true);
+                let lead = count_phrase(expr, ctx.card, true);
                 // "For each ..., you create ...": the subject after the
                 // count.
                 c.text = match c.subject.take() {
@@ -9137,6 +9193,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
              pile, shuffle that pile, then cloak them"
                 .to_string(),
         ),
+        // "Then each player returns all creature cards from their
+        // graveyard that weren't put there this way to the battlefield."
+        Effect::GraveyardToBattlefield {
+            filter,
+            tapped,
+            each_player: true,
+            ..
+        } => Clause::imperative(format!(
+            "each player returns all {} from their graveyard that weren't put there this way to the battlefield{}",
+            cards_phrase(filter, ctx.card, true),
+            if *tapped { " tapped" } else { "" }
+        )),
         Effect::GraveyardToBattlefield {
             filter,
             tapped,
@@ -9181,6 +9249,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             each: false,
             all_graveyards: false,
+            each_player: false,
         } if filter.status.put_there_this_turn => {
             let mut f = filter.clone();
             let suffix = put_there_suffix(&mut f, true);
@@ -12479,7 +12548,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Search its controller's graveyard, hand, and library for all
         // cards with the same name as that spell and exile them. Then that
         // player shuffles."
-        Effect::ExileSameName { what } => {
+        Effect::ExileSameName { what, any, draw } => {
             let o = match what {
                 // The target's own noun, though it has been exiled since
                 // ("that creature", not "that card").
@@ -12489,8 +12558,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 other => ctx.obj(*other),
             };
+            let how = if *any { "any number of" } else { "all" };
+            let then = if *draw {
+                "That player shuffles, then draws a card for each card exiled from their hand this way"
+            } else {
+                "Then that player shuffles"
+            };
+            // "exile a card from an opponent's graveyard. Then search its
+            // owner's graveyard, hand, and library for any number of cards
+            // with that name" (Deadly Cover-Up): the card the resolution
+            // chose, not a target.
+            if !matches!(what, Recipient::Target(_)) {
+                return Clause::imperative(format!(
+                    "search its owner's graveyard, hand, and library for {how} cards with that name and exile them. {then}"
+                ));
+            }
             Clause::imperative(format!(
-                "search its controller's graveyard, hand, and library for all cards with the same name as {o} and exile them. Then that player shuffles"
+                "search its controller's graveyard, hand, and library for {how} cards with the same name as {o} and exile them. {then}"
             ))
         }
         // "Search target opponent's graveyard, hand, and library for up to
@@ -14587,6 +14671,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "all".to_string()
             } else if *count == Num::N(crate::ast::ANY_NUMBER) {
                 "any number of".to_string()
+            } else if *count == Num::N(crate::ast::ONE_OR_MORE) {
+                "one or more".to_string()
             } else if let Num::Count(i) = count
                 && ctx
                     .card
@@ -14702,6 +14788,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChooseAct::ExileFromHand => {
                     format!("exile {} from your hand", cards())
+                }
+                // "exile a card from an opponent's graveyard" (Deadly
+                // Cover-Up).
+                ChooseAct::ExileFromAnyGraveyard
+                    if *filter
+                        == (Filter {
+                            who: Some(Who::Opponents),
+                            ..Filter::default()
+                        }) =>
+                {
+                    let n = if *count == Num::N(1) && !*up_to {
+                        "a card".to_string()
+                    } else {
+                        format!("{n} cards")
+                    };
+                    format!("exile {n} from an opponent's graveyard")
                 }
                 ChooseAct::ExileFromAnyGraveyard => {
                     format!("exile {} from a graveyard", cards())
@@ -16285,6 +16387,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             effects,
             discarded,
             when,
+            many,
         } => {
             // CR 603.12: its own targets; the source and the trigger as the
             // ability around it has them.
@@ -16304,6 +16407,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // this way, ...".
             let when = if let Some(c) = when {
                 format!("when {}", this_way_text(c, ctx.card))
+            } else if let Some(f) = discarded
+                && *many
+            {
+                format!(
+                    "when you discard one or more {} cards this way",
+                    card_filter_phrase(f, ctx.card)
+                )
             } else if let Some(f) = discarded {
                 format!(
                     "when you discard {} this way",
@@ -19042,7 +19152,28 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
     if s.effects.len() >= 2 && text.contains(" card from your graveyard to your hand") {
         return shared_returns(&text);
     }
+    if s.effects.len() >= 2 && text.contains(" and for each ") {
+        return shared_for_each(&text);
+    }
     text
+}
+
+/// Clauses with the same "for each" count said once: "Then for each card
+/// you put on top of your library, you draw a card and you lose 3 life."
+/// (Starving Revenant).
+fn shared_for_each(text: &str) -> String {
+    let Some(i) = text.find(" and for each ") else {
+        return text.to_string();
+    };
+    let rest = &text[i + " and ".len()..];
+    let Some(j) = rest.find(", ") else {
+        return text.to_string();
+    };
+    let lead = &rest[..j];
+    if text[..i].contains(&format!("{lead}, ")) {
+        return format!("{} and {}", &text[..i], &rest[j + 2..]);
+    }
+    text.to_string()
 }
 
 /// Chosen returns from your graveyard joined in one sentence: "return a
@@ -25184,7 +25315,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::LifeAtMostHalfStarting => {
             "your life total is less than or equal to half your starting life total".to_string()
         }
-        StaticCond::YourLife { n, at_least } => format!(
+        StaticCond::YourLife {
+            n,
+            at_least,
+            total: true,
+        } => format!(
+            "your life total is {n} or {}",
+            if *at_least { "more" } else { "less" }
+        ),
+        StaticCond::YourLife { n, at_least, .. } => format!(
             "you have {n} or {} life",
             if *at_least { "more" } else { "less" }
         ),

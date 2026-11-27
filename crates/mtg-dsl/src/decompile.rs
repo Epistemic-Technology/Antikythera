@@ -506,6 +506,7 @@ impl Decompiler<'_> {
             that_are: false,
             all_word: false,
             exiled_it: false,
+            those: false,
             article: false,
             control_late: false,
             pt_word: false,
@@ -781,6 +782,7 @@ impl Decompiler<'_> {
             StaticCondition::YourLife { n, at_least } => StaticCond::YourLife {
                 n: *n,
                 at_least: *at_least,
+                total: false,
             },
             StaticCondition::AnyPlayerLifeAtMost(n) => StaticCond::AnyPlayerLifeAtMost(*n),
             StaticCondition::YourLifeExactly(n) => StaticCond::YourLifeExactly(*n),
@@ -1438,7 +1440,11 @@ impl Decompiler<'_> {
             },
             CoreEffect::Tap { to } => Effect::Tap { to: vec![r(*to)] },
             CoreEffect::TapOrUntap { to } => Effect::TapOrUntap { to: r(*to) },
-            CoreEffect::ExileSameName { what } => Effect::ExileSameName { what: r(*what) },
+            CoreEffect::ExileSameName { what, any, draw } => Effect::ExileSameName {
+                what: r(*what),
+                any: *any,
+                draw: *draw,
+            },
             CoreEffect::ExileChosenName {
                 who,
                 limit,
@@ -2147,6 +2153,7 @@ impl Decompiler<'_> {
                     effects: self.sentences(&t.effects),
                     discarded: None,
                     when: None,
+                    many: false,
                 }
             }
             CoreEffect::Waterbend(mana) => Effect::Waterbend(mana.clone()),
@@ -2425,11 +2432,13 @@ impl Decompiler<'_> {
                 filter,
                 tapped,
                 all_graveyards,
+                each_player_not_this_way,
             } => Effect::GraveyardToBattlefield {
                 filter: self.filter(filter),
                 tapped: *tapped,
                 all_graveyards: *all_graveyards,
                 each: false,
+                each_player: *each_player_not_this_way,
             },
             CoreEffect::GraveyardToHand { filter } => Effect::GraveyardToHand {
                 filter: self.filter(filter),

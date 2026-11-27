@@ -65,6 +65,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         in_activated: false,
         that_spell_spent: false,
         group_named: false,
+        counted_group: None,
         those_targets: None,
         delayed_attackers: false,
         or_spell: false,
@@ -982,6 +983,10 @@ struct P {
     /// A group (`each <filter>`, `creatures you control`) has been named
     /// in this ability, for `them` and `those creatures` after it.
     group_named: bool,
+    /// The filter of the last count of permanents in this ability
+    /// (`count each creature you control with +1/+1 counter`), for `those
+    /// creatures` after it.
+    counted_group: Option<Filter>,
     /// `those targets` has been read in this ability: a later `they` is
     /// those targets ("Untap those creatures. They gain haste until end
     /// of turn.", Molten Primordial).
@@ -2980,6 +2985,7 @@ impl P {
         self.in_activated = false;
         self.that_spell_spent = false;
         self.group_named = false;
+        self.counted_group = None;
         self.those_targets = None;
         self.returned = None;
         self.returned_controller = false;
@@ -4200,6 +4206,7 @@ impl P {
                         effects,
                         discarded: None,
                         when: None,
+                        many: false,
                     },
                 ])]))
             }
@@ -5962,6 +5969,7 @@ impl P {
             effects: s?,
             discarded: None,
             when: None,
+            many: false,
         })
     }
 
@@ -7663,6 +7671,7 @@ impl P {
             return Ok(StaticCond::YourLifeExactly(n));
         }
         if self.eat_words(&["your", "life"]) {
+            let total = self.eat_word("total");
             let n = i32::try_from(self.number()?).unwrap_or(0);
             self.expect_word("or")?;
             let at_least = if self.eat_word("more") {
@@ -7671,7 +7680,7 @@ impl P {
                 self.expect_word("less")?;
                 false
             };
-            return Ok(StaticCond::YourLife { n, at_least });
+            return Ok(StaticCond::YourLife { n, at_least, total });
         }
         // "As long as you control enchanted creature" (Mishra's
         // Domination): the attached object is yours.
@@ -8934,6 +8943,7 @@ impl P {
         Ok((ManaCost::default(), n))
     }
 
+    #[allow(clippy::too_many_lines)] // one recipient form after another
     fn at_recipient(&self) -> bool {
         if self.at_many() {
             return true;
@@ -8980,6 +8990,14 @@ impl P {
             return true;
         }
         if self.group_named && self.at_those().is_some() {
+            return true;
+        }
+        // `those creatures` after a count of a group (Inspiring Call).
+        if self.counted_group.is_some()
+            && self
+                .at_those()
+                .is_some_and(|(t, _)| t == crate::ast::Those::Creatures)
+        {
             return true;
         }
         if self.at_words(&["controller", "of", "that", "target"]) {
@@ -10514,6 +10532,35 @@ impl P {
             self.pos += 2;
             return Ok(Effect::ModesTwo(self.modes_block()?));
         }
+        // `each player returns all creature card from their graveyard not
+        // this way to battlefield` (Bringer of the Last Gift).
+        if self.at_words(&["each", "player", "returns", "all"]) {
+            let at = self.pos;
+            self.pos += 4;
+            let filter = self.filter()?;
+            if self.eat_words(&[
+                "card",
+                "from",
+                "their",
+                "graveyard",
+                "not",
+                "this",
+                "way",
+                "to",
+                "battlefield",
+            ]) {
+                let tapped = self.eat_word("tapped");
+                self.group_named = true;
+                return Ok(Effect::GraveyardToBattlefield {
+                    filter,
+                    tapped,
+                    all_graveyards: false,
+                    each: false,
+                    each_player: true,
+                });
+            }
+            self.pos = at;
+        }
         // "when you do, ...": a reflexive trigger (CR 603.12) after an
         // optional action, with targets of its own.
         if self.at_words(&["when", "you", "do"]) {
@@ -10545,13 +10592,21 @@ impl P {
         // Dragonhunt): only if a matching card was discarded.
         if self.at_words(&["when", "you", "discard"]) {
             self.pos += 3;
+            // `when you discard one or more nonland card this way`.
+            let one_or_more = self.eat_words(&["one", "or", "more"]);
             let f = self.filter()?;
             self.expect_word("card")?;
+            let at = self.pos;
             self.expect_words(&["this", "way"])?;
-            self.pos -= 3;
+            // `when_you_do` skips three words before the comma.
+            self.pos = at - 1;
             let mut e = self.when_you_do()?;
-            if let Effect::WhenYouDo { discarded, .. } = &mut e {
+            if let Effect::WhenYouDo {
+                discarded, many, ..
+            } = &mut e
+            {
                 *discarded = Some(f);
+                *many = one_or_more;
             }
             return Ok(e);
         }
@@ -13506,6 +13561,9 @@ impl P {
         // cards".
         let (up_to, count) = if self.eat_words(&["any", "number"]) {
             (true, Num::N(crate::ast::ANY_NUMBER))
+        } else if self.eat_words(&["one", "or", "more"]) {
+            // `exile one or more creature card from your graveyard chosen`.
+            (true, Num::N(crate::ast::ONE_OR_MORE))
         } else if self.eat_word("all") {
             // `put all Elf card from among them into hand chosen`: every
             // one, none chosen.
@@ -13614,7 +13672,23 @@ impl P {
                     && card_filter(self).is_ok()
                     && self.at_words(&["from", "your", "hand"]);
                 self.pos = at;
-                if hand {
+                // `exile 1 card from an opponent's graveyard chosen`
+                // (Deadly Cover-Up): any opponent's graveyard.
+                let opponents = !graveyard
+                    && !top
+                    && !with_spell
+                    && (self.at_words(&["card", "from", "an", "opponent's", "graveyard"])
+                        || self.at_words(&["cards", "from", "an", "opponent's", "graveyard"]));
+                if opponents {
+                    self.pos += 5;
+                    (
+                        ChooseAct::ExileFromAnyGraveyard,
+                        Filter {
+                            who: Some(mtg_core::card::Who::Opponents),
+                            ..Filter::default()
+                        },
+                    )
+                } else if hand {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "your", "hand"])?;
                     (ChooseAct::ExileFromHand, f)
@@ -14384,10 +14458,12 @@ impl P {
     /// `verb_first` (whose frame is large in a debug build).
     #[inline(never)]
     fn exile_same_name(&mut self) -> R<Effect> {
+        let any = self.eat_words(&["any", "number"]);
         self.pos += 3;
         let what = self.recipient()?;
         self.expect_words(&["from", "its", "controller", "zones"])?;
-        Ok(Effect::ExileSameName { what })
+        let draw = self.eat_words(&["then", "draws", "for", "each", "from", "hand"]);
+        Ok(Effect::ExileSameName { what, any, draw })
     }
 
     /// After `may` (`owner may`): `play target ...` / `cast that card ...`
@@ -14973,6 +15049,7 @@ impl P {
                     tapped,
                     all_graveyards: true,
                     each: false,
+                    each_player: false,
                 })
             }
             // `put that target 1 onto battlefield tapped`: "put that card
@@ -15436,6 +15513,7 @@ impl P {
                     tapped,
                     all_graveyards: false,
                     each,
+                    each_player: false,
                 })
             }
             // `flicker this and up to 1 creature saddled it chosen`
@@ -15575,7 +15653,9 @@ impl P {
                 // "Search its controller's graveyard, hand, and library for
                 // all cards with the same name as that spell and exile
                 // them. Then that player shuffles."
-                if self.at_words(&["same", "name", "as"]) {
+                if self.at_words(&["same", "name", "as"])
+                    || self.at_words(&["any", "number", "same", "name", "as"])
+                {
                     return self.exile_same_name();
                 }
                 // `exile up to 4 with chosen name from zones of target
@@ -17847,6 +17927,9 @@ impl P {
     }
 
     fn push_count(&mut self, c: crate::ast::Count) -> R<Num> {
+        if let crate::ast::CountExpr::Permanents(f) = &c.expr {
+            self.counted_group = Some(f.clone());
+        }
         let i = if let Some(i) = self.counts.iter().position(|x| *x == c) {
             i
         } else {
@@ -17891,7 +17974,10 @@ impl P {
         if let Some(verb) = self
             .word_at(0)
             .and_then(|w| crate::ast::this_way_verb(&w))
-            .filter(|_| self.word_at(1).as_deref() == Some("this"))
+            .filter(|_| {
+                self.word_at(1).as_deref() == Some("this")
+                    && self.word_at(2).as_deref() == Some("way")
+            })
         {
             self.pos += 1;
             self.expect_words(&["this", "way"])?;
@@ -17958,6 +18044,19 @@ impl P {
         // filter counts' `total power <filter>`.
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(crate::ast::CountExpr::BatchPower);
+        }
+        // `greatest mana value discarded this way`: "the greatest mana
+        // value among cards discarded this way".
+        if self.at_words(&["greatest", "mana", "value"])
+            && self.word_at(4).as_deref() == Some("this")
+            && self.word_at(5).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(3).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 6;
+            return Ok(crate::ast::CountExpr::GreatestThisWay {
+                verb,
+                stat: mtg_core::card::Stat::ManaValue,
+            });
         }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
         if self.at_word("half") && matches!(self.word_at(1).as_deref(), Some("down" | "up")) {
@@ -18149,9 +18248,10 @@ impl P {
                 spell,
             });
         }
-        let that = match at(0).as_deref() {
-            Some("the") => false,
-            Some("that") => true,
+        let (that, its) = match at(0).as_deref() {
+            Some("the") => (false, false),
+            Some("that") => (true, false),
+            Some("its") => (true, true),
             _ => return None,
         };
         let verb = at(1).and_then(|w| crate::ast::this_way_verb(&w))?;
@@ -18162,6 +18262,7 @@ impl P {
             stat,
             noun,
             that,
+            its,
         })
     }
 
@@ -18333,6 +18434,18 @@ impl P {
             };
             self.pos += 2;
             return Ok(CountExpr::Their(what));
+        }
+        // `opponents controlled creature returned this way`: "opponent who
+        // controlled a creature returned this way".
+        if self.at_words(&["opponents", "controlled"]) {
+            self.pos += 2;
+            let filter = self.filter()?;
+            let Some(verb) = self.word_at(0).and_then(|w| crate::ast::this_way_verb(&w)) else {
+                return self.unexpected("`returned`, `exiled`, ...");
+            };
+            self.pos += 1;
+            self.expect_words(&["this", "way"])?;
+            return Ok(CountExpr::OpponentsControlledThisWay { verb, filter });
         }
         // `opponents didn't discard 2 nonland card`, `those opponents
         // didn't discard 1 card with mana value 4 or greater`.
@@ -19130,6 +19243,7 @@ impl P {
             in_activated: self.in_activated,
             that_spell_spent: self.that_spell_spent,
             group_named: self.group_named,
+            counted_group: self.counted_group.clone(),
             those_targets: self.those_targets,
             delayed_attackers: self.delayed_attackers,
             or_spell: false,
@@ -19432,6 +19546,24 @@ impl P {
             if t == crate::ast::Those::Creatures && !self.in_delayed && self.created_before() {
                 self.pos += n;
                 return Ok(Recipient::CreatedCreatures);
+            }
+            // "Draw a card for each creature you control with a +1/+1
+            // counter on it. Those creatures gain indestructible ..."
+            // (Inspiring Call): the counted group.
+            if t == crate::ast::Those::Creatures
+                && !self.in_delayed
+                && let Some(mut f) = self.counted_group.clone()
+            {
+                self.pos += n;
+                f.those = true;
+                let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                    i
+                } else {
+                    self.groups.push(f);
+                    self.groups.len() - 1
+                };
+                self.group_named = true;
+                return Ok(Recipient::Group(u16::try_from(i).unwrap_or(0)));
             }
             if n == 2 {
                 return self.fail(
@@ -20466,6 +20598,7 @@ impl P {
                         in_activated: false,
                         that_spell_spent: false,
                         group_named: false,
+                        counted_group: None,
                         those_targets: None,
                         delayed_attackers: false,
                         or_spell: false,
@@ -26417,7 +26550,13 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         }
         // "Whenever you gain life, target opponent loses that much life":
         // the life gained (CR 119.10).
-        Trigger::Batch(_) | Trigger::GainsLife { .. } => false,
+        // "Whenever one or more creatures you control with power 4 or
+        // greater attack, search your library for up to that many basic
+        // land cards" (The Earth King): the matching attackers.
+        Trigger::Batch(_)
+        | Trigger::GainsLife { .. }
+        | Trigger::OneOrMoreAttack(..)
+        | Trigger::AttacksWithFilter { .. } => false,
         Trigger::Either(a, b) => no_trigger_amount(a) && no_trigger_amount(b),
         Trigger::CastsSpell { .. }
         | Trigger::CastsFiltered { .. }

@@ -760,6 +760,8 @@ less` ("an opponent has 10 or less life"), `target player life exactly
 that player", declaring the target; `... life 10 or less`, `... life 10
 or more`; judged as it resolves, not in a static ability), `your life 30 or more`,
 `your life exactly 1` ("you have exactly 1 life", Near-Death Experience),
+`your life total 5 or less` ("your life total is 5 or less", The End; the
+same condition as `your life 5 or less`),
 `life above starting` ("your life total is greater than your starting
 life total", CR 103.4: 20 here; the game's own in a configured game),
 `x 10 or more` and `x 2 or less` ("X is 10 or more", CR 107.3: in a spell
@@ -2002,6 +2004,11 @@ mana value X is the spell's (CR 107.3). `put all creature card from all
 graveyards onto battlefield under your control` ("Put all creature cards
 from all graveyards onto the battlefield under your control.", Rise of
 the Dark Realms): every graveyard's, under the controller's control.
+`each player returns all creature card from their graveyard not this way
+to battlefield` ("Then each player returns all creature cards from their
+graveyard that weren't put there this way to the battlefield.", Bringer
+of the Last Gift): every graveyard's, under their owners' control, except
+the cards the resolution put into a graveyard (CR 608.2c).
 After either, `them` is the permanents that entered (`delayed them:
 sacrifice them at beginning of the next end step`: "Sacrifice them at the
 beginning of the next end step.", one delayed trigger about each, Push
@@ -2281,7 +2288,16 @@ mana value colors spent or less`: "... if its mana value is less than or
 equal to ..."). `enters with count each 2 colors spent +1/+1 counters`
 prints "two +1/+1 counters on it for each color ...". After creating
 tokens, `each of them` is those tokens ("Put X +1/+1 counters on each of
-them"). `gain control of target creature indefinitely` prints "Gain
+them"), also in a conditional sentence after it (`create 2 "Cadet"; if
+cast from graveyard, put count each every 3 graveyard +1/+1 counters on
+each of them`: "If this spell was cast from a graveyard, put a +1/+1
+counter on each of them for every three cards in your graveyard.",
+Recursive Recruitment). After a count of a group, `those creatures` is
+that group again (`draw count each creature you control with +1/+1
+counter cards; those creatures gain indestructible until end of turn`:
+"Draw a card for each creature you control with a +1/+1 counter on it.
+Those creatures gain indestructible until end of turn.", Inspiring Call;
+judged again as the effect happens). `gain control of target creature indefinitely` prints "Gain
 control of target creature." (no duration).
 
 Filters may have an alternative: `creature or Vehicle`, `land or
@@ -3950,7 +3966,13 @@ up to count where land you control, basic land card to battlefield
 tapped` ("for up to X basic land cards, where X is the number of lands
 you control, put them onto ..."; the comma ends the count, which is read
 as the search begins), `search up to that much land card to battlefield
-tapped` ("for up to that many land cards", the triggering amount).
+tapped` ("for up to that many land cards", the triggering amount; in
+`whenever one or more creature you control with power 4 or greater
+attack`, the number of matching attackers as it triggers, The Earth
+King). `that player may search count that many exiled this way, basic
+land card to battlefield tapped that card` ("That player may search their
+library for that many basic land cards, put those cards onto the
+battlefield tapped, then shuffle.", Settle the Wreckage).
 `card named "X"` names
 another card by its name (`card named "X" or named "Y"`: "a card named X
 or Y", either name) (also without `library or graveyard`: "Search
@@ -4096,7 +4118,17 @@ name as target 1 from its controller zones` ("Search its controller's
 graveyard, hand, and library for all cards with the same name as that
 spell and exile them. Then that player shuffles.": the target's name and
 controller as it last existed, CR 608.2h, after it was countered or
-exiled; the engine finds every such card, CR 701.19b). A card
+exiled; the engine finds every such card, CR 701.19b; `exile any number
+same name as target 1 from its controller zones then draws for each from
+hand` prints "... for any number of cards with the same name as that
+permanent and exile them. That player shuffles, then draws a card for
+each card exiled from their hand this way.", The End; of a card the
+resolution chose rather than a target, `exile 1 card from an opponent's
+graveyard chosen; then exile any number same name as that exiled card
+from its controller zones then draws for each from hand` prints "exile a
+card from an opponent's graveyard. Then search its owner's graveyard,
+hand, and library for any number of cards with that name and exile them.
+...", Deadly Cover-Up). A card
 revealed and put into a hand (`reveal to hand`), like every card of a
 revealed hand, is known to every player until it moves (CR 701.20):
 `determinize` keeps it in place),
@@ -4228,7 +4260,14 @@ number of times. When you pay this cost one or more times, put that many
 ..." (the Adversaries): the number is chosen as the cost is paid, at most
 what can be paid; none paid is not doing it, and `that much` (also `up
 to that much target land you control`, all of them a variable group of
-the reflexive ability's) is the number; after `draw 1 card then discard 1 card` it prints "When you discard
+the reflexive ability's) is the number, and after `you may discard any
+number cards chosen` the number of cards discarded (`...; when you do, up
+to that much target creature each get -2/-2 until end of turn`: "When you
+do, up to that many target creatures each get -2/-2 until end of turn.",
+Miasma Demon), and after `when you discard one or more nonland card this
+way,` ("When you discard one or more nonland cards this way, ...",
+Seasoned Cryomancer) the number of such cards discarded (`tap up to that
+much target creature and put 1 stun counter on each of them`); after `draw 1 card then discard 1 card` it prints "When you discard
 a card this way, ..."; `when you discard nonland card this way, ...` (any card filter)
 prints "When you discard a nonland card this way, ..." and triggers only
 if a card the resolution discarded matches (Glacial Dragonhunt, Teo,
@@ -5072,7 +5111,12 @@ do` then sees:
   creature`: "It deals damage equal to its power to target creature.");
   with none, the sentences about it do nothing
 - `tap 1 other untapped Citizen you control chosen` ("tap another untapped
-  Citizen you control"), `tap 2 other untapped creature you control chosen`
+  Citizen you control"), `tap 2 other untapped creature you control chosen`;
+  `tap any number untapped creature you control chosen; this creature gets
+  +1/+1 count each creature tapped this way` ("tap any number of untapped
+  creatures you control. This creature gets +1/+1 until end of turn for
+  each creature tapped this way.", Orphans of the Wheat): what it taps is
+  "tapped this way"
 - `sacrifice 1 creature chosen` ("sacrifice a creature")
 - `put 1 flying counter on this or put 1 lifelink counter on this or put
   1 +1/+1 counter on this` ("put a flying, lifelink, or +1/+1 counter on
@@ -5093,7 +5137,11 @@ do` then sees:
 - `transform 1 Incubator token you control chosen` ("transform an
   Incubator token you control", CR 701.27: permanents you control; one
   that can't transform is still chosen), `transform any number Human
-  Werewolf you control chosen`
+  Werewolf you control chosen`; `one or more` in place of `any number`
+  (`you may exile one or more creature card from your graveyard chosen;
+  when you do, ...`: "you may exile one or more creature cards from your
+  graveyard. When you do, ...", Specter of Mortality): any number, none
+  not doing it
 - `discard 1 creature card chosen` ("discard a creature card")
 - `reveal any number green card in hand chosen` ("reveal any number of
   green cards in your hand", CR 701.20a): the cards stay in the hand,
@@ -5363,7 +5411,25 @@ way` (CR 120.4a; `count equal excess damage dealt to that creature this
 way` prints "equal to the amount of excess damage dealt to that creature
 this way", and `if excess damage dealt this way, create 1
 "Lander"`: "If excess damage was dealt this way, ..."; beyond lethal damage, given damage already marked, or
-beyond a planeswalker's loyalty). What the resolution or its costs moved,
+beyond a planeswalker's loyalty). More counts of what the resolution did:
+`count equal drawn this way` ("life equal to the number of cards drawn
+this way", Rise of the Deathbringer: cards put from a library into a
+hand); `count foreach topped this way` ("for each card you put on top of
+your library", Starving Revenant: what a scry or surveil left on top);
+`count foreach 2 opponents controlled creature returned this way` ("For
+each opponent who controlled a creature returned this way, you create two
+..." , Faerie Slumber Party: each opponent who controlled one as it last
+existed, CR 608.2h; any verb); `count where greatest mana value discarded
+this way` ("where X is the greatest mana value among cards discarded this
+way", Ill-Timed Explosion: 0 with none, also in the reflexive ability
+after the discard); `mana value of its discarded card` ("its mana value",
+The Ancient One, after `draw 1 card then discard 1 card; when you do,`).
+`count foreach N <expr>` prints the count first and the number in the
+clause ("you create two ... tokens"; an amount of life as a digit: "you
+lose 3 life"), and two clauses of one sentence with the same lead say it
+once: `then you draw count foreach topped this way cards and you lose
+count foreach 3 topped this way life` prints "Then for each card you put
+on top of your library, you draw a card and you lose 3 life.". What the resolution or its costs moved,
 as it last existed: `toughness of the sacrificed creature` ("the
 sacrificed creature's toughness"), `mana value of the sacrificed
 permanent`, `toughness of that sacrificed creature` ("that creature's

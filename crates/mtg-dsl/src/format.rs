@@ -652,6 +652,7 @@ impl Fmt {
             },
             Recipient::Group(i) => {
                 let text = match self.groups.get(usize::from(i)) {
+                    Some(f) if f.those => "those creatures".to_string(),
                     Some(f) if f.all => filter(f),
                     Some(f) if f.each => format!(
                         "each single {}",
@@ -2641,6 +2642,16 @@ impl Fmt {
             Effect::GraveyardToBattlefield {
                 filter: f,
                 tapped,
+                each_player: true,
+                ..
+            } => format!(
+                "each player returns all {} card from their graveyard not this way to battlefield{}",
+                filter(f),
+                if *tapped { " tapped" } else { "" }
+            ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
+                tapped,
                 all_graveyards: true,
                 ..
             } => format!(
@@ -2663,6 +2674,7 @@ impl Fmt {
                 tapped,
                 each: false,
                 all_graveyards: false,
+                each_player: false,
             } if f.status.put_there_this_turn => format!(
                 "return all {} to battlefield{}",
                 put_there_group(f, filter),
@@ -2709,9 +2721,15 @@ impl Fmt {
             ),
             Effect::Tap { to } => format!("tap {}", self.recipients(to, t)),
             Effect::TapOrUntap { to } => format!("tap or untap {}", self.recipient(*to, t)),
-            Effect::ExileSameName { what } => format!(
-                "exile same name as {} from its controller zones",
-                self.recipient(*what, t)
+            Effect::ExileSameName { what, any, draw } => format!(
+                "exile {}same name as {} from its controller zones{}",
+                if *any { "any number " } else { "" },
+                self.recipient(*what, t),
+                if *draw {
+                    " then draws for each from hand"
+                } else {
+                    ""
+                }
             ),
             Effect::ExileChosenName {
                 who,
@@ -4624,6 +4642,8 @@ impl Fmt {
                     "all".to_string()
                 } else if *count == Num::N(crate::ast::ANY_NUMBER) {
                     "any number".to_string()
+                } else if *count == Num::N(crate::ast::ONE_OR_MORE) {
+                    "one or more".to_string()
                 } else {
                     format!("{}{}", if *up_to { "up to " } else { "" }, num(*count))
                 };
@@ -4674,6 +4694,16 @@ impl Fmt {
                     }
                     ChooseAct::ExileFromAnyGraveyard if unfiltered => {
                         format!("exile {n} {cs} from a graveyard chosen")
+                    }
+                    // `exile 1 card from an opponent's graveyard chosen`.
+                    ChooseAct::ExileFromAnyGraveyard
+                        if *filter_ref
+                            == (Filter {
+                                who: Some(Who::Opponents),
+                                ..Filter::default()
+                            }) =>
+                    {
+                        format!("exile {n} {cs} from an opponent's graveyard chosen")
                     }
                     ChooseAct::ExileFromAnyGraveyard => {
                         format!("exile {n} {f} {cs} from a graveyard chosen")
@@ -4873,13 +4903,18 @@ impl Fmt {
                 effects,
                 discarded,
                 when,
+                many,
             } => {
                 // Its own targets, declared afresh (CR 603.12).
                 let outer = std::mem::replace(&mut self.mentioned, vec![false; targets.len()]);
                 let body = self.line(effects, targets);
                 self.mentioned = outer;
                 match (discarded, when) {
-                    (Some(f), _) => format!("when you discard {} card this way, {body}", filter(f)),
+                    (Some(f), _) => format!(
+                        "when you discard {}{} card this way, {body}",
+                        if *many { "one or more " } else { "" },
+                        filter(f)
+                    ),
                     (None, Some(c)) => format!("when {}, {body}", this_way_cond(c)),
                     (None, None) => format!("when you do, {body}"),
                 }
@@ -5769,10 +5804,22 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             stat,
             noun,
             that,
+            its,
         } => format!(
             "{} of {} {} {noun}",
             stat_word(*stat),
-            if *that { "that" } else { "the" },
+            if *its {
+                "its"
+            } else if *that {
+                "that"
+            } else {
+                "the"
+            },
+            crate::ast::this_way_word(*verb)
+        ),
+        CountExpr::GreatestThisWay { verb, stat } => format!(
+            "greatest {} {} this way",
+            stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
@@ -5820,6 +5867,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             mtg_core::card::PlayerCount::Graveyard => "their graveyard",
         }
         .to_string(),
+        CountExpr::OpponentsControlledThisWay { verb, filter: f } => format!(
+            "opponents controlled {} {} this way",
+            filter(f),
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::PlayersDidntDiscard {
             n,
             filter: f,
@@ -9303,9 +9355,10 @@ fn static_cond(c: &StaticCond) -> String {
         },
         StaticCond::YourLifeExactly(n) => format!("your life exactly {n}"),
         StaticCond::LifeAtMostHalfStarting => "life at most half starting".to_string(),
-        StaticCond::YourLife { n, at_least } => {
+        StaticCond::YourLife { n, at_least, total } => {
             format!(
-                "your life {n} or {}",
+                "your life {}{n} or {}",
+                if *total { "total " } else { "" },
                 if *at_least { "more" } else { "less" }
             )
         }
