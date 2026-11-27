@@ -2980,7 +2980,13 @@ the controller chooses the card, or none), `cast free spell from hand
 with mana value up to 4` ("a spell with mana value 4 or less from your
 hand"; `up to X` likewise), `cast free spell from hand with mana value up
 to that much` ("a spell from your hand with mana value less than or equal
-to that damage"), `cast free artifact spell from hand with mana value up
+to that damage"; `with mana value up to count where mana value of that
+spell` in a cast trigger prints "with equal or lesser mana value from your
+hand", Kellan, the Kid: `cast free noninstant nonsorcery spell from hand
+with mana value up to count where mana value of that spell; if you dont,
+...` "you may cast a permanent spell with equal or lesser mana value from
+your hand without paying its mana cost. If you don't, ...", the "if you
+don't" seeing whether one will be cast), `cast free artifact spell from hand with mana value up
 to count where ...` ("... less than or equal to the number of ..."), and
 `cast free target instant or sorcery card from your graveyard` ("you may
 cast target instant or sorcery card from your graveyard without paying
@@ -3051,7 +3057,9 @@ among those cards`: "from among those cards", Etali; `from among cards
 exiled this way`: "from among cards exiled this way", Hellcarver Demon; a
 filter first:
 `any number andor instant or sorcery spell`, "any number of instant
-and/or sorcery spells"): each card the resolution exiled that is still
+and/or sorcery spells"; with a plural form, `with mana value up to count
+where ...` of the count that named X before prints "any number of spells
+with mana value X or less from among them", Kotis): each card the resolution exiled that is still
 in exile and could be cast is offered in turn (scenarios: `decline "X"`
 skips one), up to the number. `if you dont, ...` after any of these
 happens if none will be cast ("If you don't, Chandra deals 2 damage to
@@ -3846,7 +3854,11 @@ and exile those cards face down" (Petty Larceny); a rider (`any type`,
 see `may play that card`) comes last,
 a count `count where ...` prints "the top X cards of your library, where
 X is ...", and `that much` "exile that many cards from the top of your
-library"), `exile top 3 cards` ("Exile the top three cards of your
+library"; `of their` after the count, "of their library", is the
+triggering player's: `exile top count where damage dealt cards of their`
+"exile the top X cards of their library, where X is the amount of damage
+dealt", Kotis, the Fangkeeper, `damage dealt` being the triggering
+event's amount as a count), `exile top 3 cards` ("Exile the top three cards of your
 library."; `exile top 1 card`: "the top card"; `each opponent exiles top 1
 card`: "Each opponent exiles the top card of their library."; `exile top
 1 card of each player`: "exile the top card of each player's library",
@@ -4182,7 +4194,7 @@ cost.": its owner may cast it from the graveyard for its mana cost this
 turn, with its usual timing, and it is exiled as it leaves the stack, CR
 702.34a; `gains harmonize`: "... gains harmonize until end of turn. Its
 harmonize cost is equal to its mana cost.", cast that way this turn,
-tapping up to one creature to reduce it, CR 702.180a), `grant graveyard cast to creature cards` ("Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.": the controller's graveyard cards matching the filter as it resolves, CR 611.2c, may be cast from there this turn for their costs with their usual timing, and aren't exiled; a card that leaves the graveyard loses it), `graveyard cast this turn creature cards by forage finality` (Osteomancer Adept: "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it.": the controller's permission for the rest of the turn, cards put into the graveyard later included, with the rider words of a card grant's `cast`; with no filter, `graveyard cast this turn cards`, any spells; `after` last prints "you may cast spells from your graveyard this turn" (Forgotten Cellar's `graveyard cast this turn cards after and this turn, replace card put into your graveyard: exile`, "..., and if a card would be put into your graveyard from anywhere this turn, exile it instead.")), `put land card from hand onto battlefield [tapped]` ("put a land
+tapping up to one creature to reduce it, CR 702.180a), `grant graveyard cast to creature cards` ("Creature cards in your graveyard gain "You may cast this card from your graveyard" until end of turn.": the controller's graveyard cards matching the filter as it resolves, CR 611.2c, may be cast from there this turn for their costs with their usual timing, and aren't exiled; a card that leaves the graveyard loses it), `graveyard cast this turn creature cards by forage finality` (Osteomancer Adept: "Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it.": the controller's permission for the rest of the turn, cards put into the graveyard later included, with the rider words of a card grant's `cast`; with no filter, `graveyard cast this turn cards`, any spells; `after` last prints "you may cast spells from your graveyard this turn" (Forgotten Cellar's `graveyard cast this turn cards after and this turn, replace card put into your graveyard: exile`, "..., and if a card would be put into your graveyard from anywhere this turn, exile it instead."; `one` last allows one spell, the permission ending as it is cast, and `is Vampire` after it adds the subtype to the permanent the spell becomes: `graveyard cast this turn creature cards finality one is Vampire` "You may cast a creature spell from your graveyard this turn. If you do, it enters with a finality counter on it and is a Vampire in addition to its other types.", The Tomb of Aclazotz)), `put land card from hand onto battlefield [tapped]` ("put a land
 card from your hand onto the battlefield"; qualities after the noun print
 there, `put Hero creature card with mana value 3 or less from hand onto
 battlefield`, `with mana value X or less` (X of the spell), `with mana
@@ -5678,6 +5690,7 @@ Forms that change only how Oracle words what an existing form does:
 | `triggered at beginning of your draw step ...: you lose 1 life, and you draw 1 card` | "you lose 1 life and you draw an additional card" (in your own draw step; Lord Skitter's Blessing) |
 | `return count that many sacrificed this way creature card from your graveyard to battlefield chosen` | "Return that many creature cards from your graveyard to the battlefield." (Lich-Knights' Conquest) |
 | `impulse count that many counters on it next end step first` | "exile that many cards from the top of your library. Until your next end step, you may play those cards." (Shadow Urchin's dies trigger: the dying creature's counters of every kind, as it last existed) |
+| `impulse count equal power of it next turn first choose`, `impulse count equal excess damage dealt to that creature this way next turn` | "exile a number of cards from the top of your library equal to its power, then choose a card exiled this way. Until the end of your next turn, you may play that card." (End-Blaze Epiphany, in a spell's delayed ability about its target: `power of it` is that target's power as it last existed), "Exile cards from the top of your library equal to the excess damage dealt to that creature this way. You may play those cards until the end of your next turn." (Archaic's Agony): an impulse with a `count equal` count |
 | `impulse count where plus one mana value of the sacrificed artifact this turn` | "Exile the top X cards of your library, where X is one plus the mana value of the sacrificed artifact." (`plus 1 ...` with a digit prints "1 plus the sacrificed creature's mana value") |
 | `triggered whenever you discard a card: you may exile triggering card; ...` | "you may exile that card from your graveyard" (Moonstone) |
 | `as this enters choose land type` then `enters tapped unless pay 2 life` | "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped." (one line, Multiversal Passage) |
