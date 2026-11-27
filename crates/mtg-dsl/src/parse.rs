@@ -14412,6 +14412,17 @@ impl P {
                     more.push((self.counter_kind()?, n));
                 }
                 self.expect_word("on")?;
+                // `put 1 stun counter on one of them`: "Put a stun counter
+                // on one of them." (one of the targets so far, chosen as
+                // it resolves).
+                if more.is_empty() && self.at_words(&["one", "of", "them"]) {
+                    if self.targets.len() < 2 {
+                        return self.fail("`one of them` needs two targets or more before it");
+                    }
+                    self.pos += 3;
+                    let of = Recipient::Targets(0, self.targets.len());
+                    return Ok(Effect::AddCountersOneOf { kind, count, of });
+                }
                 let to = self.recipient()?;
                 if more.is_empty() {
                     return Ok(Effect::AddCounters { kind, count, to });

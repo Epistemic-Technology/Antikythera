@@ -4350,6 +4350,13 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
+            Effect::AddCountersOneOf { kind, count, of } => {
+                out.push(CoreEffect::AddCountersOneOf {
+                    kind: *kind,
+                    count: *count,
+                    of: r(*of),
+                });
+            }
             // One instruction per kind, in printed order (CR 122.6: each is
             // its own event).
             Effect::AddCounterList { counters, to } => {

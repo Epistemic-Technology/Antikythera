@@ -14043,6 +14043,27 @@ impl GameState {
                     }
                 }
             }
+            Effect::AddCountersOneOf { kind, count, of } => {
+                let n = self.eval_num(*count, ctx);
+                let cands: Vec<ObjId> = self
+                    .recipients(ctx, *of)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                let picked = match cands.as_slice() {
+                    [] => None,
+                    [only] => Some(*only),
+                    _ => {
+                        let options = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                        let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                        Some(cands[k.min(cands.len() - 1)])
+                    }
+                };
+                match picked {
+                    Some(id) => self.add_counters(id, *kind, n),
+                    None => ctx.did = false,
+                }
+            }
             Effect::AddCountersCapped {
                 kind,
                 count,

@@ -2312,6 +2312,11 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
+            Effect::AddCountersOneOf { kind, count, .. } => format!(
+                "put {} {} on one of them",
+                num(*count),
+                counter(*kind, *count)
+            ),
             Effect::AddCountersCapped {
                 kind,
                 count,

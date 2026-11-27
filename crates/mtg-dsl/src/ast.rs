@@ -5843,6 +5843,14 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// `put 1 stun counter on one of them`: "Put a stun counter on one of
+    /// them." (Aerith Rescue Mission): on one of the targets so far
+    /// (`of`, all of them), chosen by the controller as it resolves.
+    AddCountersOneOf {
+        kind: CounterKind,
+        count: Num,
+        of: Recipient,
+    },
     /// `put up to x +1/+0 counters on this capped 4`: "Put up to X +1/+0
     /// counters on this creature. This ability can't cause the total
     /// number of +1/+0 counters on this creature to be greater than

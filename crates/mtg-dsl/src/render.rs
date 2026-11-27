@@ -10935,6 +10935,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*to);
             Clause::imperative(format!("put {c} on {each}{o}"))
         }
+        // "Put a stun counter on one of them."
+        Effect::AddCountersOneOf { kind, count, .. } => {
+            Clause::imperative(format!("put {} on one of them", counters(*count, *kind)))
+        }
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
         Effect::AddCountersCapped {

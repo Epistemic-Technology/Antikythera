@@ -5148,6 +5148,14 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// "Put a stun counter on one of them." (Aerith Rescue Mission): the
+    /// controller chooses one of `of`'s objects still on the battlefield
+    /// as it resolves (CR 608.2d) and puts the counters on it alone.
+    AddCountersOneOf {
+        kind: CounterKind,
+        count: Num,
+        of: Recipient,
+    },
     /// "Put up to X +1/+0 counters on this creature. This ability can't
     /// cause the total number of +1/+0 counters on this creature to be
     /// greater than four." (the Clockwork creatures): `count` counters, but
@@ -7496,6 +7504,7 @@ impl Effect {
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
                 | Effect::PickTarget { .. }
+                | Effect::AddCountersOneOf { .. }
                 // "Move any number of +1/+1 counters": how many is asked as
                 // it resolves (Bioshift; it panicked outside a "you may").
                 | Effect::MoveCounters {

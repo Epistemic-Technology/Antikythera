@@ -1303,6 +1303,11 @@ impl Decompiler<'_> {
                 count: *count,
                 to: r(*to),
             },
+            CoreEffect::AddCountersOneOf { kind, count, of } => Effect::AddCountersOneOf {
+                kind: *kind,
+                count: *count,
+                of: r(*of),
+            },
             CoreEffect::DealDamageDivided { amount, to } => Effect::DealDamageDivided {
                 amount: *amount,
                 to: r(*to),
