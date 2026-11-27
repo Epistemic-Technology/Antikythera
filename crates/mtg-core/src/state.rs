@@ -1553,6 +1553,7 @@ impl Characteristics {
 }
 
 /// Derived characteristics for one `GameState::version`.
+#[derive(Clone)]
 pub enum Derived {
     /// Nothing modifies anything: every object has its printed characteristics.
     Printed,
@@ -1563,6 +1564,7 @@ pub enum Derived {
 /// Characteristics by object, indexed by the object's arena slot: a
 /// lookup is two array reads and a key compare. It replaced an `IdMap`
 /// whose probe was most of a cached `characteristics` call.
+#[derive(Clone)]
 pub struct CharMap {
     /// Per arena slot: 1 + the position in `entries` of that slot's
     /// object, or 0.
@@ -1619,8 +1621,10 @@ impl std::ops::Index<&ObjId> for CharMap {
 }
 
 /// Cache of derived characteristics, valid for one `GameState::cversion`.
-/// Cloning a state yields an empty cache; it refills on first use.
-#[derive(Default)]
+/// A cloned state keeps it (the copy has the same `cversion`): a state
+/// restored from a mid-event snapshot then needs no layer pass, which
+/// costs far more than copying the map.
+#[derive(Default, Clone)]
 pub struct DerivedCache(
     pub(crate) RefCell<Option<(u64, Derived)>>,
     /// Cache hits, for sampling the debug consistency check.
@@ -1650,12 +1654,6 @@ impl BattlefieldChars<'_> {
             Some((_, Derived::Battlefield(map))) => map.get(&id),
             None => None,
         }
-    }
-}
-
-impl Clone for DerivedCache {
-    fn clone(&self) -> Self {
-        DerivedCache::default()
     }
 }
 
