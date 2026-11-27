@@ -129,13 +129,20 @@ impl Work<'_> {
         } else {
             std::borrow::Cow::Borrowed(filter)
         };
+        // With no object listed twice the working characteristics are read
+        // by position, as `gather_statics` does.
+        let in_step = self.index.len() == self.ids.len();
         self.ids
             .iter()
-            .copied()
-            .filter(|id| {
+            .enumerate()
+            .filter(|&(i, id)| {
                 let affectable = self.state.objects[*id].zone == Zone::Battlefield
                     || self.entering.is_some_and(|(e, _)| e == *id);
-                let c = &self.chars[self.index[id]];
+                let c = if in_step {
+                    &self.chars[i]
+                } else {
+                    &self.chars[self.index[id]]
+                };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
                     // "Commander creatures you own" (Flaming Fist): the
@@ -145,6 +152,7 @@ impl Work<'_> {
                     && self.status_ok_working(&rest, *id, c)
                     && (!attached || self.attached_ok(filter, *id, controller))
             })
+            .map(|(_, id)| *id)
             .collect()
     }
 
