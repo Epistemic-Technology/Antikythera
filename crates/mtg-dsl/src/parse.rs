@@ -3790,6 +3790,20 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::ExtraVote { optional })
             }
+            "as" if self.at_words(&["as", "this", "transforms", "choose", "opponent"]) => {
+                self.pos += 5;
+                self.end_stmt()?;
+                Ok(Ability::TwoPlayer(
+                    crate::ast::TwoPlayerLine::AsTransformsChooseOpponent,
+                ))
+            }
+            "when" if self.at_words(&["when", "chosen", "player", "loses", "you", "win"]) => {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::TwoPlayer(
+                    crate::ast::TwoPlayerLine::ChosenPlayerLosesYouWin,
+                ))
+            }
             "protection" if self.at_words(&["protection", "doesn't", "remove", "this"]) => {
                 self.pos += 4;
                 self.end_stmt()?;
@@ -4538,13 +4552,19 @@ impl P {
                     }
                 }
                 if self.at_word("only") || self.at_word("not") || self.at_words(&["on", "costs"]) {
-                    let [one] = out.as_slice() else {
-                        return self.fail("a restricted mana ability makes one kind of mana");
-                    };
-                    let mana = *one;
+                    // "{T}: Add {U} or {R}. Spend this mana only to cast a
+                    // noncreature spell.": colored choices only.
+                    if out.len() > 1 && !out.iter().all(|m| matches!(m, Mana::Colored(_))) {
+                        return self.fail(
+                            "a restricted mana ability with several choices makes colored mana",
+                        );
+                    }
                     let restriction = self.mana_restriction()?;
                     self.end_stmt()?;
-                    return Ok(Ability::RestrictedMana { mana, restriction });
+                    return Ok(Ability::RestrictedMana {
+                        mana: out,
+                        restriction,
+                    });
                 }
                 if self.peek() == Some(&Tok::Comma) {
                     self.next();
@@ -7260,6 +7280,9 @@ impl P {
             return Ok(StaticCond::YouDontControl(self.filter()?));
         }
         // CR 103.4: against the starting life total.
+        if self.eat_words(&["life", "at", "most", "half", "starting"]) {
+            return Ok(StaticCond::LifeAtMostHalfStarting);
+        }
         if self.at_word("life")
             && (self.at_words(&["life", "above", "starting"])
                 || self.at_words(&["life", "at", "least", "starting"])
@@ -7965,15 +7988,30 @@ impl P {
         once: bool,
     ) -> R<Ability> {
         let cost = self.cost()?;
-        if cost
-            != (Cost {
-                mana: cost.mana.clone(),
-                evidence: cost.evidence,
-                order: cost.order.clone(),
-                ..Cost::default()
-            })
+        // "Each legendary spell you cast that's one or more colors has
+        // web-slinging {G}{W}{U}." (Amazing Spider-Man; CR 702.188a): the
+        // mana and returning a tapped creature you control.
+        let web = cost.chosen == mtg_core::card::ChosenCost::Return
+            && matches!(&cost.sacrifice, Some(crate::ast::SacCost::Filter(f)) if f.tapped == Some(true))
+            && cost
+                == (Cost {
+                    mana: cost.mana.clone(),
+                    sacrifice: cost.sacrifice.clone(),
+                    chosen: cost.chosen,
+                    order: cost.order.clone(),
+                    ..Cost::default()
+                });
+        if !web
+            && cost
+                != (Cost {
+                    mana: cost.mana.clone(),
+                    evidence: cost.evidence,
+                    order: cost.order.clone(),
+                    ..Cost::default()
+                })
         {
-            return self.fail("a granted alternative cost is mana or collect evidence");
+            return self
+                .fail("a granted alternative cost is mana, collect evidence, or web-slinging");
         }
         self.end_stmt()?;
         Ok(Ability::SpellsAlt {
@@ -12363,9 +12401,12 @@ impl P {
                         indefinite: self.eat_word("indefinitely"),
                     });
                 }
-                // "becomes an Island".
+                // "becomes an Island". "becomes an Island in addition to its
+                // other types" is the subtype added (The Legend of Kyoshi).
                 if let Some(Tok::Word(w)) = self.peek()
                     && let Some(land) = basic_land_type(w)
+                    && self.word_at(1).as_deref() != Some("in")
+                    && self.word_at(1).as_deref() != Some("addition")
                 {
                     self.pos += 1;
                     // "becomes a Plains or an Island": the controller's choice.
@@ -19708,6 +19749,12 @@ impl P {
                     f.relation = Relation::Other;
                     f.other_than_this = true;
                     self.pos += 3;
+                    // "creatures other than Zenos yae Galvus and the chosen
+                    // creature": what the resolution chose left out too.
+                    if self.eat_words(&["and", "chosen"]) {
+                        f.status.unchosen = true;
+                        f.unchosen_wording = crate::ast::UnchosenWording::AndChosen;
+                    }
                 }
                 // "other than that creature" (the triggering object).
                 "other"
@@ -21142,6 +21189,17 @@ impl P {
             }
             return Ok(Trigger::Either(Box::new(first), Box::new(second)));
         }
+        // "Whenever this creature transforms into Ashling, Rimebound and at
+        // the beginning of your first main phase": one ability, an event
+        // and a step (CR 603.2).
+        if self.at_words(&["and", "at"]) {
+            self.pos += 1;
+            let second = self.trigger_one()?;
+            if !matches!(second, Trigger::BeginningOfStep { .. }) {
+                return self.fail("`and at` takes `beginning of <step>`");
+            }
+            return Ok(Trigger::Either(Box::new(first), Box::new(second)));
+        }
         Ok(first)
     }
 
@@ -21210,6 +21268,9 @@ impl P {
 
     #[allow(clippy::too_many_lines)]
     fn trigger_one(&mut self) -> R<Trigger> {
+        if self.eat_words(&["the", "chosen", "creature", "leaves", "the", "battlefield"]) {
+            return Ok(Trigger::ChosenLeaves);
+        }
         // CR 714.2: `chapter 1, 2`.
         if self.eat_word("chapter") {
             let mut chapters = Vec::new();

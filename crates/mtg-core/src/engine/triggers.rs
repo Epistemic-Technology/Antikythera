@@ -1177,6 +1177,18 @@ impl GameState {
                 ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
                     .then_some((None, Some(l.object.controller)))
             }
+            // "When the chosen creature leaves the battlefield".
+            (
+                TriggerSpec::ChosenLeaves,
+                Event::ZoneChange {
+                    old,
+                    from: Zone::Battlefield,
+                    ..
+                },
+            ) => self
+                .chosen_links
+                .contains(&(w.source, *old))
+                .then_some((Some(*old), None)),
             (
                 TriggerSpec::Leaves(what),
                 Event::ZoneChange {

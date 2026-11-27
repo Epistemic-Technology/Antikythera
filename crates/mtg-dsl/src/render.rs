@@ -800,8 +800,20 @@ fn a_spell(f: &Filter, card: &Card) -> String {
 
 /// "{T}: Add {C}. Spend this mana only to cast an instant or sorcery
 /// spell." (CR 106.6).
-fn restricted_mana_text(card: &Card, m: Mana, r: &crate::ast::ManaRestriction) -> String {
-    let what = match m {
+fn restricted_mana_text(card: &Card, ms: &[Mana], r: &crate::ast::ManaRestriction) -> String {
+    // "{T}: Add {U} or {R}. Spend this mana only to cast a noncreature
+    // spell." (The Emperor of Palamecia).
+    if let [_, _, ..] = ms {
+        let syms: Vec<String> = ms
+            .iter()
+            .map(|m| match m {
+                Mana::Colored(c) => format!("{{{}}}", c.letter()),
+                _ => "{C}".to_string(),
+            })
+            .collect();
+        return format!("{{T}}: Add {}. {}", or_list(&syms), spend_rule(card, r));
+    }
+    let what = match ms.first().copied().unwrap_or(Mana::Colorless) {
         Mana::Colorless => "{C}".to_string(),
         Mana::Colored(c) => format!("{{{}}}", c.letter()),
         Mana::Any => "one mana of any color".to_string(),
@@ -1441,11 +1453,45 @@ fn and_or_list(items: &[String]) -> String {
     }
 }
 
+/// One X explained twice in a sentence, once at its end: "draw X cards,
+/// then you may put a permanent card with mana value X or less from your
+/// hand onto the battlefield, where X is the sacrificed creature's mana
+/// value" (Venom, Lethal Protector), not after each X.
+fn shared_where_x(s: &str) -> std::borrow::Cow<'_, str> {
+    const W: &str = ", where X is ";
+    let Some(a) = s.find(W) else {
+        return s.into();
+    };
+    let Some(b) = s[a + W.len()..].find(W).map(|b| b + a + W.len()) else {
+        return s.into();
+    };
+    let (x, y) = (&s[a + W.len()..], &s[b + W.len()..]);
+    let common = x
+        .char_indices()
+        .zip(y.chars())
+        .find(|((_, c), d)| c != d)
+        .map_or(x.len().min(y.len()), |((i, _), _)| i);
+    // The explanation ends at a word's end in both places.
+    let what = &x[..common];
+    let ends = |rest: &str| rest.is_empty() || rest.starts_with([',', ' ', '.']);
+    if what.is_empty() || !ends(&x[common..]) || !ends(&y[common..]) || what.contains(',') {
+        return s.into();
+    }
+    let tail = format!("{W}{what}");
+    let mut out = String::with_capacity(s.len());
+    out.push_str(&s[..a]);
+    out.push_str(&s[a + tail.len()..b]);
+    out.push_str(&s[b + tail.len()..]);
+    let end = out.trim_end_matches('.').len();
+    out.insert_str(end, &tail);
+    out.into()
+}
+
 /// Ends a sentence unless it already carries its own terminator (a quoted
 /// ability ends with `."`).
 fn sentence(s: &str) -> String {
-    let s = capitalize(s);
-    if s.ends_with('.') || s.ends_with(".\"") {
+    let s = capitalize(&shared_where_x(s));
+    if s.ends_with('.') || s.ends_with(".\"") || s.ends_with(".'\"") {
         s
     } else {
         format!("{s}.")
@@ -3970,6 +4016,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             match f.unchosen_wording {
                 UnchosenWording::Other => {}
                 UnchosenWording::NotChosen => s.push_str(" not chosen this way"),
+                UnchosenWording::AndChosen => {}
                 UnchosenWording::Except => {
                     let mut n = g.clone();
                     n.who = None;
@@ -4356,6 +4403,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     let other_late = f.chosen.is_some() && !chosen_first;
     if f.other_than_this && !other_late {
         let _ = write!(s, " other than {}", this_ref(card));
+        // "creatures other than Zenos yae Galvus and the chosen creature".
+        if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::AndChosen {
+            s.push_str(" and the chosen creature");
+        }
     }
     if f.not_granter {
         let _ = write!(s, " other than {}", card.name);
@@ -5779,6 +5830,13 @@ fn merge_protections(items: Vec<String>) -> Vec<String> {
             continue;
         }
         out.push(it);
+    }
+    // "protection from each color" (CR 702.16: the five colors, each a
+    // protection of its own; Eldritch Immunity, Sygg, Wanderbrine Shield).
+    for it in &mut out {
+        if it == "protection from white and from blue and from black and from red and from green" {
+            *it = "protection from each color".to_string();
+        }
     }
     out
 }
@@ -8611,7 +8669,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             delayed: true,
             ..
         } => Clause::imperative(format!("you earthbend {}", digits(*count))),
-        Effect::Earthbend { count, .. } => {
+        Effect::Earthbend { count, to, .. } => {
+            // "Earthbend X, .... That land becomes an Island in addition to
+            // its other types." (The Legend of Kyoshi): the keyword action
+            // names its land.
+            if let Recipient::Target(i) = to
+                && *i < ctx.target_mentioned.len()
+            {
+                ctx.target_mentioned[*i] = true;
+            }
             Clause::imperative(format!("earthbend {}", digits(*count)))
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
@@ -11582,6 +11648,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::NextSpellUncounterable => {
             Clause::imperative("the next spell you cast this turn can't be countered".to_string())
+        }
+        // "Whenever you cast an instant spell from your hand, it gains
+        // rebound." (Ojer Pakpatiq).
+        Effect::SpellGains { keywords, .. } if keywords.as_slice() == [Keyword::Rebound] => {
+            Clause::imperative("it gains rebound".to_string())
         }
         // "That spell gains deathtouch and lifelink."
         Effect::SpellGains { keywords, .. } => Clause::imperative(format!(
@@ -15666,6 +15737,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if is_spell(ctx.card) && *c != StaticCond::Teamwork && !kicked {
                 ctx.source_mentioned = false;
             }
+            // "Then if your life total is less than or equal to half your
+            // starting life total, untap Cecil and transform it." (Cecil,
+            // Dark Knight): named again after the life total.
+            if *c == StaticCond::LifeAtMostHalfStarting {
+                ctx.source_mentioned = false;
+            }
             let body = sentences(inner, ctx);
             // "If that land was nonbasic, Molten Rain deals 2 damage": the
             // card's name keeps its capital.
@@ -18808,6 +18885,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::Activates { whose, kind } => {
             format!("whenever {}", crate::format::activates_words(*whose, *kind))
         }
+        Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
         // CR 701.27: the face this ability is on.
         Trigger::Transforms => {
             ctx.source_mentioned = true;
@@ -22745,6 +22823,12 @@ fn quoted_with(
     ) {
         return format!("\"{text}.\"");
     }
+    // A quotation inside a quotation takes single quotes: 'This Saga gains
+    // "Creatures you control have '{T}: Add {R}, {G}, or {W}.'"' (Roar of
+    // the Fifth People).
+    if text.contains('"') {
+        return format!("\"{}\"", text.replace('"', "'"));
+    }
     format!("\"{text}\"")
 }
 
@@ -23531,6 +23615,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             _ => "your life total is less than your starting life total".to_string(),
         },
         StaticCond::YourLifeExactly(n) => format!("you have exactly {n} life"),
+        StaticCond::LifeAtMostHalfStarting => {
+            "your life total is less than or equal to half your starting life total".to_string()
+        }
         StaticCond::YourLife { n, at_least } => format!(
             "you have {n} or {} life",
             if *at_least { "more" } else { "less" }
@@ -24168,6 +24255,14 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
             Restrict::Cond(i) => items.push(match &cost.conditions[*i] {
                 StaticCond::DuringYourTurn => "during your turn".to_string(),
                 StaticCond::During(t) => turn_time_text(*t).to_string(),
+                // "Activate only if it has no time counters on it and only
+                // as a sorcery." (Temple of Cyclical Time); alone, "if there
+                // are no charge counters on this artifact" (Jeweled Amulet).
+                StaticCond::SourceCounters {
+                    kind,
+                    n: 0,
+                    at_least: false,
+                } if order.len() > 1 => format!("if it has no {} counters on it", kind.name()),
                 c => {
                     let mut t = static_cond_text(c, card);
                     // "Activate only if this permanent is a creature": a
@@ -24453,7 +24548,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     match a {
         Ability::Keyword(k) => keyword_line(card, *k),
         Ability::RestrictedMana { mana, restriction } => {
-            restricted_mana_text(card, *mana, restriction)
+            restricted_mana_text(card, mana, restriction)
         }
         Ability::XManaColor(c) => format!("Spend only {} mana on X.", color_name(*c)),
         Ability::BecomesChoice { forms, in_addition } => {
@@ -25663,6 +25758,41 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             cost,
             once,
         } => {
+            // "Each legendary spell you cast that's one or more colors has
+            // web-slinging {G}{W}{U}." (Amazing Spider-Man; CR 702.188a):
+            // the mana and returning a tapped creature you control.
+            if cost.chosen == mtg_core::card::ChosenCost::Return && !*once {
+                let mut f = filter.clone();
+                let each = std::mem::take(&mut f.each);
+                let colored = f.color_count == Some(mtg_core::card::ColorCount::Colored);
+                if colored {
+                    f.color_count = None;
+                }
+                let subject = lowercase_first(&cost_spells_subject(&f, card));
+                let from = spell_from_text(*from);
+                let tail = if colored {
+                    if each {
+                        " that's one or more colors"
+                    } else {
+                        " that are one or more colors"
+                    }
+                } else {
+                    ""
+                };
+                return if each {
+                    let one = subject.strip_suffix('s').unwrap_or(&subject);
+                    format!(
+                        "Each {one} you cast{from}{tail} has web-slinging {}.",
+                        cost.mana
+                    )
+                } else {
+                    format!(
+                        "{} you cast{from}{tail} have web-slinging {}.",
+                        capitalize(&subject),
+                        cost.mana
+                    )
+                };
+            }
             let mut parts = Vec::new();
             let mana = cost.mana.to_string();
             if !mana.is_empty() {
@@ -26203,6 +26333,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             this_ref(card)
         ),
         Ability::AuraStays => "This effect doesn't remove this Aura.".to_string(),
+        Ability::TwoPlayer(crate::ast::TwoPlayerLine::AsTransformsChooseOpponent) => format!(
+            "As this {} transforms into {}, choose an opponent.",
+            self_noun(card),
+            card.name
+        ),
+        Ability::TwoPlayer(crate::ast::TwoPlayerLine::ChosenPlayerLosesYouWin) => {
+            "When the chosen player loses the game, you win the game.".to_string()
+        }
         // CR 721.2: "4+ | Flying".
         Ability::StationLevel { n, keywords } => {
             // "9+ | Flying, first strike": a keyword line, capitalized once.
@@ -27314,6 +27452,32 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 i += 1;
             }
             lines.push(ability_text(card, &Ability::Mana(all), lookup));
+            continue;
+        }
+        // Restricted ones with the same restriction too ("{T}: Add {U} or
+        // {R}. Spend this mana only to cast a noncreature spell.").
+        if let Ability::RestrictedMana { restriction, .. } = &card.abilities[i]
+            && matches!(card.abilities.get(i + 1),
+                Some(Ability::RestrictedMana { restriction: r, .. }) if r == restriction)
+        {
+            let mut all = Vec::new();
+            while let Some(Ability::RestrictedMana {
+                mana,
+                restriction: r,
+            }) = card.abilities.get(i)
+                && r == restriction
+            {
+                all.extend(mana.iter().copied());
+                i += 1;
+            }
+            lines.push(ability_text(
+                card,
+                &Ability::RestrictedMana {
+                    mana: all,
+                    restriction: restriction.clone(),
+                },
+                lookup,
+            ));
             continue;
         }
         if cost_line(&card.abilities[i]) || (i == 0 && tapped_and_doesnt_untap(card, i)) {

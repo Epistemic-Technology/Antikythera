@@ -713,6 +713,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             let d = state.player(you).life - state.starting_life;
             if *below { d < 0 } else { d >= *at_least }
         }
+        StaticCondition::LifeAtMostHalfStarting => {
+            2 * state.player(you).life <= state.starting_life
+        }
         StaticCondition::AnyPlayerLifeAtMost(n) => {
             state.players_in_game().any(|p| state.player(p).life <= *n)
         }

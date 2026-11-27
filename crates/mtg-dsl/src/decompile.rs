@@ -754,6 +754,7 @@ impl Decompiler<'_> {
             },
             StaticCondition::AnyPlayerLifeAtMost(n) => StaticCond::AnyPlayerLifeAtMost(*n),
             StaticCondition::YourLifeExactly(n) => StaticCond::YourLifeExactly(*n),
+            StaticCondition::LifeAtMostHalfStarting => StaticCond::LifeAtMostHalfStarting,
             StaticCondition::OpponentPoisonAtLeast(n) => StaticCond::OpponentPoisonAtLeast(*n),
             StaticCondition::SourceCounterParity { even } => StaticCond::SourceCounterParity(*even),
             StaticCondition::SourceCounters { kind, n, at_least } => StaticCond::SourceCounters {
@@ -3209,6 +3210,7 @@ impl Decompiler<'_> {
                 kind: *kind,
             },
             TriggerSpec::Transforms => Trigger::Transforms,
+            TriggerSpec::ChosenLeaves => Trigger::ChosenLeaves,
             // "When this creature enters or transforms into ~".
             TriggerSpec::Either(pair)
                 if pair.0 == TriggerSpec::Enters(CoreTriggerObj::This)
@@ -3779,7 +3781,7 @@ impl Decompiler<'_> {
             },
             AbilityDef::SacForMana(m) => Ability::SacMana(*m),
             AbilityDef::RestrictedMana { mana, restriction } => Ability::RestrictedMana {
-                mana: *mana,
+                mana: vec![*mana],
                 restriction: self.mana_restriction(restriction),
             },
             AbilityDef::XManaColor(c) => Ability::XManaColor(*c),

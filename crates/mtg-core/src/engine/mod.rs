@@ -717,6 +717,7 @@ impl GameState {
             targeted_by_controller: Vec::new(),
             pending_triggers: Vec::new(),
             delayed_triggers: Vec::new(),
+            chosen_links: Vec::new(),
             paradigms: Vec::new(),
             trigger_sources: 0,
             lookback: None,
@@ -1317,7 +1318,18 @@ impl GameState {
                                 });
                             }
                         }
+                        // CR 702.188a, 118.9: a granted alternative cost's
+                        // permanent ("has web-slinging {G}{W}{U}": a tapped
+                        // creature to return), chosen like the card's own.
+                        let granted_rest =
+                            if self.objects[spell].alt == crate::state::AltCast::Granted {
+                                self.granted_alt_rest(spell)
+                                    .filter(|c| matches!(c.sacrifice, Some(SacCost::Filter(_))))
+                            } else {
+                                None
+                            };
                         let add = match &d.alt_cost {
+                            _ if granted_rest.is_some() => granted_rest.as_ref().expect("checked"),
                             Some(alt)
                                 if self.objects[spell].alt == crate::state::AltCast::AltCost =>
                             {

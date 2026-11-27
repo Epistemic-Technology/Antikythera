@@ -157,6 +157,7 @@ like the card; either half may still be cast alone.
 |---|---|
 | `mana {G}` / `mana {W} or {U}` / `mana any` / `mana {U} or chosen` | "{T}: Add {G}." A mana ability (CR 605); `any` is "one mana of any color", `chosen` "one mana of the chosen color" (the color chosen as the permanent entered; none chosen, no mana). Basic land types grant theirs intrinsically. |
 | `mana any, sacrifice this` | "{T}, Sacrifice this artifact: Add one mana of any color." (Treasure, Lotus Petal). Payment uses such sources after all others. |
+| `mana {U} or {R} only to cast noncreature spell` | "{T}: Add {U} or {R}. Spend this mana only to cast a noncreature spell." (The Emperor of Palamecia): colored choices only, one restricted mana ability each (CR 106.6); consecutive restricted mana abilities with one restriction print as one line. |
 | `mana {C} only to cast instant or sorcery spell`, `mana any only to cast creature spell`, `mana {U} only to cast artifact spell or activate`, `mana {R} only to cast artifact spell or to activate`, `mana {C} only to activate or cast artifact spell`, `mana {R} only to cast Elemental spell or Chandra planeswalker spell`, `mana any only to cast Lesson or Shrine spell`, `mana {U} not to cast nonartifact spell` | "{T}: Add {C}. Spend this mana only to cast an instant or sorcery spell.", "... only to cast an artifact spell or activate an ability.", "... or to activate an ability.", "... only to activate an ability or cast an artifact spell.", "This mana can't be spent to cast a nonartifact spell." Two alternatives each written with `spell` print whole ("an Elemental spell or a Chandra planeswalker spell"); two types alone with one `spell`, `Lesson or Shrine spell`, share it ("a Lesson or Shrine spell"). Restricted mana (CR 106.6): one kind of mana; the engine taps the source only to pay for what the restriction allows (any activated ability for `activate`; for `not to cast`, other spells and any activated ability, though not costs an effect asks for), so its mana is spent at once and never sits in the pool. |
 | `mana {U} only to cast artifact spell or activate of artifact`, `mana {U} only to foretell or cast instant or sorcery spell` | "Spend this mana only to cast an artifact spell or activate an ability of an artifact source." (`of <filter>` after `activate`: only abilities of matching sources, cards in hand and graveyard included); "Spend this mana only to foretell a card from your hand or cast an instant or sorcery spell." (the foretell special action's {2}, CR 702.143a). |
 | `mana any only to cast creature spells`, `... only to cast instant or sorcery spells joined and`, `... spells joined andor`, `... only to cast artifact spells or activate of artifact bare`, `... or activate of Elemental`, `... only to activate abilities`, `... only to activate abilities of land`, `... only to activate of creature bare`, `... only to cast Elf spells and activate of Elf` | The plural wordings of a restriction: "Spend this mana only to cast creature spells.", "... instant and sorcery spells.", "... instant and/or sorcery spells.", "... artifact spells or activate abilities of artifacts." (`bare`: the source named without "source"), "... or activate abilities of Elemental sources.", "... only to activate abilities.", "... only to activate abilities of land sources.", "... only to activate an ability of a creature.", "... only to cast Elf spells and activate abilities of Elf sources." `spells` (or `abilities` after `activate`) makes the sentence plural; `joined and` / `joined andor` join two alternatives with "and" or "and/or" (else "or"). The rule is the same as the singular wording's. |
@@ -210,6 +211,11 @@ like the card; either half may still be cast alone.
 | `this spell costs {1} less count each artifact you control` | "This spell costs {1} less to cast for each artifact you control." |
 | `affinity for artifact` | "Affinity for artifacts" (CR 702.41). |
 | `protection from artifact`, `protection from Goblin`, `protection from multicolored`, `protection from everything`, `protection from creature your opponents control` | Protection from a quality other than a color (CR 702.16); colors are keywords. A controller in the quality is judged from the protected object's controller ("protection from creatures your opponents control": its own creatures still may block and target it). Consecutive protections print as one line, "Protection from Spirits and from Arcane" (the gate splits such a line into one protection each, CR 702.16g); in a list of granted keywords, "has protection from green and from blue". A quality `of chosen type` is an error (the protection would be judged without the permanent that chose). |
+| `gains protection from white, protection from blue, protection from black, protection from red, protection from green` | The five color protections together print "protection from each color" ("target creature you control gains protection from each color until your next turn", Sygg, Wanderbrine Shield; CR 702.16). |
+| `this gains ability { static creature you control: has ability { mana {R} or {G} or {W} } } indefinitely` | A quotation inside a quotation takes single quotes: This Saga gains "Creatures you control have '{T}: Add {R}, {G}, or {W}.'" (Roar of the Fifth People), with no period after it. A granted mana ability with several choices is one ability per choice (as on a card). |
+| `activated {2}{U}, {T}, if this has no time counters, sorcery: transform this` | With another restriction after it, "Activate only if it has no time counters on it and only as a sorcery." (Temple of Cyclical Time); alone, "Activate only if there are no charge counters on this artifact." |
+| `spells each legendary colored you cast have alternative cost {G}{W}{U}, return tapped creature you control` | "Each legendary spell you cast that's one or more colors has web-slinging {G}{W}{U}." (Amazing Spider-Man; CR 702.188a): a granted alternative cost of mana and returning a tapped creature you control is web-slinging; the creature is chosen as the spell is cast (`alternative sacrificing "Grizzly Bears"` in scenarios). |
+| `loyalty -6: choose creature type; emblem "Oko, Shadowmoor Scion emblem"` | "Choose a creature type. You get an emblem with ..." (CR 114): the emblem keeps the type chosen as the ability resolved, which its `of chosen type` filters read. |
 | `landwalk snow Forest`, `landwalk snow land`, `landwalk legendary land`, `landwalk nonbasic land` | "Snow forestwalk", "Snow landwalk", "Legendary landwalk", "Nonbasic landwalk" (CR 702.14a): can't be blocked as long as the defending player controls a land the filter matches; "can block creatures with landwalk abilities as though they didn't have those abilities" stops it too. |
 | `fabricate 1`, `renown 1`, `evolve`, `unleash` | Fabricate (CR 702.123): when it enters, you may put N +1/+1 counters on it; if you don't (or it has left the battlefield), you create N "1/1 colorless Servo artifact creature" tokens. Renown (CR 702.112): when it deals combat damage to a player, if it isn't renowned, N +1/+1 counters and it becomes renowned (a designation that lasts until it leaves the battlefield). Evolve (CR 702.100): whenever a creature you control enters, if that creature has greater power or greater toughness (judged as it triggers and as it resolves, the entering creature by last known information if it has left), a +1/+1 counter on this. Unleash (CR 702.98): you may have it enter with a +1/+1 counter; it can't block as long as it has a +1/+1 counter. |
 | `hideaway 4`, `play free exiled card`, `cast free exiled card`, `put exiled card into hand` | Hideaway N (CR 702.75): "When this permanent enters, look at the top N cards of your library, exile one face down, then put the rest on the bottom in a random order." (the controller chooses, scenarios `choose "Hill Giant"`; the exiled card is linked to the permanent, CR 607.2a, and only its controller sees it: other players' views show a face-down card). Prints `Hideaway 4`. `play free exiled card` is "you may play the exiled card without paying its mana cost": a spell is cast as the ability resolves (timing ignored, CR 608.2g); a land is played, counting as the land play, only on the controller's own turn with a land play left (CR 305.1); `cast free exiled card` casts only. A trailing `if <condition>` prints "... if you control four or more legendary creatures" and is judged as the ability resolves. `put exiled card into hand` is "put the exiled card into its owner's hand" (Watcher for Tomorrow's leaves trigger). |
@@ -553,7 +559,7 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `destroy target attacking or blocking late black or red creature` | "Destroy target black or red creature that's attacking or blocking." (Surge of Righteousness). |
 | `whenever you attack with one or more Faerie`, `whenever you attack a player with one or more creature with power 4 or greater` | once as you declare attackers if a matching creature attacks (CR 508.1m); with `a player`, once for each player a matching creature attacks, that player being `that player` |
 | `whenever you tap this for mana`, `whenever a player taps land for mana`, `whenever an opponent taps Mountain for mana`, `whenever you tap creature for mana` | "Whenever you tap this creature for mana", "Whenever a player taps a land for mana" (CR 106.11a): a matching permanent, controlled by that player, is tapped for mana by a mana ability (activated, or tapped while paying a cost); not a mana ability (CR 605.1b: it adds no mana), so it uses the stack. The permanent is the triggering object and its controller `that player` |
-| `whenever this transforms`, `whenever this enters or transforms` | "Whenever this creature transforms into Ashling, Rimebound" (CR 701.27): the ability is on that face, so it sees only the transformation to it; the face's name prints |
+| `whenever this transforms`, `whenever this enters or transforms` | "Whenever this creature transforms into Ashling, Rimebound" (CR 701.27): the ability is on that face, so it sees only the transformation to it; the face's name prints. `when this transforms` prints "When this creature transforms into Ultimecia, Omnipotent" (and with the face's `noun permanent`, "When this permanent transforms into Black Chocobo"). `whenever this transforms and at beginning of your first main` is one ability on an event and a step ("Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, ...", CR 603.2): `and at` takes any `at beginning of <step>` trigger after another trigger |
 | `whenever one or more creature you control deal combat damage to a player`, `whenever one or more Ally you control deal combat damage to a player` | once for each player dealt combat damage by matching creatures in one combat damage step (CR 603.2c; a first-strike step and the regular one trigger separately); that player is `that player` |
 | `whenever one or more Hero you control deal damage to a player` | "Whenever one or more Heroes you control deal damage to a player": any damage, once for each player dealt damage by matching creatures at once (CR 603.2c); that player is `that player` |
 | `whenever a source you control deals noncombat damage to an opponent`, `whenever an opponent is dealt noncombat damage`, `whenever one or more opponents are dealt noncombat damage` | damage other than combat damage (CR 120.2) to an opponent, from a source you control (a spell as it resolves, as it last existed) or any source; the last once for the damage dealt to each opponent at once. The opponent is `that player`, `that much` the damage |
@@ -709,7 +715,9 @@ X as it was cast, 0 if it wasn't),
 above starting` ("your life total is at least 10 greater than ..."),
 `life 7 more than starting` ("you have at least 7 life more than your
 starting life total"), `life below starting` ("your life total is less
-than ..."), `player life 13 or less` ("a player has 13 or less life"), `defending
+than ..."), `life at most half starting` ("your life total is less than or
+equal to half your starting life total", Cecil, Dark Knight: after it the
+card names itself again, "untap Cecil and transform it"), `player life 13 or less` ("a player has 13 or less life"), `defending
 player controls Island`, `you control no untapped land`, `you control
 at most 2 other land` ("you control two or fewer other lands": the fast
 lands), `you control exactly 13 permanent` ("you control exactly thirteen
@@ -1505,6 +1513,10 @@ turn. `that spell gains deathtouch and lifelink` prints "That spell gains
 deathtouch and lifelink." (a cast trigger's spell): the spell has the
 keywords for as long as it is on the stack (lifelink, deathtouch, wither
 and split second act there, CR 702.15, 702.2, 702.80, 702.61).
+`that spell gains rebound` prints "it gains rebound" (Ojer Pakpatiq, after
+`whenever you cast instant spell from your hand`): cast from its owner's
+hand, the spell is exiled as it resolves and may be cast at their next
+upkeep (CR 702.88a; a mark on that object, CR 400.7).
 `learn` (CR 701.48) prints "Learn."; there are no Lesson cards outside the
 game here, so it is "you may discard a card; if you do, draw a card".
 After `you may draw count equal power cards`, `if you do, discard that much
@@ -1549,7 +1561,11 @@ with haste in addition to its other types (indefinitely) and gets N +1/+1
 counters; a delayed trigger returns it to the battlefield tapped under the
 earthbender's control when it dies or is put into exile (leaving for any
 other zone ends it). Prints "Earthbend 2." In scenarios the land is the
-spell's or ability's target like any other.
+spell's or ability's target like any other. The earthbend names its land:
+after it `that target 1 becomes Island in addition indefinitely` prints
+"That land becomes an Island in addition to its other types." (The Legend
+of Kyoshi; a basic land type `in addition` is the subtype added, layer 4,
+with its mana ability, CR 305.7).
 Double (CR 701.10): `double target creature power` ("Double target
 creature's power until end of turn"), `double this power and toughness`,
 `double the power of target creature` ("Double the power of target
@@ -4731,6 +4747,21 @@ do` then sees:
 
 - `untap up to 2 land chosen` ("untap up to two lands": tapped permanents,
   anyone's unless the filter names a controller)
+- `choose 1 creature an opponent controls chosen; until end of turn, each
+  creature other than this and chosen gets -2/-2` ("Choose a creature an
+  opponent controls. Until end of turn, creatures other than Zenos yae
+  Galvus and the chosen creature get -2/-2."): `other than this and
+  chosen` leaves out the source and what the resolution chose. A source
+  with `triggered when the chosen creature leaves the battlefield: ...`
+  ("When the chosen creature leaves the battlefield, transform Zenos yae
+  Galvus.") remembers what its `choose ... chosen` chose while it is that
+  object (`GameState::chosen_links`), and the trigger sees that permanent
+  leave for any zone. `as this transforms choose opponent` ("As this
+  creature transforms into Shinryu, Transcendent Rival, choose an
+  opponent.") and `when chosen player loses you win` ("When the chosen
+  player loses the game, you win the game.") print as written and do
+  nothing more: in a two-player game the one opponent is chosen, and its
+  losing ends the game with its controller the winner (CR 104.2a).
 - `choose 1 creature you control chosen; it gains indestructible until end
   of turn` ("Choose a creature you control. It gains indestructible until
   end of turn.", CR 608.2d: not targeted; anyone's unless the filter names

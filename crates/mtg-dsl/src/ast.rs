@@ -2089,9 +2089,12 @@ pub enum Ability {
     SacMana(Mana),
     /// `mana {C} only to cast instant or sorcery spell`: "{T}: Add {C}.
     /// Spend this mana only to cast an instant or sorcery spell." (CR
-    /// 106.6).
+    /// 106.6). `mana {U} or {R} only to cast noncreature spell`: "{T}: Add
+    /// {U} or {R}. Spend this mana only to cast a noncreature spell." (The
+    /// Emperor of Palamecia), one ability per choice once compiled
+    /// (`split_mana`).
     RestrictedMana {
-        mana: Mana,
+        mana: Vec<Mana>,
         restriction: ManaRestriction,
     },
     /// `spend only black mana on x`: "Spend only black mana on X."
@@ -2741,6 +2744,8 @@ pub enum Ability {
     /// `protection doesn't remove this`: "This effect doesn't remove this
     /// Aura.", printed after the static ability before it.
     AuraStays,
+    /// A line a two-player game makes moot (`TwoPlayerLine`).
+    TwoPlayer(TwoPlayerLine),
     /// `damage isn't removed during cleanup`: "Damage isn't removed from
     /// this creature during cleanup steps." (CR 514.2).
     KeepsDamage,
@@ -3544,6 +3549,9 @@ pub enum StaticCond {
         below: bool,
         wording: u8,
     },
+    /// `life at most half starting`: "your life total is less than or
+    /// equal to half your starting life total" (Cecil, Dark Knight).
+    LifeAtMostHalfStarting,
     /// `player life 13 or less`: "a player has 13 or less life".
     AnyPlayerLifeAtMost(i32),
     /// `opponent poison 3 or more`: "an opponent has three or more poison
@@ -4369,6 +4377,23 @@ pub enum UnchosenWording {
     NotChosen,
     /// `except chosen this way`: "... except <noun> chosen this way".
     Except,
+    /// `other than this and chosen`: "creatures other than Zenos yae
+    /// Galvus and the chosen creature".
+    AndChosen,
+}
+
+/// A line whose rule a two-player game makes moot (CR 104.2a: the game
+/// ends as one player loses, the other winning), printed as written.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum TwoPlayerLine {
+    /// `as this transforms choose opponent`: "As this creature transforms
+    /// into Shinryu, Transcendent Rival, choose an opponent." (the one
+    /// opponent).
+    AsTransformsChooseOpponent,
+    /// `when chosen player loses you win`: "When the chosen player loses
+    /// the game, you win the game." (that player losing ends the game,
+    /// its controller winning).
+    ChosenPlayerLosesYouWin,
 }
 
 /// Who makes an `Effect::ChooseFor` choice, as worded.
@@ -5191,6 +5216,10 @@ pub enum Trigger {
     /// `whenever this transforms` (CR 701.27): "Whenever this creature
     /// transforms into <the name of the face this ability is on>".
     Transforms,
+    /// `when the chosen creature leaves the battlefield`: the permanent
+    /// this one chose earlier ("choose a creature an opponent controls",
+    /// Zenos yae Galvus).
+    ChosenLeaves,
     /// `whenever you surveil`, `whenever you proliferate`, `whenever you
     /// get one or more energy`, `when this becomes monstrous`: a keyword
     /// action (`TriggerSpec::Acts`).
