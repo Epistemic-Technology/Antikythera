@@ -452,7 +452,12 @@ impl GameState {
         // Most casts: the mana cost (the last arm), at a glance.
         if matches!(alt, AltCast::None | AltCast::Hand) && !b.flashback && !b.evoked && !b.face_down
         {
-            return reqs(&def.mana_cost);
+            // With X at 0 (every offer), the requirement worked out once.
+            return if x == 0 {
+                def.mana_req
+            } else {
+                reqs(&def.mana_cost)
+            };
         }
         self.alt_base_cost(b)
     }
