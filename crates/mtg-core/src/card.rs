@@ -1427,6 +1427,10 @@ pub struct StatusQuals {
     /// groups; elsewhere it doesn't restrict.
     #[serde(default)]
     pub you_own: bool,
+    /// "creatures you control but don't own" (CR 108.3): owned by another
+    /// player than the one judging; judged like `you_own`.
+    #[serde(default)]
+    pub not_own: bool,
     /// "nonattacking creature": not an attacking creature (CR 508.1).
     #[serde(default)]
     pub nonattacking: bool,
@@ -1673,6 +1677,7 @@ impl StatusQuals {
             || self.morph
             || self.suspected.is_some()
             || self.you_own
+            || self.not_own
             || self.nonattacking
             || self.bound.is_some()
             || self.commander.is_some()
@@ -2977,6 +2982,11 @@ pub enum CounteredTo {
     /// "put it on top of its owner's library instead of into that
     /// player's graveyard".
     LibraryTop,
+    /// "If a permanent spell is countered this way, exile it instead of
+    /// putting it into its owner's graveyard." (Thranduil's Decree): only
+    /// a permanent spell; the exiled card is the resolution's card ("that
+    /// card").
+    ExilePermanent,
 }
 
 /// Which cards an `Effect::PutCard` moves.
@@ -3229,6 +3239,10 @@ pub struct CastRider {
     /// Information): cast `AltCast::PayLife`.
     #[serde(default)]
     pub life: bool,
+    /// "Each land played this way enters tapped." (Lightstall
+    /// Inquisitor; CR 305.1, 614.1c).
+    #[serde(default)]
+    pub land_tapped: bool,
 }
 
 impl CastRider {
@@ -6612,6 +6626,23 @@ pub enum Effect {
         /// "..., and mana of any type can be spent to cast them".
         #[serde(default)]
         rider: CastRider,
+        /// "Its controller looks at the top card of that opponent's library
+        /// and exiles it face down. They may play that card ...": this
+        /// player exiles (from their own library unless `from`) and holds
+        /// the permission, not the controller.
+        #[serde(default)]
+        by: Option<Recipient>,
+        /// "you may cast spells from among those cards": spells only.
+        #[serde(default)]
+        cast_only: bool,
+        /// "look at the top nine cards of target opponent's library, exile
+        /// two of them face down, then put the rest on the bottom of their
+        /// library in a random order" (Black Cat, Cunning Thief): with a
+        /// nonzero `dig`, the top `dig` cards are looked at and `count` of
+        /// them, chosen by the player, are exiled face down (known to
+        /// them, CR 406.3); the rest go to the bottom at random.
+        #[serde(default)]
+        dig: u8,
     },
     /// "Look at the top three cards of your library, then put them back in
     /// any order" (the engine keeps the order). `who` owns the library
@@ -7416,6 +7447,13 @@ impl Effect {
 
     #[allow(clippy::too_many_lines)] // one arm per effect that asks
     pub const fn asks(&self) -> bool {
+        // "look at the top nine cards ..., exile two of them face down"
+        // (Black Cat, Cunning Thief): the player chooses.
+        if let Effect::ExilePlayable { dig, .. } = self
+            && *dig > 0
+        {
+            return true;
+        }
         matches!(
             self,
             Effect::YouMay(_)

@@ -7122,6 +7122,7 @@ impl GameState {
                             && self.status_ok(&f, id)
                             // "target creature you own".
                             && (!f.status.you_own || obj.owner == caster)
+                            && (!f.status.not_own || obj.owner != caster)
                             && (!f.status.player_quals() || self.player_quals_ok(&f.status, id, caster))
                             && self.combat_with_ok(f.combat_with, source, id)
                             // "other than enchanted creature".

@@ -1437,14 +1437,27 @@ impl Fmt {
                     self.recipient(*to, t)
                 ),
             },
-            Effect::MayCastExiled { those, free } => format!(
-                "may cast {} this turn{}",
+            Effect::MayCastExiled {
+                those,
+                free,
+                play,
+                until,
+                owner,
+                joined,
+                rider,
+            } => format!(
+                "{}may {} {}{} {}{}{}",
+                if *owner { "owner " } else { "" },
+                if *play { "play" } else { "cast" },
                 if *those {
                     "those cards"
                 } else {
                     "cards exiled this way"
                 },
-                if *free { " free" } else { "" }
+                if *joined { " joined" } else { "" },
+                play_until_text(*until),
+                if *free { " free" } else { "" },
+                rider_text(rider.as_ref())
             ),
             Effect::ExileUntilTotal { who, total } => match who {
                 None => format!("exile until total mana value {}", num(*total)),
@@ -1553,6 +1566,8 @@ impl Fmt {
                 remains,
                 owner,
                 exiled,
+                nonland,
+                eot,
                 rider,
             } => {
                 let mut s = format!(
@@ -1561,6 +1576,8 @@ impl Fmt {
                     if *cast { "cast" } else { "play" },
                     if *it {
                         "it"
+                    } else if *nonland {
+                        "exiled nonland card"
                     } else if *exiled {
                         "exiled card"
                     } else {
@@ -1569,6 +1586,9 @@ impl Fmt {
                     if *from_exile { " from exile" } else { "" },
                     match until {
                         _ if *remains => "remains",
+                        mtg_core::card::PlayUntil::WhileYouControlSource if *eot =>
+                            "while you control this creature",
+                        _ if *eot => "until end of turn",
                         mtg_core::card::PlayUntil::ThisTurn => "this turn",
                         mtg_core::card::PlayUntil::EndOfYourNextTurn => "next turn",
                         mtg_core::card::PlayUntil::YourNextEndStep => "next end step",
@@ -1643,6 +1663,12 @@ impl Fmt {
                 then,
                 ..
             } => format!("if revealed {} card, {}", filter(f), self.line(then, t)),
+            Effect::IfCard {
+                filter: f,
+                exiled: true,
+                then,
+                ..
+            } => format!("if exiled {} card, {}", filter(f), self.line(then, t)),
             Effect::IfCard {
                 filter: f,
                 negated,
@@ -1754,9 +1780,15 @@ impl Fmt {
                 cond,
                 rider,
                 alt,
+                by,
+                spells,
+                this_creature,
+                equal,
+                dig,
             } => {
                 let mut s = format!(
-                    "impulse {} {}",
+                    "impulse {}{} {}",
+                    if *equal { "equal " } else { "" },
                     num(*count),
                     match until {
                         _ if *remains => "remains",
@@ -1768,6 +1800,15 @@ impl Fmt {
                             "while you control this",
                     }
                 );
+                if *this_creature {
+                    s.push_str(" creature");
+                }
+                if *spells {
+                    s.push_str(" spells");
+                }
+                if *dig > 0 {
+                    let _ = write!(s, " dig {dig}");
+                }
                 if *first {
                     s.push_str(" first");
                 }
@@ -1792,6 +1833,9 @@ impl Fmt {
                 if let Some(w) = from {
                     let of = if *possessive { "from" } else { "of" };
                     let _ = write!(s, " {of} {}", self.recipient(*w, t));
+                }
+                if let Some(w) = by {
+                    let _ = write!(s, " by {}", self.recipient(*w, t));
                 }
                 if let Some(c) = cond {
                     let _ = write!(s, " if {}", static_cond(c));
@@ -3344,6 +3388,7 @@ impl Fmt {
                 filter: f,
                 reveal: Some((n, take)),
                 may,
+                exile,
                 ..
             } => {
                 let count = if let Num::Count(_) = n {
@@ -3362,8 +3407,13 @@ impl Fmt {
                     Some(f) => format!("{} card", filter(f)),
                 };
                 format!(
-                    "{} reveals {count} cards discarding {take}{may}{what}",
-                    self.recipient(*who, t)
+                    "{} reveals {count} cards {} {take}{may}{what}",
+                    self.recipient(*who, t),
+                    if *exile == Some(true) {
+                        "exiling"
+                    } else {
+                        "discarding"
+                    }
                 )
             }
             Effect::DiscardChosen {
@@ -4954,6 +5004,18 @@ fn instead_cond_text(c: &crate::ast::InsteadCond) -> String {
     }
 }
 
+/// A permission's duration as written (`PlayUntil`); `remains` for
+/// `Forever`.
+fn play_until_text(until: mtg_core::card::PlayUntil) -> &'static str {
+    match until {
+        mtg_core::card::PlayUntil::ThisTurn => "this turn",
+        mtg_core::card::PlayUntil::EndOfYourNextTurn => "next turn",
+        mtg_core::card::PlayUntil::YourNextEndStep => "next end step",
+        mtg_core::card::PlayUntil::Forever => "remains",
+        mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
+    }
+}
+
 fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
     use crate::ast::SpendWording;
     use mtg_core::card::SpendAs;
@@ -4972,13 +5034,22 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
             SpendWording::ThisWay => format!(" spend {kind} this way"),
+            SpendWording::Bare => format!(" {kind} bare"),
+            SpendWording::ThoseSpells => format!(" {kind} those spells"),
+            SpendWording::SpellsThisWay => format!(" {kind} spells this way"),
+            SpendWording::ASpellThisWay => format!(" {kind} a spell this way"),
         };
     }
     if r.more > 0 {
         let _ = write!(s, " costs {{{}}} more", r.more);
         if r.more_opponents {
             s.push_str(" opponent");
+        } else if r.each {
+            s.push_str(" each");
         }
+    }
+    if r.land_tapped {
+        s.push_str(" lands tapped");
     }
     if r.exile {
         s.push_str(" exile instead");
@@ -5017,6 +5088,7 @@ fn countered_to(d: crate::ast::CounteredTo) -> &'static str {
     match d {
         CounteredTo::Graveyard => "",
         CounteredTo::Exile => " to exile",
+        CounteredTo::ExilePermanent => " to exile if permanent",
         CounteredTo::LibraryTop => " to library top",
     }
 }
@@ -6049,6 +6121,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.token == Some(false) {
         words.push("nontoken".to_string());
+    }
+    if f.status.not_own {
+        words.push("unowned".to_string());
     }
     if f.status.nonattacking {
         words.push("nonattacking".to_string());
@@ -7711,6 +7786,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::PlayerDealtDamage { enchanted, combat } => {
             player_dealt_damage_words(*enchanted, *combat).to_string()
         }
+        Trigger::CastsNotOwned { whose: Who::Any } => {
+            "whenever a player casts a spell they don't own".to_string()
+        }
         Trigger::CastsNotOwned { .. } => "whenever you cast a spell you don't own".to_string(),
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
@@ -7772,6 +7850,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             source,
             to,
             combat,
+            one_of,
         } => {
             let subject = if *source {
                 source_words(from, "this")
@@ -7781,7 +7860,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!(
                 "whenever {subject} deals {}damage to {}",
                 if *combat { "combat " } else { "" },
-                damage_victim_words(*to, "this")
+                if *one_of {
+                    "one of your opponents".to_string()
+                } else {
+                    damage_victim_words(*to, "this")
+                }
             )
         }
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(

@@ -2152,7 +2152,19 @@ impl GameState {
                 // played it, even a card they don't own (played from
                 // exile).
                 let from = self.objects[id].zone;
-                let new = self.put_onto_battlefield(id, player);
+                // "Each land played this way enters tapped." (a
+                // permission's rider, CR 614.1c).
+                let tapped = from == Zone::Exile
+                    && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+                    && self.permission_rider(player, id).land_tapped;
+                let new = self.put_onto_battlefield_with(
+                    id,
+                    player,
+                    replace::Enter {
+                        tapped,
+                        ..replace::Enter::default()
+                    },
+                );
                 self.player_mut(player).lands_played_this_turn += 1;
                 self.emit(Event::LandPlayed {
                     player,

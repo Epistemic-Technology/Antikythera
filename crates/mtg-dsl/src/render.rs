@@ -1482,18 +1482,35 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         (Some(k), SpendWording::ThisWay) => format!(
             ". If you cast a spell this way, you may spend mana as though it were mana of {k} to cast it"
         ),
+        (Some(k), SpendWording::Bare) => {
+            format!(" and mana of {k} can be spent to cast {spell}")
+        }
+        (Some(k), SpendWording::ThoseSpells) => {
+            format!(", and mana of {k} can be spent to cast those spells")
+        }
+        (Some(k), SpendWording::SpellsThisWay) => {
+            format!(". Mana of {k} can be spent to cast spells this way")
+        }
+        (Some(k), SpendWording::ASpellThisWay) => {
+            format!(". Mana of {k} can be spent to cast a spell this way")
+        }
     };
     if r.more > 0 {
-        let by = if r.more_opponents {
-            " by an opponent"
+        let (each, by) = if r.more_opponents {
+            ("A", " by an opponent")
+        } else if r.each {
+            ("Each", "")
         } else {
-            ""
+            ("A", "")
         };
         let _ = write!(
             s,
-            ". A spell cast{by} this way costs {{{}}} more to cast",
+            ". {each} spell cast{by} this way costs {{{}}} more to cast",
             r.more
         );
+    }
+    if r.land_tapped {
+        s.push_str(". Each land played this way enters tapped");
     }
     if r.exile {
         s.push_str(". If that spell would be put into a graveyard, exile it instead");
@@ -4246,6 +4263,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     let you_first = f.who == Some(Who::You) && f.or.is_none() && !f.named_first && !f.control_late;
     if you_first {
         s.push_str(" you control");
+        // "Creatures you control but don't own" (CR 108.3).
+        if f.status.not_own {
+            s.push_str(" but don't own");
+        }
     }
     // "with toughness greater than its power" ("their power" in the
     // plural).
@@ -7692,6 +7713,14 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = if c.text.contains(" until you reveal X ") {
                     c.text
                         .replacen(". ", &format!(", where X is {phrase}. "), 1)
+                } else if !c.text.contains(" cards of your library")
+                    && let Some(i) = c.text.find("'s library")
+                {
+                    // "exile the top X cards of target opponent's library,
+                    // where X is the number of outlaws you control"
+                    // (Laughing Jasper Flint).
+                    let at = i + "'s library".len();
+                    format!("{}, where X is {phrase}{}", &c.text[..at], &c.text[at..])
                 } else {
                     c.text.replacen(
                         " cards of your library",
@@ -7857,6 +7886,14 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "Each player's life total becomes the number of creatures
             // they control." (Biorhythm).
+            // "exile cards equal to its mana value from the top of target
+            // player's library" (Rakdos, the Muscle).
+            CountStyle::Equal if matches!(e, Effect::ExilePlayable { equal: true, .. }) => {
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                c.text = c
+                    .text
+                    .replacen("equal to X", &format!("equal to {phrase}"), 1);
+            }
             CountStyle::Equal if matches!(e, Effect::LifeBecomes { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 c.text = c
@@ -8094,6 +8131,9 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             crate::ast::CounteredTo::LibraryTop => {
                 ". If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard"
+            }
+            crate::ast::CounteredTo::ExilePermanent => {
+                ". If a permanent spell is countered this way, exile it instead of putting it into its owner's graveyard"
             }
         });
     }
@@ -8895,6 +8935,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             cond,
             rider,
             alt,
+            by,
+            spells,
+            this_creature,
+            equal,
+            dig,
         } => {
             use mtg_core::card::PlayUntil;
             // "Exile the top two cards of your library. If this spell's
@@ -8920,15 +8965,33 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             let one = *count == Num::N(1);
             // "Exile the top three cards of target opponent's library."
+            // "... that opponent's library" after a trigger on damage to an
+            // opponent (Gonti, Night Minister).
             let owner = from
-                .filter(|_| *possessive)
-                .map(|w| format!("{}'s", ctx.obj(w)));
+                .filter(|_| *possessive || by.is_some())
+                .map(|w| {
+                    let o = ctx.obj(w);
+                    let o = if by.is_some()
+                        && o == "that player"
+                        && matches!(
+                            ctx.trigger,
+                            Some(Trigger::SourceDealsDamage {
+                                to: mtg_core::card::DamageVictim::Opponent,
+                                ..
+                            })
+                        ) {
+                        "that opponent".to_string()
+                    } else {
+                        o
+                    };
+                    format!("{o}'s")
+                });
             let whose = match (&owner, from) {
                 (Some(o), _) => o.as_str(),
                 (None, Some(_)) => "their",
                 (None, None) => "your",
             };
-            let exile = if from.is_some() && !*possessive {
+            let exile = if (from.is_some() && !*possessive) || by.is_some() {
                 "exiles"
             } else {
                 "exile"
@@ -8942,11 +9005,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     count_words(*count, "one")
                 )
             };
-            let head = if look_first {
-                // "Look at the top two cards of your library and exile
-                // them face down."
+            let their = if from.is_some() { "their" } else { "your" };
+            let head = if *dig > 0 {
+                // "look at the top nine cards of target opponent's library,
+                // exile two of them face down, then put the rest on the
+                // bottom of their library in a random order".
                 format!(
-                    "look at {top} and exile {} face down",
+                    "look at the top {} cards of {whose} library, exile {} of them face down, then put the rest on the bottom of {their} library in a random order",
+                    count_words(Num::N(u32::from(*dig)), "one"),
+                    count_words(*count, "one")
+                )
+            } else if look_first {
+                // "Look at the top two cards of your library and exile
+                // them face down." ("looks at ... and exiles it face down"
+                // for another player.)
+                let (look, ex) = if by.is_some() {
+                    ("looks at", "exiles")
+                } else {
+                    ("look at", "exile")
+                };
+                format!(
+                    "{look} {top} and {ex} {} face down",
                     match (one, *look_those) {
                         (true, _) => "it",
                         (false, true) => "those cards",
@@ -8959,20 +9038,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 // "exile that many cards from the top of your library".
                 format!("{exile} that many cards from the top of {whose} library")
+            } else if *equal {
+                // "exile cards equal to its mana value from the top of
+                // target player's library" (the count's phrase replaces
+                // the X).
+                format!("{exile} cards equal to X from the top of {whose} library")
             } else {
                 format!("{exile} {top}")
             };
             // "Exile the top two cards of target opponent's library face
             // down." (CR 406.3).
-            let head = if *face_down && !look_first {
+            let head = if *face_down && !look_first && *dig == 0 {
                 format!("{head} face down")
             } else {
                 head
             };
-            let head = match from {
-                Some(w) if !*possessive => format!("{} {head}", ctx.subj(*w)),
+            let head = match (by, from) {
+                (Some(b), _) => format!("{} {head}", ctx.subj(*b)),
+                (None, Some(w)) if !*possessive => format!("{} {head}", ctx.subj(*w)),
                 _ => head,
             };
+            // "They may play that card ...": the player who exiled them.
+            let you = if by.is_some() { "they" } else { "you" };
+            let you_cap = if by.is_some() { "They" } else { "You" };
             // "Choose one of them. Until the end of your next turn, you may
             // play that card."
             let head = if *choose_one {
@@ -8984,6 +9072,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let what = match (one || *choose, *it) {
                 _ if *this_way => "cards exiled this way",
+                _ if *dig > 0 => "the exiled cards",
+                // "you may cast spells from among those cards".
+                _ if *spells => "spells from among those cards",
                 (true, true) => "it",
                 (true, false) => "that card",
                 // "You may play them until the end of your next turn."
@@ -8992,8 +9083,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             // "You may look at and play those cards": face down, the
             // controller may look at them.
-            let play = if *face_down && !look_first {
+            let play = if *face_down && !look_first && *dig == 0 {
                 "look at and play"
+            } else if *spells {
+                "cast"
             } else {
                 "play"
             };
@@ -9008,19 +9101,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     } else {
                         "they remain"
                     };
-                    format!("For as long as {subject} exiled, you may {play} {what}")
+                    format!("For as long as {subject} exiled, {you} may {play} {what}")
                 } else {
                     let subject = if single { "it remains" } else { "they remain" };
-                    format!("You may {play} {what} for as long as {subject} exiled")
+                    format!("{you_cap} may {play} {what} for as long as {subject} exiled")
                 }
             } else if *until == PlayUntil::Forever {
                 // "You may play them." (no duration).
-                format!("You may {play} {}", if one { "it" } else { "them" })
+                format!("{you_cap} may {play} {}", if one { "it" } else { "them" })
             } else if *until == PlayUntil::WhileYouControlSource {
-                format!(
-                    "You may {play} {what} for as long as you control {}",
+                // "for as long as you control this creature" (Gwen Stacy).
+                let src = if *this_creature {
+                    "this creature".to_string()
+                } else {
                     ctx.source_name()
-                )
+                };
+                format!("{you_cap} may {play} {what} for as long as you control {src}")
             } else if *first {
                 let when = match until {
                     PlayUntil::ThisTurn => "Until end of turn",
@@ -9029,16 +9125,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource => "Until your next end step",
                 };
-                format!("{when}, you may {play} {what}")
+                let when = if by.is_some() {
+                    when.replace("your", "their")
+                } else {
+                    when.to_string()
+                };
+                format!("{when}, {you} may {play} {what}")
             } else {
                 let when = match until {
                     PlayUntil::ThisTurn => "this turn",
+                    PlayUntil::EndOfYourNextTurn if by.is_some() => {
+                        "until the end of their next turn"
+                    }
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource => "until your next end step",
                 };
-                format!("You may {play} {what} {when}")
+                format!("{you_cap} may {play} {what} {when}")
             };
             // "you may play it if you control a Kavu".
             let body = match cond {
@@ -9163,19 +9267,73 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::with_subject(*who, subject, v.to_string())
             }
         }
-        Effect::MayCastExiled { those, free } => Clause::imperative(format!(
-            "until end of turn, you may cast {}{}",
-            if *those {
-                "those cards"
-            } else {
-                "cards exiled this way"
-            },
-            if *free {
+        Effect::MayCastExiled {
+            those,
+            free,
+            play,
+            until,
+            owner,
+            joined,
+            rider,
+        } => {
+            use mtg_core::card::PlayUntil;
+            let verb = if *play { "play" } else { "cast" };
+            let free = if *free {
                 " without paying their mana costs"
             } else {
                 ""
+            };
+            let their_when = match until {
+                PlayUntil::Forever => " for as long as it remains exiled",
+                PlayUntil::ThisTurn => " this turn",
+                PlayUntil::EndOfYourNextTurn => " until the end of their next turn",
+                PlayUntil::YourNextEndStep | PlayUntil::WhileYouControlSource => {
+                    " until their next end step"
+                }
+            };
+            // "... and may play that card for as long as it remains
+            // exiled" (Lightstall Inquisitor: each player's one card).
+            if *joined {
+                let tail = rider_words(rider.as_ref(), false);
+                return Clause::imperative(format!("may {verb} that card{free}{their_when}{tail}"));
             }
-        )),
+            // "For each of those cards, its owner may play it until the
+            // end of their next turn." (Suspend Aggression).
+            if *owner {
+                let tail = rider_words(rider.as_ref(), false);
+                return Clause::imperative(format!(
+                    "for each of those cards, its owner may {verb} it{free}{their_when}{tail}"
+                ));
+            }
+            let what = if *those {
+                "those cards"
+            } else {
+                "cards exiled this way"
+            };
+            let tail = rider_words(rider.as_ref(), true);
+            Clause::imperative(match until {
+                PlayUntil::Forever => {
+                    format!("you may {verb} {what}{free} for as long as they remain exiled{tail}")
+                }
+                PlayUntil::WhileYouControlSource => format!(
+                    "you may {verb} {what}{free} for as long as you control {}{tail}",
+                    ctx.source_name()
+                ),
+                // "You may play those cards this turn." (Quintorius Kand).
+                PlayUntil::ThisTurn if *play && *those => {
+                    format!("you may {verb} {what}{free} this turn{tail}")
+                }
+                PlayUntil::ThisTurn => {
+                    format!("until end of turn, you may {verb} {what}{free}{tail}")
+                }
+                PlayUntil::EndOfYourNextTurn => {
+                    format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
+                }
+                PlayUntil::YourNextEndStep => {
+                    format!("until your next end step, you may {verb} {what}{free}{tail}")
+                }
+            })
+        }
         Effect::ExileUntilTotal { who, total } => {
             let n = digits(*total);
             match who {
@@ -9295,6 +9453,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             remains,
             owner,
             exiled,
+            nonland,
+            eot,
             rider,
         } => {
             use mtg_core::card::PlayUntil;
@@ -9324,6 +9484,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let what = match (*it, *from_exile) {
                 (true, false) => "it",
                 (true, true) => "it from exile",
+                // "the exiled nonland card" (Black Widow).
+                (false, false) if *nonland => "the exiled nonland card",
                 // "the exiled card" (Reno and Rude).
                 (false, false) if *exiled => "the exiled card",
                 (false, false) => "that card",
@@ -9346,6 +9508,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
                 let when = match until {
+                    PlayUntil::ThisTurn if *eot => " until end of turn",
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
@@ -9353,7 +9516,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
-                            ctx.source_name()
+                            if *eot {
+                                "this creature".to_string()
+                            } else {
+                                ctx.source_name()
+                            }
                         ));
                     }
                 };
@@ -9503,6 +9670,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             that,
             shares_type,
             revealed,
+            exiled,
             after,
             then,
         } => {
@@ -9519,6 +9687,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let cond = match (that, negated) {
                 _ if *revealed => format!("{pred} is revealed this way"),
+                // "If an instant or sorcery card is exiled this way".
+                _ if *exiled => format!("{pred} is exiled this way"),
                 _ if *shares_type => {
                     format!("it shares a creature type with {}", this_ref(ctx.card))
                 }
@@ -13197,7 +13367,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             all,
             filter,
         } => {
-            let what = if *all {
+            let what = if *all && *face == mtg_core::card::ExileFace::Up {
+                // "Exile all the cards from your hand" (Hex Magic).
+                "all the cards".to_string()
+            } else if *all {
                 "all cards".to_string()
             } else if let Some(f) = filter {
                 // "a nonland card from their graveyard".
@@ -13290,6 +13463,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             and_choose,
             look,
             may,
+            reveal: None,
             ..
         } => {
             let what = match filter {
@@ -13361,7 +13535,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::DiscardChosen {
             who,
             reveal: Some((n, take)),
-            exile: None,
+            exile: exile @ (None | Some(true)),
             filter: None,
             may: false,
             ..
@@ -13394,7 +13568,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     },
                 ),
             };
-            let then = if *take == 1 {
+            let then = if exile.is_some() {
+                // "That player exiles it." (Taster of Wares).
+                "That player exiles it"
+            } else if *take == 1 {
                 "That player discards that card"
             } else {
                 "That player discards those cards"
@@ -16547,6 +16724,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 body.replace("your hand", "their hand")
                     .replace("your library", "their library")
                     .replace("your graveyard", "their graveyard")
+                    // "its controller may exile that many cards from the
+                    // top of their library. They may play those cards
+                    // until the end of their next turn." (Expedited
+                    // Inheritance).
+                    .replace(". You may play", ". They may play")
+                    .replace("your next turn", "their next turn")
             };
             // "Target opponent may sacrifice two nonland, nontoken
             // permanents of their choice." (Rakdos, Patron of Chaos).
@@ -17957,6 +18140,16 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             // "Create a 1/1 white Human creature token and a Food token."
             // (Have for Dinner).
             &c.text["create ".len()..]
+        } else if i > 0
+            && c.subject.is_none()
+            && clauses[i - 1].subject.is_none()
+            && s.joins.get(i - 1) == Some(&Join::And)
+            && clauses[i - 1].text.starts_with("exile target ")
+            && c.text.starts_with("exile the top ")
+        {
+            // "Exile target nonland permanent and the top card of your
+            // library." (Suspend Aggression).
+            &c.text["exile ".len()..]
         } else if same_subject
             && c.text.starts_with("gains \"")
             && clauses[i - 1].text.starts_with("gains ")
@@ -18644,6 +18837,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::PlayerDealtDamage { enchanted, combat } => {
             crate::format::player_dealt_damage_words(*enchanted, *combat).to_string()
         }
+        Trigger::CastsNotOwned { whose: Who::Any } => {
+            "whenever a player casts a spell they don't own".to_string()
+        }
         Trigger::CastsNotOwned { .. } => "whenever you cast a spell you don't own".to_string(),
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
@@ -18717,6 +18913,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             source,
             to,
             combat,
+            one_of,
         } => {
             let this = this_ref(ctx.card);
             let subject = if *source {
@@ -18727,7 +18924,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!(
                 "whenever {subject} deals {}damage to {}",
                 if *combat { "combat " } else { "" },
-                crate::format::damage_victim_words(*to, &this)
+                if *one_of {
+                    "one of your opponents".to_string()
+                } else {
+                    crate::format::damage_victim_words(*to, &this)
+                }
             )
         }
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(

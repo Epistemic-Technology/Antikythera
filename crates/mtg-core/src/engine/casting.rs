@@ -965,6 +965,7 @@ impl GameState {
                         let o = &self.objects[**id];
                         that.is_none_or(|p| o.controller == p)
                             && (!f.status.you_own || o.owner == you)
+                            && (!f.status.not_own || o.owner != you)
                             && host.is_none_or(|h| h.is_some() && o.attached_to == h)
                             && self.characteristics(**id).is_some_and(|c| {
                                 f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
@@ -10673,6 +10674,11 @@ impl GameState {
             CounteredTo::Exile if !flashback => {
                 self.move_object(id, Zone::Exile, true);
             }
+            CounteredTo::ExilePermanent
+                if !flashback && self.pool.get(def).types.is_permanent_type() =>
+            {
+                self.move_object(id, Zone::Exile, true);
+            }
             CounteredTo::LibraryTop if !flashback => {
                 self.move_object(id, Zone::Library, true);
             }
@@ -12582,6 +12588,7 @@ impl GameState {
                 .filter(|id| that.is_none_or(|p| self.objects[*id].controller == p))
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
+                .filter(|id| !filter.status.not_own || self.objects[*id].owner != ctx.controller)
                 .filter(|id| {
                     let o = &self.objects[*id];
                     self.characteristics(*id).is_some_and(|c| {
@@ -14231,6 +14238,13 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t {
                         self.counter_spell(id, *dest);
+                        // "You may cast that card ... for as long as it
+                        // remains exiled.": the exiled permanent card.
+                        if *dest == crate::card::CounteredTo::ExilePermanent {
+                            ctx.created = self.current_object(id).filter(|n| {
+                                self.objects.get(*n).is_some_and(|o| o.zone == Zone::Exile)
+                            });
+                        }
                     }
                 }
             }
@@ -19825,8 +19839,19 @@ impl GameState {
                 face_down,
                 cond,
                 rider,
+                by,
+                cast_only,
+                dig,
             } => {
-                let p = ctx.controller;
+                // "Its controller looks at the top card of that opponent's
+                // library ... They may play that card": that player's.
+                let p = match by {
+                    Some(w) => match self.recipients(ctx, *w).first() {
+                        Some(Target::Player(q)) => *q,
+                        _ => return,
+                    },
+                    None => ctx.controller,
+                };
                 // "Target opponent exiles the top card of their library":
                 // their library; the permission is still the controller's.
                 let lib = match from {
@@ -19840,14 +19865,39 @@ impl GameState {
                 // when it's already the controller's.
                 let own_ends = if self.active_player == p { 2 } else { 1 };
                 let n = self.eval_num(*count, ctx) as usize;
-                let top: Vec<ObjId> = self
+                let looked = if *dig > 0 { usize::from(*dig) } else { n };
+                let mut top: Vec<ObjId> = self
                     .player(lib)
                     .library
                     .iter()
                     .rev()
-                    .take(n)
+                    .take(looked)
                     .copied()
                     .collect();
+                // "look at the top nine cards ..., exile two of them face
+                // down, then put the rest on the bottom of their library
+                // in a random order": the player chooses, one at a time.
+                let mut rest: Vec<ObjId> = Vec::new();
+                if *dig > 0 {
+                    let bits = 1u8 << p.index().min(7);
+                    for id in &top {
+                        self.objects[*id].revealed |= bits;
+                    }
+                    let mut chosen: Vec<ObjId> = Vec::new();
+                    while chosen.len() < n && !top.is_empty() {
+                        let k = if top.len() + chosen.len() <= n {
+                            0
+                        } else {
+                            let options: Vec<Choice> = top
+                                .iter()
+                                .map(|id| Choice::Target(Target::Object(*id)))
+                                .collect();
+                            self.choose_mid(p, DecisionKind::ChooseCard, options)
+                        };
+                        chosen.push(top.remove(k));
+                    }
+                    rest = std::mem::replace(&mut top, chosen);
+                }
                 // "Choose one of them.": only that one may be played. The
                 // choice names the cards as they were before they moved,
                 // the objects the resolution began with; they are exiled
@@ -19866,13 +19916,19 @@ impl GameState {
                     let new = self.move_object(id, Zone::Exile, true);
                     // "... face down. You may look at and play those
                     // cards": only the controller knows them (CR 406.3).
-                    if *face_down {
+                    if *face_down || *dig > 0 {
                         self.turn_face_down_in_exile(new, crate::card::ExileFace::Look, p);
                     }
                     if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
                         && chosen.is_none_or(|c| c == id)
                     {
                         exiled.push(new);
+                    }
+                }
+                if !rest.is_empty() {
+                    rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
+                    for id in rest {
+                        self.move_object(id, Zone::Library, false);
                     }
                 }
                 for new in exiled {
@@ -19884,7 +19940,7 @@ impl GameState {
                         until: *until,
                         cond: *cond,
                         own_ends,
-                        cast_only: false,
+                        cast_only: *cast_only,
                         free: false,
                         source: ctx.source,
                         adventure: false,

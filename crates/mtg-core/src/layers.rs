@@ -142,6 +142,10 @@ impl Work<'_> {
                     // effect's controller owns it.
                     && (!filter.status.you_own
                         || controller.is_some_and(|p| self.state.objects[*id].owner == p))
+                    // "Creatures you control but don't own" (Laughing
+                    // Jasper Flint).
+                    && (!filter.status.not_own
+                        || controller.is_some_and(|p| self.state.objects[*id].owner != p))
                     && self.status_ok_working(&rest, *id, c)
                     && (!attached || self.attached_ok(filter, *id, controller))
             })
