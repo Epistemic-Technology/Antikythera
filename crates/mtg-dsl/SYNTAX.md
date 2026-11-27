@@ -2253,6 +2253,12 @@ judged for a static ability's group: `static plural unowned creature you
 control: add subtype Mercenary` is "Creatures you control but don't own
 are Mercenaries in addition to their other types." (Laughing Jasper
 Flint).
+
+`activate as though haste` is "You may activate abilities of creatures
+you control as though those creatures had haste." (Shang-Chi, Master of
+Kung Fu; CR 302.6): the controller's creatures' {T} abilities, mana
+abilities included, may be activated the turn they come under the
+controller's control.
 `commander creature you own` ("commander creatures you own") and
 `commander creature or planeswalker` ("a commander that's a creature or
 planeswalker") match nothing: the game has no commanders (CR 903.3).

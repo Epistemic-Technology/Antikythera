@@ -6208,7 +6208,10 @@ impl GameState {
                 Spend::Ability(Some(&c), crate::card::SpendWays::default()),
             );
             let source_sources = restricted.as_ref().unwrap_or(all_sources);
-            let sick = c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste);
+            let sick = c.is_creature()
+                && !o.controlled_since_turn_start
+                && !c.has(Keyword::Haste)
+                && !self.activates_as_haste(o.controller);
             // CR 602.5: "its activated abilities can't be activated"
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
@@ -8511,7 +8514,11 @@ impl GameState {
             };
             // CR 302.6: a creature's {T} abilities, mana abilities included,
             // need it to have been controlled since the turn began.
-            if c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste) {
+            if c.is_creature()
+                && !o.controlled_since_turn_start
+                && !c.has(Keyword::Haste)
+                && !self.activates_as_haste(o.controller)
+            {
                 continue;
             }
             // CR 602.5: no activated abilities, mana abilities included
@@ -8559,7 +8566,10 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     continue;
                 };
-                if (c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste))
+                if (c.is_creature()
+                    && !o.controlled_since_turn_start
+                    && !c.has(Keyword::Haste)
+                    && !self.activates_as_haste(o.controller))
                     || c.has(Keyword::CantActivate)
                     || (self.player_static_sources > 0
                         && (self.name_cant_activate(id, true)
@@ -8670,7 +8680,10 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if (c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste))
+            if (c.is_creature()
+                && !o.controlled_since_turn_start
+                && !c.has(Keyword::Haste)
+                && !self.activates_as_haste(o.controller))
                 || c.has(Keyword::CantActivate)
             {
                 continue;

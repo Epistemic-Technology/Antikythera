@@ -331,6 +331,29 @@ scenario "Memory Vessel: until your next turn, players play only the cards they 
   assert graveyard A lacks "Memory Vessel"
 }
 
+scenario "Shang-Chi: creatures you control activate as though they had haste; its mana is for abilities only" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Shang-Chi, Master of Kung Fu", "Prodigal Sorcerer", "Giant Growth"
+  turn 1 A: cast "Shang-Chi, Master of Kung Fu"
+  turn 1 A: wait
+  turn 1 A: cast "Prodigal Sorcerer"
+  turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 postcombat_main A: cast "Giant Growth" targeting "Prodigal Sorcerer"
+  run_to turn 1 end
+  assert life B 19
+  assert tapped "Prodigal Sorcerer"
+  assert untapped "Shang-Chi, Master of Kung Fu"
+}
+
+scenario "Shang-Chi: without it, a new creature's {T} ability waits" {
+  battlefield A: 3 "Island"
+  hand A: "Prodigal Sorcerer"
+  turn 1 A: cast "Prodigal Sorcerer"
+  illegal turn 1 postcombat_main A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
 scenario "Taster of Wares: an exiled instant is cast with any mana while you control it" {
   battlefield A: 4 "Swamp"
   hand A: "Taster of Wares"

@@ -3081,6 +3081,12 @@ impl P {
                 self.player_static(mtg_core::card::PlayerStaticKind::EnchantedUntargetable(ban))
             }
             // The Flagbearer rule (Coalition Honor Guard).
+            // "You may activate abilities of creatures you control as though
+            // those creatures had haste." (CR 302.6).
+            "activate" if self.at_words(&["activate", "as", "though", "haste"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::ActivateAsHaste)
+            }
             "flagbearer" if self.at_words(&["flagbearer", "rule"]) => {
                 self.pos += 2;
                 self.player_static(mtg_core::card::PlayerStaticKind::Flagbearer)

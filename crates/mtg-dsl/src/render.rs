@@ -27066,6 +27066,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         mtg_core::card::TargetBan::Spells => "spells",
                     }
                 ),
+                K::ActivateAsHaste => "you may activate abilities of creatures you control as though those creatures had haste".to_string(),
                 K::Flagbearer => "while an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least one Flagbearer on the battlefield if able".to_string(),
                 K::FirstEquipFree { your_turns } => format!(
                     "you may pay {{0}} rather than pay the equip cost of the first equip ability you activate {}",

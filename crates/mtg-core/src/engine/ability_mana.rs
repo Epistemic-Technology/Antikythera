@@ -255,7 +255,10 @@ impl GameState {
             };
             // CR 302.6: only a creature's {T} abilities need it to have
             // been controlled since the turn began.
-            let sick = c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste);
+            let sick = c.is_creature()
+                && !o.controlled_since_turn_start
+                && !c.has(Keyword::Haste)
+                && !self.activates_as_haste(o.controller);
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;

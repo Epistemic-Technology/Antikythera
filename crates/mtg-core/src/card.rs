@@ -8013,6 +8013,11 @@ pub enum NameBan {
 /// What a player-level static ability does (`AbilityDef::PlayerStatic`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum PlayerStaticKind {
+    /// "You may activate abilities of creatures you control as though
+    /// those creatures had haste." (Shang-Chi, Master of Kung Fu; CR
+    /// 302.6): the controller's creatures' {T} and {Q} abilities aren't
+    /// held back by summoning sickness.
+    ActivateAsHaste,
     /// "You may play an additional land on each of your turns." (CR
     /// 305.2): `n` more land plays on the controller's turns; with
     /// `each_player`, on each player's own turns ("Each player may play an

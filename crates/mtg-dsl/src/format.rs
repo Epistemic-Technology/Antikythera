@@ -10892,6 +10892,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "enchanted can't be targeted by spells".to_string()
                 }
                 K::Flagbearer => "flagbearer rule".to_string(),
+                K::ActivateAsHaste => "activate as though haste".to_string(),
                 K::FirstEquipFree { your_turns: false } => "first equip free".to_string(),
                 K::FirstEquipFree { your_turns: true } => {
                     "first equip free during your turns".to_string()
