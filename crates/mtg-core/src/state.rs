@@ -1634,6 +1634,9 @@ pub struct DerivedCache(
     /// read only while a static ability looks at them
     /// (`GameState::top_static_sources`).
     pub(crate) std::cell::Cell<u64>,
+    /// Whether a cost changer in play grants flash (`flash_granted`), for
+    /// `cversion` + 1 (0: not worked out).
+    pub(crate) std::cell::Cell<(u64, bool)>,
 );
 
 /// A current borrow of the characteristics cache
