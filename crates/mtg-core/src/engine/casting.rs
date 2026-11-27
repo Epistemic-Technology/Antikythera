@@ -7959,6 +7959,19 @@ impl GameState {
                 o.ability
                     .is_none_or(|a| !self.mode_used(a.source, a.ability, *i, m))
             })
+            .filter(|(_, m)| {
+                // "Choose up to X —" (CR 700.2): no more modes than X is
+                // as they are chosen.
+                m.up_to.is_none_or(|(n, parts)| {
+                    let x = match n {
+                        crate::card::Num::Count(_) => {
+                            self.eval_num_of(n, source.unwrap_or(spell), o.controller)
+                        }
+                        n => n.eval(self.x_of(spell)),
+                    };
+                    u32::from(parts) <= x
+                })
+            })
             .filter(|(_, m)| self.mode_targets_available(o.controller, m, source))
             .filter(|(_, m)| {
                 // "Choose one. If ..., choose both instead." (CR 700.2).

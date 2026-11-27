@@ -4199,6 +4199,14 @@ pub enum ModeHead {
     /// rather than a dash ("... hasn't been chosen this turn." before the
     /// bullets, Lita, Little Orphan Amphibian; wording only).
     Unchosen { this_turn: bool, stop: bool },
+    /// `choose up to X`, `choose up to count where graveyard Lesson cards`:
+    /// "choose up to X —" (", where X is ..."), no mode or up to X
+    /// different modes, X judged as the modes are chosen.
+    UpToNum(Num),
+    /// `choose 3 repeat`, `choose up to 4 repeat`: "Choose three. You may
+    /// choose the same mode more than once." (CR 700.2d), exactly or up
+    /// to that many modes, a mode repeated allowed.
+    Repeat { n: u8, up_to: bool },
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]

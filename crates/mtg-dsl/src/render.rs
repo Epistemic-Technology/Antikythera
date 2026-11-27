@@ -10319,7 +10319,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Effect::ModesOf(h @ crate::ast::ModeHead::Unchosen { stop: true, .. }, _) => {
                     format!("{}.", mode_head_text(*h))
                 }
-                Effect::ModesOf(h, _) => format!("{} —", mode_head_text(*h)),
+                Effect::ModesOf(h, _) => mode_head_full(*h, ctx),
                 _ => "choose one —".to_string(),
             };
             for m in modes {
@@ -24654,7 +24654,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let mut out = match a {
                 Ability::ModalBoth(_) => "Choose one or both —".to_string(),
                 Ability::ModalTwo(_) => "Choose two —".to_string(),
-                Ability::ModalOf(h, _) => capitalize(&format!("{} —", mode_head_text(*h))),
+                Ability::ModalOf(h, _) => {
+                    let mut hctx = Ctx::new(card, lookup, &[]);
+                    capitalize(&mode_head_full(*h, &mut hctx))
+                }
                 // "Choose one. If this spell was cast using teamwork,
                 // choose both instead."
                 Ability::ModalIf {
@@ -27809,6 +27812,34 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
             "choose one that hasn't been chosen{}",
             if this_turn { " this turn" } else { "" }
         ),
+        // The ", where X is ..." is added where the card's counts are at
+        // hand (`mode_head_full`).
+        crate::ast::ModeHead::UpToNum(_) => "choose up to X".to_string(),
+        crate::ast::ModeHead::Repeat { n, up_to } => format!(
+            "choose {}{}. You may choose the same mode more than once.",
+            if up_to { "up to " } else { "" },
+            count_words(Num::N(u32::from(n)), "one")
+        ),
+    }
+}
+
+/// `mode_head_text` with its ending: " —", or nothing after "You may
+/// choose the same mode more than once."; "choose up to X, where X is the
+/// number of Lesson cards in your graveyard —" (Bumi, King of Three
+/// Trials).
+fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
+    match head {
+        crate::ast::ModeHead::Repeat { .. } => mode_head_text(head),
+        crate::ast::ModeHead::UpToNum(Num::Count(i)) => {
+            let phrase = ctx
+                .card
+                .counts
+                .get(usize::from(i))
+                .map(|c| count_phrase_in(&c.expr, ctx, false))
+                .unwrap_or_default();
+            format!("choose up to X, where X is {phrase} —")
+        }
+        h => format!("{} —", mode_head_text(h)),
     }
 }
 

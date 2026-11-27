@@ -4594,7 +4594,8 @@ impl P {
                 let lone_modes = self.targets.is_empty()
                     && matches!(effects.as_slice(), [s] if s.label.is_none()
                         && matches!(s.effects.as_slice(), [Effect::Modes(_) | Effect::ModesTwo(_)
-                            | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth, _)]));
+                            | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth
+                                | ModeHead::Repeat { .. }, _)]));
                 if lone_modes {
                     match effects.pop().and_then(|mut s| s.effects.pop()) {
                         Some(Effect::Modes(modes)) => return Ok(Ability::Modal(modes)),
@@ -5857,9 +5858,27 @@ impl P {
             (ModeHead::OneOrBoth, 4)
         } else if w(1, "up") && w(2, "to") {
             match self.peek_at(3) {
+                Some(Tok::Num(k)) if *k > 0 && w(4, "repeat") => (
+                    ModeHead::Repeat {
+                        n: u8::try_from(*k).ok()?,
+                        up_to: true,
+                    },
+                    5,
+                ),
                 Some(Tok::Num(k)) if *k > 0 => (ModeHead::UpTo(u8::try_from(*k).ok()?), 4),
                 _ => return None,
             }
+        } else if let Some(Tok::Num(k)) = self.peek_at(1)
+            && *k > 1
+            && w(2, "repeat")
+        {
+            (
+                ModeHead::Repeat {
+                    n: u8::try_from(*k).ok()?,
+                    up_to: false,
+                },
+                3,
+            )
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
             let n = if this_turn { 5 } else { 3 };
@@ -9944,6 +9963,16 @@ impl P {
         if let Some((head, n)) = self.peek_mode_head() {
             self.pos += n;
             return Ok(Effect::ModesOf(head, self.modes_block()?));
+        }
+        // "choose up to X —", "choose up to X, where X is ... —".
+        if self.at_words(&["choose", "up", "to"])
+            && (self.word_at(3).is_some_and(|w| w.eq_ignore_ascii_case("x"))
+                && self.peek_at(4) == Some(&Tok::LBrace)
+                || self.word_at(3).as_deref() == Some("count"))
+        {
+            self.pos += 3;
+            let n = self.num()?;
+            return Ok(Effect::ModesOf(ModeHead::UpToNum(n), self.modes_block()?));
         }
         // "choose one { mode: ... }": a modal triggered ability.
         if self.at_words(&["choose", "one"]) && self.peek_at(2) == Some(&Tok::LBrace) {

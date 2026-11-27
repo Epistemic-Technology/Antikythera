@@ -11077,6 +11077,11 @@ pub struct Mode {
     /// A named mode's name ("• Smash the Chest — Destroy target
     /// artifact."), printed before its effect; it has no rules meaning.
     pub name: Option<String>,
+    /// "Choose up to X —" with a variable X (CR 700.2): this set of `.1`
+    /// modes can be chosen only while `.1` is at most `.0`'s value, judged
+    /// as the modes are chosen (X of the ability or spell, a count).
+    #[serde(default)]
+    pub up_to: Option<(Num, u8)>,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).

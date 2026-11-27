@@ -2305,6 +2305,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: m.name.clone(),
+                up_to: None,
             });
         }
         let pair = |a: &CoreMode, b: &CoreMode| {
@@ -2322,6 +2323,7 @@ impl Compiler<'_> {
                     more: Vec::new(),
                     once: mtg_core::card::ModeOnce::Any,
                     name: None,
+                    up_to: None,
                 };
             }
             CoreMode {
@@ -2336,6 +2338,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             }
         };
         if two {
@@ -2489,6 +2492,8 @@ impl Compiler<'_> {
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
             ModeHead::UpTo(k) => usize::from(k).min(n),
+            ModeHead::UpToNum(_) => n,
+            ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
         // The chosen mode is kept in four bits (`CastInfo`).
         if !(2..=4).contains(&n) {
@@ -2503,9 +2508,56 @@ impl Compiler<'_> {
                 .filter(|i| bits & (1 << i) != 0)
                 .map(|i| &singles[i])
                 .collect();
-            out.push(combined_mode(&parts));
+            let mut m = combined_mode(&parts);
+            if let ModeHead::UpToNum(x) = head {
+                m.up_to = Some((x, u8::try_from(parts.len()).unwrap_or(u8::MAX)));
+            }
+            out.push(m);
         }
-        if matches!(head, ModeHead::UpTo(_)) {
+        if matches!(head, ModeHead::UpTo(_) | ModeHead::UpToNum(_)) {
+            out.push(combined_mode(&[]));
+        }
+        if out.len() > 16 {
+            return self.err("at most sixteen sets of modes");
+        }
+        Ok(out)
+    }
+
+    /// "Choose three. You may choose the same mode more than once." (CR
+    /// 700.2d): every combination of exactly `k` of the modes (`up_to`: one
+    /// to `k`, then no mode at all, last), a mode repeated allowed, each
+    /// mode's instances in printed order, in dictionary order of their
+    /// modes' numbers (1+1+1, 1+1+2, ..., 3+3+3).
+    fn repeat_modes(
+        &mut self,
+        singles: &[CoreMode],
+        k: u8,
+        up_to: bool,
+    ) -> Result<Vec<CoreMode>, CompileError> {
+        fn combos(
+            n: usize,
+            from: usize,
+            left: u8,
+            cur: &mut Vec<usize>,
+            out: &mut Vec<Vec<usize>>,
+        ) {
+            for i in from..n {
+                cur.push(i);
+                out.push(cur.clone());
+                if left > 1 {
+                    combos(n, i, left - 1, cur, out);
+                }
+                cur.pop();
+            }
+        }
+        let mut sets = Vec::new();
+        combos(singles.len(), 0, k, &mut Vec::new(), &mut sets);
+        let mut out: Vec<CoreMode> = sets
+            .iter()
+            .filter(|s| up_to || s.len() == usize::from(k))
+            .map(|s| combined_mode(&s.iter().map(|i| &singles[*i]).collect::<Vec<_>>()))
+            .collect();
+        if up_to {
             out.push(combined_mode(&[]));
         }
         if out.len() > 16 {
@@ -2540,6 +2592,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             };
             for (k, p) in parts.iter().enumerate() {
                 let at = (
@@ -2608,6 +2661,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             };
             for (k, i) in set.iter().enumerate() {
                 let p = &singles[*i];
@@ -10760,6 +10814,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
         more: Vec::new(),
         once: mtg_core::card::ModeOnce::Any,
         name: None,
+        up_to: None,
     };
     for (k, p) in parts.iter().enumerate() {
         let at = (

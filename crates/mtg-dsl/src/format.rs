@@ -11114,6 +11114,10 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
             if this_turn { " this turn" } else { "" },
             if stop { " stop" } else { "" }
         ),
+        crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),
+        crate::ast::ModeHead::Repeat { n, up_to } => {
+            format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
+        }
     }
 }
 
