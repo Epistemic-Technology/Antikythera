@@ -17359,7 +17359,9 @@ impl P {
             let f = if subtype
                 || self
                     .word_at(0)
-                    .is_some_and(|w| card_type(&w).is_some() || w == "other")
+                    // "among non-Human creatures you control" (Return of
+                    // the Wildspeaker).
+                    .is_some_and(|w| card_type(&w).is_some() || w == "other" || w.starts_with("non-"))
             {
                 self.filter()?
             } else {
