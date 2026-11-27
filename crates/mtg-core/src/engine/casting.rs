@@ -2914,7 +2914,7 @@ impl GameState {
                     self.condition_for(&c, ctx.controller, ctx.source, ctx.trigger_obj)
                 }
             },
-            EffectCond::Target { n, filter } => self.nth_target_matches(ctx, *n, filter),
+            EffectCond::Target { n, filter } => self.nth_target_matches(ctx, *n, filter, false),
             EffectCond::ThisWay(c) => self.this_way_holds(ctx, c),
             EffectCond::Did => ctx.did,
         }
@@ -16653,10 +16653,11 @@ impl GameState {
                 filter,
                 then,
                 negated,
+                last_known,
             } => {
                 // `ctx.did` for an "Otherwise" after it ("If it's
                 // suspected, exile it. Otherwise, suspect it.").
-                if self.nth_target_matches(ctx, *n, filter) == *negated {
+                if self.nth_target_matches(ctx, *n, filter, *last_known) == *negated {
                     ctx.did = false;
                 } else {
                     ctx.did = true;
@@ -20941,7 +20942,13 @@ impl GameState {
     /// `n`th target matches, judged as it last existed if it has left
     /// (CR 608.2h).
     #[allow(clippy::too_many_lines)] // one arm per qualifier
-    fn nth_target_matches(&self, ctx: &EffectCtx, n: u8, filter: &crate::card::ObjFilter) -> bool {
+    fn nth_target_matches(
+        &self,
+        ctx: &EffectCtx,
+        n: u8,
+        filter: &crate::card::ObjFilter,
+        last_known: bool,
+    ) -> bool {
         // What only the permanent's state on the battlefield answers
         // ("If it's an enchanted creature", "if it's attacking").
         fn live_state(f: &crate::card::ObjFilter) -> bool {
@@ -21108,7 +21115,7 @@ impl GameState {
                 && self.status_ok(filter, id))
             // "If it was tapped", "If it was attacking": as it last
             // existed on the battlefield (CR 608.2h).
-            || (filter.status.counter.is_none()
+            || ((filter.status.counter.is_none() || last_known)
                 && filter.status.suspected.is_none()
                 && self
                     .objects

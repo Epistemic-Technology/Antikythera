@@ -8267,7 +8267,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     ""
                 };
-                format!("{each}{}", ctx.obj_list(to, false))
+                let mut objs = format!("{each}{}", ctx.obj_list(to, false));
+                // "deals 3 damage to that player or planeswalker and 3
+                // damage to that creature instead" (Searing Blaze): the
+                // player-or-planeswalker target named whole again.
+                if let [Recipient::ThatTarget(n), ..] = to.as_slice()
+                    && matches!(
+                        ctx.targets.get(*n).map(Target::base),
+                        Some(Target::Spec(TargetSpec::PlayerOrPlaneswalker))
+                    )
+                    && (objs == "that player" || objs.starts_with("that player and "))
+                {
+                    objs.replace_range(..11, "that player or planeswalker");
+                }
+                objs
             };
             Clause::with_subject(
                 Recipient::Source,
@@ -15881,6 +15894,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "If that creature had power 2 or less" (Driftgloom
                 // Coyote).
+                // "If that creature had a +1/+1 counter on it, ..." (Rite
+                // of the Serpent): as it last existed.
+                (TargetTense::Had, Some(h)) if h.ends_with(" counter on it") => {
+                    format!("that {noun} had {h}")
+                }
+                (TargetTense::ThatHad, Some(h)) if h.ends_with(" counter on it") => {
+                    let was = target_noun(&ctx.targets[*n]);
+                    format!("that {was} had {h}")
+                }
                 (TargetTense::Had, _) if let Some((cmp, p)) = power_only => {
                     // As it last existed: the noun it was targeted by,
                     // not "card" after it was exiled.
@@ -17814,7 +17836,16 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         let repeat = i > 0
             && matches!(s.joins.get(i - 1), Some(Join::AndRepeat | Join::ThenRepeat))
             && !(s.joins[..i - 1].contains(&Join::Comma)
-                && matches!(c.subject, Some((Recipient::Source, _))));
+                && match &c.subject {
+                    Some((Recipient::Source, _)) => true,
+                    // "each opponent discards a card, loses 2 life, and
+                    // exiles the top three cards of their library"
+                    // (Malboro): a list of one player group's actions.
+                    Some((r @ Recipient::EachOpponent, _)) => clauses[..i]
+                        .iter()
+                        .all(|d| d.subject.as_ref().map(|x| x.0) == Some(*r)),
+                    _ => false,
+                });
         let mut same_subject = false;
         // "you draw that many cards, create that many tapped Treasure
         // tokens, then lose that much life" (Kain, Traitorous Dragoon): a
@@ -17896,6 +17927,17 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             // "creatures you control get +2/+2 and gain menace and
             // \"Whenever this creature attacks, ...\"" (Root Manipulation).
             &c.text["gain ".len()..]
+        } else if same_subject
+            && i > 0
+            && matches!(&s.effects[i], Effect::GrantAbility { ability, .. }
+                if matches!(**ability, Ability::Mechanic(crate::ast::Mechanic::Toxic(_))))
+            && matches!(s.effects[i - 1], Effect::Grant { .. })
+            && (c.text.starts_with("gains ") && clauses[i - 1].text.starts_with("gains ")
+                || c.text.starts_with("gain ") && clauses[i - 1].text.starts_with("gain "))
+        {
+            // "target creature gets +1/+3 and gains flying and toxic 1"
+            // (Aspirant's Ascent): a numbered keyword after a keyword grant.
+            c.text.split_once(' ').map_or(&c.text[..], |(_, t)| t)
         } else {
             &c.text
         };
@@ -21819,6 +21861,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         .flatten()
         .collect();
     let activation = activation_clause(&bars);
+    let orig_mods = mods;
     let stripped: Vec<Mod>;
     let mods = if activation.is_some() {
         stripped = mods
@@ -22366,10 +22409,18 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         let untap_only =
             matches!(mods, [Mod::AddKeywords(ks)] if ks.as_slice() == [Keyword::DoesntUntap]);
         // After "can't attack, block, or crew Vehicles" it is a sentence
-        // of its own (Intercessor's Arrest).
-        let crew = mods
-            .iter()
-            .any(|m| matches!(m, Mod::AddKeywords(ks) if ks.contains(&Keyword::CantCrew)));
+        // of its own (Intercessor's Arrest); written first, the bar joins
+        // with ", and" (`has can't activate except mana, can't attack,
+        // ...`: Bound in Gold). Wording only.
+        let bar_first = orig_mods.iter().any(|m| {
+            matches!(m, Mod::AddKeywords(ks)
+                if ks.first().is_some_and(|k| is_activation_bar(*k))
+                    && ks.contains(&Keyword::CantCrew))
+        });
+        let crew = !bar_first
+            && mods
+                .iter()
+                .any(|m| matches!(m, Mod::AddKeywords(ks) if ks.contains(&Keyword::CantCrew)));
         if crew {
             body.push_str(". ");
             body.push_str(&capitalize(clause));
@@ -27264,6 +27315,25 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                         text.clone()
                     };
                     *last = format!("{subject} and {rest}");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
+            // "This creature can't block or be blocked by creatures with
+            // power 2 or greater." (Sneaky Homunculus): `can't block <f>`
+            // then `can't be blocked by <f>`, one sentence.
+            Ability::BlockRule(crate::ast::BlockRule::NotBy(g))
+                if i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::BlockRule(crate::ast::BlockRule::CantBlock(f)) if f == g) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && let Some(head) = last.strip_suffix('.')
+                    && let Some((who, _)) = head.split_once(" can't block ")
+                    && let Some((_, by)) = text.split_once(" can't be blocked by ")
+                {
+                    *last = format!("{who} can't block or be blocked by {by}");
                     i += 1;
                     continue;
                 }
