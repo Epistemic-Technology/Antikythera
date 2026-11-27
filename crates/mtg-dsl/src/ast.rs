@@ -30,6 +30,7 @@ pub struct ChoiceForm {
 /// cast"; `costs {2} more opponent`: "A spell cast by an opponent this way
 /// ...", only for an owner who is an opponent).
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed rider
 pub struct Rider {
     pub spend: mtg_core::card::SpendAs,
     pub wording: SpendWording,
