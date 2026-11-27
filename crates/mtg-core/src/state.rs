@@ -1267,6 +1267,7 @@ impl Duration {
 
 /// What a stored continuous effect applies to.
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)] // a filter, as written; few are stored
 pub enum Affected {
     /// A set locked in when the effect was created (CR 611.2c).
     Objects(SmallVec<[ObjId; 2]>),

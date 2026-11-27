@@ -830,11 +830,14 @@ impl Decompiler<'_> {
             StaticCondition::And(a, b) => {
                 match (self.static_cond(a), self.static_cond(b)) {
                     // "a Pirate and a Vehicle attacked this combat".
-                    (StaticCond::AttackedThisCombat(mut x), StaticCond::AttackedThisCombat(y)) => {
-                        x.extend(y);
-                        StaticCond::AttackedThisCombat(x)
+                    (
+                        StaticCond::AttackedThisCombat(mut first),
+                        StaticCond::AttackedThisCombat(second),
+                    ) => {
+                        first.extend(second);
+                        StaticCond::AttackedThisCombat(first)
                     }
-                    (a, b) => StaticCond::And(Box::new(a), Box::new(b)),
+                    (left, right) => StaticCond::And(Box::new(left), Box::new(right)),
                 }
             }
             StaticCondition::OpponentMoreLands => StaticCond::OpponentMoreLands,
