@@ -15943,6 +15943,10 @@ impl GameState {
                 }
             }
             Effect::DiscardRandom { count, who } => {
+                // "That player discards a card at random. If the player
+                // can't, you draw a card." (Urgoros): `ForEachCouldnt`
+                // counts the players who fell short.
+                ctx.couldnt = 0;
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -15952,7 +15956,11 @@ impl GameState {
                     if self.player(p).hand.is_empty() {
                         ctx.did = false;
                     }
-                    for _ in 0..self.eval_num(*count, ctx) {
+                    let n = self.eval_num(*count, ctx);
+                    if (self.player(p).hand.len() as u64) < u64::from(n) {
+                        ctx.couldnt += 1;
+                    }
+                    for _ in 0..n {
                         let n = self.player(p).hand.len();
                         if n == 0 {
                             break;
