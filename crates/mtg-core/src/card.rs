@@ -12145,6 +12145,10 @@ pub struct CardDef {
     /// (Empyrial Armor), so hand changes refresh the cache.
     #[serde(skip)]
     pub hand_static: bool,
+    /// Filled in by `CardPool::add`: `picks_many_cost`, asked for every
+    /// object created (`GameState::pick_cost_cards`).
+    #[serde(skip)]
+    pub pick_cost: bool,
     /// Filled in by `CardPool::add`: a static whose condition names a part
     /// of the turn, so step changes refresh the cache.
     #[serde(skip)]
@@ -14435,6 +14439,7 @@ impl CardPool {
             || def.suspend.is_some()
             || def.foretell.is_some()
             || def.plot.is_some();
+        def.pick_cost = def.picks_many_cost();
         def.printed = Some(crate::state::Characteristics {
             def: r,
             colors: def.colors(),
@@ -14771,6 +14776,7 @@ impl Builder {
     pub fn new(name: &str, cost: &str) -> Self {
         Builder(CardDef {
             hand_static: false,
+            pick_cost: false,
             spent: SpentUse::default(),
             step_static: false,
             any_static: false,
