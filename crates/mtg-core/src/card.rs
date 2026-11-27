@@ -7650,6 +7650,11 @@ pub enum SkipWhat {
     /// (Blinding Beam): no creature untaps in that player's next untap
     /// step, whoever controls it.
     CreatureUntap,
+    /// "Creatures target player controls don't untap during that player's
+    /// next untap step." (Misstep): the same rule as `CreatureUntap` (CR
+    /// 502.3: only the active player's permanents untap), worded by the
+    /// player's creatures.
+    ControlledCreatureUntap,
     /// "Each opponent skips their next untap step." (CR 500.11): the
     /// whole step doesn't happen, so nothing untaps.
     UntapStep,

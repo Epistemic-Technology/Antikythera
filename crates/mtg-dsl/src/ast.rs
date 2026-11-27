@@ -8225,7 +8225,9 @@ impl Declined {
             (DeclinedTense::Didnt, false) => "didn't",
             (DeclinedTense::Doesnt, _) => "doesn't",
             (DeclinedTense::Cant, _) => "can't",
-            (DeclinedTense::Does, _) => "does",
+            // `each player who discarded` (Borderland Explorer).
+            (DeclinedTense::Does, true) => "discarded a card this way",
+            (DeclinedTense::Does, false) => "does",
         }
     }
 }

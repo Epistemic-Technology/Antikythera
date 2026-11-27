@@ -15276,7 +15276,8 @@ impl GameState {
                         crate::card::SkipWhat::CombatPhaseThisTurn => {
                             ps.skip_combat_this_turn += 1;
                         }
-                        crate::card::SkipWhat::CreatureUntap => {
+                        crate::card::SkipWhat::CreatureUntap
+                        | crate::card::SkipWhat::ControlledCreatureUntap => {
                             ps.skip_creature_untap = ps.skip_creature_untap.saturating_add(1);
                         }
                         crate::card::SkipWhat::UntapStep => {

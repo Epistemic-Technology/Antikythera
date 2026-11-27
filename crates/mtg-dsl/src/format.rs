@@ -562,6 +562,7 @@ impl Fmt {
                 if d.player { "player" } else { "opponent" },
                 match (d.tense, d.tail) {
                     (crate::ast::DeclinedTense::Didnt, true) => "didn't sacrifice or discard",
+                    (crate::ast::DeclinedTense::Does, true) => "discarded",
                     _ => d.verb(),
                 }
             ),
@@ -2111,6 +2112,9 @@ impl Fmt {
                     mtg_core::card::SkipWhat::CombatPhase => "combat phase",
                     mtg_core::card::SkipWhat::CombatPhaseThisTurn => "combat phase this turn",
                     mtg_core::card::SkipWhat::CreatureUntap => "creature untap",
+                    mtg_core::card::SkipWhat::ControlledCreatureUntap => {
+                        "controlled creature untap"
+                    }
                     mtg_core::card::SkipWhat::UntapStep => "untap step",
                     mtg_core::card::SkipWhat::Turns(Num::N(1)) => "turn",
                     mtg_core::card::SkipWhat::Turns(_) => "",
