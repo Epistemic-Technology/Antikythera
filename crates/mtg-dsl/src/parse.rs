@@ -8166,6 +8166,7 @@ impl P {
             if n == 0 || n > self.targets.len() {
                 return self.fail(format!("target {n} has not been declared"));
             }
+            let last = self.eat_word("last");
             self.expect_word("is")?;
             let filter = self.filter()?;
             let check = crate::ast::TargetCheck {
@@ -8175,8 +8176,26 @@ impl P {
                     crate::ast::TargetTense::Is
                 },
                 after: true,
+                last,
                 ..crate::ast::TargetCheck::default()
             };
+            // `mill 2 cards then destroy the chosen target 1 if target 1
+            // last is ...`: only the last clause is checked (as it
+            // happens, after the clauses before it).
+            if last {
+                let mut s = s;
+                if s.effects.len() < 2 {
+                    return self.fail("`last` needs a sentence of two or more clauses");
+                }
+                let e = s.effects.pop().expect("two clauses");
+                s.effects.push(Effect::IfTarget(
+                    n - 1,
+                    filter,
+                    vec![Sentence::new(vec![e])],
+                    check,
+                ));
+                return Ok(s);
+            }
             return Ok(Sentence::new(vec![Effect::IfTarget(
                 n - 1,
                 filter,
@@ -8672,6 +8691,7 @@ impl P {
             || self.at_words(&["all", "other", "revealed"])
             || self.at_words(&["those", "revealed"])
             || self.at_words(&["the", "revealed"])
+            || self.at_words(&["the", "rest", "on"])
     }
 
     /// `put it into hand` (after `put`): the cards revealed before and
@@ -8689,6 +8709,8 @@ impl P {
             CardWords::OtherRevealed
         } else if self.eat_words(&["those", "revealed"]) {
             CardWords::Those
+        } else if self.eat_words(&["the", "rest"]) {
+            CardWords::TheRest
         } else {
             self.expect_words(&["the", "revealed"])?;
             CardWords::TheRevealed
@@ -11131,7 +11153,8 @@ impl P {
                     || self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x")))
                     && matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
                     && self.word_at(2).as_deref() == Some("discarding"))
-                    || self.at_words(&["count", "where"]) =>
+                    || self.at_words(&["count", "where"])
+                    || self.at_words(&["count", "equal"]) =>
             {
                 let n = self.num()?;
                 // `reveals count where Faerie you control, cards
@@ -13327,6 +13350,7 @@ impl P {
     fn battlefield_tail(&mut self, what: Recipient, put: bool) -> R<Effect> {
         self.eat_word("the");
         self.expect_word("battlefield")?;
+        let first = !put && self.eat_word("first");
         let mut tapped = self.eat_word("tapped");
         let mut attacking = tapped && self.eat_words(&["and", "attacking"]);
         // CR 712.14a: `transformed`, `tapped and transformed`.
@@ -13432,6 +13456,7 @@ impl P {
             if_creature_way,
             transformed,
             front_up,
+            first,
             enters_attacking,
         })
     }
@@ -14199,7 +14224,7 @@ impl P {
                             || (w == "count"
                                 && matches!(
                                     self.word_at(1).as_deref(),
-                                    Some("where" | "equal" | "each" | "foreach")
+                                    Some("where" | "equal" | "each" | "foreach" | "that")
                                 ))
                     }) =>
             {
@@ -16961,6 +16986,28 @@ impl P {
             self.pos += 2;
             return Ok(CountExpr::ColorsAmong(self.filter()?));
         }
+        if self.eat_words(&["planeswalker", "types", "among"]) {
+            return Ok(CountExpr::PlaneswalkerTypesAmong(self.filter()?));
+        }
+        if self.eat_words(&["color", "pairs", "among"]) {
+            return Ok(CountExpr::ColorPairsAmong(self.filter()?));
+        }
+        if self.eat_words(&["opponents", "controlling"]) {
+            return Ok(CountExpr::OpponentsControlling(self.filter()?));
+        }
+        if self.eat_words(&["unlocked", "doors"]) {
+            return Ok(CountExpr::UnlockedDoors);
+        }
+        if self.eat_word("prime") {
+            return Ok(CountExpr::Prime(Box::new(self.count_expr_one()?)));
+        }
+        if self.eat_words(&["its", "creature", "types", "max"]) {
+            let Some(Tok::Num(n)) = self.peek().cloned() else {
+                return self.unexpected("a number after `max`");
+            };
+            self.pos += 1;
+            return Ok(CountExpr::ItsCreatureTypes(n));
+        }
         if self.eat_words(&["card", "types", "among"]) {
             if self.eat_words(&["spells", "cast", "this", "turn"]) {
                 return Ok(CountExpr::CardTypesCastThisTurn);
@@ -17082,6 +17129,16 @@ impl P {
             };
             self.pos += 2;
             return Ok(CountExpr::Their(what));
+        }
+        // `their nonbasic land`: "the number of nonbasic lands that player
+        // controls" (the acting player's).
+        if self.at_word("their")
+            && self
+                .word_at(1)
+                .is_some_and(|w| card_type(&w).is_some() || w.starts_with("non"))
+        {
+            self.pos += 1;
+            return Ok(CountExpr::TheirPermanents(self.filter()?));
         }
         // `opponents didn't discard 2 nonland card`, `those opponents
         // didn't discard 1 card with mana value 4 or greater`.
@@ -17510,6 +17567,9 @@ impl P {
         if self.eat_words(&["colors", "among", "permanents"]) {
             return Ok(CountExpr::ColorsAmongPermanents);
         }
+        if self.eat_words(&["mana", "spent", "this"]) {
+            return Ok(CountExpr::ManaSpentThis);
+        }
         if self.eat_words(&["mana", "spent"]) {
             let that = self.eat_words(&["that", "spell"]);
             return Ok(CountExpr::ManaSpent { that });
@@ -17568,7 +17628,12 @@ impl P {
         let in_exile = !exiled_with && self.eat_word("exile");
         if exiled_with || in_exile {
             let graveyard = in_exile && self.eat_words(&["and", "graveyard"]);
-            let f = if self.eat_word("card")
+            // `exile and graveyard thatare Ooze or named this`: "cards you
+            // own in exile and in your graveyard that are Oozes or are
+            // named ~" (Slime Against Humanity).
+            let f = if self.eat_word("thatare") {
+                Some(self.filter()?)
+            } else if self.eat_word("card")
                 || self.at_stmt_end()
                 || !self.word_at(0).is_some_and(|w| {
                     card_type(&w).is_some() || w.starts_with("non") || color(&w).is_some()
@@ -20286,6 +20351,9 @@ impl P {
                         }
                     });
                     f.greatest_per_player = self.eat_words(&["per", "player"]);
+                    // `with greatest power of all`: "no other creature has
+                    // greater power" (every controller's).
+                    f.status.greatest_all = self.eat_words(&["of", "all"]);
                 }
                 // "with toughness greater than its power".
                 "with" if self.at_words(&["with", "toughness", "greater", "than", "power"]) => {

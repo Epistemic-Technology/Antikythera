@@ -1690,6 +1690,7 @@ impl Fmt {
                     CardWords::AllRevealed => "all revealed",
                     CardWords::Those => "those revealed",
                     CardWords::TheRevealed => "the revealed",
+                    CardWords::TheRest => "the rest",
                     CardWords::OtherRevealed => "all other revealed",
                     CardWords::ExiledUnlessCast => {
                         return "put exiled card into hand unless cast".to_string();
@@ -2390,6 +2391,7 @@ impl Fmt {
                 if_creature_way,
                 transformed,
                 front_up,
+                first,
                 enters_attacking,
             } => {
                 let mut s = if *put {
@@ -2397,6 +2399,9 @@ impl Fmt {
                 } else {
                     format!("return {} to battlefield", self.recipient(*what, t))
                 };
+                if *first {
+                    s.push_str(" first");
+                }
                 if *tapped && !*enters_attacking {
                     s.push_str(" tapped");
                 }
@@ -4225,7 +4230,7 @@ impl Fmt {
                 )
             }
             Effect::IfTarget(n, f, inner, check) if check.after => format!(
-                "{} if {}target {} is {}",
+                "{} if {}target {} {}is {}",
                 self.line(inner, t),
                 if check.tense == crate::ast::TargetTense::ThatIs {
                     "that "
@@ -4233,6 +4238,7 @@ impl Fmt {
                     ""
                 },
                 n + 1,
+                if check.last { "last " } else { "" },
                 filter(f)
             ),
             Effect::IfTarget(n, f, inner, check) => {
@@ -5369,6 +5375,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             crate::ast::SpentOf::That => "colors spent that spell".to_string(),
         },
         CountExpr::ManaSpent { that: false } => "mana spent".to_string(),
+        CountExpr::ManaSpentThis => "mana spent this".to_string(),
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::TimesKicked => "times kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
@@ -5384,9 +5391,14 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 "exile".to_string()
             };
             if let Some(f) = filter {
-                s.push(' ');
-                s.push_str(&card_filter(f));
-                s.push_str(" card");
+                if f.types.is_empty() && f.any_types.is_empty() {
+                    s.push_str(" thatare ");
+                    s.push_str(&card_filter(f));
+                } else {
+                    s.push(' ');
+                    s.push_str(&card_filter(f));
+                    s.push_str(" card");
+                }
             }
             s
         }
@@ -5495,6 +5507,13 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
         CountExpr::CardTypesAmong(f) => format!("card types among {}", filter(f)),
+        CountExpr::PlaneswalkerTypesAmong(f) => format!("planeswalker types among {}", filter(f)),
+        CountExpr::ColorPairsAmong(f) => format!("color pairs among {}", filter(f)),
+        CountExpr::OpponentsControlling(f) => format!("opponents controlling {}", filter(f)),
+        CountExpr::TheirPermanents(f) => format!("their {}", filter(f)),
+        CountExpr::UnlockedDoors => "unlocked doors".to_string(),
+        CountExpr::ItsCreatureTypes(n) => format!("its creature types max {n}"),
+        CountExpr::Prime(c) => format!("prime {}", count_expr_text(c)),
         CountExpr::CardTypesCastThisTurn => "card types among spells cast this turn".to_string(),
         CountExpr::CardTypesThisWay(verb) => format!(
             "card types among {} this way",
@@ -6195,6 +6214,9 @@ fn filter_one(f: &Filter) -> String {
         );
         if f.greatest_per_player {
             words.push("per player".to_string());
+        }
+        if f.status.greatest_all {
+            words.push("of all".to_string());
         }
     }
     if let Some(e) = f.status.enchanted {

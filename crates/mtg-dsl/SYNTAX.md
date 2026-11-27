@@ -2084,7 +2084,12 @@ permanent a spell becomes keeps it.
 The mana spent to cast a spell (CR 601.2h): `mana spent` counts all of
 it ("the amount of mana spent to cast it", "this spell" on an instant or
 sorcery; `enters with count each mana spent +1/+1 counters`: "enters with a
-+1/+1 counter on it for each mana spent to cast it", Verazol), and `mana spent that spell` the triggering spell's ("Whenever
++1/+1 counter on it for each mana spent to cast it", Verazol; `mana spent
+this` is the same count printed "the amount of mana spent to cast this
+creature", Astelli Reclaimer's `return target noncreature, nonland
+permanent card with mana value at most count where mana spent this from
+your graveyard to battlefield`, and Mockingbird's `enters as copy of
+creature with mana value at most count equal mana spent this`), and `mana spent that spell` the triggering spell's ("Whenever
 you cast an instant or sorcery spell, this creature gets +X/+0 until end
 of turn, where X is the amount of mana spent to cast that spell":
 `triggered whenever you cast an instant or sorcery spell: this gets
@@ -2318,7 +2323,12 @@ target 1 is with toughness at most count equal graveyard` prints "if its
 toughness is less than or equal to the number of cards in your
 graveyard" (Ghastly Demise; `counter target spell if target 1 is with mana
 value at most count equal greatest mana value`, a spell's mana value on
-the stack), and `destroy target creature if target 1 is tapped` "if it's
+the stack); `if target 1 last is` checks only the sentence's last clause,
+after the clauses before it (`choose target creature or planeswalker or
+Vehicle; mill 2 cards then destroy the chosen target 1 if target 1 last is
+with mana value at most count equal graveyard`: "Mill two cards, then
+destroy the chosen permanent if its mana value is less than or equal to
+the number of cards in your graveyard.", Quag Feast), and `destroy target creature if target 1 is tapped` "if it's
 tapped". `with total power and toughness 5 or less` ("target creature
 with total power and toughness 5 or less", the sum of the two, Cut Down);
 `except for tokens you control` ("Ajani deals 4 damage to each creature
@@ -2371,7 +2381,11 @@ player` prints "... among creatures that player controls", Crackling
 Doom, where `with greatest power` alone prints "they control"); on a
 target, `target creature you control with greatest power` prints "with
 the greatest power" (among the creatures you control, Triumph of
-Gerrard);
+Gerrard); `with greatest power of all` compares with every controller's
+matching permanents, as a target check `destroy target creature if target
+1 is creature with greatest power of all` printing "Destroy target
+creature if no other creature has greater power." (Getaway Glamer: ties
+match);
 `colored` ("target creature that's one or more colors", not colorless,
 CR 105.2; also written `that's one or more colors`).
 A chosen color or type comes last: `creature you control of chosen color`
@@ -2760,7 +2774,11 @@ delayed `delayed this: return this to battlefield transformed ... at
 beginning of the next end step` of Loyal Cathar misses a card exiled from
 the graveyard first). `... front face up` is the same return worded "return
 it to the battlefield (front face up)" (wording only: a back face's "Exile
-Shiva, then return it to the battlefield (front face up).").
+Shiva, then return it to the battlefield (front face up)."). `return
+target nonland permanent card with ... from your graveyard to battlefield
+first` prints the destination first: "Return to the battlefield target
+nonland permanent card in your graveyard with mana value ..." (Squirming
+Emergence; wording only).
 `it deals 1 damage to each opponent` makes the
 triggering creature the damage's source (CR 120.3: Hawkeye's Bow), and
 `that defending player` prints "defending player" where `defending
@@ -2875,7 +2893,10 @@ exiled with this enchantment", CR 607.2a), `exile [<filter> card]`
 ("cards you own in exile"; `static this: cda pt exile +1` is Cosmogoyf),
 `exile and graveyard instant or sorcery card` ("instant and sorcery
 cards you own in exile and in your graveyard", "the total number of
-..." as a number), `opponents attacked` ("opponents you're
+..." as a number; `exile and graveyard thatare Ooze or named this` for a
+filter not led by a card type: "the total number of cards you own in exile
+and in your graveyard that are Oozes or are named Slime Against
+Humanity"), `opponents attacked` ("opponents you're
 attacking"), `attacked with this turn` ("creatures you attacked with this
 turn"), `Zubera died this turn` ("for each Zubera that died this turn",
 "the number of Zubera that died this turn": creatures put into a graveyard
@@ -2938,7 +2959,26 @@ counters among creatures you control"), `different powers among creature
 you control` ("for each different power among creatures you control";
 resolving effects only), and `most sharing type creature you control`
 ("the greatest number of creatures you control that have a creature type
-in common": a changeling shares every type). Others: `card types among
+in common": a changeling shares every type), `planeswalker types among
+planeswalker you control` ("the number of planeswalker types among
+planeswalkers you control", CR 205.3j: the subtypes printed on their
+cards, Tam, the Possibility), and `color pairs among permanent you
+control` ("the number of different color pairs among permanents you
+control that are exactly two colors": each distinct pair of exactly two
+colors once, Niv-Mizzet, Guildpact). `unlocked doors` is "the number of
+unlocked doors among Rooms you control" (CR 709.5; `create 1 "0/0 blue
+Spirit creature with flying" sized count where unlocked doors`, Misty
+Salon). `opponents controlling artifact` is "the number of opponents who
+control an artifact" (Journey On; resolving effects only). `their
+nonbasic land` is "the number of nonbasic lands that player controls":
+the player a per-player effect is acting on, as for `their hand`; a
+damage effect to each player reads it for each player (`deal count equal
+their nonbasic land damage to each player`, Sunspine Lynx; resolving
+effects only). In a static ability over a group, `count each its
+creature types max 10` is "for each of its creature types, to a maximum
+of 10", each creature's own (a changeling has every creature type, CR
+702.73a; `static each non-Human creature you control: +1/+1 count each
+its creature types max 10`, Diligent Zookeeper). Others: `card types among
 spells cast this turn` ("for each card type among spells you've cast this
 turn", from the cards you cast), `card types among discarded this way`
 ("for each card type among cards discarded this way", as they last
@@ -2961,7 +3001,14 @@ among permanents you control" (`to solve count 5 ...`; an activation's
 are four or more permanent types among cards in your graveyard"; `if count
 3 other Cave you control plus graveyard Cave`: "if the number of other
 Caves you control plus the number of Cave cards in your graveyard is three
-or greater"), judged as a static ability's counts are; `count below 5
+or greater"), judged as a static ability's counts are; `if count 10 differently named Gate you control` prints "If you control
+ten or more Gates with different names" (Maze's End); `prime <count>` is
+the count when it is a prime number and 0 otherwise, so `if land entered
+this turn and count 1 prime land you control` prints "if a land entered the
+battlefield under your control this turn and you control a prime number of
+lands" and `put count that many prime land you control +1/+1 counters on
+it` after it "put that many +1/+1 counters on it" (Zimone,
+All-Questioning); `count below 5
 devotion red` is the count less than N: "your devotion to red is less
 than five". `add chosen count
 each <count>` is "Choose a color. Add one mana of that color for each
@@ -3314,7 +3361,10 @@ choose among those; `... 3 cards discarding 2 card`: "... You choose two
 of them. That player discards those cards."; `<who> reveals count where
 Faerie you control, cards discarding card`: "... reveals X cards from
 their hand, where X is the number of Faeries you control. You choose one
-of those cards. ...", the comma ending the count; scenarios: the
+of those cards. ...", the comma ending the count; with `count equal`,
+"reveals a number of cards from their hand equal to one plus the number
+of creature cards in your graveyard. You choose one of them.", Klaw,
+Sonic Subjugator; scenarios: the
 revealing player's `choose "Card"` lines, then your `discard "Card"`),
 `<who> reveals hand discarding
 nonland card` (Duress: you choose the card; `<who> reveals hand and
@@ -5109,7 +5159,10 @@ cards; `random` after any `on bottom of library` shuffles them first).
 After either, `if it is land card, <sentence>` is "If it's a land card,
 ...", `if it isnt land card, ...` "If it isn't a land card, ...", `if
 that card is Goblin card, ...` "If that card is a Goblin card, ...", and
-without `card` (`if it is land, ...`) "If it's a land, ..."; with no card
+without `card` (`if it is land, ...`) "If it's a land, ..."; `if it is
+with mana value at most count equal land you control, ...` prints "If its
+mana value is less than or equal to the number of lands you control, ..."
+(Part in Friendship: the count as the effect happens); with no card
 revealed (an empty library) neither holds. `otherwise, <sentence>` after
 it happens when it didn't. Written after the sentence, the condition
 prints after it: `you may put that card onto battlefield if it is
@@ -5127,7 +5180,9 @@ library`, and for every revealed card still in the library `put all
 revealed into hand` ("put all cards revealed this way into your hand"),
 `put all other revealed into graveyard` ("all other cards revealed this
 way"), `put the revealed on bottom of library` ("Put the revealed cards on
-the bottom of your library in any order": in the order revealed), and with
+the bottom of your library in any order": in the order revealed; `put the
+rest on bottom of library random`: "Put the rest on the bottom of your
+library in a random order.", the same cards), and with
 the revealing player as subject `then puts those revealed into graveyard`
 ("..., then puts those cards into their graveyard"). `mana value of that
 card` counts "that card's mana value" (`mana value of the card`: "the

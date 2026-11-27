@@ -937,7 +937,10 @@ impl GameState {
             CountExpr::Times(k, inner) => return k.saturating_mul(self.eval_count(inner, ctx)),
             CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
             CountExpr::CardsInExile { filter, graveyard } => {
-                self.owned_in_exile(you, filter.as_ref(), *graveyard)
+                // "or are named Slime Against Humanity": the name filled
+                // in from the source.
+                let f = filter.as_ref().map(|f| self.chosen_filter_chain(f, ctx));
+                self.owned_in_exile(you, f.as_ref(), *graveyard, Some(ctx.source))
             }
             CountExpr::Divided { by, up, inner } => {
                 return CountExpr::divide(self.eval_count(inner, ctx), *by, *up);
@@ -1144,6 +1147,51 @@ impl GameState {
                         return u32::try_from(ps.life.max(0)).unwrap_or(0);
                     }
                 }
+            }
+            // "the number of nonbasic lands that player controls": the
+            // player a per-player effect is acting on.
+            CountExpr::TheirPermanents(f) => {
+                let Some(p) = self.acting() else {
+                    return 0;
+                };
+                let f = &*self.chosen_filter(f, ctx);
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        o.controller == p
+                            && self.characteristics(**id).is_some_and(|c| {
+                                f.matches(**id, o.controller, &c, Some(ctx.source), Some(p))
+                            })
+                            && self.status_ok(f, **id)
+                    })
+                    .count()
+            }
+            // "the number of opponents who control an artifact".
+            CountExpr::OpponentsControlling(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                self.players_in_game()
+                    .filter(|p| *p != you)
+                    .filter(|p| {
+                        self.battlefield.iter().any(|id| {
+                            let o = &self.objects[*id];
+                            o.controller == *p
+                                && self.characteristics(*id).is_some_and(|c| {
+                                    f.matches(*id, o.controller, &c, Some(ctx.source), Some(*p))
+                                })
+                                && self.status_ok(f, *id)
+                        })
+                    })
+                    .count()
+            }
+            CountExpr::UnlockedDoors => return self.unlocked_doors(you),
+            CountExpr::Prime(inner) => {
+                return CountExpr::prime_or_zero(self.eval_count(inner, ctx));
+            }
+            CountExpr::ItsCreatureTypes(max) => {
+                return self.characteristics(ctx.source).map_or(0, |c| {
+                    crate::layers::creature_type_count(&c).min(*max)
+                });
             }
             CountExpr::LibraryTop => usize::from(!self.player(ctx.controller).library.is_empty()),
             CountExpr::PlayersDidntDiscard { n, filter } => {
@@ -1598,12 +1646,16 @@ impl GameState {
             }
             CountExpr::ColorsAmong(_)
             | CountExpr::CardTypesAmong(_)
+            | CountExpr::PlaneswalkerTypesAmong(_)
+            | CountExpr::ColorPairsAmong(_)
             | CountExpr::CountersAmong(..)
             | CountExpr::CounterKindsAmong(_)
             | CountExpr::DifferentPowers(_)
             | CountExpr::SharingCreatureType(_) => {
                 let (CountExpr::ColorsAmong(f)
                 | CountExpr::CardTypesAmong(f)
+                | CountExpr::PlaneswalkerTypesAmong(f)
+                | CountExpr::ColorPairsAmong(f)
                 | CountExpr::CountersAmong(_, f)
                 | CountExpr::CounterKindsAmong(f)
                 | CountExpr::DifferentPowers(f)
@@ -11785,6 +11837,14 @@ impl GameState {
         else {
             return false;
         };
+        // "any creature on the battlefield with mana value less than or
+        // equal to the amount of mana spent to cast this creature"
+        // (Mockingbird): the count as it enters.
+        let mut filter = filter;
+        if let Some(b) = filter.status.bound {
+            let v = self.eval_num_of(b.n, obj, controller);
+            GameState::fill_bound(&mut filter, v);
+        }
         let pool: Vec<ObjId> = if way.graveyard {
             self.players_in_game()
                 .flat_map(|p| self.player(p).graveyard.iter().copied())
@@ -12667,6 +12727,20 @@ impl GameState {
             .map(|o| o.chosen)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.chosen))
             .unwrap_or_default()
+    }
+
+    /// `chosen_filter` for `f` and each of its `or` alternatives ("cards
+    /// ... that are Oozes or are named Slime Against Humanity").
+    fn chosen_filter_chain(
+        &self,
+        f: &crate::card::ObjFilter,
+        ctx: &EffectCtx,
+    ) -> crate::card::ObjFilter {
+        let mut g = self.chosen_filter(f, ctx).into_owned();
+        if let Some(alt) = &g.or {
+            g.or = Some(Box::new(self.chosen_filter_chain(alt, ctx)));
+        }
+        g
     }
 
     /// `f` with "of the chosen type" filled in (`ObjFilter::with_chosen`);
@@ -13892,7 +13966,18 @@ impl GameState {
                     .as_ref()
                     .is_some_and(|l| l.excess_to_controller);
                 for t in self.recipients(ctx, *to) {
-                    let n = self.eval_num(*amount, ctx);
+                    // "deals damage to each player equal to the number of
+                    // nonbasic lands that player controls": a player's
+                    // amount is read for them.
+                    let n = if let Target::Player(p) = t {
+                        let was = self.acting();
+                        self.set_acting(Some(p));
+                        let n = self.eval_num(*amount, ctx);
+                        self.set_acting(was);
+                        n
+                    } else {
+                        self.eval_num(*amount, ctx)
+                    };
                     // CR 120.4a: "Excess damage is dealt to that
                     // creature's controller instead" (a spell's damage,
                     // never deathtouch).
@@ -18420,6 +18505,10 @@ impl GameState {
                 then,
             } => {
                 let source = self.characteristics_or_lki(ctx.source);
+                // "If its mana value is less than or equal to the number of
+                // lands you control" (Part in Friendship): the count as the
+                // effect happens.
+                let filter = &*self.chosen_filter(filter, ctx);
                 let holds = ctx
                     .created
                     .filter(|id| self.objects.contains_key(*id))

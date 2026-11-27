@@ -3298,7 +3298,7 @@ impl Compiler<'_> {
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
             A::SpentColors(_) => C::SpentColors,
-            A::ManaSpent { that: false } => C::SpentTotal,
+            A::ManaSpent { that: false } | A::ManaSpentThis => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
             A::TimesKicked => C::TimesKicked,
             A::EnergyPaid => C::EnergyPaid,
@@ -3411,6 +3411,13 @@ impl Compiler<'_> {
             A::TargetColors(n) => C::TargetColors(target_index(self.tmap, *n)),
             A::ColorsAmong(f) => C::ColorsAmong(self.filter(f)),
             A::CardTypesAmong(f) => C::CardTypesAmong(self.filter(f)),
+            A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
+            A::ColorPairsAmong(f) => C::ColorPairsAmong(self.filter(f)),
+            A::OpponentsControlling(f) => C::OpponentsControlling(self.filter(f)),
+            A::TheirPermanents(f) => C::TheirPermanents(self.filter(f)),
+            A::UnlockedDoors => C::UnlockedDoors,
+            A::ItsCreatureTypes(n) => C::ItsCreatureTypes(*n),
+            A::Prime(c) => C::Prime(Box::new(self.count_expr(c))),
             A::CardTypesCastThisTurn => C::CardTypesCastThisTurn,
             A::CardTypesThisWay(verb) => C::CardTypesThisWay(*verb),
             A::PermanentTypesInGraveyard => C::PermanentTypesInGraveyard,
@@ -4351,6 +4358,7 @@ impl Compiler<'_> {
                 if_creature_way: _,
                 transformed,
                 front_up: _,
+                first: _,
                 enters_attacking: _,
             } => {
                 // "Return this card and target land card ...": the source,
@@ -6435,9 +6443,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::PutCard {
                     what: match what {
                         CardWords::It | CardWords::ThatCard => CardSet::It,
-                        CardWords::AllRevealed | CardWords::Those | CardWords::TheRevealed => {
-                            CardSet::Revealed
-                        }
+                        CardWords::AllRevealed
+                        | CardWords::Those
+                        | CardWords::TheRevealed
+                        | CardWords::TheRest => CardSet::Revealed,
                         CardWords::OtherRevealed => CardSet::OtherRevealed,
                         CardWords::ExiledUnlessCast
                         | CardWords::ExiledIfNotCast
@@ -10184,6 +10193,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         if_creature_way: false,
                         transformed: false,
                         front_up: false,
+                        first: false,
                         enters_attacking: false,
                     },
                     E::Grant {

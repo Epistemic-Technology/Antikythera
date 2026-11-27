@@ -970,6 +970,7 @@ impl GameState {
         you: PlayerId,
         f: Option<&crate::card::ObjFilter>,
         graveyard: bool,
+        source: Option<ObjId>,
     ) -> usize {
         let ps = self.player(you);
         let yard: &[ObjId] = if graveyard { &ps.graveyard } else { &[] };
@@ -977,7 +978,15 @@ impl GameState {
             .iter()
             .chain(yard.iter())
             .filter(|id| self.objects[**id].kind != crate::state::ObjKind::Token)
-            .filter(|id| self.card_matches(**id, f, you))
+            .filter(|id| {
+                // "that are Oozes or are named Slime Against Humanity":
+                // a name is the source's.
+                f.is_none_or(|f| {
+                    let o = &self.objects[**id];
+                    let c = self.base_characteristics(o);
+                    f.matches(**id, o.owner, &c, source, Some(you))
+                })
+            })
             .count()
     }
 
