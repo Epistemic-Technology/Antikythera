@@ -468,6 +468,7 @@ impl Fmt {
             Recipient::EachOtherPlayer => "each other player".to_string(),
             Recipient::EachOfYourOpponents => "each of your opponents".to_string(),
             Recipient::AnOpponent => "an opponent".to_string(),
+            Recipient::AnotherPlayer => "another player".to_string(),
             Recipient::Source => "this".to_string(),
             // The parser takes only its own list of nouns here; the
             // renderer prints the card's own ("this Spacecraft") whatever
@@ -650,6 +651,11 @@ impl Fmt {
                 Some(f) => format!("chosen {}", filter(f)),
                 None => "chosen permanent".to_string(),
             },
+            Recipient::GroupExceptTarget(t, i) => format!(
+                "{} except target {}",
+                self.recipient(Recipient::Group(i), targets),
+                t + 1
+            ),
             Recipient::Group(i) => {
                 let text = match self.groups.get(usize::from(i)) {
                     Some(f) if f.those => "those creatures".to_string(),
@@ -2564,9 +2570,12 @@ impl Fmt {
                 transformed,
                 front_up,
                 enters_attacking,
+                no_zone,
             } => {
                 let mut s = if *put {
                     format!("put {} onto battlefield", self.recipient(*what, t))
+                } else if *no_zone {
+                    format!("return {}", self.recipient(*what, t))
                 } else {
                     format!("return {} to battlefield", self.recipient(*what, t))
                 };
@@ -2623,6 +2632,25 @@ impl Fmt {
             }
             Effect::ExchangeLifeBetween { who } => {
                 format!("{} exchange life totals", self.recipient(*who, t))
+            }
+            Effect::OwnerMayTop { what, damage } => format!(
+                "owner may top {} dealing {damage} damage else bottom",
+                self.recipient(*what, t)
+            ),
+            Effect::CantAttackYouThisTurn { who } => format!(
+                "{} can't attack you or planeswalkers this turn",
+                self.recipient(*who, t)
+            ),
+            Effect::OpponentsCastFromHandOnly => {
+                "opponents cast only from hand until your next turn".to_string()
+            }
+            Effect::ControlPlayer { who, combat_only } => format!(
+                "you control {} during their next {}",
+                self.recipient(*who, t),
+                if *combat_only { "combat phase" } else { "turn" }
+            ),
+            Effect::CrossReveal { who } => {
+                format!("{} cross reveal top card", self.recipient(*who, t))
             }
             Effect::ExchangeLife { with } => {
                 format!("exchange life totals with {}", self.recipient(*with, t))
@@ -3368,6 +3396,7 @@ impl Fmt {
                 types,
                 each_type,
                 among,
+                total_power,
             } => {
                 use crate::ast::ChooseBy;
                 let owner = if *by == ChooseBy::Each {
@@ -3376,10 +3405,13 @@ impl Fmt {
                     "that player controls"
                 };
                 let mut what = String::new();
-                if *up_to {
+                let any = *up_to && *count == Num::N(crate::ast::ANY_NUMBER);
+                if any {
+                    what.push_str("any number ");
+                } else if *up_to {
                     what.push_str("up to ");
                 }
-                if *count != Num::N(1) {
+                if !any && *count != Num::N(1) {
                     what.push_str(&num(*count));
                     what.push(' ');
                 }
@@ -3402,6 +3434,7 @@ impl Fmt {
                     ChooseBy::Each => format!("{} chooses ", self.recipient(*who, t)),
                     ChooseBy::You => "for each player, you choose ".to_string(),
                     ChooseBy::Bare => "for each player, choose ".to_string(),
+                    ChooseBy::Destroy => "for each player, destroy ".to_string(),
                 };
                 match among {
                     Some(a) if *by != ChooseBy::Each => {
@@ -3423,6 +3456,9 @@ impl Fmt {
                 }
                 if *each_type {
                     out.push_str(" of each permanent type");
+                }
+                if let Some(n) = total_power {
+                    let _ = write!(out, " with total power {n} or less");
                 }
                 out
             }
@@ -4372,6 +4408,10 @@ impl Fmt {
                     return format!("{who} may have this deal {rest}");
                 }
                 format!("{who} may {have}{line}")
+            }
+            Effect::PlayerDoes { who, inner } => {
+                let who = self.recipient(*who, t);
+                format!("{who} does {}", self.line(inner, t))
             }
             Effect::UnlessAnyPlayer { act, effect } => format!(
                 "{} unless any player may {}",
@@ -5414,6 +5454,7 @@ fn cant_players_word(ps: mtg_core::card::RulePlayers) -> &'static str {
         mtg_core::card::RulePlayers::Opponents => "opponents",
         mtg_core::card::RulePlayers::Each => "players",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => "opponents who attacked you",
     }
 }
 
@@ -6681,6 +6722,9 @@ fn filter_one(f: &Filter) -> String {
     match f.who {
         Some(Who::You) => words.push("you control".to_string()),
         Some(Who::Opponents) if f.dont_control => words.push("you don't control".to_string()),
+        Some(Who::Opponents) if f.your_opponents && f.per_opponent => {
+            words.push("that named opponent controls".to_string());
+        }
         Some(Who::Opponents) if f.your_opponents => {
             words.push("your opponents control".to_string());
         }
@@ -7547,6 +7591,7 @@ pub fn spell_ordinal(nth: mtg_core::card::SpellOrdinal, whose: Who) -> String {
             format!("{who} {their} first spell during each opponent's turn")
         }
         SpellOrdinal::OnOpponentsTurn => format!("{who} a spell during an opponent's turn"),
+        SpellOrdinal::OnOwnTurn => format!("{who} a spell during {their} turn"),
         SpellOrdinal::FirstNoncreature => {
             format!("{who} {their} first noncreature spell each turn")
         }
@@ -8404,6 +8449,7 @@ fn cost_text(c: &Cost) -> String {
                     match c.chosen {
                         mtg_core::card::ChosenCost::Tap => "tap granter",
                         mtg_core::card::ChosenCost::Unattach => "unattach granter",
+                        mtg_core::card::ChosenCost::Exile => "exile granter",
                         _ => "sacrifice granter",
                     }
                     .to_string(),
@@ -11789,6 +11835,7 @@ pub fn rule_players_word(ps: mtg_core::card::RulePlayers) -> &'static str {
         mtg_core::card::RulePlayers::You => "you",
         mtg_core::card::RulePlayers::Opponents => "opponents",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => "opponents who attacked you",
     }
 }
 

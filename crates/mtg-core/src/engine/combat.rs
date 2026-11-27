@@ -801,6 +801,25 @@ impl GameState {
                 self.tap(id);
             }
             self.attackers_this_turn.push(id);
+            // "Each opponent who attacked you or a planeswalker you
+            // control this turn" (Sandswirl Wanderglyph).
+            let attacked = match target {
+                Target::Player(q) => Some(q),
+                Target::Object(pw) => self
+                    .objects
+                    .get(pw)
+                    .filter(|_| {
+                        self.characteristics(pw)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
+                    .map(|o| o.controller),
+            };
+            if let Some(q) = attacked {
+                let pair = (self.objects[id].controller, q);
+                if !self.attacked_this_turn.contains(&pair) {
+                    self.attacked_this_turn.push(pair);
+                }
+            }
             if let Target::Object(b) = target
                 && self.characteristics(b).is_some_and(|c| c.is_battle())
             {

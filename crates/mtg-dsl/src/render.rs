@@ -1422,6 +1422,9 @@ fn rule_players_subject(ps: mtg_core::card::RulePlayers) -> &'static str {
         mtg_core::card::RulePlayers::Opponents => "your opponents",
         mtg_core::card::RulePlayers::Each => "players",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => {
+            "each opponent who attacked you or a planeswalker you control this turn"
+        }
     }
 }
 
@@ -2597,7 +2600,9 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringOneOfOthers => "one of the other creatures".to_string(),
             Recipient::SameToken | Recipient::CreatedThatToken => "that token".to_string(),
             Recipient::SameTheToken => "the token".to_string(),
+            // `AnotherPlayer` only as the subject of "gains control of".
             Recipient::TriggeringPlayer
+            | Recipient::AnotherPlayer
             | Recipient::ThatOwner(_)
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
@@ -2699,6 +2704,7 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedThat => "that creature".to_string(),
             Recipient::CreatedThatLand => "that land".to_string(),
             Recipient::ACardExiledWith => format!("a card exiled with {}", this_ref(self.card)),
+            Recipient::GroupExceptTarget(_, i) => self.obj(Recipient::Group(i)),
             Recipient::Group(i) => {
                 self.groups_mentioned.insert(r);
                 // "each creature and planeswalker they control": Oracle
@@ -3208,6 +3214,7 @@ impl<'a> Ctx<'a> {
                 format!("all {}", self.group_phrase(i, true)).replacen(" or ", " and ", 1)
             }
             Recipient::Group(i) => format!("all {}", self.group_phrase(i, true)),
+            Recipient::GroupExceptTarget(_, i) => self.obj_all(Recipient::Group(i)),
             other => self.obj(other),
         }
     }
@@ -4519,6 +4526,16 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     match f.who {
         Some(Who::You) if !you_first => s.push_str(" you control"),
         Some(Who::Opponents) if f.dont_control => s.push_str(" you don't control"),
+        // "For each opponent, tap up to one target nonland permanent that
+        // opponent controls." (Omega, Heartless Evolution).
+        Some(Who::Opponents) if f.your_opponents && f.per_opponent => {
+            s.push_str(" that opponent controls");
+        }
+        // "for each permanent you own that your opponents control" (Iroh,
+        // Tea Master).
+        Some(Who::Opponents) if f.your_opponents && f.status.you_own => {
+            s.push_str(" that your opponents control");
+        }
         Some(Who::Opponents) if f.your_opponents => s.push_str(" your opponents control"),
         Some(Who::Opponents) if f.they_control => s.push_str(" they control"),
         Some(Who::Opponents) if f.per_opponent => s.push_str(" that player controls"),
@@ -5653,6 +5670,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     match cost.chosen {
                         mtg_core::card::ChosenCost::Tap => "Tap",
                         mtg_core::card::ChosenCost::Unattach => "Unattach",
+                        mtg_core::card::ChosenCost::Exile => "Exile",
                         _ => "Sacrifice",
                     },
                     ctx.card.name
@@ -8593,6 +8611,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             types,
             each_type,
             among,
+            total_power,
         } => {
             use crate::ast::ChooseBy;
             let owner = if *by == ChooseBy::Each {
@@ -8603,12 +8622,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let what = if types.is_empty() {
                 let one = matches!(count, Num::N(1));
                 let noun = filter_phrase(filter, ctx.card, !one);
-                let n = if one && !*up_to {
-                    with_article(&noun)
+                if *up_to && *count == Num::N(crate::ast::ANY_NUMBER) {
+                    format!("any number of {noun}")
                 } else {
-                    format!("{} {noun}", count_words(*count, "one"))
-                };
-                if *up_to { format!("up to {n}") } else { n }
+                    let n = if one && !*up_to {
+                        with_article(&noun)
+                    } else {
+                        format!("{} {noun}", count_words(*count, "one"))
+                    };
+                    if *up_to { format!("up to {n}") } else { n }
+                }
             } else {
                 let items: Vec<String> =
                     types.iter().map(|t| with_article(type_noun(*t))).collect();
@@ -8633,6 +8656,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *each_type {
                 text.push_str(" of each permanent type");
             }
+            if let Some(n) = total_power {
+                let _ = write!(text, " with total power {n} or less");
+            }
             match by {
                 ChooseBy::Each => {
                     let s = ctx.subj(*who);
@@ -8644,6 +8670,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChooseBy::You => Clause::imperative(format!("for each player, you choose {text}")),
                 ChooseBy::Bare => Clause::imperative(format!("for each player, choose {text}")),
+                ChooseBy::Destroy => {
+                    Clause::imperative(format!("for each player, destroy {text}"))
+                }
             }
         }
         // "Target opponent chooses a creature they control."
@@ -9269,6 +9298,50 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *tapped { " tapped" } else { "" }
         )),
         // "Two target players exchange life totals." (CR 701.12c).
+        // "Its owner may put it on top of their library. If they do, Clash
+        // of Elements deals 2 damage to them. If they didn't put the card on
+        // top of their library, they put it on the bottom."
+        Effect::OwnerMayTop { what, damage } => {
+            let o = ctx.obj(*what);
+            let src = ctx.source();
+            Clause::imperative(format!(
+                "its owner may put {o} on top of their library. If they do, {src} deals {damage} \
+                 damage to them. If they didn't put the card on top of their library, they put \
+                 it on the bottom"
+            ))
+        }
+        Effect::CantAttackYouThisTurn { who } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                "can't attack you or planeswalkers you control this turn".to_string(),
+            )
+        }
+        Effect::OpponentsCastFromHandOnly => Clause::imperative(
+            "until your next turn, your opponents can't cast spells from anywhere other than \
+             their hands"
+                .to_string(),
+        ),
+        // "You control target opponent during their next turn." (CR 723).
+        Effect::ControlPlayer { who, combat_only } => {
+            let o = ctx.obj(*who);
+            Clause::imperative(format!(
+                "you control {o} during their next {}",
+                if *combat_only { "combat phase" } else { "turn" }
+            ))
+        }
+        Effect::CrossReveal { who } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                "each reveal the top card of their library. They each lose life equal to the \
+                 mana value of the card revealed by the other player. Then they each put the \
+                 card they revealed into their hand"
+                    .to_string(),
+            )
+        }
         Effect::ExchangeLifeBetween { who } => {
             let s = ctx.subj(*who);
             Clause::with_subject(*who, s, "exchange life totals".to_string())
@@ -9296,6 +9369,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             // "If they do, you draw a card." (Stiltzkin).
             ctx.they_paid = true;
+            // "Choose another player. That player gains control of target
+            // Treasure you control." (Discerning Financier).
+            let s = if *to == Recipient::AnotherPlayer {
+                "choose another player. That player".to_string()
+            } else {
+                s
+            };
             Clause::with_subject(*to, s, format!("{v} control of {o}"))
         }
         Effect::ExchangeControl { what } => {
@@ -12018,6 +12098,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             transformed,
             front_up,
             enters_attacking,
+            no_zone,
         } => {
             // "choose a card at random exiled with this enchantment and put
             // it onto the battlefield tapped" (Omenpath Journey).
@@ -12157,7 +12238,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // Activated from the graveyard: "Return this card from your
             // graveyard to the battlefield tapped."
             let from_graveyard = *what == Recipient::Source && works_from_graveyard(ctx.current);
-            let mut text = if *front_up {
+            let mut text = if *no_zone {
+                // "return that card under your control with a finality
+                // counter on it" (Meathook Massacre II).
+                format!("return {o} under your control{tapped}")
+            } else if *front_up {
                 // A transforming card's back face returning itself (CR
                 // 712.14): "return it to the battlefield (front face up)".
                 format!("return {o} to the battlefield{tapped} (front face up)")
@@ -16473,7 +16558,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "a player does"
             } else if std::mem::take(&mut ctx.player_did) {
                 ctx.player_they = true;
-                "the player does"
+                // "If they do, they add {C} for each counter on it."
+                // (Cheering Crowd): the player named "they" again.
+                if matches!(
+                    inner.first().and_then(|s| s.effects.first()),
+                    Some(Effect::PlayerDoes {
+                        who: Recipient::TriggeringThey,
+                        ..
+                    })
+                ) {
+                    "they do"
+                } else {
+                    "the player does"
+                }
             } else if std::mem::take(&mut ctx.they_paid) {
                 "they do"
             } else {
@@ -17587,9 +17684,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             inner,
         } => {
             let body = lowercase_first(sentences(inner, ctx).trim_end_matches('.'));
+            // "its controller may search their library ..." (Krenko's
+            // Buzzcrusher): `you may <clause>`.
+            let body = body.strip_prefix("you may ").map_or(body.clone(), |b| format!("may {b}"));
             let (first, rest) = body.split_once(' ').unwrap_or((&body, ""));
             let third = match first {
                 "search" => "searches".to_string(),
+                "may" => "may".to_string(),
                 w => format!("{w}s"),
             };
             let rest = rest.replace("your ", "their ");
@@ -17918,7 +18019,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let who = if again {
                 "they".to_string()
             } else {
-                ctx.obj(*who)
+                ctx.subj(*who)
             };
             if let [one] = inner.as_slice()
                 && let [
@@ -17973,6 +18074,59 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.player_did = true;
             let have = if *have_you { "have you " } else { "" };
             Clause::imperative(format!("{who} may {have}{}", body.trim_end_matches('.')))
+        }
+        // "Its controller amasses Goblins X, where X is that creature's
+        // power.": the sentence written for "you", its verbs in the third
+        // person.
+        Effect::PlayerDoes { who, inner } => {
+            let who = if ctx.player_they {
+                "they".to_string()
+            } else {
+                ctx.subj(*who)
+            };
+            let body = lowercase_first(&sentences(inner, ctx));
+            let body = body.strip_prefix("you ").unwrap_or(&body);
+            let body = body
+                .replace("your hand", "their hand")
+                .replace("your library", "their library")
+                .replace("your graveyard", "their graveyard");
+            let third = |v: &str| -> String {
+                match v {
+                    "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
+                    | "sacrifice" | "shuffle" | "exile" | "return" | "mill" | "scry"
+                    | "surveil" | "gain" | "lose" | "search" => {
+                        if v.ends_with('s') || v.ends_with('h') {
+                            format!("{v}es")
+                        } else if let Some(stem) = v.strip_suffix('y') {
+                            format!("{stem}ies")
+                        } else {
+                            format!("{v}s")
+                        }
+                    }
+                    v => v.to_string(),
+                }
+            };
+            let conj = |s: &str| -> String {
+                let (v, rest) = s.split_once(' ').unwrap_or((s, ""));
+                if rest.is_empty() {
+                    third(v)
+                } else {
+                    format!("{} {rest}", third(v))
+                }
+            };
+            // "If they do, they add {C} ...": "they" takes the plain verb.
+            let mut text = if who == "they" {
+                body.trim_end_matches('.').to_string()
+            } else {
+                conj(body.trim_end_matches('.'))
+            };
+            // "..., then draws that many cards".
+            if who != "they"
+                && let Some((a, b)) = text.clone().split_once(", then ")
+            {
+                text = format!("{a}, then {}", conj(b));
+            }
+            Clause::imperative(format!("{who} {text}"))
         }
         Effect::YouMay(inner) => {
             if let [one] = inner.as_slice()
@@ -26072,6 +26226,12 @@ fn reduce_text(cost: &crate::ast::Cost, card: &Card) -> String {
         Some((by, crate::ast::ReduceBy::If(StaticCond::DuringYourTurn))) => {
             format!(" This ability costs {by} less to activate during your turn.")
         }
+        // "where X is this creature's power" (The Dominion Bracelet's
+        // granted ability): the source named in full.
+        Some((_, crate::ast::ReduceBy::Where(crate::ast::CountExpr::SourcePower))) => {
+            " This ability costs {X} less to activate, where X is this creature's power."
+                .to_string()
+        }
         Some((_, crate::ast::ReduceBy::Where(e))) => format!(
             " This ability costs {{X}} less to activate, where X is {}.",
             count_phrase(e, card, false)
@@ -30791,6 +30951,9 @@ fn rule_players_text(ps: mtg_core::card::RulePlayers, plural: bool) -> &'static 
         mtg_core::card::RulePlayers::Opponents if plural => "your opponents",
         mtg_core::card::RulePlayers::Opponents => "each opponent",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => {
+            "each opponent who attacked you or a planeswalker you control this turn"
+        }
     }
 }
 

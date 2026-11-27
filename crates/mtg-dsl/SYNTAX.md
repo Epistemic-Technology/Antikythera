@@ -395,8 +395,9 @@ Comma-separated, printed in the order written: mana symbols (`{1}{R}`),
 `{T}`, `sacrifice this`, `sacrifice Goblin` (a filter: the player chooses
 a matching permanent they control; a cost has one such part, so
 `sacrifice black creature, sacrifice red creature` is an error), `sacrifice granter`, `tap granter`,
-`unattach granter` (in a quoted ability an Aura or Equipment grants:
+`unattach granter`, `exile granter` (in a quoted ability an Aura or Equipment grants:
 "Sacrifice Blazing Torch", "Tap Fishing Pole", "Unattach Leonin Bola",
+"Exile The Dominion Bracelet": the granter is exiled as the cost is paid,
 see `has ability`), `discard 1 card`, `discard 1 card
 at random` ("Discard a card at random": the card is picked at random as
 the cost is paid, CR 701.9b), `discard creature
@@ -1879,7 +1880,10 @@ permanent indefinitely.
 player subject other than `you`; CR 613.1b) prints "Target opponent gains
 control of target permanent you control.": that player gains control
 indefinitely (`an opponent gains control of this artifact`: "An opponent
-gains control of this artifact.", the game's one opponent). A following
+gains control of this artifact.", the game's one opponent; `another
+player gains control of target Treasure you control`: "Choose another
+player. That player gains control of target Treasure you control.", the
+controller's choice, which with two players is the opponent). A following
 `if they do,` prints "If they do, ..." and holds
 only if the permanent changed hands (Stiltzkin); `you may have` prints "you
 may have target opponent gain control of ...". `whenever an opponent gains
@@ -1915,7 +1919,17 @@ creates a 2/2 green Boar creature token.", Curse of the Swine; any `this
 way` verb, `destroyed`, `graveyarded` printed "put into a graveyard"):
 after the sentences before it, the sentence, written for "you", is done
 once for each object the resolution moved that way and that matched the
-filter as it last existed, by that object's controller then (CR 608.2h).
+filter as it last existed, by that object's controller then (CR 608.2h);
+`for each land destroyed this way its controller: you may search basic
+land card to battlefield tapped` prints "..., its controller may search
+their library ..." (Krenko's Buzzcrusher: that player decides).
+`2 target player cross reveal top card` (Parker Luck) prints "Two target
+players each reveal the top card of their library. They each lose life
+equal to the mana value of the card revealed by the other player. Then
+they each put the card they revealed into their hand.": both cards are
+revealed, each player loses life equal to the other's card's mana value
+(an empty library reveals nothing, 0), then each card goes to its
+owner's hand.
 `2 target player exchange life totals` ("Two target players exchange life
 totals.", Soul Conduit; `you may 2 target player exchange life totals`:
 "you may have two target players exchange life totals", Axis of
@@ -1984,7 +1998,43 @@ control"): exiles the permanents (or spells); each card exiled this way
 may be cast by its owner from exile for {2} rather than its mana cost, with
 its usual timing, for as long as it stays exiled (a land can't be played
 this way; a token or a copy of a spell ceases to exist). Prints "Airbend
-target nonland permanent."
+target nonland permanent." `choose up to 1 target creature then airbend
+all other creature except target 1` ("Choose up to one target creature,
+then airbend all other creatures.", Avatar's Wrath): `<group> except
+target N` is the group without that target (all of it when none was
+chosen), printed as the group. `opponents cast only from hand until your
+next turn` prints "Until your next turn, your opponents can't cast spells
+from anywhere other than their hands." (CR 601.3): until the
+controller's next turn begins, the controller's opponents can't cast a
+spell from a graveyard, a library, or exile (those airbent included).
+`owner may top target 1 dealing 2 damage else bottom` (Clash of
+Elements) prints "Its owner may put it on top of their library. If they
+do, Clash of Elements deals 2 damage to them. If they didn't put the card
+on top of their library, they put it on the bottom.": the owner decides
+(CR 608.2d).
+`they can't attack you or planeswalkers this turn` ("they can't attack
+you or planeswalkers you control this turn", Sandswirl Wanderglyph, after
+`whenever an opponent casts a spell during their turn`, a spell cast on
+its caster's own turn): until end of turn, creatures that player controls
+can't attack the controller or planeswalkers the controller controls (CR
+508.1c). The static `opponents who attacked you can't cast spells` prints
+"Each opponent who attacked you or a planeswalker you control this turn
+can't cast spells.": a player who declared a creature attacking the
+controller or one of their planeswalkers this turn can't cast spells for
+the rest of it.
+`you control target opponent during their next turn` (CR 723: "You
+control target opponent during their next turn."; `... during their next
+combat phase`, CR 723.2, Secret of Bloodbending; `if additional cost
+paid, you control that player during their next turn instead`): from the
+beginning of that player's next turn (one they actually take, CR 723.1b)
+until the next turn begins, or only during that turn's combat phase, the
+controller makes every decision the player makes (CR 723.5;
+`Decision::player` is the controlling player, and
+`Engine::controlled_player` says whose decision it is; scenarios: the
+controlling player's lines, `turn 4 A: attack "Grizzly Bears"` for B's
+creature). The latest such effect for a player's next turn wins (CR
+723.1a). What the controlled player can see is not yet shown to the
+controlling player (CR 723.4).
 `return all creature card from your graveyard to battlefield` ("Return
 all creature cards from your graveyard to the battlefield."): every card
 in the controller's graveyard matching the filter enters under its owner's
@@ -2455,7 +2505,9 @@ control` is "other creature you control that's a token or a Rabbit"
 controls it; `exile target creature you own then return it to
 battlefield under your control`, Slip On the Ring) is judged for targets
 and an effect's groups, by the caster or the effect's controller;
-elsewhere it doesn't restrict.
+elsewhere it doesn't restrict. In a count, `count each permanent you own
+your opponents control` prints "for each permanent you own that your
+opponents control" (Iroh, Tea Master).
 `commander creature you own` ("commander creatures you own") and
 `commander creature or planeswalker` ("a commander that's a creature or
 planeswalker") match nothing: the game has no commanders (CR 903.3).
@@ -2971,7 +3023,10 @@ controller draws a card"); `controller of that creature` prints "that
 creature's controller" ("that land's controller" for an Aura that
 enchants a land). `return triggering card to battlefield tapped under
 your control` takes `tapped` and `under your control` (else "under its
-owner's control"). A target card from a graveyard that isn't yours (`target
+owner's control"); `return triggering card under your control with 1
+finality counter` (no `to battlefield`) prints Meathook Massacre II's
+"return that card under your control with a finality counter on it"
+(to the battlefield all the same). A target card from a graveyard that isn't yours (`target
 creature card from a graveyard`, `... from an opponent's graveyard`)
 returned `under your control` prints "put ... onto the battlefield under
 your control"; `put that target 1 onto battlefield tapped` is the same
@@ -3853,7 +3908,15 @@ controls` (you choose for every player), `for each player, you choose
 from among permanent that player controls each of artifact, ...` ("For
 each player, you choose from among the permanents that player controls
 an artifact, ..."), `for each player, choose creature with power 2 or
-less that player controls` (no "you"); `choose up to 1 creature chosen`
+less that player controls` (no "you"), `for each player, destroy up to 1
+nonbasic land that player controls` ("For each player, destroy up to one
+nonbasic land that player controls.", Krenko's Buzzcrusher: not targeted;
+the controller chooses for each player, then what was chosen is
+destroyed; `destroyed this way` counts it), `each player chooses any
+number creature they control with total power 4 or less` ("Each player
+chooses any number of creatures they control with total power 4 or
+less", Destined Confrontation: the powers chosen add up to at most 4, a
+negative power subtracting); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
 After such a choice, the recipient `the rest` is what could have been
 chosen and wasn't (`destroy the rest`, `... then sacrifices the rest`),
@@ -4210,7 +4273,9 @@ creature"),
 1 card` ("that creature's controller may draw a card", Fecundity) /
 `controller of that target 1 may have this deal 1 damage to target 1`
 ("That creature's controller may have this artifact deal 1 damage to
-it.", Requiem Monolith: the source deals it)
+it.", Requiem Monolith: the source deals it) /
+`that player may put 1 +1/+1 counter on this` ("that player may put a
++1/+1 counter on this creature", Cheering Crowd)
 (another player decides and acts as it resolves, CR 608.2d; an act they
 can't complete isn't offered; a following `if they do,` prints "If the
 player does,"; `deal 3 damage to any target; then controller of that
@@ -4219,7 +4284,19 @@ this new targets` prints Chain Lightning's "Then that player or that
 permanent's controller may pay {R}{R}. If the player does, they may copy
 this spell and may choose a new target for that copy.": the controller of
 an "any target" that is a player is that player, and the copy is the
-paying player's, CR 707.10), `any player may <clause>` / `any opponent
+paying player's, CR 707.10), `<who> does <sentence>` (the sentence
+written for "you", done by another player as their own, CR 608.2d; its
+targets and amounts are still the ability's): `its controller does amass
+Goblins count where power of that target 1` ("Its controller amasses
+Goblins X, where X is that creature's power.", Azog, Moria's Ruin), `then
+that player does discover count where mana value of target 1` ("Then that
+player discovers X, where X is its mana value.", Zoyowa's Justice: the
+target's owner, after `owner of target ... shuffles it into library`),
+`target player does discard any number cards chosen then draw count that
+many discarded this way cards` ("Target player discards any number of
+cards, then draws that many cards."), `if they do, they does add {C}
+count where counters on this` ("If they do, they add {C} for each counter
+on it.", Cheering Crowd: the mana is that player's), `any player may <clause>` / `any opponent
 may <clause>` ("Any player may pay 5 life", CR 608.2d: starting with the
 active player and in turn order, CR 101.4, each player, or each
 opponent, may do it as their own, until one does; an act they can't
@@ -6104,7 +6181,7 @@ Forms that change only how Oracle words what an existing form does:
 | `reduced {1} during your turn` | "This ability costs {1} less to activate during your turn." |
 | `the chosen target 1` | "the chosen creature", after "choose target creature" |
 | `choose any number of target creature; put 1 +1/+1 counter on target 1` | "Choose any number of target creatures. Put a +1/+1 counter on each of them." (Nature's Panoply): the group named first, then acted on |
-| `for each opponent, tap up to 1 target creature that opponent controls` | "For each opponent, tap up to one target creature that player controls." The game has two players, so it happens once, with one target an opponent controls (or none); `that opponent controls` is allowed only in such a sentence, and "those creatures" names its targets plainly ("Put a stun counter on each of those creatures."). |
+| `for each opponent, tap up to 1 target creature that opponent controls` | "For each opponent, tap up to one target creature that player controls." The game has two players, so it happens once, with one target an opponent controls (or none); `that opponent controls` is allowed only in such a sentence (`that named opponent controls` prints "that opponent controls", Omega, Heartless Evolution), and "those creatures" names its targets plainly ("Put a stun counter on each of those creatures."). |
 | `for each player, destroy up to 1 target creature that player controls` | "For each player, destroy up to one target creature that player controls." One target for each player: with two players, up to two targets controlled by different players (CR 115.1); `that player controls` in such a sentence means this, and only `up to 1 target` is allowed. A sentence `for each player, [you] choose ...` is a choice instead (see `each player chooses`). |
 | `choose up to 1 target creature`, `choose up to 1 another target creature` | "Choose up to one target creature.", "Choose up to one other target creature." (no effect of its own; the later sentences name it: `that target 1 can't be blocked and has base power and toughness 1/1`, "That creature can't be blocked this turn and has base power and toughness 1/1 until end of turn."; with none chosen they do nothing). `if target 1 is suspected, exile target 1; otherwise, suspect target 1` prints "If it's suspected, exile it. Otherwise, suspect it.": an `otherwise` may follow a target check. |
 | `choose target creature you control and target creature you don't control` | "Choose target creature you control and target creature you don't control." (two targets named at once; no effect of its own) |

@@ -754,7 +754,10 @@ impl GameState {
         }
         // "Spells with the chosen name can't be cast." (CR 201.3); "lands
         // with the chosen name can't be played" (Conjurer's Ban).
-        if self.player_static_sources > 0 || !self.name_rules.is_empty() {
+        if self.player_static_sources > 0
+            || !self.name_rules.is_empty()
+            || !self.hand_only_casts.is_empty()
+        {
             let banned = |def: crate::card::CardRef| {
                 self.name_cant_be_cast(def, p) || self.spell_cant_be_cast(def, p)
             };
@@ -773,7 +776,11 @@ impl GameState {
                             .is_some_and(|f| unplayable(*f))
                     })
                 }
-                Choice::CastFace { card, .. } if self.cast_from_banned(*card) => false,
+                Choice::CastFace { card, .. }
+                    if self.cast_from_banned(*card) || self.cast_from_hand_only(*card, p) =>
+                {
+                    false
+                }
                 Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
                     self.pool
                         .get(o.def)
@@ -796,8 +803,13 @@ impl GameState {
                 | Choice::CastHarmonize { card: id, .. } => {
                     !self.objects.get(*id).is_some_and(|o| banned(o.def))
                         && !self.cast_from_banned(*id)
+                        && !self.cast_from_hand_only(*id, p)
                 }
-                Choice::CastDisturb(id) if self.cast_from_banned(*id) => false,
+                Choice::CastDisturb(id)
+                    if self.cast_from_banned(*id) || self.cast_from_hand_only(*id, p) =>
+                {
+                    false
+                }
                 Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
                     self.pool
                         .get(o.def)
@@ -2318,6 +2330,7 @@ impl GameState {
     /// the active player, the chooser picks each slot's permanents among
     /// that player's; what was chosen and what could have been are
     /// remembered for "the rest" and "chosen this way".
+    #[allow(clippy::too_many_lines)] // the players, then each slot's picks
     fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
         let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
         match spec.who {
@@ -2365,6 +2378,10 @@ impl GameState {
                 })
                 .collect();
             let mut picked: Vec<ObjId> = Vec::new();
+            // "with total power 4 or less": the power chosen so far.
+            let mut total = 0i32;
+            let power =
+                |s: &Self, id: ObjId| s.characteristics(id).map_or(0, |c| i32::from(c.power));
             for slot in &spec.slots {
                 let mut cands: Vec<ObjId> = pool
                     .iter()
@@ -2375,12 +2392,28 @@ impl GameState {
                     if cands.is_empty() {
                         break;
                     }
-                    let id = if !spec.up_to && cands.len() == 1 {
-                        cands[0]
+                    // A candidate may be chosen if the negative powers
+                    // still choosable could bring the total back within
+                    // the limit; stopping needs the total within it.
+                    let mut allowed = cands.clone();
+                    let mut may_stop = spec.up_to;
+                    if let Some(limit) = spec.total_power {
+                        let neg: i32 = cands.iter().map(|c| power(self, *c).min(0)).sum();
+                        allowed.retain(|c| {
+                            let p = power(self, *c);
+                            total + p + (neg - p.min(0)) <= limit
+                        });
+                        may_stop = total <= limit;
+                        if allowed.is_empty() {
+                            break;
+                        }
+                    }
+                    let id = if !may_stop && allowed.len() == 1 {
+                        allowed[0]
                     } else {
                         let mut options: Vec<Choice> =
-                            cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
-                        if spec.up_to {
+                            allowed.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                        if may_stop {
                             options.push(Choice::Done);
                         }
                         let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
@@ -2391,6 +2424,7 @@ impl GameState {
                     };
                     cands.retain(|c| *c != id);
                     if !picked.contains(&id) {
+                        total += power(self, id);
                         picked.push(id);
                     }
                 }
@@ -10175,10 +10209,12 @@ impl GameState {
                     && self.objects.contains_key(g)
                 {
                     match cost.chosen {
-                        crate::card::ChosenCost::Sacrifice
-                        | crate::card::ChosenCost::Return
-                        | crate::card::ChosenCost::Exile => {
+                        crate::card::ChosenCost::Sacrifice | crate::card::ChosenCost::Return => {
                             self.sacrifice(g);
+                        }
+                        // "Exile The Dominion Bracelet".
+                        crate::card::ChosenCost::Exile => {
+                            self.move_object(g, Zone::Exile, false);
                         }
                         // "Tap Fishing Pole".
                         crate::card::ChosenCost::Tap => {
@@ -13437,6 +13473,14 @@ impl GameState {
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
+            }
+            Recipient::GroupExceptTarget(t, f) => {
+                self.group_into(ctx, f, &mut out);
+                if let Some(Target::Object(id)) = ctx.targets.get(usize::from(t)) {
+                    let id = *id;
+                    out.retain(|o| *o != Target::Object(id));
+                }
+                self.note_group(&out);
             }
             Recipient::ExiledCard => {
                 // CR 607.2a: what the source's linked ability exiled, while
@@ -18339,6 +18383,34 @@ impl GameState {
                     l.declined.extend(declined);
                 }
             }
+            // "Its controller amasses Goblins X": each named player in turn
+            // order (CR 101.4) does these as their own (CR 608.2d).
+            Effect::PlayerDoes { who, effects } => {
+                let named: SmallVec<[PlayerId; 4]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                let mut players: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                let mut p = self.active_player;
+                for _ in 0..self.num_players() {
+                    if named.contains(&p) && self.player(p).lost.is_none() {
+                        players.push(p);
+                    }
+                    p = self.next_player(p);
+                }
+                let you = ctx.controller;
+                for p in players {
+                    ctx.controller = p;
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+                ctx.controller = you;
+            }
             // "Any player may pay 5 life. If a player does, ...": from the
             // active player in turn order (CR 101.4), until one does.
             Effect::AnyPlayerMay { opponents, effects } => {
@@ -20344,6 +20416,76 @@ impl GameState {
                 };
                 self.change_life(loser, -diff);
                 self.gain_life(gainer, diff.unsigned_abs());
+            }
+            Effect::CantAttackYouThisTurn { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let pair = (p, ctx.controller);
+                        if !self.attack_bans.contains(&pair) {
+                            self.attack_bans.push(pair);
+                        }
+                    }
+                }
+            }
+            Effect::OpponentsCastFromHandOnly => {
+                if !self.hand_only_casts.contains(&ctx.controller) {
+                    self.hand_only_casts.push(ctx.controller);
+                }
+            }
+            Effect::ControlPlayer { who, combat_only } => {
+                let Some(p) = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                else {
+                    return;
+                };
+                // CR 723.1a: the latest effect for that player's next turn
+                // is the one that works.
+                self.player_control
+                    .retain(|c| !(c.controlled == p && c.turn.is_none()));
+                self.player_control.push(crate::state::PlayerControl {
+                    controller: ctx.controller,
+                    controlled: p,
+                    combat_only: *combat_only,
+                    turn: None,
+                });
+            }
+            Effect::CrossReveal { who } => {
+                let ps: SmallVec<[PlayerId; 2]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                    .collect();
+                let [a, b, ..] = ps[..] else {
+                    return;
+                };
+                if a == b {
+                    return;
+                }
+                let top = |s: &Self, p: PlayerId| s.player(p).library.last().copied();
+                let (ta, tb) = (top(self, a), top(self, b));
+                let mv = |s: &Self, c: Option<ObjId>| {
+                    c.map_or(0, |id| s.pool.get(s.objects[id].def).mana_cost.mana_value())
+                };
+                let (ma, mb) = (mv(self, ta), mv(self, tb));
+                for c in [ta, tb].into_iter().flatten() {
+                    self.reveal_in_library(c);
+                }
+                // Each loses life equal to the other's card (CR 119.3).
+                self.lose_life(a, mb);
+                self.lose_life(b, ma);
+                for c in [ta, tb].into_iter().flatten() {
+                    if self.objects.get(c).is_some_and(|o| o.zone == Zone::Library) {
+                        self.move_object(c, Zone::Hand, false);
+                    }
+                }
             }
             Effect::GiveControl { of, to } => {
                 ctx.did = false;

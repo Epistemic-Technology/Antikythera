@@ -1095,6 +1095,9 @@ impl Decompiler<'_> {
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
             CoreRecipient::Group(i) => Recipient::Group(i),
+            CoreRecipient::GroupExceptTarget(t, i) => {
+                Recipient::GroupExceptTarget(usize::from(t), i)
+            }
             CoreRecipient::RandomOf(i) => Recipient::RandomOf(i),
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
             CoreRecipient::Batch(i) => Recipient::Batch(i),
@@ -1419,6 +1422,7 @@ impl Decompiler<'_> {
                 transformed: *transformed,
                 front_up: false,
                 enters_attacking: false,
+                no_zone: false,
             },
             CoreEffect::Regenerate { to } => Effect::Regenerate { to: r(*to) },
             CoreEffect::Exile { what } | CoreEffect::ExileLinked { what, until: false } => {
@@ -1768,6 +1772,7 @@ impl Decompiler<'_> {
                     types,
                     each_type,
                     among: c.among.as_ref().map(|f| self.filter(f)),
+                    total_power: c.total_power,
                 }
             }
             CoreEffect::CantBeTargeted { what, ban } => Effect::CantBeTargeted {
@@ -2074,6 +2079,10 @@ impl Decompiler<'_> {
                 who: Self::recipient(*who),
                 inner: self.sentences(effects),
                 have_you: *have_you,
+            },
+            CoreEffect::PlayerDoes { who, effects } => Effect::PlayerDoes {
+                who: Self::recipient(*who),
+                inner: self.sentences(effects),
             },
             CoreEffect::IfKicked(inner) => Effect::IfKicked(self.sentences(inner)),
             CoreEffect::KeepMana(inner) => Effect::KeepMana(self.sentences(inner)),
@@ -2453,6 +2462,15 @@ impl Decompiler<'_> {
             },
             CoreEffect::ExchangeLife { with } => Effect::ExchangeLife { with: r(*with) },
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
+            CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
+            CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
+            CoreEffect::CantAttackYouThisTurn { who } => {
+                Effect::CantAttackYouThisTurn { who: r(*who) }
+            }
+            CoreEffect::ControlPlayer { who, combat_only } => Effect::ControlPlayer {
+                who: r(*who),
+                combat_only: *combat_only,
+            },
             CoreEffect::GiveControl { of, to } => Effect::GiveControl {
                 of: r(*of),
                 to: r(*to),

@@ -5107,6 +5107,10 @@ pub enum Recipient {
     /// ("all artifacts", "each creature with flying", "white creatures you
     /// control").
     Group(u16),
+    /// `Group(g)` without the `n`th target ("Choose up to one target
+    /// creature, then airbend all other creatures.", Avatar's Wrath): every
+    /// matching battlefield object but that target, if chosen.
+    GroupExceptTarget(u8, u16),
     /// One battlefield object matching the pool's `n`th interned filter,
     /// picked at random as the effect happens ("a creature an opponent
     /// controls chosen at random"), from the game's random number
@@ -6269,6 +6273,42 @@ pub enum Effect {
         /// player decides, and the effect's controller does these.
         #[serde(default)]
         have_you: bool,
+    },
+    /// "Until your next turn, your opponents can't cast spells from
+    /// anywhere other than their hands." (Avatar's Wrath; CR 601.3): until
+    /// the controller's next turn begins.
+    OpponentsCastFromHandOnly,
+    /// "You control target opponent during their next turn." (CR 723): the
+    /// effect's controller makes every decision the first player `who`
+    /// names makes during that player's next turn (only its combat phase
+    /// with `combat_only`: "during their next combat phase", CR 723.2).
+    ControlPlayer {
+        who: Recipient,
+        combat_only: bool,
+    },
+    /// "They can't attack you or planeswalkers you control this turn."
+    /// (Sandswirl Wanderglyph; CR 508.1c): until end of turn, creatures
+    /// the players `who` names control can't attack the effect's
+    /// controller or planeswalkers they control.
+    CantAttackYouThisTurn {
+        who: Recipient,
+    },
+    /// "Two target players each reveal the top card of their library. They
+    /// each lose life equal to the mana value of the card revealed by the
+    /// other player. Then they each put the card they revealed into their
+    /// hand." (Parker Luck): the two players `who` names; a player with an
+    /// empty library reveals nothing, which has mana value 0.
+    CrossReveal {
+        who: Recipient,
+    },
+    /// "Its controller amasses Goblins X", "that player discovers X",
+    /// "target player discards any number of cards, then draws that many
+    /// cards": each player `who` names, in turn order, does these as their
+    /// own (CR 608.2d: the instructions are that player's; the effect's
+    /// targets and amounts are still the resolving ability's).
+    PlayerDoes {
+        who: Recipient,
+        effects: Vec<Effect>,
     },
     /// "Any player may pay 5 life", "any opponent may sacrifice a creature
     /// of their choice" (CR 608.2d): starting with the active player and in
@@ -7818,6 +7858,7 @@ impl Effect {
                 // controller's choice (CR 609.7a).
                 | Effect::CreateReplacement(_)
                 | Effect::PlayerMay { .. }
+                | Effect::PlayerDoes { .. }
                 | Effect::AnyPlayerMay { .. }
                 | Effect::ForEachCouldnt(_)
                 | Effect::EachPutsFromGraveyard { .. }
@@ -8126,6 +8167,12 @@ pub struct ChooseFor {
     pub among: Option<ObjFilter>,
     /// "up to two creatures": the chooser may choose fewer.
     pub up_to: bool,
+    /// "any number of creatures they control with total power 4 or less"
+    /// (Destined Confrontation): the powers of what each chooser chooses
+    /// add up to at most this (a negative power subtracts, per its
+    /// ruling).
+    #[serde(default)]
+    pub total_power: Option<i32>,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.
@@ -8693,6 +8740,9 @@ pub enum RulePlayers {
     Opponents,
     /// "Enchanted player": the player its source (a Curse) is attached to.
     Enchanted,
+    /// "Each opponent who attacked you or a planeswalker you control this
+    /// turn" (Sandswirl Wanderglyph).
+    AttackedYou,
 }
 
 /// Which permanents can't be turned face up (`PlayerStaticKind::FaceUpBan`).
@@ -10304,6 +10354,9 @@ pub enum SpellOrdinal {
     /// "a spell during an opponent's turn": any spell cast on another
     /// player's turn.
     OnOpponentsTurn,
+    /// "an opponent casts a spell during their turn" (Sandswirl
+    /// Wanderglyph): any spell cast on its caster's own turn.
+    OnOwnTurn,
     /// "their first noncreature spell each turn": a noncreature spell, the
     /// first of its caster's noncreature spells this turn (counted by the
     /// trigger, not by `holds`).
@@ -10340,6 +10393,7 @@ impl SpellOrdinal {
             SpellOrdinal::NotFirstOnOwnTurn => n >= 2 && own_turn,
             SpellOrdinal::FirstOnOpponentsTurn => n == 1 && !own_turn,
             SpellOrdinal::OnOpponentsTurn => !own_turn,
+            SpellOrdinal::OnOwnTurn => own_turn,
             SpellOrdinal::FromExile
             | SpellOrdinal::FromGraveyard
             | SpellOrdinal::FromYourGraveyard
@@ -12293,6 +12347,7 @@ impl AbilityDef {
             out.push(e);
             if let Effect::YouMay(inner)
             | Effect::PlayerMay { effects: inner, .. }
+            | Effect::PlayerDoes { effects: inner, .. }
             | Effect::AnyPlayerMay { effects: inner, .. }
             | Effect::IfKicked(inner)
             | Effect::IfYouDo(inner)

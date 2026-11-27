@@ -135,6 +135,9 @@ pub struct Engine {
     /// Boxed: taking an inline `Option<GameState>` would copy it on every
     /// step.
     snapshot: Option<Box<Snapshot>>,
+    /// The player whose decision `current` is when another player makes
+    /// it for them (CR 723.5: `current` names the controlling player).
+    controlled: Option<PlayerId>,
 }
 
 impl Engine {
@@ -182,6 +185,7 @@ impl Engine {
             // A game takes a few hundred decisions.
             history: Vec::with_capacity(512),
             snapshot: None,
+            controlled: None,
         };
         engine.advance(None, Vec::new());
         engine
@@ -367,6 +371,7 @@ impl Engine {
             current: StepResult::Over(GameResult::Draw),
             history: Vec::new(),
             snapshot: None,
+            controlled: None,
         };
         engine.advance(None, Vec::new());
         engine
@@ -386,6 +391,13 @@ impl Engine {
         self.snapshot.is_some()
     }
 
+    /// When another player makes the current decision for its player (CR
+    /// 723.5: `Decision::player` is the controlling player), whose decision
+    /// it is.
+    pub fn controlled_player(&self) -> Option<PlayerId> {
+        self.controlled
+    }
+
     pub fn history(&self) -> &[ChoiceId] {
         &self.history
     }
@@ -402,6 +414,24 @@ impl Engine {
         self.state.determinize(viewer, seed);
         if self.state.mid.pending.is_none() {
             self.current = self.state.run();
+            self.redirect();
+        }
+    }
+
+    /// CR 723.5: a decision of a player another player controls is put to
+    /// the controlling player (`Decision::player`); `controlled` keeps
+    /// whose it is.
+    fn redirect(&mut self) {
+        self.controlled = None;
+        if self.state.player_control.is_empty() {
+            return;
+        }
+        if let StepResult::Decision(d) = &mut self.current {
+            let by = self.state.decider(d.player);
+            if by != d.player {
+                self.controlled = Some(d.player);
+                d.player = by;
+            }
         }
     }
 
@@ -421,7 +451,7 @@ impl Engine {
         else {
             unreachable!("checked above");
         };
-        let player = decision.player;
+        let player = self.controlled.take().unwrap_or(decision.player);
         let mut options = decision.options;
         let option = options.swap_remove(choice as usize);
         // The emptied list is kept for the next priority listing (one
@@ -452,6 +482,11 @@ impl Engine {
     /// replays the action once it is answered. The snapshot this needs is
     /// taken only when such a decision is possible.
     fn advance(&mut self, action: Option<(PlayerId, Choice)>, answers: Vec<ChoiceId>) {
+        self.advance_raw(action, answers);
+        self.redirect();
+    }
+
+    fn advance_raw(&mut self, action: Option<(PlayerId, Choice)>, answers: Vec<ChoiceId>) {
         // The common case: no replacement effects in play, nothing to
         // snapshot or record.
         if !self
@@ -660,6 +695,10 @@ impl GameState {
             rules: Vec::new(),
             player_rules: Vec::new(),
             name_rules: Vec::new(),
+            player_control: Vec::new(),
+            hand_only_casts: Vec::new(),
+            attacked_this_turn: Vec::new(),
+            attack_bans: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
@@ -4024,6 +4063,8 @@ impl GameState {
             self.crewed.clear();
             self.turn_started_at = self.next_timestamp;
             self.turn_number += 1;
+            self.attacked_this_turn.clear();
+            self.attack_bans.clear();
             self.resolutions_this_turn = 0;
             // "During turns other than yours, this Vehicle is an artifact
             // creature" (Midnight Mangler): a new turn can stop a
@@ -4177,6 +4218,23 @@ impl GameState {
             if !self.name_rules.is_empty() {
                 let p = self.active_player;
                 self.name_rules.retain(|r| r.until != p);
+            }
+            if !self.hand_only_casts.is_empty() {
+                let p = self.active_player;
+                self.hand_only_casts.retain(|q| *q != p);
+            }
+            // CR 723.1: a player-controlling effect lasts until the next
+            // turn begins, and one waiting applies to the next turn its
+            // player takes.
+            if !self.player_control.is_empty() {
+                let (p, turn) = (self.active_player, self.turn_number);
+                self.player_control
+                    .retain(|c| c.turn.is_none_or(|t| t == turn));
+                for c in &mut self.player_control {
+                    if c.controlled == p && c.turn.is_none() {
+                        c.turn = Some(turn);
+                    }
+                }
             }
             if !self.delayed_triggers.is_empty() {
                 let p = self.active_player;

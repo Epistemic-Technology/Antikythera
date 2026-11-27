@@ -1356,6 +1356,23 @@ pub struct NameRule {
     pub lands: bool,
 }
 
+/// "You control target opponent during their next turn." (CR 723): the
+/// `controller` makes every choice and decision `controlled` makes (CR
+/// 723.5) during `controlled`'s next turn, from its beginning until the
+/// next turn begins (CR 723.1), or only during that turn's combat phase
+/// with `combat_only` (CR 723.2, Secret of Bloodbending). `turn` is the
+/// turn it applies to, `None` until that player's next turn begins (a
+/// skipped turn isn't taken, CR 723.1b). Only control of the player
+/// changes (CR 723.3): objects keep their controllers, and the controlled
+/// player stays the active player.
+#[derive(Copy, Clone, Debug)]
+pub struct PlayerControl {
+    pub controller: PlayerId,
+    pub controlled: PlayerId,
+    pub combat_only: bool,
+    pub turn: Option<u32>,
+}
+
 /// What spells a player casts this turn cost or have, from a resolved
 /// effect (`Effect::SpellsThisTurn`, CR 601.2f, 611.2a): "Spells you cast
 /// this turn that are black and/or red cost {X} less to cast" (`less`
@@ -2508,6 +2525,21 @@ pub struct GameState {
     /// chosen name." (`Effect::BanChosenName`): until that player's next
     /// turn begins (CR 611.2b).
     pub name_rules: Vec<NameRule>,
+    /// Players controlled by other players (CR 723), pending or during
+    /// their turn.
+    pub player_control: Vec<PlayerControl>,
+    /// "Until your next turn, your opponents can't cast spells from
+    /// anywhere other than their hands." (Avatar's Wrath): the players
+    /// whose opponents can't, until each one's next turn begins.
+    pub hand_only_casts: Vec<PlayerId>,
+    /// (attacking player, attacked player) pairs this turn: a player
+    /// attacked, or a planeswalker they control was (Sandswirl
+    /// Wanderglyph's "each opponent who attacked you or a planeswalker
+    /// you control this turn").
+    pub attacked_this_turn: Vec<(PlayerId, PlayerId)>,
+    /// "They can't attack you or planeswalkers you control this turn.":
+    /// (attacking player, protected player) pairs until end of turn.
+    pub attack_bans: Vec<(PlayerId, PlayerId)>,
     /// "Target creature can't be the target of spells or abilities your
     /// opponents control this turn" (`Effect::CantBeTargeted`): the
     /// permanent, the effect's controller, and what can't target it;
@@ -3463,6 +3495,9 @@ impl GameState {
             crate::card::RulePlayers::You => who == p,
             crate::card::RulePlayers::Opponents => who != p,
             crate::card::RulePlayers::Enchanted => self.attached_player_of(src) == Some(p),
+            crate::card::RulePlayers::AttackedYou => {
+                who != p && self.attacked_this_turn.contains(&(p, who))
+            }
         }
     }
 
@@ -3509,6 +3544,32 @@ impl GameState {
     /// Whether the legend rule (CR 704.5j) doesn't apply to `p`'s
     /// permanents: "The "legend rule" doesn't apply [to permanents you
     /// control] [this turn]."
+    /// Who makes `p`'s choices and decisions now (CR 723.5): the player
+    /// controlling them this turn (the latest such effect, CR 723.1a), or
+    /// `p`.
+    pub fn decider(&self, p: PlayerId) -> PlayerId {
+        if self.player_control.is_empty() {
+            return p;
+        }
+        // CR 506.1: the combat phase's steps.
+        let combat = matches!(
+            self.step,
+            Step::BeginningOfCombat
+                | Step::DeclareAttackers
+                | Step::DeclareBlockers
+                | Step::FirstStrikeDamage
+                | Step::CombatDamage
+                | Step::EndOfCombat
+        );
+        self.player_control
+            .iter()
+            .rev()
+            .find(|c| {
+                c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
+            })
+            .map_or(p, |c| c.controller)
+    }
+
     pub fn legend_rule_off(&self, p: PlayerId) -> bool {
         !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::NoLegendRule)
             || self.player_static_sources > 0
@@ -3582,6 +3643,24 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        if !self.attack_bans.is_empty()
+            && let Some(a) = self.objects.get(attacker)
+        {
+            let protected = match at {
+                Target::Player(p) => Some(p),
+                Target::Object(pw) => self
+                    .objects
+                    .get(pw)
+                    .filter(|_| {
+                        self.characteristics(pw)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
+                    .map(|o| o.controller),
+            };
+            if protected.is_some_and(|q| self.attack_bans.contains(&(a.controller, q))) {
+                return true;
+            }
+        }
         self.player_static_sources > 0 && {
             let Some(a) = self.objects.get(attacker) else {
                 return false;
@@ -4038,6 +4117,15 @@ impl GameState {
     /// Whether card `id` can't be cast from the zone it's in: "Players
     /// can't cast spells from graveyards or libraries."
     /// (`PlayerStaticKind::CantCastFrom`).
+    /// Whether `p` can't cast `id` from where it is: "Until your next turn,
+    /// your opponents can't cast spells from anywhere other than their
+    /// hands." (`hand_only_casts`).
+    pub fn cast_from_hand_only(&self, id: ObjId, p: PlayerId) -> bool {
+        !self.hand_only_casts.is_empty()
+            && self.objects.get(id).is_some_and(|o| o.zone != Zone::Hand)
+            && self.hand_only_casts.iter().any(|q| *q != p)
+    }
+
     pub fn cast_from_banned(&self, id: ObjId) -> bool {
         let Some(o) = self.objects.get(id) else {
             return false;

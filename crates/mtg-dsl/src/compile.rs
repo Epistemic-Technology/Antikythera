@@ -3878,6 +3878,10 @@ impl Compiler<'_> {
         let ti = |i: usize| target_index(tmap, i);
         match r {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
+            Recipient::GroupExceptTarget(t, i) => CoreRecipient::GroupExceptTarget(
+                u8::try_from(ti(t)).unwrap_or(u8::MAX),
+                groups[usize::from(i)],
+            ),
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
             Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
@@ -3936,7 +3940,8 @@ impl Compiler<'_> {
             Recipient::EachOpponent
             | Recipient::EachOtherPlayer
             | Recipient::EachOfYourOpponents
-            | Recipient::AnOpponent => CoreRecipient::EachOpponent,
+            | Recipient::AnOpponent
+            | Recipient::AnotherPlayer => CoreRecipient::EachOpponent,
             Recipient::Source
             | Recipient::SourceNamed
             | Recipient::SourceCard
@@ -4609,6 +4614,7 @@ impl Compiler<'_> {
                 transformed,
                 front_up: _,
                 enters_attacking: _,
+                no_zone: _,
             } => {
                 // "Return this card and target land card ...": the source,
                 // then the target.
@@ -4684,6 +4690,41 @@ impl Compiler<'_> {
                 }),
                 _ => return self.err("exchange control of two permanents"),
             },
+            Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::CantAttackYouThisTurn { who } => {
+                out.push(CoreEffect::CantAttackYouThisTurn { who: r(*who) });
+            }
+            Effect::OwnerMayTop { what, damage } => {
+                let Recipient::Target(t) = *what else {
+                    return self.err("`owner may top` takes a target");
+                };
+                let owner = r(Recipient::OwnerOf(t));
+                let put = |place| CoreEffect::PutInLibrary {
+                    what: r(*what),
+                    place,
+                };
+                out.push(CoreEffect::PlayerMay {
+                    who: owner,
+                    effects: vec![put(mtg_core::card::LibraryPlace::Top)],
+                    have_you: false,
+                });
+                out.push(CoreEffect::Otherwise(vec![put(
+                    mtg_core::card::LibraryPlace::Bottom,
+                )]));
+                out.push(CoreEffect::IfYouDo(vec![CoreEffect::DealDamage {
+                    amount: Num::N(*damage),
+                    to: owner,
+                }]));
+            }
+            Effect::ControlPlayer { who, combat_only } => {
+                out.push(CoreEffect::ControlPlayer {
+                    who: r(*who),
+                    combat_only: *combat_only,
+                });
+            }
+            Effect::CrossReveal { who } => {
+                out.push(CoreEffect::CrossReveal { who: r(*who) });
+            }
             Effect::ExchangeLifeBetween { who } => {
                 out.push(CoreEffect::ExchangeLifeBetween { who: r(*who) });
             }
@@ -5297,6 +5338,7 @@ impl Compiler<'_> {
                 types,
                 each_type,
                 among,
+                total_power,
             } => {
                 use mtg_core::card::{CardType as T, ChooseSlot};
                 let Num::N(n) = count else {
@@ -5340,7 +5382,15 @@ impl Compiler<'_> {
                     slots,
                     among,
                     up_to: *up_to,
+                    total_power: *total_power,
                 })));
+                // "For each player, destroy up to one nonbasic land that
+                // player controls.": what was chosen.
+                if *by == crate::ast::ChooseBy::Destroy {
+                    out.push(CoreEffect::Destroy {
+                        to: CoreRecipient::ThoseObjects,
+                    });
+                }
             }
             Effect::CantBeTargeted { what, ban } => out.push(CoreEffect::CantBeTargeted {
                 what: r(*what),
@@ -5838,6 +5888,13 @@ impl Compiler<'_> {
                 if let Some(rest) = rest {
                     out.extend(self.sentences(std::slice::from_ref(&rest))?);
                 }
+            }
+            Effect::PlayerDoes { who, inner } => {
+                let effects = self.sentences(inner)?;
+                out.push(CoreEffect::PlayerDoes {
+                    who: r(*who),
+                    effects,
+                });
             }
             Effect::UnlessAnyPlayer { act, effect } => {
                 let mut acts = Vec::new();
@@ -10837,6 +10894,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         transformed: false,
                         front_up: false,
                         enters_attacking: false,
+                        no_zone: false,
                     },
                     E::Grant {
                         keywords: vec![mtg_core::card::Keyword::Haste],
