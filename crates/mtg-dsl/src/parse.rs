@@ -1367,6 +1367,7 @@ impl P {
             groups: Vec::new(),
             abilities: Vec::new(),
             except: None,
+            except_alt: None,
             mismatch: None,
             line,
         };
@@ -1757,6 +1758,7 @@ impl P {
             }
             "except" => {
                 self.pos += 1;
+                let alt = self.eat_word("alt");
                 self.expect(&Tok::LBrace)?;
                 self.end_stmt()?;
                 let mut except = Except::default();
@@ -1879,7 +1881,11 @@ impl P {
                         _ => except.abilities.push(self.ability()?),
                     }
                 }
-                card.except = Some(except);
+                if alt {
+                    card.except_alt = Some(except);
+                } else {
+                    card.except = Some(except);
+                }
                 Ok(())
             }
             _ => {
@@ -5113,10 +5119,22 @@ impl P {
                 self.expect_word("of")?;
                 let f = self.filter()?;
                 let graveyard = self.eat_words(&["card", "in", "graveyard"]);
+                // `..., when you do exile that card` (Superior Spider-Man).
+                let exile_copied = graveyard
+                    && self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("when");
+                if exile_copied {
+                    self.pos += 1;
+                    self.expect_words(&["when", "you", "do", "exile", "that", "card"])?;
+                }
                 self.end_stmt()?;
                 Ok(Ability::EntersAsCopy(
                     f,
-                    mtg_core::card::EntersCopy { tapped, graveyard },
+                    mtg_core::card::EntersCopy {
+                        tapped,
+                        graveyard,
+                        exile_copied,
+                    },
                 ))
             }
             // "As this land enters, you may pay 3 life. If you don't, it
@@ -8206,6 +8224,7 @@ impl P {
                 shares_type: false,
                 revealed: false,
                 after: true,
+                token: false,
                 then: vec![s],
             }]));
         }
@@ -8761,6 +8780,7 @@ impl P {
                 shares_type: true,
                 revealed: false,
                 after: false,
+                token: false,
                 then: vec![s],
             });
         }
@@ -8784,6 +8804,7 @@ impl P {
             shares_type: false,
             revealed: false,
             after: false,
+            token: false,
             then: vec![s],
         })
     }
@@ -8976,6 +8997,7 @@ impl P {
             shares_type: false,
             revealed: true,
             after: false,
+            token: false,
             then: vec![s],
         })
     }
@@ -9045,7 +9067,22 @@ impl P {
             // the target as it resolves ("If it's a Vampire, it also gains
             // lifelink until end of turn").
             let mut filter = self.filter()?;
-            if not.is_some() {
+            // `if that target 1 isnt legendary`: "if that creature isn't
+            // legendary" (Coiling Rebirth), the supertype negated.
+            if not.is_some()
+                && filter.types.is_empty()
+                && !filter.supertypes.is_empty()
+                && filter
+                    == (Filter {
+                        supertypes: filter.supertypes.clone(),
+                        ..Filter::default()
+                    })
+            {
+                filter = Filter {
+                    not_supertypes: std::mem::take(&mut filter.supertypes),
+                    ..Filter::default()
+                };
+            } else if not.is_some() {
                 if filter.types.is_empty()
                     || filter
                         != (Filter {
@@ -10176,6 +10213,33 @@ impl P {
             )
         {
             return self.if_card();
+        }
+        // `if the token isnt creature, ...` after a token is created
+        // (Ultron, Artificial Malevolence): the token just created.
+        if self.at_words(&["if", "the", "token"])
+            && matches!(self.word_at(3).as_deref(), Some("is" | "isnt"))
+        {
+            self.pos += 3;
+            let negated = self.eat_word("isnt");
+            if !negated {
+                self.expect_word("is")?;
+            }
+            let filter = self.filter()?;
+            self.expect(&Tok::Comma)?;
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfCard {
+                filter,
+                negated,
+                card: false,
+                that: false,
+                shares_type: false,
+                revealed: false,
+                after: false,
+                token: true,
+                then: vec![s],
+            });
         }
         // `if you controlled target 1, ...`: "If you controlled that
         // permanent, ...", its controller as it last existed (CR 608.2h).
@@ -12272,6 +12336,12 @@ impl P {
                         mtg_core::card::CopyUntil::EndOfTurn
                     } else if self.eat_words(&["until", "your", "next", "turn"]) {
                         mtg_core::card::CopyUntil::YourNextTurn
+                    } else if self.eat_words(&["until", "this", "leaves"]) {
+                        mtg_core::card::CopyUntil::ThisLeaves
+                    } else if self.eat_words(&["until", "the", "next", "end", "step"]) {
+                        mtg_core::card::CopyUntil::NextEndStep
+                    } else if self.eat_words(&["while", "attached"]) {
+                        mtg_core::card::CopyUntil::WhileAttached
                     } else {
                         mtg_core::card::CopyUntil::Permanent
                     };
@@ -12567,6 +12637,8 @@ impl P {
                         attacking,
                         trailing,
                         who: Some(subject),
+                        each_opponent: false,
+                        alt_except: false,
                     }),
                     _ => self.fail("expected a token after `create`"),
                 }
@@ -14561,6 +14633,12 @@ impl P {
                 if self.eat_words(&["all", "graveyards"]) {
                     return Ok(Effect::ExileAllGraveyards);
                 }
+                // `exile that spell suspended 4` (Taigam, Master
+                // Opportunist).
+                if self.in_trigger && self.eat_words(&["that", "spell", "suspended"]) {
+                    let n = self.number()?;
+                    return Ok(Effect::SuspendSpell(n));
+                }
                 if self.eat_words(&["all", "cards", "from", "all", "graveyards"]) {
                     return Ok(Effect::ExileAllCardsFromAllGraveyards);
                 }
@@ -16043,9 +16121,16 @@ impl P {
                     self.expect_word("copy")?;
                     self.expect_word("of")?;
                     let of = self.recipient()?;
-                    let except = self.except_clause();
+                    // `with exceptions alt` (Ember Island Production).
+                    let mut except = self.except_clause();
+                    let alt_except = except && self.eat_word("alt");
+                    except &= !alt_except;
                     let trailing =
                         skip == 0 && self.eat_words(&["entering", "tapped", "and", "attacking"]);
+                    // `create tapped token copy of ... attacking each
+                    // opponent` (Mardu Siegebreaker).
+                    let each_opponent =
+                        skip == 1 && !attack && self.eat_words(&["attacking", "each", "opponent"]);
                     self.created_at = Some(self.targets.len());
                     return Ok(Effect::CreateTokenCopy {
                         of,
@@ -16055,6 +16140,8 @@ impl P {
                         attacking: attack || trailing,
                         trailing,
                         who: None,
+                        each_opponent,
+                        alt_except,
                     });
                 }
                 // `create 2 token copies of this`, `create x token copies
@@ -16080,6 +16167,8 @@ impl P {
                         attacking: attack || trailing,
                         trailing,
                         who: None,
+                        each_opponent: false,
+                        alt_except: false,
                     });
                 }
                 let count = self.num()?;
@@ -16132,7 +16221,17 @@ impl P {
                 Ok(Effect::CreateEmblem { emblem })
             }
             "delayed" => {
-                let about = self.recipient()?;
+                // Inside a delayed ability, `delayed those tokens:` is about
+                // the tokens it just created ("Whenever you attack this
+                // turn, create two ... tokens .... Sacrifice them at the
+                // beginning of the next end step.", Dalkovan Encampment),
+                // not the outer trigger's object.
+                let about = if self.in_delayed && self.at_words(&["those", "tokens"]) {
+                    self.pos += 2;
+                    Recipient::CreatedTokens
+                } else {
+                    self.recipient()?
+                };
                 self.expect(&Tok::Colon)?;
                 let saved_subject = self.subject.take();
                 let was = (self.in_delayed, self.delayed_that);
@@ -18493,6 +18592,24 @@ impl P {
         if !self.in_delayed && self.eat_words(&["those", "copies"]) {
             return Ok(Recipient::CreatedThose);
         }
+        // `each entering token your opponents control`: the permanents
+        // of a "one or more ... enter" trigger's batch (Kambal,
+        // Profiteering Mayor).
+        if self.in_trigger && self.eat_words(&["each", "entering"]) {
+            let f = self.filter()?;
+            let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                i
+            } else {
+                self.groups.push(f);
+                self.groups.len() - 1
+            };
+            return Ok(Recipient::Batch(u16::try_from(i).map_err(|_| {
+                ParseError {
+                    line: self.line(),
+                    message: "too many groups".to_string(),
+                }
+            })?));
+        }
         // "Sacrifice those tokens at the beginning of the next end step."
         if self.eat_words(&["those", "tokens"]) {
             return Ok(if self.in_delayed {
@@ -19371,6 +19488,11 @@ impl P {
             let who = if self.eat_word("your") {
                 Who::You
             } else if self.eat_words(&["an", "opponent's"]) {
+                Who::Opponents
+            } else if self.in_trigger && self.eat_words(&["defending", "player's"]) {
+                // "from defending player's graveyard" (Chorale of the
+                // Void): the opponent's.
+                f.defending = true;
                 Who::Opponents
             } else if self.eat_words(&["that", "player's"]) {
                 // "from that player's graveyard": the triggering player's.
@@ -23586,6 +23708,12 @@ impl P {
                     {
                         self.pos += 4;
                         cost.x_not_zero = true;
+                    }
+                    // `uncopyable`: "This ability can't be copied." (CR
+                    // 707.10).
+                    "uncopyable" => {
+                        self.pos += 1;
+                        cost.uncopyable = true;
                     }
                     // `reduced {1} each Town you control`, `reduced {4}{B}
                     // if drew 3 cards this turn`.

@@ -204,8 +204,14 @@ fn format_inner(card: &Card) -> String {
     for a in &card.abilities {
         ability(&mut out, a, "  ", &card.groups);
     }
-    if let Some(x) = &card.except {
-        out.push_str("  except {\n");
+    for (head, x) in [
+        ("except", card.except.as_ref()),
+        ("except alt", card.except_alt.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(h, x)| x.map(|x| (h, x)))
+    {
+        let _ = writeln!(out, "  {head} {{");
         if x.the_token {
             out.push_str("    the token\n");
         }
@@ -575,6 +581,10 @@ impl Fmt {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
             },
+            Recipient::Batch(i) => {
+                let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                format!("each entering {}", filter(&f))
+            }
             Recipient::ExiledWith(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 let all = f.all;
@@ -1646,6 +1656,18 @@ impl Fmt {
             Effect::IfCard {
                 filter: f,
                 negated,
+                token: true,
+                then,
+                ..
+            } => format!(
+                "if the token {} {}, {}",
+                if *negated { "isnt" } else { "is" },
+                filter(f),
+                self.line(then, t)
+            ),
+            Effect::IfCard {
+                filter: f,
+                negated,
                 card,
                 after: true,
                 then,
@@ -2512,6 +2534,7 @@ impl Fmt {
                 format!("exile {} until this leaves", self.recipient(*what, t))
             }
             Effect::ExileAllGraveyards => "exile all graveyards".to_string(),
+            Effect::SuspendSpell(n) => format!("exile that spell suspended {n}"),
             Effect::ExileAllCardsFromAllGraveyards => {
                 "exile all cards from all graveyards".to_string()
             }
@@ -2742,6 +2765,8 @@ impl Fmt {
                 attacking,
                 trailing,
                 who,
+                each_opponent,
+                alt_except,
             } => {
                 let entry = match (*tapped && !*trailing, *attacking) {
                     (false, _) => "",
@@ -2764,8 +2789,14 @@ impl Fmt {
                 if *except {
                     s.push_str(" with exceptions");
                 }
+                if *alt_except {
+                    s.push_str(" with exceptions alt");
+                }
                 if *trailing {
                     s.push_str(" entering tapped and attacking");
+                }
+                if *each_opponent {
+                    s.push_str(" attacking each opponent");
                 }
                 s
             }
@@ -2826,6 +2857,11 @@ impl Fmt {
                     mtg_core::card::CopyUntil::Permanent => {}
                     mtg_core::card::CopyUntil::EndOfTurn => s.push_str(" until end of turn"),
                     mtg_core::card::CopyUntil::YourNextTurn => s.push_str(" until your next turn"),
+                    mtg_core::card::CopyUntil::ThisLeaves => s.push_str(" until this leaves"),
+                    mtg_core::card::CopyUntil::NextEndStep => {
+                        s.push_str(" until the next end step");
+                    }
+                    mtg_core::card::CopyUntil::WhileAttached => s.push_str(" while attached"),
                 }
                 s
             }
@@ -5773,6 +5809,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         }
         _ if f.that_player.is_some() => "that player's graveyard",
         Who::You => "your graveyard",
+        Who::Opponents if f.defending => "defending player's graveyard",
         Who::Opponents => "an opponent's graveyard",
         Who::Any if graveyards => "graveyards",
         Who::Any => "a graveyard",
@@ -8101,6 +8138,9 @@ fn cost_text(c: &Cost) -> String {
             }
         }
     }
+    if c.uncopyable {
+        parts.push("uncopyable".to_string());
+    }
     if c.x_not_zero {
         parts.push("x can't be 0".to_string());
     }
@@ -9804,11 +9844,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::EntersAsCopy(f, way) => {
             let _ = writeln!(
                 out,
-                "{indent}enters {}as copy of {}{}",
+                "{indent}enters {}as copy of {}{}{}",
                 if way.tapped { "tapped " } else { "" },
                 filter(f),
                 if way.graveyard {
                     " card in graveyard"
+                } else {
+                    ""
+                },
+                if way.exile_copied {
+                    ", when you do exile that card"
                 } else {
                     ""
                 }

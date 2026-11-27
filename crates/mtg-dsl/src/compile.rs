@@ -202,6 +202,50 @@ pub fn add_card(
     }
     // The token a keyword makes of the card (embalm, eternalize,
     // offspring): its own definition, under a key, named like the card.
+    // A second `except` block (`except alt`, Ember Island Production): a
+    // definition holding it, named `<card> (except alt)`, whose
+    // exceptions `with exceptions alt` applies.
+    if let Some(x) = &card.except_alt {
+        let mut t = card.clone();
+        t.kind = Kind::Token;
+        t.display_name = Some(card.name.clone());
+        t.name = format!("{} (except alt)", card.name);
+        t.oracle_id = None;
+        t.abilities.clear();
+        t.faces.clear();
+        t.except = Some(x.clone());
+        t.except_alt = None;
+        let mut c = Compiler {
+            pool,
+            card: &t,
+            lookup: by_name,
+            groups: Vec::new(),
+            many: None,
+            tmap: TargetMap::default(),
+            implied: Vec::new(),
+            implied_used: std::rc::Rc::default(),
+            chose_target: None,
+            scavenge: None,
+            station: None,
+            delayed_targets: Vec::new(),
+            own_targets: None,
+            sunburst: None,
+            extort: None,
+            they_twins: Vec::new(),
+            rampage: None,
+            battle_cry: None,
+            token: None,
+            cast_snapshot: None,
+            granting: false,
+            delayed_counts: Vec::new(),
+        };
+        let from = c.pool.ability_count();
+        let def = c.card()?;
+        let to = pool.ability_count();
+        let r = pool.add(def);
+        pool.set_counts_owner(from, to, r);
+        pool.alias(&t.name, r);
+    }
     let token = match derived_token(card) {
         Some(t) => {
             let mut c = Compiler {
@@ -1705,6 +1749,23 @@ impl Compiler<'_> {
                 };
                 b = b.ability(compiled);
                 continue;
+            }
+            // "When you do, exile that card." (Superior Spider-Man): the
+            // reflexive ability the engine triggers once the copy has
+            // entered (CR 603.12), about the card copied.
+            if let Ability::EntersAsCopy(_, way) = unlabeled(a)
+                && way.exile_copied
+            {
+                b = b.ability(AbilityDef::Triggered(TriggeredAbility {
+                    limit: mtg_core::card::TurnLimit::None,
+                    from_graveyard: false,
+                    trigger: TriggerSpec::Reflexive,
+                    condition: None,
+                    targets: Vec::new(),
+                    effects: vec![CoreEffect::Exile {
+                        what: CoreRecipient::TriggeringObject,
+                    }],
+                }));
             }
             // CR 702.152a: blitz's "When this creature dies, draw a
             // card.", the creature's while its blitz cost was paid.
@@ -3581,6 +3642,7 @@ impl Compiler<'_> {
             mana: c.mana.clone(),
             // "Remove one or more +1/+1 counters": X is at least 1.
             x_not_zero: c.x_not_zero || c.remove_one_or_more,
+            uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             exile_self: c.exile_self,
             exile_hand: c.exile_hand,
@@ -3656,6 +3718,7 @@ impl Compiler<'_> {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
+            Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
@@ -4442,6 +4505,7 @@ impl Compiler<'_> {
                 what: r(*what),
                 until: true,
             }),
+            Effect::SuspendSpell(n) => out.push(CoreEffect::SuspendSpell(*n)),
             Effect::ExileAllGraveyards | Effect::ExileAllCardsFromAllGraveyards => {
                 out.push(CoreEffect::ExileAllGraveyards);
             }
@@ -4641,17 +4705,32 @@ impl Compiler<'_> {
                 tapped,
                 attacking,
                 who,
+                each_opponent,
+                alt_except,
                 ..
             } => {
+                // `with exceptions alt`: the `except alt` block's holder.
+                let except_from = if *alt_except {
+                    let key = format!("{} (except alt)", self.card.name);
+                    let Some(x) = self.pool.lookup(&key) else {
+                        return self.err("`with exceptions alt` needs an `except alt` block");
+                    };
+                    Some(x)
+                } else {
+                    None
+                };
                 out.push(CoreEffect::CreateTokenCopy {
                     of: r(*of),
                     except: *except,
                     count: *count,
                     tapped: *tapped,
                     who: who.map(r),
+                    except_from,
                 });
                 // CR 508.4: "a tapped and attacking token that's a copy".
-                if *attacking {
+                if *each_opponent {
+                    out.push(CoreEffect::CreatedAttackOpponent);
+                } else if *attacking {
                     out.push(CoreEffect::CreatedAttack);
                 }
             }

@@ -1744,6 +1744,14 @@ pub struct TempCopy {
     pub copied: crate::card::CardRef,
     /// `None`: at the cleanup step; `Some(p)`: as `p`'s next turn begins.
     pub next_turn_of: Option<crate::ids::PlayerId>,
+    /// "until this Aura leaves the battlefield" (`(source, false)`), "for
+    /// as long as this Equipment remains attached to it" (`(source,
+    /// true)`): ends with the state-based actions once the source has left
+    /// (or is no longer attached to the copy), not with the turn (CR
+    /// 611.2b).
+    pub linked: Option<(ObjId, bool)>,
+    /// "until the next end step": ends as the next end step begins.
+    pub end_step: bool,
 }
 
 /// Something noted about a permanent as it entered

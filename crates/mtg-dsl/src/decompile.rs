@@ -255,6 +255,12 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .abilities
             .iter()
             .filter(|a| **a != crate::compile::unleash_static())
+            // "When you do, exile that card." comes back with its "enters as
+            // a copy" line.
+            .filter(|a| {
+                !matches!(a, mtg_core::card::AbilityDef::Triggered(t)
+                    if t.trigger == mtg_core::card::TriggerSpec::Reflexive)
+            })
             .map(|a| match a {
                 // CR 702.172a: the single modes are the sets of one bit.
                 mtg_core::card::AbilityDef::Modal(modes) if !def.tiered.is_empty() => {
@@ -292,6 +298,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             creature_noun: false,
             permanent_noun: false,
         }),
+        except_alt: None,
         mismatch: None,
         line: 0,
     }
@@ -615,6 +622,7 @@ impl Decompiler<'_> {
         Cost {
             mana: c.mana.clone(),
             x_not_zero: c.x_not_zero,
+            uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             per_turn: 0,
             keyword: None,
@@ -1050,6 +1058,7 @@ impl Decompiler<'_> {
             CoreRecipient::Group(i) => Recipient::Group(i),
             CoreRecipient::RandomOf(i) => Recipient::RandomOf(i),
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
+            CoreRecipient::Batch(i) => Recipient::Batch(i),
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
@@ -1221,6 +1230,16 @@ impl Decompiler<'_> {
                 *attacking = true;
                 continue;
             }
+            // "for each opponent, create a tapped token that's a copy of
+            // ... attacking that opponent".
+            if matches!(e, CoreEffect::CreatedAttackOpponent)
+                && let Some(Effect::CreateTokenCopy { each_opponent, .. }) = out
+                    .last_mut()
+                    .and_then(|s: &mut Sentence| s.effects.last_mut())
+            {
+                *each_opponent = true;
+                continue;
+            }
             // "... onto the battlefield tapped and attacking".
             if matches!(e, CoreEffect::EnteredAttack)
                 && let Some(
@@ -1361,6 +1380,7 @@ impl Decompiler<'_> {
             }
             CoreEffect::ExileLinked { what, until: true } => Effect::ExileUntil { what: r(*what) },
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
+            CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
             CoreEffect::ExileGraveyard { who, filter } => Effect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| self.filter(f)),
@@ -1476,6 +1496,7 @@ impl Decompiler<'_> {
                 count,
                 tapped,
                 who,
+                except_from,
             } => Effect::CreateTokenCopy {
                 of: r(*of),
                 except: *except,
@@ -1484,6 +1505,8 @@ impl Decompiler<'_> {
                 attacking: false,
                 trailing: false,
                 who: who.map(r),
+                each_opponent: false,
+                alt_except: except_from.is_some(),
             },
             CoreEffect::CastCopy { what, free } => Effect::CastCopy {
                 what: r(*what),
@@ -2258,6 +2281,7 @@ impl Decompiler<'_> {
             | CoreEffect::Exploit
             | CoreEffect::EnterAttacking
             | CoreEffect::CreatedAttack
+            | CoreEffect::CreatedAttackOpponent
             | CoreEffect::TokenPtX(_)
             | CoreEffect::EnteredAttack
             | CoreEffect::ReturnTransformed
@@ -2561,6 +2585,7 @@ impl Decompiler<'_> {
                 shares_type: *shares_type,
                 revealed: *revealed,
                 after: false,
+                token: false,
                 then: self.sentences(then),
             },
             CoreEffect::RevealCard => Effect::RevealIt { that: false },

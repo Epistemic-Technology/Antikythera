@@ -390,6 +390,9 @@ pub struct Card {
     pub abilities: Vec<Ability>,
     /// What this card's copy effects add to what they copy (CR 707.9b).
     pub except: Option<Except>,
+    /// `except alt { ... }`: a second set, for the copy effects written
+    /// `with exceptions alt` (Ember Island Production: one per mode).
+    pub except_alt: Option<Except>,
     /// Why the rendered text is allowed to differ from the Oracle text.
     pub mismatch: Option<String>,
     /// Variable amounts (`count ...` in a number's place), indexed by
@@ -449,6 +452,7 @@ impl Card {
             groups: Vec::new(),
             abilities: Vec::new(),
             except: None,
+            except_alt: None,
             mismatch: None,
             line: self.line,
             layout: mtg_core::card::Layout::Normal,
@@ -1080,6 +1084,10 @@ pub struct Cost {
     /// `x can't be 0` (with the restrictions): "X can't be 0.", printed
     /// after the effects, before "Activate only ...".
     pub x_not_zero: bool,
+    /// `uncopyable` (with the restrictions): "This ability can't be
+    /// copied." (joined with "X can't be 0": "This ability can't be copied
+    /// and X can't be 0.", Gogo, Master of Mimicry).
+    pub uncopyable: bool,
     pub tap: bool,
     pub life: u32,
     pub discard: u32,
@@ -5722,6 +5730,10 @@ pub enum Recipient {
     /// it is attached to, that Aura or Equipment, printed by its name
     /// ("Return Trusty Boomerang to its owner's hand").
     Granter,
+    /// `each entering <filter>` in a "one or more ... enter" trigger: the
+    /// permanents of the batch, the `n`th group's (the core `Batch`),
+    /// printed "for each of them, ... it" (Kambal, Profiteering Mayor).
+    Batch(u16),
     /// `granter as it`: the `Granter` printed "it" ("{T}, Unattach Razor
     /// Boomerang: It deals 1 damage to any target"; "Hold for Ransom's
     /// controller sacrifices it").
@@ -5942,6 +5954,12 @@ pub enum Effect {
         what: Recipient,
     },
     ExileAllGraveyards,
+    /// `exile that spell suspended 4`:
+    /// "exile the spell you cast with four time counters on it. If it
+    /// doesn't have suspend, it gains suspend." (Taigam, Master
+    /// Opportunist; CR 702.62): the triggering spell, if still on the
+    /// stack, is exiled suspended with that many time counters.
+    SuspendSpell(u32),
     /// `exile all cards from all graveyards`: "Exile all cards from all
     /// graveyards" (Lantern of the Lost): the same effect, worded so.
     ExileAllCardsFromAllGraveyards,
@@ -6179,6 +6197,15 @@ pub enum Effect {
         /// `target player creates token copy of ...`: "Target player
         /// creates a token that's a copy of ..." (that player's token).
         who: Option<Recipient>,
+        /// `create tapped token copy of a card exiled with this attacking
+        /// each opponent`: "for each opponent, create a tapped token
+        /// that's a copy of the exiled card attacking that opponent"
+        /// (Mardu Siegebreaker; one token, the game has one opponent): it
+        /// attacks the opponent, not what the source attacks.
+        each_opponent: bool,
+        /// `with exceptions alt`: the card's `except alt` block instead of
+        /// its `except` block (Ember Island Production's second mode).
+        alt_except: bool,
     },
     /// `copy target instant or sorcery spell you control [times N] [new
     /// targets] [with exceptions]` (CR 707.10): "Copy target instant or
@@ -7702,6 +7729,10 @@ pub enum Effect {
         /// permanent card with mana value 3 or less.", Matter Reshaper;
         /// wording only).
         after: bool,
+        /// `if the token isnt creature, ...` after a token is created:
+        /// "If the token isn't a creature, ..." (Ultron, Artificial
+        /// Malevolence; the token just created, as it is).
+        token: bool,
         then: Vec<Sentence>,
     },
     /// `if you dont, <sentence>` / `if you cant, <sentence>`: "If you

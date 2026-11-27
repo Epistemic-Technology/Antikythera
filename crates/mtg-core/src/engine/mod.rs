@@ -3242,6 +3242,10 @@ impl GameState {
         let active = self.active_player;
         if self.step == Step::End {
             self.end_steps_this_turn = self.end_steps_this_turn.saturating_add(1);
+            // "until the next end step" (Niko, Light of Hope).
+            if !self.temp_copies.is_empty() {
+                self.end_step_copies();
+            }
         }
         // CR 500.11: "skips their next untap step": the step doesn't
         // happen, nothing in it untaps (the turn's land plays still start
