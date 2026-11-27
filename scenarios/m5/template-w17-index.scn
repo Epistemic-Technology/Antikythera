@@ -315,7 +315,7 @@ scenario "Headless Rider: another nontoken Zombie dying makes a Zombie" {
 }
 
 scenario "Headless Rider: a token Zombie dying doesn't" {
-  battlefield A: "Headless Rider", "Zombie"
+  battlefield A: "Headless Rider", "2/2 black Zombie creature"
   battlefield B: "Mountain"
   hand B: "Shock"
   start turn 1 A precombat_main
@@ -415,7 +415,7 @@ scenario "Hunted Phantasm: can't be blocked" {
 
 scenario "Illness in the Ranks: creature tokens get -1/-1" {
   battlefield A: "Illness in the Ranks", "Grizzly Bears"
-  battlefield B: "Zombie"
+  battlefield B: "2/2 black Zombie creature"
   start turn 1 A precombat_main
   run_to turn 1 postcombat_main
   assert power "Zombie" 1

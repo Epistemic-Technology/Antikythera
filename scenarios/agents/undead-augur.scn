@@ -1,5 +1,5 @@
 scenario "Undead Augur draws and loses life when another Zombie dies" {
-  battlefield A: "Undead Augur", "Zombie", 3 "Swamp"
+  battlefield A: "Undead Augur", "2/2 black Zombie creature", 3 "Swamp"
   hand A: "Murder"
   turn 1 A: cast "Murder" targeting "Zombie"
   run_to turn 1 postcombat_main

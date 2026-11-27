@@ -12439,7 +12439,10 @@ impl P {
                         }
                     }
                 }
-                if !gains && self.eat_word("with") {
+                if !gains
+                    && !self.at_words(&["with", "all", "creature", "types"])
+                    && self.eat_word("with")
+                {
                     loop {
                         // `with ability { ... }`, `with flying and ability
                         // { ... }`: a quoted ability it gains.
