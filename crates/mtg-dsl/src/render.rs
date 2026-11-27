@@ -3343,8 +3343,9 @@ fn target_noun(t: &Target) -> String {
         Target::Spell(_) => "spell".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
-        Target::PermanentOrSuspended(_) => "permanent or card".to_string(),
-        Target::PermanentOrGraveyard(_) => "permanent or card".to_string(),
+        Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
+            "permanent or card".to_string()
+        }
         Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
         Target::Spec(s) => match s {
             TargetSpec::Any | TargetSpec::AnyOther | TargetSpec::AnyDamaged => {
@@ -3380,8 +3381,7 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::CreatureCardInYourGraveyard
             | TargetSpec::GraveyardCard { .. }
             | TargetSpec::ExileCard { .. } => "card".to_string(),
-            TargetSpec::PermanentOrSuspended(_) => "permanent or card".to_string(),
-            TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
+            TargetSpec::PermanentOrSuspended(_) | TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
             TargetSpec::Spell
             | TargetSpec::CreatureSpell
             | TargetSpec::NoncreatureSpell

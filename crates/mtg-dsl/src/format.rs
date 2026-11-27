@@ -5782,6 +5782,7 @@ fn put_there_group(f: &Filter, filter: impl Fn(&Filter) -> String) -> String {
     format!("{what} from your graveyard put there{from} this turn")
 }
 
+#[allow(clippy::too_many_lines)] // one clause per kind of graveyard
 pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     // `... from a graveyard put there this turn`: after the zone, as it
     // prints.
