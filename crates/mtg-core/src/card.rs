@@ -4334,6 +4334,8 @@ pub enum TurnTime {
     EndOfCombat,
     /// "during your main phase" (CR 505.1).
     YourMain,
+    /// "during your end step" (CR 513.1).
+    YourEnd,
     /// "during the declare attackers step".
     DeclareAttackers,
     /// "during combat before blockers are declared".
@@ -4361,6 +4363,7 @@ impl TurnTime {
         match self {
             TurnTime::YourUpkeep => step == Step::Upkeep && active == you,
             TurnTime::YourMain => step.is_main() && active == you,
+            TurnTime::YourEnd => step == Step::End && active == you,
             TurnTime::OpponentUpkeep => step == Step::Upkeep && active != you,
             TurnTime::Combat => matches!(
                 step,
@@ -4557,6 +4560,10 @@ pub enum TaxScope {
     /// blocked unless defending player pays {3} for each creature they
     /// control that's blocking it").
     EnchantedBlocked,
+    /// Every creature blocking, whoever controls it ("creatures can't
+    /// block unless their controller pays {1} for each of those
+    /// creatures", Archangel of Tithes): each blocker's controller pays.
+    Blocking,
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
@@ -8350,6 +8357,17 @@ pub enum PlayerStaticKind {
     /// Lich's Tomb): only that state-based action stops applying to the
     /// controller; the others still do.
     NoZeroLifeLoss,
+    /// "Creatures your opponents control can be the targets of spells and
+    /// abilities as though they didn't have hexproof. Ward abilities of
+    /// those creatures don't trigger." (Nowhere to Run): a creature an
+    /// opponent of the controller controls is targeted as though it had
+    /// neither hexproof nor hexproof from a quality (CR 702.11), and its
+    /// ward abilities (CR 702.21a) don't trigger.
+    ExposeOpponentsCreatures,
+    /// "Planeswalkers you control aren't put into their owners' graveyards
+    /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
+    /// state-based action doesn't apply to the controller's planeswalkers.
+    KeepZeroLoyalty,
     /// "Your maximum hand size is equal to the number of hour counters on
     /// this enchantment.", "each opponent's maximum hand size is equal to
     /// seven minus the number of those card types" (CR 402.2): the size
@@ -11860,6 +11878,10 @@ pub enum AbilityDef {
     /// haven't been activated." (Elvish Refueler; CR 702.177a): the
     /// controller's exhaust abilities, once a turn.
     ExhaustAgain,
+    /// "This token can't be sacrificed." (Zurgo, Thunder's Decree; CR
+    /// 701.21): the permanent can't be sacrificed, chosen for a sacrifice
+    /// cost, or chosen by an edict (`GameState::can_be_sacrificed`).
+    CantBeSacrificed,
     /// "You have no maximum hand size" (`delta` None), "Your maximum hand
     /// size is increased by one" (CR 402.2); `whose` from the controller.
     HandSize {
@@ -12001,6 +12023,7 @@ impl AbilityDef {
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
             | AbilityDef::ExhaustAgain
+            | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -12047,6 +12070,7 @@ impl AbilityDef {
             | AbilityDef::HandSize { .. }
             | AbilityDef::PowerUpAgain
             | AbilityDef::ExhaustAgain
+            | AbilityDef::CantBeSacrificed
             | AbilityDef::ExtraVote { .. }
             | AbilityDef::MayLook { .. }
             | AbilityDef::PlayFromTop { .. }
@@ -12953,6 +12977,9 @@ impl DefFlags {
     /// (`Replacement::CopiesOfAttached`): creating tokens then may need a
     /// mid-event decision (`GameState::token_copy_sources`).
     const TOKEN_COPIES: u64 = 1 << 51;
+    /// "can't be sacrificed", had or granted (`AbilityDef::CantBeSacrificed`):
+    /// sacrifices then check it (`GameState::cant_sac_sources`).
+    const CANT_SAC: u64 = 1 << 52;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -13117,6 +13144,10 @@ impl DefFlags {
 
     pub const fn has_token_copies(self) -> bool {
         self.has(DefFlags::TOKEN_COPIES)
+    }
+
+    pub const fn has_cant_sac(self) -> bool {
+        self.has(DefFlags::CANT_SAC)
     }
 
     /// Flags describing a list of abilities (and trigger keywords).
@@ -14920,6 +14951,18 @@ impl CardPool {
         flags.set(
             DefFlags::TRIGGER_GRANTS,
             flags.grants_abilities() && self.grants_triggers(&def.abilities),
+        );
+        // "can't be sacrificed", or a static granting it.
+        flags.set(
+            DefFlags::CANT_SAC,
+            def.abilities.iter().any(|a| match a {
+                AbilityDef::CantBeSacrificed => true,
+                AbilityDef::Static(s) => s.parts.iter().any(|m| {
+                    matches!(m, Modification::AddAbility(id)
+                        if matches!(self.abilities.get(id.0 as usize), Some(AbilityDef::CantBeSacrificed)))
+                }),
+                _ => false,
+            }),
         );
         flags.set(
             DefFlags::EQUIPMENT,

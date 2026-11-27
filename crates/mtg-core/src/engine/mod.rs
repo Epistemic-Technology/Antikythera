@@ -308,6 +308,7 @@ impl Engine {
                 state.mana_from_watchers += u32::from(def.flags().watches_mana_from());
                 state.renamed |= def.flags().has_renames();
                 state.token_copy_sources += u32::from(def.flags().has_token_copies());
+                state.cant_sac_sources += u32::from(def.flags().has_cant_sac());
                 if let Some(name) = &perm.attached_to {
                     attachments.push((id, name.clone()));
                 }
@@ -664,6 +665,7 @@ impl GameState {
             legendary_count: 0,
             renamed: false,
             token_copy_sources: 0,
+            cant_sac_sources: 0,
             activated_sources: 0,
             life_cda_sources: 0,
             tap_static_sources: 0,

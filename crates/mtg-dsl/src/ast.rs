@@ -1903,6 +1903,11 @@ pub enum SameRef {
     /// `with same controller`: "with the same controller" (as
     /// `SameController`, worded after a single target).
     WithSameController,
+    /// `hexproof from its colors`: "hexproof from each of its colors"
+    /// (Tam, Mindful First-Year): a source that shares a color with the
+    /// object that has the ability (CR 702.11d, 105.2c: none if it is
+    /// colorless). Only in `hexproof from`.
+    ItsColors,
     /// `with lesser power`: "with lesser power" (than the source's power,
     /// as it is or last existed; mentor, CR 702.134a).
     LesserPower,
@@ -2667,6 +2672,13 @@ pub enum Ability {
     /// an exhaust ability this turn, you may activate exhaust abilities as
     /// though they haven't been activated." (Elvish Refueler).
     ExhaustAgain,
+    /// `cant be sacrificed`, `cant be sacrificed token`: "This creature
+    /// can't be sacrificed.", "This token can't be sacrificed." (CR
+    /// 701.21; `token` is wording only, for a quoted ability granted to
+    /// tokens).
+    CantBeSacrificed {
+        token: bool,
+    },
     /// `hand size none`, `hand size +1`, `hand size opponents -1`: "You
     /// have no maximum hand size.", "Your maximum hand size is increased
     /// by one.", "Each opponent's maximum hand size is reduced by one."
@@ -5618,6 +5630,17 @@ pub enum Mod {
         word: GroupWord,
         while_here: bool,
     },
+    /// `base X <count>`, `base each <count>`: "has base power and
+    /// toughness X/X, where X is your life total" (Aettir and Priwen),
+    /// "have base power and toughness each equal to the number of
+    /// creatures you control" (Porcelain Gallery): base power and
+    /// toughness set from a count in layer 7b (CR 613.4b), counted for
+    /// the static ability's controller as the layer applies. `each` is
+    /// wording only.
+    BaseCount {
+        count: CountExpr,
+        each: bool,
+    },
     /// `cda pt <count> [+N]`, `cda power <count>`, `cda toughness
     /// <count>`: a characteristic-defining ability (CR 604.3).
     CdaPt {
@@ -6323,9 +6346,13 @@ pub enum Effect {
     LookAtPlayer {
         who: Recipient,
     },
-    /// `goad target creature` (CR 701.15).
+    /// `goad target creature` (CR 701.15). `spelled`: `goad spelled each
+    /// creature` prints what goad does, "Until your next turn, each
+    /// creature attacks each combat if able and attacks a player other
+    /// than you if able." (Maximum Carnage).
     Goad {
         what: Recipient,
+        spelled: bool,
     },
     /// `leaving exiles it`: "If it would leave the battlefield, exile it
     /// instead of putting it anywhere else." (CR 702.84a's replacement).
@@ -7319,6 +7346,27 @@ pub enum Effect {
         to: Recipient,
         n: Num,
     },
+    /// `target creature becomes green blue Fractal base X plus 1`: "...
+    /// becomes a green and blue Fractal with base power and toughness each
+    /// equal to X plus 1" (Fractalize): the `Animate` (no P/T of its own,
+    /// until end of turn), then base power and toughness `n` (layer 7b),
+    /// fixed as it resolves (CR 608.2h).
+    AnimateBase {
+        animate: Box<Effect>,
+        n: Num,
+    },
+    /// `<what> base pt becomes <num> [and <num>]`: "Its base power and
+    /// toughness become equal to Galion's power and toughness until end
+    /// of turn", "the base power and toughness of each other creature you
+    /// control become equal to Sita Varma's power until end of turn"
+    /// (layer 7b, CR 613.4b): the power `power`, the toughness
+    /// `toughness` (or `power` again), both fixed as the effect resolves
+    /// (CR 608.2h).
+    BasePtBecome {
+        to: Recipient,
+        power: Num,
+        toughness: Option<Num>,
+    },
     /// `<what> has base power 4` ("has base power 4 until end of turn"),
     /// `<what> base power becomes count equal ...` (`becomes`: "this
     /// creature's base power becomes equal to ...").
@@ -8247,6 +8295,16 @@ pub enum Effect {
         blocker: Recipient,
         attacker: Recipient,
     },
+    /// `<what> gains equip {3} and ability { ... } and loses all other
+    /// abilities [indefinitely]`: "it gains equip {3} and \"Equipped
+    /// creature gets +3/+3\" and loses all other abilities" (The
+    /// Irencrag): its abilities are removed, then these granted (layer 6,
+    /// by timestamp), until end of turn or with `indefinitely` for good.
+    GainsAndLoses {
+        to: Recipient,
+        abilities: Vec<Ability>,
+        indefinite: bool,
+    },
     /// `<what> gains ability { <ability line> }`: "gains \"...\" until end of
     /// turn".
     GrantAbility {
@@ -8309,6 +8367,12 @@ pub enum Effect {
     ProtectionOr {
         to: Recipient,
         filter: Filter,
+    },
+    /// `each land you control gains all basic land types`: "Lands you
+    /// control gain all basic land types until end of turn." (layer 4,
+    /// CR 305.6: each basic land type's mana ability comes with it).
+    AllLandTypes {
+        to: Recipient,
     },
     /// `target creature gains all creature types` (`all`), `target
     /// creature loses all creature types`, until end of turn (layer 4).

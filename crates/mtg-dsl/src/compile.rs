@@ -2295,6 +2295,10 @@ impl Compiler<'_> {
                         of: target(n),
                         what: SameWhat::Color,
                     },
+                    SameRef::ItsColors => Same {
+                        of: SameOf::Source,
+                        what: SameWhat::Color,
+                    },
                     SameRef::LesserPower => Same {
                         of: SameOf::Source,
                         what: SameWhat::LesserPower,
@@ -4680,7 +4684,7 @@ impl Compiler<'_> {
             }
             Effect::ExtraLandPlays(n) => out.push(CoreEffect::ExtraLandPlays(*n)),
             Effect::FaceDownSpellsLess(n) => out.push(CoreEffect::FaceDownSpellsLess(*n)),
-            Effect::Goad { what } => out.push(CoreEffect::Goad { what: r(*what) }),
+            Effect::Goad { what, .. } => out.push(CoreEffect::Goad { what: r(*what) }),
             Effect::ExileOnLeave { what, .. } => {
                 out.push(CoreEffect::ExileOnLeave { what: r(*what) });
             }
@@ -6090,6 +6094,34 @@ impl Compiler<'_> {
             Effect::SetBasePtVar { to, n } => {
                 out.push(CoreEffect::SetBasePtVar { to: r(*to), n: *n });
             }
+            Effect::AnimateBase { animate, n } => {
+                self.effect(animate, out)?;
+                let to = match animate.as_ref() {
+                    Effect::Animate { to, .. } => *to,
+                    _ => return self.err("`base <amount>` follows a `becomes`"),
+                };
+                out.push(CoreEffect::SetBasePtVar { to: r(to), n: *n });
+            }
+            // Both from the toughness's amount, then the power from its
+            // own (a later timestamp in layer 7b, CR 613.7).
+            Effect::BasePtBecome {
+                to,
+                power,
+                toughness,
+            } => {
+                out.push(CoreEffect::SetBasePtVar {
+                    to: r(*to),
+                    n: toughness.unwrap_or(*power),
+                });
+                if let Some(t) = toughness
+                    && t != power
+                {
+                    out.push(CoreEffect::SetBasePower {
+                        to: r(*to),
+                        n: *power,
+                    });
+                }
+            }
             Effect::SetBasePower { to, n, .. } => {
                 out.push(CoreEffect::SetBasePower { to: r(*to), n: *n });
             }
@@ -6952,6 +6984,26 @@ impl Compiler<'_> {
                 });
                 out.push(CoreEffect::OneOf(list));
             }
+            // CR 205.1b: added to its other types, until end of turn.
+            Effect::AllLandTypes { to } => {
+                let basics: Vec<String> = ["Plains", "Island", "Swamp", "Mountain", "Forest"]
+                    .iter()
+                    .map(|s| (*s).to_string())
+                    .collect();
+                out.push(CoreEffect::Animate {
+                    to: r(*to),
+                    types: TypeSet::EMPTY,
+                    subtypes: self.subtypes(&basics),
+                    pt: None,
+                    colors: None,
+                    keywords: KeywordSet::NONE,
+                    indefinite: false,
+                    loses_abilities: false,
+                    in_addition: true,
+                    supertype: None,
+                    name: None,
+                });
+            }
             Effect::CreatureTypes { to, all } => out.push(CoreEffect::CreatureTypes {
                 to: r(*to),
                 all: *all,
@@ -7011,6 +7063,45 @@ impl Compiler<'_> {
                     ability: id,
                     to: r(*to),
                 });
+            }
+            // The loss first, then each grant: later timestamps in layer 6
+            // (CR 613.7), so the granted abilities stay.
+            Effect::GainsAndLoses {
+                to,
+                abilities,
+                indefinite,
+            } => {
+                let mut effects = vec![CoreEffect::Animate {
+                    to: r(*to),
+                    types: TypeSet::of([]),
+                    subtypes: self.subtypes(&[]),
+                    pt: None,
+                    colors: None,
+                    keywords: KeywordSet::NONE,
+                    indefinite: *indefinite,
+                    loses_abilities: true,
+                    in_addition: false,
+                    supertype: None,
+                    name: None,
+                }];
+                let mut grants = Vec::new();
+                for a in abilities {
+                    let def = self.ability(a)?;
+                    let id = self.pool.register_ability(def);
+                    grants.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                    });
+                }
+                if *indefinite {
+                    effects.push(CoreEffect::Lasting {
+                        lasting: mtg_core::card::Lasting::Forever,
+                        effects: grants,
+                    });
+                } else {
+                    effects.extend(grants);
+                }
+                out.extend(effects);
             }
             // "a creature card and/or a land card": a choice of each in
             // turn, either declined.
@@ -7842,6 +7933,14 @@ impl Compiler<'_> {
             Mod::ActivatedOf { from, .. } => {
                 Modification::AddActivatedOf(Box::new(self.count_expr(from)))
             }
+            // Set in layer 7b like a granted "power is equal to ..." (CR
+            // 604.3a, 613.4b), counted for the static's controller.
+            Mod::BaseCount { count, .. } => Modification::CdaPt {
+                count: self.count_expr(count),
+                sets: mtg_core::card::CdaSets::Both,
+                plus_toughness: 0,
+                granted: true,
+            },
             Mod::CdaPt {
                 count,
                 sets,
@@ -9520,6 +9619,7 @@ impl Compiler<'_> {
             }
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
+            Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
             Ability::HandSize { whose, delta, set } => AbilityDef::HandSize {
                 whose: *whose,
                 delta: *delta,

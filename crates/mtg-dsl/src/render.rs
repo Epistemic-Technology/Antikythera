@@ -4894,6 +4894,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             if plural_form { "share" } else { "shares" }
         ),
         Some(SameRef::LesserPower) => " with lesser power".to_string(),
+        Some(SameRef::ItsColors) => " of its colors".to_string(),
         Some(SameRef::LesserManaValue) => " with lesser mana value".to_string(),
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
         Some(SameRef::ManaValueAtMostPower) => format!(
@@ -10857,6 +10858,41 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(out)
         }
+        Effect::GainsAndLoses {
+            to,
+            abilities,
+            indefinite,
+        } => {
+            let s = ctx.subj(*to);
+            let parts: Vec<String> = abilities
+                .iter()
+                .map(|a| {
+                    // "\"Equipped creature gets +3/+3\"": the holder is
+                    // the Equipment it became, and the quote ends mid-sentence.
+                    granted_keyword(a, ctx.card).unwrap_or_else(|| {
+                        quoted_with(
+                            a,
+                            ctx.card,
+                            &[CardType::Artifact],
+                            &["Equipment"],
+                            ctx.lookup,
+                        )
+                        .replace(".\"", "\"")
+                    })
+                })
+                .collect();
+            let c = Clause::with_subject(
+                *to,
+                s,
+                format!(
+                    "{} {} and {} all other abilities",
+                    ctx.verb(*to, "gains", "gain"),
+                    parts.join(" and "),
+                    ctx.verb(*to, "loses", "lose")
+                ),
+            );
+            if *indefinite { c } else { c.until_eot() }
+        }
         Effect::GrantAbility { ability, to } => {
             let s = ctx.subj(*to);
             // "It gains this card's other abilities." (Symbiote
@@ -11209,6 +11245,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
             .until_eot()
+        }
+        Effect::AllLandTypes { to } => {
+            let s = ctx.subj(*to);
+            let verb = ctx.verb(*to, "gains", "gain");
+            Clause::with_subject(*to, s, format!("{verb} all basic land types")).until_eot()
         }
         Effect::CreatureTypes { to, all } => {
             let s = ctx.subj(*to);
@@ -12449,7 +12490,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "look at {whose} hand, the top card of that player's library, and any face-down creatures they control"
             ))
         }
-        Effect::Goad { what } => {
+        // CR 701.15b: what goad does, written out.
+        Effect::Goad {
+            what,
+            spelled: true,
+        } => {
+            let s = ctx.subj(*what);
+            let (attacks, other) = (
+                ctx.verb(*what, "attacks", "attack"),
+                ctx.verb(*what, "attacks", "attack"),
+            );
+            Clause::imperative(format!(
+                "until your next turn, {s} {attacks} each combat if able and {other} a player other than you if able"
+            ))
+        }
+        Effect::Goad { what, .. } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!("goad {o}"))
         }
@@ -15793,7 +15848,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "a 2/4 Wizard creature with \"Whenever you cast ...\"" (Great
             // Hall of the Biblioplex), "... with flying and \"This creature
             // gets ...\"" (Iron Man Armor).
-            if let Some(a) = ability {
+            // "a Kithkin Avatar with base power and toughness 7/8 and
+            // protection from each of your opponents" (Figure of Fable): a
+            // protection ability, bare.
+            if let Some(a) = ability
+                && let Ability::Protection(f) = a.as_ref()
+            {
+                let p = lowercase_first(&protection_text(f, ctx.card));
+                let join = if keywords.is_empty() && !(*base && pt.is_some()) {
+                    " with"
+                } else {
+                    " and"
+                };
+                let _ = write!(text, "{join} {p}");
+            } else if let Some(a) = ability {
                 let q = quoted(a, ctx.card, CardType::Creature, ctx.lookup);
                 let join = if keywords.is_empty() { " with" } else { " and" };
                 let _ = write!(text, "{join} {q}");
@@ -17388,6 +17456,61 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             )
             .until_eot()
         }
+        Effect::AnimateBase { animate, n } => {
+            let mut c = clause(animate, ctx);
+            let v = match n {
+                Num::XPlus(k) => format!("X plus {k}"),
+                n => digits(*n),
+            };
+            let _ = write!(c.text, " with base power and toughness each equal to {v}");
+            c
+        }
+        Effect::BasePtBecome {
+            to,
+            power,
+            toughness,
+        } => {
+            // "Galion's power and toughness", "Sita Varma's power".
+            let phrase = |n: &Num| match n {
+                Num::Count(i) => ctx.card.counts.get(usize::from(*i)).map(|c| match c.expr {
+                    crate::ast::CountExpr::SourcePower => {
+                        format!("{}'s power", this_ref(ctx.card))
+                    }
+                    crate::ast::CountExpr::SourceToughness => {
+                        format!("{}'s toughness", this_ref(ctx.card))
+                    }
+                    _ => count_phrase(&c.expr, ctx.card, false),
+                }),
+                _ => None,
+            };
+            let pow = phrase(power).unwrap_or_else(|| digits(*power));
+            let v = match toughness {
+                None => format!("equal to {pow}"),
+                Some(tn) => {
+                    let tough = phrase(tn).unwrap_or_else(|| digits(*tn));
+                    // "equal to Galion's power and toughness".
+                    match (
+                        pow.strip_suffix("'s power"),
+                        tough.strip_suffix("'s toughness"),
+                    ) {
+                        (Some(who), Some(same)) if who == same => {
+                            format!("equal to {who}'s power and toughness")
+                        }
+                        _ => format!("equal to {pow} and {tough}"),
+                    }
+                }
+            };
+            let s = ctx.subj(*to);
+            // "the base power and toughness of each other creature you
+            // control become ..." for a group; "its base power and
+            // toughness become ..." for one.
+            let lead = if s.starts_with("each ") || s.starts_with("all ") {
+                format!("the base power and toughness of {s}")
+            } else {
+                format!("{} base power and toughness", possessive(&s))
+            };
+            Clause::imperative(format!("{lead} become {v}")).until_eot()
+        }
         Effect::SetBasePower { to, n, becomes } => {
             let s = ctx.subj(*to);
             if *becomes {
@@ -17645,9 +17768,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // Strength).
                     "enchanted creature ",
                     "equipped creature ",
+                    // "you may have the base power and toughness of each
+                    // other creature you control become ..." (Sita Varma).
+                    "the base power and toughness of ",
                 ]
                 .iter()
-                .any(|p| body.starts_with(p));
+                .any(|p| body.starts_with(p))
+                // "you may have The Irencrag become ...": a name with
+                // "The" in it, lowercased as the clause began.
+                || (ctx.card.name.starts_with("The ")
+                    && body.starts_with(&lowercase_first(&this_ref(ctx.card))));
             if subject_led {
                 let verbs = [
                     ("gets", "get"),
@@ -17666,8 +17796,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ("assigns", "assign"),
                 ];
                 let mut text = body.trim_end_matches('.').to_string();
+                // "you may have The Irencrag become ...": the name keeps
+                // its capital.
+                let named = this_ref(ctx.card);
+                if ctx.card.name.starts_with("The ")
+                    && let Some(rest) = text.strip_prefix(&lowercase_first(&named))
+                {
+                    text = format!("{named}{rest}");
+                }
                 // "you may have this creature's base power and toughness
                 // become 4/2 until end of turn".
+                // "you may have the base power and toughness of each other
+                // creature you control become equal to ..." (Sita Varma).
+                if text.starts_with("the base power and toughness of ") {
+                    return Clause::imperative(format!("you may have {text}"));
+                }
                 if let Some((who, rest)) = text.split_once(" has base power and toughness ") {
                     return Clause::imperative(format!(
                         "you may have {who}'s base power and toughness become {rest}"
@@ -22606,6 +22749,14 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Fixed(t),
         } => format!("{} base power and toughness {p}/{t}", v("has", "have")),
+        Mod::SetPt {
+            power: PtValue::Unchanged,
+            toughness: PtValue::Fixed(t),
+        } => format!("{} base toughness {t}", v("has", "have")),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Unchanged,
+        } => format!("{} base power {p}", v("has", "have")),
         Mod::SetPt { .. } => format!(
             "{} base power and base toughness each equal to its mana value",
             v("has", "have")
@@ -22640,7 +22791,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                 )
             }
         }
-        Mod::CdaPt { .. } => String::new(),
+        Mod::CdaPt { .. } | Mod::BaseCount { .. } => String::new(),
         Mod::ChosenColor => format!("{} the chosen color", v("is", "are")),
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
@@ -23154,6 +23305,18 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     let mut parts: Vec<String> = mods
         .iter()
         .map(|m| {
+            // "has base power and toughness X/X, where X is your life
+            // total", "have base power and toughness each equal to the
+            // number of creatures you control".
+            if let Mod::BaseCount { count, each } = m {
+                let has = if plural_form { "have" } else { "has" };
+                let n = cda_count_text(count, card);
+                return if *each {
+                    format!("{has} base power and toughness each equal to {n}")
+                } else {
+                    format!("{has} base power and toughness X/X, where X is {n}")
+                };
+            }
             if let Mod::ActivatedOf { from, word, .. } = m {
                 return activated_of_phrase(
                     from,
@@ -23783,6 +23946,14 @@ fn additional_lands(n: u32) -> String {
 fn protection_text(f: &Filter, card: &Card) -> String {
     if *f == Filter::default() {
         "Protection from everything".to_string()
+    } else if *f
+        == (Filter {
+            who: Some(Who::Opponents),
+            ..Filter::default()
+        })
+    {
+        // CR 702.16j: from everything those players control.
+        "Protection from each of your opponents".to_string()
     } else if f.types.is_empty()
         && f.subtypes.is_empty()
         && f.any_types.is_empty()
@@ -23841,6 +24012,10 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
             Some(format!("p{}", &t[1..]))
         }
         Ability::Landwalk(f) => Some(landwalk_text(f, card)),
+        // "have hexproof from each of its colors".
+        Ability::HexproofFrom(f) if f.same == Some(crate::ast::SameRef::ItsColors) => {
+            Some("hexproof from each of its colors".to_string())
+        }
         // "has hexproof from monocolored".
         Ability::HexproofFrom(f) => Some(format!(
             "hexproof{}",
@@ -25298,6 +25473,7 @@ fn turn_time_text(t: mtg_core::card::TurnTime) -> &'static str {
         T::DeclareBlockers => "during the declare blockers step",
         T::EndOfCombat => "during the end of combat step",
         T::YourMain => "during your main phase",
+        T::YourEnd => "during your end step",
         T::DeclareAttackers => "during the declare attackers step",
         T::BeforeBlockers => "during combat before blockers are declared",
         T::AfterBlockers => "during combat after blockers are declared",
@@ -25624,6 +25800,8 @@ fn conditional_static(
         };
         if *c == StaticCond::DuringYourTurn {
             format!("During your turn, {rest}")
+        } else if let StaticCond::During(t @ mtg_core::card::TurnTime::YourEnd) = c {
+            format!("{}, {rest}", capitalize(turn_time_text(*t)))
         } else if *c == StaticCond::NotYourTurn {
             format!("During turns other than yours, {rest}")
         } else {
@@ -27975,12 +28153,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 TaxScope::EnchantedBlocked => format!(
                     "enchanted creature can't be blocked unless defending player pays {amount} for each creature they control that's blocking it{where_x}."
                 ),
+                TaxScope::Blocking => format!(
+                    "creatures can't block unless their controller pays {amount} for each of those creatures{where_x}."
+                ),
             };
             match cond {
                 Some(c) => format!("As long as {}, {text}", static_cond_text(c, card)),
                 None => capitalize(&text),
             }
         }
+        Ability::CantBeSacrificed { token } => format!(
+            "This {} can't be sacrificed.",
+            if *token {
+                "token".to_string()
+            } else {
+                self_noun(card)
+            }
+        ),
         Ability::PowerUpAgain => {
             "Each power-up ability of permanents you control can be activated an additional time."
                 .to_string()
@@ -28023,6 +28212,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("{:?}", c[0]).to_ascii_lowercase()
             });
             format!("Hexproof from {c}")
+        }
+        Ability::HexproofFrom(f) if f.same == Some(crate::ast::SameRef::ItsColors) => {
+            "Hexproof from each of its colors".to_string()
         }
         Ability::HexproofFrom(f) => {
             format!(
@@ -28419,6 +28611,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } => "your opponents can't cast spells during your turn".to_string(),
                 K::NoZeroLifeLoss => {
                     "you don't lose the game for having 0 or less life".to_string()
+                }
+                K::ExposeOpponentsCreatures => {
+                    "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
+                        .to_string()
+                }
+                K::KeepZeroLoyalty => {
+                    "planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty"
+                        .to_string()
                 }
                 K::HandSizeCount { opponents, n } => format!(
                     "{} maximum hand size is equal to {}",

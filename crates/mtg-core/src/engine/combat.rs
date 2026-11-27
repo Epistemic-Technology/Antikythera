@@ -184,6 +184,17 @@ impl GameState {
                 }
                 blockers.len()
             }
+            // CR 509.1d: each creature declared as a blocker, once however
+            // many it blocks.
+            TaxScope::Blocking => {
+                let mut blockers: SmallVec<[ObjId; 4]> = SmallVec::new();
+                for (b, _) in blocks {
+                    if !blockers.contains(b) {
+                        blockers.push(*b);
+                    }
+                }
+                blockers.len()
+            }
             _ => 0,
         })
     }

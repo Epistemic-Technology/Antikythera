@@ -254,7 +254,10 @@ impl GameState {
                     continue;
                 };
                 // 704.5i: a planeswalker with no loyalty goes to the graveyard.
-                if c.is_planeswalker() && o.counters(CounterKind::Loyalty) == 0 {
+                if c.is_planeswalker()
+                    && o.counters(CounterKind::Loyalty) == 0
+                    && !self.keeps_zero_loyalty(o.controller)
+                {
                     to_graveyard.push(id);
                     continue;
                 }

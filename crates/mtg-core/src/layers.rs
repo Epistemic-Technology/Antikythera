@@ -505,6 +505,38 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     }
                     continue;
                 }
+                // "Equipped creature has base power and toughness X/X,
+                // where X is your life total" (CR 613.4b): set in layer 7b
+                // from the count of the static ability's source and
+                // controller, not of each creature it applies to.
+                if let Modification::CdaPt {
+                    count,
+                    sets,
+                    plus_toughness,
+                    granted: true,
+                } = part
+                    && l.source.is_some()
+                    && !targets.iter().all(|t| Some(*t) == l.source)
+                {
+                    let n = per_count(work, l.source, l.controller, count);
+                    let set = |on: bool, v: i32| {
+                        if on {
+                            PtValue::Fixed(v)
+                        } else {
+                            PtValue::Unchanged
+                        }
+                    };
+                    let part = Modification::SetPt {
+                        power: set(sets.power(), n),
+                        toughness: set(sets.toughness(), n.saturating_add(*plus_toughness)),
+                    };
+                    for t in &targets {
+                        if let Some(&wi) = work.index.get(t) {
+                            apply(work, wi, &part);
+                        }
+                    }
+                    continue;
+                }
                 // "for each ...": the count is the source's, once.
                 let part = match part {
                     Modification::ModifyPtPer {

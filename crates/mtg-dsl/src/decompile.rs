@@ -433,6 +433,7 @@ impl Decompiler<'_> {
                 match (r.of, r.what) {
                     (SameOf::Source, SameWhat::NotName) => SameRef::NotNamedThis,
                     (SameOf::Source, SameWhat::LesserPower) => SameRef::LesserPower,
+                    (SameOf::Source, SameWhat::Color) => SameRef::ItsColors,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
                     (SameOf::Source, SameWhat::ManaValueAtMostPower) => {
@@ -1473,7 +1474,10 @@ impl Decompiler<'_> {
             },
             CoreEffect::ExtraLandPlays(n) => Effect::ExtraLandPlays(*n),
             CoreEffect::FaceDownSpellsLess(n) => Effect::FaceDownSpellsLess(*n),
-            CoreEffect::Goad { what } => Effect::Goad { what: r(*what) },
+            CoreEffect::Goad { what } => Effect::Goad {
+                what: r(*what),
+                spelled: false,
+            },
             CoreEffect::ExileOnLeave { what } => Effect::ExileOnLeave {
                 what: r(*what),
                 granted: false,
@@ -3546,6 +3550,14 @@ impl Decompiler<'_> {
             Modification::CdaColors(c) => Mod::CdaColors(colors(*c)),
             Modification::CdaPt {
                 count,
+                granted: true,
+                ..
+            } => Mod::BaseCount {
+                count: self.cda_count(count),
+                each: true,
+            },
+            Modification::CdaPt {
+                count,
                 sets,
                 plus_toughness,
                 ..
@@ -3714,6 +3726,7 @@ impl Decompiler<'_> {
             },
             AbilityDef::PowerUpAgain => Ability::PowerUpAgain,
             AbilityDef::ExhaustAgain => Ability::ExhaustAgain,
+            AbilityDef::CantBeSacrificed => Ability::CantBeSacrificed { token: false },
             AbilityDef::HandSize { whose, delta, set } => Ability::HandSize {
                 whose: *whose,
                 delta: *delta,

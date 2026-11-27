@@ -7585,6 +7585,7 @@ impl GameState {
                 self.characteristics(*s)
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
+                    && self.can_be_sacrificed(*s)
             })
             .collect()
     }
@@ -16647,6 +16648,7 @@ impl GameState {
                                     && !(filter.not_attached
                                         && self.objects.get(ctx.source).and_then(|s| s.attached_to)
                                             == Some(*id))
+                                    && (bounce || exile || self.can_be_sacrificed(*id))
                             })
                             .map(Choice::Sacrifice)
                             .collect();

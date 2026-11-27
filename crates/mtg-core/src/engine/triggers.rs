@@ -22,6 +22,21 @@ use super::casting::EffectCtx;
 
 /// A permanent whose triggered abilities may see an event, or a card in a
 /// graveyard whose graveyard abilities may (CR 113.6k).
+/// Whether a "becomes the target of a spell or ability an opponent
+/// controls" ability is a ward ability (CR 702.21a): it counters that
+/// spell or ability unless its controller pays a cost.
+fn is_ward(effects: &[crate::card::Effect]) -> bool {
+    use crate::card::{Effect, Recipient};
+    matches!(
+        effects,
+        [Effect::CounterUnlessPays {
+            to: Recipient::TriggeringObject,
+            ..
+        } | Effect::UnlessPaysCost { .. }
+            | Effect::UnlessSacrifices { .. }]
+    )
+}
+
 struct Watcher {
     source: ObjId,
     controller: PlayerId,
@@ -88,6 +103,16 @@ impl GameState {
                         && matches!(&t.trigger, TriggerSpec::Either(pair)
                             if self.fires(&pair.0, event, w).is_some()))
                     && !self.condition_holds_for(cond, w, trigger_obj, trigger_player)
+                {
+                    continue;
+                }
+                // "Ward abilities of those creatures don't trigger."
+                // (Nowhere to Run, CR 702.21a).
+                if self.player_static_sources > 0
+                    && matches!(t.trigger, TriggerSpec::TargetedByOpponent)
+                    && is_ward(&t.effects)
+                    && w.chars.is_creature()
+                    && self.creatures_exposed(w.controller)
                 {
                     continue;
                 }
