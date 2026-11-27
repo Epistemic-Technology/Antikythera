@@ -556,6 +556,8 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `whenever this transforms`, `whenever this enters or transforms` | "Whenever this creature transforms into Ashling, Rimebound" (CR 701.27): the ability is on that face, so it sees only the transformation to it; the face's name prints |
 | `whenever one or more creature you control deal combat damage to a player`, `whenever one or more Ally you control deal combat damage to a player` | once for each player dealt combat damage by matching creatures in one combat damage step (CR 603.2c; a first-strike step and the regular one trigger separately); that player is `that player` |
 | `whenever one or more Hero you control deal damage to a player` | "Whenever one or more Heroes you control deal damage to a player": any damage, once for each player dealt damage by matching creatures at once (CR 603.2c); that player is `that player` |
+| `whenever a source you control deals noncombat damage to a creature equal to toughness` | "Whenever a source you control deals noncombat damage to a creature equal to that creature's toughness" (Taii Wakeen): one damage event of exactly the creature's toughness as it is dealt; the creature is `that creature` |
+| `when one or more opponents are dealt combat damage during your turn` | "When one or more of your opponents are dealt combat damage during your turn" (Fblthp, Impossibly Lost): once for the combat damage dealt at once (`during your turn` optional) |
 | `whenever a source you control deals noncombat damage to an opponent`, `whenever an opponent is dealt noncombat damage`, `whenever one or more opponents are dealt noncombat damage` | damage other than combat damage (CR 120.2) to an opponent, from a source you control (a spell as it resolves, as it last existed) or any source; the last once for the damage dealt to each opponent at once. The opponent is `that player`, `that much` the damage |
 | `whenever source an opponent controls deals damage to you`, `whenever source deals damage to this`, `whenever source you control other than this deals damage to an opponent`, `whenever creature deals combat damage to you`, `whenever permanent deals damage to you`, `... to you or a permanent you control` | "Whenever a source an opponent controls deals damage to you", "Whenever a source deals damage to this creature", "Whenever a source you control other than this artifact deals damage to an opponent", "Whenever a creature deals combat damage to you" (CR 120.3): once per damage event from a matching source (a spell, a permanent, or one that has left, judged as it last existed) to that recipient; `combat`: combat damage only. The source is `it` (`destroy it`, `return it to hand`); its controller is `that player` or `controller of that source` ("that source's controller"), except after `to an opponent`, where `that player` is the opponent; the damage is `that much` ("that many"). `source` with no type matches any source; any other filter (`creature`, `Human`, `permanent`) is a source of that kind |
 | `whenever you commit a crime`, `whenever you commit a crime during your turn` | "Whenever you commit a crime" (CR 700.13): as you finish casting a spell, activating an ability, or putting a triggered ability on the stack that targets an opponent, something an opponent controls, or a card in an opponent's graveyard; once per spell or ability. A copy put on the stack commits none. `during your turn` (Overzealous Muscle) only on your turn |
@@ -1593,7 +1595,17 @@ life plus 1 instead."; `plus count where power` adds a count of the source's, ev
 damage would be dealt: `replace noncombat damage from permanent you
 control to opponent and permanent an opponent controls: plus count where
 power` prints "..., instead it deals that much damage plus X, where X is
-Hawkeye's power." (Hawkeye, Young Avenger); for counters, `replace +1/+1 counters put on
+Hawkeye's power." (Hawkeye, Young Avenger); `plus X` in an ability's
+`this turn, replace` is the ability's X, locked in as the effect is
+created: `activated {X}, {T}: this turn, replace noncombat damage from
+permanent you control to any: plus X` prints "{X}, {T}: If a source you
+control would deal noncombat damage to a permanent or player this turn,
+it deals that much damage plus X instead." (Taii Wakeen); a `while`
+condition on a doubling, `replace noncombat damage from permanent you
+control to any while 4 card types in your graveyard: double`, prints "If a
+source you control would deal noncombat damage to a permanent or player
+while there are four or more card types among cards in your graveyard, it
+deals double that damage instead." (The Rollercrusher Ride); for counters, `replace +1/+1 counters put on
 creature you control: double` prints "If one or more +1/+1 counters would
 be put on a creature you control, twice that many +1/+1 counters are put
 on that creature instead." (also the counters it enters with, CR 122.6).
@@ -2180,7 +2192,10 @@ damage.".
 "The next time damage would be dealt to target creature this turn, destroy
 that creature instead." (a one-use replacement: the damage isn't dealt).
 Outcomes: `prevent`, `prevent next 4`, `double`, `plus one`, `exile`,
-`draw two`, `win`, `skip` (`replace you draw while your library has no cards in it: skip` prints "If you would draw a card while your library has no cards in it, skip that draw instead.", CR 614.10: the draw doesn't happen, so drawing from an empty library doesn't lose the game), `tapped`, `with 2 +1/+1 counters`, `regenerate`,
+`draw two`, `win`, `heal` (`replace damage to this: heal` prints "If
+damage would be dealt to Wolverine, instead that damage is dealt, but all
+other damage already dealt to him is healed.": the damage marked on it is
+removed, then the damage is dealt), `skip` (`replace you draw while your library has no cards in it: skip` prints "If you would draw a card while your library has no cards in it, skip that draw instead.", CR 614.10: the draw doesn't happen, so drawing from an empty library doesn't lose the game), `tapped`, `with 2 +1/+1 counters`, `regenerate`,
 `redirect to attached`, `umbra armor` (`replace destroy enchanted: umbra
 armor` prints "Umbra armor", CR 702.89a: if the enchanted permanent would
 be destroyed, all damage is removed from it and the Aura is destroyed
@@ -2724,7 +2739,11 @@ the source is attached to: Golem-Skin Gauntlets' "for each Equipment
 attached to it"), `attached to target creature` (declaring the target:
 `destroy all Aura or Equipment attached to target creature`), `attached
 to target 1` ("it": `return target creature and all Aura attached to
-target 1 to hand`), `attached to that target 1` ("that creature"), and,
+target 1 to hand`), `attached to that target 1` ("that creature"; in
+a later target's filter, judged as the targets are chosen and as the
+spell resolves: `exile up to 1 target Equipment attached to that target
+1`, "Exile up to one target Equipment attached to that creature.", Fiery
+Annihilation), and,
 in a triggered ability, `attached to that creature` (the triggering object:
 "destroy all Auras attached to that creature").
 
@@ -3187,7 +3206,10 @@ name in full), `<what> bites <what>` ("deals damage
 equal to its power to"; the creature is the damage's source, so its
 deathtouch, lifelink, infect, and wither apply, and it deals none if
 either target is illegal as the spell resolves), `<what> bites itself`
-("deals damage to itself equal to its power"), `<what> bites twice <what>`
+("deals damage to itself equal to its power"; `<what> bites twice itself`
+after it, in an "instead", "it deals twice that much damage to itself
+instead": `target creature bites itself; if that target 1 is with flying,
+target 1 bites twice itself instead`, Cut Propulsion), `<what> bites twice <what>`
 ("deals damage equal to twice its power to"); `target creature you control
 bites 2 another target creature` ("... to each of two other target
 creatures", Betrayal at the Vault: each dealt damage equal to its power);
@@ -3197,7 +3219,15 @@ power to", each creature dealing its own damage. A group recipient is
 dealt damage by each creature: `target creature you control bites each
 other creature` (Waltz of Rage), where "other" excludes the creature
 dealing the damage. `deal damage equal <expr>
-to <what>` puts the amount before the recipient ("deals damage equal to
+to <what>` puts the amount before the recipient (a target may deal
+damage as well, the damage's source, CR 120.3: `target creature you
+control deals count where power of target 1 damage to another target any
+and target 1 deals count where power of target 1 damage to target 1`
+prints "Target creature you control deals X damage to any other target
+and X damage to itself, where X is its power." (Self-Destruct); `target
+planeswalker you control deals damage equal loyalty of target 1 to target
+creature or planeswalker an opponent controls`, Compel Brutality; it deals
+none if it is an illegal target as the spell resolves) ("deals damage equal to
 that creature's power to the creature's controller", where `deal count
 equal ... damage to <what>` prints "deals damage to <what> equal to ...").
 Counters likewise: `put count equal <expr> +1/+1 counters on <what>` prints
@@ -3880,7 +3910,10 @@ creature"),
 `target opponent may sacrifice 2 nonland nontoken permanent chosen` ("Target opponent may sacrifice two nonland, nontoken permanents of their choice."; a following `if they don't, <clause>` prints "If they don't, ...": only if the player didn't, or couldn't), `target opponent may have you create 2 "Lander"` ("Target opponent may have you create two Lander tokens.": the player decides, and the effect's controller acts), `each player may shuffle hand and graveyard into library` ("Each player may shuffle their hand and graveyard into their library.", each in turn order) and after it the recipient `each player who does` ("Each player who does draws seven cards.", also joined with `then` in the same sentence: those who did, once all have decided), `each player who controls most creature investigates` ("Each player who controls the most creatures investigates.": ties included, counted as it happens), `you and all permanent you control gain hexproof` ("You and permanents you control gain hexproof until end of turn.": the controller and the group),
 `that player may pay {4}` / `that player may discard 1 card at random` /
 `target opponent may draw 1 card` / `controller of that creature may draw
-1 card` ("that creature's controller may draw a card", Fecundity)
+1 card` ("that creature's controller may draw a card", Fecundity) /
+`controller of that target 1 may have this deal 1 damage to target 1`
+("That creature's controller may have this artifact deal 1 damage to
+it.", Requiem Monolith: the source deals it)
 (another player decides and acts as it resolves, CR 608.2d; an act they
 can't complete isn't offered; a following `if they do,` prints "If the
 player does,"; `deal 3 damage to any target; then controller of that
@@ -3903,7 +3936,12 @@ no one does, <clause>` (or `otherwise,`) "If no one does, ..."; `counter
 this` there in a "When you cast this spell" trigger names the spell
 ("counter Brain Gorgers"); `<clause> unless any player may this deals 4
 damage to you` prints "... unless a player has this creature deal 4
-damage to them" (the clause happens if no one does), `the creature` (in a triggered ability, the triggering
+damage to them" (the clause happens if no one does), `<clause> unless
+its controller may this deals count equal power damage to you` (also
+`unless controller of that target 1 may ...`) "... unless its controller
+has Combustion Man deal damage to them equal to his power" (that player
+alone decides, `you` in the act being them; the clause happens if they
+don't), `the creature` (in a triggered ability, the triggering
 object printed "the creature": "untap the creature"), `if you do,
 <clause>` (only if the optional action before it happened: "You may pay
 {2}. If you do, draw a card."), `if you don't, <clause>` / `if you dont, <clause>` (only if it
@@ -4268,7 +4306,10 @@ planeswalker would die this turn" and covers the planeswalker too, CR
 700.4; `this turn, replace creature dealt damage this way dies:
 exile`: "If a creature dealt damage this way would die this turn, exile
 it instead.", one effect locked to each permanent the resolution has
-dealt damage to so far, CR 608.2c), `players can't gain life this turn`,
+dealt damage to so far, CR 608.2c; `this turn, replace permanent dealt
+damage by this dies: exile` is the same, printed "If a permanent dealt
+damage by Torch the Tower would die this turn, exile it instead.", a
+paragraph of a `spell { ... }` block after the damage), `players can't gain life this turn`,
 `damage can't be prevented this turn`, `excess damage to its controller
 instead` (after a spell's damage to a creature: "Excess damage is dealt to
 that creature's controller instead.", CR 120.4a: beyond lethal damage, as
@@ -4556,6 +4597,10 @@ least one (so no more targets than the amount, and at least one when
 there is anything to divide); a target that is illegal on resolution
 loses its share. `another target creature` excludes the source.
 `another target any` (or `any other target`) prints "any other target"
+(after `enchanted creature bites`, "other" excludes the enchanted
+creature too, the one dealing the damage: "When this Aura enters,
+enchanted creature deals damage equal to its power to any other
+target", Pain for All)
 (with two of them in a sentence, "another target" and then "a third
 target": `deal 1 damage to any target, deal 2 damage to another target
 any, and deal 3 damage to another target any`, Cone of Flame):
@@ -4986,7 +5031,9 @@ other creature you control` ("the greatest toughness among other
 creatures you control"), `life you lost this turn` ("the life you've lost
 this turn"), `loyalty of this` ("Nissa's loyalty": the loyalty counters
 on this planeswalker, CR 306.5b; `loyalty counters on this` prints "the
-number of loyalty counters on Nissa"), and `<expr> plus <expr>` ("the number of creatures on the
+number of loyalty counters on Nissa"), `loyalty of target 1` ("its
+loyalty": the loyalty counters on that target planeswalker, as it last
+existed once it has left; Compel Brutality), and `<expr> plus <expr>` ("the number of creatures on the
 battlefield plus the number of artifacts on the battlefield"). `toughness
 of that target 1` names a graveyard card target "that card's" and a
 target of several permanent types "that permanent's". `power of attached` is

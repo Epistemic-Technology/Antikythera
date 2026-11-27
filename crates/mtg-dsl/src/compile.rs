@@ -3341,6 +3341,7 @@ impl Compiler<'_> {
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(mtg_core::card::CounterKind::Loyalty),
+            A::TargetLoyalty(n) => C::TargetLoyalty(target_index(self.tmap, *n)),
             A::TriggerCounters(kind) => C::TriggerCounters(*kind),
             A::Those(_) => C::ThoseObjects,
             A::HostGraveyard(f) => C::HostGraveyard(f.as_ref().map(|f| self.filter(f))),
@@ -4171,7 +4172,9 @@ impl Compiler<'_> {
                     | Recipient::TriggeringObject
                     | Recipient::Attached
                     | Recipient::Granter
-                    | Recipient::GranterIt),
+                    | Recipient::GranterIt
+                    | Recipient::Target(_)
+                    | Recipient::ThatTarget(_)),
                 ..
             } => {
                 for t in to {
@@ -5497,6 +5500,18 @@ impl Compiler<'_> {
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: false,
                     effects: acts,
+                });
+                out.push(CoreEffect::Otherwise(effects));
+            }
+            Effect::UnlessPlayer { who, act, effect } => {
+                let mut acts = Vec::new();
+                self.effect(act, &mut acts)?;
+                let mut effects = Vec::new();
+                self.effect(effect, &mut effects)?;
+                out.push(CoreEffect::PlayerMay {
+                    who: r(*who),
+                    effects: acts,
+                    have_you: false,
                 });
                 out.push(CoreEffect::Otherwise(effects));
             }
@@ -7174,6 +7189,12 @@ impl Compiler<'_> {
             Trigger::CreaturesDealCombatDamage(f) => {
                 TriggerSpec::CreaturesDealCombatDamage(self.filter(f))
             }
+            Trigger::NoncombatDamageEqualToughness => TriggerSpec::NoncombatDamageEqualToughness,
+            Trigger::OpponentsDealtCombatDamage { your_turn } => {
+                TriggerSpec::OpponentsDealtCombatDamage {
+                    your_turn: *your_turn,
+                }
+            }
             Trigger::NoncombatDamageToOpponent { yours, batch } => {
                 TriggerSpec::NoncombatDamageToOpponent {
                     yours: *yours,
@@ -7291,6 +7312,7 @@ impl Compiler<'_> {
             }
             Affects::Chosen(f) => CoreAffects::Chosen(self.filter(f)),
             Affects::DamagedThisWay => CoreAffects::DamagedThisWay,
+            Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
         }
     }

@@ -380,14 +380,14 @@ fn the_tapped_creatures_power_is_stations_only() {
 }
 
 #[test]
-fn enchanted_creature_biting_any_other_target_is_rejected() {
-    // Pain for All: "other" would exclude the Aura, not the creature.
-    let e = load_card(
-        "Enchantment — Aura\n  enchant creature you control",
-        "triggered when this enters: enchanted creature bites another target any",
+fn enchanted_creature_biting_any_other_target_excludes_it() {
+    // Pain for All: "other" excludes the enchanted creature too
+    // (`TargetSpec::AnyOtherHost`; scenarios/m5/damage-sources.scn).
+    let card = mtg_dsl::parse(
+        "card \"Test\" {\n  cost {1}\n  type Enchantment — Aura\n  enchant creature you control\n  triggered when this enters: enchanted creature bites another target any\n}\n",
     )
-    .unwrap_err();
-    assert!(e.contains("exclude the Aura"), "{e}");
+    .expect("parses");
+    assert!(format!("{card:?}").contains("AnyOtherHost"));
 }
 
 #[test]

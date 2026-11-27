@@ -110,6 +110,7 @@ impl GameState {
                         | TriggerSpec::DiscardsBatch { .. }
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
+                        | TriggerSpec::OpponentsDealtCombatDamage { .. }
                 );
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
@@ -1415,6 +1416,42 @@ impl GameState {
             ) => {
                 filter_on_battlefield(f, *source)?;
                 Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::OpponentsDealtCombatDamage { your_turn },
+                Event::Damage {
+                    target: Target::Player(p),
+                    combat: true,
+                    ..
+                },
+            ) => {
+                if *p == w.controller || (*your_turn && self.active_player != w.controller) {
+                    return None;
+                }
+                Some((None, Some(*p)))
+            }
+            (
+                TriggerSpec::NoncombatDamageEqualToughness,
+                Event::Damage {
+                    source,
+                    target: Target::Object(obj),
+                    amount,
+                    combat: false,
+                },
+            ) => {
+                // The source as it is, or as it last existed (a spell that
+                // has left the stack).
+                let controller = self
+                    .objects
+                    .get(*source)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(source).map(|l| l.object.controller));
+                if controller != Some(w.controller) {
+                    return None;
+                }
+                let c = self.characteristics(*obj)?;
+                (c.is_creature() && i64::from(c.toughness()) == i64::from(*amount))
+                    .then_some((Some(*obj), None))
             }
             (
                 TriggerSpec::NoncombatDamageToOpponent { yours, .. },

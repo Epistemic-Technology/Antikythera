@@ -5127,6 +5127,7 @@ impl GameState {
         match spec {
             TargetSpec::Any
             | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::Creature
             | TargetSpec::CreatureYouControl
@@ -6659,6 +6660,16 @@ impl GameState {
             return true;
         };
         let filter = self.pool.filter(f);
+        // "Exile up to one target Equipment attached to that creature"
+        // (Fiery Annihilation): attached to the earlier target, as the
+        // targets are chosen and as the spell resolves (CR 608.2b).
+        if let Some(crate::card::AttachedTo::Target(n)) = filter.attached_to
+            && let Some(Target::Object(host)) = targets.get(usize::from(n))
+            && !matches!(t, Target::Object(id)
+                if self.objects.get(id).is_some_and(|o| o.attached_to == Some(*host)))
+        {
+            return false;
+        }
         // "two target creature cards that share a creature type": against
         // the earlier target, as it is or last existed.
         if let Some(crate::card::Same {
@@ -6828,6 +6839,7 @@ impl GameState {
                     && match spec {
                         TargetSpec::Any
                         | TargetSpec::AnyOther
+                        | TargetSpec::AnyOtherHost
                         | TargetSpec::Player
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle => true,
@@ -7059,6 +7071,14 @@ impl GameState {
                     TargetSpec::AnyOther => {
                         (c.is_creature() || c.is_planeswalker() || c.is_battle())
                             && Some(id) != source
+                    }
+                    TargetSpec::AnyOtherHost => {
+                        (c.is_creature() || c.is_planeswalker() || c.is_battle())
+                            && Some(id) != source
+                            && source
+                                .and_then(|s| self.objects.get(s))
+                                .and_then(|s| s.attached_to)
+                                != Some(id)
                     }
                     TargetSpec::AnyDamaged => {
                         (c.is_creature() || c.is_planeswalker() || c.is_battle())
