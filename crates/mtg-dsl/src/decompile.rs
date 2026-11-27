@@ -103,6 +103,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::LandEntered, ..) => StaticCond::LandEnteredThisTurn,
         (TurnEvent::ArtifactEntered, ..) => StaticCond::ArtifactEnteredThisTurn,
         (TurnEvent::FaceDownEntered, ..) => StaticCond::FaceDownEnteredThisTurn,
+        (TurnEvent::TurnedFaceUp, ..) => StaticCond::TurnedFaceUpThisTurn,
         (TurnEvent::PermanentLeft, ..) => StaticCond::PermanentLeftThisTurn { controlled: false },
         (TurnEvent::Died, TurnWho::Anyone, _, 1) => StaticCond::CreatureDiedThisTurn,
         (TurnEvent::Died, who, _, n) => StaticCond::CreaturesDied {
@@ -875,6 +876,7 @@ impl Decompiler<'_> {
                     what: *what,
                     not: true,
                 },
+                StaticCondition::Saddled => StaticCond::NotSaddled,
                 _ => StaticCond::Not(Box::new(self.static_cond(a))),
             },
             StaticCondition::Or(a, b)
@@ -1423,6 +1425,10 @@ impl Decompiler<'_> {
             CoreEffect::TurnFaceUp { what } => Effect::TurnFaceUp { what: r(*what) },
             CoreEffect::TurnFaceDown { what } => Effect::TurnFaceDown { what: r(*what) },
             CoreEffect::LookAtFaceDown { what } => Effect::LookAtFaceDown { what: r(*what) },
+            CoreEffect::RevealFaceDown { what } => Effect::RevealFaceDown { what: r(*what) },
+            CoreEffect::ReturnFaceDownTurnUp { what } => {
+                Effect::ReturnFaceDownTurnUp { what: r(*what) }
+            }
             CoreEffect::LookAtPlayer { who } => Effect::LookAtPlayer { who: r(*who) },
             CoreEffect::UntilYourNextTurn { to, parts }
                 if parts.as_slice() == [Modification::AddKeywords(KeywordSet::DETAINED)] =>
@@ -2324,7 +2330,11 @@ impl Decompiler<'_> {
             CoreEffect::GraveyardToHand { filter } => Effect::GraveyardToHand {
                 filter: self.filter(filter),
             },
-            CoreEffect::CloakTop { .. } => Effect::CloakTop,
+            CoreEffect::CloakTop {
+                of: CoreRecipient::You,
+            } => Effect::CloakTop,
+            CoreEffect::CloakTop { of } => Effect::CloakTopOf(r(*of)),
+            CoreEffect::Cloak { from } => Effect::Cloak(*from),
             CoreEffect::ExchangeControl { a, b } => Effect::ExchangeControl {
                 what: std::iter::once(*a).chain(*b).map(r).collect(),
             },
@@ -2629,9 +2639,11 @@ impl Decompiler<'_> {
                 second,
                 exile_plot,
                 rest_hand,
+                cloak,
             } => Effect::Dig {
                 exile_plot: *exile_plot,
                 rest_hand: *rest_hand,
+                cloak: *cloak,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {
                     Box::new(crate::ast::DigField {
@@ -2739,6 +2751,7 @@ impl Decompiler<'_> {
                 cards: self.filter(cards),
                 rider: (**rider).clone(),
             },
+            CoreEffect::TopPermission(t) if t.face_down => Effect::LookFaceDownThisTurn,
             CoreEffect::TopPermission(t) => {
                 Effect::TopPermission(Box::new(crate::ast::TopPlayAst {
                     lands: t.lands,

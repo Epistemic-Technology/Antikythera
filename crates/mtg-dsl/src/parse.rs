@@ -4254,6 +4254,13 @@ impl P {
                     }
                 }
                 let c = self.mana_cost()?;
+                // `disguise {5}{R} less count each graveyard instant or
+                // sorcery` (Fugitive Codebreaker).
+                if w == "disguise" && self.eat_word("less") {
+                    let n = self.num()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::DisguiseLess(c, n)));
+                }
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(match w.as_str() {
                     "ward" => Mechanic::Ward(c),
@@ -6653,6 +6660,12 @@ impl P {
         if self.eat_words(&["face-down", "creature", "entered", "this", "turn"]) {
             return Ok(StaticCond::FaceDownEnteredThisTurn);
         }
+        if self.eat_words(&["face-down", "permanent", "entered", "this", "turn"]) {
+            return Ok(StaticCond::FaceDownPermanentEnteredThisTurn);
+        }
+        if self.eat_words(&["turned", "face", "up", "this", "turn"]) {
+            return Ok(StaticCond::TurnedFaceUpThisTurn);
+        }
         if self.eat_words(&["creature", "entered", "this", "turn"]) {
             return Ok(StaticCond::CreatureEnteredThisTurn { other: false });
         }
@@ -6993,6 +7006,9 @@ impl P {
         }
         if self.eat_word("saddled") {
             return Ok(StaticCond::Saddled);
+        }
+        if self.eat_words(&["not", "saddled"]) {
+            return Ok(StaticCond::NotSaddled);
         }
         if self.eat_words(&["creature", "died", "this", "turn"]) {
             return Ok(StaticCond::CreatureDiedThisTurn);
@@ -7777,7 +7793,8 @@ impl P {
             (AmongWords::It, None, None)
         } else if self.eat_words(&["that", "card"]) {
             (AmongWords::ThatCard, None, None)
-        } else if self.eat_words(&["exiled", "card"]) {
+        } else if self.eat_words(&["exiled", "card"]) || self.eat_words(&["just", "exiled", "card"])
+        {
             (AmongWords::ExiledCard, None, None)
         } else {
             let count = if self.eat_words(&["up", "to"]) {
@@ -9784,6 +9801,10 @@ impl P {
         if self.at_words(&["cast", "now"])
             && (among || self.at_words(&["cast", "now", "exiled", "card"]))
             || self.at_words(&["cast", "free"]) && among
+            // `cast free just exiled card`: "you may cast the exiled card
+            // without paying its mana cost", the card this resolution
+            // exiled (Etrata; `cast free exiled card` is hideaway's).
+            || self.at_words(&["cast", "free", "just", "exiled", "card"])
         {
             return self.cast_among();
         }
@@ -14503,6 +14524,19 @@ impl P {
                     each,
                 })
             }
+            // `return it face down then turn face up` (Yarus).
+            "return"
+                if (1..4).any(|k| {
+                    (0..6).all(|j| {
+                        self.word_at(k + j).as_deref()
+                            == Some(["face", "down", "then", "turn", "face", "up"][j])
+                    })
+                }) =>
+            {
+                let what = self.recipient()?;
+                self.expect_words(&["face", "down", "then", "turn", "face", "up"])?;
+                Ok(Effect::ReturnFaceDownTurnUp { what })
+            }
             "return" if self.at_words(&["those", "exiled", "cards", "to", "hand"]) => {
                 self.pos += 5;
                 Ok(Effect::ReturnThoseExiled)
@@ -14768,7 +14802,18 @@ impl P {
                 })
             }
             "recruit" => Ok(Effect::Recruit { you: false }),
-            "cloak" if self.eat_word("top") => Ok(Effect::CloakTop),
+            "cloak" if self.eat_word("top") => {
+                if self.eat_word("of") {
+                    return Ok(Effect::CloakTopOf(self.recipient()?));
+                }
+                Ok(Effect::CloakTop)
+            }
+            "cloak" if self.eat_words(&["from", "hand"]) => {
+                Ok(Effect::Cloak(mtg_core::card::CloakFrom::Hand))
+            }
+            "cloak" if self.eat_word("disguised") => {
+                Ok(Effect::Cloak(mtg_core::card::CloakFrom::Disguised))
+            }
             // "airbend any number of other target nonland permanents you
             // control" (CR 601.2c).
             "airbend" => Ok(Effect::Airbend {
@@ -14993,6 +15038,8 @@ impl P {
                 let top = self.eat_word("top");
                 // `exile plotted`: exiled, and it becomes plotted.
                 let exile_plot = self.eat_words(&["exile", "plotted"]);
+                // `cloak`: the cards taken are cloaked (CR 701.58a).
+                let cloak = self.eat_word("cloak");
                 // `onto battlefield [tapped]`: onto the battlefield instead
                 // of into the hand.
                 let onto = if self.eat_words(&["onto", "battlefield"]) {
@@ -15120,6 +15167,7 @@ impl P {
                     second,
                     exile_plot,
                     rest_hand,
+                    cloak,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -15135,6 +15183,12 @@ impl P {
                     of: who.is_some(),
                     who,
                     look: true,
+                })
+            }
+            "reveal" if self.at_word("face-down") => {
+                self.pos += 1;
+                Ok(Effect::RevealFaceDown {
+                    what: self.recipient()?,
                 })
             }
             "reveal" if self.at_words(&["top", "card"]) => {
@@ -15157,6 +15211,11 @@ impl P {
                 let filter = self.filter()?;
                 self.expect_word("card")?;
                 Ok(Effect::RevealUntil { who: None, filter })
+            }
+            // `may look face-down this turn` (Lumbering Laundry).
+            "may" if self.at_words(&["look", "face-down", "this", "turn"]) => {
+                self.pos += 4;
+                Ok(Effect::LookFaceDownThisTurn)
             }
             // `may cast this while exiled`.
             "may" if self.at_words(&["cast", "this", "while", "exiled"]) => {

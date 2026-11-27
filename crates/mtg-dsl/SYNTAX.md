@@ -576,7 +576,7 @@ may pay it the same way (`accept`/`decline` in scenarios).
 | `whenever you attack`, `whenever you attack with 3 or more creatures`, `label "Battalion" triggered whenever this and at least 2 other creatures attack` | once as the controller declares attackers (CR 508.1m), if at least that many attack (battalion: this creature among them); "Whenever this creature and at least two other creatures attack"; `whenever one or more creatures you control attack` is the same trigger in the older wording |
 | `whenever a player attacks with 3 or more creatures`, `whenever an opponent attacks with 2 or more creatures` | "Whenever a player attacks with three or more creatures": once per declaration of attackers by such a player (CR 508.1m) if at least that many attack; the attacking player is `that player`. `whenever 2 or more creatures your opponents control attack` is the opponent's form in the older wording ("Whenever two or more creatures your opponents control attack"), the same trigger |
 | `whenever this saddles a Mount or crews a Vehicle while your main phase` | "Whenever this creature saddles a Mount or crews a Vehicle during your main phase" (CR 702.122b, 702.171c): it is tapped to pay a crew or saddle cost (the engine picks the creatures); the Mount or Vehicle is "that Mount or Vehicle". `while your main phase` after a trigger prints "during your main phase" |
-| `whenever this becomes saddled first time each turn` | "Whenever this creature becomes saddled for the first time each turn" (CR 702.171b: saddled until the turn ends, so once); `target Mount you control becomes saddled` is the effect ("... becomes saddled until end of turn") |
+| `whenever this becomes saddled first time each turn` | "Whenever this creature becomes saddled for the first time each turn" (CR 702.171b: saddled until the turn ends, so once); `target Mount you control becomes saddled` is the effect ("... becomes saddled until end of turn"); `choose up to 1 target Mount or Vehicle you control; if target 1 is Mount, target 1 becomes saddled; if target 1 is Vehicle, target 1 becomes artifact creature until end of turn` prints "... Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's a Vehicle." (Alacrian Armory). The condition `not saddled` prints "this creature isn't saddled" (`you lose count equal mana value of that card life if not saddled; otherwise, each opponent loses that much life`: "... if this creature isn't saddled. Otherwise, each opponent loses that much life.", Caustic Bronco: after a life loss with a count, `that much` in the `otherwise` sentence is that count). With `it has`, a token count printed with "where X is" comes first: `create count where entered andor Mount or Vehicle this turn "..." it has` prints "Create X ... tokens, where X is the number of Mounts and/or Vehicles that entered the battlefield under your control this turn. The tokens have \"...\"" (Cloudspire Coordinator) |
 | `whenever this attacks and isn't blocked` | as blockers are declared, for an attacking creature no creature blocks (CR 509.1h) |
 | `whenever this becomes blocked`, `whenever this blocks or becomes blocked` | |
 | `whenever this blocks a creature with flying`, `whenever this becomes blocked by a creature`, `whenever this blocks or becomes blocked by a nonblack creature` | once for each attacker it blocks (CR 509.3b) or each creature blocking it (CR 509.3d); the other creature, which must match the filter, is "that creature"; `a creature with Equipment` prints "an equipped creature", `a creature that was dealt damage this turn` "... that has been dealt damage this turn". `... by one or more blue or black creature` ("by one or more blue and/or black creatures", CR 509.3c, 509.3e) triggers once, on the first matching pair, and "it" is the blocking or blocked creature itself (`whenever equipped creature becomes blocked by one or more colorless creature: it gains deathtouch until end of turn`) |
@@ -1816,6 +1816,43 @@ with ward {2} (`that token` is it afterwards: `cloak top, then attach to
 that token` prints "..., then attach this Equipment to it"); its
 controller may turn it face up any time they have priority for its mana
 cost if it's a creature card (scenarios: `unmorph "Name"`).
+`cloak top of that player` prints "cloak the top card of that player's
+library" (Etrata, Deadly Fugitive: the card is still its owner's, under the
+controller's control); `cloak from hand` "cloak a card from your hand"
+(Vannifar: the controller chooses the card as it resolves); `cloak
+disguised` "exile any number of face-up creatures you control with
+disguise in a face-down pile, shuffle that pile, then cloak them" (Expose
+the Culprit: the controller chooses them as it resolves; each card that
+reached exile is cloaked); `dig 5 take 2 card cloak rest bottom random`
+"Look at the top five cards of your library, cloak two of them, and put
+the rest on the bottom of your library in a random order." (Hide in Plain
+Sight). After `turn face up this`, `if you cant, ...` happens if it stayed
+face down (an instant or sorcery card is revealed instead, CR 701.40g, or
+an effect stops it): "Turn this creature face up. If you can't, exile it,
+then you may cast the exiled card without paying its mana cost." (`exile
+this, then cast free just exiled card`). `reveal face-down target face-down
+permanent` prints "Reveal target face-down permanent. If it's a creature
+card, you may turn it face up." (Hauntwoods Shrieker: every player learns
+the card; the printed card decides, and no cost is paid). `may look
+face-down this turn` prints "Until end of turn, you may look at face-down
+creatures you don't control any time." (Lumbering Laundry). Conditions
+`face-down permanent entered this turn` ("a permanent entered the
+battlefield face down under your control this turn", the same turn log as
+`face-down creature entered this turn`) and `turned face up this turn`
+("you turned a permanent face up this turn": by the special action or an
+effect you controlled). `disguise {5}{R} less count each graveyard instant
+or sorcery` prints "Disguise {5}{R}. This cost is reduced by {1} for each
+instant and sorcery card in your graveyard." (Fugitive Codebreaker: the
+generic part of the cost to turn it face up, counted as it is turned).
+`return it face down then turn face up` prints "return it to the
+battlefield face down under its owner's control if it's a permanent card,
+then turn it face up" (Yarus, Roar of the Old Gods: a card in a graveyard
+by its printed card; it enters as a 2/2 face-down creature, so its own
+"enters" abilities don't trigger, then "turned face up" ones do). `cast
+free just exiled card` prints "you may cast the exiled card without paying
+its mana cost" for the card the resolution itself exiled (`exile this,
+then cast free just exiled card`; `cast free exiled card` is hideaway's,
+the card linked to the source).
 `airbend target nonland permanent` (CR 701.65), `airbend up to one
 another target creature`, `airbend any number of another target nonland
 permanent you control` ("any number of other target nonland permanents you

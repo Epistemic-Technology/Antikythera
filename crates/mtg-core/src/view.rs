@@ -120,6 +120,12 @@ impl GameState {
             .top_grants
             .iter()
             .any(|(who, g)| *who == viewer && g.look);
+        // "Until end of turn, you may look at face-down creatures you
+        // don't control any time." (Lumbering Laundry).
+        face_down |= self
+            .top_grants
+            .iter()
+            .any(|(who, g)| *who == viewer && g.face_down);
         (top, face_down)
     }
 

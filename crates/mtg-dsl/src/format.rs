@@ -1065,6 +1065,7 @@ impl Fmt {
     #[allow(clippy::too_many_lines)]
     fn effect(&mut self, effect: &Effect, t: &[Target]) -> String {
         match effect {
+            Effect::LookFaceDownThisTurn => "may look face-down this turn".to_string(),
             Effect::TopPermission(tp) => format!(
                 "play from top this turn{}",
                 top_play_body(tp.lands, tp.spells.as_ref(), &tp.more)
@@ -1224,6 +1225,9 @@ impl Fmt {
             Effect::EndTurn => "end the turn".to_string(),
             Effect::Recruit { you: false } => "recruit".to_string(),
             Effect::CloakTop => "cloak top".to_string(),
+            Effect::CloakTopOf(who) => format!("cloak top of {}", self.recipient(*who, t)),
+            Effect::Cloak(mtg_core::card::CloakFrom::Hand) => "cloak from hand".to_string(),
+            Effect::Cloak(mtg_core::card::CloakFrom::Disguised) => "cloak disguised".to_string(),
             Effect::Recruit { you: true } => "you recruit".to_string(),
             Effect::Incubate { count, you: false } => format!("incubate {}", num(*count)),
             Effect::Incubate { count, you: true } => format!("you incubate {}", num(*count)),
@@ -1473,6 +1477,9 @@ impl Fmt {
                 match words {
                     AmongWords::It => s.push_str("it"),
                     AmongWords::ThatCard => s.push_str("that card"),
+                    AmongWords::ExiledCard if *cost == AmongCost::Free => {
+                        s.push_str("just exiled card");
+                    }
                     AmongWords::ExiledCard => s.push_str("exiled card"),
                     AmongWords::Them
                     | AmongWords::Those
@@ -1858,6 +1865,7 @@ impl Fmt {
                 second,
                 exile_plot,
                 rest_hand,
+                cloak,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -1927,6 +1935,9 @@ impl Fmt {
                 }
                 if *exile_plot {
                     s.push_str(" exile plotted");
+                }
+                if *cloak {
+                    s.push_str(" cloak");
                 }
                 if let Some(tapped) = onto {
                     s.push_str(" onto battlefield");
@@ -2623,6 +2634,15 @@ impl Fmt {
             ),
             Effect::TurnFaceDown { what } => {
                 format!("turn face down {}", self.recipient(*what, t))
+            }
+            Effect::ReturnFaceDownTurnUp { what } => {
+                format!(
+                    "return {} face down then turn face up",
+                    self.recipient(*what, t)
+                )
+            }
+            Effect::RevealFaceDown { what } => {
+                format!("reveal face-down {}", self.recipient(*what, t))
             }
             Effect::LookAtFaceDown { what } => {
                 format!("look at face-down {}", self.recipient(*what, t))
@@ -8685,6 +8705,7 @@ fn static_cond(c: &StaticCond) -> String {
             spent_cond(*kind, *at_least)
         ),
         StaticCond::Saddled => "saddled".to_string(),
+        StaticCond::NotSaddled => "not saddled".to_string(),
         StaticCond::NoManaSpent => "no mana spent".to_string(),
         StaticCond::XIs { n, at_least } => {
             format!("x {n} or {}", if *at_least { "more" } else { "less" })
@@ -8945,6 +8966,10 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::CounterPutThisTurn => "counter put this turn".to_string(),
         StaticCond::FaceDownEnteredThisTurn => "face-down creature entered this turn".to_string(),
+        StaticCond::FaceDownPermanentEnteredThisTurn => {
+            "face-down permanent entered this turn".to_string()
+        }
+        StaticCond::TurnedFaceUpThisTurn => "turned face up this turn".to_string(),
         StaticCond::CreatureEnteredThisTurn { other } => format!(
             "{}creature entered this turn",
             if *other { "another " } else { "" }
@@ -10122,6 +10147,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 crate::ast::Mechanic::Megamorph(c) => format!("megamorph {c}"),
                 crate::ast::Mechanic::Disguise(c) => format!("disguise {c}"),
+                crate::ast::Mechanic::DisguiseLess(c, n) => {
+                    format!("disguise {c} less {}", num(*n))
+                }
                 crate::ast::Mechanic::Ninjutsu(c) => format!("ninjutsu {c}"),
                 crate::ast::Mechanic::Reconfigure(c) => format!("reconfigure {c}"),
                 crate::ast::Mechanic::Cleave(..) => unreachable!("a body of its own"),

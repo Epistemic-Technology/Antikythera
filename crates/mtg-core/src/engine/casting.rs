@@ -3690,6 +3690,36 @@ impl GameState {
         }
         let card = self.pool.get(o.card);
         match card.morph.as_deref() {
+            // "This cost is reduced by {1} for each instant and sorcery
+            // card in your graveyard." (Fugitive Codebreaker).
+            Some((cost, _)) if card.morph_less.is_some() => {
+                let sc = card.morph_less.as_ref().expect("checked");
+                // Counted by the card's own counts: face down, the
+                // permanent's definition has none.
+                let ctx = EffectCtx {
+                    source: id,
+                    controller: o.controller,
+                    targets: Vec::new(),
+                    division: Vec::new(),
+                    legal: Vec::new(),
+                    trigger_obj: None,
+                    trigger_player: None,
+                    trigger_amount: 0,
+                    created: None,
+                    revealed: Vec::new(),
+                    x: 0,
+                    did: true,
+                    chosen: Chosen::None,
+                    couldnt: 0,
+                    created_tokens: SmallVec::new(),
+                    counts: Some(o.card),
+                };
+                let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
+                Some(Cost {
+                    mana: cost.mana.less_generic(n),
+                    ..cost.clone()
+                })
+            }
             Some((cost, _)) => Some(cost.clone()),
             None if card.is_creature() => Some(Cost {
                 mana: card.mana_cost.clone(),
@@ -3712,6 +3742,7 @@ impl GameState {
         };
         self.pay_other_costs(p, cost, id, sac, discard);
         self.turn_face_up(id, true);
+        self.log_event(crate::card::TurnEvent::TurnedFaceUp, p, 1);
     }
 
     /// Other untapped creatures `p` controls that could crew `vehicle`
@@ -9158,6 +9189,80 @@ impl GameState {
         }
         self.emit(Event::ManifestedDread { player: p, milled });
         new
+    }
+
+    /// Cloak (CR 701.58a) the card `card` for `p`: it enters face down
+    /// under `p`'s control as a 2/2 creature with ward {2}. The permanent.
+    fn cloak_card(&mut self, card: ObjId, p: PlayerId) -> ObjId {
+        self.objects[card].def = self.pool.face_down(true);
+        self.put_onto_battlefield(card, p)
+    }
+
+    /// `Effect::Cloak`: "Cloak a card from your hand." (Vannifar); "Exile
+    /// any number of face-up creatures you control with disguise in a
+    /// face-down pile, shuffle that pile, then cloak them." (Expose the
+    /// Culprit: the pile is face down, so only its size is known, and the
+    /// cards that reached exile are cloaked).
+    fn cloak(&mut self, ctx: &mut EffectCtx, from: crate::card::CloakFrom) {
+        let p = ctx.controller;
+        match from {
+            crate::card::CloakFrom::Hand => {
+                let options: Vec<Choice> = self
+                    .player(p)
+                    .hand
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                if options.is_empty() {
+                    return;
+                }
+                let Choice::Target(Target::Object(card)) =
+                    options[self.choose_mid(p, DecisionKind::ChooseCard, options.clone())]
+                else {
+                    return;
+                };
+                ctx.created = Some(self.cloak_card(card, p));
+            }
+            crate::card::CloakFrom::Disguised => {
+                let mut chosen: Vec<ObjId> = Vec::new();
+                loop {
+                    let mut options: Vec<Choice> = self
+                        .creatures_of(p)
+                        .filter(|id| {
+                            let o = &self.objects[*id];
+                            !chosen.contains(id)
+                                && !self.pool.is_face_down(o.def)
+                                && matches!(
+                                    self.pool.get(o.card).morph.as_deref(),
+                                    Some((_, crate::card::MorphKind::Disguise))
+                                )
+                        })
+                        .map(|id| Choice::Target(Target::Object(id)))
+                        .collect();
+                    if options.is_empty() {
+                        break;
+                    }
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    chosen.push(id);
+                }
+                let mut exiled: Vec<ObjId> = Vec::with_capacity(chosen.len());
+                for id in chosen {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    if self.objects.get(new).is_some_and(|o| {
+                        o.zone == Zone::Exile && o.kind == crate::state::ObjKind::Card
+                    }) {
+                        exiled.push(new);
+                    }
+                }
+                for card in exiled {
+                    ctx.created = Some(self.cloak_card(card, p));
+                }
+            }
+        }
     }
 
     /// A card in exile becomes plotted (CR 702.170a, c).
@@ -18013,6 +18118,7 @@ impl GameState {
                 *less = less.saturating_add(u8::try_from(*n).unwrap_or(u8::MAX));
             }
             Effect::TurnFaceUp { what } => {
+                ctx.did = true;
                 for t in self.recipients(ctx, *what) {
                     // "Turn the exiled card face up." (Clone Shell, CR
                     // 406.3): a face-down card in exile becomes an
@@ -18036,14 +18142,22 @@ impl GameState {
                         continue;
                     };
                     let o = &self.objects[id];
-                    if !self.pool.is_face_down(o.def) || self.face_up_banned(id) {
+                    if !self.pool.is_face_down(o.def) {
+                        continue;
+                    }
+                    // "Turn this creature face up. If you can't, ..."
+                    // (Etrata, Deadly Fugitive): it stays face down.
+                    if self.face_up_banned(id) {
+                        ctx.did = false;
                         continue;
                     }
                     if self.pool.get(o.card).is_permanent_card() {
                         self.turn_face_up(id, false);
+                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, ctx.controller, 1);
                     } else {
                         // CR 701.40g: revealed, it stays face down.
                         self.objects[id].revealed = u8::MAX;
+                        ctx.did = false;
                     }
                 }
             }
@@ -18060,6 +18174,68 @@ impl GameState {
                         continue;
                     }
                     self.turn_face_down(id);
+                }
+            }
+            Effect::ReturnFaceDownTurnUp { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let id = if self.objects.contains_key(id) {
+                        id
+                    } else {
+                        match self.current_object(id) {
+                            Some(c) => c,
+                            None => continue,
+                        }
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if o.zone != Zone::Graveyard
+                        || o.kind != ObjKind::Card
+                        || !self.pool.get(o.card).is_permanent_card()
+                    {
+                        continue;
+                    }
+                    let owner = o.owner;
+                    self.objects[id].def = self.pool.face_down(false);
+                    let new = self.put_onto_battlefield(id, owner);
+                    ctx.created = Some(new);
+                    if self.objects.get(new).is_some_and(|o| {
+                        o.zone == Zone::Battlefield && self.pool.is_face_down(o.def)
+                    }) && !self.face_up_banned(new)
+                    {
+                        self.turn_face_up(new, false);
+                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, ctx.controller, 1);
+                    }
+                }
+            }
+            Effect::RevealFaceDown { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let (def, card) = (self.objects[id].def, self.objects[id].card);
+                    if !self.pool.is_face_down(def) {
+                        continue;
+                    }
+                    self.objects[id].revealed = u8::MAX;
+                    if !self.pool.get(card).is_creature() || self.face_up_banned(id) {
+                        continue;
+                    }
+                    let p = ctx.controller;
+                    // The question names the ability's source.
+                    let def = self.objects.get(ctx.source).map_or(card, |o| o.def);
+                    if self.choose_mid(
+                        p,
+                        DecisionKind::YouMay { def },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0
+                    {
+                        self.turn_face_up(id, false);
+                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, p, 1);
+                    }
                 }
             }
             Effect::LookAtFaceDown { what } => {
@@ -19266,11 +19442,10 @@ impl GameState {
                     let Some(&top) = self.player(p).library.last() else {
                         continue;
                     };
-                    self.objects[top].def = self.pool.face_down(true);
-                    let new = self.put_onto_battlefield(top, ctx.controller);
-                    ctx.created = Some(new);
+                    ctx.created = Some(self.cloak_card(top, ctx.controller));
                 }
             }
+            Effect::Cloak { from } => self.cloak(ctx, *from),
             Effect::Airbend { what } => {
                 // CR 701.65a: exile the permanents and/or spells; each card
                 // exiled this way may be cast by its owner for {2} rather
@@ -19441,6 +19616,7 @@ impl GameState {
                 second,
                 exile_plot,
                 rest_hand,
+                cloak,
             } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx) as usize;
@@ -19607,6 +19783,11 @@ impl GameState {
                             },
                         );
                         ctx.created = Some(new);
+                    }
+                } else if *cloak {
+                    // "cloak two of them" (CR 701.58a).
+                    for id in &taken {
+                        ctx.created = Some(self.cloak_card(*id, p));
                     }
                 } else if *exile_plot {
                     // "You may exile a nonland card from among them. If you

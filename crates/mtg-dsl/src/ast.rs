@@ -3035,6 +3035,10 @@ pub enum Mechanic {
     Megamorph(ManaCost),
     /// CR 702.168: morph with ward {2} while face down.
     Disguise(ManaCost),
+    /// `disguise {5}{R} less count each graveyard instant or sorcery`:
+    /// "Disguise {5}{R}. This cost is reduced by {1} for each instant and
+    /// sorcery card in your graveyard." (Fugitive Codebreaker).
+    DisguiseLess(ManaCost, Num),
     /// CR 702.49: `ninjutsu {1}{U}`: from the hand, return an unblocked
     /// attacker you control; this card enters tapped and attacking.
     Ninjutsu(ManaCost),
@@ -3746,6 +3750,8 @@ pub enum StaticCond {
     /// `saddled`: "it's saddled"; after a trigger, `while saddled`
     /// ("Whenever this creature attacks while saddled, ...", CR 702.171b).
     Saddled,
+    /// `not saddled`: "this creature isn't saddled" (Caustic Bronco).
+    NotSaddled,
     /// `land entered this turn` (landfall): "you had a land enter the
     /// battlefield under your control this turn".
     LandEnteredThisTurn,
@@ -3915,6 +3921,13 @@ pub enum StaticCond {
     /// `face-down creature entered this turn`: "a face-down creature
     /// entered the battlefield under your control this turn".
     FaceDownEnteredThisTurn,
+    /// `face-down permanent entered this turn`: "a permanent entered the
+    /// battlefield face down under your control this turn" (the same turn
+    /// log, worded for any permanent; CR 708.3).
+    FaceDownPermanentEnteredThisTurn,
+    /// `turned face up this turn`: "you turned a permanent face up this
+    /// turn" (by the special action or an effect you controlled).
+    TurnedFaceUpThisTurn,
     /// `creature entered this turn`, `another creature entered this turn`
     /// ("another creature entered the battlefield under your control this
     /// turn").
@@ -6057,6 +6070,18 @@ pub enum Effect {
     LookAtFaceDown {
         what: Recipient,
     },
+    /// `reveal face-down target face-down permanent`: "Reveal target
+    /// face-down permanent. If it's a creature card, you may turn it face
+    /// up." (Hauntwoods Shrieker).
+    RevealFaceDown {
+        what: Recipient,
+    },
+    /// `return it face down then turn face up`: "return it to the
+    /// battlefield face down under its owner's control if it's a permanent
+    /// card, then turn it face up" (Yarus).
+    ReturnFaceDownTurnUp {
+        what: Recipient,
+    },
     /// `look at hand top and face-down of target player`: "Look at target
     /// player's hand, the top card of that player's library, and any
     /// face-down creatures they control."
@@ -7233,6 +7258,15 @@ pub enum Effect {
     },
     /// `cloak top` (CR 701.58a): "cloak the top card of your library".
     CloakTop,
+    /// `cloak top of that player` (CR 701.58a): "cloak the top card of
+    /// that player's library" (Etrata, Deadly Fugitive): the card is the
+    /// controller's, face down.
+    CloakTopOf(Recipient),
+    /// `cloak from hand`: "cloak a card from your hand" (Vannifar);
+    /// `cloak disguised`: "exile any number of face-up creatures you
+    /// control with disguise in a face-down pile, shuffle that pile, then
+    /// cloak them" (Expose the Culprit). CR 701.58a.
+    Cloak(mtg_core::card::CloakFrom),
     /// `airbend target nonland permanent` (CR 701.65a): "Airbend target
     /// nonland permanent."
     Airbend {
@@ -7486,6 +7520,9 @@ pub enum Effect {
         /// the rest into your hand." (`rest_hand`: the rest into the hand).
         exile_plot: bool,
         rest_hand: bool,
+        /// `take 2 card cloak rest bottom random`: "cloak two of them" (CR
+        /// 701.58a; Hide in Plain Sight).
+        cloak: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -7962,6 +7999,9 @@ pub enum Effect {
     /// library. If you cast a spell this way, pay life equal to its mana
     /// value rather than pay its mana cost." The permission lasts the turn.
     TopPermission(Box<TopPlayAst>),
+    /// `may look face-down this turn`: "Until end of turn, you may look at
+    /// face-down creatures you don't control any time." (CR 708.5).
+    LookFaceDownThisTurn,
     /// `target permanent you control gains protection from artifact or
     /// from color of choice`: "gains protection from artifacts or from the
     /// color of your choice until end of turn" (CR 702.16): the controller

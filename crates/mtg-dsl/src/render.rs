@@ -7768,9 +7768,21 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if named_in_cost_only(ctx, &c) {
                     ctx.source_mentioned = false;
                 }
+                // "Create X 1/1 colorless Pilot creature tokens, where X is
+                // .... The tokens have \"...\"" (Cloudspire Coordinator):
+                // with `it has`, the X comes before the tokens' abilities.
+                let they_have = if matches!(e, Effect::CreateToken { it_has: true, .. })
+                    && c.tail.is_empty()
+                    && let Some(i) = c.text.find(". They have ")
+                {
+                    let rest = c.text.split_off(i);
+                    Some(rest.replacen(". They have ", ". The tokens have ", 1))
+                } else {
+                    None
+                };
                 // "tokens with \"This token can't block,\" where X is ...":
                 // the comma goes inside the closing quote.
-                let comma = if c.tail.is_empty() && c.text.ends_with(".\"") {
+                let comma = if they_have.is_none() && c.tail.is_empty() && c.text.ends_with(".\"") {
                     c.text.truncate(c.text.len() - 2);
                     c.text.push_str(",\"");
                     ""
@@ -7792,6 +7804,9 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && let Some(i) = c.text.find(". An opponent separates")
                 {
                     c.text.insert_str(i, &where_x);
+                } else if let Some(rest) = they_have {
+                    c.text.push_str(&where_x);
+                    c.text.push_str(&rest);
                 } else {
                     c.tail.push_str(&where_x);
                 }
@@ -8106,6 +8121,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "until end of turn, you may look at the top card of your library
         // any time, and you may play lands and cast spells from the top of
         // your library".
+        Effect::LookFaceDownThisTurn => Clause::imperative(
+            "until end of turn, you may look at face-down creatures you don't control any time"
+                .to_string(),
+        ),
         Effect::TopPermission(t) => {
             let (body, after) = top_play_text(t.lands, t.spells.as_ref(), false, &t.more, ctx.card);
             let after = after
@@ -8645,6 +8664,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EndTurn => Clause::imperative("end the turn".to_string()),
         Effect::Recruit { you: false } => Clause::imperative("recruit".to_string()),
         Effect::CloakTop => Clause::imperative("cloak the top card of your library".to_string()),
+        Effect::CloakTopOf(who) => Clause::imperative(format!(
+            "cloak the top card of {} library",
+            possessive(&ctx.obj(*who))
+        )),
+        Effect::Cloak(mtg_core::card::CloakFrom::Hand) => {
+            Clause::imperative("cloak a card from your hand".to_string())
+        }
+        Effect::Cloak(mtg_core::card::CloakFrom::Disguised) => Clause::imperative(
+            "exile any number of face-up creatures you control with disguise in a face-down \
+             pile, shuffle that pile, then cloak them"
+                .to_string(),
+        ),
         Effect::GraveyardToBattlefield {
             filter,
             tapped,
@@ -9878,6 +9909,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             second,
             exile_plot,
             rest_hand,
+            cloak,
         } => {
             // "Reveal cards from the top of your library until you reveal
             // two land cards. Put those land cards onto the battlefield
@@ -9973,6 +10005,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "You may exile a nonland card from among them. If you do, it
             // becomes plotted. Put the rest into your hand." (Make Your Own
             // Luck).
+            // "Look at the top five cards of your library, cloak two of
+            // them, and put the rest on the bottom of your library in a
+            // random order." (Hide in Plain Sight).
+            if *cloak {
+                return Clause::imperative(format!(
+                    "{head}, cloak {} of them, and put {}",
+                    count_words(Num::N(*take), "one"),
+                    rest("the rest")
+                ));
+            }
             if *exile_plot {
                 let f = filter.clone().unwrap_or_default();
                 let w = card_filter_a(&f, ctx.card);
@@ -11761,6 +11803,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::TurnFaceUpChosen { filter } => {
             Clause::imperative(format!("turn {} face up", filter_a(filter, ctx.card)))
+        }
+        Effect::ReturnFaceDownTurnUp { what } => {
+            let o = ctx.obj(*what);
+            Clause::imperative(format!(
+                "return {o} to the battlefield face down under its owner's control if it's a \
+                 permanent card, then turn {o} face up"
+            ))
+        }
+        Effect::RevealFaceDown { what } => {
+            let o = ctx.obj(*what);
+            Clause::imperative(format!(
+                "reveal {o}. If it's a creature card, you may turn it face up"
+            ))
         }
         Effect::LookAtFaceDown { what } => {
             let o = ctx.obj(*what);
@@ -15461,6 +15516,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 cond = format!("{} is {rest}", this_ref(ctx.card));
             }
+            // "You lose life equal to that card's mana value if this
+            // creature isn't saddled." (Caustic Bronco).
+            if matches!(c, StaticCond::NotSaddled) {
+                cond = format!("{} isn't saddled", this_ref(ctx.card));
+            }
             // "put a bloodstain counter on this enchantment. Then sacrifice
             // it if it has five or more bloodstain counters on it" (Blood
             // Spatter Analysis): the source named before.
@@ -18071,9 +18131,20 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // then create that many 1/1 colorless Myr artifact creature tokens.
     // Then shuffle." (Myr Incubator): the tokens before the shuffle.
     const SEARCHED: &str = ", exile them, then shuffle. Create that many ";
+    // "Until end of turn, that permanent becomes saddled if it's a Mount
+    // and becomes an artifact creature if it's a Vehicle." (Alacrian
+    // Armory): the two target checks with one duration are one sentence.
+    const SADDLED_OR_CREWED: &str = "If it's a Mount, it becomes saddled until end of turn. If it's a Vehicle, it becomes an artifact creature until end of turn.";
     let out = sentences_inner(ss, ctx);
     if let Some(t) = target_in_life_amount(&out) {
         return t;
+    }
+    if out.contains(SADDLED_OR_CREWED) {
+        return out.replacen(
+            SADDLED_OR_CREWED,
+            "Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's a Vehicle.",
+            1,
+        );
     }
     if let Some(i) = out.find(SEARCHED)
         && let Some(j) = out[i + SEARCHED.len()..].find('.')
@@ -18905,6 +18976,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 // "Whenever a creature you control with a +1/+1 counter on
                 // it dies" (Meltstrider Eulogist): likewise.
                 || f.status.counter.is_some()
+                // "Whenever a face-down creature you control dies" (Yarus).
+                || f.status.face_down
                 // "Whenever a nonland creature you control dies" (Beifong's
                 // Bounty Hunters).
                 || f.not_types.contains(&CardType::Land)
@@ -23432,6 +23505,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             )
         }
         StaticCond::Saddled => "it's saddled".to_string(),
+        StaticCond::NotSaddled => "it isn't saddled".to_string(),
         StaticCond::LandEnteredThisTurn => {
             "you had a land enter the battlefield under your control this turn".to_string()
         }
@@ -23947,6 +24021,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::FaceDownEnteredThisTurn => {
             "a face-down creature entered the battlefield under your control this turn".to_string()
         }
+        StaticCond::FaceDownPermanentEnteredThisTurn => {
+            "a permanent entered the battlefield face down under your control this turn".to_string()
+        }
+        StaticCond::TurnedFaceUpThisTurn => "you turned a permanent face up this turn".to_string(),
         StaticCond::CreatureEnteredThisTurn { other } => format!(
             "{} creature entered the battlefield under your control this turn",
             if *other { "another" } else { "a" }
@@ -25973,6 +26051,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             crate::ast::Mechanic::Megamorph(c) => format!("Megamorph {c}"),
             crate::ast::Mechanic::Disguise(c) => format!("Disguise {c}"),
+            crate::ast::Mechanic::DisguiseLess(cost, times) => {
+                let each = match times {
+                    Num::Count(i) => card
+                        .counts
+                        .get(usize::from(*i))
+                        .map(|k| format!(" {}", count_phrase(&k.expr, card, true)))
+                        .unwrap_or_default(),
+                    _ => String::new(),
+                };
+                format!("Disguise {cost}. This cost is reduced by {{1}}{each}.")
+            }
             crate::ast::Mechanic::Ninjutsu(c) => format!("Ninjutsu {c}"),
             crate::ast::Mechanic::Reconfigure(c) => format!("Reconfigure {c}"),
             crate::ast::Mechanic::Cleave(c, _) => format!("Cleave {c}"),

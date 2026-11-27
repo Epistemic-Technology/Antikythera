@@ -254,6 +254,27 @@ impl ManaCost {
         &self.symbols
     }
 
+    /// This cost with `n` less generic mana (never below none; CR
+    /// 601.2f): "This cost is reduced by {1} for each ...".
+    #[must_use]
+    pub fn less_generic(&self, mut n: u32) -> ManaCost {
+        let mut symbols = SmallVec::new();
+        for s in &self.symbols {
+            match *s {
+                ManaSymbol::Generic(g) if n > 0 => {
+                    let take = n.min(u32::from(g));
+                    n -= take;
+                    let left = u32::from(g) - take;
+                    if left > 0 {
+                        symbols.push(ManaSymbol::Generic(u8::try_from(left).unwrap_or(u8::MAX)));
+                    }
+                }
+                s => symbols.push(s),
+            }
+        }
+        ManaCost { symbols }
+    }
+
     /// Mana value (CR 202.3). `X` counts as 0 outside the stack.
     pub fn mana_value(&self) -> u32 {
         self.symbols
