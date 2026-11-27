@@ -5728,3 +5728,7 @@ Forms that change only how Oracle words what an existing form does:
 | `return target creature card from your graveyard to hand; deal count equal power of target 1 damage to any target` | "... equal to the power of the card returned this way" (Morgue Burst: `power of target 1`, not `that target 1`, after the target was returned) |
 | `return count each revealed this way enchantment card from your graveyard to hand chosen` | "Return an enchantment card from your graveyard to your hand for each card revealed this way." (Rofellos's Gift) |
 | `return ... to battlefield with 1 additional +1/+1 counter if creature this way` | "If a creature enters this way, it enters with an additional +1/+1 counter on it." (Recommission; same meaning as `if creature`) |
+| `if this permanent is Aura, ...` (`this <noun> is <filter>`, any of `creature`, `land`, `artifact`, `enchantment`, `planeswalker`, `permanent`, `token`, `aura`, `equipment`, `vehicle`) | "If this permanent is an Aura, ..." (Erebos's Emissary): `this is`, with the source named by that noun |
+| `keywords protection from blue, protection from black, protection from red` | "Protection from blue, from black, and from red" (Oversoul of Dusk) |
+| `keywords double strike` then `bushido 2` | "Double strike; bushido 2" (Kenzo the Hardhearted) |
+| `enters tapped unless you control legendary green creature` | "unless you control a legendary green creature" (Argoth: a supertype prints before a color in a filter) |

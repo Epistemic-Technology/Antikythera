@@ -6530,6 +6530,19 @@ impl P {
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
         }
+        // `this permanent is Aura`: "If this permanent is an Aura".
+        if self.at_word("this")
+            && self.word_at(2).as_deref() == Some("is")
+            && let Some(n) = self
+                .word_at(1)
+                .and_then(|w| SELF_NOUNS.iter().position(|s| *s == w))
+        {
+            self.pos += 3;
+            return Ok(StaticCond::IsNoun(
+                u8::try_from(n).expect("ten nouns"),
+                self.filter()?,
+            ));
+        }
         if self.eat_words(&["attached", "is"]) {
             return Ok(StaticCond::AttachedIs(self.filter()?));
         }

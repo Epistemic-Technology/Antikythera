@@ -3808,6 +3808,10 @@ pub enum StaticCond {
     /// `this is untapped`, `this is Wall`, `this is creature`: "it's
     /// untapped", "it's a Wall", "this permanent is a creature".
     Is(Filter),
+    /// `this permanent is Aura`, `this creature is Wizard`: `Is` with the
+    /// source named by that noun (an index into `parse::SELF_NOUNS`), "If
+    /// this permanent is an Aura" (Erebos's Emissary). Wording only.
+    IsNoun(u8, Filter),
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,

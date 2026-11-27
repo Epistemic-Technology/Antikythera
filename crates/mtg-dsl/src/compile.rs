@@ -2978,7 +2978,9 @@ impl Compiler<'_> {
                     at_least: *at_least,
                 }
             }
-            StaticCond::Is(filter) => StaticCondition::SourceIs(self.filter(filter)),
+            StaticCond::Is(filter) | StaticCond::IsNoun(_, filter) => {
+                StaticCondition::SourceIs(self.filter(filter))
+            }
             StaticCond::Isnt(f) => StaticCondition::SourceIs(self.filter(&Filter {
                 not_types: f.types.clone(),
                 ..Filter::default()

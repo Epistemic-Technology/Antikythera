@@ -8837,6 +8837,11 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("opponent controls {at_least} {}", filter(fl)),
         StaticCond::Is(fl) => format!("this is {}", filter(fl)),
+        StaticCond::IsNoun(n, fl) => format!(
+            "this {} is {}",
+            crate::parse::SELF_NOUNS[usize::from(*n)],
+            filter(fl)
+        ),
         StaticCond::IsntToken => "this isnt token".to_string(),
         StaticCond::Isnt(fl) => format!("this isnt {}", filter(fl)),
         StaticCond::Modified => "modified".to_string(),

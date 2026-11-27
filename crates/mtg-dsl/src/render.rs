@@ -4131,6 +4131,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             words.push("nontoken".to_string());
         }
     }
+    // "a legendary green creature" (Argoth, Sanctum of Nature): the
+    // supertype before the color.
+    for s in &f.supertypes {
+        words.push(format!("{s:?}").to_lowercase());
+    }
     if let Some(colors) = &f.colors {
         let list = or_list(
             &colors
@@ -4147,9 +4152,6 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
                 list
             },
         );
-    }
-    for s in &f.supertypes {
-        words.push(format!("{s:?}").to_lowercase());
     }
     // "noncreature, nonland card", "nonartifact, nonblack creature":
     // several negations are listed, supertypes first ("nonlegendary,
@@ -23569,6 +23571,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         StaticCond::Is(f) => format!("it's {}", is_predicate(f, card)),
+        // "If this permanent is an Aura" (Erebos's Emissary).
+        StaticCond::IsNoun(n, f) => format!(
+            "this {} is {}",
+            crate::parse::SELF_NOUNS[usize::from(*n)],
+            is_predicate(f, card)
+        ),
         StaticCond::Modified => "it's modified".to_string(),
         StaticCond::AttackingAlone => "it's attacking alone".to_string(),
         StaticCond::AttackedOrBlocked => {
@@ -27518,6 +27526,24 @@ pub fn normalize(text: &str) -> String {
         if line.is_empty() {
             continue;
         }
+        // "Protection from blue, from black, and from red" (Oversoul of
+        // Dusk): three protections in one list, one line each below.
+        let line = match line.strip_prefix("Protection from ") {
+            Some(rest)
+                if rest.contains(", and from ")
+                    && rest
+                        .split(", ")
+                        .skip(1)
+                        .all(|p| p.starts_with("from ") || p.starts_with("and from ")) =>
+            {
+                format!(
+                    "Protection from {}",
+                    rest.replace(", and from ", " and from ")
+                        .replace(", from ", " and from ")
+                )
+            }
+            _ => line,
+        };
         // "Flying; banding": older keyword lines separate with semicolons
         // (one of them had reminder text).
         let sep = if line.contains("; ") && !line.contains(", ") {
@@ -27545,7 +27571,7 @@ pub fn normalize(text: &str) -> String {
             p.split_once(' ').is_some_and(|(w, rest)| {
                 matches!(
                     w.to_ascii_lowercase().as_str(),
-                    "ward" | "firebending" | "rampage"
+                    "ward" | "firebending" | "rampage" | "bushido"
                 ) && (rest.starts_with('{') && !rest.contains(' ')
                     || rest == "X"
                     || rest.chars().all(|c| c.is_ascii_digit()))

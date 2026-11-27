@@ -118,3 +118,73 @@ scenario "Recommission: an artifact returns with no counter" {
   assert battlefield A contains "Mind Stone"
   assert counters "Mind Stone" +1/+1 0
 }
+
+scenario "Oversoul of Dusk: protection from blue, black, and red; not green" {
+  battlefield A: 2 "Island", "Forest"
+  battlefield B: "Oversoul of Dusk"
+  hand A: "Unsummon", "Giant Growth"
+  illegal turn 1 A: cast "Unsummon" targeting "Oversoul of Dusk"
+  turn 1 A: cast "Giant Growth" targeting "Oversoul of Dusk"
+  run_to turn 1 postcombat_main
+  assert power "Oversoul of Dusk" 8
+}
+
+scenario "Erebos's Emissary bestowed: discarding a creature card gives the creature +2/+2" {
+  battlefield A: 6 "Swamp", "Grizzly Bears"
+  hand A: "Erebos's Emissary", "Hill Giant"
+  turn 1 A: cast "Erebos's Emissary" bestowed targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Erebos's Emissary" discarding "Hill Giant"
+  run_to turn 1 begin_combat
+  assert attached "Erebos's Emissary" to "Grizzly Bears"
+  assert power "Grizzly Bears" 7
+  assert toughness "Grizzly Bears" 7
+}
+
+scenario "Erebos's Emissary as a creature pumps itself" {
+  battlefield A: "Erebos's Emissary"
+  hand A: "Hill Giant"
+  turn 1 A: activate "Erebos's Emissary" discarding "Hill Giant"
+  run_to turn 1 begin_combat
+  assert power "Erebos's Emissary" 5
+  assert toughness "Erebos's Emissary" 5
+}
+
+scenario "Bushi Tenderfoot flips when a creature it damaged dies" {
+  battlefield A: "Bushi Tenderfoot", "Bonesplitter", "Plains"
+  battlefield B: "Ornithopter"
+  turn 1 A: activate "Bonesplitter" targeting "Bushi Tenderfoot"
+  turn 1 A: attack "Bushi Tenderfoot"
+  turn 1 B: block "Bushi Tenderfoot" with "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert power "Kenzo the Hardhearted" 5
+  assert has "Kenzo the Hardhearted" double_strike
+}
+
+scenario "Sorcerer's Wand: a Wizard deals 2, another creature 1" {
+  battlefield A: "Sorcerer's Wand", "Prodigal Sorcerer", "Grizzly Bears", 6 "Plains"
+  turn 1 A: activate "Sorcerer's Wand" targeting "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" ability 2 targeting player B
+  turn 1 A: activate "Sorcerer's Wand" targeting "Grizzly Bears"
+  turn 1 A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert life B 17
+}
+
+scenario "Argoth: enters tapped without a legendary green creature" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Argoth, Sanctum of Nature"
+  turn 1 A: play "Argoth, Sanctum of Nature"
+  run_to turn 1 postcombat_main
+  assert tapped "Argoth, Sanctum of Nature"
+}
+
+scenario "Argoth: a Bear and three cards milled" {
+  battlefield A: "Argoth, Sanctum of Nature", 4 "Forest"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: activate "Argoth, Sanctum of Nature" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Bear"
+  assert graveyard A count 3
+}
