@@ -1444,10 +1444,17 @@ impl Fmt {
                 until,
                 owner,
                 joined,
+                players,
                 rider,
             } => format!(
                 "{}may {} {}{} {}{}{}",
-                if *owner { "owner " } else { "" },
+                if *players {
+                    "players "
+                } else if *owner {
+                    "owner "
+                } else {
+                    ""
+                },
                 if *play { "play" } else { "cast" },
                 if *those {
                     "those cards"
@@ -1553,6 +1560,7 @@ impl Fmt {
                     mtg_core::card::PlayUntil::YourNextEndStep => "next end step",
                     mtg_core::card::PlayUntil::Forever => "forever",
                     mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
+                    mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                 },
                 rider_text(rider.as_ref()),
             ),
@@ -1595,6 +1603,7 @@ impl Fmt {
                         mtg_core::card::PlayUntil::Forever => "forever",
                         mtg_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
+                        mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     }
                 );
                 if *first {
@@ -1798,6 +1807,7 @@ impl Fmt {
                         mtg_core::card::PlayUntil::Forever => "forever",
                         mtg_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
+                        mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     }
                 );
                 if *this_creature {
@@ -4948,6 +4958,9 @@ impl Fmt {
             },
             Effect::Rule(RuleKind::NoLifeGain) => "players can't gain life this turn".to_string(),
             Effect::Rule(RuleKind::NoDraw) => "players can't draw cards this turn".to_string(),
+            Effect::Rule(RuleKind::NoPlayFromHand) => {
+                "players can't play cards from hand this turn".to_string()
+            }
             Effect::Rule(RuleKind::NoSearch) => {
                 "players can't search libraries this turn".to_string()
             }
@@ -5013,6 +5026,7 @@ fn play_until_text(until: mtg_core::card::PlayUntil) -> &'static str {
         mtg_core::card::PlayUntil::YourNextEndStep => "next end step",
         mtg_core::card::PlayUntil::Forever => "remains",
         mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
+        mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
     }
 }
 
@@ -10922,6 +10936,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::Rule(mtg_core::card::RuleKind::NoDraw) => "players can't draw cards".to_string(),
                 K::Rule(mtg_core::card::RuleKind::NoSearch) => {
                     "players can't search libraries".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NoPlayFromHand) => {
+                    "players can't play cards from hand".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()

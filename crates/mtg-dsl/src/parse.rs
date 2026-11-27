@@ -13128,6 +13128,8 @@ impl P {
             mtg_core::card::PlayUntil::Forever
         } else if self.eat_words(&["while", "you", "control", "this"]) {
             mtg_core::card::PlayUntil::WhileYouControlSource
+        } else if self.eat_words(&["before", "next", "turn"]) {
+            mtg_core::card::PlayUntil::UntilYourNextTurn
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })
@@ -13620,6 +13622,7 @@ impl P {
                 until,
                 owner,
                 joined,
+                players: false,
                 rider,
             });
         }
@@ -16484,9 +16487,22 @@ impl P {
                     cond: None,
                 }))
             }
+            // `players may play cards exiled this way before next turn`:
+            // "players may play cards they exiled this way" (each card's
+            // owner, CR 108.3; Memory Vessel).
+            "players" if self.at_words(&["may", "play", "cards", "exiled", "this", "way"]) => {
+                self.pos += 1;
+                let mut e = self.may_play(true)?;
+                if let Effect::MayCastExiled { players, .. } = &mut e {
+                    *players = true;
+                }
+                Ok(e)
+            }
             "players" => {
                 self.expect_word("can't")?;
-                let kind = if self.eat_words(&["draw", "cards"]) {
+                let kind = if self.eat_words(&["play", "cards", "from", "hand"]) {
+                    RuleKind::NoPlayFromHand
+                } else if self.eat_words(&["draw", "cards"]) {
                     if self.eat_words(&["or", "gain", "life"]) {
                         RuleKind::NoDrawOrLifeGain
                     } else {

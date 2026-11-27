@@ -2505,6 +2505,7 @@ impl Decompiler<'_> {
                 until: mtg_core::card::PlayUntil::ThisTurn,
                 owner: false,
                 joined: false,
+                players: false,
                 rider: None,
             },
             CoreEffect::MayPlayCard {

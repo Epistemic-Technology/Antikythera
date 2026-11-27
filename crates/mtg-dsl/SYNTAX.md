@@ -3080,7 +3080,18 @@ may play cards exiled this way joined remains costs {1} more each lands
 tapped` is "each opponent exiles a card from their hand and may play that
 card for as long as it remains exiled. Each spell cast this way costs {1}
 more to cast. Each land played this way enters tapped." (Lightstall
-Inquisitor). A rider comes last.
+Inquisitor). A rider comes last. `before next turn` is "until your
+next turn" (until the effect's controller's next turn begins, CR
+611.2b): `each player exiles top 7 cards; until your next turn, players
+may play cards exiled this way before next turn and players can't play
+cards from hand this turn` is "Each player exiles the top seven cards of
+their library. Until your next turn, players may play cards they exiled
+this way, and they can't play cards from their hand." (Memory Vessel:
+`players may play cards exiled this way` gives each card's owner the
+permission; `players can't play cards from hand this turn`, a rule on
+every player, "Players can't play cards from their hand this turn." alone,
+lasts as the sentence says: no spell is cast and no land played from a
+hand).
 `dig face down 5 them` is hideaway's body as an effect: "Look at the top
 five cards of your library. Exile one of them face down and put the rest
 on the bottom of your library in a random order." (the controller

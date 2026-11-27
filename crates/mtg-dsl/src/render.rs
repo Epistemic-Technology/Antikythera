@@ -9121,6 +9121,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let when = match until {
                     PlayUntil::ThisTurn => "Until end of turn",
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
+                    PlayUntil::UntilYourNextTurn => "Until your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource => "Until your next end step",
@@ -9138,6 +9139,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "until the end of their next turn"
                     }
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
+                    PlayUntil::UntilYourNextTurn => "until your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource => "until your next end step",
@@ -9274,10 +9276,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             until,
             owner,
             joined,
+            players,
             rider,
         } => {
             use mtg_core::card::PlayUntil;
             let verb = if *play { "play" } else { "cast" };
+            // "Until your next turn, players may play cards they exiled
+            // this way" (the sentence prints the duration).
+            if *players {
+                let tail = rider_words(rider.as_ref(), true);
+                return Clause::imperative(format!("players may {verb} cards they exiled this way{tail}"));
+            }
             let free = if *free {
                 " without paying their mana costs"
             } else {
@@ -9287,6 +9296,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever => " for as long as it remains exiled",
                 PlayUntil::ThisTurn => " this turn",
                 PlayUntil::EndOfYourNextTurn => " until the end of their next turn",
+                PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::YourNextEndStep | PlayUntil::WhileYouControlSource => {
                     " until their next end step"
                 }
@@ -9331,6 +9341,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 PlayUntil::YourNextEndStep => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
+                }
+                PlayUntil::UntilYourNextTurn => {
+                    format!("until your next turn, you may {verb} {what}{free}{tail}")
                 }
             })
         }
@@ -9499,6 +9512,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             if *first {
                 let when = match until {
+                    PlayUntil::UntilYourNextTurn => "Until your next turn",
                     PlayUntil::ThisTurn => "Until end of turn",
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::YourNextEndStep
@@ -9509,6 +9523,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 let when = match until {
                     PlayUntil::ThisTurn if *eot => " until end of turn",
+                    PlayUntil::UntilYourNextTurn => " until your next turn",
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
@@ -9546,6 +9561,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let verb = if *cast { "cast" } else { "play" };
                 let when = match until {
                     _ if *remains => " for as long as it remains exiled",
+                    PlayUntil::UntilYourNextTurn => " until your next turn",
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of their next turn",
                     PlayUntil::YourNextEndStep => " until their next end step",
@@ -9570,6 +9586,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let verb = if *cast { "cast" } else { "play" };
             let when = match until {
+                PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::ThisTurn => " this turn",
                 PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                 PlayUntil::YourNextEndStep => " until your next end step",
@@ -17025,6 +17042,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Rule(RuleKind::NoSearch) => {
             Clause::imperative("players can't search libraries this turn".to_string())
         }
+        // "..., and they can't play cards from their hand" after "players
+        // may ..." under "Until your next turn," (Memory Vessel).
+        Effect::Rule(RuleKind::NoPlayFromHand) if ctx.eot_first => {
+            Clause::imperative("they can't play cards from their hand".to_string())
+        }
+        Effect::Rule(RuleKind::NoPlayFromHand) => {
+            Clause::imperative("players can't play cards from their hand this turn".to_string())
+        }
         Effect::Rule(RuleKind::NoDrawOrLifeGain) => {
             Clause::imperative("players can't draw cards or gain life this turn".to_string())
         }
@@ -18018,6 +18043,9 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // "it can't be regenerated this turn, and if it would die
                 // this turn, exile it instead" (Carbonize).
                 Some(Join::And) if c.subject.is_none() && c.text.starts_with("if ") => ", and ",
+                // "players may play cards they exiled this way, and they
+                // can't play cards from their hand" (Memory Vessel).
+                Some(Join::And) if c.text.starts_with("they can't play cards") => ", and ",
                 // "you may have Allies you control gain lifelink until end
                 // of turn, and you may put a +1/+1 counter on this
                 // creature" (Talus Paladin).
@@ -27096,6 +27124,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::Rule(mtg_core::card::RuleKind::NoDraw) => "players can't draw cards".to_string(),
                 K::Rule(mtg_core::card::RuleKind::NoSearch) => {
                     "players can't search libraries".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NoPlayFromHand) => {
+                    "players can't play cards from their hand".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()

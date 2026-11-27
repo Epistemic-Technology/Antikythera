@@ -3168,6 +3168,11 @@ pub enum PlayUntil {
     /// the source stays on the battlefield under the player's control
     /// (the same object, CR 400.7).
     WhileYouControlSource,
+    /// "Until your next turn, players may play cards they exiled this
+    /// way" (Memory Vessel): until the effect's controller's next turn
+    /// begins (CR 611.2b; `PlayableExile::own_ends` holds that player's
+    /// index).
+    UntilYourNextTurn,
 }
 
 /// The rest of a permission to play the cards exiled with a permanent
@@ -8514,6 +8519,9 @@ pub enum RuleKind {
     /// "Players can't search libraries." (Mindlock Orb, CR 701.19): a
     /// library search finds nothing; a "then shuffle" still shuffles.
     NoSearch,
+    /// "... they can't play cards from their hand" (Memory Vessel, CR
+    /// 101.2): no spell is cast and no land played from a hand.
+    NoPlayFromHand,
 }
 
 /// A "can't" effect on certain players until end of turn (CR 614.17):

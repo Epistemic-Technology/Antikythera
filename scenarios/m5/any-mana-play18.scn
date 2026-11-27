@@ -305,6 +305,32 @@ scenario "Thranduil's Decree: a countered permanent spell is exiled and cast fre
   assert battlefield A contains "Hill Giant"
 }
 
+scenario "Memory Vessel: until your next turn, players play only the cards they exiled" {
+  battlefield A: "Memory Vessel", 2 "Forest", "Mountain"
+  battlefield B: "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Island"
+  library A: "Mountain", "Lightning Bolt", "Hill Giant", 4 "Island", 5 "Plains"
+  library B: "Forest", "Grizzly Bears", 5 "Swamp", 5 "Plains"
+  turn 1 A: activate "Memory Vessel"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  illegal turn 2 B: play "Island"
+  illegal turn 2 B: cast "Hill Giant"
+  turn 2 B: play "Forest"
+  turn 2 B: cast "Grizzly Bears"
+  illegal turn 3 A: cast "Hill Giant"
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert hand B contains "Island"
+  assert graveyard A lacks "Memory Vessel"
+}
+
 scenario "Taster of Wares: an exiled instant is cast with any mana while you control it" {
   battlefield A: 4 "Swamp"
   hand A: "Taster of Wares"

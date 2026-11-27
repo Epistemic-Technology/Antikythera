@@ -688,6 +688,28 @@ impl GameState {
         if !self.player_rules.is_empty() {
             self.forbid_by_player_rules(p, &mut options);
         }
+        // "... they can't play cards from their hand" (Memory Vessel).
+        if !self.rules.is_empty() && self.rule_in_force(crate::card::RuleKind::NoPlayFromHand) {
+            let objects = &self.objects;
+            let in_hand = |id: &ObjId| objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
+            options.retain(|c| match c {
+                Choice::PlayLand(id)
+                | Choice::Cast(id)
+                | Choice::CastEvoke(id)
+                | Choice::CastDash(id)
+                | Choice::CastFree(id)
+                | Choice::CastWarp(id)
+                | Choice::CastSneak(id)
+                | Choice::CastWebSlinging(id)
+                | Choice::CastImpending(id)
+                | Choice::CastHarmonize { card: id, .. }
+                | Choice::CastAlt(id)
+                | Choice::CastFaceDown(id)
+                | Choice::CastBestow(id) => !in_hand(id),
+                Choice::CastFace { card, .. } => !in_hand(card),
+                _ => true,
+            });
+        }
         // "Spells with the chosen name can't be cast." (CR 201.3); "lands
         // with the chosen name can't be played" (Conjurer's Ban).
         if self.player_static_sources > 0 || !self.name_rules.is_empty() {
@@ -18375,7 +18397,14 @@ impl GameState {
                     // "its owner may play it": each card's owner's (CR
                     // 108.3), "until the end of their next turn" theirs.
                     let p = if *owner { self.objects[id].owner } else { you };
-                    let own_ends = if self.active_player == p { 2 } else { 1 };
+                    // "Until your next turn": the controller's.
+                    let own_ends = if *until == crate::card::PlayUntil::UntilYourNextTurn {
+                        u8::try_from(you.index()).unwrap_or(0)
+                    } else if self.active_player == p {
+                        2
+                    } else {
+                        1
+                    };
                     let mut rider = *rider;
                     // "A spell cast by an opponent this way costs {2} more".
                     if *more_opponents && p == you {

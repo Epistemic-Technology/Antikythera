@@ -7615,6 +7615,10 @@ pub enum Effect {
         until: mtg_core::card::PlayUntil,
         owner: bool,
         joined: bool,
+        /// `players may play cards exiled this way before next turn`:
+        /// "players may play cards they exiled this way" (with `owner`;
+        /// the duration printed first by the sentence, Memory Vessel).
+        players: bool,
         rider: Option<Rider>,
     },
     /// Casting from among the cards the resolution exiled or revealed
