@@ -4131,6 +4131,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             words.push("nontoken".to_string());
         }
     }
+    // "a legendary green creature" (Argoth, Sanctum of Nature): the
+    // supertype before the color.
+    for s in &f.supertypes {
+        words.push(format!("{s:?}").to_lowercase());
+    }
     if let Some(colors) = &f.colors {
         let list = or_list(
             &colors
@@ -4147,9 +4152,6 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
                 list
             },
         );
-    }
-    for s in &f.supertypes {
-        words.push(format!("{s:?}").to_lowercase());
     }
     // "noncreature, nonland card", "nonartifact, nonblack creature":
     // several negations are listed, supertypes first ("nonlegendary,
@@ -7144,6 +7146,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
         ),
+        CountExpr::OpponentsMoreCardsTheir => (
+            "opponent who has more cards in their hand than you".to_string(),
+            "opponents who have more cards in their hand than you".to_string(),
+        ),
         CountExpr::Their(what) => match what {
             mtg_core::card::PlayerCount::Hand => (
                 "card in their hand".to_string(),
@@ -7455,6 +7461,17 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
             that: true,
             toughness,
         } if ctx.in_where && *n < 64 && ctx.returned_cards & (1 << *n) != 0 => format!(
+            "the {} of the card returned this way",
+            if *toughness { "toughness" } else { "power" }
+        ),
+        // "deals damage to any target equal to the power of the card
+        // returned this way" (Morgue Burst): `power of target 1` (not
+        // `that target 1`) after the target card was returned.
+        CountExpr::TargetStat {
+            n,
+            that: false,
+            toughness,
+        } if !ctx.in_where && *n < 64 && ctx.returned_cards & (1 << *n) != 0 => format!(
             "the {} of the card returned this way",
             if *toughness { "toughness" } else { "power" }
         ),
@@ -11160,6 +11177,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             more,
             if_creature,
             if_creature_late,
+            if_creature_way,
             transformed,
             front_up,
             enters_attacking,
@@ -11407,6 +11425,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         // "It enters with two additional +1/+1 counters on
                         // it if it's a creature." (What Must Be Done).
                         format!("It enters with {what} on it if it's a creature")
+                    } else if *if_creature_way {
+                        format!("If a creature enters this way, it enters with {what} on it")
                     } else {
                         format!("If it enters as a creature, it enters with {what} on it")
                     };
@@ -13765,6 +13785,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         )
                     }
                 }
+                // "Return an enchantment card from your graveyard to your
+                // hand for each card revealed this way." (Rofellos's Gift).
+                ChooseAct::ReturnFromGraveyard
+                    if let Num::Count(i) = count
+                        && let Some(k) = ctx
+                            .card
+                            .counts
+                            .get(usize::from(*i))
+                            .filter(|k| k.style == crate::ast::CountStyle::Each)
+                        && !*up_to =>
+                {
+                    format!(
+                        "return {} from your graveyard to your hand {}",
+                        with_article(&cards_phrase(filter, ctx.card, false)),
+                        count_phrase_in(&k.expr, ctx, true)
+                    )
+                }
                 ChooseAct::ReturnFromGraveyard => {
                     format!("return {} from your graveyard to your hand", cards())
                 }
@@ -15467,6 +15504,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .into_iter()
                 .find(|s| !s.is_empty() && body.starts_with(s))
                 .map_or(0, str::len);
+            // "Also put a +1/+1 counter on that creature if this spell was
+            // cast using teamwork." (Beast Mode): an imperative takes "also"
+            // first.
+            if at == 0 {
+                body = lowercase_first(&body);
+            }
             body.insert_str(at, "also ");
             Clause::imperative(format!("{} if {cond}", lowercase_first(&body)))
         }
@@ -18029,6 +18072,9 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // Then shuffle." (Myr Incubator): the tokens before the shuffle.
     const SEARCHED: &str = ", exile them, then shuffle. Create that many ";
     let out = sentences_inner(ss, ctx);
+    if let Some(t) = target_in_life_amount(&out) {
+        return t;
+    }
     if let Some(i) = out.find(SEARCHED)
         && let Some(j) = out[i + SEARCHED.len()..].find('.')
     {
@@ -18040,6 +18086,40 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
         );
     }
     out
+}
+
+/// `choose target creature; you gain count equal power of that target 1
+/// life`: the target named inside the amount, "You gain life equal to
+/// target creature's power." (Soul's Grace), "you may gain life equal to
+/// the power of target creature you control" (Wall of Reverence). Only
+/// the whole text "Choose <target>. You [may] gain life equal to that
+/// <noun>'s power|toughness."
+fn target_in_life_amount(out: &str) -> Option<String> {
+    let (lower, rest) = match out.strip_prefix("Choose target ") {
+        Some(r) => (false, r),
+        None => (true, out.strip_prefix("choose target ")?),
+    };
+    let (what, rest) = rest.split_once(". ")?;
+    let (gain, rest) = [
+        "You gain life equal to that ",
+        "You may gain life equal to that ",
+    ]
+    .into_iter()
+    .find_map(|g| rest.strip_prefix(g).map(|r| (g, r)))?;
+    let (noun, stat) = rest.strip_suffix('.')?.split_once("'s ")?;
+    if !matches!(stat, "power" | "toughness") || what.contains(['.', ',']) {
+        return None;
+    }
+    let gain = gain.strip_suffix("that ")?;
+    let amount = if what == noun {
+        format!("target {what}'s {stat}")
+    } else if what.starts_with(noun) {
+        format!("the {stat} of target {what}")
+    } else {
+        return None;
+    };
+    let text = format!("{gain}{amount}.");
+    Some(if lower { lowercase_first(&text) } else { text })
 }
 
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
@@ -22745,6 +22825,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::CardsInGraveyard(n) => {
             format!("there are {} cards in your graveyard", or_more(*n))
         }
+        StaticCond::YouHaveCardsInGraveyard(n) => {
+            format!("you have {} cards in your graveyard", or_more(*n))
+        }
         StaticCond::CardTypesInGraveyard(n) => format!(
             "there are {} card types among cards in your graveyard",
             or_more(*n)
@@ -23614,6 +23697,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         StaticCond::Is(f) => format!("it's {}", is_predicate(f, card)),
+        // "If this permanent is an Aura" (Erebos's Emissary).
+        StaticCond::IsNoun(n, f) => format!(
+            "this {} is {}",
+            crate::parse::SELF_NOUNS[usize::from(*n)],
+            is_predicate(f, card)
+        ),
         StaticCond::Modified => "it's modified".to_string(),
         StaticCond::AttackingAlone => "it's attacking alone".to_string(),
         StaticCond::AttackedOrBlocked => {
@@ -27582,6 +27671,24 @@ pub fn normalize(text: &str) -> String {
         if line.is_empty() {
             continue;
         }
+        // "Protection from blue, from black, and from red" (Oversoul of
+        // Dusk): three protections in one list, one line each below.
+        let line = match line.strip_prefix("Protection from ") {
+            Some(rest)
+                if rest.contains(", and from ")
+                    && rest
+                        .split(", ")
+                        .skip(1)
+                        .all(|p| p.starts_with("from ") || p.starts_with("and from ")) =>
+            {
+                format!(
+                    "Protection from {}",
+                    rest.replace(", and from ", " and from ")
+                        .replace(", from ", " and from ")
+                )
+            }
+            _ => line,
+        };
         // "Flying; banding": older keyword lines separate with semicolons
         // (one of them had reminder text).
         let sep = if line.contains("; ") && !line.contains(", ") {
@@ -27609,7 +27716,7 @@ pub fn normalize(text: &str) -> String {
             p.split_once(' ').is_some_and(|(w, rest)| {
                 matches!(
                     w.to_ascii_lowercase().as_str(),
-                    "ward" | "firebending" | "rampage"
+                    "ward" | "firebending" | "rampage" | "bushido"
                 ) && (rest.starts_with('{') && !rest.contains(' ')
                     || rest == "X"
                     || rest.chars().all(|c| c.is_ascii_digit()))

@@ -778,6 +778,9 @@ pub enum CountExpr {
     /// `opponents more cards in hand`: "for each opponent who has more
     /// cards in hand than you".
     OpponentsMoreCards,
+    /// `opponents more cards in their hand`: "for each opponent who has
+    /// more cards in their hand than you" (Consuming Tide). Wording only.
+    OpponentsMoreCardsTheir,
     /// `opponents hand 1 or less`: opponents who have one or fewer cards
     /// in hand.
     OpponentsHandAtMost(u32),
@@ -3462,6 +3465,10 @@ pub enum StaticCond {
     /// `7 cards in your graveyard`: "seven or more cards are in your
     /// graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// `you have 7 cards in your graveyard`: `CardsInGraveyard` worded
+    /// "you have seven or more cards in your graveyard" (Search for
+    /// Azcanta). Wording only.
+    YouHaveCardsInGraveyard(u32),
     /// `4 card types in your graveyard`: "there are four or more card
     /// types among cards in your graveyard" (delirium).
     CardTypesInGraveyard(u32),
@@ -3808,6 +3815,10 @@ pub enum StaticCond {
     /// `this is untapped`, `this is Wall`, `this is creature`: "it's
     /// untapped", "it's a Wall", "this permanent is a creature".
     Is(Filter),
+    /// `this permanent is Aura`, `this creature is Wizard`: `Is` with the
+    /// source named by that noun (an index into `parse::SELF_NOUNS`), "If
+    /// this permanent is an Aura" (Erebos's Emissary). Wording only.
+    IsNoun(u8, Filter),
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,
@@ -5901,6 +5912,10 @@ pub enum Effect {
         /// with two additional +1/+1 counters on it if it's a creature."
         /// (What Must Be Done). Wording only.
         if_creature_late: bool,
+        /// `... if creature this way`: "If a creature enters this way, it
+        /// enters with an additional +1/+1 counter on it." (Recommission).
+        /// Wording only.
+        if_creature_way: bool,
         /// `... to battlefield transformed`, `tapped and transformed`:
         /// "return it to the battlefield transformed under your control"
         /// (CR 712.14a).

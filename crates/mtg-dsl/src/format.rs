@@ -2387,6 +2387,7 @@ impl Fmt {
                 more,
                 if_creature,
                 if_creature_late,
+                if_creature_way,
                 transformed,
                 front_up,
                 enters_attacking,
@@ -2426,6 +2427,9 @@ impl Fmt {
                     }
                     if *if_creature_late {
                         s.push_str(" late");
+                    }
+                    if *if_creature_way {
+                        s.push_str(" this way");
                     }
                 }
                 if let Some(a) = attached {
@@ -5456,6 +5460,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::Tally(t) => t.words().join(" "),
 
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
+        CountExpr::OpponentsMoreCardsTheir => "opponents more cards in their hand".to_string(),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
         CountExpr::Their(what) => match what {
             mtg_core::card::PlayerCount::Hand => "their hand",
@@ -8472,6 +8477,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CountAtLeast(c, n) => format!("count {n} {}", count_expr_text(c)),
         StaticCond::CountBelow(c, n) => format!("count below {n} {}", count_expr_text(c)),
         StaticCond::CardsInGraveyard(n) => format!("{n} cards in your graveyard"),
+        StaticCond::YouHaveCardsInGraveyard(n) => {
+            format!("you have {n} cards in your graveyard")
+        }
         StaticCond::CardTypesInGraveyard(n) => format!("{n} card types in your graveyard"),
         StaticCond::YouControl {
             filter: fl,
@@ -8837,6 +8845,11 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("opponent controls {at_least} {}", filter(fl)),
         StaticCond::Is(fl) => format!("this is {}", filter(fl)),
+        StaticCond::IsNoun(n, fl) => format!(
+            "this {} is {}",
+            crate::parse::SELF_NOUNS[usize::from(*n)],
+            filter(fl)
+        ),
         StaticCond::IsntToken => "this isnt token".to_string(),
         StaticCond::Isnt(fl) => format!("this isnt {}", filter(fl)),
         StaticCond::Modified => "modified".to_string(),

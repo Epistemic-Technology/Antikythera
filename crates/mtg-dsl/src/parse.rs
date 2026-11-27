@@ -6145,6 +6145,19 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // `you have 7 cards in your graveyard`: "you have seven or more
+        // cards in your graveyard".
+        if self.at_words(&["you", "have"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7)
+                .map(|k| self.word_at(k))
+                .eq(["cards", "in", "your", "graveyard"].map(|w| Some(w.to_string())))
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.pos += 4;
+            return Ok(StaticCond::YouHaveCardsInGraveyard(n));
+        }
         if self.eat_words(&["early", "turn"]) {
             return Ok(StaticCond::EarlyTurn);
         }
@@ -6529,6 +6542,19 @@ impl P {
         }
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
+        }
+        // `this permanent is Aura`: "If this permanent is an Aura".
+        if self.at_word("this")
+            && self.word_at(2).as_deref() == Some("is")
+            && let Some(n) = self
+                .word_at(1)
+                .and_then(|w| SELF_NOUNS.iter().position(|s| *s == w))
+        {
+            self.pos += 3;
+            return Ok(StaticCond::IsNoun(
+                u8::try_from(n).expect("ten nouns"),
+                self.filter()?,
+            ));
         }
         if self.eat_words(&["attached", "is"]) {
             return Ok(StaticCond::AttachedIs(self.filter()?));
@@ -13321,6 +13347,7 @@ impl P {
         let mut more = None;
         let mut if_creature = false;
         let mut if_creature_late = false;
+        let mut if_creature_way = false;
         let counters = if self.eat_word("with") {
             let n = self.count()?;
             additional = self.eat_word("additional");
@@ -13334,6 +13361,7 @@ impl P {
             self.eat_words(&["on", "it"]);
             if_creature = self.eat_words(&["if", "creature"]);
             if_creature_late = if_creature && self.eat_word("late");
+            if_creature_way = if_creature && self.eat_words(&["this", "way"]);
             Some((kind, n))
         } else {
             None
@@ -13401,6 +13429,7 @@ impl P {
             more,
             if_creature,
             if_creature_late,
+            if_creature_way,
             transformed,
             front_up,
             enters_attacking,
@@ -17024,6 +17053,9 @@ impl P {
             return Ok(CountExpr::Tally(t));
         }
 
+        if self.eat_words(&["opponents", "more", "cards", "in", "their", "hand"]) {
+            return Ok(CountExpr::OpponentsMoreCardsTheir);
+        }
         if self.eat_words(&["opponents", "more", "cards", "in", "hand"]) {
             return Ok(CountExpr::OpponentsMoreCards);
         }

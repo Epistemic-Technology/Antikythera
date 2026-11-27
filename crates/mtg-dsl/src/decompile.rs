@@ -1348,6 +1348,7 @@ impl Decompiler<'_> {
                 more: *more,
                 if_creature: *if_creature,
                 if_creature_late: false,
+                if_creature_way: false,
                 transformed: *transformed,
                 front_up: false,
                 enters_attacking: false,
