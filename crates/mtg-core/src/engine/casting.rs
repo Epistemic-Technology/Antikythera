@@ -2273,7 +2273,12 @@ impl GameState {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
                 }
-                ChooseAct::Tap => self.tap_by(id, ctx.controller),
+                ChooseAct::Tap => {
+                    self.tap_by(id, ctx.controller);
+                    // "for each creature tapped this way" (Orphans of the
+                    // Wheat, CR 608.2c).
+                    self.note_tapped_for_cost(id);
+                }
                 ChooseAct::Enlist => {
                     self.tap(id);
                     let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
@@ -9486,7 +9491,8 @@ impl GameState {
     }
 
     /// Remember a permanent tapped to pay a cost, for "the tapped
-    /// creature's power" as the ability resolves (`ThisWay::Tapped`).
+    /// creature's power" as the ability resolves, or by a resolving
+    /// "tap any number of ..." (`ThisWay::Tapped`).
     fn note_tapped_for_cost(&mut self, id: ObjId) {
         let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
             return;

@@ -4739,7 +4739,12 @@ do` then sees:
   creature`: "It deals damage equal to its power to target creature.");
   with none, the sentences about it do nothing
 - `tap 1 other untapped Citizen you control chosen` ("tap another untapped
-  Citizen you control"), `tap 2 other untapped creature you control chosen`
+  Citizen you control"), `tap 2 other untapped creature you control chosen`;
+  `tap any number untapped creature you control chosen; this creature gets
+  +1/+1 count each creature tapped this way` ("tap any number of untapped
+  creatures you control. This creature gets +1/+1 until end of turn for
+  each creature tapped this way.", Orphans of the Wheat): what it taps is
+  "tapped this way"
 - `sacrifice 1 creature chosen` ("sacrifice a creature")
 - `transform 1 Incubator token you control chosen` ("transform an
   Incubator token you control", CR 701.27: permanents you control; one

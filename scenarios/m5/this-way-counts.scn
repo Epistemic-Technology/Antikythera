@@ -1,0 +1,27 @@
+# Amounts from what an effect just did (CR 608.2c): "for each creature
+# tapped this way", "the number of cards drawn this way", ...
+
+scenario "Orphans of the Wheat: two creatures tapped as it attacks give +2/+2" {
+  battlefield A: "Orphans of the Wheat", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Orphans of the Wheat"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 combat_damage
+  assert power "Orphans of the Wheat" 4
+  assert toughness "Orphans of the Wheat" 3
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Llanowar Elves"
+}
+
+scenario "Orphans of the Wheat: tapping none gives nothing" {
+  battlefield A: "Orphans of the Wheat", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Orphans of the Wheat"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 combat_damage
+  assert power "Orphans of the Wheat" 2
+  assert untapped "Grizzly Bears"
+}
