@@ -13,7 +13,7 @@ use smallvec::SmallVec;
 use crate::card::{
     AbilityDef, AbilityId, Layer, Modification, ObjFilter, PtValue, StaticCondition, Subtype,
 };
-use crate::ids::{IdMap, ObjId, PlayerId, Timestamp};
+use crate::ids::{ObjId, PlayerId, Timestamp};
 use crate::state::{Affected, Characteristics, Derived, GameState, Zone, pt16};
 
 /// Where an effect comes from, for identity across layers.
@@ -39,11 +39,78 @@ struct Live {
     parts: SmallVec<[Modification; 2]>,
 }
 
+/// The positions of `Work::ids`, by arena slot as `CharMap` keys them: a
+/// lookup is two array reads and a key compare rather than a hash probe
+/// (the pass asks for every object each effect touches). A repeated id
+/// keeps its last position, as collecting into a map did.
+#[derive(Clone)]
+struct WorkIndex {
+    /// Per arena slot: 1 + the position in `entries` of that slot's id,
+    /// or 0.
+    slots: Vec<u32>,
+    /// Each distinct id and its position in `ids`.
+    entries: Vec<(ObjId, usize)>,
+}
+
+impl WorkIndex {
+    #[inline]
+    fn slot(id: ObjId) -> usize {
+        use slotmap::Key;
+        (id.data().as_ffi() & 0xffff_ffff) as usize
+    }
+
+    fn new(ids: &[ObjId]) -> WorkIndex {
+        let len = ids.iter().map(|id| Self::slot(*id) + 1).max().unwrap_or(0);
+        let mut index = WorkIndex {
+            slots: vec![0; len],
+            entries: Vec::with_capacity(ids.len()),
+        };
+        for (i, id) in ids.iter().enumerate() {
+            let s = Self::slot(*id);
+            match index.slots[s].checked_sub(1).map(|e| e as usize) {
+                Some(e) if index.entries[e].0 == *id => index.entries[e].1 = i,
+                _ => {
+                    // Live objects never share a slot; another id there
+                    // would be a stale key, which no pass is given.
+                    debug_assert_eq!(index.slots[s], 0, "two live objects in one arena slot");
+                    index.entries.push((*id, i));
+                    index.slots[s] =
+                        u32::try_from(index.entries.len()).expect("fewer objects than u32::MAX");
+                }
+            }
+        }
+        index
+    }
+
+    #[inline]
+    #[allow(clippy::trivially_copy_pass_by_ref)] // the map's signature, so callers are unchanged
+    fn get(&self, id: &ObjId) -> Option<&usize> {
+        let e = (*self.slots.get(Self::slot(*id))? as usize).checked_sub(1)?;
+        match self.entries.get(e) {
+            Some((k, i)) if k == id => Some(i),
+            _ => None,
+        }
+    }
+
+    /// The number of distinct ids.
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+}
+
+impl std::ops::Index<&ObjId> for WorkIndex {
+    type Output = usize;
+    #[inline]
+    fn index(&self, id: &ObjId) -> &usize {
+        self.get(id).expect("an object of the pass")
+    }
+}
+
 /// Working characteristics of every object plus per-object flags.
 struct Work<'a> {
     state: &'a GameState,
     ids: Vec<ObjId>,
-    index: IdMap<usize>,
+    index: WorkIndex,
     chars: Vec<Characteristics>,
     /// A permanent about to enter, judged as if on the battlefield under
     /// this controller (CR 614.12); it is the last of `ids`.
@@ -316,7 +383,7 @@ fn pass(
         .iter()
         .map(|id| state.base_characteristics(&state.objects[*id]))
         .collect();
-    let index: IdMap<usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    let index = WorkIndex::new(&ids);
     let lost_printed = vec![false; ids.len()];
     // In `ids` order, as the working characteristics are.
     let settled: Option<Vec<Characteristics>> =
@@ -1096,7 +1163,7 @@ fn listed(
             .attackers_this_turn
             .iter()
             .filter(|id| {
-                let (controller, c) = match work.index.get(*id) {
+                let (controller, c) = match work.index.get(id) {
                     Some(wi) if work.on_battlefield(**id) => (work.controller_of(**id), chars[*wi]),
                     _ => match state.lki.get(*id) {
                         Some(l) => (l.object.controller, l.characteristics),
