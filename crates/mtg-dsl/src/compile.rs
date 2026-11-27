@@ -967,7 +967,7 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Offspring(cost)) => {
                     b = b.offspring(cost.clone());
                 }
-                Ability::Mechanic(Mechanic::Strive(cost)) => {
+                Ability::Mechanic(Mechanic::Strive(cost) | Mechanic::StriveUnlabeled(cost)) => {
                     b = b.strive(cost.clone());
                 }
                 Ability::Mechanic(Mechanic::Bargain) => {
@@ -1817,6 +1817,7 @@ impl Compiler<'_> {
                             | Mechanic::Teamwork(_)
                             | Mechanic::Ripple(_)
                             | Mechanic::Strive(_)
+                            | Mechanic::StriveUnlabeled(_)
                             | Mechanic::Ascend
                             | Mechanic::Storied
                             | Mechanic::StartYourEngines
@@ -3236,6 +3237,8 @@ impl Compiler<'_> {
             A::CardsInHand => C::CardsInHand,
             A::CardsInGraveyard(f) => C::CardsInGraveyard(f.as_ref().map(|f| self.filter(f))),
             A::SourcePower => C::SourcePower,
+            // Read only as `sized` (`Num::ThatMuch`, the batch's power).
+            A::BatchPower => C::TriggerStat(mtg_core::card::Stat::Power),
             A::TargetStat { n, toughness, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(if *toughness {
                     mtg_core::card::Stat::Toughness
@@ -4649,7 +4652,12 @@ impl Compiler<'_> {
                 };
                 // CR 111.3: X fixed before the token exists.
                 if let Some(n) = sized {
-                    out.push(CoreEffect::TokenPtX(*n));
+                    // "each equal to the total power of those creatures":
+                    // the batch trigger's amount.
+                    let batch = matches!(n, Num::Count(i)
+                        if self.card.counts.get(usize::from(*i))
+                            .is_some_and(|c| c.expr == crate::ast::CountExpr::BatchPower));
+                    out.push(CoreEffect::TokenPtX(if batch { Num::ThatMuch } else { *n }));
                 }
                 if attached.is_some() && self.pool.get(token_ref).enchant().is_none() {
                     return self.err(format!("token \"{token}\" created attached is not an Aura"));
@@ -7150,6 +7158,11 @@ impl Compiler<'_> {
             Trigger::LeavesBatch { filter, dies } => TriggerSpec::LeavesBatch {
                 filter: self.filter(filter),
                 dies: *dies,
+                power: self
+                    .card
+                    .counts
+                    .iter()
+                    .any(|c| c.expr == crate::ast::CountExpr::BatchPower),
             },
             Trigger::Draws { whose } => TriggerSpec::Draws { whose: *whose },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
@@ -8637,6 +8650,7 @@ impl Compiler<'_> {
                 | Mechanic::Teamwork(_)
                 | Mechanic::Ripple(_)
                 | Mechanic::Strive(_)
+                | Mechanic::StriveUnlabeled(_)
                 | Mechanic::Ascend
                 | Mechanic::Storied
                 | Mechanic::StartYourEngines
@@ -10371,6 +10385,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Backup(_)
         | Mechanic::Offspring(_)
         | Mechanic::Strive(_)
+        | Mechanic::StriveUnlabeled(_)
         | Mechanic::Bargain
         | Mechanic::Conspire
         | Mechanic::Compleated

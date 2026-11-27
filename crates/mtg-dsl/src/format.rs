@@ -5324,6 +5324,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::CardsInGraveyard(Some(f)) => format!("graveyard {}", card_filter(f)),
         CountExpr::SourcePower => "power".to_string(),
+        CountExpr::BatchPower => "total power those creatures".to_string(),
         CountExpr::TargetStat { n, toughness, that } => format!(
             "{} of {}target {}",
             if *toughness { "toughness" } else { "power" },
@@ -6304,6 +6305,9 @@ fn filter_one(f: &Filter) -> String {
         }
         Some(mtg_core::card::ThatPlayer::ControllerOf(n)) => {
             words.push(format!("controller of target {} controls", n + 1));
+        }
+        Some(mtg_core::card::ThatPlayer::Targets) => {
+            words.push("those players control".to_string())
         }
         Some(mtg_core::card::ThatPlayer::Target(_)) => words.push(
             if f.that_opponent {
@@ -10184,6 +10188,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Backup(n) => format!("backup {n}"),
                 crate::ast::Mechanic::Offspring(c) => format!("offspring {c}"),
                 crate::ast::Mechanic::Strive(c) => format!("strive {c}"),
+                crate::ast::Mechanic::StriveUnlabeled(c) => format!("strive {c} unlabeled"),
                 crate::ast::Mechanic::Bargain => "bargain".to_string(),
                 crate::ast::Mechanic::Conspire => "conspire".to_string(),
                 crate::ast::Mechanic::Compleated => "compleated".to_string(),

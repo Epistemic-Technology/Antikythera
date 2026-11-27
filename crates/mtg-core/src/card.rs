@@ -1331,6 +1331,11 @@ pub enum ThatPlayer {
     /// controller controls"); `planeswalker` is only the wording. Judged
     /// for groups and counts like `Target`.
     TargetOrController { n: u8, planeswalker: bool },
+    /// Every player the effect targets ("Choose any number of target
+    /// players. Investigate X times, where X is the total number of
+    /// creatures those players control.", Officious Interrogation): judged
+    /// for an effect's counts, each legal player target.
+    Targets,
     /// The player a per-player effect is acting on ("Each player loses 1
     /// life for each creature they control", "each player sacrifices half
     /// the creatures they control"; `ThisWayLog::acting`). Judged for an
@@ -9363,7 +9368,15 @@ pub enum TriggerSpec {
     /// battlefield": once for the matching objects leaving together (CR
     /// 603.2c), judged as they last existed (CR 603.10a); their number is
     /// the trigger's amount.
-    LeavesBatch { filter: ObjFilter, dies: bool },
+    LeavesBatch {
+        filter: ObjFilter,
+        dies: bool,
+        /// The batch's amount is the total power of its objects as they
+        /// last existed, not their number ("the total power of those
+        /// creatures", The Skullspore Nexus).
+        #[serde(default)]
+        power: bool,
+    },
     /// "Whenever day becomes night or night becomes day" (CR 731.2): not
     /// as it first becomes day.
     DayNight,

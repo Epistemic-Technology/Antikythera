@@ -3067,7 +3067,7 @@ impl Decompiler<'_> {
                 nth: *nth,
             },
             TriggerSpec::EntersBatch(f) => Trigger::EntersBatch(self.filter(f)),
-            TriggerSpec::LeavesBatch { filter, dies } => Trigger::LeavesBatch {
+            TriggerSpec::LeavesBatch { filter, dies, .. } => Trigger::LeavesBatch {
                 filter: self.filter(filter),
                 dies: *dies,
             },

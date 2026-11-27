@@ -635,3 +635,73 @@ scenario "Arachne: creature isn't offered" {
   run_to turn 1 end
   assert battlefield A contains "Grizzly Bears"
 }
+
+# Officious Interrogation: "This spell costs {W}{U} more to cast for each
+# target beyond the first. Choose any number of target players.
+# Investigate X times, where X is the total number of creatures those
+# players control."
+scenario "Officious Interrogation: two players, every creature counted" {
+  battlefield A: 2 "Plains", 2 "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  turn 1 A: cast "Officious Interrogation" targeting player A, player B
+  run_to turn 1 end
+  assert battlefield A contains 3 "Clue"
+}
+
+scenario "Officious Interrogation: one player" {
+  battlefield A: "Plains", "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  turn 1 A: cast "Officious Interrogation" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Officious Interrogation: a second target costs {W}{U} more" {
+  battlefield A: "Plains", "Island", "Island", 2 "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Officious Interrogation"
+  illegal turn 1 A: cast "Officious Interrogation" targeting player A, player B
+  run_to turn 1 end
+  assert hand A contains "Officious Interrogation"
+}
+
+# The Skullspore Nexus: "Whenever one or more nontoken creatures you
+# control die, create a green Fungus Dinosaur creature token with base
+# power and toughness each equal to the total power of those creatures."
+scenario "The Skullspore Nexus: the dead creatures' total power" {
+  battlefield A: "The Skullspore Nexus", "Hill Giant", "Grizzly Bears", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  # A's Grizzly Bears died (Hill Giant survives; B's Bears is not counted).
+  assert power "Fungus Dinosaur" 2
+  assert toughness "Fungus Dinosaur" 2
+}
+
+scenario "The Skullspore Nexus: two die together, one token" {
+  battlefield A: "The Skullspore Nexus", 2 "Grizzly Bears", "Llanowar Elves", 4 "Mountain"
+  hand A: "Pyroclasm"
+  turn 1 A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Fungus Dinosaur"
+  assert power "Fungus Dinosaur" 5
+}
+
+scenario "The Skullspore Nexus: costs {X} less" {
+  battlefield A: "Craw Wurm", "Hill Giant", 4 "Forest"
+  hand A: "The Skullspore Nexus"
+  turn 1 A: cast "The Skullspore Nexus"
+  run_to turn 1 end
+  # {6}{G}{G} less 6 (Craw Wurm's power): {G}{G}.
+  assert battlefield A contains "The Skullspore Nexus"
+}
+
+scenario "The Skullspore Nexus: doubles a creature's power" {
+  battlefield A: "The Skullspore Nexus", "Hill Giant", 2 "Forest"
+  turn 1 A: activate "The Skullspore Nexus" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 6
+}

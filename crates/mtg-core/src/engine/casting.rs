@@ -959,11 +959,29 @@ impl GameState {
                 let Some(that) = self.that_player_in(f, ctx) else {
                     return 0;
                 };
+                // "creatures those players control": each legal player
+                // target's.
+                let players: SmallVec<[PlayerId; 2]> =
+                    if f.that_player == Some(crate::card::ThatPlayer::Targets) {
+                        ctx.targets
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| ctx.legal.get(*i).copied().unwrap_or(true))
+                            .filter_map(|(_, t)| match t {
+                                Target::Player(p) => Some(*p),
+                                Target::Object(_) => None,
+                            })
+                            .collect()
+                    } else {
+                        SmallVec::new()
+                    };
+                let all_targets = f.that_player == Some(crate::card::ThatPlayer::Targets);
                 self.battlefield
                     .iter()
                     .filter(|id| {
                         let o = &self.objects[**id];
                         that.is_none_or(|p| o.controller == p)
+                            && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && host.is_none_or(|h| h.is_some() && o.attached_to == h)
                             && self.characteristics(**id).is_some_and(|c| {
@@ -7715,7 +7733,8 @@ impl GameState {
                 | Some(
                     crate::card::ThatPlayer::Target(_)
                     | crate::card::ThatPlayer::TargetOrController { .. }
-                    | crate::card::ThatPlayer::Acting,
+                    | crate::card::ThatPlayer::Acting
+                    | crate::card::ThatPlayer::Targets,
                 ) => true,
                 Some(crate::card::ThatPlayer::Triggering) => {
                     matches!(s, TargetSpec::UpTo(_))
@@ -12753,6 +12772,8 @@ impl GameState {
         match rel {
             ThatPlayer::Triggering => ctx.trigger_player.map(Some),
             ThatPlayer::Acting => self.acting().map(Some),
+            // Counted against each target (`CountExpr::Permanents`).
+            ThatPlayer::Targets => Some(None),
             ThatPlayer::Target(n) => match target(n)? {
                 Target::Player(p) => Some(Some(p)),
                 Target::Object(_) => None,

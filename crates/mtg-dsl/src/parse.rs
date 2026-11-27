@@ -4288,6 +4288,10 @@ impl P {
                     }
                 }
                 let c = self.mana_cost()?;
+                if w == "strive" && self.eat_word("unlabeled") {
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::StriveUnlabeled(c)));
+                }
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(match w.as_str() {
                     "ward" => Mechanic::Ward(c),
@@ -15629,7 +15633,9 @@ impl P {
                 Ok(Effect::GrantGraveyardCast(f))
             }
             "investigate"
-                if self.at_words(&["count", "each"]) || self.at_words(&["once", "count"]) =>
+                if self.at_words(&["count", "each"])
+                    || self.at_words(&["count", "where"])
+                    || self.at_words(&["once", "count"]) =>
             {
                 let once = self.eat_word("once");
                 Ok(Effect::InvestigateCount {
@@ -16842,6 +16848,11 @@ impl P {
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
+        // `total power those creatures` (a batch trigger's): before the
+        // filter counts' `total power <filter>`.
+        if self.eat_words(&["total", "power", "those", "creatures"]) {
+            return Ok(crate::ast::CountExpr::BatchPower);
+        }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
         if self.at_word("half") && matches!(self.word_at(1).as_deref(), Some("down" | "up")) {
             let up = self.word_at(1).as_deref() == Some("up");
@@ -17020,6 +17031,9 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per count
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
+        if self.eat_words(&["total", "power", "those", "creatures"]) {
+            return Ok(CountExpr::BatchPower);
+        }
         // The card revealed before: "the card's mana value", "its mana
         // value".
         if self.revealed && self.eat_words(&["mana", "value", "of", "the", "card"]) {
@@ -19801,6 +19815,15 @@ impl P {
                 "other" | "another" => {
                     f.relation = Relation::Other;
                     self.pos += 1;
+                }
+                // `creature those players control`: "creatures those players
+                // control", every player target (Officious Interrogation).
+                "those"
+                    if f.that_player.is_none()
+                        && self.at_words(&["those", "players", "control"]) =>
+                {
+                    self.pos += 3;
+                    f.that_player = Some(mtg_core::card::ThatPlayer::Targets);
                 }
                 // "creatures target player controls": declares the target.
                 "target"

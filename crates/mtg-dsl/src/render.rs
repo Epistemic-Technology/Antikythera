@@ -4348,6 +4348,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     match f.that_player {
         // "for each tapped artifact they control" after "target player".
         Some(_) if f.they_control => s.push_str(" they control"),
+        Some(mtg_core::card::ThatPlayer::Targets) => s.push_str(" those players control"),
         Some(mtg_core::card::ThatPlayer::Target(_)) if f.that_opponent => {
             s.push_str(" target opponent controls");
         }
@@ -6340,6 +6341,19 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
     if let CountExpr::Times(_, inner) = c {
         return count_phrase(inner, card, each);
     }
+    // "the total number of creatures those players control" (Officious
+    // Interrogation: over several players).
+    if !each
+        && let CountExpr::Permanents(f) = c
+        && f.that_player == Some(mtg_core::card::ThatPlayer::Targets)
+    {
+        let mut g = f.clone();
+        g.that_player = None;
+        return format!(
+            "the total number of {} those players control",
+            filter_phrase(&g, card, true)
+        );
+    }
     // "half the number of artifacts you control, rounded down"; "for
     // every seven cards in your graveyard".
     if let CountExpr::Divided { by, up, inner } = c {
@@ -6613,6 +6627,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         | CountExpr::Minus {
             difference: true, ..
         } => return "the difference".to_string(),
+        CountExpr::BatchPower => return "the total power of those creatures".to_string(),
         CountExpr::SourcePower => {
             return if each {
                 "for each power".to_string()
@@ -7880,6 +7895,8 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "counter up to one target spell unless its controller pays
             // mana equal to the greatest power among creatures you control"
             // (Repulsive Mutation: the spell's own X is another amount).
+            // Printed by the token's own words (`Effect::CreateToken`).
+            CountStyle::Equal if matches!(e, Effect::CreateToken { sized: Some(_), .. }) => {}
             CountStyle::Equal if matches!(e, Effect::CounterUnlessPays { .. }) => {
                 c.text = c.text.replacen("{X}", "mana", 1);
                 let phrase = count_phrase_in(&count.expr, ctx, false);
@@ -12122,9 +12139,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.last_token = Some(token.clone());
             ctx.last_token_tapped = *tapped && !*attacking;
             let mut what = token_description(token, *count, *tapped && !*attacking, *it_has, ctx);
-            // "an X/X green Elemental creature token" (the definition's
-            // power and toughness stand for X).
-            if sized.is_some()
+            // "a green Fungus Dinosaur creature token with base power and
+            // toughness each equal to the total power of those creatures"
+            // (The Skullspore Nexus): no X.
+            let equal = sized.and_then(|n| match n {
+                Num::Count(i) => ctx
+                    .card
+                    .counts
+                    .get(usize::from(i))
+                    .filter(|c| c.style == crate::ast::CountStyle::Equal)
+                    .map(|c| c.expr.clone()),
+                _ => None,
+            });
+            if let Some(expr) = &equal
+                && let Some(t) = ctx.lookup.get(token)
+                && let Some((p, q)) = t.pt
+            {
+                what = what.replacen(&format!("{p}/{q} "), "", 1);
+                let _ = write!(
+                    what,
+                    " with base power and toughness each equal to {}",
+                    count_phrase_in(expr, ctx, false)
+                );
+            } else if sized.is_some()
                 && let Some(t) = ctx.lookup.get(token)
                 && let Some((p, q)) = t.pt
             {
@@ -12663,8 +12700,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             )
         }
         // The count's "for each ..." follows (`clause`).
-        Effect::InvestigateCount { once, .. } => Clause::imperative(if *once {
+        Effect::InvestigateCount { once, count } => Clause::imperative(if *once {
             "investigate once".to_string()
+        } else if let Num::Count(i) = count
+            && ctx
+                .card
+                .counts
+                .get(usize::from(*i))
+                .is_some_and(|c| c.style == crate::ast::CountStyle::Where)
+        {
+            // "Investigate X times, where X is ...".
+            "investigate X times".to_string()
         } else {
             "investigate".to_string()
         }),
@@ -26121,6 +26167,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Strive(c) => format!(
                 "Strive \u{2014} This spell costs {c} more to cast for each target beyond the first."
             ),
+            crate::ast::Mechanic::StriveUnlabeled(c) => {
+                format!("This spell costs {c} more to cast for each target beyond the first.")
+            }
             crate::ast::Mechanic::Bargain => "Bargain".to_string(),
             crate::ast::Mechanic::Conspire => "Conspire".to_string(),
             crate::ast::Mechanic::Compleated => "Compleated".to_string(),

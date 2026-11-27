@@ -510,6 +510,10 @@ pub enum CountExpr {
     /// A filter: "creatures you control"; written with `on battlefield`
     /// when it names no controller.
     Permanents(Filter),
+    /// `total power those creatures`: "the total power of those creatures"
+    /// in a `whenever one or more ... die` trigger (The Skullspore Nexus):
+    /// the batch's amount, counted by power.
+    BatchPower,
     Domain,
     CardsInHand,
     CardsInGraveyard(Option<Filter>),
@@ -2958,6 +2962,10 @@ pub enum Mechanic {
     /// `strive {2}{W}`: "Strive — This spell costs {2}{W} more to cast for
     /// each target beyond the first."
     Strive(ManaCost),
+    /// `strive {W}{U} unlabeled`: "This spell costs {W}{U} more to cast for
+    /// each target beyond the first." (Officious Interrogation): strive's
+    /// rule without its keyword.
+    StriveUnlabeled(ManaCost),
     /// `echo discard 1 card`: "Echo—Discard a card." (CR 702.30a).
     EchoCost(Cost),
     /// CR 702.84: from the graveyard as a sorcery: return it with haste,
