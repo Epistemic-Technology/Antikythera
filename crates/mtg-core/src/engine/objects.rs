@@ -96,7 +96,7 @@ impl GameState {
         if self.pool.get(def).dredge > 0 {
             self.dredge_cards += 1;
         }
-        if self.pool.get(def).picks_many_cost() {
+        if self.pool.get(def).pick_cost {
             self.pick_cost_cards += 1;
         }
         // "If the amount of mana spent to cast that spell was less than its

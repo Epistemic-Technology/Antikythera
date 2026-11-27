@@ -416,7 +416,7 @@ pub fn hybrid_index(a: Color, b: Color) -> usize {
 /// What a cost needs once `X` is chosen. Hybrid and Phyrexian symbols are
 /// counted apart; `expansions` lists the plain requirements they can be
 /// paid as.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
 pub struct ManaRequirement {
     /// Indexed by `Color as usize`.
     pub colored: [u32; 5],

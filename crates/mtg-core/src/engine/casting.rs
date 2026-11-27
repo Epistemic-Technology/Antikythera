@@ -5142,13 +5142,42 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn flash_granted(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
-        self.cost_changers().into_iter().any(|src| {
+        let grants = |a: &crate::card::AbilityId| match self.pool.ability(*a) {
+            AbilityDef::CostChange(cc)
+                if cc
+                    .grant
+                    .as_ref()
+                    .is_some_and(|g| g.keywords.contains(Keyword::Flash)) =>
+            {
+                Some(cc)
+            }
+            _ => None,
+        };
+        // Asked for each hand card of every priority listing: whether any
+        // permanent grants flash at all is kept for the `cversion` (the
+        // cost changers are battlefield objects and emblems).
+        let (key, any) = self.cache.3.get();
+        let any = if key == self.cversion.wrapping_add(1) {
+            any
+        } else {
+            let any = self.cost_changers().iter().any(|src| {
+                let o = &self.objects[*src];
+                self.pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .any(|a| grants(a).is_some())
+            });
+            self.cache.3.set((self.cversion.wrapping_add(1), any));
+            any
+        };
+        any && self.cost_changers().into_iter().any(|src| {
             let o = &self.objects[src];
-            self.pool.get(o.def).ability_ids.iter().any(|a| {
-                matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
-                    if cc.grant.as_ref().is_some_and(|g| g.keywords.contains(Keyword::Flash))
-                        && self.cost_change_applies(cc, p, def, id, src))
-            })
+            self.pool
+                .get(o.def)
+                .ability_ids
+                .iter()
+                .any(|a| grants(a).is_some_and(|cc| self.cost_change_applies(cc, p, def, id, src)))
         })
     }
 

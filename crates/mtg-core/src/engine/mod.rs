@@ -117,12 +117,13 @@ impl SetupPermanent {
     }
 }
 
-/// The state before an action that met a decision in the middle of an
-/// event (CR 616.1), kept so the action can be replayed with the answer.
+/// An action that met a decision in the middle of an event (CR 616.1),
+/// kept so it can be replayed with the answer. The state before the
+/// action is the engine's own while the question is open (`advance`
+/// restores it, and nothing changes it until `step`), so the replay
+/// starts from that: no second copy is kept.
 #[derive(Clone)]
 struct Snapshot {
-    state: GameState,
-    log_len: usize,
     action: Option<(PlayerId, Choice)>,
     answers: Vec<ChoiceId>,
 }
@@ -132,8 +133,7 @@ pub struct Engine {
     state: GameState,
     current: StepResult,
     history: Vec<ChoiceId>,
-    /// Boxed: taking an inline `Option<GameState>` would copy it on every
-    /// step.
+    /// The action being answered mid-event, if any.
     snapshot: Option<Box<Snapshot>>,
     /// The player whose decision `current` is when another player makes
     /// it for them (CR 723.5: `current` names the controlling player).
@@ -463,12 +463,11 @@ impl Engine {
         self.history.push(choice);
         if let Some(snap) = self.snapshot.take() {
             // Answering a question met in the middle of an event: replay the
-            // action that raised it from the state before it, with the
-            // answer appended.
+            // action that raised it from the state before it (the current
+            // one), with the answer appended.
             let snap = *snap;
             let mut answers = snap.answers;
             answers.push(choice);
-            self.restore(snap.state, snap.log_len);
             self.advance(snap.action, answers);
         } else {
             self.advance(Some((player, option)), Vec::new());
@@ -518,10 +517,8 @@ impl Engine {
         let result = self.state.run();
         if let Some(pending) = self.state.mid.pending.take() {
             let answers = std::mem::take(&mut self.state.mid.answers);
-            self.restore(snapshot.clone(), log_len);
+            self.restore(snapshot, log_len);
             self.snapshot = Some(Box::new(Snapshot {
-                state: snapshot,
-                log_len,
                 action: saved_action,
                 answers,
             }));
@@ -1626,8 +1623,16 @@ impl GameState {
                     }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
-                    // much life (CR 119.4).
-                    if !is_ability && self.pool.targeted_life {
+                    // much life (CR 119.4). Only a permanent with such an
+                    // ability makes a target cost life: with none in play,
+                    // no target is asked about.
+                    if !is_ability
+                        && self.pool.targeted_life
+                        && self
+                            .battlefield
+                            .iter()
+                            .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
+                    {
                         let life = self.player(caster).life;
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };

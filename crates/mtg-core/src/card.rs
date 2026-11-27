@@ -13045,6 +13045,19 @@ pub struct CardDef {
     /// (Empyrial Armor), so hand changes refresh the cache.
     #[serde(skip)]
     pub hand_static: bool,
+    /// Filled in by `CardPool::add`: `picks_many_cost`, asked for every
+    /// object created (`GameState::pick_cost_cards`).
+    #[serde(skip)]
+    pub pick_cost: bool,
+    /// Filled in by `CardPool::add`: has an `AbilityDef::TargetedLife`
+    /// ("Spells your opponents cast that target this creature cost an
+    /// additional 3 life"), so a targeting decision looks for one in play.
+    #[serde(skip)]
+    pub targeted_life: bool,
+    /// Filled in by `CardPool::add`: `mana_cost.requirements(0)`, which
+    /// the priority listing asks for each hand card.
+    #[serde(skip)]
+    pub mana_req: crate::mana::ManaRequirement,
     /// Filled in by `CardPool::add`: a static whose condition names a part
     /// of the turn, so step changes refresh the cache.
     #[serde(skip)]
@@ -15426,6 +15439,12 @@ impl CardPool {
             || def.suspend.is_some()
             || def.foretell.is_some()
             || def.plot.is_some();
+        def.pick_cost = def.picks_many_cost();
+        def.mana_req = def.mana_cost.requirements(0);
+        def.targeted_life = def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::TargetedLife(_)));
         def.printed = Some(crate::state::Characteristics {
             def: r,
             colors: def.colors(),
@@ -15762,6 +15781,9 @@ impl Builder {
     pub fn new(name: &str, cost: &str) -> Self {
         Builder(CardDef {
             hand_static: false,
+            pick_cost: false,
+            targeted_life: false,
+            mana_req: crate::mana::ManaRequirement::default(),
             spent: SpentUse::default(),
             step_static: false,
             any_static: false,
