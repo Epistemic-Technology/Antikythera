@@ -4210,7 +4210,10 @@ creature": a sacrifice of that one permanent, worded with its
 controller), `<what> gains ability { <ability line> }` ("Target creature
 gains \"...\" until end of turn."; after `gains deathtouch and`, the
 second "gains" is dropped: "gains deathtouch and \"When this creature
-dies, ...\""), `proliferate` (CR
+dies, ...\""; so after a keyword grant is a granted `toxic 1`:
+`until end of turn, target creature gets +1/+3 and target 1 gains flying
+and target 1 gains toxic 1` prints "Until end of turn, target creature
+gets +1/+3 and gains flying and toxic 1.", Aspirant's Ascent), `proliferate` (CR
 701.27; the engine makes the usual choices: your permanents' +1/+1 and
 loyalty counters, opponents' -1/-1 counters and poison; `proliferate X
 times`: "Proliferate X times.", that many separate proliferates), `<what>
@@ -5476,7 +5479,13 @@ creature counts for when tapped for a crew (and, with `saddles`, a
 saddle) cost. `can't crew Vehicles` is a restriction like `can't block`
 (CR 702.122d): `static enchanted: has can't attack, can't block, can't
 crew Vehicles` prints "Enchanted creature can't attack, block, or crew
-Vehicles." `can't transform` is a restriction too (CR 701.27): no effect,
+Vehicles." With `can't activate except mana` after them its bar is a
+sentence of its own ("... crew Vehicles. Its activated abilities can't be
+activated unless they're mana abilities.", Intercessor's Arrest); written
+first (`has can't activate except mana, can't attack, can't block, can't
+crew Vehicles`) it joins with ", and" ("... crew Vehicles, and its
+activated abilities can't be activated unless they're mana abilities.",
+Bound in Gold). Wording only. `can't transform` is a restriction too (CR 701.27): no effect,
 and no change of day or night, transforms the permanent; `static enchanted:
 has can't attack, can't block, can't transform` prints "Enchanted creature
 can't attack, block, or transform." (Bound by Moonsilver). In a trigger on `Vehicle you control attacks`, `that

@@ -17842,6 +17842,17 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             // "creatures you control get +2/+2 and gain menace and
             // \"Whenever this creature attacks, ...\"" (Root Manipulation).
             &c.text["gain ".len()..]
+        } else if same_subject
+            && i > 0
+            && matches!(&s.effects[i], Effect::GrantAbility { ability, .. }
+                if matches!(**ability, Ability::Mechanic(crate::ast::Mechanic::Toxic(_))))
+            && matches!(s.effects[i - 1], Effect::Grant { .. })
+            && (c.text.starts_with("gains ") && clauses[i - 1].text.starts_with("gains ")
+                || c.text.starts_with("gain ") && clauses[i - 1].text.starts_with("gain "))
+        {
+            // "target creature gets +1/+3 and gains flying and toxic 1"
+            // (Aspirant's Ascent): a numbered keyword after a keyword grant.
+            c.text.split_once(' ').map_or(&c.text[..], |(_, t)| t)
         } else {
             &c.text
         };
@@ -21765,6 +21776,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         .flatten()
         .collect();
     let activation = activation_clause(&bars);
+    let orig_mods = mods;
     let stripped: Vec<Mod>;
     let mods = if activation.is_some() {
         stripped = mods
@@ -22301,10 +22313,18 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         let untap_only =
             matches!(mods, [Mod::AddKeywords(ks)] if ks.as_slice() == [Keyword::DoesntUntap]);
         // After "can't attack, block, or crew Vehicles" it is a sentence
-        // of its own (Intercessor's Arrest).
-        let crew = mods
-            .iter()
-            .any(|m| matches!(m, Mod::AddKeywords(ks) if ks.contains(&Keyword::CantCrew)));
+        // of its own (Intercessor's Arrest); written first, the bar joins
+        // with ", and" (`has can't activate except mana, can't attack,
+        // ...`: Bound in Gold). Wording only.
+        let bar_first = orig_mods.iter().any(|m| {
+            matches!(m, Mod::AddKeywords(ks)
+                if ks.first().is_some_and(|k| is_activation_bar(*k))
+                    && ks.contains(&Keyword::CantCrew))
+        });
+        let crew = !bar_first
+            && mods
+                .iter()
+                .any(|m| matches!(m, Mod::AddKeywords(ks) if ks.contains(&Keyword::CantCrew)));
         if crew {
             body.push_str(". ");
             body.push_str(&capitalize(clause));

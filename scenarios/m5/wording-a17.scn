@@ -1,0 +1,36 @@
+# Wording near-misses, list a of the seventeenth wave.
+
+scenario "Aspirant's Ascent: +1/+3, flying, and toxic 1 until end of turn" {
+  battlefield A: "Grizzly Bears", "Island"
+  hand A: "Aspirant's Ascent"
+  start turn 3 A
+  turn 3 A: cast "Aspirant's Ascent" targeting "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 5
+  assert has "Grizzly Bears" flying
+  assert life B 17
+  assert poison B 1
+  run_to turn 4 precombat_main
+  assert power "Grizzly Bears" 2
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Bound in Gold: the permanent can't attack or use a nonmana ability" {
+  battlefield A: "Prodigal Sorcerer", "Llanowar Elves", "Bound in Gold" on "Prodigal Sorcerer", "Bound in Gold" on "Llanowar Elves"
+  start turn 3 A
+  illegal turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 3 A: attack "Prodigal Sorcerer"
+  run_to turn 3 end
+  assert life B 20
+}
+
+scenario "Bound in Gold: a mana ability still works" {
+  battlefield A: "Llanowar Elves", "Bound in Gold" on "Llanowar Elves"
+  hand A: "Giant Growth"
+  start turn 3 A
+  turn 3 A: cast "Giant Growth" targeting "Llanowar Elves"
+  run_to turn 3 end
+  assert power "Llanowar Elves" 4
+}
