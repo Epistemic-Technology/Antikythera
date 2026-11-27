@@ -72,6 +72,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         subject_each: false,
         votes: Vec::new(),
         returned: None,
+        returned_controller: false,
         revealed: false,
         card_filter: false,
         kicked_targets: None,
@@ -990,6 +991,9 @@ struct P {
     /// The target an earlier effect of the ability returned to its
     /// owner's hand: "that player" is then its owner.
     returned: Option<usize>,
+    /// `returned` was destroyed, not moved: "that player" is the
+    /// permanent's controller as it last existed (Volatile Fault).
+    returned_controller: bool,
     /// A card revealed or looked at earlier in the ability (`reveal top
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
@@ -2909,6 +2913,7 @@ impl P {
         self.group_named = false;
         self.those_targets = None;
         self.returned = None;
+        self.returned_controller = false;
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
             "spend" if self.word_at(1).as_deref() == Some("only") => {
@@ -13960,6 +13965,7 @@ impl P {
                     })
                 {
                     self.returned = Some(*i);
+                    self.returned_controller = true;
                 }
                 let no_regen = self.eat_words(&["without", "regeneration"]);
                 let joined = no_regen && self.eat_word("joined");
@@ -14552,6 +14558,7 @@ impl P {
                 {
                     if let [Recipient::Target(i)] = all.as_slice() {
                         self.returned = Some(*i);
+                        self.returned_controller = false;
                     }
                     return Ok(Effect::ReturnToHand {
                         what: all,
@@ -14727,6 +14734,7 @@ impl P {
                     )
                 {
                     self.returned = Some(*i);
+                    self.returned_controller = false;
                 }
                 Ok(Effect::Exile { what })
             }
@@ -17889,6 +17897,7 @@ impl P {
             subject_each: false,
             votes: self.votes.clone(),
             returned: self.returned,
+            returned_controller: self.returned_controller,
             revealed: self.revealed,
             card_filter: self.card_filter,
             kicked_targets: None,
@@ -18830,7 +18839,11 @@ impl P {
             && self.at_words(&["that", "player"])
         {
             self.pos += 2;
-            return Ok(Recipient::ThatOwner(i));
+            return Ok(if self.returned_controller {
+                Recipient::ThatController(i)
+            } else {
+                Recipient::ThatOwner(i)
+            });
         }
         // Likewise "that player" after a target player ("Target player
         // discards two cards. ... it deals 3 damage to that player"), in
@@ -19178,6 +19191,7 @@ impl P {
                         subject_each: false,
                         votes: Vec::new(),
                         returned: None,
+                        returned_controller: false,
                         revealed: false,
                         card_filter: false,
                         kicked_targets: None,
