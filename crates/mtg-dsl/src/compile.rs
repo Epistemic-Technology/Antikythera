@@ -2637,7 +2637,9 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // one arm per condition
     fn static_cond(&mut self, c: &StaticCond) -> StaticCondition {
         match c {
-            StaticCond::CardsInGraveyard(n) => StaticCondition::CardsInGraveyard(*n),
+            StaticCond::CardsInGraveyard(n) | StaticCond::YouHaveCardsInGraveyard(n) => {
+                StaticCondition::CardsInGraveyard(*n)
+            }
             StaticCond::TopCard(f) => StaticCondition::TopCard(self.filter(f)),
             StaticCond::CountBelow(c, n) => StaticCondition::Not(Box::new(
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n),
@@ -3392,7 +3394,7 @@ impl Compiler<'_> {
             A::DiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
             A::Tally(t) => C::Happened(t.count()),
 
-            A::OpponentsMoreCards => C::OpponentsMoreCards,
+            A::OpponentsMoreCards | A::OpponentsMoreCardsTheir => C::OpponentsMoreCards,
             A::OpponentsHandAtMost(n) => C::OpponentsHandAtMost(*n),
             A::Total(stat, f) => C::Total(*stat, self.filter(f)),
             A::TargetLibrary(n) => C::TargetLibrary(target_index(self.tmap, *n)),

@@ -7146,6 +7146,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
         ),
+        CountExpr::OpponentsMoreCardsTheir => (
+            "opponent who has more cards in their hand than you".to_string(),
+            "opponents who have more cards in their hand than you".to_string(),
+        ),
         CountExpr::Their(what) => match what {
             mtg_core::card::PlayerCount::Hand => (
                 "card in their hand".to_string(),
@@ -22701,6 +22705,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::CardsInGraveyard(n) => {
             format!("there are {} cards in your graveyard", or_more(*n))
+        }
+        StaticCond::YouHaveCardsInGraveyard(n) => {
+            format!("you have {} cards in your graveyard", or_more(*n))
         }
         StaticCond::CardTypesInGraveyard(n) => format!(
             "there are {} card types among cards in your graveyard",

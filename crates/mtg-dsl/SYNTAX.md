@@ -5732,3 +5732,6 @@ Forms that change only how Oracle words what an existing form does:
 | `keywords protection from blue, protection from black, protection from red` | "Protection from blue, from black, and from red" (Oversoul of Dusk) |
 | `keywords double strike` then `bushido 2` | "Double strike; bushido 2" (Kenzo the Hardhearted) |
 | `enters tapped unless you control legendary green creature` | "unless you control a legendary green creature" (Argoth: a supertype prints before a color in a filter) |
+| `count each opponents more cards in their hand` | "for each opponent who has more cards in their hand than you" (Consuming Tide; `... in hand` prints "in hand") |
+| `then if you have 7 cards in your graveyard, ...` | "Then if you have seven or more cards in your graveyard, ..." (Search for Azcanta; `7 cards in your graveyard` prints "there are seven or more cards in your graveyard") |
+| `return all unchosen nonland permanent not chosen this way to hand` | "Return all nonland permanents not chosen this way to their owners' hands." (Consuming Tide) |

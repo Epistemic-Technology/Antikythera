@@ -5456,6 +5456,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::Tally(t) => t.words().join(" "),
 
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
+        CountExpr::OpponentsMoreCardsTheir => "opponents more cards in their hand".to_string(),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
         CountExpr::Their(what) => match what {
             mtg_core::card::PlayerCount::Hand => "their hand",
@@ -8472,6 +8473,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CountAtLeast(c, n) => format!("count {n} {}", count_expr_text(c)),
         StaticCond::CountBelow(c, n) => format!("count below {n} {}", count_expr_text(c)),
         StaticCond::CardsInGraveyard(n) => format!("{n} cards in your graveyard"),
+        StaticCond::YouHaveCardsInGraveyard(n) => {
+            format!("you have {n} cards in your graveyard")
+        }
         StaticCond::CardTypesInGraveyard(n) => format!("{n} card types in your graveyard"),
         StaticCond::YouControl {
             filter: fl,

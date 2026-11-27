@@ -778,6 +778,9 @@ pub enum CountExpr {
     /// `opponents more cards in hand`: "for each opponent who has more
     /// cards in hand than you".
     OpponentsMoreCards,
+    /// `opponents more cards in their hand`: "for each opponent who has
+    /// more cards in their hand than you" (Consuming Tide). Wording only.
+    OpponentsMoreCardsTheir,
     /// `opponents hand 1 or less`: opponents who have one or fewer cards
     /// in hand.
     OpponentsHandAtMost(u32),
@@ -3462,6 +3465,10 @@ pub enum StaticCond {
     /// `7 cards in your graveyard`: "seven or more cards are in your
     /// graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// `you have 7 cards in your graveyard`: `CardsInGraveyard` worded
+    /// "you have seven or more cards in your graveyard" (Search for
+    /// Azcanta). Wording only.
+    YouHaveCardsInGraveyard(u32),
     /// `4 card types in your graveyard`: "there are four or more card
     /// types among cards in your graveyard" (delirium).
     CardTypesInGraveyard(u32),
