@@ -8513,6 +8513,7 @@ impl P {
         Ok((ManaCost::default(), n))
     }
 
+    #[allow(clippy::too_many_lines)] // one recipient form after another
     fn at_recipient(&self) -> bool {
         if self.at_many() {
             return true;
@@ -24736,11 +24737,13 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         }
         // "Whenever you gain life, target opponent loses that much life":
         // the life gained (CR 119.10).
-        Trigger::Batch(_) | Trigger::GainsLife { .. } => false,
         // "Whenever one or more creatures you control with power 4 or
         // greater attack, search your library for up to that many basic
         // land cards" (The Earth King): the matching attackers.
-        Trigger::OneOrMoreAttack(..) | Trigger::AttacksWithFilter { .. } => false,
+        Trigger::Batch(_)
+        | Trigger::GainsLife { .. }
+        | Trigger::OneOrMoreAttack(..)
+        | Trigger::AttacksWithFilter { .. } => false,
         Trigger::Either(a, b) => no_trigger_amount(a) && no_trigger_amount(b),
         Trigger::CastsSpell { .. }
         | Trigger::CastsFiltered { .. }

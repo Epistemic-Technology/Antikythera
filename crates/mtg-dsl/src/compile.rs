@@ -4029,6 +4029,7 @@ impl Compiler<'_> {
 
     /// An effect; one on "all enchantments of the color of your choice"
     /// asks first (CR 608.2d), unless the resolution already chose.
+    #[allow(clippy::too_many_lines)] // the rewrites around one effect
     fn effect(&mut self, e: &Effect, out: &mut Vec<CoreEffect>) -> Result<(), CompileError> {
         self.implied_used.set(None);
         // "Return a creature card exiled with this land to the
