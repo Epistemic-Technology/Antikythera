@@ -12124,6 +12124,8 @@ impl P {
                     SkipWhat::DrawStep
                 } else if self.eat_words(&["creature", "untap"]) {
                     SkipWhat::CreatureUntap
+                } else if self.eat_words(&["controlled", "creature", "untap"]) {
+                    SkipWhat::ControlledCreatureUntap
                 } else if self.eat_words(&["untap", "step"]) {
                     SkipWhat::UntapStep
                 } else if self.eat_word("turn") {
@@ -18209,6 +18211,16 @@ impl P {
                 player,
                 tense,
                 tail,
+            }));
+        }
+        // "Each player who discarded a card this way" (Borderland
+        // Explorer): `each player who does` after `each player may discard
+        // 1 card`, worded by the discard.
+        if self.eat_words(&["each", "player", "who", "discarded"]) {
+            return Ok(Recipient::Declined(crate::ast::Declined {
+                player: true,
+                tense: crate::ast::DeclinedTense::Does,
+                tail: true,
             }));
         }
         // "each player who controls the most creatures".

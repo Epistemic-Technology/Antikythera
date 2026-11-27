@@ -10406,6 +10406,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "creatures don't untap during {whose} next untap step"
             ))
         }
+        // "Creatures target player controls don't untap during that
+        // player's next untap step." (Misstep).
+        Effect::SkipNext {
+            who,
+            what: mtg_core::card::SkipWhat::ControlledCreatureUntap,
+        } => {
+            let (owner, whose) = if *who == Recipient::You {
+                ("you control".to_string(), "your".to_string())
+            } else {
+                (
+                    format!("{} controls", ctx.obj(*who)),
+                    "that player's".to_string(),
+                )
+            };
+            Clause::imperative(format!(
+                "creatures {owner} don't untap during {whose} next untap step"
+            ))
+        }
         Effect::SkipNext { who, what } => {
             let s = ctx.subj(*who);
             let whose = if *who == Recipient::You {
@@ -10418,6 +10436,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 mtg_core::card::SkipWhat::CombatPhase => "combat phase",
                 mtg_core::card::SkipWhat::CombatPhaseThisTurn => "combat phase this turn",
                 mtg_core::card::SkipWhat::CreatureUntap
+                | mtg_core::card::SkipWhat::ControlledCreatureUntap
                 | mtg_core::card::SkipWhat::UntapStep => "untap step",
                 mtg_core::card::SkipWhat::Turns(Num::N(1)) => "turn",
                 mtg_core::card::SkipWhat::Turns(_) => "",
@@ -10549,7 +10568,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Each attacking creature doesn't untap ..." (Tangle).
                 Recipient::Group(i) if !ctx.groups_mentioned.contains(to) => {
                     ctx.groups_mentioned.insert(*to);
-                    format!("each {}", ctx.group_phrase(i, false))
+                    let g = ctx.group_phrase(i, false);
+                    // "Each attacking creature and each blocking creature
+                    // doesn't untap ..." (Spore Cloud).
+                    if g == "attacking or blocking creature" {
+                        "each attacking creature and each blocking creature".to_string()
+                    } else {
+                        format!("each {g}")
+                    }
                 }
                 r => ctx.subj(r),
             };
@@ -16251,6 +16277,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some(rest) => format!("they {rest}"),
                 None => body,
             };
+            // "Magma Burst deals 3 damage to any target. If this spell was
+            // kicked, it deals 3 damage to another target.": in its own
+            // sentence after "any target" (joined by "and", it stays "any
+            // other target", Arc Trail).
+            let body = if body.contains("any other target")
+                && ctx
+                    .targets
+                    .iter()
+                    .any(|t| matches!(t, Target::Spec(TargetSpec::Any)))
+            {
+                body.replacen("any other target", "another target", 1)
+            } else {
+                body
+            };
+            // "If this spell was kicked, that creature can't be regenerated
+            // this turn and if it would die this turn, exile it instead."
+            // (Scorching Lava): a creature check on "any target" names it.
+            let body = match body.strip_prefix("if it's a creature, it can't be regenerated this turn, and if it would die") {
+                Some(rest) => format!(
+                    "that creature can't be regenerated this turn and if it would die{rest}"
+                ),
+                None => body,
+            };
             Clause::imperative(format!(
                 "if {}, {}",
                 kicked_text(ctx.card),
@@ -16523,6 +16572,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "you may have two target players exchange life
                     // totals" (Axis of Mortality).
                     "two target ",
+                    // "you may have enchanted creature fight target
+                    // creature an opponent controls" (Cartouche of
+                    // Strength).
+                    "enchanted creature ",
+                    "equipped creature ",
                 ]
                 .iter()
                 .any(|p| body.starts_with(p));
@@ -21936,6 +21990,17 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     let on_this = format!(" counter on {}", this_ref(card));
                     if filter.relation == Relation::This && p.ends_with(&on_this) {
                         p = format!("{} counter on it", &p[..p.len() - on_this.len()]);
+                    }
+                    // "Enchanted creature gets +1/+1 for each +1/+1
+                    // counter on this Aura" (Nyxborn Hydra): what a bestow
+                    // creature grants as an Aura names it so.
+                    if filter.enchanted
+                        && p.ends_with(&on_this)
+                        && card.abilities.iter().any(|a| {
+                            matches!(a, Ability::Mechanic(crate::ast::Mechanic::Bestow(..)))
+                        })
+                    {
+                        p = format!("{} counter on this Aura", &p[..p.len() - on_this.len()]);
                     }
                     t.push_str(&p);
                 }
