@@ -20624,14 +20624,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // (Phial of Galadriel).
             let subj = format!("{subj} would gain life{}", replacement_while(r, ctx));
             match outcome {
-                Outcome::Prevent => {
-                    format!("If {subj}, {obj} gains no life instead.")
-                        .replace("you gains", "you gain")
-                }
-                Outcome::Double => {
-                    format!("If {subj}, {obj} gains twice that much life instead.")
-                        .replace("you gains", "you gain")
-                }
+                Outcome::Prevent => format!("If {subj}, {obj} gains no life instead.")
+                    .replace("you gains", "you gain"),
+                Outcome::Double => format!("If {subj}, {obj} gains twice that much life instead.")
+                    .replace("you gains", "you gain"),
                 Outcome::PlusOne => {
                     format!("If {subj}, {obj} gains that much life plus 1 instead.")
                         .replace("you gains", "you gain")

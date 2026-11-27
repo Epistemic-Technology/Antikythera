@@ -9423,9 +9423,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
-        StaticCondition::ThatLife { .. } => {
-            Some("\"that player's life\" has no player in a static ability: write `your life` or `opponent life`")
-        }
+        StaticCondition::ThatLife { .. } => Some(
+            "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",
+        ),
         StaticCondition::CountAtLeast(n, _) if !n.in_static() => {
             Some("a static ability can't use this count: it exists only while an effect resolves")
         }

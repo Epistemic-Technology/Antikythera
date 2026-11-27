@@ -17402,8 +17402,9 @@ impl P {
                     .word_at(0)
                     // "among non-Human creatures you control" (Return of
                     // the Wildspeaker).
-                    .is_some_and(|w| card_type(&w).is_some() || w == "other" || w.starts_with("non-"))
-            {
+                    .is_some_and(|w| {
+                        card_type(&w).is_some() || w == "other" || w.starts_with("non-")
+                    }) {
                 self.filter()?
             } else {
                 Filter {
