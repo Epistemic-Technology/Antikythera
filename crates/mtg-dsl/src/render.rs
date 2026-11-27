@@ -13871,6 +13871,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "put {} discarded this way onto the battlefield tapped under your control",
                     cards()
                 ),
+                ChooseAct::AnyGraveyardToBattlefield => format!(
+                    "put {} from a graveyard onto the battlefield under your control",
+                    cards()
+                ),
                 ChooseAct::GraveyardToBattlefield {
                     tapped,
                     counter,
@@ -21961,6 +21965,15 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             _ => None,
         }));
         words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+        // "he's a 3/4 Ninja creature and has hexproof" (Kaito, Bane of
+        // Nightmares): a planeswalker that is a creature too.
+        if card.types.contains(&CardType::Planeswalker) {
+            return format!(
+                "{subject} is a {} and has {}.",
+                words.join(" "),
+                keywords_list(ks)
+            );
+        }
         return format!(
             "{subject} is a {} with {} in addition to its other types.",
             words.join(" "),
@@ -22989,9 +23002,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             kind.name()
         ),
         StaticCond::SourceCountersOneOrMore(kind) => format!(
-            "{} has one or more {} counters on it",
+            "{} has one or more {} counters on {}",
             this_ref(card),
-            kind.name()
+            kind.name(),
+            it_obj(card)
         ),
         StaticCond::SourceHasNoCounters(kind) => format!(
             "{} has no {} counters on {}",
@@ -24394,6 +24408,15 @@ fn conditional_static(
     card: &Card,
     subtype_first: bool,
 ) -> String {
+    // "During your turn, as long as Kaito has one or more loyalty counters
+    // on him, he's a 3/4 Ninja creature and has hexproof."
+    if first
+        && let StaticCond::And(a, b) = c
+        && **a == StaticCond::DuringYourTurn
+    {
+        let rest = conditional_static(body, b, true, card, subtype_first);
+        return format!("During your turn, {}", lowercase_first(&rest));
+    }
     let mut cond = static_cond_text(c, card);
     // "as long as it's enchanted" about the subject; "as long as this
     // creature is enchanted" when the subject is something else.
@@ -24424,8 +24447,13 @@ fn conditional_static(
         ) && body.starts_with(&this)
         {
             // "As long as this creature has four or more oil counters on
-            // it, it gets +2/+0."
-            format!("it {}", &body[this.len()..])
+            // it, it gets +2/+0."; "..., he's a 3/4 Ninja creature"
+            // (Kaito, Bane of Nightmares).
+            let pred = &body[this.len()..];
+            match pred.strip_prefix("is ") {
+                Some(p) if card.pronoun.is_some() => format!("{} {p}", its_is(card)),
+                _ => format!("{} {pred}", it_subj(card)),
+            }
         } else if matches!(c, StaticCond::SourceHistory { .. }) && body.starts_with(&this) {
             // "As long as you've put one or more +1/+1 counters on Beast
             // this turn, he has flying."

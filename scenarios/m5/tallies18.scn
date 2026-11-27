@@ -449,3 +449,107 @@ scenario "Steel Hellkite: {2} pumps it" {
   run_to turn 1 postcombat_main
   assert power "Steel Hellkite" 6
 }
+
+# "Ninjutsu {1}{U}{B} / During your turn, as long as Kaito has one or more
+# loyalty counters on him, he's a 3/4 Ninja creature and has hexproof. /
+# +1: You get an emblem with "Ninjas you control get +1/+1." / 0: Surveil
+# 2. Then draw a card for each opponent who lost life this turn. / −2:
+# Tap target creature. Put two stun counters on it."
+scenario "Kaito, Bane of Nightmares: a 3/4 Ninja creature with hexproof during your turn" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  start turn 1 A precombat_main
+  assert is "Kaito, Bane of Nightmares" creature
+  assert is "Kaito, Bane of Nightmares" planeswalker
+  assert is "Kaito, Bane of Nightmares" Ninja
+  assert power "Kaito, Bane of Nightmares" 3
+  assert toughness "Kaito, Bane of Nightmares" 4
+  assert has "Kaito, Bane of Nightmares" hexproof
+  run_to turn 2 upkeep
+  assert is not "Kaito, Bane of Nightmares" creature
+  assert has not "Kaito, Bane of Nightmares" hexproof
+}
+
+scenario "Kaito, Bane of Nightmares: +1 emblem, Ninjas get +1/+1" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Kaito, Bane of Nightmares" loyalty 5
+  assert power "Kaito, Bane of Nightmares" 4
+  assert toughness "Kaito, Bane of Nightmares" 5
+}
+
+scenario "Kaito, Bane of Nightmares: 0 surveils 2, then draws for an opponent who lost life" {
+  battlefield A: "Kaito, Bane of Nightmares", "Mountain"
+  hand A: "Shock"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 3
+  turn 1 A: surveil "Island"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert hand A contains "Forest"
+  assert hand A count 1
+}
+
+scenario "Kaito, Bane of Nightmares: 0 with no opponent losing life draws nothing" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 3
+  turn 1 A: surveil none
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Kaito, Bane of Nightmares: -2 taps a creature with two stun counters" {
+  battlefield A: "Kaito, Bane of Nightmares"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kaito, Bane of Nightmares" ability 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert tapped "Hill Giant"
+  assert counters "Hill Giant" stun 2
+  assert counters "Kaito, Bane of Nightmares" loyalty 2
+}
+
+scenario "Kaito, Bane of Nightmares: ninjutsu, enters tapped and attacking as a creature" {
+  battlefield A: "Grizzly Bears", 2 "Island", "Swamp"
+  hand A: "Kaito, Bane of Nightmares"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_blockers A: activate "Kaito, Bane of Nightmares" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Kaito, Bane of Nightmares"
+  assert tapped "Kaito, Bane of Nightmares"
+  assert life B 17
+}
+
+# "Eerie — Whenever an enchantment you control enters and whenever you
+# fully unlock a Room, surveil 2 if this is the first time this ability has
+# resolved this turn. If it's the second time, each opponent discards a
+# card. If it's the third time, put a creature card from a graveyard onto
+# the battlefield under your control."
+scenario "Victor, Valgavoth's Seneschal: first surveil, second discard, third reanimate" {
+  battlefield A: "Victor, Valgavoth's Seneschal", 9 "Plains"
+  hand A: 3 "Glorious Anthem"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  hand B: "Lightning Bolt"
+  graveyard B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: surveil "Island", "Forest"
+  turn 1 A: wait
+  turn 1 A: cast "Glorious Anthem"
+  turn 1 A: wait
+  turn 1 A: cast "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Forest"
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B lacks "Hill Giant"
+}
+

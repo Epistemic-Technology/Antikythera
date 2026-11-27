@@ -7806,6 +7806,10 @@ pub enum ChooseAct {
         #[serde(default)]
         total_mv: Option<u8>,
     },
+    /// "put a creature card from a graveyard onto the battlefield under
+    /// your control" (Victor, Valgavoth's Seneschal): a card in any
+    /// graveyard, not targeted.
+    AnyGraveyardToBattlefield,
     /// "put any number of creature cards from your hand onto the
     /// battlefield", "put a land card from your hand or graveyard onto the
     /// battlefield" (`graveyard`: cards in your graveyard too), "... with

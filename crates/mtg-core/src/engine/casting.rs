@@ -1943,7 +1943,7 @@ impl GameState {
                         .collect()
                 })
             }
-            ChooseAct::ExileFromAnyGraveyard => self
+            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
                 .players_in_game()
                 .flat_map(|q| self.player(q).graveyard.iter().copied())
                 .filter(|id| card_ok(*id))
@@ -2357,6 +2357,7 @@ impl GameState {
                 }
                 ChooseAct::MilledToBattlefield
                 | ChooseAct::GraveyardToBattlefield { .. }
+                | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. } => {
                     let (tapped, counter) = match act {
@@ -2370,7 +2371,8 @@ impl GameState {
                     };
                     // "under your control": a card from another graveyard.
                     let controller = match act {
-                        ChooseAct::ThisWayToBattlefield { .. } => p,
+                        ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::AnyGraveyardToBattlefield => p,
                         _ => self.objects[id].owner,
                     };
                     let new = self.put_onto_battlefield_with(

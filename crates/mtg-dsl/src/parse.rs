@@ -5383,6 +5383,16 @@ impl P {
                     condition = Some(StaticCond::DuringYourTurn);
                     cond_first = true;
                     self.expect(&Tok::Comma)?;
+                    // `during your turn, as long as <condition>,`: "During
+                    // your turn, as long as Kaito has one or more loyalty
+                    // counters on him, ..." (both hold).
+                    if self.eat_words(&["as", "long", "as"]) {
+                        condition = Some(StaticCond::And(
+                            Box::new(StaticCond::DuringYourTurn),
+                            Box::new(self.static_cond()?),
+                        ));
+                        self.expect(&Tok::Comma)?;
+                    }
                 } else if self.eat_words(&["during", "turns", "other", "than", "yours"]) {
                     condition = Some(StaticCond::NotYourTurn);
                     cond_first = true;
@@ -12971,6 +12981,30 @@ impl P {
                 let f = card_filter(self)?;
                 self.pos += 7;
                 (ChooseAct::GraveyardToTop, f)
+            }
+            // `put 1 creature card from a graveyard onto battlefield under
+            // your control chosen` (Victor, Valgavoth's Seneschal).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "from",
+                            "a",
+                            "graveyard",
+                            "onto",
+                            "battlefield",
+                            "under",
+                            "your",
+                            "control",
+                        ]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 8;
+                (ChooseAct::AnyGraveyardToBattlefield, f)
             }
             // `put any number creature card from hand onto battlefield
             // chosen`, `put 1 land card from hand or graveyard onto

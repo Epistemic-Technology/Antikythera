@@ -2721,7 +2721,12 @@ noun phrase ("This artifact is a 5/5 Golem artifact creature as long as
 ..."); with keywords after it, `this: base 4/4, add subtype Gorgon, add
 type creature, has deathtouch, lifelink` prints "This Case is a 4/4 Gorgon
 creature with deathtouch and lifelink in addition to its other types."
-(Case of the Gorgon's Kiss). `as long as attached
+(Case of the Gorgon's Kiss). On a planeswalker it prints "is a 3/4 Ninja creature and
+has hexproof" (no "in addition"), and `static during your turn, as long
+as this has one or more loyalty counters, this: base 3/4, add subtype
+Ninja, add type creature, has hexproof` with `pronoun he` prints "During
+your turn, as long as Kaito has one or more loyalty counters on him, he's
+a 3/4 Ninja creature and has hexproof." (both conditions hold). `as long as attached
 is creature, enchanted: +2/+1` prints "As long as enchanted permanent is a
 creature, it gets +2/+1." (the noun is what the Aura enchants); `attached
 is Human or Angel` is "a Human or an Angel"; in a trigger condition
@@ -4793,6 +4798,10 @@ do` then sees:
   than this creature"): on a card whose other ability says `return
   exiled card to battlefield`, what it exiles is linked to it (CR 607.2a,
   Wormfang Newt)
+- `put 1 creature card from a graveyard onto battlefield under your
+  control chosen` ("put a creature card from a graveyard onto the
+  battlefield under your control", Victor, Valgavoth's Seneschal): a card
+  in any graveyard, not targeted, under the controller's control
 - `return 1 creature card from your graveyard to battlefield chosen`
   ("return a creature card from your graveyard to the battlefield"; `to
   battlefield tapped`: "... to the battlefield tapped"), under its owner's

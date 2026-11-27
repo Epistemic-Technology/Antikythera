@@ -4494,6 +4494,9 @@ impl Fmt {
                     ChooseAct::DiscardedToBattlefield => format!(
                         "put {n} {f} {cs} discarded this way onto battlefield tapped chosen"
                     ),
+                    ChooseAct::AnyGraveyardToBattlefield => format!(
+                        "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
+                    ),
                     ChooseAct::GraveyardToBattlefield {
                         tapped,
                         counter: c,
@@ -9739,6 +9742,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     let _ = writeln!(
                         out,
                         "{indent}static during turns other than yours, {}: {mods}",
+                        static_subject(fl)
+                    );
+                }
+                Some(StaticCond::And(a, b)) if *cond_first && **a == StaticCond::DuringYourTurn => {
+                    let _ = writeln!(
+                        out,
+                        "{indent}static during your turn, as long as {}, {}: {mods}",
+                        static_cond(b),
                         static_subject(fl)
                     );
                 }
