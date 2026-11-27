@@ -11199,14 +11199,13 @@ fn search_to(to: mtg_core::card::SearchTo) -> &'static str {
 fn spell_from(from: mtg_core::card::SpellFrom) -> &'static str {
     use mtg_core::card::SpellFrom;
     match from {
-        SpellFrom::Anywhere => "",
+        SpellFrom::Anywhere | SpellFrom::FirstEachTurn => "",
         SpellFrom::Hand => " from hand",
         SpellFrom::Graveyard => " from graveyard",
         SpellFrom::Exile => " from exile",
         SpellFrom::NotHand => " from other than hand",
         SpellFrom::GraveyardOrExile => " from graveyards or exile",
         SpellFrom::ManaFromThis => " using mana from this",
-        SpellFrom::FirstEachTurn => "",
     }
 }
 

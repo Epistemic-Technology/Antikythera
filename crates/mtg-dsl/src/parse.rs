@@ -22276,10 +22276,7 @@ impl P {
             }
             // `your first Human creature spell each turn`.
             if (self.at_words(&["your", "first"]) || self.at_words(&["their", "first"]))
-                && !matches!(
-                    self.word_at(2).as_deref(),
-                    Some("spell" | "noncreature")
-                )
+                && !matches!(self.word_at(2).as_deref(), Some("spell" | "noncreature"))
                 && !self.at_words(&["your", "first", "instant", "or", "sorcery", "spell"])
                 && !self.at_words(&["their", "first", "instant", "or", "sorcery", "spell"])
             {

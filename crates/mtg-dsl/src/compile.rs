@@ -2853,7 +2853,7 @@ impl Compiler<'_> {
             StaticCond::Bargained => StaticCondition::Bargained,
             StaticCond::Teamwork => StaticCondition::Teamwork,
             StaticCond::Beheld => StaticCondition::Beheld,
-            StaticCond::NoManaSpent => StaticCondition::NoManaSpent,
+            StaticCond::NoManaSpent | StaticCond::NoneCastWithMana => StaticCondition::NoManaSpent,
             StaticCond::XIs { n, at_least } => StaticCondition::XIs {
                 n: *n,
                 at_least: *at_least,
@@ -2961,7 +2961,6 @@ impl Compiler<'_> {
                 StaticCondition::CastFrom(mtg_core::state::Zone::Hand),
             )),
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
-            StaticCond::NoneCastWithMana => StaticCondition::NoManaSpent,
             StaticCond::CameFrom { zone, wording } => StaticCondition::CameFrom {
                 zone: *zone,
                 wording: *wording,

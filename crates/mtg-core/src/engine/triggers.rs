@@ -91,18 +91,15 @@ impl GameState {
                 {
                     // "if none of them were cast ...": one object of the
                     // batch failing fails the batch.
-                    if matches!(t.trigger, TriggerSpec::EntersBatch(_)) && self.every_of_batch(cond) {
+                    if matches!(t.trigger, TriggerSpec::EntersBatch(_)) && self.every_of_batch(cond)
+                    {
                         self.fail_batch(&mut fired, ability, w.source);
                     }
                     continue;
                 }
                 if !self.failed_batches.is_empty() {
                     let from = self.batch_from;
-                    if self
-                        .failed_batches
-                        .iter()
-                        .any(|e| *e == (ability, w.source, from))
-                    {
+                    if self.failed_batches.contains(&(ability, w.source, from)) {
                         continue;
                     }
                 }

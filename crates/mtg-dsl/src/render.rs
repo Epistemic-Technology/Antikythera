@@ -4373,7 +4373,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.not_granter {
         let _ = write!(s, " other than {}", card.name);
     }
-    if f.not_attached && !(f.other_than_this && !other_late) {
+    if f.not_attached && (!f.other_than_this || other_late) {
         let mut host = Filter::enchanted();
         host.types.clone_from(&f.types);
         let _ = write!(s, " other than {}", filter_phrase(&host, card, false));
@@ -5252,9 +5252,7 @@ fn filter_a(f: &Filter, card: &Card) -> String {
     }
     // "a permanent other than that creature or this Equipment" (Saw): the
     // exceptions are named.
-    if f.relation == Relation::Other
-        && !(f.other_than_this && f.not_attached)
-    {
+    if f.relation == Relation::Other && !(f.other_than_this && f.not_attached) {
         return format!("another {}", p.trim_start_matches("other "));
     }
     with_article(&p)
@@ -28520,13 +28518,12 @@ fn hand_player_text(w: mtg_core::card::HandPlayer) -> &'static str {
 fn spell_from_text(from: mtg_core::card::SpellFrom) -> &'static str {
     use mtg_core::card::SpellFrom;
     match from {
-        SpellFrom::Anywhere => "",
+        SpellFrom::Anywhere | SpellFrom::FirstEachTurn => "",
         SpellFrom::Hand => " from your hand",
         SpellFrom::Graveyard => " from your graveyard",
         SpellFrom::Exile => " from exile",
         SpellFrom::NotHand => " from anywhere other than your hand",
         SpellFrom::GraveyardOrExile => " from graveyards or from exile",
         SpellFrom::ManaFromThis => " using mana produced by this",
-        SpellFrom::FirstEachTurn => "",
     }
 }

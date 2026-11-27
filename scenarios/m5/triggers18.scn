@@ -193,7 +193,8 @@ scenario "Saw: sacrifice another permanent as equipped creature attacks, and dra
   assert graveyard A contains "Ornithopter"
   assert battlefield A contains "Saw"
   assert battlefield A contains "Grizzly Bears"
-  assert hand A count 1
+  # the draw step's card and Saw's
+  assert hand A count 2
   assert life B 16
 }
 
