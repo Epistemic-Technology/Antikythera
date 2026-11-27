@@ -3737,6 +3737,27 @@ impl GameState {
             })
     }
 
+    /// Whether creatures `p` controls are exposed by an opponent's
+    /// `PlayerStaticKind::ExposeOpponentsCreatures` (Nowhere to Run):
+    /// targeted as though they didn't have hexproof, their ward abilities
+    /// not triggering.
+    pub fn creatures_exposed(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
+                who != p && kind == crate::card::PlayerStaticKind::ExposeOpponentsCreatures
+            })
+    }
+
+    /// Whether planeswalkers `p` controls stay on the battlefield with 0
+    /// loyalty ("Planeswalkers you control aren't put into their owners'
+    /// graveyards for having 0 loyalty.", CR 704.5i).
+    pub fn keeps_zero_loyalty(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
+                who == p && kind == crate::card::PlayerStaticKind::KeepZeroLoyalty
+            })
+    }
+
     /// Whether `p` can't lose the game, and their opponents can't win it
     /// ("You can't lose the game and your opponents can't win the game.").
     pub fn cant_lose(&self, p: PlayerId) -> bool {
@@ -7148,11 +7169,16 @@ impl GameState {
                 if !targeting {
                     return type_ok;
                 }
-                let hexproof_ok = (!c.has(Keyword::Hexproof) || obj.controller == caster)
+                // "as though they didn't have hexproof" (Nowhere to Run).
+                let exposed = || c.is_creature() && self.creatures_exposed(obj.controller);
+                let hexproof_ok = (!c.has(Keyword::Hexproof)
+                    || obj.controller == caster
+                    || exposed())
                     && !c.has(Keyword::Shroud)
                     // CR 702.11d: "hexproof from [quality]": not by spells
                     // or abilities an opponent controls from such sources.
                     && (!c.has(Keyword::HexproofFromFilter)
+                        || exposed()
                         || !source
                             .and_then(|s| self.characteristics_or_lki(s))
                             .is_some_and(|sc| {
@@ -7163,7 +7189,20 @@ impl GameState {
                                     .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
                                 c.abilities.iter().any(|a| match self.pool.ability(*a) {
                                     crate::card::AbilityDef::HexproofFrom(f) => {
-                                        obj.controller != caster && f.matches_characteristics(&sc)
+                                        obj.controller != caster
+                                            // "hexproof from each of its
+                                            // colors": a source sharing one
+                                            // (the filter has nothing else).
+                                            && if f.same
+                                                == Some(crate::card::Same {
+                                                    of: crate::card::SameOf::Source,
+                                                    what: crate::card::SameWhat::Color,
+                                                })
+                                            {
+                                                sc.colors.intersects(c.colors)
+                                            } else {
+                                                f.matches_characteristics(&sc)
+                                            }
                                     }
                                     // CR 115.4: "can't be the target of
                                     // blue or black spells".

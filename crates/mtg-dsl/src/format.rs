@@ -2060,6 +2060,9 @@ impl Fmt {
                 self.recipient(*to, t),
                 filter(f)
             ),
+            Effect::AllLandTypes { to } => {
+                format!("{} gains all basic land types", self.recipient(*to, t))
+            }
             Effect::CreatureTypes { to, all } => format!(
                 "{} {} all creature types",
                 self.recipient(*to, t),
@@ -2608,7 +2611,11 @@ impl Fmt {
             Effect::FaceDownSpellsLess(n) => {
                 format!("face-down spells cost {{{n}}} less this turn")
             }
-            Effect::Goad { what } => format!("goad {}", self.recipient(*what, t)),
+            Effect::Goad { what, spelled } => format!(
+                "goad {}{}",
+                if *spelled { "spelled " } else { "" },
+                self.recipient(*what, t)
+            ),
             Effect::ExileOnLeave { what, granted } => {
                 let g = if *granted { " granted" } else { "" };
                 format!("leaving exiles {}{g}", self.recipient(*what, t))
@@ -4765,6 +4772,19 @@ impl Fmt {
                 self.recipient(*to, t),
                 num(*n)
             ),
+            Effect::AnimateBase { animate, n } => {
+                format!("{} base {}", self.effect(animate, t), num(*n))
+            }
+            Effect::BasePtBecome {
+                to,
+                power,
+                toughness,
+            } => format!(
+                "{} base pt becomes {}{}",
+                self.recipient(*to, t),
+                num(*power),
+                toughness.map_or_else(String::new, |n| format!(" and {}", num(n)))
+            ),
             Effect::SetBasePower { to, n, becomes } => format!(
                 "{} {} {}",
                 self.recipient(*to, t),
@@ -6486,6 +6506,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::SameOpponent => "controlled by the same opponent".to_string(),
         SameRef::WithSameController => "with same controller".to_string(),
         SameRef::LesserPower => "with lesser power".to_string(),
+        SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
         SameRef::NotTriggering => "other than that creature".to_string(),
         SameRef::ManaValueAtMostPower => "with mana value at most this power".to_string(),
@@ -8271,6 +8292,14 @@ fn modification(m: &Mod) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Fixed(t),
         } => format!("base {p}/{t}"),
+        Mod::SetPt {
+            power: PtValue::Unchanged,
+            toughness: PtValue::Fixed(t),
+        } => format!("base toughness {t}"),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Unchanged,
+        } => format!("base power {p}"),
         Mod::SetPt { .. } => "base mv".to_string(),
         Mod::ModifyPt { power, toughness } => format!("{power:+}/{toughness:+}"),
         Mod::ModifyPtAdditional { power, toughness } => {
@@ -8326,21 +8355,20 @@ fn modification(m: &Mod) -> String {
                 )
             }
         }
+        Mod::BaseCount { count, each } => {
+            format!(
+                "base {} {}",
+                if *each { "each" } else { "X" },
+                cda_count(count)
+            )
+        }
         Mod::CdaPt {
             count,
             sets,
             plus_toughness,
             noun,
         } => {
-            use crate::ast::CountExpr;
-            let c = match count {
-                CountExpr::Permanents(f) if f.who.is_none() => {
-                    format!("count {} on battlefield", filter(f))
-                }
-                CountExpr::Permanents(f) => format!("count {}", filter(f)),
-                CountExpr::Life => "your life".to_string(),
-                other => count_expr_text(other),
-            };
+            let c = cda_count(count);
             let what = match sets {
                 mtg_core::card::CdaSets::Both => "pt",
                 mtg_core::card::CdaSets::Power => "power",
@@ -10562,6 +10590,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 TaxScope::Enchanted { attack: true, .. } => ("enchanted attack", ""),
                 TaxScope::Enchanted { .. } => ("enchanted block", ""),
                 TaxScope::EnchantedBlocked => ("enchanted blocked", ""),
+                TaxScope::Blocking => ("blocking", ""),
             };
             let amount = match per {
                 Some(n) => format!("{{X}} {}", num(*n)),
@@ -10589,7 +10618,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let _ = writeln!(out, "{indent}hand size{who} {d}");
         }
         Ability::HexproofFrom(f) => {
-            let _ = writeln!(out, "{indent}hexproof from {}", filter(f));
+            let _ = writeln!(out, "{indent}hexproof from {}", card_filter(f));
         }
         Ability::Untargetable {
             from,
@@ -10819,6 +10848,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     activate: mtg_core::card::ActivateBan::None,
                 } => "opponents can't cast spells during your turn".to_string(),
                 K::NoZeroLifeLoss => "you don't lose for zero life".to_string(),
+                K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
+                K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",
                     if *opponents { " opponents" } else { "" },
@@ -11035,7 +11066,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         }
         Ability::Protection(f) => Some(format!("protection from {}", filter(f))),
         Ability::Landwalk(f) => Some(format!("landwalk {}", filter(f))),
-        Ability::HexproofFrom(f) => Some(format!("hexproof from {}", filter(f))),
+        Ability::HexproofFrom(f) => Some(format!("hexproof from {}", card_filter(f))),
         _ => None,
     }
 }
@@ -11218,4 +11249,17 @@ pub(crate) fn less_mana(generic: u32, colors: &[mtg_core::mana::Color]) -> Strin
         out.push('}');
     }
     out
+}
+
+/// The count of a `cda pt` or `base X` modification (`Parser::cda_count`).
+fn cda_count(count: &crate::ast::CountExpr) -> String {
+    use crate::ast::CountExpr;
+    match count {
+        CountExpr::Permanents(f) if f.who.is_none() => {
+            format!("count {} on battlefield", filter(f))
+        }
+        CountExpr::Permanents(f) => format!("count {}", filter(f)),
+        CountExpr::Life => "your life".to_string(),
+        other => count_expr_text(other),
+    }
 }

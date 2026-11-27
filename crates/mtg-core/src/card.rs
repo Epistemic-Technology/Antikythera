@@ -4409,6 +4409,10 @@ pub enum TaxScope {
     /// blocked unless defending player pays {3} for each creature they
     /// control that's blocking it").
     EnchantedBlocked,
+    /// Every creature blocking, whoever controls it ("creatures can't
+    /// block unless their controller pays {1} for each of those
+    /// creatures", Archangel of Tithes): each blocker's controller pays.
+    Blocking,
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
@@ -8006,6 +8010,17 @@ pub enum PlayerStaticKind {
     /// Lich's Tomb): only that state-based action stops applying to the
     /// controller; the others still do.
     NoZeroLifeLoss,
+    /// "Creatures your opponents control can be the targets of spells and
+    /// abilities as though they didn't have hexproof. Ward abilities of
+    /// those creatures don't trigger." (Nowhere to Run): a creature an
+    /// opponent of the controller controls is targeted as though it had
+    /// neither hexproof nor hexproof from a quality (CR 702.11), and its
+    /// ward abilities (CR 702.21a) don't trigger.
+    ExposeOpponentsCreatures,
+    /// "Planeswalkers you control aren't put into their owners' graveyards
+    /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
+    /// state-based action doesn't apply to the controller's planeswalkers.
+    KeepZeroLoyalty,
     /// "Your maximum hand size is equal to the number of hour counters on
     /// this enchantment.", "each opponent's maximum hand size is equal to
     /// seven minus the number of those card types" (CR 402.2): the size

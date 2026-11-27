@@ -421,6 +421,7 @@ impl Decompiler<'_> {
                 match (r.of, r.what) {
                     (SameOf::Source, SameWhat::NotName) => SameRef::NotNamedThis,
                     (SameOf::Source, SameWhat::LesserPower) => SameRef::LesserPower,
+                    (SameOf::Source, SameWhat::Color) => SameRef::ItsColors,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
                     (SameOf::Source, SameWhat::ManaValueAtMostPower) => {
@@ -1415,7 +1416,10 @@ impl Decompiler<'_> {
             },
             CoreEffect::ExtraLandPlays(n) => Effect::ExtraLandPlays(*n),
             CoreEffect::FaceDownSpellsLess(n) => Effect::FaceDownSpellsLess(*n),
-            CoreEffect::Goad { what } => Effect::Goad { what: r(*what) },
+            CoreEffect::Goad { what } => Effect::Goad {
+                what: r(*what),
+                spelled: false,
+            },
             CoreEffect::ExileOnLeave { what } => Effect::ExileOnLeave {
                 what: r(*what),
                 granted: false,
@@ -3439,6 +3443,14 @@ impl Decompiler<'_> {
                 while_here: false,
             },
             Modification::CdaColors(c) => Mod::CdaColors(colors(*c)),
+            Modification::CdaPt {
+                count,
+                granted: true,
+                ..
+            } => Mod::BaseCount {
+                count: self.cda_count(count),
+                each: true,
+            },
             Modification::CdaPt {
                 count,
                 sets,

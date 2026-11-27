@@ -2933,7 +2933,7 @@ impl P {
             }
             "hexproof" if self.word_at(1).as_deref() == Some("from") => {
                 self.pos += 2;
-                let filter = self.filter()?;
+                let filter = self.hexproof_filter()?;
                 self.end_stmt()?;
                 Ok(Ability::HexproofFrom(filter))
             }
@@ -3092,6 +3092,28 @@ impl P {
             "you" if self.at_words(&["you", "can't", "lose", "the", "game"]) => {
                 self.pos += 5;
                 self.player_static(mtg_core::card::PlayerStaticKind::CantLose)
+            }
+            // CR 702.11, 702.21a (Nowhere to Run).
+            "creatures"
+                if self.at_words(&["creatures", "your", "opponents", "control", "exposed"]) =>
+            {
+                self.pos += 5;
+                self.player_static(mtg_core::card::PlayerStaticKind::ExposeOpponentsCreatures)
+            }
+            // CR 704.5i (Sanctum Lurker).
+            "planeswalkers"
+                if self.at_words(&[
+                    "planeswalkers",
+                    "you",
+                    "control",
+                    "stay",
+                    "at",
+                    "zero",
+                    "loyalty",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(mtg_core::card::PlayerStaticKind::KeepZeroLoyalty)
             }
             "you" if self.at_words(&["you", "don't", "lose", "for", "zero", "life"]) => {
                 self.pos += 6;
@@ -3820,6 +3842,8 @@ impl P {
                         planeswalkers,
                         those: planeswalkers,
                     }
+                } else if self.eat_word("blocking") {
+                    mtg_core::card::TaxScope::Blocking
                 } else {
                     self.expect_word("enchanted")?;
                     if self.eat_word("blocked") {
@@ -5675,7 +5699,7 @@ impl P {
         // `has hexproof from monocolored` (CR 702.11d).
         if self.at_words(&["hexproof", "from"]) {
             self.pos += 2;
-            return Ok(Some(Ability::HexproofFrom(self.filter()?)));
+            return Ok(Some(Ability::HexproofFrom(self.hexproof_filter()?)));
         }
         // `has ward pay 2 life`: 'have "Ward—Pay 2 life."'.
         if self.at_words(&["ward", "pay"])
@@ -10743,6 +10767,10 @@ impl P {
                         all: true,
                     });
                 }
+                if self.eat_words(&["all", "basic", "land", "types"]) {
+                    self.until_end_of_turn();
+                    return Ok(Effect::AllLandTypes { to: subject });
+                }
                 if self.eat_words(&["protection", "from", "chosen", "color"]) {
                     self.until_end_of_turn();
                     return Ok(Effect::ProtectionFromChosen { to: subject });
@@ -11824,6 +11852,23 @@ impl P {
                     twice,
                 })
             }
+            // "Its base power and toughness become equal to Galion's power
+            // and toughness" (CR 613.4b).
+            "base" if self.at_words(&["pt", "becomes"]) => {
+                self.pos += 2;
+                let power = self.num()?;
+                let toughness = if self.eat_word("and") {
+                    Some(self.num()?)
+                } else {
+                    None
+                };
+                self.until_end_of_turn();
+                Ok(Effect::BasePtBecome {
+                    to: subject,
+                    power,
+                    toughness,
+                })
+            }
             // "this creature's base power becomes equal to ..." (CR
             // 613.4b).
             "base" if self.at_words(&["power", "becomes"]) => {
@@ -12440,7 +12485,17 @@ impl P {
                 // "a Shapeshifter artifact creature with base power and
                 // toughness 5/5".
                 let mut base = false;
-                if pt.is_none() && self.eat_word("base") {
+                // `base X plus 1`: "with base power and toughness each
+                // equal to X plus 1" (Fractalize).
+                let mut base_var = None;
+                if pt.is_none()
+                    && self.at_word("base")
+                    && !matches!(self.peek_at(1), Some(Tok::Pt { .. }))
+                {
+                    self.pos += 1;
+                    base_var = Some(self.num()?);
+                }
+                if pt.is_none() && base_var.is_none() && self.eat_word("base") {
                     let Some(Tok::Pt {
                         power,
                         toughness,
@@ -12506,6 +12561,37 @@ impl P {
                 let indefinite = self.eat_word("indefinitely");
                 if !indefinite {
                     self.until_end_of_turn();
+                }
+                let animate = Effect::Animate {
+                    to: subject,
+                    types: types.clone(),
+                    subtypes: subtypes.clone(),
+                    pt,
+                    base,
+                    colors: colors.clone(),
+                    keywords: keywords.clone(),
+                    indefinite,
+                    loses_abilities: false,
+                    in_addition,
+                    is_word: false,
+                    ability: ability.clone(),
+                    supertype,
+                    name: name.clone(),
+                    gains,
+                };
+                if let Some(n) = base_var {
+                    if indefinite
+                        || gains
+                        || !keywords.is_empty()
+                        || ability.is_some()
+                        || in_addition
+                    {
+                        return self.fail("`base <amount>` in `becomes` takes no keywords, `in addition`, or `indefinitely`");
+                    }
+                    return Ok(Effect::AnimateBase {
+                        animate: Box::new(animate),
+                        n,
+                    });
                 }
                 Ok(Effect::Animate {
                     to: subject,
@@ -15446,9 +15532,13 @@ impl P {
                     granted: self.eat_word("granted"),
                 })
             }
-            "goad" => Ok(Effect::Goad {
-                what: self.recipient()?,
-            }),
+            "goad" => {
+                let spelled = self.eat_word("spelled");
+                Ok(Effect::Goad {
+                    what: self.recipient()?,
+                    spelled,
+                })
+            }
             "detain" => {
                 let spelled = self.eat_word("spelled");
                 Ok(Effect::Detain {
@@ -24316,6 +24406,30 @@ impl P {
                         toughness: PtValue::ManaValue,
                     });
                 }
+                // `base X your life`, `base each count creature you
+                // control` (CR 613.4b: set from a count).
+                if matches!(self.peek(), Some(Tok::Word(x)) if x == "X") || self.at_word("each") {
+                    let each = self.word()? == "each";
+                    let count = self.cda_count()?;
+                    return Ok(Mod::BaseCount { count, each });
+                }
+                // `base toughness 1` (Maha, Its Feathers Night), `base
+                // power 1`: the other is left as it is (CR 613.4b).
+                for (word, power) in [("toughness", false), ("power", true)] {
+                    if self.at_word(word) && matches!(self.peek_at(1), Some(Tok::Num(_))) {
+                        self.pos += 1;
+                        let n = i32::try_from(self.number()?).unwrap_or(i32::MAX);
+                        let (p, t) = if power {
+                            (PtValue::Fixed(n), PtValue::Unchanged)
+                        } else {
+                            (PtValue::Unchanged, PtValue::Fixed(n))
+                        };
+                        return Ok(Mod::SetPt {
+                            power: p,
+                            toughness: t,
+                        });
+                    }
+                }
                 match self.next() {
                     Some(Tok::Pt {
                         power,
@@ -24520,35 +24634,13 @@ impl P {
                         Ok(Mod::CdaColors(self.color_list()?))
                     }
                     "pt" | "power" | "toughness" => {
-                        use crate::ast::CountExpr;
                         use mtg_core::card::CdaSets;
                         let sets = match what.as_str() {
                             "power" => CdaSets::Power,
                             "toughness" => CdaSets::Toughness,
                             _ => CdaSets::Both,
                         };
-                        let count = if self.eat_words(&["creature", "cards", "in", "graveyards"]) {
-                            CountExpr::CardsInGraveyards {
-                                filter: Some(Filter {
-                                    types: vec![CardType::Creature],
-                                    ..Filter::default()
-                                }),
-                                each: false,
-                            }
-                        } else if self.eat_words(&["your", "life"]) {
-                            self.eat_word("total");
-                            CountExpr::Life
-                        } else if self.eat_word("count") {
-                            let f = self.filter()?;
-                            // "the number of creatures named ~ on the
-                            // battlefield".
-                            if f.who.is_none() {
-                                self.eat_words(&["on", "battlefield"]);
-                            }
-                            CountExpr::Permanents(f)
-                        } else {
-                            self.count_expr()?
-                        };
+                        let count = self.cda_count()?;
                         let plus_toughness = match self.peek() {
                             Some(Tok::Signed(n)) if sets == CdaSets::Both => {
                                 let n = *n;
@@ -24569,6 +24661,48 @@ impl P {
             }
             _ => self.fail(format!("unknown modification `{w}`")),
         }
+    }
+
+    /// What `hexproof from` is from: a filter, or `its colors` ("hexproof
+    /// from each of its colors", CR 702.11d).
+    fn hexproof_filter(&mut self) -> R<Filter> {
+        if self.eat_words(&["its", "colors"]) {
+            return Ok(Filter {
+                same: Some(crate::ast::SameRef::ItsColors),
+                ..Filter::default()
+            });
+        }
+        self.filter()
+    }
+
+    /// The count of a `cda pt` or `base X` modification: `your life`,
+    /// `count <filter> [on battlefield]`, `creature cards in graveyards`,
+    /// or any other count.
+    fn cda_count(&mut self) -> R<crate::ast::CountExpr> {
+        use crate::ast::CountExpr;
+        Ok(
+            if self.eat_words(&["creature", "cards", "in", "graveyards"]) {
+                CountExpr::CardsInGraveyards {
+                    filter: Some(Filter {
+                        types: vec![CardType::Creature],
+                        ..Filter::default()
+                    }),
+                    each: false,
+                }
+            } else if self.eat_words(&["your", "life"]) {
+                self.eat_word("total");
+                CountExpr::Life
+            } else if self.eat_word("count") {
+                let f = self.filter()?;
+                // "the number of creatures named ~ on the battlefield".
+                if f.who.is_none() {
+                    self.eat_words(&["on", "battlefield"]);
+                }
+                CountExpr::Permanents(f)
+            } else {
+                self.count_expr()?
+            },
+        )
     }
 
     /// `and` inside a list of colors ("white and blue"), not the `and`
