@@ -235,3 +235,25 @@ scenario "Borderland Explorer: only the player who discarded searches" {
   assert hand B count 1
   assert graveyard B count 0
 }
+
+# "This creature has indestructible as long as it entered this turn."
+scenario "Crew Captain: indestructible the turn it enters" {
+  battlefield A: "Swamp", "Mountain", "Forest"
+  battlefield B: 3 "Swamp"
+  hand A: "Crew Captain"
+  hand B: "Murder"
+  turn 1 A: cast "Crew Captain"
+  turn 1 postcombat_main B: cast "Murder" targeting "Crew Captain"
+  run_to turn 1 end
+  assert battlefield A contains "Crew Captain"
+  assert has "Crew Captain" indestructible
+}
+
+scenario "Crew Captain: not indestructible on a later turn" {
+  battlefield A: "Crew Captain"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 B: cast "Murder" targeting "Crew Captain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Crew Captain"
+}
