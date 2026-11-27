@@ -2327,6 +2327,11 @@ pub struct GameState {
     /// and lifelink", `Effect::SpellGains`): the spell and what it gained,
     /// for as long as it is that object (CR 400.7); emptied each turn.
     pub spell_gains: Vec<(ObjId, crate::card::KeywordSet)>,
+    /// +1/+1 counters spells on the stack will enter with ("that creature
+    /// enters with an additional +1/+1 counter on it",
+    /// `Effect::SpellEntersWith`): the spell and how many; emptied each
+    /// turn.
+    pub spell_counters: Vec<(ObjId, u32)>,
     /// "Artifact spells you cast this turn cost {1} less to cast", "The
     /// next noncreature spell you cast this turn has affinity for
     /// artifacts" (`Effect::SpellsThisTurn`); empty in most games.
@@ -2696,6 +2701,11 @@ pub struct GameState {
     /// event and isn't joined. Each effect of a resolution and each pass
     /// of state-based actions starts one.
     pub batch_from: Timestamp,
+    /// Batched triggers ("one or more ... enter") whose condition must
+    /// hold for every object of the batch ("if none of them were cast",
+    /// `StaticCondition::NoManaSpent`) and failed for one: the ability, its
+    /// source, and the batch's `batch_from`. Empty in most games.
+    pub failed_batches: Vec<(crate::card::AbilityId, ObjId, Timestamp)>,
     pub flow: Flow,
     /// Set when a cleanup step must repeat (CR 514.3a).
     pub cleanup_repeat: bool,
@@ -5487,6 +5497,7 @@ impl GameState {
                 crate::card::StaticCondition::WasCast
                     | crate::card::StaticCondition::CastFrom(_)
                     | crate::card::StaticCondition::CameFrom { .. }
+                    | crate::card::StaticCondition::NoManaSpent
             )
         {
             return self.condition_now(cond, you, t);

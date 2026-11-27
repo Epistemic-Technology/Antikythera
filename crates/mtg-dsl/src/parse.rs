@@ -1835,6 +1835,13 @@ impl P {
                                 self.eat_words(&["in", "addition"]) || self.eat_word("addition");
                             self.end_stmt()?;
                         }
+                        // "in addition to its other creature types"
+                        // (Mirror Room).
+                        Some("creature") if self.word_at(1).as_deref() == Some("types") => {
+                            self.pos += 2;
+                            except.creature_types = true;
+                            self.end_stmt()?;
+                        }
                         // "it's a 1/1 green Frog": not in addition.
                         Some("exactly") => {
                             self.pos += 1;
@@ -2999,6 +3006,11 @@ impl P {
                         battlefield = self.eat_words(&["the", "battlefield"]);
                     }
                 }
+                let condition = if !suppress && self.eat_words(&["as", "long", "as"]) {
+                    Some(Box::new(self.static_cond()?))
+                } else {
+                    None
+                };
                 self.end_stmt()?;
                 if suppress && entering.is_none() {
                     return self.fail("`trigger never` needs `when <filter> enters`".to_string());
@@ -3009,6 +3021,7 @@ impl P {
                     battlefield,
                     cause,
                     suppress,
+                    condition,
                 })
             }
             // "Activated abilities of artifacts you control cost {1} less
@@ -6302,6 +6315,9 @@ impl P {
         // "if that creature entered from a graveyard or you cast it from a
         // graveyard", "if they entered or were cast from a graveyard", "if
         // one or more of them entered from exile or was cast from exile".
+        if self.eat_words(&["none", "of", "them", "cast", "with", "mana"]) {
+            return Ok(StaticCond::NoneCastWithMana);
+        }
         if let Some(wording) = if self.eat_words(&["that", "creature", "entered", "from"]) {
             Some(0)
         } else if self.eat_words(&["they", "entered", "or", "were", "cast", "from"]) {
@@ -9735,7 +9751,9 @@ impl P {
             return self.either(same);
         }
         // "That spell gains deathtouch and lifelink." (`verb_first`).
-        if self.at_words(&["that", "spell", "gains"]) {
+        if self.at_words(&["that", "spell", "gains"])
+            || self.at_words(&["that", "spell", "enters", "with"])
+        {
             return self.verb_first();
         }
         // "For each player, you choose a creature that player controls."
@@ -15422,6 +15440,23 @@ impl P {
                     keywords,
                 })
             }
+            // "that creature enters with X additional +1/+1 counters on
+            // it" (a cast trigger's spell).
+            "that" if self.at_words(&["spell", "enters", "with"]) => {
+                self.pos += 3;
+                let count = self.num()?;
+                self.expect_word("additional")?;
+                if self.counter_kind()? != CounterKind::PlusOnePlusOne {
+                    return self.fail("`that spell enters with` takes +1/+1 counters");
+                }
+                if !self.eat_word("counters") {
+                    self.eat_word("counter");
+                }
+                Ok(Effect::SpellEntersWith {
+                    what: Recipient::TriggeringObject,
+                    count,
+                })
+            }
             "next" if self.at_word("spell") => {
                 self.expect_words(&["spell", "costs"])?;
                 let n = self.mana_cost()?.mana_value();
@@ -16998,6 +17033,10 @@ impl P {
         }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
+        }
+        // The triggering spell's X (Geometer's Arthropod).
+        if self.eat_words(&["x", "of", "that", "spell"]) {
+            return Ok(CountExpr::ThatSpellX);
         }
         if self.at_word("x") || self.at_word("X") {
             self.pos += 1;
@@ -18883,7 +18922,9 @@ impl P {
                         || (self.word_at(ws.len()).as_deref() == Some("that")
                             && matches!(
                                 self.word_at(ws.len() + 1).as_deref(),
-                                Some("entered" | "dealt" | "blocked" | "was" | "player")
+                                Some(
+                                    "entered" | "dealt" | "blocked" | "was" | "player" | "isnt"
+                                )
                             )));
                 if !continues {
                     self.pos += ws.len();
@@ -20104,6 +20145,31 @@ impl P {
                     f.damaged_short = true;
                     self.pos += 4;
                 }
+                // "each creature that isn't a Kraken, Leviathan, Merfolk,
+                // Octopus, or Serpent" (Summon: Leviathan).
+                "that"
+                    if self.at_words(&["that", "isnt"])
+                        && f.not_subtypes.is_empty()
+                        && matches!(self.peek_at(2), Some(Tok::Word(x))
+                            if x.chars().next().is_some_and(char::is_uppercase)) =>
+                {
+                    self.pos += 2;
+                    while let Some(Tok::Word(x)) = self.peek_at(0)
+                        && x.chars().next().is_some_and(char::is_uppercase)
+                    {
+                        let x = x.clone();
+                        f.not_subtypes.push(x);
+                        self.pos += 1;
+                        if !(self.at_word("or")
+                            && matches!(self.peek_at(1), Some(Tok::Word(y))
+                                if y.chars().next().is_some_and(char::is_uppercase)))
+                        {
+                            break;
+                        }
+                        self.pos += 1;
+                    }
+                    f.isnt_subtypes = true;
+                }
                 "that" if self.at_words(&["that", "entered", "this", "turn"]) => {
                     f.status.entered_this_turn = true;
                     self.pos += 4;
@@ -20253,6 +20319,11 @@ impl P {
                 "with" if self.at_words(&["with", "modular"]) && !f.status.has_modular => {
                     f.status.has_modular = true;
                     self.pos += 2;
+                }
+                // "a card with {X} in its mana cost" (Paradox Surveyor).
+                "with" if self.at_words(&["with", "x", "cost"]) && !f.status.x_in_cost => {
+                    f.status.x_in_cost = true;
+                    self.pos += 3;
                 }
                 "with" if self.at_words(&["with", "kicker"]) && !f.status.has_kicker => {
                     f.status.has_kicker = true;
@@ -22087,6 +22158,15 @@ impl P {
             }
             self.pos = before;
         }
+        // "Whenever Satoru and/or one or more other nontoken creatures you
+        // control enter": the source or the filter, one batch.
+        if self.at_words(&["this", "or", "one", "or", "more", "other"]) {
+            self.pos += 5;
+            let mut f = self.filter()?;
+            self.expect_word("enter")?;
+            f.or = Some(Box::new(Filter::this()));
+            return Ok(Trigger::EntersBatch(f));
+        }
         // CR 603.2c: "one or more artifacts you control enter".
         if self.eat_words(&["one", "or", "more"]) {
             let f = self.filter()?;
@@ -22193,6 +22273,24 @@ impl P {
             }
             if or_copy && !self.at_words(&["instant", "or", "sorcery", "spell"]) {
                 return self.unexpected("`instant or sorcery spell` after `cast or copy`");
+            }
+            // `your first Human creature spell each turn`.
+            if (self.at_words(&["your", "first"]) || self.at_words(&["their", "first"]))
+                && !matches!(
+                    self.word_at(2).as_deref(),
+                    Some("spell" | "noncreature")
+                )
+                && !self.at_words(&["your", "first", "instant", "or", "sorcery", "spell"])
+                && !self.at_words(&["their", "first", "instant", "or", "sorcery", "spell"])
+            {
+                self.pos += 2;
+                let filter = self.filter()?;
+                self.expect_words(&["spell", "each", "turn"])?;
+                return Ok(Trigger::CastsFiltered {
+                    whose,
+                    filter,
+                    from: mtg_core::card::SpellFrom::FirstEachTurn,
+                });
             }
             if let Some(nth) = self.spell_ordinal()? {
                 return Ok(Trigger::CastsNth { whose, nth });
@@ -22577,7 +22675,16 @@ impl P {
                     whose: Who::You,
                 })
             }
-            "explores" => Ok(Trigger::Explores(obj)),
+            "explores" => {
+                let land = if self.eat_words(&["land", "card"]) {
+                    Some(true)
+                } else if self.eat_words(&["nonland", "card"]) {
+                    Some(false)
+                } else {
+                    None
+                };
+                Ok(Trigger::Explores(obj, land))
+            }
             "saddles" if self.at_words(&["a", "Mount", "or", "crews", "a", "Vehicle"]) => {
                 self.pos += 6;
                 Ok(Trigger::CrewsOrSaddles(obj))

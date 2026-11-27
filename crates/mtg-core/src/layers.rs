@@ -1850,6 +1850,7 @@ fn per_count(
         | CountExpr::SpentTotal
         | CountExpr::ThatSpellSpent
         | CountExpr::ThatSpellSpentColors
+        | CountExpr::ThatSpellX
         | CountExpr::TriggerStat(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }

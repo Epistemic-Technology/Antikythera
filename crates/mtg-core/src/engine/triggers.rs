@@ -89,7 +89,22 @@ impl GameState {
                             if self.fires(&pair.0, event, w).is_some()))
                     && !self.condition_holds_for(cond, w, trigger_obj, trigger_player)
                 {
+                    // "if none of them were cast ...": one object of the
+                    // batch failing fails the batch.
+                    if matches!(t.trigger, TriggerSpec::EntersBatch(_)) && self.every_of_batch(cond) {
+                        self.fail_batch(&mut fired, ability, w.source);
+                    }
                     continue;
+                }
+                if !self.failed_batches.is_empty() {
+                    let from = self.batch_from;
+                    if self
+                        .failed_batches
+                        .iter()
+                        .any(|e| *e == (ability, w.source, from))
+                    {
+                        continue;
+                    }
                 }
                 let (mut copies, limit) = (chapter_copies(&t.trigger, event), t.limit);
                 // A source of "triggers an additional time" leaving in the
@@ -637,6 +652,34 @@ impl GameState {
             }
         }
         Some(n)
+    }
+
+    /// Whether `cond` must hold for every object of a batched trigger
+    /// ("if none of them were cast or no mana was spent to cast them").
+    fn every_of_batch(&self, cond: Condition) -> bool {
+        matches!(cond, Condition::Static(i)
+            if *self.pool.condition(i) == crate::card::StaticCondition::NoManaSpent)
+    }
+
+    /// An object of the current batch failed the condition of `ability`
+    /// of `source` that every object must meet: its waiting trigger is
+    /// dropped and the rest of the batch doesn't trigger it.
+    #[cold]
+    fn fail_batch(
+        &mut self,
+        fired: &mut SmallVec<[PendingTrigger; 2]>,
+        ability: AbilityId,
+        source: ObjId,
+    ) {
+        let from = self.batch_from;
+        fired.retain(|p| !(p.ability.ability == ability && p.ability.source == source));
+        self.pending_triggers.retain(|p| {
+            !(p.timestamp >= from && p.ability.ability == ability && p.ability.source == source)
+        });
+        self.failed_batches.retain(|e| e.2 == from);
+        if !self.failed_batches.contains(&(ability, source, from)) {
+            self.failed_batches.push((ability, source, from));
+        }
     }
 
     /// Counts one more object into a waiting "one or more" trigger of
@@ -1920,10 +1963,36 @@ impl GameState {
                     };
                     return (side(&base) || side(alt)).then_some((Some(*spell), Some(*player)));
                 }
-                (targets_ok(filter)
+                if !(targets_ok(filter)
                     && filter.matches(*spell, *player, &c, Some(w.source), Some(w.controller))
                     && self.status_ok(filter, *spell))
-                .then_some((Some(*spell), Some(*player)))
+                {
+                    return None;
+                }
+                // "your first Human creature spell each turn": the spells
+                // cast this turn include this one.
+                if *from == crate::card::SpellFrom::FirstEachTurn {
+                    let n = self
+                        .cast_this_turn
+                        .iter()
+                        .filter(|(p, d)| {
+                            p == player
+                                && self.pool.get(*d).printed.is_some_and(|pc| {
+                                    filter.matches(
+                                        *spell,
+                                        *p,
+                                        &pc,
+                                        Some(w.source),
+                                        Some(w.controller),
+                                    )
+                                })
+                        })
+                        .count();
+                    if n != 1 {
+                        return None;
+                    }
+                }
+                Some((Some(*spell), Some(*player)))
             }
             (TriggerSpec::DrawsNth { whose, n, or_next }, Event::Draw { player, .. }) => {
                 let drew = self.tallied(crate::card::TurnEvent::Drew, *player);
@@ -2559,7 +2628,8 @@ impl GameState {
             }
             // CR 701.44c: the creature explores even if it has left the
             // battlefield; then it is judged as it last existed.
-            (TriggerSpec::Explores(what), Event::Explored { obj }) => match what {
+            (TriggerSpec::Explores(_, Some(l)), Event::Explored { land, .. }) if l != land => None,
+            (TriggerSpec::Explores(what, _), Event::Explored { obj, .. }) => match what {
                 crate::card::TriggerObj::This => {
                     (*obj == w.source).then_some((Some(*obj), Some(w.controller)))
                 }

@@ -285,6 +285,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             colors: x.colors.iter().collect(),
             legendary: x.legendary,
             legendary_addition: false,
+            creature_types: false,
             exactly: x.exactly,
             the_token: false,
             and_is: false,
@@ -493,6 +494,7 @@ impl Decompiler<'_> {
             control_late: false,
             pt_word: false,
             subtype_neg_first: false,
+            isnt_subtypes: false,
             neg_before_color: false,
             plural: false,
             or: f.or.as_ref().map(|a| Box::new(self.filter(a))),
@@ -1398,6 +1400,10 @@ impl Decompiler<'_> {
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
                 what: r(*what),
                 keywords: keywords(*k),
+            },
+            CoreEffect::SpellEntersWith { what, count } => Effect::SpellEntersWith {
+                what: r(*what),
+                count: *count,
             },
             CoreEffect::SpellsThisTurn {
                 spells,
@@ -3200,7 +3206,7 @@ impl Decompiler<'_> {
                 action: *action,
                 whose: *whose,
             },
-            TriggerSpec::Explores(o) => Trigger::Explores(self.trigger_obj(o)),
+            TriggerSpec::Explores(o, land) => Trigger::Explores(self.trigger_obj(o), *land),
             TriggerSpec::CrewsOrSaddles(o) => Trigger::CrewsOrSaddles(self.trigger_obj(o)),
             TriggerSpec::BecomesSaddled(o) => Trigger::BecomesSaddled(self.trigger_obj(o)),
             TriggerSpec::YouTap(f) => Trigger::YouTap(self.filter(f)),
@@ -3500,13 +3506,18 @@ impl Decompiler<'_> {
                 battlefield,
                 cause,
                 suppress,
-                ..
+                condition,
             } => Ability::TriggerAgain {
                 filter: self.filter(filter),
                 entering: entering.as_ref().map(|f| self.filter(f)),
                 battlefield: *battlefield,
                 cause: *cause,
                 suppress: *suppress,
+                // A named option's condition is its label's (`Chose`).
+                condition: condition
+                    .map(|i| self.pool.condition(i))
+                    .filter(|c| !matches!(c, StaticCondition::Chose(_)))
+                    .map(|c| Box::new(self.static_cond(c))),
             },
             AbilityDef::PlayerStatic {
                 kind:

@@ -2961,6 +2961,7 @@ impl Compiler<'_> {
                 StaticCondition::CastFrom(mtg_core::state::Zone::Hand),
             )),
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
+            StaticCond::NoneCastWithMana => StaticCondition::NoManaSpent,
             StaticCond::CameFrom { zone, wording } => StaticCondition::CameFrom {
                 zone: *zone,
                 wording: *wording,
@@ -3297,6 +3298,7 @@ impl Compiler<'_> {
             A::ExiledCardManaValue => C::ExiledCardManaValue,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
+            A::ThatSpellX => C::ThatSpellX,
             A::SpentColors(_) => C::SpentColors,
             A::ManaSpent { that: false } => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
@@ -4501,6 +4503,10 @@ impl Compiler<'_> {
             Effect::SpellGains { what, keywords } => out.push(CoreEffect::SpellGains {
                 what: r(*what),
                 keywords: KeywordSet::of(keywords.iter().copied()),
+            }),
+            Effect::SpellEntersWith { what, count } => out.push(CoreEffect::SpellEntersWith {
+                what: r(*what),
+                count: *count,
             }),
             Effect::SpellsThisTurn {
                 filter,
@@ -7245,7 +7251,7 @@ impl Compiler<'_> {
                 action: *action,
                 whose: *whose,
             },
-            Trigger::Explores(o) => TriggerSpec::Explores(self.trigger_obj(o)),
+            Trigger::Explores(o, land) => TriggerSpec::Explores(self.trigger_obj(o), *land),
             Trigger::CrewsOrSaddles(o) => TriggerSpec::CrewsOrSaddles(self.trigger_obj(o)),
             Trigger::BecomesSaddled(o) => TriggerSpec::BecomesSaddled(self.trigger_obj(o)),
             Trigger::YouTap(f) => TriggerSpec::YouTap(self.filter(f)),
@@ -8403,14 +8409,21 @@ impl Compiler<'_> {
                 battlefield,
                 cause,
                 suppress,
-            } => AbilityDef::TriggerAgain {
-                filter: self.filter(filter),
-                entering: entering.as_ref().map(|f| self.filter(f)),
-                battlefield: *battlefield,
-                cause: *cause,
-                suppress: *suppress,
-                condition: None,
-            },
+                condition,
+            } => {
+                let condition = condition.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
+                AbilityDef::TriggerAgain {
+                    filter: self.filter(filter),
+                    entering: entering.as_ref().map(|f| self.filter(f)),
+                    battlefield: *battlefield,
+                    cause: *cause,
+                    suppress: *suppress,
+                    condition,
+                }
+            }
             Ability::CantAttackYou {
                 filter,
                 planeswalkers,

@@ -234,6 +234,9 @@ fn format_inner(card: &Card) -> String {
         if x.exactly {
             out.push_str("    exactly\n");
         }
+        if x.creature_types {
+            out.push_str("    creature types\n");
+        }
         if let Some((p, t)) = x.pt {
             let _ = writeln!(out, "    pt {p}/{t}");
         }
@@ -2575,6 +2578,10 @@ impl Fmt {
             Effect::NextSpellLess(n) => format!("next spell costs {{{n}}} less"),
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
             Effect::NextSpellUncounterable => "next spell can't be countered".to_string(),
+            Effect::SpellEntersWith { count, .. } => format!(
+                "that spell enters with {} additional +1/+1 counters",
+                num(*count)
+            ),
             Effect::SpellGains { keywords: ks, .. } => format!(
                 "that spell gains {}",
                 ks.iter()
@@ -5370,6 +5377,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         },
         CountExpr::ManaSpent { that: false } => "mana spent".to_string(),
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
+        CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::TimesKicked => "times kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),
@@ -6034,7 +6042,11 @@ fn filter_one(f: &Filter) -> String {
             .to_string(),
         );
     }
-    let not_subtypes: Vec<String> = f.not_subtypes.iter().map(|s| format!("non-{s}")).collect();
+    let not_subtypes: Vec<String> = if f.isnt_subtypes {
+        Vec::new()
+    } else {
+        f.not_subtypes.iter().map(|s| format!("non-{s}")).collect()
+    };
     if f.subtype_neg_first {
         words.extend(not_subtypes.iter().cloned());
     }
@@ -6249,6 +6261,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }
+    if f.status.x_in_cost {
+        words.push("with X cost".to_string());
+    }
     if f.status.has_disturb && f.status.has_flashback {
         words.push("with flashback or disturb".to_string());
     }
@@ -6345,6 +6360,9 @@ fn filter_one(f: &Filter) -> String {
         words.push("that entered the battlefield this turn".to_string());
     } else if f.status.entered_this_turn {
         words.push("that entered this turn".to_string());
+    }
+    if f.isnt_subtypes && !f.not_subtypes.is_empty() {
+        words.push(format!("that isnt {}", f.not_subtypes.join(" or ")));
     }
     if f.status.dealt_damage {
         words.push("that dealt damage this turn".to_string());
@@ -7546,6 +7564,20 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 mtg_core::card::DamageTo::ThatPlayer => " to that player",
             }
         ),
+        // `whenever you cast your first Human creature spell each turn`.
+        Trigger::CastsFiltered {
+            whose,
+            filter: f,
+            from: mtg_core::card::SpellFrom::FirstEachTurn,
+        } => format!(
+            "whenever {} first {} spell each turn",
+            if *whose == Who::You {
+                "you cast your"
+            } else {
+                "an opponent casts their"
+            },
+            filter(f)
+        ),
         Trigger::CastsFiltered {
             whose,
             filter: f,
@@ -7817,7 +7849,15 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 ""
             }
         ),
-        Trigger::Explores(o) => format!("whenever {} explores", trigger_obj(o)),
+        Trigger::Explores(o, land) => format!(
+            "whenever {} explores{}",
+            trigger_obj(o),
+            match land {
+                Some(true) => " land card",
+                Some(false) => " nonland card",
+                None => "",
+            }
+        ),
         Trigger::CrewsOrSaddles(o) => {
             format!(
                 "whenever {} saddles a Mount or crews a Vehicle",
@@ -7833,6 +7873,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {}", activates_words(*whose, *kind))
         }
         Trigger::Transforms => "whenever this transforms".to_string(),
+        Trigger::EntersBatch(f) if f.or.as_deref() == Some(&crate::ast::Filter::this()) => {
+            let mut main = f.clone();
+            main.or = None;
+            format!("whenever this or one or more {} enter", filter(&main))
+        }
         Trigger::EntersBatch(f) => format!("whenever one or more {} enter", filter(f)),
         Trigger::LeavesBatch { filter: f, dies } => format!(
             "whenever one or more {} {}",
@@ -8726,6 +8771,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotCastFromHand => "cast from anywhere other than hand".to_string(),
         StaticCond::WasntCastFromHand => "not cast from hand".to_string(),
         StaticCond::WasCast => "you cast it".to_string(),
+        StaticCond::NoneCastWithMana => "none of them cast with mana".to_string(),
         StaticCond::CameFrom { zone, wording } => {
             let z = if *zone == mtg_core::state::Zone::Exile {
                 "exile"
@@ -10639,6 +10685,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             battlefield,
             cause,
             suppress,
+            condition,
         } => {
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
@@ -10652,9 +10699,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *battlefield { " the battlefield" } else { "" }
                 )
             });
+            let cond = condition
+                .as_ref()
+                .map_or(String::new(), |c| format!(" as long as {}", static_cond(c)));
             let _ = writeln!(
                 out,
-                "{indent}trigger {} {}{when}",
+                "{indent}trigger {} {}{when}{cond}",
                 if *suppress { "never" } else { "again" },
                 filter(f)
             );
@@ -11156,6 +11206,7 @@ fn spell_from(from: mtg_core::card::SpellFrom) -> &'static str {
         SpellFrom::NotHand => " from other than hand",
         SpellFrom::GraveyardOrExile => " from graveyards or exile",
         SpellFrom::ManaFromThis => " using mana from this",
+        SpellFrom::FirstEachTurn => "",
     }
 }
 

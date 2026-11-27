@@ -998,6 +998,7 @@ impl GameState {
             CountExpr::ThatSpellSpentColors => ctx
                 .trigger_obj
                 .map_or(0, |t| self.spent_on(t).colors() as usize),
+            CountExpr::ThatSpellX => ctx.trigger_obj.map_or(0, |t| self.x_of(t) as usize),
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
@@ -1864,6 +1865,12 @@ impl GameState {
                 .filter(|id| {
                     !filter.not_granter
                         || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
+                })
+                // "a permanent other than that creature or this Equipment"
+                // (Saw): not what the source is attached to.
+                .filter(|id| {
+                    !filter.not_attached
+                        || self.objects.get(ctx.source).and_then(|o| o.attached_to) != Some(*id)
                 })
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
@@ -7127,6 +7134,10 @@ impl GameState {
                 self.characteristics(*s)
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
+                    // "a permanent other than that creature or this
+                    // Equipment" (Saw): not the source's host.
+                    && !(f.not_attached
+                        && self.objects.get(source).and_then(|o| o.attached_to) == Some(*s))
             })
             .collect()
     }
@@ -10929,16 +10940,50 @@ impl GameState {
                 }
                 self.choose_copy_on_resolving(spell);
                 let counters = self.cast_way_counters(spell);
+                // "that creature enters with an additional +1/+1 counter on
+                // it" (`Effect::SpellEntersWith`).
+                let extra = if self.spell_counters.is_empty() {
+                    0
+                } else {
+                    let n = self
+                        .spell_counters
+                        .iter()
+                        .filter(|(s, _)| *s == spell)
+                        .map(|(_, n)| *n)
+                        .sum::<u32>();
+                    self.spell_counters.retain(|(s, _)| *s != spell);
+                    n
+                };
+                let with_extra = |e: super::replace::Enter| {
+                    if extra > 0 {
+                        e.add_counters(CounterKind::PlusOnePlusOne, extra)
+                    } else {
+                        e
+                    }
+                };
                 if counters.is_some() {
                     // "that creature enters with a finality counter on it"
                     // (the permission it was cast from a graveyard by).
                     self.put_onto_battlefield_with(
                         spell,
                         obj.controller,
-                        super::replace::Enter {
+                        with_extra(super::replace::Enter {
                             counters,
                             ..Default::default()
-                        },
+                        }),
+                    );
+                } else if extra > 0 && obj.alt != AltCast::Sneak && obj.alt != AltCast::Impending {
+                    let finality = self
+                        .exile_casts
+                        .as_ref()
+                        .is_some_and(|e| e.finality.contains(&spell));
+                    self.put_onto_battlefield_with(
+                        spell,
+                        obj.controller,
+                        with_extra(super::replace::Enter {
+                            counters: finality.then_some((CounterKind::Finality, 1)),
+                            ..Default::default()
+                        }),
                     );
                 } else if obj.alt == AltCast::Sneak {
                     self.enter_sneaking(spell, obj.controller);
@@ -10949,14 +10994,14 @@ impl GameState {
                     self.put_onto_battlefield_with(
                         spell,
                         obj.controller,
-                        super::replace::Enter {
+                        with_extra(super::replace::Enter {
                             tapped: false,
                             counters: Some((CounterKind::Time, n)),
                             more: None,
                             haste: false,
                             prepared: false,
                             ..Default::default()
-                        },
+                        }),
                     );
                 } else if self
                     .exile_casts
@@ -14946,6 +14991,18 @@ impl GameState {
                     }
                 }
             }
+            Effect::SpellEntersWith { what, count } => {
+                let n = self.eval_num(*count, ctx);
+                if n > 0 {
+                    for t in self.recipients(ctx, *what) {
+                        if let Target::Object(id) = t
+                            && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                        {
+                            self.spell_counters.push((id, n));
+                        }
+                    }
+                }
+            }
             Effect::SpellsThisTurn {
                 spells,
                 less,
@@ -18154,10 +18211,10 @@ impl GameState {
                 for _ in 0..times {
                     for t in self.recipients(ctx, *what) {
                         if let Target::Object(id) = t {
-                            self.explore(ctx, id);
+                            let land = self.explore(ctx, id);
                             // CR 701.44c: it explored, whatever was revealed
                             // and even if it has left the battlefield.
-                            self.emit(Event::Explored { obj: id });
+                            self.emit(Event::Explored { obj: id, land });
                         }
                     }
                 }
@@ -20335,16 +20392,17 @@ impl GameState {
         }
     }
 
-    fn explore(&mut self, ctx: &EffectCtx, id: ObjId) {
+    /// Whether the card revealed was a land card ("explores a land card").
+    fn explore(&mut self, ctx: &EffectCtx, id: ObjId) -> bool {
         self.before_connive_or_explore(id, true);
         let Some(o) = self.objects.get(id) else {
-            return;
+            return false;
         };
         let p = o.controller;
         let Some(top) = self.player(p).library.last().copied() else {
             // CR 701.44b: nothing revealed is a nonland card.
             self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
-            return;
+            return false;
         };
         let land = self.pool.get(self.objects[top].def).is_land();
         let top_def = self.objects[top].def;
@@ -20360,7 +20418,7 @@ impl GameState {
             {
                 o.revealed = u8::MAX;
             }
-            return;
+            return true;
         }
         self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
         // A nonland card left on top stays known there (CR 701.20).
@@ -20380,6 +20438,7 @@ impl GameState {
             self.move_object(top, Zone::Graveyard, false);
         }
         let _ = ctx;
+        false
     }
 
     /// `Effect::MoveCounters` (CR 122.5).
