@@ -1611,6 +1611,12 @@ pub struct StatusQuals {
     /// (`GameState::player_quals_ok`); elsewhere it doesn't restrict.
     #[serde(default)]
     pub attacking_you: bool,
+    /// "that's attacking one of your opponents" (Oviya, Automech
+    /// Artisan): attacking a player who is an opponent of the player
+    /// judging, not a planeswalker or battle (CR 506.3). Judged like
+    /// `attacking_you`, and in a static ability for its controller.
+    #[serde(default)]
+    pub attacking_opponent: bool,
     /// "that dealt damage to you this turn" (CR 120.1): it dealt damage to
     /// the player judging this turn (`GameState::damaged_players_this_turn`),
     /// judged like `attacking_you`.
@@ -1718,13 +1724,14 @@ impl StatusQuals {
             || self.has_disturb
             || self.attacking_alone
             || self.attacking_you
+            || self.attacking_opponent
             || self.damaged_you
     }
 
     /// Whether a qualifier judged against a player is set
     /// (`GameState::player_quals_ok`).
     pub const fn player_quals(&self) -> bool {
-        self.attacking_you || self.damaged_you
+        self.attacking_you || self.attacking_opponent || self.damaged_you
     }
 }
 
@@ -7705,6 +7712,17 @@ pub enum ThisWay {
     /// A player dealt damage ("If a player is dealt damage this way"):
     /// `ThisWayLog::damaged_players`; in a condition only, no filter.
     DamagedPlayer,
+    /// Put onto the battlefield from another zone ("If you put a Cave onto
+    /// the battlefield this way", Spelunking).
+    PutOntoBattlefield,
+    /// The controller searched their library ("If you search your library
+    /// this way", CR 701.19): `ThisWayLog::searched`, not a zone change;
+    /// in a condition only, no filter.
+    Searched,
+    /// Dealt excess damage (CR 120.4a: "When excess damage is dealt to the
+    /// creature an opponent controls this way", Rhino's Rampage): a
+    /// permanent in `ThisWayLog::excess_to`; in a condition only.
+    ExcessDamaged,
 }
 
 /// "If a creature card was exiled this way", "If you discarded a card this
@@ -14430,6 +14448,7 @@ impl CardPool {
         def.except_watch_mask = def.copy_except.as_ref().map_or(0, |x| mask(&x.abilities));
         def.combat_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa) if sa.affected.attacking
+            || sa.affected.status.attacking_opponent
             || sa.affected.blocking
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking

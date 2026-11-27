@@ -2353,6 +2353,16 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
+            Effect::AddCountersChosen {
+                kind,
+                count,
+                filter: f,
+            } => format!(
+                "put {} {} on 1 chosen {}",
+                num(*count),
+                counter(*kind, *count),
+                filter(f)
+            ),
             Effect::AddCountersCapped {
                 kind,
                 count,
@@ -3581,6 +3591,7 @@ impl Fmt {
                         t.push_str("graveyard, hand or library ");
                     }
                     crate::ast::SearchZones::HandAnd => t.push_str("graveyard, hand, and library "),
+                    crate::ast::SearchZones::HandLibrary => t.push_str("hand or library "),
                     crate::ast::SearchZones::Library if *graveyard => {
                         t.push_str("library or graveyard ");
                     }
@@ -4369,6 +4380,7 @@ impl Fmt {
             Effect::IfThisWay(c, inner) => {
                 format!("if {}, {}", this_way_cond(c), self.line(inner, t))
             }
+            Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
@@ -4541,7 +4553,9 @@ impl Fmt {
                         } else {
                             format!("{f} ")
                         },
-                        if *among_them {
+                        if *among_them && *this_way {
+                            "short milled this way cards"
+                        } else if *among_them {
                             "them"
                         } else if *among_those {
                             "those cards"
@@ -4591,8 +4605,9 @@ impl Fmt {
                         ))
                     ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
-                        "return {n} {f} {cs} put into {} graveyard this way to battlefield under your control chosen",
-                        if *any { "a" } else { "your" }
+                        "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
+                        if *any { "a" } else { "your" },
+                        if *among_them { " it" } else { "" }
                     ),
                     ChooseAct::Destroy => format!("destroy {n} {f} chosen"),
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
@@ -4662,14 +4677,16 @@ impl Fmt {
                 targets,
                 effects,
                 discarded,
+                when,
             } => {
                 // Its own targets, declared afresh (CR 603.12).
                 let outer = std::mem::replace(&mut self.mentioned, vec![false; targets.len()]);
                 let body = self.line(effects, targets);
                 self.mentioned = outer;
-                match discarded {
-                    Some(f) => format!("when you discard {} card this way, {body}", filter(f)),
-                    None => format!("when you do, {body}"),
+                match (discarded, when) {
+                    (Some(f), _) => format!("when you discard {} card this way, {body}", filter(f)),
+                    (None, Some(c)) => format!("when {}, {body}", this_way_cond(c)),
+                    (None, None) => format!("when you do, {body}"),
                 }
             }
             Effect::Instead {
@@ -5216,18 +5233,42 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         (None, _) => "card".to_string(),
     };
     match &c.wording {
+        ThisWayWording::TheMv(noun) => {
+            let (cmp, n) = c
+                .filter
+                .as_ref()
+                .and_then(|f| f.mana_value)
+                .unwrap_or((mtg_core::card::Cmp::Exactly, 0));
+            let tail = match cmp {
+                mtg_core::card::Cmp::AtMost => " or less",
+                mtg_core::card::Cmp::AtLeast => " or greater",
+                _ => "",
+            };
+            format!("the {verb} {noun} is mana value {n}{tail}")
+        }
+        _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
+            format!("excess damage dealt to {what} this way")
+        }
         ThisWayWording::Was => format!("{what} was {verb} this way"),
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
+        ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInHand && c.negated => {
             "you put no cards into hand this way".to_string()
         }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInHand => {
             format!("you put {what} into hand this way")
         }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
+            format!("you put {what} onto battlefield this way")
+        }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
+            "you search library this way".to_string()
+        }
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
+        ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -6431,6 +6472,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.attacking_you {
         words.push("that's attacking you or planeswalker you control".to_string());
+    }
+    if f.status.attacking_opponent {
+        words.push("that's attacking one of your opponents".to_string());
     }
     if f.status.counters_put {
         words.push("with counters put this turn".to_string());
@@ -8789,6 +8833,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::XIs { n, at_least } => {
             format!("x {n} or {}", if *at_least { "more" } else { "less" })
         }
+        StaticCond::XIsGreater(n) => format!("x {n} or greater"),
         StaticCond::NotKicked => "not kicked".to_string(),
         StaticCond::ThatKicked => "that spell kicked".to_string(),
         StaticCond::Impending => "impending".to_string(),

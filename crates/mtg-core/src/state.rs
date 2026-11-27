@@ -1686,6 +1686,7 @@ pub struct Moved {
 
 /// What a resolution did "this way" (CR 608.2c).
 #[derive(Clone, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // independent records
 pub struct ThisWayLog {
     pub moved: Vec<Moved>,
     /// Life players lost.
@@ -1703,6 +1704,17 @@ pub struct ThisWayLog {
     pub damaged: Vec<ObjId>,
     /// The players dealt damage ("If a player is dealt damage this way").
     pub damaged_players: Vec<PlayerId>,
+    /// The resolution searched its controller's library ("If you search
+    /// your library this way", CR 701.19).
+    pub searched: bool,
+    /// The permanents dealt excess damage (CR 120.4a), for "When excess
+    /// damage is dealt to the creature an opponent controls this way".
+    pub excess_to: Vec<ObjId>,
+    /// How many of `moved` the costs paid (they come first): "If you
+    /// sacrificed a permanent this way, ... another permanent card" is
+    /// other than what the effect sacrificed, not the costs (Deadly Brew,
+    /// Blood for Bones).
+    pub paid: usize,
     /// The objects the most recent group recipient denoted ("Untap
     /// them", `Recipient::ThoseObjects`).
     pub group: Vec<ObjId>,
@@ -1791,8 +1803,15 @@ impl Moved {
             // resolution's revealed cards (`CountExpr::ThisWay`).
             ThisWay::Revealed => self.from == Zone::Hand && self.to == Zone::Hand,
             ThisWay::PutInGraveyard => self.to == Zone::Graveyard && self.from != Zone::Graveyard,
-            // Not zone changes (`ThisWayLog::damaged`, `damaged_players`).
-            ThisWay::Damaged | ThisWay::DamagedPlayer => false,
+            ThisWay::PutOntoBattlefield => {
+                self.to == Zone::Battlefield && self.from != Zone::Battlefield
+            }
+            // Not zone changes (`ThisWayLog::damaged`, `damaged_players`,
+            // `searched`).
+            ThisWay::Damaged
+            | ThisWay::DamagedPlayer
+            | ThisWay::Searched
+            | ThisWay::ExcessDamaged => false,
         }
     }
 }
@@ -4891,6 +4910,12 @@ impl GameState {
                                 .is_some_and(|c| c.types.contains(CardType::Planeswalker))
                     }),
                 }))
+            && (!q.attacking_opponent
+                || self
+                    .combat
+                    .as_ref()
+                    .and_then(|cb| cb.attacker(id))
+                    .is_some_and(|a| matches!(a.attacking, Target::Player(p) if p != you)))
             && (!q.damaged_you || self.damaged_players_this_turn.contains(&(id, you)))
     }
 

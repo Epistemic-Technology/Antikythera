@@ -1867,10 +1867,24 @@ impl GameState {
         } else {
             filter
         };
+        // "If you sacrificed a permanent this way, you may return another
+        // permanent card from your graveyard to your hand" (Deadly Brew):
+        // "another" is other than the card the resolution put there.
+        let moved_here = |id: ObjId| {
+            filter.relation == crate::card::Relation::Other
+                && self.this_way.as_ref().is_some_and(|log| {
+                    log.moved
+                        .iter()
+                        .skip(log.paid)
+                        .any(|m| m.new == id && m.sacrificed)
+                })
+        };
         let card_ok = |id: ObjId| {
             let o = &self.objects[id];
             let c = self.base_characteristics(o);
-            filter.matches(id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(filter, id)
+            filter.matches(id, p, &c, Some(ctx.source), Some(p))
+                && self.status_ok(filter, id)
+                && !moved_here(id)
         };
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
@@ -3031,8 +3045,16 @@ impl GameState {
             crate::card::ThisWay::DamagedPlayer => {
                 return log.damaged_players.is_empty() == cond.negated;
             }
-            crate::card::ThisWay::Damaged => {
-                let any = log.damaged.iter().any(|id| {
+            crate::card::ThisWay::Searched => return log.searched != cond.negated,
+            crate::card::ThisWay::Damaged | crate::card::ThisWay::ExcessDamaged => {
+                // "When excess damage is dealt to the creature an opponent
+                // controls this way" (CR 120.4a).
+                let ids = if cond.verb == crate::card::ThisWay::Damaged {
+                    &log.damaged
+                } else {
+                    &log.excess_to
+                };
+                let any = ids.iter().any(|id| {
                     cond.filter.as_ref().is_none_or(|f| {
                         let controller = self
                             .objects
@@ -9646,6 +9668,7 @@ impl GameState {
             && let Some(i) = self.paid_costs.iter().position(|(o, _)| *o == obj)
         {
             log.moved = self.paid_costs.swap_remove(i).1;
+            log.paid = log.moved.len();
         }
         if !self.granters.is_empty()
             && let Some(i) = self.granters.iter().position(|(o, _)| *o == obj)
@@ -13596,7 +13619,7 @@ impl GameState {
         // "If you search your library this way, shuffle." (and/or
         // graveyard): searched if a card was found there, or if none was
         // found at all.
-        let from_library = !graveyard
+        let from_library = !(graveyard || more.hand)
             || more.all
             || found.is_empty()
             || found.iter().any(|id| {
@@ -13607,6 +13630,13 @@ impl GameState {
         // "Whenever an opponent searches their library" (CR 701.19).
         if from_library {
             self.emit(Event::Searched { player: p });
+            // "If you search your library this way, shuffle." / "When you
+            // search your library this way, ..." (Prishe's Wanderings).
+            if p == ctx.controller
+                && let Some(log) = &mut self.this_way
+            {
+                log.searched = true;
+            }
         }
         let mut top = Vec::new();
         // Cultivate: the searcher chooses the one that goes onto the
@@ -16731,6 +16761,12 @@ impl GameState {
             }
             Effect::IfThisWay { cond, then } => {
                 if self.this_way_holds(ctx, cond) {
+                    // "When you search your library this way, ...": the
+                    // check is the reflexive ability's trigger event (CR
+                    // 603.12), whatever the action before set.
+                    if let [Effect::Reflexive(_)] = then.as_slice() {
+                        ctx.did = true;
+                    }
                     for e in then {
                         self.apply_effect(ctx, e);
                     }

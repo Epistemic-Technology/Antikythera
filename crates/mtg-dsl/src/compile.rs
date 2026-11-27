@@ -2873,6 +2873,10 @@ impl Compiler<'_> {
                 n: *n,
                 at_least: *at_least,
             },
+            StaticCond::XIsGreater(n) => StaticCondition::XIs {
+                n: *n,
+                at_least: true,
+            },
             StaticCond::NotKicked => StaticCondition::NotKicked,
             StaticCond::ThatKicked => StaticCondition::ThatKicked,
             StaticCond::Impending => StaticCondition::Impending,
@@ -4573,6 +4577,25 @@ impl Compiler<'_> {
             }
             // "You may turn a creature you control face up.": the
             // controller chooses one (CR 608.2d), then it turns face up.
+            // "Otherwise, put a +1/+1 counter on a Snail you control." (Wick,
+            // the Whorled Mind): chosen as it resolves (CR 608.2d), then
+            // the counters on it.
+            Effect::AddCountersChosen {
+                kind,
+                count,
+                filter,
+            } => {
+                let filter = self.filter(filter);
+                out.push(CoreEffect::PlayerChooses {
+                    who: CoreRecipient::You,
+                    filter,
+                });
+                out.push(CoreEffect::AddCounters {
+                    kind: *kind,
+                    count: *count,
+                    to: CoreRecipient::CreatedObject,
+                });
+            }
             Effect::TurnFaceUpChosen { filter } => {
                 // Only a face-down one can turn face up (CR 708.8).
                 let mut filter = self.filter(filter);
@@ -5658,6 +5681,7 @@ impl Compiler<'_> {
                 targets,
                 effects,
                 discarded,
+                when,
             } => {
                 // "When you do, if it has four or more quest counters on
                 // it, put a +1/+1 counter on target creature you control.
@@ -5724,6 +5748,14 @@ impl Compiler<'_> {
                             negated: false,
                             by_you: true,
                         },
+                        then: vec![CoreEffect::Reflexive(id)],
+                    });
+                } else if let Some(c) = when {
+                    // "When you search your library this way, ...": it
+                    // triggers only if the check holds (CR 603.12).
+                    let cond = self.this_way_cond(c);
+                    out.push(CoreEffect::IfThisWay {
+                        cond,
                         then: vec![CoreEffect::Reflexive(id)],
                     });
                 } else {
@@ -6773,6 +6805,15 @@ impl Compiler<'_> {
                         out.push(CoreEffect::EnteredAttack);
                     }
                 }
+            }
+            // "it enters tapped and attacking" (CR 508.4): the card just
+            // put onto the battlefield, tapped, attacking what the source
+            // attacks (as `put ... onto battlefield tapped and attacking`).
+            Effect::EntersTappedAttacking => {
+                out.push(CoreEffect::Tap {
+                    to: CoreRecipient::CreatedObject,
+                });
+                out.push(CoreEffect::EnteredAttack);
             }
             Effect::IfThisWay(c, inner) => {
                 let then = self.sentences(inner)?;

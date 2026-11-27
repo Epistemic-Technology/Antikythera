@@ -1735,6 +1735,9 @@ pub enum SearchZones {
     /// `graveyard, hand, and library`: "your graveyard, hand, and library
     /// ..., then shuffle".
     HandAnd,
+    /// `hand or library`: "your hand and/or library" (no graveyard); the
+    /// library is shuffled if it was searched.
+    HandLibrary,
 }
 
 /// How a search's destination prints (wording only).
@@ -4096,6 +4099,9 @@ pub enum StaticCond {
         n: u32,
         at_least: bool,
     },
+    /// `x 4 or greater`: "X is 4 or greater" (Vision Quest), the same as
+    /// `x 4 or more`.
+    XIsGreater(u32),
     /// `not kicked`: "this spell wasn't kicked"; on a card with gift, "the
     /// gift wasn't promised" (CR 702.174).
     NotKicked,
@@ -5870,6 +5876,15 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// `put 1 +1/+1 counter on 1 chosen Snail you control`: "put a +1/+1
+    /// counter on a Snail you control" (Wick, the Whorled Mind): the
+    /// controller chooses one of their permanents matching the filter as
+    /// it resolves, not targeted (CR 608.2d); with none, nothing happens.
+    AddCountersChosen {
+        kind: CounterKind,
+        count: Num,
+        filter: Filter,
+    },
     /// `put up to x +1/+0 counters on this capped 4`: "Put up to X +1/+0
     /// counters on this creature. This ability can't cause the total
     /// number of +1/+0 counters on this creature to be greater than
@@ -7010,6 +7025,12 @@ pub enum Effect {
         /// discard a nonland card this way, ..." (Glacial Dragonhunt): it
         /// triggers only if a card the resolution discarded matches.
         discarded: Option<Filter>,
+        /// `when you search library this way, ...`, `when you put
+        /// Equipment onto battlefield this way, ...`: "When you search your
+        /// library this way, ..." (Prishe's Wanderings), "When you put one
+        /// or more Equipment onto the battlefield this way, ..."
+        /// (Gilgamesh): it triggers only if the "this way" check holds.
+        when: Option<ThisWayCond>,
     },
     /// `<clause> unless you pay {2}`, `... unless they pay {2}`: the payer
     /// may pay to stop it.
@@ -8068,6 +8089,11 @@ pub enum Effect {
     /// sacrificed creature was Human, <sentence>`: what the resolution, or
     /// the costs paid for it, did (CR 608.2c).
     IfThisWay(ThisWayCond, Vec<Sentence>),
+    /// `it enters tapped and attacking` after `if that card put is ...`:
+    /// "If that card is an enchantment card, it enters tapped and
+    /// attacking." (CR 508.4): the card the resolution just put onto the
+    /// battlefield is tapped and attacking what the source attacks.
+    EntersTappedAttacking,
     /// `if excess damage dealt this way, <sentence>`: "If excess damage
     /// was dealt this way, ..." (CR 120.4a).
     /// `if excess damage dealt this way, ...`; `if excess damage dealt to
@@ -8188,6 +8214,9 @@ pub fn this_way_word(v: mtg_core::card::ThisWay) -> &'static str {
         ThisWay::Revealed => "revealed",
         ThisWay::PutInGraveyard => "graveyarded",
         ThisWay::Damaged | ThisWay::DamagedPlayer => "damaged",
+        ThisWay::PutOntoBattlefield => "put",
+        ThisWay::Searched => "searched",
+        ThisWay::ExcessDamaged => "excess damaged",
     }
 }
 
@@ -8222,6 +8251,10 @@ pub enum ThisWayWording {
     AtLeastOne,
     /// "If an artifact is destroyed this way".
     Is,
+    /// `... is milled this way late`: `Is` printed after the sentence it
+    /// governs, "You gain 2 life if a Lesson card is milled this way."
+    /// (Sparring Dummy).
+    IsLate,
     /// "If you discarded a card this way", "If you put an artifact card
     /// into your hand this way".
     You,
@@ -8242,6 +8275,14 @@ pub enum ThisWayWording {
     Drew,
     /// "If the sacrificed creature was a Human": the noun.
     The(String),
+    /// `the exiled card is mana value 1 or less`: "If the card's mana
+    /// value is 1 or less" (Soul Search): the noun; the filter is the
+    /// mana value alone.
+    TheMv(String),
+    /// `that card put is enchantment card`: "If that card is an enchantment
+    /// card" (Summoner's Grimoire), about the card just put onto the
+    /// battlefield.
+    ThatCardIs,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

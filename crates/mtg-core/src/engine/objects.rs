@@ -2016,6 +2016,9 @@ impl GameState {
                     && let Some(log) = &mut self.this_way
                 {
                     log.excess = log.excess.saturating_add(amount.saturating_sub(lethal));
+                    if amount > lethal && !log.excess_to.contains(&id) {
+                        log.excess_to.push(id);
+                    }
                     if !log.damaged.contains(&id) {
                         log.damaged.push(id);
                     }
