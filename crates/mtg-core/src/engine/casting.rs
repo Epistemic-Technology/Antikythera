@@ -690,7 +690,10 @@ impl GameState {
         }
         // "Spells with the chosen name can't be cast." (CR 201.3); "lands
         // with the chosen name can't be played" (Conjurer's Ban).
-        if self.player_static_sources > 0 || !self.name_rules.is_empty() {
+        if self.player_static_sources > 0
+            || !self.name_rules.is_empty()
+            || !self.hand_only_casts.is_empty()
+        {
             let banned = |def: crate::card::CardRef| {
                 self.name_cant_be_cast(def, p) || self.spell_cant_be_cast(def, p)
             };
@@ -709,7 +712,11 @@ impl GameState {
                             .is_some_and(|f| unplayable(*f))
                     })
                 }
-                Choice::CastFace { card, .. } if self.cast_from_banned(*card) => false,
+                Choice::CastFace { card, .. }
+                    if self.cast_from_banned(*card) || self.cast_from_hand_only(*card, p) =>
+                {
+                    false
+                }
                 Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
                     self.pool
                         .get(o.def)
@@ -732,8 +739,13 @@ impl GameState {
                 | Choice::CastHarmonize { card: id, .. } => {
                     !self.objects.get(*id).is_some_and(|o| banned(o.def))
                         && !self.cast_from_banned(*id)
+                        && !self.cast_from_hand_only(*id, p)
                 }
-                Choice::CastDisturb(id) if self.cast_from_banned(*id) => false,
+                Choice::CastDisturb(id)
+                    if self.cast_from_banned(*id) || self.cast_from_hand_only(*id, p) =>
+                {
+                    false
+                }
                 Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
                     self.pool
                         .get(o.def)
@@ -9352,10 +9364,12 @@ impl GameState {
                     && self.objects.contains_key(g)
                 {
                     match cost.chosen {
-                        crate::card::ChosenCost::Sacrifice
-                        | crate::card::ChosenCost::Return
-                        | crate::card::ChosenCost::Exile => {
+                        crate::card::ChosenCost::Sacrifice | crate::card::ChosenCost::Return => {
                             self.sacrifice(g);
+                        }
+                        // "Exile The Dominion Bracelet".
+                        crate::card::ChosenCost::Exile => {
+                            self.move_object(g, Zone::Exile, false);
                         }
                         // "Tap Fishing Pole".
                         crate::card::ChosenCost::Tap => {
@@ -12291,6 +12305,14 @@ impl GameState {
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
+            }
+            Recipient::GroupExceptTarget(t, f) => {
+                self.group_into(ctx, f, &mut out);
+                if let Some(Target::Object(id)) = ctx.targets.get(usize::from(t)) {
+                    let id = *id;
+                    out.retain(|o| *o != Target::Object(id));
+                }
+                self.note_group(&out);
             }
             Recipient::ExiledCard => {
                 // CR 607.2a: what the source's linked ability exiled, while
@@ -18816,6 +18838,43 @@ impl GameState {
                 };
                 self.change_life(loser, -diff);
                 self.gain_life(gainer, diff.unsigned_abs());
+            }
+            Effect::CantAttackYouThisTurn { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let pair = (p, ctx.controller);
+                        if !self.attack_bans.contains(&pair) {
+                            self.attack_bans.push(pair);
+                        }
+                    }
+                }
+            }
+            Effect::OpponentsCastFromHandOnly => {
+                if !self.hand_only_casts.contains(&ctx.controller) {
+                    self.hand_only_casts.push(ctx.controller);
+                }
+            }
+            Effect::ControlPlayer { who, combat_only } => {
+                let Some(p) = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                else {
+                    return;
+                };
+                // CR 723.1a: the latest effect for that player's next turn
+                // is the one that works.
+                self.player_control
+                    .retain(|c| !(c.controlled == p && c.turn.is_none()));
+                self.player_control.push(crate::state::PlayerControl {
+                    controller: ctx.controller,
+                    controlled: p,
+                    combat_only: *combat_only,
+                    turn: None,
+                });
             }
             Effect::CrossReveal { who } => {
                 let ps: SmallVec<[PlayerId; 2]> = self

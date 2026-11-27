@@ -3654,6 +3654,10 @@ impl Compiler<'_> {
         let ti = |i: usize| target_index(tmap, i);
         match r {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
+            Recipient::GroupExceptTarget(t, i) => CoreRecipient::GroupExceptTarget(
+                u8::try_from(ti(t)).unwrap_or(u8::MAX),
+                groups[usize::from(i)],
+            ),
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
             Recipient::DamagedThisWay
@@ -4425,6 +4429,38 @@ impl Compiler<'_> {
                 }),
                 _ => return self.err("exchange control of two permanents"),
             },
+            Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::CantAttackYouThisTurn { who } => {
+                out.push(CoreEffect::CantAttackYouThisTurn { who: r(*who) });
+            }
+            Effect::OwnerMayTop { what, damage } => {
+                let Recipient::Target(t) = *what else {
+                    return self.err("`owner may top` takes a target");
+                };
+                let owner = r(Recipient::OwnerOf(t));
+                let put = |place| CoreEffect::PutInLibrary {
+                    what: r(*what),
+                    place,
+                };
+                out.push(CoreEffect::PlayerMay {
+                    who: owner,
+                    effects: vec![put(mtg_core::card::LibraryPlace::Top)],
+                    have_you: false,
+                });
+                out.push(CoreEffect::Otherwise(vec![put(
+                    mtg_core::card::LibraryPlace::Bottom,
+                )]));
+                out.push(CoreEffect::IfYouDo(vec![CoreEffect::DealDamage {
+                    amount: Num::N(*damage),
+                    to: owner,
+                }]));
+            }
+            Effect::ControlPlayer { who, combat_only } => {
+                out.push(CoreEffect::ControlPlayer {
+                    who: r(*who),
+                    combat_only: *combat_only,
+                });
+            }
             Effect::CrossReveal { who } => {
                 out.push(CoreEffect::CrossReveal { who: r(*who) });
             }

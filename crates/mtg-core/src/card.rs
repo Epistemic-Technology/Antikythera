@@ -4910,6 +4910,10 @@ pub enum Recipient {
     /// ("all artifacts", "each creature with flying", "white creatures you
     /// control").
     Group(u16),
+    /// `Group(g)` without the `n`th target ("Choose up to one target
+    /// creature, then airbend all other creatures.", Avatar's Wrath): every
+    /// matching battlefield object but that target, if chosen.
+    GroupExceptTarget(u8, u16),
     /// One battlefield object matching the pool's `n`th interned filter,
     /// picked at random as the effect happens ("a creature an opponent
     /// controls chosen at random"), from the game's random number
@@ -5968,6 +5972,25 @@ pub enum Effect {
         /// player decides, and the effect's controller does these.
         #[serde(default)]
         have_you: bool,
+    },
+    /// "Until your next turn, your opponents can't cast spells from
+    /// anywhere other than their hands." (Avatar's Wrath; CR 601.3): until
+    /// the controller's next turn begins.
+    OpponentsCastFromHandOnly,
+    /// "You control target opponent during their next turn." (CR 723): the
+    /// effect's controller makes every decision the first player `who`
+    /// names makes during that player's next turn (only its combat phase
+    /// with `combat_only`: "during their next combat phase", CR 723.2).
+    ControlPlayer {
+        who: Recipient,
+        combat_only: bool,
+    },
+    /// "They can't attack you or planeswalkers you control this turn."
+    /// (Sandswirl Wanderglyph; CR 508.1c): until end of turn, creatures
+    /// the players `who` names control can't attack the effect's
+    /// controller or planeswalkers they control.
+    CantAttackYouThisTurn {
+        who: Recipient,
     },
     /// "Two target players each reveal the top card of their library. They
     /// each lose life equal to the mana value of the card revealed by the
@@ -8246,6 +8269,9 @@ pub enum RulePlayers {
     Opponents,
     /// "Enchanted player": the player its source (a Curse) is attached to.
     Enchanted,
+    /// "Each opponent who attacked you or a planeswalker you control this
+    /// turn" (Sandswirl Wanderglyph).
+    AttackedYou,
 }
 
 /// Which permanents can't be turned face up (`PlayerStaticKind::FaceUpBan`).
@@ -9736,6 +9762,9 @@ pub enum SpellOrdinal {
     /// "a spell during an opponent's turn": any spell cast on another
     /// player's turn.
     OnOpponentsTurn,
+    /// "an opponent casts a spell during their turn" (Sandswirl
+    /// Wanderglyph): any spell cast on its caster's own turn.
+    OnOwnTurn,
     /// "their first noncreature spell each turn": a noncreature spell, the
     /// first of its caster's noncreature spells this turn (counted by the
     /// trigger, not by `holds`).
@@ -9772,6 +9801,7 @@ impl SpellOrdinal {
             SpellOrdinal::NotFirstOnOwnTurn => n >= 2 && own_turn,
             SpellOrdinal::FirstOnOpponentsTurn => n == 1 && !own_turn,
             SpellOrdinal::OnOpponentsTurn => !own_turn,
+            SpellOrdinal::OnOwnTurn => own_turn,
             SpellOrdinal::FromExile
             | SpellOrdinal::FromGraveyard
             | SpellOrdinal::FromYourGraveyard

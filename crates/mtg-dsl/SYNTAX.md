@@ -363,8 +363,9 @@ Comma-separated, printed in the order written: mana symbols (`{1}{R}`),
 `{T}`, `sacrifice this`, `sacrifice Goblin` (a filter: the player chooses
 a matching permanent they control; a cost has one such part, so
 `sacrifice black creature, sacrifice red creature` is an error), `sacrifice granter`, `tap granter`,
-`unattach granter` (in a quoted ability an Aura or Equipment grants:
+`unattach granter`, `exile granter` (in a quoted ability an Aura or Equipment grants:
 "Sacrifice Blazing Torch", "Tap Fishing Pole", "Unattach Leonin Bola",
+"Exile The Dominion Bracelet": the granter is exiled as the cost is paid,
 see `has ability`), `discard 1 card`, `discard 1 card
 at random` ("Discard a card at random": the card is picked at random as
 the cost is paid, CR 701.9b), `discard creature
@@ -1836,7 +1837,43 @@ control"): exiles the permanents (or spells); each card exiled this way
 may be cast by its owner from exile for {2} rather than its mana cost, with
 its usual timing, for as long as it stays exiled (a land can't be played
 this way; a token or a copy of a spell ceases to exist). Prints "Airbend
-target nonland permanent."
+target nonland permanent." `choose up to 1 target creature then airbend
+all other creature except target 1` ("Choose up to one target creature,
+then airbend all other creatures.", Avatar's Wrath): `<group> except
+target N` is the group without that target (all of it when none was
+chosen), printed as the group. `opponents cast only from hand until your
+next turn` prints "Until your next turn, your opponents can't cast spells
+from anywhere other than their hands." (CR 601.3): until the
+controller's next turn begins, the controller's opponents can't cast a
+spell from a graveyard, a library, or exile (those airbent included).
+`owner may top target 1 dealing 2 damage else bottom` (Clash of
+Elements) prints "Its owner may put it on top of their library. If they
+do, Clash of Elements deals 2 damage to them. If they didn't put the card
+on top of their library, they put it on the bottom.": the owner decides
+(CR 608.2d).
+`they can't attack you or planeswalkers this turn` ("they can't attack
+you or planeswalkers you control this turn", Sandswirl Wanderglyph, after
+`whenever an opponent casts a spell during their turn`, a spell cast on
+its caster's own turn): until end of turn, creatures that player controls
+can't attack the controller or planeswalkers the controller controls (CR
+508.1c). The static `opponents who attacked you can't cast spells` prints
+"Each opponent who attacked you or a planeswalker you control this turn
+can't cast spells.": a player who declared a creature attacking the
+controller or one of their planeswalkers this turn can't cast spells for
+the rest of it.
+`you control target opponent during their next turn` (CR 723: "You
+control target opponent during their next turn."; `... during their next
+combat phase`, CR 723.2, Secret of Bloodbending; `if additional cost
+paid, you control that player during their next turn instead`): from the
+beginning of that player's next turn (one they actually take, CR 723.1b)
+until the next turn begins, or only during that turn's combat phase, the
+controller makes every decision the player makes (CR 723.5;
+`Decision::player` is the controlling player, and
+`Engine::controlled_player` says whose decision it is; scenarios: the
+controlling player's lines, `turn 4 A: attack "Grizzly Bears"` for B's
+creature). The latest such effect for a player's next turn wins (CR
+723.1a). What the controlled player can see is not yet shown to the
+controlling player (CR 723.4).
 `return all creature card from your graveyard to battlefield` ("Return
 all creature cards from your graveyard to the battlefield."): every card
 in the controller's graveyard matching the filter enters under its owner's

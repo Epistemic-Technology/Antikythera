@@ -2152,9 +2152,12 @@ impl Runner {
                 let Action::Attack(names) = &a.action else {
                     unreachable!()
                 };
+                // CR 723.5: a controlled player's attackers are chosen by
+                // the controlling player, whose line this is.
+                let whose = self.engine.controlled_player().unwrap_or(d.player);
                 for (name, at) in names {
                     let used: Vec<ObjId> = legal.iter().chain(&illegal).copied().collect();
-                    let id = self.creature_of(a.line, d.player, name, &used)?;
+                    let id = self.creature_of(a.line, whose, name, &used)?;
                     if let Some(tr) = at {
                         self.attack_targets.push((id, tr.clone(), a.illegal));
                     }

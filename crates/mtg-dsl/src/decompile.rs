@@ -1048,6 +1048,9 @@ impl Decompiler<'_> {
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
             CoreRecipient::Group(i) => Recipient::Group(i),
+            CoreRecipient::GroupExceptTarget(t, i) => {
+                Recipient::GroupExceptTarget(usize::from(t), i)
+            }
             CoreRecipient::RandomOf(i) => Recipient::RandomOf(i),
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
@@ -2337,6 +2340,14 @@ impl Decompiler<'_> {
             CoreEffect::ExchangeLife { with } => Effect::ExchangeLife { with: r(*with) },
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
+            CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
+            CoreEffect::CantAttackYouThisTurn { who } => {
+                Effect::CantAttackYouThisTurn { who: r(*who) }
+            }
+            CoreEffect::ControlPlayer { who, combat_only } => Effect::ControlPlayer {
+                who: r(*who),
+                combat_only: *combat_only,
+            },
             CoreEffect::GiveControl { of, to } => Effect::GiveControl {
                 of: r(*of),
                 to: r(*to),

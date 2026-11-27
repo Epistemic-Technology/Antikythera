@@ -621,6 +621,11 @@ impl Fmt {
                 Some(f) => format!("chosen {}", filter(f)),
                 None => "chosen permanent".to_string(),
             },
+            Recipient::GroupExceptTarget(t, i) => format!(
+                "{} except target {}",
+                self.recipient(Recipient::Group(i), targets),
+                t + 1
+            ),
             Recipient::Group(i) => {
                 let text = match self.groups.get(usize::from(i)) {
                     Some(f) if f.all => filter(f),
@@ -2453,6 +2458,22 @@ impl Fmt {
             Effect::ExchangeLifeBetween { who } => {
                 format!("{} exchange life totals", self.recipient(*who, t))
             }
+            Effect::OwnerMayTop { what, damage } => format!(
+                "owner may top {} dealing {damage} damage else bottom",
+                self.recipient(*what, t)
+            ),
+            Effect::CantAttackYouThisTurn { who } => format!(
+                "{} can't attack you or planeswalkers this turn",
+                self.recipient(*who, t)
+            ),
+            Effect::OpponentsCastFromHandOnly => {
+                "opponents cast only from hand until your next turn".to_string()
+            }
+            Effect::ControlPlayer { who, combat_only } => format!(
+                "you control {} during their next {}",
+                self.recipient(*who, t),
+                if *combat_only { "combat phase" } else { "turn" }
+            ),
             Effect::CrossReveal { who } => {
                 format!("{} cross reveal top card", self.recipient(*who, t))
             }
@@ -5084,6 +5105,7 @@ fn cant_players_word(ps: mtg_core::card::RulePlayers) -> &'static str {
         mtg_core::card::RulePlayers::Opponents => "opponents",
         mtg_core::card::RulePlayers::Each => "players",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => "opponents who attacked you",
     }
 }
 
@@ -7124,6 +7146,7 @@ pub fn spell_ordinal(nth: mtg_core::card::SpellOrdinal, whose: Who) -> String {
             format!("{who} {their} first spell during each opponent's turn")
         }
         SpellOrdinal::OnOpponentsTurn => format!("{who} a spell during an opponent's turn"),
+        SpellOrdinal::OnOwnTurn => format!("{who} a spell during {their} turn"),
         SpellOrdinal::FirstNoncreature => {
             format!("{who} {their} first noncreature spell each turn")
         }
@@ -7930,6 +7953,7 @@ fn cost_text(c: &Cost) -> String {
                     match c.chosen {
                         mtg_core::card::ChosenCost::Tap => "tap granter",
                         mtg_core::card::ChosenCost::Unattach => "unattach granter",
+                        mtg_core::card::ChosenCost::Exile => "exile granter",
                         _ => "sacrifice granter",
                     }
                     .to_string(),
@@ -11100,6 +11124,7 @@ pub fn rule_players_word(ps: mtg_core::card::RulePlayers) -> &'static str {
         mtg_core::card::RulePlayers::You => "you",
         mtg_core::card::RulePlayers::Opponents => "opponents",
         mtg_core::card::RulePlayers::Enchanted => "enchanted player",
+        mtg_core::card::RulePlayers::AttackedYou => "opponents who attacked you",
     }
 }
 

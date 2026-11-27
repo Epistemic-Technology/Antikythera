@@ -3105,6 +3105,26 @@ impl P {
                 self.pos += 5;
                 self.player_static(mtg_core::card::PlayerStaticKind::ProtectionFromOpponents)
             }
+            // "Each opponent who attacked you or a planeswalker you control
+            // this turn can't cast spells." (Sandswirl Wanderglyph).
+            "opponents"
+                if self.at_words(&["opponents", "who", "attacked", "you", "can't", "cast"]) =>
+            {
+                self.pos += 6;
+                let filter = if self.at_word("spell") || self.at_word("spells") {
+                    self.pos += 1;
+                    Filter::default()
+                } else {
+                    let f = self.filter()?;
+                    self.eat_word("spells");
+                    self.eat_word("spell");
+                    f
+                };
+                Ok(Ability::CantCastBy {
+                    players: mtg_core::card::RulePlayers::AttackedYou,
+                    filter,
+                })
+            }
             // "You can't cast noncreature spells.", "You can't play
             // lands." (CR 601.2, 305.1).
             "you" | "opponents" | "players"
@@ -11335,6 +11355,13 @@ impl P {
             // "Two target players each reveal the top card of their
             // library. They each lose life equal to the mana value of the
             // card revealed by the other player. ..." (Parker Luck).
+            // "they can't attack you or planeswalkers you control this
+            // turn" (Sandswirl Wanderglyph).
+            "can't"
+                if self.eat_words(&["attack", "you", "or", "planeswalkers", "this", "turn"]) =>
+            {
+                Ok(Effect::CantAttackYouThisTurn { who: subject })
+            }
             "cross" if self.eat_words(&["reveal", "top", "card"]) => {
                 Ok(Effect::CrossReveal { who: subject })
             }
@@ -11636,6 +11663,20 @@ impl P {
                     inner: vec![s],
                     have_you,
                 })
+            }
+            // "You control target opponent during their next turn." (CR
+            // 723), "... during their next combat phase".
+            "control"
+                if subject == Recipient::You
+                    && (self.at_word("target") || self.at_words(&["that", "player"])) =>
+            {
+                let who = self.recipient()?;
+                self.expect_words(&["during", "their", "next"])?;
+                let combat_only = self.eat_words(&["combat", "phase"]);
+                if !combat_only {
+                    self.expect_word("turn")?;
+                }
+                Ok(Effect::ControlPlayer { who, combat_only })
             }
             // `controller of that target 1 does amass Goblins ...`: "Its
             // controller amasses Goblins X, ..." (`PlayerDoes`: the player
@@ -14337,6 +14378,16 @@ impl P {
             // into library`.
             // `owner of this draws 3 cards`: the source's owner as a
             // subject.
+            // `owner may top target 1 dealing 2 damage else bottom` (Clash of
+            // Elements).
+            "owner" if self.at_words(&["may", "top"]) => {
+                self.pos += 2;
+                let what = self.recipient()?;
+                self.expect_word("dealing")?;
+                let damage = self.number()?;
+                self.expect_words(&["damage", "else", "bottom"])?;
+                Ok(Effect::OwnerMayTop { what, damage })
+            }
             "owner"
                 if self.at_words(&["of", "this"])
                     && !matches!(self.word_at(2).as_deref(), Some("puts" | "shuffles")) =>
@@ -14390,6 +14441,15 @@ impl P {
                 })
             }
 
+            // "Until your next turn, your opponents can't cast spells from
+            // anywhere other than their hands." (Avatar's Wrath).
+            "opponents"
+                if self.eat_words(&[
+                    "cast", "only", "from", "hand", "until", "your", "next", "turn",
+                ]) =>
+            {
+                Ok(Effect::OpponentsCastFromHandOnly)
+            }
             // "you may behold a Dragon. If you do, ..." (CR 701.69a).
             "behold" => {
                 let n = if matches!(self.peek(), Some(Tok::Num(_))) {
@@ -19049,12 +19109,22 @@ impl P {
                     }
                 })?));
             }
-            return Ok(Recipient::Group(u16::try_from(i).map_err(|_| {
-                ParseError {
-                    line: self.line(),
-                    message: "too many groups".to_string(),
+            let g = u16::try_from(i).map_err(|_| ParseError {
+                line: self.line(),
+                message: "too many groups".to_string(),
+            })?;
+            // `all other creature except target 1` (Avatar's Wrath).
+            if self.at_words(&["except", "target"])
+                && let Some(Tok::Num(n)) = self.peek_at(2)
+            {
+                let n = *n as usize;
+                if n == 0 || n > self.targets.len() {
+                    return self.fail(format!("target {n} has not been declared"));
                 }
-            })?));
+                self.pos += 3;
+                return Ok(Recipient::GroupExceptTarget(n - 1, g));
+            }
+            return Ok(Recipient::Group(g));
         }
         self.unexpected("a recipient (you, target ..., this, each creature, ...)")
     }
@@ -21248,6 +21318,11 @@ impl P {
         if self.eat_words(&["a", "spell", "during", "an", "opponent's", "turn"]) {
             return Ok(Some(SpellOrdinal::OnOpponentsTurn));
         }
+        // "Whenever an opponent casts a spell during their turn" (Sandswirl
+        // Wanderglyph).
+        if self.eat_words(&["a", "spell", "during", "their", "turn"]) {
+            return Ok(Some(SpellOrdinal::OnOwnTurn));
+        }
         if self.eat_words(&["a", "spell", "from", "exile"]) {
             return Ok(Some(SpellOrdinal::FromExile));
         }
@@ -23349,9 +23424,14 @@ impl P {
                     // `tap granter`, `unattach granter`: "Tap Fishing Pole",
                     // "Unattach Leonin Bola" (the Equipment granting the
                     // ability).
-                    "tap" | "unattach" if self.word_at(1).as_deref() == Some("granter") => {
+                    // `exile granter`: "Exile The Dominion Bracelet".
+                    "tap" | "unattach" | "exile"
+                        if self.word_at(1).as_deref() == Some("granter") =>
+                    {
                         cost.chosen = if w.eq_ignore_ascii_case("tap") {
                             mtg_core::card::ChosenCost::Tap
+                        } else if w.eq_ignore_ascii_case("exile") {
+                            mtg_core::card::ChosenCost::Exile
                         } else {
                             mtg_core::card::ChosenCost::Unattach
                         };

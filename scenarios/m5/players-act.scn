@@ -309,3 +309,56 @@ scenario "Parker Luck: an empty library reveals nothing, worth 0" {
   assert life B 15
   assert hand A contains "Serra Angel"
 }
+
+scenario "Avatar's Wrath: all creatures but the chosen one are airbent; opponents can't cast them until your next turn" {
+  battlefield A: 4 "Plains", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Forest"
+  hand A: "Avatar's Wrath"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Avatar's Wrath" targeting "Serra Angel"
+  illegal turn 4 B: cast "Grizzly Bears"
+  turn 6 B: cast "Grizzly Bears"
+  run_to turn 6 end
+  assert battlefield A contains "Serra Angel"
+  assert exile A contains "Avatar's Wrath"
+  assert exile B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Avatar's Wrath: with no creature chosen, every creature is airbent" {
+  battlefield A: 4 "Plains", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Avatar's Wrath"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Avatar's Wrath"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "Clash of Elements: the owner puts it on top and is dealt 2 damage" {
+  battlefield A: "Island", "Mountain", "Volcanic Island"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Island"
+  hand A: "Clash of Elements"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Clash of Elements" targeting "Hill Giant"
+  turn 3 B: accept "Clash of Elements"
+  run_to turn 4 precombat_main
+  assert life B 18
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Clash of Elements: declined, the owner puts it on the bottom and takes no damage" {
+  battlefield A: "Island", "Mountain", "Volcanic Island"
+  battlefield B: "Hill Giant"
+  library B: "Forest", "Island"
+  hand A: "Clash of Elements"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Clash of Elements" targeting "Hill Giant"
+  turn 3 B: decline "Clash of Elements"
+  run_to turn 4 precombat_main
+  assert life B 20
+  assert hand B lacks "Hill Giant"
+  assert library B count 2
+}

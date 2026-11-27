@@ -5685,6 +5685,10 @@ pub enum Recipient {
     Manifested,
     /// `each <filter>` / `all <filter>`: the `n`th of the card's `groups`.
     Group(u16),
+    /// `all other creature except target 1`: the group without that target,
+    /// printed as the group ("Choose up to one target creature, then
+    /// airbend all other creatures.", Avatar's Wrath).
+    GroupExceptTarget(usize, u16),
     /// `random <filter>`: one of the `n`th group's permanents, picked at
     /// random ("a creature an opponent controls chosen at random").
     RandomOf(u16),
@@ -7283,6 +7287,31 @@ pub enum Effect {
     /// following `if you do,` prints "If you lost life this way, ...".
     ExchangeLife {
         with: Recipient,
+    },
+    /// `they can't attack you or planeswalkers this turn`: "they can't
+    /// attack you or planeswalkers you control this turn" (Sandswirl
+    /// Wanderglyph).
+    CantAttackYouThisTurn {
+        who: Recipient,
+    },
+    /// `owner may top target 1 dealing 2 damage else bottom`: "Its owner
+    /// may put it on top of their library. If they do, Clash of Elements
+    /// deals 2 damage to them. If they didn't put the card on top of their
+    /// library, they put it on the bottom." (the owner decides, CR
+    /// 608.2d; compiled to `PlayerMay`, `Otherwise`, and `IfYouDo`).
+    OwnerMayTop {
+        what: Recipient,
+        damage: u32,
+    },
+    /// `opponents cast only from hand until your next turn`: "Until your
+    /// next turn, your opponents can't cast spells from anywhere other than
+    /// their hands." (Avatar's Wrath).
+    OpponentsCastFromHandOnly,
+    /// `you control target opponent during their next turn` (CR 723), `...
+    /// during their next combat phase` (`combat_only`).
+    ControlPlayer {
+        who: Recipient,
+        combat_only: bool,
     },
     /// `2 target player cross reveal top card`: "Two target players each
     /// reveal the top card of
