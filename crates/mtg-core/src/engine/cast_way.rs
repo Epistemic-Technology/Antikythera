@@ -312,6 +312,16 @@ impl GameState {
         {
             self.activated_once.push(key);
         }
+        // "You may cast a creature spell from your graveyard this turn."
+        // (The Tomb of Aclazotz): that permission is used up.
+        if let Some(r) = rider.as_ref().filter(|r| r.one)
+            && let Some(i) = self
+                .grave_turn_grants
+                .iter()
+                .position(|(who, _, g)| *who == player && g == r)
+        {
+            self.grave_turn_grants.remove(i);
+        }
         // "a permanent spell of each permanent type": that type is used.
         if rider.as_ref().is_some_and(|r| r.each_type) {
             self.use_grave_type(player, way.card);

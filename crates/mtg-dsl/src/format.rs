@@ -1815,6 +1815,7 @@ impl Fmt {
                 who,
                 face,
                 of,
+                their,
             } => {
                 let n = num(*count);
                 let cs = if *count == Num::N(1) { "card" } else { "cards" };
@@ -1824,6 +1825,7 @@ impl Fmt {
                     mtg_core::card::ExileFace::Look => " face down look",
                 };
                 match who {
+                    Some(_) if *their => format!("exile top {n} {cs} of their{face}"),
                     Some(w) if *of => {
                         format!("exile top {n} {cs} of {}{face}", self.recipient(*w, t))
                     }
@@ -2061,15 +2063,23 @@ impl Fmt {
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
-            Effect::GraveCastTurn { cards, rider } => format!(
-                "graveyard cast this turn {}cards{}{}",
+            Effect::GraveCastTurn {
+                cards,
+                rider,
+                subtype,
+            } => format!(
+                "graveyard cast this turn {}cards{}{}{}{}",
                 if *cards == Filter::default() {
                     String::new()
                 } else {
                     format!("{} ", filter(cards))
                 },
                 grave_rider(rider),
-                if rider.this_turn_after { " after" } else { "" }
+                if rider.this_turn_after { " after" } else { "" },
+                if rider.one { " one" } else { "" },
+                subtype
+                    .as_ref()
+                    .map_or(String::new(), |s| format!(" is {s}"))
             ),
             Effect::ProtectionOr { to, filter: f } => format!(
                 "{} gains protection from {} or from color of choice",

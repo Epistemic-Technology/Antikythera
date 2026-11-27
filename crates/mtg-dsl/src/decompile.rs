@@ -2359,6 +2359,7 @@ impl Decompiler<'_> {
                 },
                 face: *face,
                 of: false,
+                their: false,
             },
             CoreEffect::Discover(mtg_core::card::Num::ThatMuch) => Effect::DiscoverAgain,
             CoreEffect::Discover(n) => Effect::Discover(*n),
@@ -2742,7 +2743,13 @@ impl Decompiler<'_> {
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {
                 cards: self.filter(cards),
-                rider: (**rider).clone(),
+                subtype: rider
+                    .subtype
+                    .map(|s| self.pool.subtype_name(s).to_string()),
+                rider: mtg_core::card::GraveRider {
+                    subtype: None,
+                    ..(**rider).clone()
+                },
             },
             CoreEffect::TopPermission(t) => {
                 Effect::TopPermission(Box::new(crate::ast::TopPlayAst {

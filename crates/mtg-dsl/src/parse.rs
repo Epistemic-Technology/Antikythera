@@ -11709,6 +11709,7 @@ impl P {
                     who: Some(subject),
                     face,
                     of: false,
+                    their: false,
                 })
             }
             // `each player exiles library but bottom 6 face down`.
@@ -14673,8 +14674,13 @@ impl P {
                     self.pos += 1;
                     let count = self.num()?;
                     self.cards_word()?;
-                    // `exile top 1 card of each player` (Etali).
-                    let who = if self.eat_word("of") {
+                    // `exile top 1 card of each player` (Etali); `of their`:
+                    // "of their library", the triggering player's (Kotis).
+                    let mut their = false;
+                    let who = if self.eat_words(&["of", "their"]) {
+                        their = true;
+                        Some(Recipient::TriggeringPlayer)
+                    } else if self.eat_word("of") {
                         Some(self.recipient()?)
                     } else {
                         None
@@ -14688,6 +14694,7 @@ impl P {
                     }
                     return Ok(Effect::ExileTop {
                         count,
+                        their,
                         of: who.is_some(),
                         who,
                         face,
@@ -15596,7 +15603,21 @@ impl P {
                 // `after`: "you may cast spells from your graveyard this
                 // turn" (Forgotten Cellar).
                 rider.this_turn_after = self.eat_word("after");
-                Ok(Effect::GraveCastTurn { cards, rider })
+                // `one [is Vampire]`: "You may cast a creature spell from
+                // your graveyard this turn. If you do, it enters with a
+                // finality counter on it and is a Vampire in addition to its
+                // other types." (The Tomb of Aclazotz).
+                rider.one = self.eat_word("one");
+                let subtype = if rider.one && self.eat_word("is") {
+                    Some(self.word()?)
+                } else {
+                    None
+                };
+                Ok(Effect::GraveCastTurn {
+                    cards,
+                    rider,
+                    subtype,
+                })
             }
             "grant" if self.at_words(&["graveyard", "cast", "to"]) => {
                 self.pos += 3;

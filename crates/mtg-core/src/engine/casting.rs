@@ -10985,6 +10985,16 @@ impl GameState {
                     self.objects[spell].kind = ObjKind::Token;
                 }
                 self.choose_copy_on_resolving(spell);
+                // "... and is a Vampire in addition to its other types"
+                // (The Tomb of Aclazotz).
+                let added_type = if self.grave_cast_spells.is_empty() {
+                    None
+                } else {
+                    self.grave_cast_spells
+                        .iter()
+                        .find(|(s, _)| *s == spell)
+                        .and_then(|(_, r)| r.subtype)
+                };
                 let mut counters = self.cast_way_counters(spell);
                 // "You may cast this card from your graveyard if .... If
                 // you do, this creature enters with a +1/+1 counter on it."
@@ -11010,7 +11020,7 @@ impl GameState {
                 if counters.is_some() {
                     // "that creature enters with a finality counter on it"
                     // (the permission it was cast from a graveyard by).
-                    self.put_onto_battlefield_with(
+                    let new = self.put_onto_battlefield_with(
                         spell,
                         obj.controller,
                         super::replace::Enter {
@@ -11018,6 +11028,23 @@ impl GameState {
                             ..Default::default()
                         },
                     );
+                    if let Some(t) = added_type
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let timestamp = self.tick();
+                        self.effects.push(ContinuousEffect {
+                            source: Some(new),
+                            controller: obj.controller,
+                            timestamp,
+                            duration: Duration::Permanent,
+                            affected: Affected::Objects(smallvec::smallvec![new]),
+                            parts: smallvec::smallvec![Modification::AddSubtype(t)],
+                        });
+                        self.cbump();
+                    }
                 } else if obj.alt == AltCast::Sneak {
                     self.enter_sneaking(spell, obj.controller);
                 } else if obj.alt == AltCast::Impending

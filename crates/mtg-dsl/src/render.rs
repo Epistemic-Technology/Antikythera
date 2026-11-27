@@ -7732,10 +7732,18 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = if c.text.contains(" until you reveal X ") {
                     c.text
                         .replacen(". ", &format!(", where X is {phrase}. "), 1)
-                } else {
+                } else if c.text.contains(" cards of your library") {
                     c.text.replacen(
                         " cards of your library",
                         &format!(" cards of your library, where X is {phrase}"),
+                        1,
+                    )
+                } else {
+                    // "exile the top X cards of their library, where X is
+                    // the amount of damage dealt" (Kotis).
+                    c.text.replacen(
+                        " cards of their library",
+                        &format!(" cards of their library, where X is {phrase}"),
                         1,
                     )
                 };
@@ -8868,6 +8876,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             who,
             face,
             of,
+            their,
         } => {
             let one = *count == Num::N(1);
             // "the top card of each player's library" (Etali).
@@ -8880,6 +8889,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             });
             let whose = match &of_whose {
+                _ if *their => "their",
                 Some(w) => w.as_str(),
                 None if who.is_some() => "their",
                 None => "your",
@@ -10825,10 +10835,41 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // If you cast a spell this way, ..."
         // "you may cast spells from your graveyard this turn" (Forgotten
         // Cellar).
-        Effect::GraveCastTurn { cards, rider } if rider.this_turn_after => Clause::imperative(
+        // "You may cast a creature spell from your graveyard this turn. If
+        // you do, it enters with a finality counter on it and is a Vampire
+        // in addition to its other types." (The Tomb of Aclazotz).
+        Effect::GraveCastTurn {
+            cards,
+            rider,
+            subtype,
+        } if rider.one => {
+            let kind = card_filter_phrase(cards, ctx.card);
+            let kind = kind.trim();
+            let spell = if kind.is_empty() {
+                "a spell".to_string()
+            } else {
+                with_article(&format!("{kind} spell"))
+            };
+            let mut riders = Vec::new();
+            if rider.finality {
+                riders.push("it enters with a finality counter on it".to_string());
+            }
+            if let Some(s) = subtype {
+                riders.push(format!("is {} in addition to its other types", with_article(s)));
+            }
+            let tail = if riders.is_empty() {
+                String::new()
+            } else {
+                format!(". If you do, {}", riders.join(" and "))
+            };
+            Clause::imperative(format!(
+                "you may cast {spell} from your graveyard this turn{tail}"
+            ))
+        }
+        Effect::GraveCastTurn { cards, rider, .. } if rider.this_turn_after => Clause::imperative(
             format!("you may {} this turn", grave_rider_text(cards, rider, ctx.card)),
         ),
-        Effect::GraveCastTurn { cards, rider } => Clause::imperative(format!(
+        Effect::GraveCastTurn { cards, rider, .. } => Clause::imperative(format!(
             "until end of turn, you may {}",
             grave_rider_text(cards, rider, ctx.card)
         )),

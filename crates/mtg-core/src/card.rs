@@ -8441,6 +8441,16 @@ pub struct GraveRider {
     /// only, `Effect::GraveCastTurn`).
     #[serde(default)]
     pub this_turn_after: bool,
+    /// "You may cast a creature spell from your graveyard this turn."
+    /// (The Tomb of Aclazotz): one spell by the permission, which ends as
+    /// it is cast (`Effect::GraveCastTurn` only).
+    #[serde(default)]
+    pub one: bool,
+    /// "... and is a Vampire in addition to its other types": the
+    /// permanent the spell becomes has this subtype too, for as long as
+    /// it stays on the battlefield (CR 613.1d, layer 4).
+    #[serde(default)]
+    pub subtype: Option<Subtype>,
 }
 
 /// The rest of a permission to play from the top of the library

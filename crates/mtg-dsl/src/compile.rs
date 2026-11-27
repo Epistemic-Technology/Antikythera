@@ -6641,11 +6641,17 @@ impl Compiler<'_> {
                     },
                 )));
             }
-            Effect::GraveCastTurn { cards, rider } => {
+            Effect::GraveCastTurn {
+                cards,
+                rider,
+                subtype,
+            } => {
                 let cards = self.filter(cards);
+                let mut rider = rider.clone();
+                rider.subtype = subtype.as_ref().map(|s| self.pool.subtype(s));
                 out.push(CoreEffect::GraveCastTurn {
                     cards,
-                    rider: Box::new(rider.clone()),
+                    rider: Box::new(rider),
                 });
             }
             Effect::GrantGraveyardCast(f) => {

@@ -7845,6 +7845,10 @@ pub enum Effect {
         /// `exile top 1 card of each player`: "exile the top card of each
         /// player's library" (`who` is the players, printed after).
         of: bool,
+        /// `exile top count where ... cards of their`: "exile the top X
+        /// cards of their library" (Kotis: the player dealt damage;
+        /// wording only).
+        their: bool,
     },
     /// `choose one { mode: ... }` as a triggered ability's effect: "When
     /// this creature enters, choose one —" (CR 603.3c).
@@ -7972,6 +7976,9 @@ pub enum Effect {
     /// spell this way, that creature enters with a finality counter on
     /// it." (`mtg_core::card::Effect::GraveCastTurn`).
     GraveCastTurn {
+        /// `is Vampire` last: "... and is a Vampire in addition to its
+        /// other types" (`GraveRider::subtype`).
+        subtype: Option<String>,
         cards: Filter,
         rider: mtg_core::card::GraveRider,
     },
