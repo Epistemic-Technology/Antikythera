@@ -450,6 +450,25 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
                 cards,
             });
         }
+        "sideboard" => {
+            let player = line.player()?;
+            line.colon()?;
+            let mut cards = Vec::new();
+            if !line.at_end() {
+                loop {
+                    cards.push(line.card_spec()?);
+                    if !line.comma_or_end()? {
+                        break;
+                    }
+                }
+            }
+            sc.setup.sideboards.push(ZoneSpec {
+                line: line.no,
+                zone: mtg_core::state::Zone::Command,
+                player,
+                cards,
+            });
+        }
         "start" => {
             line.keyword("turn")?;
             let turn = line.unsigned()?;

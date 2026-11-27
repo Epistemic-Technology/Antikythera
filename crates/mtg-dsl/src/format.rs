@@ -2467,6 +2467,11 @@ impl Fmt {
                 counter(*kind, *count),
                 filter(f)
             ),
+            Effect::AddCountersOneOf { kind, count, .. } => format!(
+                "put {} {} on one of them",
+                num(*count),
+                counter(*kind, *count)
+            ),
             Effect::AddCountersCapped {
                 kind,
                 count,
@@ -4292,6 +4297,25 @@ impl Fmt {
                 if *indefinite { " indefinitely" } else { "" }
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
+            Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
+            Effect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => {
+                let mut s = "wish".to_string();
+                if *library {
+                    s.push_str(" search");
+                }
+                if *legendary_creature {
+                    s.push_str(" legendary creature");
+                }
+                if *reveal > 1 || *keep > 1 {
+                    let _ = write!(s, " reveal {reveal} keep {keep}");
+                }
+                s
+            }
             Effect::ProtectionFromChosen { to } => format!(
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)
@@ -4912,11 +4936,18 @@ impl Fmt {
                 mana,
                 life,
                 any_times,
+                max_times,
                 ..
             } => format!(
                 "pay {}{}",
                 pay_amount(mana, *life),
-                if *any_times { " any times" } else { "" }
+                if *max_times > 0 {
+                    format!(" up to {max_times} times")
+                } else if *any_times {
+                    " any times".to_string()
+                } else {
+                    String::new()
+                }
             ),
             Effect::Waterbend(mana) => format!("waterbend {mana}"),
             // No syntax of its own: written as the ward keyword.
@@ -11569,6 +11600,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature) => {
             "creature card name".to_string()
         }
+        ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land) => "land card name".to_string(),
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::NotBasicLand) => {
             "card name except basic land".to_string()
         }
@@ -11740,6 +11772,11 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
             if this_turn { " this turn" } else { "" },
             if stop { " stop" } else { "" }
         ),
+        crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),
+        crate::ast::ModeHead::ReturnTargets(n) => format!("choose up to {n} return targets"),
+        crate::ast::ModeHead::Repeat { n, up_to } => {
+            format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
+        }
     }
 }
 

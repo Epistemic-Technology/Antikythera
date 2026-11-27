@@ -8422,6 +8422,137 @@ impl GameState {
         }
     }
 
+    /// `Effect::FromOutside` (CR 400.11a): cards from outside the game
+    /// (the sideboard, as definitions) and, with `library`, the library,
+    /// `reveal` of them with different names, chosen one at a time by the
+    /// controller (none if fewer can be found: "exactly"); with `keep`
+    /// fewer, the next opponent picks `keep` of them. The kept ones go to
+    /// the hand; with `library` the rest are shuffled into the library.
+    #[allow(clippy::too_many_lines)] // the picks, then the moves
+    fn bring_from_outside(
+        &mut self,
+        ctx: &mut EffectCtx,
+        reveal: u8,
+        keep: u8,
+        legendary_creature: bool,
+        library: bool,
+    ) {
+        // A candidate: a library card (its object) or a sideboard card
+        // (`ObjId::default()` and its index there).
+        #[derive(Clone, Copy)]
+        struct Cand {
+            obj: ObjId,
+            side: usize,
+            def: crate::card::CardRef,
+        }
+        let p = ctx.controller;
+        let fits =
+            |d: &crate::card::CardDef| !legendary_creature || (d.is_creature() && d.is_legendary());
+        let mut cands: Vec<Cand> = self
+            .player(p)
+            .sideboard
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| fits(self.pool.get(**d)))
+            .map(|(i, d)| Cand {
+                obj: ObjId::default(),
+                side: i,
+                def: *d,
+            })
+            .collect();
+        if library {
+            for id in &self.player(p).library {
+                let o = &self.objects[*id];
+                if fits(self.pool.get(o.card)) {
+                    cands.push(Cand {
+                        obj: *id,
+                        side: usize::MAX,
+                        def: o.card,
+                    });
+                }
+            }
+        }
+        let name = |s: &Self, c: &Cand| s.pool.get(c.def).name.clone();
+        let mut names: Vec<String> = cands.iter().map(|c| name(self, c)).collect();
+        names.sort();
+        names.dedup();
+        if names.len() < usize::from(reveal) {
+            // A library searched is shuffled all the same (CR 701.23b).
+            if library {
+                self.shuffle_library(p);
+            }
+            ctx.did = false;
+            return;
+        }
+        let mut picked: Vec<Cand> = Vec::new();
+        for _ in 0..reveal {
+            let open: Vec<Cand> = cands
+                .iter()
+                .filter(|c| !picked.iter().any(|q| name(self, q) == name(self, c)))
+                .copied()
+                .collect();
+            let options = open
+                .iter()
+                .map(|c| Choice::Discard {
+                    card: c.obj,
+                    def: c.def,
+                })
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            picked.push(open[k.min(open.len() - 1)]);
+        }
+        let mut kept = picked.clone();
+        if keep < reveal {
+            let opp = self.next_player(p);
+            kept.clear();
+            let mut left = picked.clone();
+            for _ in 0..keep {
+                let options = left
+                    .iter()
+                    .map(|c| Choice::Discard {
+                        card: c.obj,
+                        def: c.def,
+                    })
+                    .collect();
+                let k = self.choose_mid(opp, DecisionKind::ChooseCard, options);
+                kept.push(left.remove(k.min(left.len() - 1)));
+            }
+        }
+        let rest: Vec<Cand> = picked
+            .iter()
+            .filter(|c| !kept.iter().any(|k| k.obj == c.obj && k.side == c.side))
+            .copied()
+            .collect();
+        // Sideboard cards leave it, highest index first so the others
+        // keep theirs.
+        let mut gone: Vec<usize> = picked
+            .iter()
+            .filter(|c| c.side != usize::MAX && (library || kept.iter().any(|k| k.side == c.side)))
+            .map(|c| c.side)
+            .collect();
+        gone.sort_unstable_by(|a, b| b.cmp(a));
+        for i in gone {
+            self.player_mut(p).sideboard.remove(i);
+        }
+        for c in &kept {
+            if c.side == usize::MAX {
+                self.move_object(c.obj, Zone::Hand, false);
+            } else {
+                let id = self.new_object(c.def, p, Zone::Hand);
+                self.player_mut(p).hand.push(id);
+            }
+        }
+        if library {
+            for c in &rest {
+                if c.side != usize::MAX {
+                    let id = self.new_object(c.def, p, Zone::Library);
+                    self.player_mut(p).library.push(id);
+                }
+            }
+            self.shuffle_library(p);
+        }
+    }
+
     /// The modes of a modal spell being cast that have their targets
     /// (CR 601.2b).
     pub(super) fn mode_options(&self, spell: ObjId) -> Vec<Choice> {
@@ -8478,6 +8609,22 @@ impl GameState {
                 // "Choose one that hasn't been chosen" (CR 700.2).
                 o.ability
                     .is_none_or(|a| !self.mode_used(a.source, a.ability, *i, m))
+            })
+            .filter(|(_, m)| {
+                // "Choose up to X —" (CR 700.2): no more modes than X is
+                // as they are chosen.
+                m.up_to.is_none_or(|(n, parts)| {
+                    let x = match n {
+                        crate::card::Num::Count(_) => {
+                            self.eval_num_of(n, o.ability.map_or(spell, |a| a.source), o.controller)
+                        }
+                        // "When you do, choose up to that many —": the
+                        // reflexive ability's amount.
+                        crate::card::Num::ThatMuch => o.ability.map_or(0, |a| a.trigger_amount),
+                        n => n.eval(self.x_of(spell)),
+                    };
+                    u32::from(parts) <= x
+                })
             })
             .filter(|(_, m)| self.mode_targets_available(o.controller, m, source))
             .filter(|(_, m)| {
@@ -12564,6 +12711,7 @@ impl GameState {
                 let allowed = |d: &crate::card::CardDef| match kind {
                     ChoiceKind::CardName { nonland, .. } => !(nonland && d.is_land()),
                     ChoiceKind::CardNameOf(crate::card::NameKind::Creature) => d.is_creature(),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
                     ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
                         !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
                     }
@@ -15017,6 +15165,27 @@ impl GameState {
                     }
                 }
             }
+            Effect::AddCountersOneOf { kind, count, of } => {
+                let n = self.eval_num(*count, ctx);
+                let cands: Vec<ObjId> = self
+                    .recipients(ctx, *of)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                let picked = match cands.as_slice() {
+                    [] => None,
+                    [only] => Some(*only),
+                    _ => {
+                        let options = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                        let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                        Some(cands[k.min(cands.len() - 1)])
+                    }
+                };
+                match picked {
+                    Some(id) => self.add_counters(id, *kind, n),
+                    None => ctx.did = false,
+                }
+            }
             Effect::AddCountersCapped {
                 kind,
                 count,
@@ -17439,6 +17608,23 @@ impl GameState {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
             }
+            Effect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => self.bring_from_outside(ctx, *reveal, *keep, *legendary_creature, *library),
+            Effect::ChooseKept(kind) => {
+                let def = self.source_def(ctx);
+                ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+                if let Some(o) = self.objects.get_mut(ctx.source)
+                    && o.zone == Zone::Battlefield
+                {
+                    o.chosen = ctx.chosen;
+                    // Its statics read the choice (CR 607.2a).
+                    self.cbump();
+                }
+            }
             Effect::HexproofFromChosen { to, abilities } => {
                 let Some(c) = self.resolution_chosen(ctx).color() else {
                     return;
@@ -18115,6 +18301,7 @@ impl GameState {
             Effect::Pay {
                 mana,
                 any_times: true,
+                max_times,
                 ..
             } => {
                 let p = ctx.controller;
@@ -18125,7 +18312,12 @@ impl GameState {
                     }
                     req
                 };
-                let max = (1u32..=30)
+                let most = if *max_times > 0 {
+                    u32::from(*max_times)
+                } else {
+                    30
+                };
+                let max = (1u32..=most)
                     .take_while(|&n| self.can_pay(p, &times(n)))
                     .last()
                     .unwrap_or(0);

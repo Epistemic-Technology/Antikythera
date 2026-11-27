@@ -4410,6 +4410,19 @@ pub enum ModeHead {
     /// rather than a dash ("... hasn't been chosen this turn." before the
     /// bullets, Lita, Little Orphan Amphibian; wording only).
     Unchosen { this_turn: bool, stop: bool },
+    /// `choose up to X`, `choose up to count where graveyard Lesson cards`:
+    /// "choose up to X —" (", where X is ..."), no mode or up to X
+    /// different modes, X judged as the modes are chosen.
+    UpToNum(Num),
+    /// `choose 3 repeat`, `choose up to 4 repeat`: "Choose three. You may
+    /// choose the same mode more than once." (CR 700.2d), exactly or up
+    /// to that many modes, a mode repeated allowed.
+    Repeat { n: u8, up_to: bool },
+    /// `choose up to 2 return targets { mode: return target artifact card
+    /// from your graveyard to hand ... }`: "Choose up to two. Return those
+    /// cards from your graveyard to your hand." over modes that are only
+    /// their targets ("• Target artifact card."), as `choose up to 2`.
+    ReturnTargets(u8),
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -6129,6 +6142,14 @@ pub enum Effect {
         count: Num,
         filter: Filter,
     },
+    /// `put 1 stun counter on one of them`: "Put a stun counter on one of
+    /// them." (Aerith Rescue Mission): on one of the targets so far
+    /// (`of`, all of them), chosen by the controller as it resolves.
+    AddCountersOneOf {
+        kind: CounterKind,
+        count: Num,
+        of: Recipient,
+    },
     /// `put up to x +1/+0 counters on this capped 4`: "Put up to X +1/+0
     /// counters on this creature. This ability can't cause the total
     /// number of +1/+0 counters on this creature to be greater than
@@ -7193,6 +7214,22 @@ pub enum Effect {
     /// creature type except Wall`: "Choose a creature type." as the effect
     /// resolves, for `of that type` and `becomes that type` after it.
     Choose(ChoiceKind),
+    /// `choose land card name for this`: "Choose a land card name." as
+    /// the effect resolves, the choice kept as the source permanent's
+    /// (`with chosen name` in its statics), as an "as this enters" one.
+    ChooseKept(ChoiceKind),
+    /// `wish` ("put a card you own from outside the game into your
+    /// hand"), `wish reveal 2 keep 1` ("reveal exactly two cards you own
+    /// with different names from outside the game. An opponent chooses one
+    /// of them. You put that card into your hand"), `wish search legendary
+    /// creature reveal 4 keep 2` (Turtles Forever: from the library and/or
+    /// outside the game, the rest shuffled into the library).
+    FromOutside {
+        reveal: u8,
+        keep: u8,
+        legendary_creature: bool,
+        library: bool,
+    },
     /// `each land you control becomes that type`: the type chosen earlier
     /// (until end of turn).
     BecomeChosen {
@@ -7316,6 +7353,9 @@ pub enum Effect {
         /// `pay life count equal power of it`: "pay life equal to its
         /// power" (in place of `life`).
         life_count: Option<Num>,
+        /// `pay {1} up to 3 times`: "pay {1} up to three times" (with
+        /// `any_times`; 0: no limit).
+        max_times: u8,
     },
     /// `if you do, ...`: only if the optional action before happened.
     IfYouDo(Vec<Sentence>),

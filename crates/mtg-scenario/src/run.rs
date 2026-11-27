@@ -170,6 +170,7 @@ pub fn start_engine(pool: &Arc<CardPool>, sc: &Scenario) -> Result<Engine, Failu
 }
 
 impl Runner {
+    #[allow(clippy::too_many_lines)] // one block per setup line
     fn new(pool: &Arc<CardPool>, sc: &Scenario) -> Res<Runner> {
         let (turn_number, active_player, step) =
             sc.setup.start.unwrap_or((1, PlayerId(0), Step::Untap));
@@ -216,6 +217,16 @@ impl Runner {
             }
             if z.zone == Zone::Library {
                 library_given[z.player.index()] = true;
+            }
+        }
+        for z in &sc.setup.sideboards {
+            for card in &z.cards {
+                let Some(def) = pool.lookup(&card.name) else {
+                    return fail(z.line, format!("\"{}\" is not in the card pool", card.name));
+                };
+                for _ in 0..card.count {
+                    players[z.player.index()].sideboard.push(def);
+                }
             }
         }
         for (i, p) in players.iter_mut().enumerate() {

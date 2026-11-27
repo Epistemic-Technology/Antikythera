@@ -5348,6 +5348,14 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// "Put a stun counter on one of them." (Aerith Rescue Mission): the
+    /// controller chooses one of `of`'s objects still on the battlefield
+    /// as it resolves (CR 608.2d) and puts the counters on it alone.
+    AddCountersOneOf {
+        kind: CounterKind,
+        count: Num,
+        of: Recipient,
+    },
     /// "Put up to X +1/+0 counters on this creature. This ability can't
     /// cause the total number of +1/+0 counters on this creature to be
     /// greater than four." (the Clockwork creatures): `count` counters, but
@@ -6164,6 +6172,27 @@ pub enum Effect {
     /// the effect resolves, for the rest of the resolution's "of that
     /// type", "of the chosen color" filters and "becomes that type".
     Choose(ChoiceKind),
+    /// "When this land enters, choose a land card name." (Petrified
+    /// Hamlet): `Choose`, and the choice becomes the source permanent's,
+    /// read by its static abilities as an "as this enters" choice is
+    /// (CR 607.2a); none if it has left the battlefield.
+    ChooseKept(ChoiceKind),
+    /// Cards from outside the game (CR 400.11a; in the engine a player's
+    /// sideboard, `PlayerState::sideboard`, cards not yet objects): the
+    /// controller chooses `reveal` cards they own with different names
+    /// (with `library`, from their library and/or outside the game; with
+    /// `legendary_creature`, only legendary creature cards), exactly that
+    /// many or none; with `keep` fewer, the next opponent chooses `keep`
+    /// of them. Those go to the hand; with `library` the rest are
+    /// shuffled into the library, otherwise they stay where they were.
+    /// North Wind Avatar (1, 1), Extrapolate the Impossible (2, 1),
+    /// Turtles Forever (4, 2, legendary creatures, library).
+    FromOutside {
+        reveal: u8,
+        keep: u8,
+        legendary_creature: bool,
+        library: bool,
+    },
     /// "Each land you control becomes that type until end of turn": the
     /// color, creature type, or basic land type chosen earlier in the
     /// resolution (`Choose`).
@@ -6248,6 +6277,11 @@ pub enum Effect {
         /// "that many" after "If you do" is it.
         #[serde(default)]
         life_count: Option<Num>,
+        /// With `any_times`, "you may pay {1} up to three times"
+        /// (Hawkeye, Master Marksman): at most this many times (0: no
+        /// limit).
+        #[serde(default)]
+        max_times: u8,
     },
     /// "If you do, [these]": only if the optional action before happened
     /// (CR 608.2c).
@@ -7816,6 +7850,7 @@ impl Effect {
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
                 | Effect::PickTarget { .. }
+                | Effect::AddCountersOneOf { .. }
                 // "Move any number of +1/+1 counters": how many is asked as
                 // it resolves (Bioshift; it panicked outside a "you may").
                 | Effect::MoveCounters {
@@ -7858,6 +7893,8 @@ impl Effect {
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
                 | Effect::Choose(_)
+                | Effect::ChooseKept(_)
+                | Effect::FromOutside { .. }
                 | Effect::IfThisWay { .. }
                 | Effect::IfExcessDamage(_)
                 | Effect::ChooseAct { .. }
@@ -8323,6 +8360,8 @@ pub enum NameKind {
     Creature,
     /// "Choose a card name other than a basic land card name."
     NotBasicLand,
+    /// "Choose a land card name."
+    Land,
 }
 
 /// What a chosen-name ban forbids (`PlayerStaticKind::ChosenName`).
@@ -11706,6 +11745,11 @@ pub struct Mode {
     /// A named mode's name ("• Smash the Chest — Destroy target
     /// artifact."), printed before its effect; it has no rules meaning.
     pub name: Option<String>,
+    /// "Choose up to X —" with a variable X (CR 700.2): this set of `.1`
+    /// modes can be chosen only while `.1` is at most `.0`'s value, judged
+    /// as the modes are chosen (X of the ability or spell, a count).
+    #[serde(default)]
+    pub up_to: Option<(Num, u8)>,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).

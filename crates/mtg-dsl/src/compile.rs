@@ -2411,6 +2411,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: m.name.clone(),
+                up_to: None,
             });
         }
         let pair = |a: &CoreMode, b: &CoreMode| {
@@ -2428,6 +2429,7 @@ impl Compiler<'_> {
                     more: Vec::new(),
                     once: mtg_core::card::ModeOnce::Any,
                     name: None,
+                    up_to: None,
                 };
             }
             CoreMode {
@@ -2442,6 +2444,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             }
         };
         if two {
@@ -2591,10 +2594,11 @@ impl Compiler<'_> {
                 }
                 return Ok(singles);
             }
-            ModeHead::OneOrMore => n,
+            ModeHead::OneOrMore | ModeHead::UpToNum(_) => n,
             ModeHead::OneOrBoth if n == 2 => n,
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
-            ModeHead::UpTo(k) => usize::from(k).min(n),
+            ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
+            ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
         // The chosen mode is kept in four bits (`CastInfo`).
         if !(2..=4).contains(&n) {
@@ -2609,9 +2613,59 @@ impl Compiler<'_> {
                 .filter(|i| bits & (1 << i) != 0)
                 .map(|i| &singles[i])
                 .collect();
-            out.push(combined_mode(&parts));
+            let mut m = combined_mode(&parts);
+            if let ModeHead::UpToNum(x) = head {
+                m.up_to = Some((x, u8::try_from(parts.len()).unwrap_or(u8::MAX)));
+            }
+            out.push(m);
         }
-        if matches!(head, ModeHead::UpTo(_)) {
+        if matches!(
+            head,
+            ModeHead::UpTo(_) | ModeHead::UpToNum(_) | ModeHead::ReturnTargets(_)
+        ) {
+            out.push(combined_mode(&[]));
+        }
+        if out.len() > 16 {
+            return self.err("at most sixteen sets of modes");
+        }
+        Ok(out)
+    }
+
+    /// "Choose three. You may choose the same mode more than once." (CR
+    /// 700.2d): every combination of exactly `k` of the modes (`up_to`: one
+    /// to `k`, then no mode at all, last), a mode repeated allowed, each
+    /// mode's instances in printed order, in dictionary order of their
+    /// modes' numbers (1+1+1, 1+1+2, ..., 3+3+3).
+    fn repeat_modes(
+        &mut self,
+        singles: &[CoreMode],
+        k: u8,
+        up_to: bool,
+    ) -> Result<Vec<CoreMode>, CompileError> {
+        fn combos(
+            n: usize,
+            from: usize,
+            left: u8,
+            cur: &mut Vec<usize>,
+            out: &mut Vec<Vec<usize>>,
+        ) {
+            for i in from..n {
+                cur.push(i);
+                out.push(cur.clone());
+                if left > 1 {
+                    combos(n, i, left - 1, cur, out);
+                }
+                cur.pop();
+            }
+        }
+        let mut sets = Vec::new();
+        combos(singles.len(), 0, k, &mut Vec::new(), &mut sets);
+        let mut out: Vec<CoreMode> = sets
+            .iter()
+            .filter(|s| up_to || s.len() == usize::from(k))
+            .map(|s| combined_mode(&s.iter().map(|i| &singles[*i]).collect::<Vec<_>>()))
+            .collect();
+        if up_to {
             out.push(combined_mode(&[]));
         }
         if out.len() > 16 {
@@ -2646,6 +2700,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             };
             for (k, p) in parts.iter().enumerate() {
                 let at = (
@@ -2714,6 +2769,7 @@ impl Compiler<'_> {
                 more: Vec::new(),
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
+                up_to: None,
             };
             for (k, i) in set.iter().enumerate() {
                 let p = &singles[*i];
@@ -4448,6 +4504,13 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
+            Effect::AddCountersOneOf { kind, count, of } => {
+                out.push(CoreEffect::AddCountersOneOf {
+                    kind: *kind,
+                    count: *count,
+                    of: r(*of),
+                });
+            }
             // One instruction per kind, in printed order (CR 122.6: each is
             // its own event).
             Effect::AddCounterList { counters, to } => {
@@ -5624,6 +5687,21 @@ impl Compiler<'_> {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::Choose(kind));
             }
+            Effect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => out.push(CoreEffect::FromOutside {
+                reveal: *reveal,
+                keep: *keep,
+                legendary_creature: *legendary_creature,
+                library: *library,
+            }),
+            Effect::ChooseKept(kind) => {
+                let kind = self.choice_kind(kind);
+                out.push(CoreEffect::ChooseKept(kind));
+            }
             Effect::BecomeChosen {
                 to,
                 color,
@@ -6031,11 +6109,13 @@ impl Compiler<'_> {
                 life,
                 any_times,
                 life_count,
+                max_times,
             } => out.push(CoreEffect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
                 life_count: *life_count,
+                max_times: *max_times,
             }),
             Effect::UnlessYou { act, effect } => {
                 let mut acts = Vec::new();
@@ -9996,6 +10076,7 @@ fn extort(i: u8) -> Ability {
         life: 0,
         any_times: false,
         life_count: None,
+        max_times: 0,
     }])]);
     let drain = Sentence {
         effects: vec![
@@ -11301,6 +11382,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
         more: Vec::new(),
         once: mtg_core::card::ModeOnce::Any,
         name: None,
+        up_to: None,
     };
     for (k, p) in parts.iter().enumerate() {
         let at = (

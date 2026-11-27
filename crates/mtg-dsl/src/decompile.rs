@@ -1359,6 +1359,11 @@ impl Decompiler<'_> {
                 count: *count,
                 to: r(*to),
             },
+            CoreEffect::AddCountersOneOf { kind, count, of } => Effect::AddCountersOneOf {
+                kind: *kind,
+                count: *count,
+                of: r(*of),
+            },
             CoreEffect::DealDamageDivided { amount, to } => Effect::DealDamageDivided {
                 amount: *amount,
                 to: r(*to),
@@ -2017,6 +2022,18 @@ impl Decompiler<'_> {
                 indefinite: *indefinite,
             },
             CoreEffect::Choose(kind) => Effect::Choose(self.choice_kind(*kind)),
+            CoreEffect::ChooseKept(kind) => Effect::ChooseKept(self.choice_kind(*kind)),
+            CoreEffect::FromOutside {
+                reveal,
+                keep,
+                legendary_creature,
+                library,
+            } => Effect::FromOutside {
+                reveal: *reveal,
+                keep: *keep,
+                legendary_creature: *legendary_creature,
+                library: *library,
+            },
             CoreEffect::BecomeChosen {
                 to,
                 color,
@@ -2138,11 +2155,13 @@ impl Decompiler<'_> {
                 life,
                 any_times,
                 life_count,
+                max_times,
             } => Effect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
                 life_count: *life_count,
+                max_times: *max_times,
             },
             CoreEffect::UnlessYou { act, effects } => Effect::UnlessYou {
                 act: Box::new(

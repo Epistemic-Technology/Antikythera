@@ -1088,6 +1088,10 @@ pub enum LossReason {
 #[derive(Clone, Debug)]
 pub struct PlayerState {
     pub life: i32,
+    /// The player's cards outside the game (CR 400.11a: the sideboard),
+    /// as definitions: an effect that brings one in makes it an object
+    /// (`Effect::FromOutside`).
+    pub sideboard: Vec<crate::card::CardRef>,
     /// Index 0 is the bottom; the last element is the top.
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,

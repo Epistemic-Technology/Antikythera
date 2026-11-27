@@ -1303,6 +1303,9 @@ impl P {
         if self.eat_words(&["creature", "card", "name"]) {
             return Ok(ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature));
         }
+        if self.eat_words(&["land", "card", "name"]) {
+            return Ok(ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land));
+        }
         if self.eat_words(&["nonland", "card", "name"]) {
             return Ok(ChoiceKind::CardName {
                 nonland: true,
@@ -4816,7 +4819,8 @@ impl P {
                 let lone_modes = self.targets.is_empty()
                     && matches!(effects.as_slice(), [s] if s.label.is_none()
                         && matches!(s.effects.as_slice(), [Effect::Modes(_) | Effect::ModesTwo(_)
-                            | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth, _)]));
+                            | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth
+                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_), _)]));
                 if lone_modes {
                     match effects.pop().and_then(|mut s| s.effects.pop()) {
                         Some(Effect::Modes(modes)) => return Ok(Ability::Modal(modes)),
@@ -6156,9 +6160,30 @@ impl P {
             (ModeHead::OneOrBoth, 4)
         } else if w(1, "up") && w(2, "to") {
             match self.peek_at(3) {
+                Some(Tok::Num(k)) if *k > 0 && w(4, "repeat") => (
+                    ModeHead::Repeat {
+                        n: u8::try_from(*k).ok()?,
+                        up_to: true,
+                    },
+                    5,
+                ),
+                Some(Tok::Num(k)) if *k > 0 && w(4, "return") && w(5, "targets") => {
+                    (ModeHead::ReturnTargets(u8::try_from(*k).ok()?), 6)
+                }
                 Some(Tok::Num(k)) if *k > 0 => (ModeHead::UpTo(u8::try_from(*k).ok()?), 4),
                 _ => return None,
             }
+        } else if let Some(Tok::Num(k)) = self.peek_at(1)
+            && *k > 1
+            && w(2, "repeat")
+        {
+            (
+                ModeHead::Repeat {
+                    n: u8::try_from(*k).ok()?,
+                    up_to: false,
+                },
+                3,
+            )
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
             let n = if this_turn { 5 } else { 3 };
@@ -10467,6 +10492,18 @@ impl P {
             self.pos += n;
             return Ok(Effect::ModesOf(head, self.modes_block()?));
         }
+        // "choose up to X —", "choose up to X, where X is ... —".
+        if self.at_words(&["choose", "up", "to"])
+            && (self.word_at(3).is_some_and(|w| w.eq_ignore_ascii_case("x"))
+                && self.peek_at(4) == Some(&Tok::LBrace)
+                || self.word_at(3).as_deref() == Some("count")
+                || self.at_words(&["choose", "up", "to", "that", "much"])
+                    && self.peek_at(5) == Some(&Tok::LBrace))
+        {
+            self.pos += 3;
+            let n = self.num()?;
+            return Ok(Effect::ModesOf(ModeHead::UpToNum(n), self.modes_block()?));
+        }
         // "choose one { mode: ... }": a modal triggered ability.
         if self.at_words(&["choose", "one"]) && self.peek_at(2) == Some(&Tok::LBrace) {
             self.pos += 2;
@@ -14500,7 +14537,13 @@ impl P {
                     || self.at_word("number")
                     || self.at_words(&["nonland", "card", "name"]) =>
             {
-                Ok(Effect::Choose(self.choice_kind(false)?))
+                let kind = self.choice_kind(false)?;
+                // `choose land card name for this`: the choice is the
+                // permanent's, for its statics (Petrified Hamlet).
+                if self.eat_words(&["for", "this"]) {
+                    return Ok(Effect::ChooseKept(kind));
+                }
+                Ok(Effect::Choose(kind))
             }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
@@ -15162,6 +15205,28 @@ impl P {
                 let who = self.recipient()?;
                 Ok(Effect::ReduceSpeed { who })
             }
+            // `wish`, `wish reveal 2 keep 1`, `wish search legendary
+            // creature reveal 4 keep 2`: cards from outside the game.
+            "wish" => {
+                let library = self.eat_word("search");
+                let legendary_creature = library && self.eat_words(&["legendary", "creature"]);
+                let (reveal, keep) = if self.eat_word("reveal") {
+                    let r = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.expect_word("keep")?;
+                    (r, u8::try_from(self.number()?).unwrap_or(u8::MAX))
+                } else {
+                    (1, 1)
+                };
+                if keep == 0 || keep > reveal {
+                    return self.fail("`wish reveal N keep K`: K from 1 to N");
+                }
+                Ok(Effect::FromOutside {
+                    reveal,
+                    keep,
+                    legendary_creature,
+                    library,
+                })
+            }
             "dread" if self.at_words(&["card", "to", "hand"]) => {
                 self.pos += 3;
                 Ok(Effect::DreadCardToHand)
@@ -15189,6 +15254,17 @@ impl P {
                         count,
                         filter,
                     });
+                }
+                // `put 1 stun counter on one of them`: "Put a stun counter
+                // on one of them." (one of the targets so far, chosen as
+                // it resolves).
+                if more.is_empty() && self.at_words(&["one", "of", "them"]) {
+                    if self.targets.len() < 2 {
+                        return self.fail("`one of them` needs two targets or more before it");
+                    }
+                    self.pos += 3;
+                    let of = Recipient::Targets(0, self.targets.len());
+                    return Ok(Effect::AddCountersOneOf { kind, count, of });
                 }
                 let to = self.recipient()?;
                 if more.is_empty() {
@@ -15625,17 +15701,32 @@ impl P {
                     life: 0,
                     any_times: false,
                     life_count: Some(n),
+                    max_times: 0,
                 })
             }
             "pay" => {
                 let (mana, life) = self.pay_amount()?;
                 // `pay {1}{G} any times`: "any number of times".
-                let any_times = life == 0 && self.eat_words(&["any", "times"]);
+                let mut any_times = life == 0 && self.eat_words(&["any", "times"]);
+                let mut max_times = 0;
+                // `pay {1} up to 3 times`: "up to three times".
+                if life == 0
+                    && !any_times
+                    && self.at_words(&["up", "to"])
+                    && matches!(self.peek_at(2), Some(Tok::Num(k)) if *k > 0)
+                    && self.word_at(3).as_deref() == Some("times")
+                {
+                    self.pos += 2;
+                    max_times = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                    self.pos += 1;
+                    any_times = true;
+                }
                 Ok(Effect::Pay {
                     mana,
                     life,
                     any_times,
                     life_count: None,
+                    max_times,
                 })
             }
             "proliferate" => {

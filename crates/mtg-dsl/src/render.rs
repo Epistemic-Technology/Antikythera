@@ -5210,6 +5210,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::Creature) => {
             "a creature card name".to_string()
         }
+        ChoiceKind::CardNameOf(mtg_core::card::NameKind::Land) => "a land card name".to_string(),
         ChoiceKind::CardNameOf(mtg_core::card::NameKind::NotBasicLand) => {
             "a card name other than a basic land card name".to_string()
         }
@@ -10919,7 +10920,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Effect::ModesOf(h @ crate::ast::ModeHead::Unchosen { stop: true, .. }, _) => {
                     format!("{}.", mode_head_text(*h))
                 }
-                Effect::ModesOf(h, _) => format!("{} —", mode_head_text(*h)),
+                Effect::ModesOf(h, _) => mode_head_full(*h, ctx),
                 _ => "choose one —".to_string(),
             };
             for m in modes {
@@ -11667,6 +11668,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "put {c} on {}",
                 with_article(&filter_phrase(filter, ctx.card, false))
             ))
+        }
+        // "Put a stun counter on one of them."
+        Effect::AddCountersOneOf { kind, count, .. } => {
+            Clause::imperative(format!("put {} on one of them", counters(*count, *kind)))
         }
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
@@ -16221,7 +16226,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let c = Clause::with_subject(*to, s, format!("{verb} {what}"));
             if *indefinite { c } else { c.until_eot() }
         }
-        Effect::Choose(kind) => Clause::imperative(format!("choose {}", choice_noun(kind))),
+        // CR 400.11a.
+        Effect::FromOutside {
+            reveal,
+            keep,
+            legendary_creature,
+            library,
+        } => {
+            let n = |k: u8| count_words(Num::N(u32::from(k)), "one");
+            let kind = if *legendary_creature { "legendary creature " } else { "" };
+            Clause::imperative(if *reveal == 1 {
+                "put a card you own from outside the game into your hand".to_string()
+            } else if *library {
+                format!(
+                    "search your library and/or outside the game for exactly {} {kind}cards you own with different names, then reveal those cards. An opponent chooses {} of them. Put the chosen cards into your hand and shuffle the rest into your library",
+                    n(*reveal),
+                    n(*keep)
+                )
+            } else {
+                format!(
+                    "reveal exactly {} {kind}cards you own with different names from outside the game. An opponent chooses {} of them. You put that card into your hand",
+                    n(*reveal),
+                    n(*keep)
+                )
+            })
+        }
+        Effect::Choose(kind) | Effect::ChooseKept(kind) => {
+            Clause::imperative(format!("choose {}", choice_noun(kind)))
+        }
         Effect::ProtectionFromChosen { to } => {
             let s = ctx.subj(*to);
             let verb = ctx.verb(*to, "gains", "gain");
@@ -16382,11 +16414,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             mana,
             life,
             any_times,
+            max_times,
             ..
         } => Clause::imperative(if *life > 0 && !mana.is_empty() {
             format!("pay {mana} and {life} life")
         } else if *life > 0 {
             format!("pay {life} life")
+        } else if *max_times > 0 {
+            // "When you do, choose up to that many —" follows.
+            format!(
+                "pay {mana} up to {} times",
+                count_words(Num::N(u32::from(*max_times)), "one")
+            )
         } else if *any_times {
             // "When you pay this cost one or more times, ..." follows.
             ctx.paid_times = true;
@@ -26382,7 +26421,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let mut out = match a {
                 Ability::ModalBoth(_) => "Choose one or both —".to_string(),
                 Ability::ModalTwo(_) => "Choose two —".to_string(),
-                Ability::ModalOf(h, _) => capitalize(&format!("{} —", mode_head_text(*h))),
+                Ability::ModalOf(h, _) => {
+                    let mut hctx = Ctx::new(card, lookup, &[]);
+                    capitalize(&mode_head_full(*h, &mut hctx))
+                }
                 // "Choose one. If this spell was cast using teamwork,
                 // choose both instead."
                 Ability::ModalIf {
@@ -26418,12 +26460,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 _ => "Choose one —".to_string(),
             };
+            let only_targets = matches!(
+                a,
+                Ability::ModalOf(crate::ast::ModeHead::ReturnTargets(_), _)
+            );
             for m in modes {
                 let mut ctx = Ctx::new(card, lookup, &m.targets);
                 ctx.current = Some(a);
                 out.push_str("\n• ");
                 push_mode_name(&mut out, m);
-                out.push_str(&sentences(&m.effects, &mut ctx));
+                let text = sentences(&m.effects, &mut ctx);
+                // "• Target artifact card.": the shared return in the head
+                // says where from and to.
+                match only_targets.then(|| {
+                    text.strip_prefix("Return ")?
+                        .strip_suffix(" from your graveyard to your hand.")
+                }) {
+                    Some(Some(t)) => {
+                        out.push_str(&capitalize(t));
+                        out.push('.');
+                    }
+                    _ => out.push_str(&text),
+                }
             }
             out
         }
@@ -30022,6 +30080,41 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
             "choose one that hasn't been chosen{}",
             if this_turn { " this turn" } else { "" }
         ),
+        // The ", where X is ..." is added where the card's counts are at
+        // hand (`mode_head_full`).
+        crate::ast::ModeHead::UpToNum(_) => "choose up to X".to_string(),
+        crate::ast::ModeHead::ReturnTargets(n) => format!(
+            "choose up to {}. Return those cards from your graveyard to your hand.",
+            count_words(Num::N(u32::from(n)), "one")
+        ),
+        crate::ast::ModeHead::Repeat { n, up_to } => format!(
+            "choose {}{}. You may choose the same mode more than once.",
+            if up_to { "up to " } else { "" },
+            count_words(Num::N(u32::from(n)), "one")
+        ),
+    }
+}
+
+/// `mode_head_text` with its ending: " —", or nothing after "You may
+/// choose the same mode more than once."; "choose up to X, where X is the
+/// number of Lesson cards in your graveyard —" (Bumi, King of Three
+/// Trials).
+fn mode_head_full(head: crate::ast::ModeHead, ctx: &mut Ctx) -> String {
+    match head {
+        crate::ast::ModeHead::Repeat { .. } | crate::ast::ModeHead::ReturnTargets(_) => {
+            mode_head_text(head)
+        }
+        crate::ast::ModeHead::UpToNum(Num::Count(i)) => {
+            let phrase = ctx
+                .card
+                .counts
+                .get(usize::from(i))
+                .map(|c| count_phrase_in(&c.expr, ctx, false))
+                .unwrap_or_default();
+            format!("choose up to X, where X is {phrase} —")
+        }
+        crate::ast::ModeHead::UpToNum(Num::ThatMuch) => "choose up to that many —".to_string(),
+        h => format!("{} —", mode_head_text(h)),
     }
 }
 
