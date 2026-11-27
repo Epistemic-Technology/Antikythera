@@ -400,6 +400,9 @@ pub enum Keyword {
     /// 701.27): no effect transforms it. A restriction kept with the
     /// keywords.
     CantTransform,
+    /// "can't become suspected" (Airtight Alibi; CR 701.60): suspecting it
+    /// does nothing. A restriction kept with the keywords.
+    CantBeSuspected,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -669,7 +672,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 82] = [
+    pub const ALL: [Keyword; 83] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -752,6 +755,7 @@ impl Keyword {
         Keyword::CantBeEquipped,
         Keyword::AssignsNegativePower,
         Keyword::StationsToughness,
+        Keyword::CantBeSuspected,
     ];
 
     /// The keyword as Oracle prints it.
@@ -838,6 +842,7 @@ impl Keyword {
             Keyword::UntapsDuringOthers => "untaps during each other player's untap step",
             Keyword::MayNotUntap => "may choose not to untap",
             Keyword::CantBeEquipped => "can't be equipped",
+            Keyword::CantBeSuspected => "can't become suspected",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -1376,6 +1381,10 @@ pub enum CombatWith {
     /// "creature that saddled it this turn" (CR 702.171): the same for a
     /// saddle cost.
     Saddled,
+    /// "a Vehicle crewed by this creature this turn" (CR 702.122): the
+    /// source was tapped to pay its crew cost this turn (Balthier and
+    /// Fran).
+    CrewedBy,
 }
 
 /// Game-state qualifiers of a filter beyond tapped, attacking, blocking,
@@ -3108,6 +3117,17 @@ pub enum SplitDest {
     Exile,
 }
 
+/// What `Effect::Cloak` cloaks.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum CloakFrom {
+    /// A card the controller chooses from their hand.
+    Hand,
+    /// Any number of face-up creatures the controller controls with
+    /// disguise (CR 702.168), chosen, exiled, then cloaked: the cards that
+    /// reached exile.
+    Disguised,
+}
+
 /// Where in its owner's library an object is put.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum LibraryPlace {
@@ -3562,11 +3582,15 @@ pub enum TurnEvent {
     /// you haven't activated an exhaust ability this turn", Elvish
     /// Refueler).
     ExhaustActivated,
+    /// Permanents the player turned face up (CR 702.37e, 708.8): by the
+    /// special action, or by an effect the player controlled ("you turned
+    /// a permanent face up this turn", Oblivious Bookworm).
+    TurnedFaceUp,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 44;
+    pub const COUNT: usize = 45;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3597,7 +3621,8 @@ impl TurnEvent {
             | TurnEvent::DamageSource
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
-            | TurnEvent::LibraryToGraveyard => true,
+            | TurnEvent::LibraryToGraveyard
+            | TurnEvent::TurnedFaceUp => true,
             TurnEvent::TokenEvents
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
@@ -5869,6 +5894,30 @@ pub enum Effect {
     LookAtFaceDown {
         what: Recipient,
     },
+    /// "Reveal target face-down permanent. If it's a creature card, you
+    /// may turn it face up." (Hauntwoods Shrieker; CR 701.20, 708.8): every
+    /// player learns the card; the printed card decides (its rulings), and
+    /// turning it face up this way pays no cost.
+    RevealFaceDown {
+        what: Recipient,
+    },
+    /// "return it to the battlefield face down under its owner's control
+    /// if it's a permanent card, then turn it face up" (Yarus, Roar of the
+    /// Old Gods; CR 708.8): the card in a graveyard enters face down as a
+    /// 2/2, then turns face up, so "turned face up" abilities trigger and
+    /// "enters" abilities of the card don't.
+    ReturnFaceDownTurnUp {
+        what: Recipient,
+    },
+    /// "exile it and up to one creature that saddled it this turn, then
+    /// return those cards to the battlefield under their owner's control"
+    /// (Fortune, Loyal Steed; CR 400.7): the source, if it is still on the
+    /// battlefield, and up to one permanent matching `also` the controller
+    /// chooses as it resolves are exiled together, then each card that
+    /// reached exile returns under its owner's control.
+    FlickerWith {
+        also: ObjFilter,
+    },
     /// "Look at target player's hand, the top card of that player's
     /// library, and any face-down creatures they control." (CR 708.5):
     /// the controller learns those cards; information only.
@@ -6683,6 +6732,12 @@ pub enum Effect {
         /// finishes; the rest go as usual.
         #[serde(default)]
         cast: bool,
+        /// "Look at the top five cards of your library, cloak two of them,
+        /// and put the rest on the bottom of your library in a random
+        /// order." (Hide in Plain Sight): the cards taken are cloaked (CR
+        /// 701.58a).
+        #[serde(default)]
+        cloak: bool,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -7028,6 +7083,14 @@ pub enum Effect {
     /// if it's a creature card (CR 701.58b).
     CloakTop {
         of: Recipient,
+    },
+    /// Cloak (CR 701.58a) other cards: "Cloak a card from your hand."
+    /// (Vannifar), "Exile any number of face-up creatures you control with
+    /// disguise in a face-down pile, shuffle that pile, then cloak them."
+    /// (Expose the Culprit). Each enters face down under the controller's
+    /// control as a 2/2 creature with ward {2}.
+    Cloak {
+        from: CloakFrom,
     },
     /// Paradigm's delayed trigger (CR 702.192a): a copy of the paradigm
     /// card (`GameState::paradigms`, by the trigger's source) is made in
@@ -7602,6 +7665,7 @@ impl Effect {
         matches!(
             self,
             Effect::YouMay(_)
+                | Effect::RevealFaceDown { .. }
                 // "If that creature would die this turn, exile it instead"
                 // (Obliterating Bolt) may meet another replacement effect
                 // as soon as it exists (CR 616.1; Rest in Peace).
@@ -7741,6 +7805,9 @@ impl Effect {
                 // What enters is not known until it resolves.
                 | Effect::GraveyardToBattlefield { .. }
                 | Effect::CloakTop { .. }
+                | Effect::Cloak { .. }
+                | Effect::ReturnFaceDownTurnUp { .. }
+                | Effect::FlickerWith { .. }
                 | Effect::CastParadigmCopy
         )
     }
@@ -8691,6 +8758,7 @@ pub struct TopPlayMore {
 /// A permission to play from the top of the library given until end of
 /// turn (`Effect::TopPermission`, `GameState::top_grants`).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // one per permission
 pub struct TopPlay {
     /// "play lands".
     pub lands: bool,
@@ -8701,6 +8769,10 @@ pub struct TopPlay {
     /// "If you cast a spell this way, pay life equal to its mana value
     /// rather than pay its mana cost." (Gwenom, Remorseless).
     pub life: bool,
+    /// "Until end of turn, you may look at face-down creatures you don't
+    /// control any time." (Lumbering Laundry; CR 708.5).
+    #[serde(default)]
+    pub face_down: bool,
 }
 
 /// How often a static free-cast permission may be used
@@ -12101,6 +12173,12 @@ pub struct CardDef {
     pub kicker_targets: Option<u8>,
     /// What this spell's own text takes off its cost (affinity).
     pub self_cost: Option<SelfCost>,
+    /// "Disguise {5}{R}. This cost is reduced by {1} for each instant and
+    /// sorcery card in your graveyard." (Fugitive Codebreaker): what the
+    /// card's text takes off its morph or disguise cost as it is turned
+    /// face up (CR 601.2f, 702.168).
+    #[serde(default)]
+    pub morph_less: Option<SelfCost>,
     /// "This spell costs {3} less to cast if it targets a tapped
     /// creature" (negative) or "{2} more ... a Dragon": generic mana, and
     /// what the first target must match.
@@ -15240,6 +15318,7 @@ impl Builder {
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
+            morph_less: None,
             buyback: None,
             buyback_sacrifice: None,
             morph: None,
@@ -15457,6 +15536,13 @@ impl Builder {
     pub fn kicker_cost(mut self, cost: Cost) -> Self {
         self.0.kicker = Some(Box::new(cost.mana.clone()));
         self.0.kicker_cost = Some(Box::new(cost));
+        self
+    }
+
+    /// What the card's text takes off its morph or disguise cost.
+    #[must_use]
+    pub fn morph_less(mut self, less: SelfCost) -> Self {
+        self.0.morph_less = Some(less);
         self
     }
 

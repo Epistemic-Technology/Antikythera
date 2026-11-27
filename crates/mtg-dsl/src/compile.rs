@@ -939,6 +939,14 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Disguise(cost)) => {
                     b = b.morph(cost.clone(), mtg_core::card::MorphKind::Disguise);
                 }
+                Ability::Mechanic(Mechanic::DisguiseLess(cost, times)) => {
+                    b = b
+                        .morph(cost.clone(), mtg_core::card::MorphKind::Disguise)
+                        .morph_less(mtg_core::card::SelfCost {
+                            per: 1,
+                            times: *times,
+                        });
+                }
                 Ability::Mechanic(Mechanic::Dash(cost)) => {
                     b = b.dash(cost.clone());
                 }
@@ -1797,6 +1805,7 @@ impl Compiler<'_> {
                             | Mechanic::Morph(_)
                             | Mechanic::Megamorph(_)
                             | Mechanic::Disguise(_)
+                            | Mechanic::DisguiseLess(..)
                             | Mechanic::Dash(_)
                             | Mechanic::Warp(_)
                             | Mechanic::Bestow(_)
@@ -2291,6 +2300,7 @@ impl Compiler<'_> {
                     CombatRef::BlockingOrBlockedByThis => CombatWith::BlockingOrBlockedBy,
                     CombatRef::CrewedIt => CombatWith::Crewed,
                     CombatRef::SaddledIt => CombatWith::Saddled,
+                    CombatRef::CrewedByThis => CombatWith::CrewedBy,
                 }
             }),
             that_player: f.that_player,
@@ -2921,6 +2931,7 @@ impl Compiler<'_> {
                 StaticCondition::OptionalCostPaid
             }
             StaticCond::Saddled => StaticCondition::Saddled,
+            StaticCond::NotSaddled => StaticCondition::Not(Box::new(StaticCondition::Saddled)),
             StaticCond::LandEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::LandEntered, TurnWho::You)
             }
@@ -3150,8 +3161,11 @@ impl Compiler<'_> {
             StaticCond::CounterPutThisTurn => {
                 StaticCondition::happened(TurnEvent::PlusCountersOn, TurnWho::You)
             }
-            StaticCond::FaceDownEnteredThisTurn => {
+            StaticCond::FaceDownEnteredThisTurn | StaticCond::FaceDownPermanentEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::FaceDownEntered, TurnWho::You)
+            }
+            StaticCond::TurnedFaceUpThisTurn => {
+                StaticCondition::happened(TurnEvent::TurnedFaceUp, TurnWho::You)
             }
             StaticCond::CreatureEnteredThisTurn { other } => StaticCondition::Happened {
                 count: TurnCount {
@@ -3783,7 +3797,8 @@ impl Compiler<'_> {
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
             | Recipient::TheTriggeringObject
-            | Recipient::TriggeringOneOfThem => CoreRecipient::TriggeringObject,
+            | Recipient::TriggeringOneOfThem
+            | Recipient::TriggeringOneOfOthers => CoreRecipient::TriggeringObject,
             Recipient::TriggeringThey if tmap.they_target => CoreRecipient::ControllerOf(ti(0)),
             Recipient::TriggeringPlayer | Recipient::TriggeringThey => {
                 CoreRecipient::TriggeringPlayer
@@ -4484,6 +4499,8 @@ impl Compiler<'_> {
             Effect::CloakTop => out.push(CoreEffect::CloakTop {
                 of: CoreRecipient::You,
             }),
+            Effect::CloakTopOf(who) => out.push(CoreEffect::CloakTop { of: r(*who) }),
+            Effect::Cloak(from) => out.push(CoreEffect::Cloak { from: *from }),
             Effect::ExchangeControl { what } => match what[..] {
                 [one] => out.push(CoreEffect::ExchangeControl { a: r(one), b: None }),
                 [x, y] => out.push(CoreEffect::ExchangeControl {
@@ -4652,6 +4669,17 @@ impl Compiler<'_> {
                 });
             }
             Effect::TurnFaceDown { what } => out.push(CoreEffect::TurnFaceDown { what: r(*what) }),
+            Effect::FlickerWith { also } => {
+                out.push(CoreEffect::FlickerWith {
+                    also: self.filter(also),
+                });
+            }
+            Effect::ReturnFaceDownTurnUp { what } => {
+                out.push(CoreEffect::ReturnFaceDownTurnUp { what: r(*what) });
+            }
+            Effect::RevealFaceDown { what } => {
+                out.push(CoreEffect::RevealFaceDown { what: r(*what) });
+            }
             Effect::LookAtFaceDown { what } => {
                 out.push(CoreEffect::LookAtFaceDown { what: r(*what) });
             }
@@ -5851,7 +5879,24 @@ impl Compiler<'_> {
                 ) {
                     return self.err("`otherwise` needs a conditional sentence before it");
                 }
-                let effects = self.sentences(inner)?;
+                let mut effects = self.sentences(inner)?;
+                // "You lose life equal to that card's mana value if this
+                // creature isn't saddled. Otherwise, each opponent loses
+                // that much life." (Caustic Bronco): "that much" is the
+                // amount of the sentence before, not the event's.
+                if let Some(CoreEffect::IfCondition(_, then)) = out.last()
+                    && let [CoreEffect::LoseLife { amount, .. }] = then.as_slice()
+                {
+                    for e in &mut effects {
+                        if let CoreEffect::LoseLife {
+                            amount: a @ Num::ThatMuch,
+                            ..
+                        } = e
+                        {
+                            *a = *amount;
+                        }
+                    }
+                }
                 out.push(CoreEffect::Otherwise(effects));
             }
             Effect::Instead { .. } => {
@@ -6654,6 +6699,7 @@ impl Compiler<'_> {
                 rest_hand,
                 exile,
                 cast,
+                cloak,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| mtg_core::card::DigField {
@@ -6669,6 +6715,7 @@ impl Compiler<'_> {
                     rest_hand: *rest_hand,
                     exile: *exile,
                     cast: *cast,
+                    cloak: *cloak,
                     field,
                     second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                     count: *count,
@@ -6756,6 +6803,18 @@ impl Compiler<'_> {
                         spells,
                         look: t.more.look,
                         life: t.more.life,
+                        face_down: false,
+                    },
+                )));
+            }
+            Effect::LookFaceDownThisTurn => {
+                out.push(CoreEffect::TopPermission(Box::new(
+                    mtg_core::card::TopPlay {
+                        lands: false,
+                        spells: None,
+                        look: false,
+                        life: false,
+                        face_down: true,
                     },
                 )));
             }
@@ -8743,6 +8802,7 @@ impl Compiler<'_> {
                 | Mechanic::Morph(_)
                 | Mechanic::Megamorph(_)
                 | Mechanic::Disguise(_)
+                | Mechanic::DisguiseLess(..)
                 | Mechanic::Dash(_)
                 | Mechanic::Warp(_)
                 | Mechanic::Bestow(_)
@@ -10508,6 +10568,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Morph(_)
         | Mechanic::Megamorph(_)
         | Mechanic::Disguise(_)
+        | Mechanic::DisguiseLess(..)
         | Mechanic::Ninjutsu(_)
         | Mechanic::Scavenge(_)
         | Mechanic::Dash(_)

@@ -6724,6 +6724,9 @@ impl GameState {
         if matches!(with, CombatWith::Crewed | CombatWith::Saddled) {
             return self.crewed.contains(&(source, id));
         }
+        if with == CombatWith::CrewedBy {
+            return self.crewed.contains(&(id, source));
+        }
         if self
             .objects
             .get(source)
@@ -6746,7 +6749,7 @@ impl GameState {
             CombatWith::Blocking => blocking(),
             CombatWith::BlockedBy => blocked_by(),
             CombatWith::BlockingOrBlockedBy => blocking() || blocked_by(),
-            CombatWith::Crewed | CombatWith::Saddled => false,
+            CombatWith::Crewed | CombatWith::Saddled | CombatWith::CrewedBy => false,
         }
     }
 

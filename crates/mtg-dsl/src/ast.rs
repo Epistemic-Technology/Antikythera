@@ -1841,6 +1841,9 @@ pub enum CombatRef {
     CrewedIt,
     /// `saddled it`: "that saddled it this turn" (CR 702.171).
     SaddledIt,
+    /// `crewed by this`: "crewed by this creature this turn" (CR 702.122;
+    /// a Vehicle the source crewed, Balthier and Fran).
+    CrewedByThis,
 }
 
 /// What a filter's objects must be attached to.
@@ -3141,6 +3144,10 @@ pub enum Mechanic {
     Megamorph(ManaCost),
     /// CR 702.168: morph with ward {2} while face down.
     Disguise(ManaCost),
+    /// `disguise {5}{R} less count each graveyard instant or sorcery`:
+    /// "Disguise {5}{R}. This cost is reduced by {1} for each instant and
+    /// sorcery card in your graveyard." (Fugitive Codebreaker).
+    DisguiseLess(ManaCost, Num),
     /// CR 702.49: `ninjutsu {1}{U}`: from the hand, return an unblocked
     /// attacker you control; this card enters tapped and attacking.
     Ninjutsu(ManaCost),
@@ -3877,6 +3884,8 @@ pub enum StaticCond {
     /// `saddled`: "it's saddled"; after a trigger, `while saddled`
     /// ("Whenever this creature attacks while saddled, ...", CR 702.171b).
     Saddled,
+    /// `not saddled`: "this creature isn't saddled" (Caustic Bronco).
+    NotSaddled,
     /// `land entered this turn` (landfall): "you had a land enter the
     /// battlefield under your control this turn".
     LandEnteredThisTurn,
@@ -4054,6 +4063,13 @@ pub enum StaticCond {
     /// `face-down creature entered this turn`: "a face-down creature
     /// entered the battlefield under your control this turn".
     FaceDownEnteredThisTurn,
+    /// `face-down permanent entered this turn`: "a permanent entered the
+    /// battlefield face down under your control this turn" (the same turn
+    /// log, worded for any permanent; CR 708.3).
+    FaceDownPermanentEnteredThisTurn,
+    /// `turned face up this turn`: "you turned a permanent face up this
+    /// turn" (by the special action or an effect you controlled).
+    TurnedFaceUpThisTurn,
     /// `creature entered this turn`, `another creature entered this turn`
     /// ("another creature entered the battlefield under your control this
     /// turn").
@@ -5717,6 +5733,10 @@ pub enum Recipient {
     /// one of them"): the triggering object, the first of the batch that
     /// made it trigger (the engine picks it for the player).
     TriggeringOneOfThem,
+    /// `one of the other creatures`: the same, worded after "one or more
+    /// other creatures ... enter" ("you may suspect one of the other
+    /// creatures", Frantic Scapegoat).
+    TriggeringOneOfOthers,
     TriggeringPlayer,
     DefendingPlayer,
     /// `that defending player`: the defending player, printed "defending
@@ -6227,6 +6247,24 @@ pub enum Effect {
     /// target face-down creature."
     LookAtFaceDown {
         what: Recipient,
+    },
+    /// `reveal face-down target face-down permanent`: "Reveal target
+    /// face-down permanent. If it's a creature card, you may turn it face
+    /// up." (Hauntwoods Shrieker).
+    RevealFaceDown {
+        what: Recipient,
+    },
+    /// `return it face down then turn face up`: "return it to the
+    /// battlefield face down under its owner's control if it's a permanent
+    /// card, then turn it face up" (Yarus).
+    ReturnFaceDownTurnUp {
+        what: Recipient,
+    },
+    /// `flicker this and up to 1 creature saddled it chosen`: "exile it and up to one creature that saddled it this
+    /// turn, then return those cards to the battlefield under their
+    /// owner's control" (Fortune, Loyal Steed).
+    FlickerWith {
+        also: Filter,
     },
     /// `look at hand top and face-down of target player`: "Look at target
     /// player's hand, the top card of that player's library, and any
@@ -7432,6 +7470,15 @@ pub enum Effect {
     },
     /// `cloak top` (CR 701.58a): "cloak the top card of your library".
     CloakTop,
+    /// `cloak top of that player` (CR 701.58a): "cloak the top card of
+    /// that player's library" (Etrata, Deadly Fugitive): the card is the
+    /// controller's, face down.
+    CloakTopOf(Recipient),
+    /// `cloak from hand`: "cloak a card from your hand" (Vannifar);
+    /// `cloak disguised`: "exile any number of face-up creatures you
+    /// control with disguise in a face-down pile, shuffle that pile, then
+    /// cloak them" (Expose the Culprit). CR 701.58a.
+    Cloak(mtg_core::card::CloakFrom),
     /// `airbend target nonland permanent` (CR 701.65a): "Airbend target
     /// nonland permanent."
     Airbend {
@@ -7697,6 +7744,9 @@ pub enum Effect {
         /// mana cost. Put the rest ..." (Cosmic Cube): the card taken is
         /// cast from the library as the effect finishes.
         cast: bool,
+        /// `take 2 card cloak rest bottom random`: "cloak two of them" (CR
+        /// 701.58a; Hide in Plain Sight).
+        cloak: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -8185,6 +8235,9 @@ pub enum Effect {
     /// Jace planeswalkers you control on any player's turn any time you
     /// could cast an instant." (Jace's Machinations).
     LoyaltyAnyTime(Filter),
+    /// `may look face-down this turn`: "Until end of turn, you may look at
+    /// face-down creatures you don't control any time." (CR 708.5).
+    LookFaceDownThisTurn,
     /// `target permanent you control gains protection from artifact or
     /// from color of choice`: "gains protection from artifacts or from the
     /// color of your choice until end of turn" (CR 702.16): the controller
