@@ -279,3 +279,30 @@ scenario "Part in Friendship: a bigger creature card goes to hand" {
   assert hand A contains "Hill Giant"
   assert battlefield A lacks "Hill Giant"
 }
+
+scenario "Zimone: a land entered and a prime number of lands, Primo with that many counters" {
+  battlefield A: "Zimone, All-Questioning", 2 "Forest"
+  hand A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: play "Island"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Primo, the Indivisible"
+  assert counters "Primo, the Indivisible" +1/+1 3
+  assert power "Primo, the Indivisible" 3
+}
+
+scenario "Zimone: four lands isn't prime" {
+  battlefield A: "Zimone, All-Questioning", 3 "Forest"
+  hand A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: play "Island"
+  run_to turn 2 cleanup
+  assert battlefield A lacks "Primo, the Indivisible"
+}
+
+scenario "Zimone: no land entered this turn" {
+  battlefield A: "Zimone, All-Questioning", 3 "Forest"
+  start turn 2 A precombat_main
+  run_to turn 2 cleanup
+  assert battlefield A lacks "Primo, the Indivisible"
+}

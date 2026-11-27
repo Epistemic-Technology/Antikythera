@@ -3003,7 +3003,7 @@ are four or more permanent types among cards in your graveyard"; `if count
 Caves you control plus the number of Cave cards in your graveyard is three
 or greater"), judged as a static ability's counts are; `if count 10 differently named Gate you control` prints "If you control
 ten or more Gates with different names" (Maze's End); `prime <count>` is
-the count when it is a prime number and 0 otherwise, so `if land entered
+the count when it is a prime number and 0 otherwise, so `if entered land
 this turn and count 1 prime land you control` prints "if a land entered the
 battlefield under your control this turn and you control a prime number of
 lands" and `put count that many prime land you control +1/+1 counters on
