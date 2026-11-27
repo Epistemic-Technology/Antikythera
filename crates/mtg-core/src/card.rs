@@ -12149,6 +12149,11 @@ pub struct CardDef {
     /// object created (`GameState::pick_cost_cards`).
     #[serde(skip)]
     pub pick_cost: bool,
+    /// Filled in by `CardPool::add`: has an `AbilityDef::TargetedLife`
+    /// ("Spells your opponents cast that target this creature cost an
+    /// additional 3 life"), so a targeting decision looks for one in play.
+    #[serde(skip)]
+    pub targeted_life: bool,
     /// Filled in by `CardPool::add`: a static whose condition names a part
     /// of the turn, so step changes refresh the cache.
     #[serde(skip)]
@@ -14440,6 +14445,10 @@ impl CardPool {
             || def.foretell.is_some()
             || def.plot.is_some();
         def.pick_cost = def.picks_many_cost();
+        def.targeted_life = def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::TargetedLife(_)));
         def.printed = Some(crate::state::Characteristics {
             def: r,
             colors: def.colors(),
@@ -14777,6 +14786,7 @@ impl Builder {
         Builder(CardDef {
             hand_static: false,
             pick_cost: false,
+            targeted_life: false,
             spent: SpentUse::default(),
             step_static: false,
             any_static: false,

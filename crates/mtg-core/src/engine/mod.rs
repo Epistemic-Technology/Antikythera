@@ -1552,8 +1552,16 @@ impl GameState {
                     }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
-                    // much life (CR 119.4).
-                    if !is_ability && self.pool.targeted_life {
+                    // much life (CR 119.4). Only a permanent with such an
+                    // ability makes a target cost life: with none in play,
+                    // no target is asked about.
+                    if !is_ability
+                        && self.pool.targeted_life
+                        && self
+                            .battlefield
+                            .iter()
+                            .any(|id| self.pool.get(self.objects[*id].def).targeted_life)
+                    {
                         let life = self.player(caster).life;
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
