@@ -2353,8 +2353,6 @@ impl<'a> Ctx<'a> {
             ),
             Recipient::EachOfYourOpponents => "each of your opponents".to_string(),
             Recipient::AnOpponent => "an opponent".to_string(),
-            // Only as the subject of "gains control of" (`subj`).
-            Recipient::AnotherPlayer => "that player".to_string(),
             Recipient::Source => self.source(),
             Recipient::SourceNamed => {
                 self.source_mentioned = true;
@@ -2467,7 +2465,9 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringOneOfThem => "one of them".to_string(),
             Recipient::SameToken | Recipient::CreatedThatToken => "that token".to_string(),
             Recipient::SameTheToken => "the token".to_string(),
+            // `AnotherPlayer` only as the subject of "gains control of".
             Recipient::TriggeringPlayer
+            | Recipient::AnotherPlayer
             | Recipient::ThatOwner(_)
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
@@ -8744,10 +8744,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*what);
             let src = ctx.source();
             Clause::imperative(format!(
-                "its owner may put {o} on top of their library. If they do, {src} deals {} \
+                "its owner may put {o} on top of their library. If they do, {src} deals {damage} \
                  damage to them. If they didn't put the card on top of their library, they put \
-                 it on the bottom",
-                damage
+                 it on the bottom"
             ))
         }
         Effect::CantAttackYouThisTurn { who } => {

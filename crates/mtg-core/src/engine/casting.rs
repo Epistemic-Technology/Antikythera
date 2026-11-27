@@ -2084,6 +2084,7 @@ impl GameState {
     /// the active player, the chooser picks each slot's permanents among
     /// that player's; what was chosen and what could have been are
     /// remembered for "the rest" and "chosen this way".
+    #[allow(clippy::too_many_lines)] // the players, then each slot's picks
     fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
         let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
         match spec.who {
