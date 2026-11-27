@@ -1027,8 +1027,6 @@ impl Compiler<'_> {
                 Ability::AuraStays => {
                     b = b.aura_stays();
                 }
-                // CR 104.2a: moot in a two-player game.
-                Ability::TwoPlayer(_) => {}
                 Ability::Mechanic(Mechanic::Ascend) => {
                     b = b.marks(mtg_core::card::Marks::ASCEND);
                 }

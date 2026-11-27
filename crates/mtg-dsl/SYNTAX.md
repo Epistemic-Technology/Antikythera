@@ -4757,7 +4757,7 @@ do` then sees:
   Galvus.") remembers what its `choose ... chosen` chose while it is that
   object (`GameState::chosen_links`), and the trigger sees that permanent
   leave for any zone. `as this transforms choose opponent` ("As this
-  creature transforms into Shinryu, Transcendent Rival, choose an
+  creature transforms into Shinryu, choose an
   opponent.") and `when chosen player loses you win` ("When the chosen
   player loses the game, you win the game.") print as written and do
   nothing more: in a two-player game the one opponent is chosen, and its

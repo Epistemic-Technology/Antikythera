@@ -21268,7 +21268,15 @@ impl P {
 
     #[allow(clippy::too_many_lines)]
     fn trigger_one(&mut self) -> R<Trigger> {
-        if self.eat_words(&["the", "chosen", "creature", "leaves", "the", "battlefield"]) {
+        if self.eat_words(&[
+            "when",
+            "the",
+            "chosen",
+            "creature",
+            "leaves",
+            "the",
+            "battlefield",
+        ]) {
             return Ok(Trigger::ChosenLeaves);
         }
         // CR 714.2: `chapter 1, 2`.

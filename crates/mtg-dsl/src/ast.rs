@@ -4387,7 +4387,7 @@ pub enum UnchosenWording {
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum TwoPlayerLine {
     /// `as this transforms choose opponent`: "As this creature transforms
-    /// into Shinryu, Transcendent Rival, choose an opponent." (the one
+    /// into Shinryu, choose an opponent." (the one
     /// opponent).
     AsTransformsChooseOpponent,
     /// `when chosen player loses you win`: "When the chosen player loses

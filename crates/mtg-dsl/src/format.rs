@@ -6385,9 +6385,8 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.unchosen {
         match f.unchosen_wording {
-            crate::ast::UnchosenWording::Other => {}
+            crate::ast::UnchosenWording::Other | crate::ast::UnchosenWording::AndChosen => {}
             crate::ast::UnchosenWording::NotChosen => words.push("not chosen this way".to_string()),
-            crate::ast::UnchosenWording::AndChosen => {}
             crate::ast::UnchosenWording::Except => {
                 words.push("except chosen this way".to_string());
             }

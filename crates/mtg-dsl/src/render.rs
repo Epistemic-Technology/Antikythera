@@ -1465,16 +1465,17 @@ fn shared_where_x(s: &str) -> std::borrow::Cow<'_, str> {
     let Some(b) = s[a + W.len()..].find(W).map(|b| b + a + W.len()) else {
         return s.into();
     };
-    let (x, y) = (&s[a + W.len()..], &s[b + W.len()..]);
-    let common = x
+    let (first, second) = (&s[a + W.len()..], &s[b + W.len()..]);
+    let common = first
         .char_indices()
-        .zip(y.chars())
-        .find(|((_, c), d)| c != d)
-        .map_or(x.len().min(y.len()), |((i, _), _)| i);
+        .zip(second.chars())
+        .find(|((_, one), other)| one != other)
+        .map_or(first.len().min(second.len()), |((at, _), _)| at);
     // The explanation ends at a word's end in both places.
-    let what = &x[..common];
+    let what = &first[..common];
     let ends = |rest: &str| rest.is_empty() || rest.starts_with([',', ' ', '.']);
-    if what.is_empty() || !ends(&x[common..]) || !ends(&y[common..]) || what.contains(',') {
+    if what.is_empty() || !ends(&first[common..]) || !ends(&second[common..]) || what.contains(',')
+    {
         return s.into();
     }
     let tail = format!("{W}{what}");
@@ -4016,7 +4017,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             match f.unchosen_wording {
                 UnchosenWording::Other => {}
                 UnchosenWording::NotChosen => s.push_str(" not chosen this way"),
-                UnchosenWording::AndChosen => {}
+                // "creatures other than Zenos yae Galvus and the chosen
+                // creature".
+                UnchosenWording::AndChosen => {
+                    let this = format!(" other than {}", this_ref(card));
+                    s = s.replacen(&this, &format!("{this} and the chosen creature"), 1);
+                }
                 UnchosenWording::Except => {
                     let mut n = g.clone();
                     n.who = None;
@@ -4403,10 +4409,6 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     let other_late = f.chosen.is_some() && !chosen_first;
     if f.other_than_this && !other_late {
         let _ = write!(s, " other than {}", this_ref(card));
-        // "creatures other than Zenos yae Galvus and the chosen creature".
-        if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::AndChosen {
-            s.push_str(" and the chosen creature");
-        }
     }
     if f.not_granter {
         let _ = write!(s, " other than {}", card.name);
@@ -26336,7 +26338,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::TwoPlayer(crate::ast::TwoPlayerLine::AsTransformsChooseOpponent) => format!(
             "As this {} transforms into {}, choose an opponent.",
             self_noun(card),
-            card.name
+            short_name(card)
         ),
         Ability::TwoPlayer(crate::ast::TwoPlayerLine::ChosenPlayerLosesYouWin) => {
             "When the chosen player loses the game, you win the game.".to_string()

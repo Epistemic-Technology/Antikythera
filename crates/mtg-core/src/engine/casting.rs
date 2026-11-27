@@ -1834,10 +1834,11 @@ impl GameState {
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
         // the player's own (CR 701.21a).
-        let any_controller = matches!(
-            act,
-            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::Choose
-        ) && filter.who.is_none();
+        // "Choose a creature an opponent controls" (Zenos yae Galvus): a
+        // choice is of anyone's, the filter's controller judged as usual.
+        let any_controller = (matches!(act, ChooseAct::Bounce | ChooseAct::Untap)
+            && filter.who.is_none())
+            || act == ChooseAct::Choose;
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self
@@ -1881,9 +1882,15 @@ impl GameState {
                 .filter(|id| {
                     (act != ChooseAct::Tap || !self.objects[*id].tapped)
                         && (act != ChooseAct::Untap || self.objects[*id].tapped)
-                        && self
-                            .characteristics(*id)
-                            .is_some_and(|c| filter.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                        && self.characteristics(*id).is_some_and(|c| {
+                            filter.matches(
+                                *id,
+                                self.objects[*id].controller,
+                                &c,
+                                Some(ctx.source),
+                                Some(p),
+                            )
+                        })
                         && self.status_ok(filter, *id)
                         // "a creature that saddled it this turn".
                         && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)

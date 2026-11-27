@@ -534,3 +534,53 @@ scenario "Amazing Spider-Man: web-slinging needs a tapped creature to return" {
   run_to turn 1 postcombat_main
   assert hand A contains "Ultimecia, Time Sorceress"
 }
+
+scenario "Zenos yae Galvus: entering, the creatures other than him and the chosen creature get -2/-2" {
+  battlefield A: 5 "Swamp", "Savannah Lions"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  hand A: "Zenos yae Galvus"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert graveyard A contains "Savannah Lions"
+  assert graveyard B contains "Grizzly Bears"
+  assert power "Hill Giant" 3
+  assert power "Serra Angel" 2
+  assert power "Zenos yae Galvus" 4
+  run_to turn 2 upkeep
+  assert power "Serra Angel" 4
+}
+
+scenario "Zenos yae Galvus: when the chosen creature leaves the battlefield, he transforms" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Zenos yae Galvus", "Murder"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Shinryu, Transcendent Rival"
+}
+
+scenario "Zenos yae Galvus: another creature leaving doesn't transform him" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Zenos yae Galvus", "Murder"
+  turn 1 A: cast "Zenos yae Galvus"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Murder" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Zenos yae Galvus"
+}
+
+scenario "Shinryu: the chosen player losing the game is your win" {
+  life B 8
+  battlefield A: "Shinryu, Transcendent Rival"
+  turn 1 A: attack "Shinryu, Transcendent Rival"
+  run_to end
+  assert winner A
+}
