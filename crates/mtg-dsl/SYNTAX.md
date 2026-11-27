@@ -2385,7 +2385,12 @@ Gerrard); `with greatest power of all` compares with every controller's
 matching permanents, as a target check `destroy target creature if target
 1 is creature with greatest power of all` printing "Destroy target
 creature if no other creature has greater power." (Getaway Glamer: ties
-match);
+match); `with different powers` on a dig's take constrains the set taken,
+no two cards sharing a printed power (`dig count where power reveal take
+any andor creature or Vehicle card with different powers rest bottom
+random`: "... Put any number of creature and/or Vehicle cards with
+different powers from among them into your hand. ...", Rip, Spawn Hunter;
+elsewhere it doesn't restrict);
 `colored` ("target creature that's one or more colors", not colorless,
 CR 105.2; also written `that's one or more colors`).
 A chosen color or type comes last: `creature you control of chosen color`

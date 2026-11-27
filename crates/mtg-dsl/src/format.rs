@@ -6268,6 +6268,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_modular {
         words.push("with modular".to_string());
     }
+    if f.status.different_powers {
+        words.push("with different powers".to_string());
+    }
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }

@@ -17637,7 +17637,8 @@ impl P {
                 || self.at_stmt_end()
                 || !self.word_at(0).is_some_and(|w| {
                     card_type(&w).is_some() || w.starts_with("non") || color(&w).is_some()
-                }) {
+                })
+            {
                 None
             } else {
                 let f = self.filter()?;
@@ -20354,6 +20355,11 @@ impl P {
                     // `with greatest power of all`: "no other creature has
                     // greater power" (every controller's).
                     f.status.greatest_all = self.eat_words(&["of", "all"]);
+                }
+                // "creature and/or Vehicle cards with different powers".
+                "with" if self.at_words(&["with", "different", "powers"]) => {
+                    f.status.different_powers = true;
+                    self.pos += 3;
                 }
                 // "with toughness greater than its power".
                 "with" if self.at_words(&["with", "toughness", "greater", "than", "power"]) => {

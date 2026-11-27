@@ -1953,6 +1953,9 @@ struct Ctx<'a> {
     returned_cards: u64,
     /// Printing a "where X is" count.
     in_where: bool,
+    /// The trigger's condition named the source ("if Rip is tapped"):
+    /// "where X is its power" after it, even for a dig.
+    cond_named: bool,
 }
 
 impl<'a> Ctx<'a> {
@@ -2010,6 +2013,7 @@ impl<'a> Ctx<'a> {
             another_targets: 0,
             returned_cards: 0,
             in_where: false,
+            cond_named: false,
         }
     }
 
@@ -4294,6 +4298,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_modular {
         s.push_str(" with modular");
+    }
+    if f.status.different_powers {
+        s.push_str(" with different powers");
     }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
@@ -6799,7 +6806,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     }
                     g = h.or.as_deref();
                 }
-                let many = format!("cards you own in exile{tail} that are {}", parts.join(" or "));
+                let many = format!(
+                    "cards you own in exile{tail} that are {}",
+                    parts.join(" or ")
+                );
                 if *graveyard && !each {
                     return format!("the total number of {many}");
                 }
@@ -7761,7 +7771,9 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mentioned = ctx.source_mentioned;
                 // "look at the top X cards of your library, where X is this
                 // creature's power" (Famished Worldsire): a dig names it.
-                if named_in_cost_only(ctx, &c) || matches!(e, Effect::Dig { .. }) {
+                if named_in_cost_only(ctx, &c)
+                    || (matches!(e, Effect::Dig { .. }) && !ctx.cond_named)
+                {
                     ctx.source_mentioned = false;
                 }
                 let phrase = count_phrase_in(&count.expr, ctx, false);
@@ -10374,6 +10386,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 (Some(w), false, true) => format!(
                     "You may put {w} from among them into your hand. Put {}",
+                    rest("the rest")
+                ),
+                // "Put any number of creature and/or Vehicle cards with
+                // different powers from among them into your hand. Put the
+                // rest on the bottom ..." (Rip, Spawn Hunter).
+                (Some(w), false, false) if w.contains(" with different powers ") => format!(
+                    "Put {} from among them into your hand. Put {}",
+                    w.replacen(" with different powers cards", " cards with different powers", 1),
                     rest("the rest")
                 ),
                 (Some(w), false, false) => format!(
@@ -22937,7 +22957,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     };
                     let mut g = f.clone();
                     g.who = None;
-                    format!("you control a prime number of {}", filter_phrase(&g, card, true))
+                    format!(
+                        "you control a prime number of {}",
+                        filter_phrase(&g, card, true)
+                    )
                 }
                 // "you control ten or more Gates with different names"
                 // (Maze's End).
@@ -25039,6 +25062,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // it" likewise.
                     if cond.starts_with(&format!("if {} is ", this_ref(card))) {
                         ctx.source_mentioned = true;
+                        ctx.cond_named = true;
                     }
                     out.push_str(&cond);
                 }

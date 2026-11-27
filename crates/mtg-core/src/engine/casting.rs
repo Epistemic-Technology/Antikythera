@@ -1189,9 +1189,9 @@ impl GameState {
                 return CountExpr::prime_or_zero(self.eval_count(inner, ctx));
             }
             CountExpr::ItsCreatureTypes(max) => {
-                return self.characteristics(ctx.source).map_or(0, |c| {
-                    crate::layers::creature_type_count(&c).min(*max)
-                });
+                return self
+                    .characteristics(ctx.source)
+                    .map_or(0, |c| crate::layers::creature_type_count(&c).min(*max));
             }
             CountExpr::LibraryTop => usize::from(!self.player(ctx.controller).library.is_empty()),
             CountExpr::PlayersDidntDiscard { n, filter } => {
@@ -19626,8 +19626,24 @@ impl GameState {
                     let bound = total_mv.map(|t| self.eval_num(t, ctx));
                     let mv =
                         |s: &Self, id: ObjId| s.pool.get(s.objects[id].def).mana_cost.mana_value();
+                    // "with different powers": no power taken twice.
+                    let distinct = filter.as_ref().is_some_and(|f| {
+                        let mut g = Some(f);
+                        let mut any = false;
+                        while let Some(h) = g {
+                            any |= h.status.different_powers;
+                            g = h.or.as_deref();
+                        }
+                        any
+                    });
+                    let power = |s: &Self, id: ObjId| s.base_characteristics(&s.objects[id]).power;
                     for (f, may) in picks {
                         let used: u32 = taken.iter().map(|id| mv(self, *id)).sum();
+                        let powers: SmallVec<[i16; 8]> = if distinct {
+                            taken.iter().map(|id| power(self, *id)).collect()
+                        } else {
+                            SmallVec::new()
+                        };
                         let mut options: Vec<Choice> = top
                             .iter()
                             .copied()
@@ -19635,6 +19651,7 @@ impl GameState {
                                 !taken.contains(id)
                                     && matches(self, f, *id)
                                     && bound.is_none_or(|b| used + mv(self, *id) <= b)
+                                    && !powers.contains(&power(self, *id))
                             })
                             .map(|id| Choice::Target(Target::Object(id)))
                             .collect();

@@ -1534,6 +1534,12 @@ pub struct StatusQuals {
     /// has greater power", Getaway Glamer).
     #[serde(default)]
     pub greatest_all: bool,
+    /// "any number of creature and/or Vehicle cards with different powers
+    /// from among them" (Rip, Spawn Hunter): no two cards taken by a dig
+    /// share a power. A constraint on the set taken, judged by the dig's
+    /// choice; matching one object it doesn't restrict.
+    #[serde(default)]
+    pub different_powers: bool,
     /// "creatures that aren't of the chosen type" (Kindred Judgment): the
     /// choice `ObjFilter::chosen` fills in is excluded instead of required
     /// (a changeling is of every type, CR 702.73a). A characteristic, not
@@ -2805,7 +2811,7 @@ impl CountExpr {
     /// `n` if it is a prime number, else 0 (`CountExpr::Prime`).
     #[must_use]
     pub fn prime_or_zero(n: u32) -> u32 {
-        let prime = n >= 2 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0);
+        let prime = n >= 2 && (2..=n.isqrt()).all(|d| !n.is_multiple_of(d));
         if prime { n } else { 0 }
     }
 
@@ -2907,8 +2913,8 @@ impl CountExpr {
             | CountExpr::Times(_, c)
             | CountExpr::Difference(_, c)
             | CountExpr::Less(_, c)
-            | CountExpr::AtLeast(_, c) => c.in_static(),
-            CountExpr::Prime(c) => c.in_static(),
+            | CountExpr::AtLeast(_, c)
+            | CountExpr::Prime(c) => c.in_static(),
             CountExpr::Divided { inner, .. } => inner.in_static(),
             CountExpr::Permanents(_)
             | CountExpr::Domain
