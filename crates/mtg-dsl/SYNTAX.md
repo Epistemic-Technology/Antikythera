@@ -172,7 +172,7 @@ like the card; either half may still be cast alone.
 | `spell: <effects>` | What an instant or sorcery does on resolution. |
 | `gift card`, `gift food`, `gift tapped fish`, `gift treasure` | Gift (CR 702.174): "Gift a card" ("a Food", "a tapped Fish", "a Treasure"), printed first. As the spell is cast its caster may promise the gift to the opponent; an instant or sorcery gives it (they draw a card, or create the token) before its other effects as it resolves, a permanent by its own "When this permanent enters, if its gift cost was paid" trigger. The engine keeps a promised gift as the kicker flag, so the card's "if the gift was promised" is written with the kicker conditions: `if kicked, <clause>` ("If the gift was promised, ..."; a target first named there is chosen only if it was, CR 702.174m, also in an `instead` after a sentence with no targets: `deal 2 damage to each creature; if kicked, instead deal 1 damage to any target and deal 2 damage to each creature`; the spell names itself again), `if kicked, also ...`, `triggered when this enters if kicked: ...`, `... if kicked` after a sentence, and `if not kicked, <clause>` ("If the gift wasn't promised, ..."). Trigger `whenever you give a gift` ("Whenever you give a gift, draw a card."): after a promised gift is given, as the spell resolves or as the permanent's gift trigger resolves. |
 | `spree { mode {2}{B}: <effects> mode {1}: <effects> }` | Spree (CR 702.172): one to three modes, each with an additional cost ("Spree", then "+ {2}{B} — Destroy target creature."). The caster chooses one or more of them and pays their costs on top; each chosen mode keeps its own targets. The engine's modes are the sets of the printed modes, the set with bits N being mode N (in scenarios, `mode 3` is the first two). |
-| `tiered { mode "Thunder" {0}: <effects> mode "Thundara" {3}: <effects> }` | Tiered (CR 702.183): two or more named modes, each with an additional cost; the caster chooses exactly one and pays its cost on top ("Tiered (Choose one additional cost.)", then "• Thunder — {0} — Thunder Magic deals 2 damage to target creature."). Only the modes whose cost can be paid are offered; a copy keeps the mode. In scenarios, `mode N` is the Nth mode. |
+| `tiered { mode "Thunder" {0}: <effects> mode "Thundara" {3}: <effects> }` | Tiered (CR 702.183): two or more named modes, each with an additional cost; the caster chooses exactly one and pays its cost on top ("Tiered (Choose one additional cost.)", then "• Thunder — {0} — Thunder Magic deals 2 damage to target creature."). Only the modes whose cost can be paid are offered; a copy keeps the mode. In scenarios, `mode N` is the Nth mode. Modes alike but for a base power and toughness (`mode "Galian Beast" {0}: until end of turn, target creature you control gains ability { ... } and has base power and toughness 3/2`) print "Tiered", the shared sentence once with "has the chosen base power and toughness", then "• Galian Beast — {0} — 3/2." (Vincent's Limit Break). |
 | `pawprint 5 { mode 1: <effects> mode 2: <effects> mode 3: <effects> }` | "Choose up to five {P} worth of modes. You may choose the same mode more than once." (CR 700.2d, 700.2i), then "{P} — ...", "{P}{P} — ...": each mode with its number of pawprints. The engine's modes are every nonempty combination, a mode repeated allowed, whose pawprints total at most the limit (at most sixteen), each instance with its own targets, in printed order; they are listed in dictionary order of their modes' numbers (for 1, 2, 3 pawprints and five: 1, 1+1, 1+1+1, 1+1+1+1, 1+1+1+1+1, 1+1+1+2, 1+1+2, 1+1+3, 1+2, 1+2+2, 1+3, 2, 2+2, 2+3, 3; in scenarios `mode 13` is 2+2). |
 | `choose one { mode: <effects> ... }` | A modal spell (CR 700.2), one `mode` line per mode. `choose one or both { ... }` takes two modes, either or both ("Choose one or both —"). As a triggered ability's effect (`triggered when this enters: choose one { ... }`) the mode is chosen as the ability goes on the stack (CR 603.3c), each mode with its own targets. `choose two { ... }` (three or four unnamed modes) chooses two different modes (CR 700.2d; "Choose two —"), as a spell (`choose two { ... }` or `spell: choose two { ... }`) or as a triggered ability's effect (`triggered when this enters: choose two { ... }`: "When this creature enters, choose two —"); the engine offers the pairs of modes, in order. A named mode, `mode "Smash the Chest": destroy target artifact`, prints its name first ("• Smash the Chest — Destroy target artifact."); the name has no rules meaning. |
 | `choose one or both if teamwork { mode: ... mode: ... }`, `choose one or both if may descended this turn { ... }`, `choose one or more if 4 card types in your graveyard { ... }`, `choose one or any number if kicked { ... }` | "Choose one. If this spell was cast using teamwork, choose both instead." (`may`: "you may choose both instead"; `one or more`: "choose one or more instead", two to four modes; `one or any number`: "choose any number instead") (CR 700.2): a modal spell whose sets of more than one mode may be chosen only while the condition holds as it is cast; without `may`, choosing both is then required. A condition on a cost announced with the modes (`kicked`, `teamwork`, `additional cost paid`, CR 601.2b) is chosen by the modes instead: the larger choice is offered while that cost can be paid and then pays it (scenarios: `kicked`/`teamwork` still name it), one mode under "choose both instead" declines it. `kicked` prints "this spell was kicked". |
@@ -477,6 +477,28 @@ spell, waterbend {5}."), only that cost's own generic mana may be paid
 this way (CR 701.67b). As an effect, `discard 1 card unless you waterbend
 {2}` ("Then discard a card unless you waterbend {2}."): the controller
 may pay it the same way (`accept`/`decline` in scenarios).
+`sacrifice creature you control with mana value X other than this`
+("Sacrifice a creature you control with mana value X other than Sidisi",
+with no {X} in the cost): X is the chosen permanent's mana value, known
+before targets (CR 601.2b), and only a permanent some target fits with is
+offered (`return target creature card with mana value X plus 1 from your
+graveyard to battlefield`, "with mana value X plus 1"). `sacrifice 3
+differently named artifact token` prints "Sacrifice three artifact tokens
+with different names" (CR 201.2): offered only with that many names among
+them, and each one after the first is chosen among those named unlike the
+ones before. `discard legendary card with same name as legendary
+permanent you control` prints "Discard a legendary card with the same
+name as a legendary permanent you control" (as a filter, `with same name
+as <filter>`: another permanent its controller controls matching the
+filter has its name; `with same name as target 1` is the older relation
+to a target). `additional cost blight X` prints "As an additional cost to
+cast this spell, blight X. X can't be greater than the greatest toughness
+among creatures you control." (Soul Immolation): X is announced as the
+spell is cast, at most that toughness, and X -1/-1 counters go on a
+creature its caster controls. An ability whose effect is `put this card
+from hand onto battlefield` ("Put this card from your hand onto the
+battlefield.", Urban Retreat) is activated from the hand; the card is put
+onto the battlefield if it is still there.
 
 ### Triggers
 
@@ -2006,7 +2028,11 @@ graveyard; with too little there, nothing is exiled and `if you do` after
 `you may collect evidence 4` fails) and a cost (`{T}, collect evidence 3:
 ...` prints "{T}, Collect evidence 3: ..."). The engine picks the cards:
 the greatest mana values first, then it drops the smallest picks the total
-doesn't need, sparing what the spell or ability targets. Trigger `whenever
+doesn't need, sparing what the spell or ability targets. `you may collect
+evidence X; when you do, this deals X damage to each creature or
+planeswalker that player controls` (Incinerator of the Guilty): X is chosen
+as it happens, up to the total mana value in the graveyard, and is the
+reflexive ability's X; the source is named again after it. Trigger `whenever
 you collect evidence`. `you may exile this and collect evidence 4; if you
 do, return this card to battlefield tapped` (Lamplight Phoenix's dies
 trigger: "you may exile it and collect evidence 4. If you do, return this
@@ -3876,7 +3902,7 @@ or triggered ability`, `target activated ability`, `target triggered
 ability`, `target activated ability from an artifact source`; `target spell that
 targets this` ("that targets this
 creature"),
-`you may <clause>`, `pay {2}` / `pay 2 life` / `pay {W}{B} and 2 life` (after `you may`; the last "you may pay {W}{B} and 2 life", both or neither),
+`you may <clause>`, `pay {2}` / `pay 2 life` / `pay {W}{B} and 2 life` (after `you may`; the last "you may pay {W}{B} and 2 life", both or neither), `pay life count equal power of it` ("you may pay life equal to its power", Madame Null: counted as it resolves, offered only with that much life; the life paid is `that much` after `if you do`, "put that many +1/+1 counters on it"),
 `target opponent may sacrifice 2 nonland nontoken permanent chosen` ("Target opponent may sacrifice two nonland, nontoken permanents of their choice."; a following `if they don't, <clause>` prints "If they don't, ...": only if the player didn't, or couldn't), `target opponent may have you create 2 "Lander"` ("Target opponent may have you create two Lander tokens.": the player decides, and the effect's controller acts), `each player may shuffle hand and graveyard into library` ("Each player may shuffle their hand and graveyard into their library.", each in turn order) and after it the recipient `each player who does` ("Each player who does draws seven cards.", also joined with `then` in the same sentence: those who did, once all have decided), `each player who controls most creature investigates` ("Each player who controls the most creatures investigates.": ties included, counted as it happens), `you and all permanent you control gain hexproof` ("You and permanents you control gain hexproof until end of turn.": the controller and the group),
 `that player may pay {4}` / `that player may discard 1 card at random` /
 `target opponent may draw 1 card` / `controller of that creature may draw
@@ -4233,7 +4259,9 @@ for a spell with `kicker`; `if kicked, also <clause>` puts "also" after
 the subject: "If this spell was kicked, that creature also gains hexproof
 until end of turn."; a target first named in it, "return another target
 permanent card from your graveyard to your hand", is chosen only if the
-spell is kicked, CR 601.2c), `prevent all [combat] damage
+spell is kicked, CR 601.2c; after a bite, `if kicked, that target 1 bites
+twice that target 2 instead` prints "If this spell was kicked, the creature
+you control deals twice that much damage instead.", Chocobo Kick), `prevent all [combat] damage
 [from <source>] [to <affects>] this turn` ("Prevent all combat damage that
 would be dealt by target attacking creature this turn"; `to each player`
 prints "to players"), `prevent all [combat] damage [to <affects>] this turn
@@ -4884,7 +4912,9 @@ do` then sees:
 can do: `you may sacrifice 1 artifact chosen or discard 1 card; if you do,
 draw 1 card`, `create 1 "Food" or create 1 "Treasure"` ("create a Food
 token or a Treasure token"; `destroy each enchantment or destroy each nonwhite
-enchantment` likewise names "destroy" once). A subject is named in each
+enchantment` likewise names "destroy" once; three or more tokens, `create 1
+"Blood" or create 1 "Clue" or create 1 "Food"`, print "create your choice of
+a Blood token, a Clue token, or a Food token"). A subject is named in each
 alternative: `deal 2 damage to each attacking creature or deal 2 damage to
 each blocking creature` is "Lava Storm deals 2 damage to each attacking
 creature or Lava Storm deals 2 damage to each blocking creature". `target creature gains choice of lifelink or

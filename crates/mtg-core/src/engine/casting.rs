@@ -1805,9 +1805,12 @@ impl GameState {
         let filter = if filter.status.mana_value_x {
             let mut g = filter.clone();
             g.status.mana_value_x = false;
-            g.mana_value = g
-                .mana_value
-                .map(|(cmp, _)| (cmp, u8::try_from(ctx.x).unwrap_or(u8::MAX)));
+            g.mana_value = g.mana_value.map(|(cmp, n)| {
+                (
+                    cmp,
+                    u8::try_from(ctx.x).unwrap_or(u8::MAX).saturating_add(n),
+                )
+            });
             with_x = g;
             &with_x
         } else {
@@ -2541,6 +2544,15 @@ impl GameState {
     /// choice needs something to choose; anything else can be done.
     fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
         match e {
+            // "pay life equal to its power": only with that much life (CR
+            // 119.4).
+            Effect::Pay {
+                life_count: Some(n),
+                ..
+            } => {
+                let life = self.eval_num(*n, ctx);
+                self.player(ctx.controller).life >= i32::try_from(life).unwrap_or(i32::MAX)
+            }
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
@@ -6376,9 +6388,34 @@ impl GameState {
                         self.tap_cost_options(p, ab, id, sources)
                     }
                     Some(SacCost::Filter(f)) => {
-                        let c = self.sacrifice_candidates(p, f, id);
+                        let mut c = self.sacrifice_candidates(p, f, id);
                         if c.len() < ab.cost.chosen_count() {
                             continue;
+                        }
+                        // "Sacrifice three artifact tokens with different
+                        // names": that many names among them.
+                        if ab.cost.different_names {
+                            let mut defs: SmallVec<[_; 8]> = SmallVec::new();
+                            for s in &c {
+                                let d = self.objects[*s].def;
+                                if !defs.contains(&d) {
+                                    defs.push(d);
+                                }
+                            }
+                            if defs.len() < ab.cost.chosen_count() {
+                                continue;
+                            }
+                        }
+                        // "Sacrifice a creature you control with mana value
+                        // X": the sacrificed permanent's mana value is X,
+                        // so only one some target fits with (CR 601.2c).
+                        if ab.cost.sacrifice_sets_x() {
+                            c.retain(|s| {
+                                let x = self.pool.get(self.objects[*s].def).mana_cost.mana_value();
+                                ab.targets
+                                    .iter()
+                                    .all(|t| self.x_fits_from(p, *t, id, id, x))
+                            });
                         }
                         c.into_iter().map(Some).collect()
                     }
@@ -7016,6 +7053,15 @@ impl GameState {
         });
         self.stack.push(obj);
         self.bump();
+        // "Sacrifice a creature you control with mana value X": X is the
+        // chosen permanent's mana value, known before targets (CR 601.2b).
+        if let AbilityDef::Activated(a) = self.pool.ability(ability)
+            && a.cost.sacrifice_sets_x()
+            && let Some(s) = sacrifice
+        {
+            let x = self.pool.get(self.objects[s].def).mana_cost.mana_value();
+            self.x_values.push((obj, x));
+        }
         // The grant this instance of the ability came from (CR 113.2c),
         // for its "Blazing Torch" as it resolves.
         if let Some(g) = sacrifice
@@ -7194,6 +7240,22 @@ impl GameState {
         } else {
             max_x
         };
+        // "blight X. X can't be greater than the greatest toughness among
+        // creatures you control." (Soul Immolation).
+        let max_x = if add.blight_x && ability.is_none() {
+            let t = self
+                .battlefield
+                .iter()
+                .filter(|&&c| self.objects[c].controller == caster)
+                .filter_map(|&c| self.characteristics(c))
+                .filter(|c| c.is_creature())
+                .map(|c| c.toughness.max(0))
+                .max()
+                .unwrap_or(0);
+            max_x.min(u32::try_from(t).unwrap_or(0))
+        } else {
+            max_x
+        };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
         let life_x = match ability {
@@ -7364,6 +7426,19 @@ impl GameState {
     fn x_fits(&self, caster: PlayerId, spec: TargetSpec, spell: ObjId, x: u32) -> bool {
         // An ability's source is the permanent (protection judges it).
         let source = self.objects[spell].ability.map_or(spell, |a| a.source);
+        self.x_fits_from(caster, spec, spell, source, x)
+    }
+
+    /// `x_fits` for an object `spell` (not itself a target) with source
+    /// `source`; before an ability is on the stack, both are its source.
+    fn x_fits_from(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        spell: ObjId,
+        source: ObjId,
+        x: u32,
+    ) -> bool {
         let fits = |id: &ObjId| {
             *id != spell
                 && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
@@ -9370,7 +9445,31 @@ impl GameState {
                 if let Some(first) = sacrifice {
                     // "Sacrifice two Goblins": the one chosen with the
                     // action, then the player's choice of each of the rest.
-                    let picks: SmallVec<[ObjId; 4]> = if cost.count > 1 {
+                    let picks: SmallVec<[ObjId; 4]> = if cost.count > 1 && cost.different_names {
+                        // "with different names" (CR 201.2): each of the
+                        // rest named unlike those chosen before it.
+                        let mut picks: SmallVec<[ObjId; 4]> = smallvec::smallvec![first];
+                        while picks.len() < cost.chosen_count() {
+                            let mut cands = self.sacrifice_candidates(p, f, this);
+                            cands.retain(|c| {
+                                picks
+                                    .iter()
+                                    .all(|q| self.objects[*q].def != self.objects[*c].def)
+                            });
+                            let one = self.choose_cost_picks(
+                                p,
+                                cands,
+                                1,
+                                None,
+                                cost.chosen == crate::card::ChosenCost::Sacrifice,
+                            );
+                            if one.is_empty() {
+                                break;
+                            }
+                            picks.extend(one);
+                        }
+                        picks
+                    } else if cost.count > 1 {
                         let cands = self.sacrifice_candidates(p, f, this);
                         self.choose_cost_picks(
                             p,
@@ -10382,6 +10481,7 @@ impl GameState {
                 _ => &def.additional,
             };
             let x_cost = chosen.discard_x
+                || chosen.blight_x
                 || chosen.sacrifice_any > 0
                 || chosen.exile_cards.as_ref().is_some_and(|g| g.x);
             if x_cost {
@@ -10390,6 +10490,10 @@ impl GameState {
                 let mut add = chosen.clone();
                 if add.discard_x {
                     add.discard = x;
+                }
+                // "blight X": X -1/-1 counters (CR 701.68a).
+                if add.blight_x {
+                    add.blight = x;
                 }
                 // "sacrifice any number of creatures": X of them.
                 if add.sacrifice_any > 0 {
@@ -12718,9 +12822,12 @@ impl GameState {
         // wouldn't restrict the mana value at all.
         if g.status.mana_value_x {
             g.status.mana_value_x = false;
-            g.mana_value = g
-                .mana_value
-                .map(|(cmp, _)| (cmp, u8::try_from(ctx.x).unwrap_or(u8::MAX)));
+            g.mana_value = g.mana_value.map(|(cmp, n)| {
+                (
+                    cmp,
+                    u8::try_from(ctx.x).unwrap_or(u8::MAX).saturating_add(n),
+                )
+            });
         }
         if let Some(same) = g.same {
             // "named Food Fight" in an ability Food Fight grants names the
@@ -15414,6 +15521,28 @@ impl GameState {
                     }
                 }
             }
+            // "Put this card from your hand onto the battlefield." (Urban
+            // Retreat, an ability activated from the hand): the source, if
+            // it is still the card in its controller's hand (CR 400.7).
+            Effect::PutFromHand { filter, tapped }
+                if filter.relation == crate::card::Relation::This =>
+            {
+                let p = ctx.controller;
+                let card = ctx.source;
+                let in_hand = self
+                    .objects
+                    .get(card)
+                    .is_some_and(|o| o.zone == Zone::Hand && o.owner == p);
+                if in_hand {
+                    let new = self.put_onto_battlefield(card, p);
+                    if *tapped && self.objects.contains_key(new) {
+                        self.tap(new);
+                    }
+                    ctx.created = Some(new);
+                } else {
+                    ctx.did = false;
+                }
+            }
             Effect::PutFromHand { filter, tapped } => {
                 let p = ctx.controller;
                 // "with mana value X or less", "... less than or equal to
@@ -17032,6 +17161,24 @@ impl GameState {
                     // the reflexive ability: its amount.
                     ctx.x = n;
                     ctx.trigger_amount = n;
+                } else {
+                    ctx.did = false;
+                }
+            }
+            // "you may pay life equal to its power. If you do, put that
+            // many +1/+1 counters on it." (CR 119.4: only with that much
+            // life; paying 0 life is paying it, CR 119.4 too.)
+            Effect::Pay {
+                life_count: Some(n),
+                ..
+            } => {
+                let p = ctx.controller;
+                let life = self.eval_num(*n, ctx);
+                if self.player(p).life >= i32::try_from(life).unwrap_or(i32::MAX) {
+                    if life > 0 {
+                        self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+                    }
+                    ctx.trigger_amount = life;
                 } else {
                     ctx.did = false;
                 }
@@ -19469,9 +19616,9 @@ impl GameState {
                             let mut g = f.clone();
                             if g.status.mana_value_x {
                                 g.status.mana_value_x = false;
-                                g.mana_value = g
-                                    .mana_value
-                                    .map(|(cmp, _)| (cmp, u8::try_from(x).unwrap_or(u8::MAX)));
+                                g.mana_value = g.mana_value.map(|(cmp, n)| {
+                                    (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
+                                });
                             }
                             if let Some(v) = bound {
                                 GameState::fill_bound(&mut g, v);
@@ -19917,6 +20064,26 @@ impl GameState {
                         self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
                     }
                 }
+            }
+            // "you may collect evidence X. When you do, ...": X chosen as
+            // it happens, up to the total mana value in the graveyard (CR
+            // 107.3, 701.59a); the reflexive ability's X is it.
+            Effect::CollectEvidence(crate::card::COLLECT_EVIDENCE_X) => {
+                let p = ctx.controller;
+                let total: u32 = self
+                    .evidence_cards(p, ctx.source)
+                    .iter()
+                    .map(|(_, mv)| *mv)
+                    .sum();
+                let max = total.min(99);
+                let pick = self.choose_mid(
+                    p,
+                    DecisionKind::ChooseX { spell: ctx.source },
+                    (0..=max).rev().map(Choice::X).collect(),
+                );
+                let x = max.saturating_sub(u32::try_from(pick).unwrap_or(0));
+                ctx.x = x;
+                ctx.did = self.collect_evidence(p, x, ctx.source);
             }
             Effect::CollectEvidence(n) => {
                 ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);

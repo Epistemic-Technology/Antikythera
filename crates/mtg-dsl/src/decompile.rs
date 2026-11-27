@@ -479,6 +479,7 @@ impl Decompiler<'_> {
             other_than_this: false,
             not_granter: f.not_granter,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
+            name_like: f.name_like.as_ref().map(|g| Box::new(self.filter(g))),
 
             basic_land_type: false,
             greatest_per_player: false,
@@ -651,11 +652,13 @@ impl Decompiler<'_> {
             life_x: c.life_x,
             half_life: c.half_life,
             blight_put: c.blight_put,
+            blight_x: c.blight_x,
             process: c.process,
             remove_from_creature: c.remove_from_creature,
             remove_among: c.remove_among.as_deref().map(|f| self.filter(f)),
             sacrifice_any: c.sacrifice_any,
             remove_x: c.remove_x,
+            different_names: c.different_names,
             remove_any: false,
             remove_one_or_more: false,
             untap: c.untap,
@@ -2056,10 +2059,12 @@ impl Decompiler<'_> {
                 mana,
                 life,
                 any_times,
+                life_count,
             } => Effect::Pay {
                 mana: mana.clone(),
                 life: *life,
                 any_times: *any_times,
+                life_count: *life_count,
             },
             CoreEffect::UnlessYou { act, effects } => Effect::UnlessYou {
                 act: Box::new(

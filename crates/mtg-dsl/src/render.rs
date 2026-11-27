@@ -4273,7 +4273,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         if f.status.spent_colors {
             let _ = write!(s, " with mana value {}", spent_at_most(card));
         } else if f.status.mana_value_x {
-            let _ = write!(s, " with mana value X{}", cmp_words(cmp));
+            let _ = write!(s, " with mana value X{}{}", x_plus(n), cmp_words(cmp));
         } else {
             let _ = write!(s, " with mana value {n}{}", cmp_words(cmp));
         }
@@ -4559,6 +4559,15 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             with_article(&filter_phrase(g, card, false))
         );
     }
+    // "a legendary card with the same name as a legendary permanent you
+    // control" (Key to the Side-Door).
+    if let Some(g) = &f.name_like {
+        let _ = write!(
+            s,
+            " with the same name as {}",
+            with_article(&filter_phrase(g, card, false))
+        );
+    }
     // "target creature that's one or more colors" (Reach of Shadows).
     if f.color_count == Some(mtg_core::card::ColorCount::Colored) {
         s.push_str(if plural_form {
@@ -4770,7 +4779,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         if shared(&g) {
             let (cmp, n) = g.mana_value.expect("checked");
             mv = if g.status.mana_value_x {
-                format!(" with mana value X{}", cmp_words(cmp))
+                format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
             } else {
                 format!(" with mana value {n}{}", cmp_words(cmp))
             };
@@ -4791,7 +4800,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         mv = if g.status.spent_colors {
             format!(" with mana value {}", spent_at_most(card))
         } else if g.status.mana_value_x {
-            format!(" with mana value X{}", cmp_words(cmp))
+            format!(" with mana value X{}{}", x_plus(n), cmp_words(cmp))
         } else {
             format!(" with mana value {n}{}", cmp_words(cmp))
         };
@@ -4996,6 +5005,19 @@ fn choice_noun(k: &ChoiceKind) -> String {
 /// A filter as a kind of card, with an article: "a creature card", "a
 /// nonblack card".
 fn card_filter_a(f: &Filter, card: &Card) -> String {
+    // "a legendary card with the same name as a legendary permanent you
+    // control": the noun first.
+    if let Some(g) = &f.name_like {
+        let base = Filter {
+            name_like: None,
+            ..f.clone()
+        };
+        return format!(
+            "{} with the same name as {}",
+            card_filter_a(&base, card),
+            with_article(&filter_phrase(g, card, false))
+        );
+    }
     // `Mount creature or a Plains card`: "a Mount creature card or a
     // Plains card", each alternative its own noun.
     if let Some(alt) = &f.or
@@ -5224,7 +5246,9 @@ fn filter_a(f: &Filter, card: &Card) -> String {
     if f.enchanted && f.or.is_none() {
         return p;
     }
-    if f.relation == Relation::Other {
+    // "a creature you control with mana value X other than Sidisi": the
+    // exception said once.
+    if f.relation == Relation::Other && !f.other_than_this {
         return format!("another {}", p.trim_start_matches("other "));
     }
     with_article(&p)
@@ -5408,7 +5432,14 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                             Some(i) => format!("{} and/or {}", &p[..i], &p[i + 4..]),
                             None => p,
                         };
-                        format!("{} {p}", count_words(Num::N(cost.count), "a"))
+                        // "Sacrifice three artifact tokens with different
+                        // names".
+                        let names = if cost.different_names {
+                            " with different names"
+                        } else {
+                            ""
+                        };
+                        format!("{} {p}{names}", count_words(Num::N(cost.count), "a"))
                     } else if f.relation == Relation::This && *f == Filter::this() {
                         // "Return this enchantment to its owner's hand".
                         ctx.source()
@@ -5592,6 +5623,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 if cost.blight > 0 && cost.blight_put {
                     let what = counters(Num::N(cost.blight), CounterKind::MinusOneMinusOne);
                     parts.push(format!("Put {what} on a creature you control"));
+                } else if cost.blight_x {
+                    // Soul Immolation's cap, the sentence after.
+                    parts.push(
+                        "Blight X. X can't be greater than the greatest toughness among creatures you control"
+                            .to_string(),
+                    );
                 } else if cost.blight > 0 {
                     parts.push(format!("Blight {}", cost.blight));
                 }
@@ -8563,6 +8600,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "put a card you put into your graveyard this way into your hand".to_string(),
         ),
         Effect::Blight(n) => Clause::imperative(format!("blight {n}")),
+        Effect::CollectEvidence(mtg_core::card::COLLECT_EVIDENCE_X) => {
+            // Other cards were exiled: "When you do, this creature deals X
+            // damage ..." names the source again.
+            ctx.source_mentioned = false;
+            Clause::imperative("collect evidence X".to_string())
+        }
         Effect::CollectEvidence(n) => Clause::imperative(format!("collect evidence {n}")),
         Effect::Forage => Clause::imperative("forage".to_string()),
         Effect::Adapt(n) => Clause::imperative(format!("adapt {n}")),
@@ -10726,6 +10769,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
                     "a card".to_string()
+                } else if *f == Filter::this() {
+                    // "Put this card from your hand onto the battlefield."
+                    "this card".to_string()
                 } else {
                     // "a creature card with mana value 3 or less".
                     with_article(&cards_phrase(f, ctx.card, false))
@@ -13928,6 +13974,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let same = texts
                 .iter()
                 .all(|t| t.split(' ').next() == Some(verb.as_str()));
+            // "Create your choice of a Blood token, a Clue token, or a Food
+            // token." (Transmutation Font): three or more tokens.
+            if same && verb == "create" && texts.len() >= 3 {
+                let items: Vec<&str> = texts.iter().map(|t| t[verb.len()..].trim_start()).collect();
+                let (last, rest) = items.split_last().expect("three or more");
+                return Clause::imperative(format!(
+                    "create your choice of {}, or {last}",
+                    rest.join(", ")
+                ));
+            }
             let mut out = texts[0].clone();
             for t in &texts[1..] {
                 out.push_str(" or ");
@@ -15282,10 +15338,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("if {who}, {}", body.trim_end_matches('.')))
         }
         Effect::Waterbend(mana) => Clause::imperative(format!("waterbend {mana}")),
+        // "you may pay life equal to its power".
+        Effect::Pay {
+            life_count: Some(n),
+            ..
+        } => Clause::imperative(
+            match n {
+                Num::Count(i) => ctx.card.counts.get(usize::from(*i)),
+                _ => None,
+            }
+            .map_or_else(
+                || format!("pay {} life", digits(*n)),
+                |c| format!("pay life equal to {}", count_phrase_in(&c.expr, ctx, false)),
+            ),
+        ),
         Effect::Pay {
             mana,
             life,
             any_times,
+            ..
         } => Clause::imperative(if *life > 0 && !mana.is_empty() {
             format!("pay {mana} and {life} life")
         } else if *life > 0 {
@@ -16190,7 +16261,33 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.groups_mentioned.clear();
             }
             ctx.those_tokens = ctx.last_token.clone();
-            let body = sentences(effects, ctx);
+            // "If this spell was kicked, the creature you control deals
+            // twice that much damage instead." (Chocobo Kick): the bite
+            // of the sentence before, doubled.
+            let twice_bite = match effects.as_slice() {
+                [
+                    Sentence {
+                        effects: e,
+                        ..
+                    },
+                ] if kicked => match e.as_slice() {
+                    [Effect::Bite {
+                        source: Recipient::ThatTarget(a),
+                        to: Recipient::ThatTarget(b),
+                        twice: true,
+                    }] if a != b && *a < ctx.targets.len() => {
+                        // "the creature you control".
+                        let p = ctx.target_phrase_of(*a);
+                        Some(p.strip_prefix("target ").unwrap_or(&p).to_string())
+                    }
+                    _ => None,
+                },
+                _ => None,
+            };
+            let body = match twice_bite {
+                Some(noun) => format!("the {noun} deals twice that much damage"),
+                None => sentences(effects, ctx),
+            };
             ctx.those_tokens = None;
             let body = if body.starts_with(&ctx.card.name) {
                 body
@@ -24625,6 +24722,58 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "• Thunder — {3} — <effects>" per mode.
         Ability::Tiered(modes) => {
             let mut out = "Tiered (Choose one additional cost.)".to_string();
+            // "... and has the chosen base power and toughness." then
+            // "• Galian Beast — {0} — 3/2." (Vincent's Limit Break): modes
+            // alike but for a base power and toughness say it once.
+            let texts: Vec<String> = modes
+                .iter()
+                .map(|(_, m)| {
+                    let mut ctx = Ctx::new(card, lookup, &m.targets);
+                    ctx.current = Some(a);
+                    sentences(&m.effects, &mut ctx)
+                })
+                .collect();
+            const PT: &str = "base power and toughness ";
+            let split = |t: &str| -> Option<(String, String)> {
+                let i = t.find(PT)?;
+                let rest = &t[i + PT.len()..];
+                let end = rest
+                    .find(|c: char| !(c.is_ascii_digit() || c == '/'))
+                    .unwrap_or(rest.len());
+                let pt = &rest[..end];
+                if !pt.contains('/') || rest[end..].contains(PT) {
+                    return None;
+                }
+                Some((
+                    format!("{}the chosen {PT}{}", &t[..i], rest[end..].trim_end()).replace(
+                        "the chosen base power and toughness ",
+                        "the chosen base power and toughness",
+                    ),
+                    pt.to_string(),
+                ))
+            };
+            let parts: Option<Vec<(String, String)>> = texts.iter().map(|t| split(t)).collect();
+            if modes.len() > 1
+                && let Some(parts) = parts
+                && parts.iter().all(|(s, _)| *s == parts[0].0)
+            {
+                // Printed "Tiered" alone, and the granted ability's quote
+                // without its final period.
+                out = "Tiered".to_string();
+                let _ = write!(
+                    out,
+                    "\n{}",
+                    parts[0].0.replace(".\" and has ", "\" and has ")
+                );
+                for ((c, m), (_, pt)) in modes.iter().zip(&parts) {
+                    let _ = write!(
+                        out,
+                        "\n• {} — {c} — {pt}.",
+                        m.name.as_deref().unwrap_or_default()
+                    );
+                }
+                return out;
+            }
             for (c, m) in modes {
                 let mut ctx = Ctx::new(card, lookup, &m.targets);
                 ctx.current = Some(a);
@@ -28365,5 +28514,15 @@ fn spell_from_text(from: mtg_core::card::SpellFrom) -> &'static str {
         SpellFrom::NotHand => " from anywhere other than your hand",
         SpellFrom::GraveyardOrExile => " from graveyards or from exile",
         SpellFrom::ManaFromThis => " using mana produced by this",
+    }
+}
+
+/// "with mana value X plus 1" (Sidisi, Regent of the Mire): the amount
+/// past X, if any.
+fn x_plus(n: u8) -> String {
+    if n == 0 {
+        String::new()
+    } else {
+        format!(" plus {n}")
     }
 }

@@ -1309,6 +1309,12 @@ pub struct ObjFilter {
     /// 708.2), so it shares none.
     #[serde(default)]
     pub name_unlike: Option<Box<ObjFilter>>,
+    /// "a legendary card with the same name as a legendary permanent you
+    /// control" (Key to the Side-Door; CR 201.2): some permanent its
+    /// controller (a card's owner) controls matching this filter has its
+    /// name. Judged by `GameState::status_ok`.
+    #[serde(default)]
+    pub name_like: Option<Box<ObjFilter>>,
 }
 
 /// The player a filter's `that_player` means.
@@ -2194,6 +2200,7 @@ impl ObjFilter {
             || self.mana_value.is_some()
             || self.status.any()
             || self.name_unlike.is_some()
+            || self.name_like.is_some()
     }
 }
 
@@ -5991,6 +5998,12 @@ pub enum Effect {
         /// times, ...", only if it was paid at least once) sees it.
         #[serde(default)]
         any_times: bool,
+        /// "you may pay life equal to its power" (Madame Null, Power
+        /// Broker): the life to pay, counted as it resolves (in place of
+        /// `life`); the life paid is the resolution's `trigger_amount`, so
+        /// "that many" after "If you do" is it.
+        #[serde(default)]
+        life_count: Option<Num>,
     },
     /// "If you do, [these]": only if the optional action before happened
     /// (CR 608.2c).
@@ -7069,7 +7082,9 @@ pub enum Effect {
     /// Collect evidence N (CR 701.59a): the controller exiles cards with
     /// total mana value N or greater from their graveyard (the engine picks
     /// them); with too little there, nothing is exiled and it isn't done
-    /// (701.59b).
+    /// (701.59b). `COLLECT_EVIDENCE_X`: "collect evidence X" (Incinerator
+    /// of the Guilty), X chosen as it happens, at most the total mana value
+    /// in the graveyard; X is then the resolution's X.
     CollectEvidence(u32),
     /// "Forage" (CR 701.61a): exile three cards from your graveyard or
     /// sacrifice a Food, as the controller chooses; "If you do" sees
@@ -8720,6 +8735,10 @@ pub enum CountersBy {
     You,
 }
 
+/// `Effect::CollectEvidence`'s "collect evidence X": X chosen as it
+/// happens (CR 107.3, 701.59a).
+pub const COLLECT_EVIDENCE_X: u32 = u32::MAX;
+
 /// `Effect::PayEnergy`'s "any amount of {E}".
 pub const PAY_ANY_ENERGY: u32 = u32::MAX;
 impl Affects {
@@ -10291,6 +10310,12 @@ pub struct Cost {
     /// older wording of blight (CR 701.68a), the `blight` counters.
     #[serde(default)]
     pub blight_put: bool,
+    /// "As an additional cost to cast this spell, blight X. X can't be
+    /// greater than the greatest toughness among creatures you control."
+    /// (Soul Immolation; CR 107.3, 601.2b): X announced as the spell is
+    /// cast, at most that toughness, and `blight` is X.
+    #[serde(default)]
+    pub blight_x: bool,
     /// "Put a card an opponent owns from exile into that player's
     /// graveyard" (a processor's cost): that many cards in exile owned by
     /// the payer's opponents go to their owners' graveyards (the engine
@@ -10327,6 +10352,11 @@ pub struct Cost {
     /// activated, at most the source's counters of that kind.
     #[serde(default)]
     pub remove_x: bool,
+    /// "Sacrifice three artifact tokens with different names"
+    /// (Transmutation Font; CR 201.2): no two of the `count` chosen
+    /// permanents share a name.
+    #[serde(default)]
+    pub different_names: bool,
     /// {Q}, the untap symbol (CR 107.6): untap the source. Payable only
     /// while it is tapped; a creature's needs it to have been controlled
     /// since the turn began (CR 302.6).
@@ -10459,11 +10489,13 @@ impl Cost {
             life_x: false,
             half_life: false,
             blight_put: false,
+            blight_x: false,
             process: 0,
             remove_from_creature: false,
             remove_among: None,
             sacrifice_any: 0,
             remove_x: false,
+            different_names: false,
             untap: false,
         }
     }
@@ -10484,6 +10516,16 @@ impl Cost {
             && (self.count > 1 || self.sacrifice_any > 0))
             // "Discard two cards", "exile two white cards from your hand".
             || ((self.discard > 1 || self.discard_x) && !self.discard_random)
+    }
+
+    /// "Sacrifice a creature you control with mana value X" (Sidisi,
+    /// Regent of the Mire): with no X of its own elsewhere in the cost, X
+    /// is the mana value of the one permanent chosen (CR 107.3, 601.2b).
+    pub fn sacrifice_sets_x(&self) -> bool {
+        matches!(&self.sacrifice, Some(SacCost::Filter(f)) if f.status.mana_value_x)
+            && self.sacrifice_any == 0
+            && self.count <= 1
+            && !self.mana.has_x()
     }
 
     /// "Tap an untapped creature you control": the chosen permanents are

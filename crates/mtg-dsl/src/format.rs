@@ -1186,6 +1186,9 @@ impl Fmt {
             } => format!("behold {}", filter(f)),
             Effect::Behold { filter: f, n, .. } => format!("behold {n} {}", filter(f)),
             Effect::Blight(n) => format!("blight {n}"),
+            Effect::CollectEvidence(mtg_core::card::COLLECT_EVIDENCE_X) => {
+                "collect evidence X".to_string()
+            }
             Effect::CollectEvidence(n) => format!("collect evidence {n}"),
             Effect::Forage => "forage".to_string(),
             Effect::Adapt(n) => format!("adapt {n}"),
@@ -4644,9 +4647,14 @@ impl Fmt {
                 }
             }
             Effect::Pay {
+                life_count: Some(n),
+                ..
+            } => format!("pay life {}", num(*n)),
+            Effect::Pay {
                 mana,
                 life,
                 any_times,
+                ..
             } => format!(
                 "pay {}{}",
                 pay_amount(mana, *life),
@@ -6170,7 +6178,7 @@ fn filter_one(f: &Filter) -> String {
         if f.status.spent_colors {
             words.push("with mana value colors spent or less".to_string());
         } else if f.status.mana_value_x {
-            words.push(format!("with mana value X{}", cmp_suffix(cmp)));
+            words.push(format!("with mana value X{}{}", x_plus(n), cmp_suffix(cmp)));
         } else {
             words.push(format!("with mana value {n}{}", cmp_suffix(cmp)));
         }
@@ -6455,6 +6463,9 @@ fn filter_one(f: &Filter) -> String {
     // Likewise its own filter.
     if let Some(g) = &f.name_unlike {
         words.push(format!("that doesn't have same name as {}", filter(g)));
+    }
+    if let Some(g) = &f.name_like {
+        words.push(format!("with same name as {}", filter(g)));
     }
     words.join(" ")
 }
@@ -7926,7 +7937,11 @@ fn cost_text(c: &Cost) -> String {
                     } else {
                         String::new()
                     },
-                    filter(f)
+                    if c.different_names {
+                        format!("differently named {}", filter(f))
+                    } else {
+                        filter(f)
+                    }
                 )),
                 None => {}
             },
@@ -8014,7 +8029,18 @@ fn cost_text(c: &Cost) -> String {
                         .map_or(String::new(), |f| filter(f) + " ");
                     parts.push(format!("discard X {what}cards"));
                 } else if let Some(f) = &c.discard_filter {
-                    parts.push(format!("discard {} card", filter(f)));
+                    // `discard legendary card with same name as legendary
+                    // permanent you control`: the name after the noun.
+                    let mut g = f.clone();
+                    let like = g.name_like.take();
+                    parts.push(format!(
+                        "discard {} card{}",
+                        filter(&g),
+                        like.map_or_else(String::new, |l| format!(
+                            " with same name as {}",
+                            filter(&l)
+                        ))
+                    ));
                 } else if c.discard > 0 {
                     parts.push(format!(
                         "discard {} {}{}",
@@ -8055,6 +8081,8 @@ fn cost_text(c: &Cost) -> String {
                         c.blight,
                         if c.blight == 1 { "" } else { "s" }
                     ));
+                } else if c.blight_x {
+                    parts.push("blight X".to_string());
                 } else if c.blight > 0 {
                     parts.push(format!("blight {}", c.blight));
                 }
@@ -11218,4 +11246,13 @@ pub(crate) fn less_mana(generic: u32, colors: &[mtg_core::mana::Color]) -> Strin
         out.push('}');
     }
     out
+}
+
+/// `with mana value X plus 1`: the amount past X, if any.
+fn x_plus(n: u8) -> String {
+    if n == 0 {
+        String::new()
+    } else {
+        format!(" plus {n}")
+    }
 }
