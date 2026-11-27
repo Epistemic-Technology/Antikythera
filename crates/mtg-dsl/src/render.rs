@@ -1520,6 +1520,9 @@ fn activated_of_phrase(
 ) -> String {
     use crate::ast::{CountExpr, GroupWord};
     let have = if plural_form { "have" } else { "has" };
+    if matches!(from, CountExpr::LastChosen) {
+        return format!("{have} all activated and triggered abilities of the last chosen card");
+    }
     let group = match (word, from) {
         (GroupWord::The, CountExpr::LibraryTop) => "that card".to_string(),
         (GroupWord::The, _) => "the exiled card".to_string(),
@@ -6745,6 +6748,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::SourceToughness => return "its toughness".to_string(),
         CountExpr::ExiledCardManaValue => return "the mana value of the exiled card".to_string(),
+        CountExpr::LastChosen => return "the last chosen card".to_string(),
         CountExpr::CraftCardManaValue => {
             return "the mana value of the exiled card used to craft it".to_string();
         }
@@ -8545,6 +8549,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("venture into Undercity".to_string())
         }
         Effect::Manifest => Clause::imperative("manifest the top card of your library".to_string()),
+        Effect::ExileHandOrTarget { who, filter, or: _ } => {
+            let s = ctx.subj(*who);
+            let verb = ctx.verb(*who, "reveals", "reveal");
+            let f = filter.clone().unwrap_or_default();
+            let what = with_article(&cards_phrase(&f, ctx.card, false));
+            let leave = if ctx.card.pronoun == Some(crate::ast::Pronoun::They) {
+                "leave"
+            } else {
+                "leaves"
+            };
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{verb} their hand. You may exile {what} from their hand or the chosen creature until {} {leave} the battlefield",
+                    this_ref(ctx.card)
+                ),
+            )
+        }
+        Effect::ChooseLinked(f) => Clause::imperative(format!(
+            "choose {} exiled with {}",
+            with_article(&cards_phrase(f, ctx.card, false)),
+            this_ref(ctx.card)
+        )),
         Effect::PlayOneExiledWith => Clause::imperative(format!(
             "until end of turn, you may play a card exiled with {}",
             this_ref(ctx.card)

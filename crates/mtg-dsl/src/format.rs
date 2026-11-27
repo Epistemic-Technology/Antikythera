@@ -1181,6 +1181,14 @@ impl Fmt {
             Effect::ClearEcho => "clear echo".to_string(),
             Effect::Manifest => "manifest".to_string(),
             Effect::PlayOneExiledWith => "play 1 card exiled with this this turn".to_string(),
+            Effect::ChooseLinked(f) => format!("choose {} card exiled with this", filter(f)),
+            Effect::ExileHandOrTarget { who, filter: f, or } => format!(
+                "reveal hand of {} and exile may {}card or {} until this leaves",
+                self.recipient(*who, t),
+                f.as_ref()
+                    .map_or_else(String::new, |f| format!("{} ", filter(f))),
+                self.recipient(*or, t)
+            ),
             Effect::ManifestDread => "manifest dread".to_string(),
             Effect::ManifestDreadTimes(n) => format!("manifest dread {} times", num(*n)),
             Effect::ManifestDreadBy { who } => {
@@ -5408,6 +5416,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SpentCave => "cave spent".to_string(),
         CountExpr::CardsInOpponentsGraveyards(None) => "opponents graveyards".to_string(),
         CountExpr::ExiledWith(None) => "exiled with this".to_string(),
+        CountExpr::LastChosen => "last chosen card".to_string(),
         CountExpr::ExiledWith(Some(f)) => format!("exiled with this {} card", card_filter(f)),
         CountExpr::CardsInExile { filter, graveyard } => {
             let mut s = if *graveyard {
@@ -8328,6 +8337,10 @@ fn modification(m: &Mod) -> String {
             } else {
                 ""
             };
+            if matches!(from, crate::ast::CountExpr::LastChosen) {
+                return "has all activated and triggered abilities of the last chosen card"
+                    .to_string();
+            }
             let word = match word {
                 GroupWord::The if matches!(from, crate::ast::CountExpr::LibraryTop) => {
                     return format!("has all activated abilities{here} of that card");

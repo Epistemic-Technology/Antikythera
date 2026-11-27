@@ -922,6 +922,7 @@ impl GameState {
                 card,
                 until,
                 to_hand: false,
+                chosen: false,
             });
         }
         // A permission to cast the linked cards with a rider ("Mana of any

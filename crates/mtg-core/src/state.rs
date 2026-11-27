@@ -1775,6 +1775,10 @@ pub struct LinkedExile {
     /// Exiled from a hand "until": it returns there (CR 610.3), not to
     /// the battlefield.
     pub to_hand: bool,
+    /// The card last chosen by the source's "Choose a creature card
+    /// exiled with Koh" (`Effect::ChooseLinked`), whose abilities "the
+    /// last chosen card" names (`CountExpr::LastChosen`).
+    pub chosen: bool,
 }
 
 impl Moved {

@@ -973,6 +973,8 @@ impl GameState {
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
             }
+            // Only a grant's source (`Modification::AddActivatedOf`).
+            CountExpr::LastChosen => return 0,
             CountExpr::CardsInExile { filter, graveyard } => {
                 self.owned_in_exile(you, filter.as_ref(), *graveyard)
             }
@@ -4944,6 +4946,7 @@ impl GameState {
                         card: new,
                         until: false,
                         to_hand: false,
+                        chosen: false,
                     });
                 }
             }
@@ -20035,6 +20038,108 @@ impl GameState {
                         adventure: false,
                         rider: *rider,
                     });
+                }
+            }
+            Effect::ExileHandOrTarget { who, filter, or } => {
+                ctx.did = false;
+                // CR 610.3a: with the source gone, nothing is exiled.
+                let gone = !self
+                    .objects
+                    .get(ctx.source)
+                    .is_some_and(|o| o.zone == Zone::Battlefield);
+                let creatures: Vec<ObjId> = self
+                    .recipients(ctx, *or)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id)
+                            if self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
+                        {
+                            Some(id)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    self.reveal_hand(p);
+                    if gone {
+                        continue;
+                    }
+                    let mut options: Vec<Choice> = self
+                        .player(p)
+                        .hand
+                        .iter()
+                        .filter(|id| {
+                            filter.as_ref().is_none_or(|f| {
+                                let c = self.base_characteristics(&self.objects[**id]);
+                                f.matches(**id, p, &c, None, None)
+                            })
+                        })
+                        .chain(creatures.iter())
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    options.push(Choice::Done);
+                    let k =
+                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options.clone());
+                    let Choice::Target(Target::Object(card)) = options[k] else {
+                        continue;
+                    };
+                    let from_hand = self.objects[card].zone == Zone::Hand;
+                    let new = self.move_object(card, Zone::Exile, false);
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(ctx.source, new, true);
+                        // CR 610.3: back to the hand it left.
+                        if from_hand && let Some(l) = self.linked_exiles.last_mut() {
+                            l.to_hand = true;
+                        }
+                    }
+                    ctx.did = true;
+                    break;
+                }
+            }
+            Effect::ChooseLinked(f) => {
+                let p = ctx.controller;
+                let source = ctx.source;
+                let cands: Vec<ObjId> = self
+                    .exiled_with(source)
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        !o.exiled_face_down()
+                            && f.matches(
+                                *id,
+                                o.owner,
+                                &self.base_characteristics(o),
+                                Some(source),
+                                Some(p),
+                            )
+                    })
+                    .collect();
+                if !cands.is_empty() {
+                    let k = if cands.len() == 1 {
+                        0
+                    } else {
+                        let options: Vec<Choice> = cands
+                            .iter()
+                            .map(|c| Choice::Target(Target::Object(*c)))
+                            .collect();
+                        self.choose_mid(p, DecisionKind::ChooseCard, options)
+                    };
+                    let pick = cands[k];
+                    for l in &mut self.linked_exiles {
+                        if l.source == source {
+                            l.chosen = l.card == pick;
+                        }
+                    }
+                    // What the source's static ability grants changed.
+                    self.cbump();
                 }
             }
             Effect::PlayOneExiledWith => {

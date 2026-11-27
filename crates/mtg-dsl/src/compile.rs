@@ -3313,6 +3313,7 @@ impl Compiler<'_> {
                 C::CardsInOpponentsGraveyards(f.as_ref().map(|f| self.filter(f)))
             }
             A::ExiledWith(f) => C::ExiledWith(f.as_ref().map(|f| self.filter(f))),
+            A::LastChosen => C::LastChosen,
             A::CardsInExile { filter, graveyard } => C::CardsInExile {
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 graveyard: *graveyard,
@@ -6096,6 +6097,15 @@ impl Compiler<'_> {
             Effect::ClearEcho => out.push(CoreEffect::ClearEcho),
             Effect::Manifest => out.push(CoreEffect::Manifest),
             Effect::PlayOneExiledWith => out.push(CoreEffect::PlayOneExiledWith),
+            Effect::ChooseLinked(f) => out.push(CoreEffect::ChooseLinked(self.filter(f))),
+            Effect::ExileHandOrTarget { who, filter, or } => {
+                let filter = filter.as_ref().map(|f| self.filter(f));
+                out.push(CoreEffect::ExileHandOrTarget {
+                    who: r(*who),
+                    filter,
+                    or: r(*or),
+                });
+            }
             Effect::ManifestDread => out.push(CoreEffect::ManifestDread),
             Effect::ManifestDreadTimes(n) => {
                 out.push(CoreEffect::ManifestDreadTimes { count: *n });

@@ -13758,10 +13758,11 @@ impl P {
             }
             // "Choose a creature type." as the effect resolves.
             "choose"
-                if matches!(
+                if (matches!(
                     self.word_at(0).as_deref(),
                     Some("color" | "creature" | "land")
-                ) || self.at_words(&["odd", "or", "even"])
+                ) && !self.at_words(&["creature", "card", "exiled", "with"]))
+                    || self.at_words(&["odd", "or", "even"])
                     || self.at_words(&["card", "name"])
                     || self.at_word("number")
                     || self.at_words(&["nonland", "card", "name"]) =>
@@ -15575,6 +15576,48 @@ impl P {
             // "Until end of turn, you may look at the top card of your
             // library any time, and you may play lands and cast spells from
             // the top of your library."
+            // "They reveal their hand. You may exile a nonland card from
+            // their hand or the chosen creature until ... leave the
+            // battlefield."
+            "reveal"
+                if self.at_words(&["hand", "of"])
+                    && (2..8).any(|k| {
+                        self.word_at(k).as_deref() == Some("and")
+                            && self.word_at(k + 1).as_deref() == Some("exile")
+                            && self.word_at(k + 2).as_deref() == Some("may")
+                    }) =>
+            {
+                self.pos += 2;
+                let who = self.recipient()?;
+                self.expect_words(&["and", "exile", "may"])?;
+                let filter = if self.at_word("card") {
+                    None
+                } else {
+                    Some(self.filter()?)
+                };
+                self.expect_words(&["card", "or"])?;
+                let or = self.recipient()?;
+                self.expect_words(&["until", "this", "leaves"])?;
+                Ok(Effect::ExileHandOrTarget { who, filter, or })
+            }
+            // "Choose a creature card exiled with Koh."
+            "choose"
+                if (0..5).any(|k| {
+                    self.word_at(k).as_deref() == Some("card")
+                        && self.word_at(k + 1).as_deref() == Some("exiled")
+                        && self.word_at(k + 2).as_deref() == Some("with")
+                        && self.word_at(k + 3).as_deref() == Some("this")
+                        && self.word_at(k + 4).is_none_or(|w| w != "at")
+                }) && !matches!(self.peek(), Some(Tok::Num(_))) =>
+            {
+                let f = if self.at_word("card") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_words(&["card", "exiled", "with", "this"])?;
+                Ok(Effect::ChooseLinked(f))
+            }
             // "until end of turn, you may play a card exiled with Raphael".
             "play"
                 if matches!(self.peek(), Some(Tok::Num(1)))
@@ -24449,6 +24492,29 @@ impl P {
             "has" | "have" if self.granted_mechanic_ahead() => Ok(Mod::AddAbility(Box::new(
                 self.granted_mechanic()?.expect("checked"),
             ))),
+            // "Koh has all activated and triggered abilities of the last
+            // chosen card."
+            "has"
+                if self.at_words(&[
+                    "all",
+                    "activated",
+                    "and",
+                    "triggered",
+                    "abilities",
+                    "of",
+                    "the",
+                    "last",
+                    "chosen",
+                    "card",
+                ]) =>
+            {
+                self.pos += 10;
+                Ok(Mod::ActivatedOf {
+                    from: crate::ast::CountExpr::LastChosen,
+                    word: crate::ast::GroupWord::The,
+                    while_here: false,
+                })
+            }
             "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
                 use crate::ast::{CountExpr, GroupWord};
                 self.pos += 3;

@@ -2239,6 +2239,12 @@ impl Decompiler<'_> {
             CoreEffect::ClearEcho => Effect::ClearEcho,
             CoreEffect::Manifest => Effect::Manifest,
             CoreEffect::PlayOneExiledWith => Effect::PlayOneExiledWith,
+            CoreEffect::ChooseLinked(f) => Effect::ChooseLinked(self.filter(f)),
+            CoreEffect::ExileHandOrTarget { who, filter, or } => Effect::ExileHandOrTarget {
+                who: r(*who),
+                filter: filter.as_ref().map(|f| self.filter(f)),
+                or: r(*or),
+            },
             CoreEffect::ManifestDread => Effect::ManifestDread,
             CoreEffect::HexproofFromChosen { to, .. } => Effect::ColorOfChoiceHexproof { to: r(*to) },
             CoreEffect::ManifestDreadTimes { count } => Effect::ManifestDreadTimes(*count),

@@ -661,6 +661,9 @@ pub enum CountExpr {
     /// `exiled with this [<filter>]`: "cards exiled with this
     /// enchantment" (CR 607.2a).
     ExiledWith(Option<Filter>),
+    /// `last chosen card` in `has all activated and triggered abilities of
+    /// the last chosen card` (Koh, the Face Stealer).
+    LastChosen,
     /// `exile [<filter>]`: "cards you own in exile"; `exile and graveyard
     /// [<filter>]`: "... you own in exile and in your graveyard" ("the
     /// total number of ..." as a number).
@@ -7201,6 +7204,18 @@ pub enum Effect {
     /// `play 1 card exiled with this this turn`: "until end of turn, you
     /// may play a card exiled with Raphael" (one of them).
     PlayOneExiledWith,
+    /// `choose creature card exiled with this`: "Choose a creature card
+    /// exiled with Koh." (the last chosen card, `CountExpr::LastChosen`).
+    ChooseLinked(Filter),
+    /// `reveal hand of target 1 and exile may nonland card or target 2
+    /// until this leaves`: "They reveal their hand. You may exile a
+    /// nonland card from their hand or the chosen creature until Cloak
+    /// and Dagger leave the battlefield." (CR 610.3).
+    ExileHandOrTarget {
+        who: Recipient,
+        filter: Option<Filter>,
+        or: Recipient,
+    },
     /// `manifest dread` (CR 701.62).
     ManifestDread,
     /// `its controller manifests dread` (CR 701.62a): a player other than

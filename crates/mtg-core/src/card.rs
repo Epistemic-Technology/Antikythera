@@ -2589,6 +2589,13 @@ pub enum CountExpr {
     /// filter, still in exile ("for each card exiled with this
     /// enchantment").
     ExiledWith(Option<ObjFilter>),
+    /// "the last chosen card" (Koh, the Face Stealer): the card exiled with
+    /// the source its "Choose a creature card exiled with ~" chose last
+    /// (`LinkedExile::chosen`), still in exile. Only in
+    /// `Modification::AddActivatedOf`, where it grants the card's triggered
+    /// abilities too ("has all activated and triggered abilities of the
+    /// last chosen card").
+    LastChosen,
     /// "the mana value of the exiled card" (Skyclave Apparition): the
     /// total mana value of the cards the source's linked ability exiled
     /// (`Recipient::ExiledCard`), still in exile (its ruling: the sum for
@@ -2901,6 +2908,7 @@ impl CountExpr {
             | CountExpr::ExiledWith(_)
             | CountExpr::ExiledStat(_)
             | CountExpr::ExiledColors
+            | CountExpr::LastChosen
             | CountExpr::CardsInExile { .. }
             | CountExpr::Speed
             | CountExpr::ColorsAmong(_)
@@ -7091,6 +7099,22 @@ pub enum Effect {
     /// exiled with the source (`state::ONE_OF`); playing one ends the
     /// permission for the others.
     PlayOneExiledWith,
+    /// "Choose a creature card exiled with Koh." (CR 607.2a): one of the
+    /// face-up cards exiled with the source matching the filter, the
+    /// controller's choice, becomes its last chosen card
+    /// (`LinkedExile::chosen`); with none, nothing happens.
+    ChooseLinked(ObjFilter),
+    /// "They reveal their hand. You may exile a nonland card from their
+    /// hand or the chosen creature until Cloak and Dagger leave the
+    /// battlefield." (CR 610.3): `who` reveals their hand; the controller
+    /// may exile one card from it matching `filter`, or the permanent
+    /// `or` names, until the source leaves the battlefield (a hand card
+    /// returns to its owner's hand).
+    ExileHandOrTarget {
+        who: Recipient,
+        filter: Option<ObjFilter>,
+        or: Recipient,
+    },
     /// Cipher's trigger (CR 702.99a): a copy of the encoded card (the
     /// source, in exile) may be cast without paying its mana cost.
     CastCipherCopy,
@@ -13700,6 +13724,7 @@ impl CardPool {
                             | AbilityDef::SacForMana(_)
                     )
                 ),
+                Modification::AddActivatedOf(f) => matches!(**f, CountExpr::LastChosen),
                 Modification::AddKeywords(ks) => [
                     Keyword::Prowess,
                     Keyword::Exalted,
