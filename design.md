@@ -3253,3 +3253,24 @@ mechanisms cover 22, and 14 need one of their own. Throughput: 3,950
 games/s on the mono-red mirror (3,960 for the eighteenth wave's
 starting binary in the same run); the frozen random decks 711 games/s
 a core (676).
+
+Status 2026-11-28, the twenty-first wave: the 36 Standard cards left,
+six agents again, each given mechanisms to build instead of a list to
+sweep (durations, per-player choices and batched exile triggers,
+copies, tallies and mana statics, target groups, digs and new kinds of
+permanent). The six added 27 cards (3 to 5 each); one finished its
+whole list, meld and the Equipment planeswalker among it. Agents also
+closed the twentieth wave's open compiler question (every nested
+ability builder now goes through `Compiler::nested`; no corpus card
+compiled differently) and fixed five engine faults met on the way.
+Verification: release and debug tests (116), 19,368 scenarios in both
+builds, both fuzzes clean, 399 of 400 sweep pairs clean; the other is
+a debug assertion (a choice between two replacement effects asked
+without a snapshot) that the previous wave's binary also hits on the
+same decks, so older than the wave (KNOWN-ISSUES section 1). Coverage:
+96.7% of Pauper, 99.8% of Standard (5,155 of 5,164), 83.3% of Modern
+(18,933 of 22,718); gate 21,701 match. The nine Standard cards left
+are in KNOWN-ISSUES section 3. Throughput: 3,858 games/s on the
+mono-red mirror against 4,026 for the eighteenth wave's starting
+binary in the same run, 4% down and not yet attributed; the frozen
+random decks level (696 against 698 games/s a core).

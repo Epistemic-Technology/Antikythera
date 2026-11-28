@@ -18,12 +18,14 @@ reported missing, so the next wave's features can be chosen by count.
 Cards in the corpus that pass the gate and their scenarios but do the
 wrong thing in some case.
 
-- **A variable target group is assumed to come last.** `spec_for`
-  and the target loop treat a `TargetSpec::Many` as the final spec; a
-  "choose two" pair whose first mode has "any number of target ..."
-  would misplace the second mode's targets. No accepted card known;
-  Thorin, Mountain-king and Graceful Takedown (section 3) need a group
-  that isn't last.
+- **A variable target group is assumed to come last.** A group written
+  first is compiled last (`TargetMap::group`), and since the
+  twenty-first wave (feature-q21) an optional target joined to it as one
+  subject moves with it (`TargetMap::ups`, Graceful Takedown) and a
+  reflexive ability's own targets are not remapped through the
+  enclosing group (Thorin, Mountain-king). Still open: two groups in one
+  ability, and a group with a plain (non-optional) target joined to it
+  as one subject. No accepted card known.
 - **Finality counters: the exile is not a replacement choice.** It is
   applied when the zone change is performed, so another effect that
   moves a dying permanent elsewhere always wins (CR 616.1 gives the
@@ -96,7 +98,13 @@ wrong thing in some case.
   cost; it should be the sum of its front faces' (CR 202.3c, 712.8g). The
   other card that represents it waits in exile (`GameState::melded`), so
   "cards in exile" counts it. Left open: the fix needs the front faces'
-  sum without giving the back face a mana cost.
+  sum without giving the back face a mana cost. Ragnarok, Divine
+  Deliverance (Vanille, Cheerful l'Cie and Fang, twenty-first wave,
+  feature-r21) has the same gap. Mana value is read as
+  `pool.get(def).mana_cost` at about 55 places in `mtg-core`; one
+  accessor for an object's mana value (summing the fronts for an object
+  in `GameState::melded`) would close this and Cursecloth Wrappings'
+  token copy with no mana cost (section 3).
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,
@@ -749,21 +757,6 @@ wrong thing in some case.
   own per call (`layers::base_power`), not cached: a board full of them
   in a combat-damage trigger runs one pass per creature checked.
 
-- **Twentieth wave (feature-k20), a nested ability compiled inside
-  another resets the enclosing one's state.** Compiling an ability
-  granted by an effect (`gains ability { ... }`, `becomes ... with
-  ability`, `GainsAndLoses`) went through `ability_def`, which resets
-  the enclosing ability's target map (`tmap`), `many` and
-  `created_tokens`: every clause after the first granted ability
-  compiled its recipients against a blank target map (in a spell, `that
-  creature` after a card put onto the battlefield became the core
-  `TriggeringObject`, so a second granted ability went to no one). Fixed
-  for granted abilities only (2e9d7bbf: `Compiler::granted_ability`
-  saves and restores that state). Open: the other nested
-  `self.ability(..)` callers in compile.rs (`backup`, the delayed and
-  reflexive builders) were not checked for the same reset; a clause
-  after one of them naming an earlier target or created token may
-  compile against nothing.
 - **Twentieth wave (feature-g20), a set card type keeps the old
   subtypes.** `Effect::Animate` with its card types set (`becomes ...
   indefinitely` without `in addition`, `is ... and loses other card
@@ -806,6 +799,79 @@ wrong thing in some case.
   cost causes outside a resolution would not count (no Standard card
   makes you discard that way); the replacement is not offered as a
   choice beside madness (the Liege has no madness).
+
+- **Twenty-first wave (feature-m21), an intervening "if" on a delayed
+  trigger is an effect condition.** Stolen Uniform's "When you lose
+  control of that Equipment this turn, if it's attached to a creature
+  you control, unattach it" compiles the "if" as an `IfCondition` in
+  the delayed ability's effects (the delayed builder sets `condition:
+  None`): the trigger goes on the stack when the Equipment isn't
+  attached to your creature and does nothing. Same outcome; only the
+  trigger is visible.
+- **Twenty-first wave (feature-m21), `Duration::WhileCounter` on a
+  permanent that never got the counter** (it can't have counters): the
+  effect still begins and lasts until the next state-based pass ends
+  it. Nothing can act in between.
+- **Twenty-first wave (feature-m21), `name_unlike` outside Rooms**
+  ("that doesn't have the same name as ...") still compares
+  definitions; it compares names only when one side is a Room. A
+  face-down or copy case is unchanged.
+- **Twenty-first wave (feature-n21), "each player puts any number ...
+  from hand onto the battlefield" enters player by player** (Worlds
+  Within Worlds): each player's cards enter as that player finishes
+  choosing, in turn order, not all together after the choices as CR
+  101.4 has it (as `Effect::EachPutsFromGraveyard` does for Exhume).
+  Enters triggers see them all either way; an "as enters" choice that
+  reads the battlefield or a replacement counting creatures can differ.
+- **Twenty-first wave (feature-n21), `Effect::ReturnToHand` and
+  `Recipient::ExiledThisWay`:** it used to skip cards in exile ("put the
+  cards exiled this way into their owners' hands" did nothing); it now
+  takes them. Listed because the behaviour changed.
+- **Twenty-first wave (feature-o21), several pending casts from one
+  effect** ("You may cast that card", "You may cast any number of the
+  copies") are queued in `ExileCasts::pending` and cast one after
+  another, each offered because it was payable alone. One the mana left
+  can't pay is now skipped (CR 707.12) instead of panicking, but the
+  first payment's land choice can strand the next: Divination paid with
+  a Mountain leaves Lightning Bolt unpayable though both fit the lands
+  (the casts pop last-offered first and the mana solver doesn't look
+  ahead).
+- **Twenty-first wave (feature-p21), a behold of a chosen type**
+  (`may behold 2 creature of chosen type`, Celestial Reunion) offers
+  only the creature types its candidates list (`behold_types`): two
+  changelings alone, or a changeling and a card of a type no other
+  candidate has, pay for no offered type. The list should hold every
+  creature type when a changeling is a candidate.
+- **Twenty-first wave (feature-p21), `StaticCondition::UnspentMana`**
+  (Ozai, the Phoenix King) keys the characteristics cache through
+  `DefFlags::TOP_STATIC` / `top_key` with the pool sizes mixed in, not
+  a flag of its own, so `mana_key` for mana sources also varies with
+  the pools while such a static (or a top-card static) is in play.
+- **Twenty-first wave (feature-p21), waterbend from an activated
+  ability** is counted as the ability is announced (`activate`, like the
+  loyalty and exhaust tallies), before its costs are paid; a waterbend
+  paid with X = 0 still counts.
+- **Twenty-first wave (feature-q21), a chosen-name search takes the
+  engine's pick.** `exile up to 4 with chosen name from zones of target
+  opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
+  found, hand, then library, then graveyard; the player should choose
+  which, and may choose fewer.
+- **Twenty-first wave (feature-q21), a reflexive ability after an
+  attach names the host.** `Effect::Reflexive` gives the reflexive
+  ability the last permanent the resolution attached something to
+  (`ThisWayLog::attached`) as its object when it created nothing. The
+  two other cards with an attach before "when you do" (the Equipment
+  "attach it ... When you do, equipped creature fights", Curse of the
+  Werefox) don't read the object; check a future card reading `that
+  creature` there.
+- **Twenty-first wave (feature-r21), digs by type or color
+  (`Effect::Dig::per`):** unscripted, the engine's first option is a
+  card, never `Done`, so a random agent takes one card of every open
+  kind (legal, but for Sanar, Innovative First-Year the most cards
+  exiled). The question for a card of several types is
+  `DecisionKind::ChooseOption { def }` with `Mode(i)` options indexing
+  the card's open types in `CardType` order; an agent sees only
+  numbers, and a decision kind naming the types would read better.
 
 ## 2. Forms that pass the gate with the wrong meaning
 
@@ -1066,6 +1132,17 @@ by rejecting the form at compile time or by binding it correctly.
   the secret-choice flag decompile lossily (the delayed ability with
   `that much`; `choose ... for this`); decompile is not used on the
   corpus.
+- **Twenty-first wave (feature-m21), "that creature" in
+  `YouControlGreaterMv`:** `you control greater mana value than that
+  target N <filter>` always prints "than that creature", whatever the
+  target's noun. Right for Evil's Thrall, the only card using it.
+- **Twenty-first wave (feature-q21), the outer group index leaks into a
+  reflexive ability when the group is last.** With the enclosing
+  ability's variable group as its last target (no remap), `self.many`
+  still holds the enclosing index while the reflexive's sentences
+  compile, so a reflexive `target N` equal to it compiles as "the group
+  to the end of the list" of the reflexive's own targets. Harmless with
+  one reflexive target; no card known.
 
 ## 3. Missing features, by cards reported
 
@@ -1266,12 +1343,10 @@ named the feature; a card may need more than one.
   card is listed once, under the form that blocks it):
   - Triggers: "when you next activate
     an exhaust ability", copying it, and "Spend this mana only to
-    activate abilities" (Pit Automaton); a batched trigger's cards as
-    "them" (Hedge Shredder: `join_batch` only counts); filtered reflexive
+    activate abilities" (Pit Automaton); filtered reflexive
     triggers of other verbs: "When you put one or more Equipment onto the
     battlefield this way", attaching one to a Samurai (Gilgamesh,
-    Master-at-Arms), "When one or more Equipment become attached to that
-    creature this way" (Thorin),
+    Master-at-Arms),
     "When you exile a nonland card this way" (Hidetsugu, Devouring
     Chaos); "deals damage to one or more creatures" (Briarbridge Patrol,
     whose condition is in); "At the beginning of enchanted player's
@@ -1279,19 +1354,13 @@ named the feature; a card may need more than one.
     player's postcombat main phases" (Shadow of the Second Sun: the
     engine has the extra phase, no DSL form); a delayed trigger at "that
     turn's end step" for an extra turn (Chance for Glory, Alchemist's
-    Gambit); any bending action and "all four this turn" (Avatar Aang //
-    Aang, Master of Elements, also a colored cost reduction);
-    single-card events, each its own kind: Kaya, Spirits' Justice
-    (batched exile over battlefield and graveyard, a temporary copy),
-    Stolen Uniform (a lose-control delayed trigger), Tomik (attackers
-    counted at you and your planeswalkers).
+    Gambit); a single-card event: Tomik (attackers counted at you and
+    your planeswalkers).
   - Counts: a group's total power (The Skullspore Nexus, also "double
     target creature's power"); the
     difference between two chosen creatures' powers (Spry and Mighty);
     base power as a characteristic (Sovereign Okinec Ahau; Kutzil,
-    Malamet Exemplar); "eight different names among unlocked doors"
-    (Central Elevator // Promising Stairs); seven or more cards in exile
-    (Ketramose, also its trigger); the sacrificed object's mana value
+    Malamet Exemplar); the sacrificed object's mana value
     (Repurposing Bay, Sidisi); the enchanted creature's last-known power
     in a dies trigger (Avatar Destiny, also "put up to one creature card
     milled this way onto the battlefield"); blue symbols in the
@@ -1304,21 +1373,14 @@ named the feature; a card may need more than one.
     counters on it" (Archfiend of the Dross: renders "there are no oil
     counters on this creature"); a condition on the created token
     (Yenna, Redtooth Regent); comparisons with other creatures (Getaway
-    Glamer, Evil's Thrall); "if a player controls no creatures" and
-    "each opponent chooses a creature they control and exiles it"
-    (Sothera, the Supervoid); excess noncombat damage (Magmatic
+    Glamer); excess noncombat damage (Magmatic
     Galleon).
   - Costs: "Tap X untapped artifacts" (Secluded Starforge); a -X loyalty
-    cost (Chandra, Chill of Compliance); "choose a
-    creature type and behold two creatures of that type" (Celestial
-    Reunion); warp with a life cost and warp from a graveyard (Timeline
-    Culler); colored and per-count cost changes (Eluge, the Shoreless
-    Sea, also "for as long as it has a flood counter").
-  - Mana: "for as long as that land has a blight counter on it, it loses
-    all land types and abilities and has ..." (Ultima, Origin of
-    Oblivion; its {C} trigger is in); mana replacement and keeping or
-    recoloring unspent mana, and counts on it (Ozai, the Phoenix King;
-    Omnath, Locus of All; Omnath, Locus of Mana; Upwelling); "it
+    cost (Chandra, Chill of Compliance); warp with a life cost and warp
+    from a graveyard (Timeline Culler); a colored reduction that may
+    reduce generic instead, counted per land (Eluge, the Shoreless Sea).
+  - Mana: mana replacement and keeping or recoloring unspent mana, and
+    counts on it (Omnath, Locus of All; Omnath, Locus of Mana; Upwelling); "it
     produces {U} instead of any other type" (Deep Water, Harvest Mage,
     Damping Sphere: `Replaces::TappedForMana` only multiplies); "If that
     mana is spent on a creature spell, it gains haste" with no duration,
@@ -1331,9 +1393,7 @@ named the feature; a card may need more than one.
   - Casting from exile and graveyards: casting from among cards looked
     at or exiled (Cosmic Cube; Kotis, the Fangkeeper, also "where X is
     the amount of damage dealt"; Black Cat, Cunning Thief, with "exile
-    two of them face down"; The Key to the Vault, Portent of Calamity),
-    one exile per color then casting them (Sanar, Innovative
-    First-Year); "the exiled card's owner may cast it" (Spell Queller);
+    two of them face down"; The Key to the Vault); "the exiled card's owner may cast it" (Spell Queller);
     one-card or turn-long permissions (Raphael, Most Attitude; Superior
     Foes of Spider-Man; Maralen, Fae Ascendant); an until-end-of-turn
     Omniscience (Chandra,
@@ -1341,9 +1401,7 @@ named the feature; a card may need more than one.
     ability (Rivaz of the Claw); "by sacrificing a creature in addition
     to paying its other costs" on a once-each-turn graveyard permission
     (Maestros Ascendancy: `GraveRider` has life and forage only); one
-    target per card type and copies cast under a total mana value cap
-    (Uldaros Theorix, The Tale of Tamiyo); comparisons between cards
-    exiled this way (Triple Triad).
+    target per card type (Uldaros Theorix).
   - Linked exile: putting the creature cards exiled with this onto the
     battlefield
     with a flying counter, "Each of them is a 1/1 Spirit in addition to
@@ -1381,8 +1439,7 @@ named the feature; a card may need more than one.
     (Magosi, the Waterveil: `CounterKind::NAMED` is fixed-length); "the
     attacking player gains control of this artifact and untaps it"
     (Contested Game Ball, whose trigger and point counters are in);
-    "Each player may put any number of creature cards from their hand"
-    (Worlds Within Worlds); "Starting with you, each player chooses up
+    "Starting with you, each player chooses up
     to one permanent" and airbend (The Legend of Yangchen).
   - Put and return: "one that hasn't been chosen" and a return under an
     opponent's control (Zuko, Conflicted); "exile all cards from" a
@@ -1393,11 +1450,9 @@ named the feature; a card may need more than one.
     +1 and Treefolk token.
   - Other effects: "For each creature your opponents control, create a
     Cursed Role token attached to that creature" (Asinine Antics, whose
-    "flash if you pay {2} more" is in); "loses all abilities for as long
-    as" after countering (Tishana's Tidebinder); the discovered card's
+    "flash if you pay {2} more" is in); the discovered card's
     mana value and another player discovering (Hit the Mother Lode,
-    Zoyowa's Justice); the noncombat damage replacement up to its power
-    (Ojer Axonil); a variable mode count (Riku of Many Paths); transform
+    Zoyowa's Justice); a variable mode count (Riku of Many Paths); transform
     returns held by other parts: exile and put onto the battlefield
     transformed if cast from a graveyard (Esper Origins).
   - Wording: a filter on `those targets` (Lost in the Maze); "you may
@@ -1751,8 +1806,7 @@ named the feature; a card may need more than one.
     Be One); changing a target to this (Muck Drubb); a counter on one of
     several targets (Aerith Rescue Mission, Wicked Slumber); cards in
     several graveyards (Turn the Earth); one target per player
-    (Vaevictis Asmadi, the Dire); targets with a total mana value of X
-    from that player's graveyard (The Rise of Sozin); "as this enters,
+    (Vaevictis Asmadi, the Dire); "as this enters,
     choose another creature you control" (Dauntless Bodyguard); "each
     creature except for creatures you control with flying" (Flame
     Sweep); ignoring hexproof (Kaya, Bane of the Dead) and "can't have
@@ -1834,9 +1888,8 @@ named the feature; a card may need more than one.
     cast (Mistcaller, Hallowed Moonlight), life gained becoming life
     lost (Rain of Gore, Tainted Remedy), "this turn, ... enters with an
     additional counter" (Zameck Guildmage), double damage to a player
-    and their permanents (Lightning, Army of One), noncombat damage up
-    to a power (Ojer Axonil, Deepest Might), "instant or sorcery source"
-    (Pyromancer's Swath), coin flips (Edgar, King of Figaro); combat:
+    and their permanents (Lightning, Army of One), "instant or sorcery
+    source" (Pyromancer's Swath), coin flips (Edgar, King of Figaro); combat:
     "as though it weren't blocked" (Tornado Elemental), "as though it
     had reach" (Dragon Hunter), "attack <a player> each combat" (Public
     Enemy), "this combat" (Boros Battleshaper), blocked by the monarch's
@@ -2543,215 +2596,99 @@ named the feature; a card may need more than one.
 - **Wording near-misses left after the seventeenth wave: 327 cards**
   (`w19/render-left.tsv`; 88 are new from this wave's batches). The
   list is regenerated from the batch reports' `RENDER:` lines each wave.
-- **Standard, left by the twentieth wave: 36 cards** (the Standard
-  target is 100%; from the six twentieth-wave branches' `Missing`
-  notes, feature-g20 to feature-l20, each card once; sizes are the
+- **Standard, left by the twenty-first wave: 9 cards** (the Standard
+  target is 100%; from the six twenty-first-wave branches' `Missing`
+  notes, feature-m21 to feature-r21, each card once; sizes are the
   agents' guesses, S under about 50k tokens of agent work, M about
-  100k, L more, the nineteenth wave's kept where a twentieth-wave note
-  gives none. Every card here has been left by three waves in a row,
-  so each says the mechanism to build. Cards needing the same mechanism
-  are grouped first, largest group first; the rest follow by kind of
-  rule):
-  - New `Duration` variants (4 cards; `Duration` has
-    `WhileOnBattlefield`, `WhileTapped`, `WhileControlled` and
-    `WhileInExile`, none of these). `Duration::WhileCounter` "for as
-    long as it has a <kind> counter on it", ended in the state-based
-    pass with a `cbump` as the counter goes (2 cards): on a type-setting
-    effect, the land losing all land types and abilities and having
-    "{T}: Add {C}" (the {C} trigger is in; M-L) (Ultima, Origin of
-    Oblivion); and "The first instant or sorcery spell you cast each
-    turn costs {U} (or {1}) less to cast for each land you control with
-    a flood counter on it", a colored cost reduction (also wanted by
-    Avatar Aang below; M) (Eluge, the Shoreless Sea).
-    `Duration::WhileAttached` on a gain-control effect, "for as long as
-    that Aura is attached to it", ended in the SBA pass, with
-    `TriggerSpec::AuraAttached` (an Aura you control becoming attached
-    to a nonland permanent an opponent controls, the host's mana value
-    at most the Aura's; L) (Eriette, the Beguiler).
-    `Duration::UntilEndOfYourNextTurn { player, from_turn }` for
-    control, ended by the cleanup's `ends_with_turn` retain when the
-    active player is that player and the turn is later, with a condition
-    bound by a target's stat ("you control a Villain with greater mana
-    value than that creature": a `StatBound` filled from the
-    resolution's targets in `if_condition_holds`; `fill_bound` has no
-    strict "greater than", so use at least n+1; the parser refuses a
-    target's stat in a bound) and the "instead" over the gain-control
-    clause (core `Effect::Instead` with `EffectCond::Static` exists; M)
-    (Evil's Thrall).
-  - Per-player targets or choices (3 cards; Kaya, Spirits' Justice,
-    under batched triggers, needs per-player targets too): a target
-    spec repeated once per player, "for each player, choose up to one
-    other target artifact or creature that player controls" (CR
-    601.2c), and the chosen permanents becoming Treasure artifacts with
-    "{T}, Sacrifice this artifact: Add one mana of any color" and losing
-    all other abilities for as long as this creature remains (an Animate
-    setting type and subtype with a granted mana ability, under
-    `WhileOnBattlefield`; L) (Kitesail Larcenist); a choice each player
-    makes in turn, "Starting with you, each player chooses up to one
-    permanent with mana value 3 or greater from among permanents your
-    opponents control. Exile those permanents.", and chapter II's "You
-    may have target opponent draw three cards. If you do, draw three
-    cards." (L) (The Legend of Yangchen // Avatar Yangchen); each player
-    putting any number of creature cards from their hand onto the
-    battlefield (a per-player `put any number ... from hand onto
-    battlefield chosen`, CR 101.4), "Then put all cards exiled this way
-    into their owners' hands" and "Exile Worlds Within Worlds." (M)
-    (Worlds Within Worlds).
-  - Casting copies of cards (3 cards): a copy of a card in exile or a
-    graveyard made and cast without paying its mana cost (CR 707.12),
-    capped by a number or by the copies' total mana value: a boast cost
-    exiling black graveyard cards with fifteen or more black mana
-    symbols among their mana costs (a new cost), then casting up to
-    three copies of them free (L) (Baron Helmut Zemo); chapter IV's
-    "Exile any number of target instant, sorcery, and/or Tamiyo
-    planeswalker cards from your graveyard. Copy them. You may cast any
-    number of the copies." (chapters I-III are now writable with
-    `RepeatProcessWhile` and a this-way condition "two cards that share
-    a card type were milled this way"; L) (The Tale of Tamiyo); one
-    target per card type from your graveyard, then free casts from among
-    the copies "with total mana value 6 or less" (L) (Uldaros Theorix).
-  - Batched triggers that keep their objects, over an exile batch (3
-    cards): `TriggerSpec` has no trigger on cards put into exile at all.
-    Build a per-object exile spec (from graveyards and/or the
-    battlefield; tokens aren't cards) wrapped in `TriggerSpec::Batch`,
-    and keep the batch's objects per pending trigger (a side table
-    filled in `join_batch`, moved to the stack object like
-    `reflexive_moved`) so the effect can name "them" or choose among
-    them: "Whenever one or more cards are put into exile from graveyards
-    and/or the battlefield during your turn", with "there are seven or
-    more cards in exile" (a `CountExpr` over every player's exile;
-    `CardsInExile` counts the controller's only; a merge hazard) read by
-    `can't attack or block unless` (`AbilityDef::AttackUnless`, judged
-    at declaration; M) (Ketramose, the New Dawn); "put them onto the
-    battlefield tapped" for the land cards a batch put into your
-    graveyard from your library (M-L) (Hedge Shredder); the exile batch
-    over creatures you control and creature cards in your graveyard, a
-    choice among it, a target token becoming a copy of the chosen card
-    until end of turn "except it has flying", an untargeted "exile a
-    card from a graveyard" after surveil, and per-player targets ("For
-    each other player, exile up to one target creature that player
-    controls"; L) (Kaya, Spirits' Justice).
-  - New turn tallies (3 cards; each a new `TurnLog::tally` kind, with
-    what reads it): the noncombat damage red sources you controlled
-    dealt this turn (a `TurnEvent` counting amounts by source color),
-    for "Activate only if ... 4 or more", and a damage replacement that
-    raises the amount, "deals damage equal to Ojer Axonil's power
-    instead" when a red source you control would deal noncombat damage
-    less than that power to an opponent (an outcome beside `double` and
-    `plus N`; M) (Ojer Axonil, Deepest Might // Temple of Power); an
-    event for each of the four bending actions (waterbend, earthbend,
-    firebend, airbend), a trigger on any of them, "you've done all four
-    this turn", and "Spells you cast cost {W}{U}{B}{R}{G} less to cast"
-    (a colored reduction that may reduce generic, as Eluge's; L) (Avatar
-    Aang // Aang, Master of Elements); cards put into exile this turn,
-    for the -2's tokens, with a replacement over every life payment
-    ("exile that many cards from the top of your library instead", only
-    while the library has that many: costs, `pay N life` effects and
-    Phyrexian mana all go through it) and "the total mana value of cards
-    you own in exile" (L) (Ashiok, Wicked Manipulator).
-  - Copying an ability on the stack (2 cards; no effect copies an
-    activated or triggered ability): craft "with four or more nonlands
-    with activated abilities" (an `ObjFilter` flag on materials), the
-    back face's `AddActivatedOf(ExiledWith(None))` with a once-each-turn
-    limit per granted ability, and copying an activated ability as it is
-    activated (L) (The Enigma Jewel // Locus of Enlightenment); a
-    trigger on "a creature you control attacking causes a triggered
-    ability of that creature to trigger" (an `Event::Triggered` carrying
-    its cause, or a check in the attack trigger pass) and "copy that
-    ability" for a triggered ability, after a quest-counter threshold
-    (M-L) (Firebender Ascension).
-  - A variable target group that isn't the ability's last target (2
-    cards; `spec_for` and the target loop treat `TargetSpec::Many` as
-    the final spec, section 1's first entry): "attach any number of
-    target Equipment you control to target creature you control", with
-    a this-way record of the attachments and a reflexive "When one or
-    more Equipment become attached to that creature this way" naming the
-    parent's target (L) (Thorin, Mountain-king); "Any number of target
-    enchanted creatures you control and up to one other target creature
-    you control each deal damage ... to target creature you don't
-    control", a bite from both groups (L) (Graceful Takedown).
-  - A dig keeping one card per card type or per color (2 cards): a `Dig`
-    mode taking at most one card per card type (the player saying which
-    type a multi-typed card stands for), a free cast from among them on
-    "if you exiled four or more cards this way" (a this-way condition),
-    the rest to hand (M-L) (Portent of Calamity); a reveal-until counted
-    by a `Num` ("until you reveal X nonland cards, where X is the number
-    of colors among permanents you control"; `dig N until` takes a fixed
-    N), one pick per color, then `MayCastExiled` this turn (M) (Sanar,
-    Innovative First-Year).
-  - Casting from exile and graveyards (2 cards, separate mechanisms):
-    "each player exiles the top card of their library" as one impulse
-    over several libraries, the cards split by owner ("the card you own
-    exiled this way" and "each other card exiled this way"), a filter
-    "with lesser mana value than it" relative to the controller's own
-    card, and a free `MayPlayCard` this turn over that subset (L)
-    (Triple Triad); embalm granted until end of turn to a graveyard card
-    (a `granted_embalm` list beside `granted_flashback`, a sorcery-speed
-    graveyard activation for the card's mana cost plus exiling it, and
-    `CreateTokenCopy` white, a Zombie, with no mana cost; M-L)
-    (Cursecloth Wrappings).
-  - Resolution effects, records and delayed triggers (3 cards, separate
-    mechanisms): "Choose a card name." as a resolution effect, a search
-    of a target opponent's graveyard, hand and library for up to four
-    cards with that name, and "you may pay {X}. When you do, put any
-    number of target creature cards with total mana value X or less from
-    that player's graveyard onto the battlefield under your control" (a
-    reflexive trigger whose target group is bounded by a total mana
-    value; L) (The Rise of Sozin // Fire Lord Sozin); a this-way record
-    of countered abilities with their sources, a type check on the
-    source, and the source losing its abilities (layer 6) for as long as
-    this creature remains (L) (Tishana's Tidebinder);
-    `Event::ControlChanged` emitted by `sync_control` and a delayed
-    "when you lose control of that Equipment this turn" trigger with an
-    intervening if on the attachment (M-L) (Stolen Uniform).
-  - Targets (2 cards, separate mechanisms): a kicked target set
-    ("instead choose any number of target creatures you own", CR
-    601.2c) and a delayed upkeep trigger whose count of creatures
-    returned this way is fixed at resolution (L) (The Eagles Are
-    Coming!); X in a disguise cost (chosen in `pay_face_up`, stored for
-    the turned-face-up trigger) and a `Many` group of
-    `PermanentOrGraveyard` with max X (L) (Aurelia's Vindicator).
-  - Conditions and counts (2 cards): a static condition "a player
-    controls no creatures" (any player, you included; only `defending
-    player controls no ...` exists), the wording "each opponent chooses
-    a creature they control and exiles it" for the existing `each
-    opponent exiles 1 creature they control` (linked to the source), and
-    a check that the link survives "sacrifice Sothera, then put a
-    creature card exiled with it onto the battlefield under your control
-    with two additional +1/+1 counters on it" in one resolution (CR
-    607.2a; M) (Sothera, the Supervoid); a library search for "a Room
-    card that doesn't have the same name as a Room you control"
-    (`name_unlike` sees battlefield definitions only; compare a library
-    card's face names with the unlocked doors' names) and "eight or more
-    different names among unlocked doors of Rooms you control" (M)
-    (Central Elevator // Promising Stairs).
-  - Costs (1 card): an optional behold whose creature type is chosen as
-    the cost is paid (among types with two matching permanents or hand
-    cards, stored on the spell's `GameObject::chosen`, the behold filter
-    read through `with_source_chosen`), and a search whose destination
-    depends on the found card ("If this spell's additional cost was paid
-    and the revealed card is the chosen type, put that card onto the
-    battlefield instead": the existing `instead if` picks the
-    destination before searching; M) (Celestial Reunion).
-  - Statics and mana (2 cards): statics applying to creature spells and
-    creature cards in every other zone (a second characteristics pass
-    for those zones, cache invalidation on zone moves, gated on a count
-    of sources; L) (Leyline of Transformation); "If you would lose
-    unspent mana, that mana becomes red instead" (CR 500.4, a
-    replacement on emptying the pool, with `keep red mana`'s machinery)
-    and "as long as you have six or more unspent mana" (a pool count in
-    a static condition, cache bumps on every pool change, gated on a
-    count of such permanents; L) (Ozai, the Phoenix King).
-  - New kinds of permanent (2 cards): an Equipment planeswalker
-    attaching itself (SBA 704.5n must allow it), "can't be attacked"
-    while attached, and a conditional self-grant of a combat-damage
-    trigger putting that many loyalty counters on it (L) (The
-    Aetherspark); meld (CR 701.42, 712.4) with Fang, Fearless l'Cie and
-    Ragnarok, Divine Deliverance: `Layout::Meld`, an `Effect::Meld`, one
-    permanent represented by both cards, its mana value the fronts' sum
-    (section 1's melded-permanent entry), and a cast-trigger condition
-    "if you both own and control Vanille and a creature named Fang" (L)
-    (Vanille, Cheerful l'Cie).
+  100k, L more. Each says the mechanism still to build and what this
+  wave built toward it. Aurelia's Vindicator, Kitesail Larcenist, The
+  Legend of Yangchen, Eriette, the Beguiler and Uldaros Theorix were
+  left for budget and not started):
+  - Per-player targets or choices (2 cards; n21 built the per-player
+    put for Worlds Within Worlds and Kaya's "for each other player"
+    targets, not these): "for each player, choose up to one other target
+    artifact or creature that player controls" (the parser's per-player
+    sentence excludes `choose`; with two players, up-to-one targets
+    under `SameRef::DifferentControllers`, as `for each player, destroy
+    up to 1 target ...`), and "For as long as this creature remains on
+    the battlefield, the chosen permanents become Treasure artifacts
+    with "{T}, Sacrifice this artifact: Add one mana of any color" and
+    lose all other abilities" (a type-setting animate replacing card
+    types and subtypes with artifact Treasure, CR 205.1a, a granted mana
+    ability and the loss of all other abilities, under
+    `Duration::WhileOnBattlefield` printed first; L) (Kitesail
+    Larcenist); chapter I's "Starting with you, each player chooses up
+    to one permanent with mana value 3 or greater from among permanents
+    your opponents control. Exile those permanents." (each player
+    choosing in turn order among other players' permanents: `each player
+    chooses ...` chooses among the chooser's own), chapter II's "You may
+    have target opponent draw three cards. If you do, draw three
+    cards.", and the back face's airbend trigger on the second spell
+    each turn (p21's bending events are in; L) (The Legend of Yangchen
+    // Avatar Yangchen).
+  - Durations (1 card; m21 built `Duration::WhileCounter`, ended in the
+    state-based pass, which this copies): a gain of control "for as long
+    as that Aura is attached to it" (`Duration::WhileAttached(aura,
+    host)` ended in the SBA pass; `Lasting` would take the Aura as the
+    triggering object) and `TriggerSpec::AuraAttached` (an Aura you
+    control becoming attached to a nonland permanent an opponent
+    controls whose mana value is at most the Aura's; L) (Eriette, the
+    Beguiler).
+  - Cost changes (1 card; likely small now): the flood-counter duration
+    is in (m21's `Duration::WhileCounter`, `for as long as it has flood
+    counter`) and p21 built a colored reduction for Avatar Aang
+    (`CostChange::less_colors`). What remains is "The first instant or
+    sorcery spell you cast each turn costs {U} (or {1}) less to cast for
+    each land you control with a flood counter on it": a colored
+    reduction that falls to generic when there is no {U} to take,
+    counted per land, on the first instant or sorcery each turn (S-M)
+    (Eluge, the Shoreless Sea).
+  - Casting copies of cards (1 card; o21 built the cast half, `copy
+    those cards may cast total mana value 6 free`, `CopyAmong::TotalMv`):
+    "exile up to one target nonland card of each card type from your
+    graveyard" (eight `UpTo` graveyard-card specs, one per nonland card
+    type; targets are already kept distinct, CR 115.3), a parse, format
+    and render form for that group, and "(Permanent spells cast this way
+    become tokens.)" as printed reminder text (M-L) (Uldaros Theorix).
+  - Granted and copied abilities (1 card; o21 built the trigger,
+    `ActivationKind::NonMana`, "Whenever you activate an ability that
+    isn't a mana ability", with `copy that spell new targets`; its
+    render of "copy it" for that trigger is still to add): craft "with
+    four or more nonlands with activated abilities" (an `ObjFilter` flag
+    for having an activated ability, on craft materials, "4 or more"),
+    the back face's "has each activated ability of the exiled cards used
+    to craft it" (`AddActivatedOf` over the craft-linked exile) and "You
+    may activate each of those abilities only once each turn" (a
+    once-each-turn limit per granted ability; L) (The Enigma Jewel //
+    Locus of Enlightenment).
+  - Token copies with no mana cost (1 card): embalm granted until end of
+    turn (`granted_embalm` beside `granted_flashback`, a sorcery-speed
+    graveyard activation for the card's mana cost plus exiling it), and
+    a token copy that is "a white Zombie in addition to its other types
+    and has no mana cost". The blocker is the last: `CopyExcept` has no
+    "no mana cost" (and `exactly` replaces colors and creature types
+    together, where embalm replaces colors only), and mana value is read
+    as `pool.get(def).mana_cost` at about 55 sites, so a runtime copy
+    can't have mana value 0 without a definition of its own. r21 hit the
+    same wall for a melded permanent's mana value (section 1): one shared
+    accessor for an object's mana value, which every site goes through,
+    would close both (M-L) (Cursecloth Wrappings).
+  - Targets (1 card): X in a disguise cost (the `TurnFaceUp` special
+    action choosing X, paid with `requirements(x)` in `pay_face_up`, the
+    X carried to the "turned face up" trigger as `x_values`, like
+    cycling's X), a scenario-runner `unmorph "..." x N` line, a `Many`
+    group of `PermanentOrGraveyard` with max X and "other", and "When
+    this creature leaves the battlefield, return the exiled cards to
+    their owners' hands" (linked exile; check it exists; L) (Aurelia's
+    Vindicator).
+  - Statics (1 card): statics applying to creature spells and creature
+    cards in every other zone. Many paths read off-battlefield cards
+    through `base_characteristics` directly (searches, behold, filters
+    in hand and library), which is also the copiable-values function,
+    so the type has to be added in a separate off-battlefield pass those
+    readers call, gated on a count of sources, with cache invalidation
+    on zone moves (L; not started for budget) (Leyline of
+    Transformation).
 - **Mechanics not yet in:** harness, epic,
   offering, companion, mutate, the Everywhere land token;
   "Each Sliver card in each player's hand has slivercycling {3}" (an
@@ -2823,7 +2760,19 @@ named the feature; a card may need more than one.
   to a count" (dig-cast and any-mana-play). In the nineteenth wave a19
   and c19 both built `put that card from graveyard into hand`; the two
   were joined at merge, keeping `PutMilledThatCardToHand`. No form was
-  built twice in the twentieth wave.
+  built twice in the twentieth wave, nor in the twenty-first.
+- **A replacement choice asked without a snapshot (found by the
+  twenty-first wave's sweep, not caused by it).** At 5d0e6368, debug
+  build, `mtg sim --deck1 random:324 --deck2 random:1324 --games 1
+  --seed 331` panics at `engine/mod.rs:504`: "mid-event decision
+  without a snapshot", a `ChooseReplacement` between two replacement
+  effects for player 0 after 538 decisions. Neither deck has a card
+  from the wave and the twentieth wave's debug binary panics the same
+  way on the same two deck lists, so `may_need_mid_decision` misses a
+  path that older cards reach. Replacement cards in the decks:
+  Flycatcher Giraffid, Kitchen, Rivendell, Titan's Grave, Voice of the
+  Vermin; Gratuitous Violence, Guadosalam, Farplane Gateway, Sanctum
+  Prelate, The Monumental Facade. Not traced.
 - **A game that takes seconds (found by the nineteenth wave's sweep,
   not caused by it).** At 7f20e651, `mtg sim --deck1 random:315 --deck2
   random:1315 --games 1 --seed 330` takes 4.4 s in release (a normal
@@ -2912,6 +2861,11 @@ named the feature; a card may need more than one.
   The Masamune's "or an emblem you own" (`TriggerAgain::emblems`) has no
   scenario: the runner can't set up an emblem, and no corpus card makes
   an emblem with a death trigger. The creature half is tested.
+- **Scenario runner, twenty-first wave (feature-o21): a token's
+  description still fails in `assert` lines** (`assert battlefield A
+  contains "2/2 red Soldier creature with firebending 1"`; the runner
+  sees "Soldier"), as the nineteenth wave's entry above; it works in
+  `battlefield A:` setup lines.
 - **Short wording branches reach few lines.** In the seventeenth wave
   three wording agents with 90 lines and about 280k tokens or 70 minutes
   each added 33 cards and reached about 50 lines: each renderer change
@@ -3092,6 +3046,17 @@ named the feature; a card may need more than one.
   gives a delayed trigger the creating ability's `trigger_amount` (l20)
   unless the ability counts a remembered exile group (h20), in which case
   it holds that group's index plus one.
+  After the twenty-first wave `TurnEvent::COUNT` is 54 (p21 added
+  five, the bending events and tallies) and `Keyword::ALL` has 84
+  entries (`CantBeAttacked`, r21). `DefFlags` bit 44 was already
+  `UNDERPAID_WATCH` on main when the lead handed it to p21 as free (the
+  free-bit list was stale; grep for a bit before assigning it); p21
+  keyed its static through `TOP_STATIC` instead. o21's watch bit
+  `WATCH_TRIGGERED` is `1 << 19`. r21 and o21 each added a field to
+  core `ThisWayCond` (`at_least`, `shared_type`) and a `ThisWayWording`
+  variant; both were joined at merge. Every life payment now goes
+  through `GameState::pay_life` (p21, for Ashiok, Wicked Manipulator's
+  replacement): a new life cost must call it.
 - **The template author copies statements from corpus cards whose
   rendered line matches**, so a wrong-meaning card (section 2) spreads
   its form to every card with the same line: when a section-2 entry is
