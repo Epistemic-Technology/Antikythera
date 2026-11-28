@@ -1809,6 +1809,13 @@ pub struct ThisWayLog {
     /// for "each spell and ability countered this way"
     /// (`CountExpr::CounteredThisWay`).
     pub countered: u32,
+    /// The sources of the abilities among them (CR 113.7), for "If an
+    /// ability of an artifact ... is countered this way, that permanent
+    /// ..." (`Recipient::CounteredSources`).
+    pub countered_sources: Vec<ObjId>,
+    /// The Auras and Equipment the resolution attached, each with what it
+    /// became attached to (CR 701.3; `ThisWay::Attached`).
+    pub attached: Vec<(ObjId, ObjId)>,
     /// "repeat this process" was reached this pass, and whether it was
     /// "repeat this process once" (`Effect::RepeatProcessAgain`).
     pub repeat_asked: Option<bool>,
@@ -1899,7 +1906,8 @@ impl Moved {
             ThisWay::Damaged
             | ThisWay::DamagedPlayer
             | ThisWay::Searched
-            | ThisWay::ExcessDamaged => false,
+            | ThisWay::ExcessDamaged
+            | ThisWay::Attached => false,
             ThisWay::Drawn => self.from == Zone::Library && self.to == Zone::Hand,
             // Not a zone change: kept on top by a scry or surveil.
             ThisWay::PutOnTop => self.from == Zone::Library && self.to == Zone::Library,

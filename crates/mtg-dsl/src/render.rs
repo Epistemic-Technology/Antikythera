@@ -2583,6 +2583,7 @@ impl<'a> Ctx<'a> {
                 format!("the {}{phrase}", if chosen { "chosen " } else { "" })
             }
             Recipient::ChosenTargets(a, n) => format!("the chosen {}", self.group_noun(a, n)),
+            Recipient::EachChosenTargets(a, _) => format!("each chosen {}", self.target_noun[a]),
             Recipient::You => "you".to_string(),
             Recipient::EachOpponent => {
                 self.opponents_object = true;
@@ -2871,6 +2872,20 @@ impl<'a> Ctx<'a> {
             Recipient::OpponentsStack => {
                 "all spells your opponents control and all abilities your opponents control"
                     .to_string()
+            }
+            // "If an ability of an artifact, creature, or planeswalker is
+            // countered this way, that permanent" (Tishana's Tidebinder).
+            Recipient::CounteredSources(i) => {
+                let f = self
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .cloned()
+                    .unwrap_or_default();
+                format!(
+                    "if an ability of {} is countered this way, that permanent",
+                    with_article(&filter_phrase(&f, self.card, false))
+                )
             }
             Recipient::OpponentsWithout(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
@@ -3618,6 +3633,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::Targets(..)
                 | Recipient::ThoseTargets(..)
                 | Recipient::ChosenTargets(..)
+                | Recipient::EachChosenTargets(..)
                 | Recipient::TargetAnd(..)
                 | Recipient::AttachedAnd(_)
                 | Recipient::YouAnd(_)
@@ -7333,6 +7349,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         CountExpr::ThisWay { verb, filter } => {
             let mut return_own = false;
+            let mut own_kind = false;
             // "the number of cards shuffled into your library this way".
             let verb = match verb {
                 mtg_core::card::ThisWay::Shuffled => "shuffled into your library",
@@ -7358,6 +7375,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     return_own = true;
                     "returned to your hand"
                 }
+                // "for each creature returned to your hand this way" (The
+                // Eagles Are Coming!): `creature you own returned this way`.
+                mtg_core::card::ThisWay::PutInHand
+                    if filter.as_ref().is_some_and(|f| {
+                        f.status.you_own && filter_phrase(f, card, false).ends_with(" you own")
+                    }) =>
+                {
+                    own_kind = true;
+                    "returned to your hand"
+                }
                 v => crate::ast::this_way_word(*v),
             };
             match filter {
@@ -7368,6 +7395,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 None => (
                     format!("card {verb} this way"),
                     format!("cards {verb} this way"),
+                ),
+                Some(f) if own_kind => (
+                    format!(
+                        "{} {verb} this way",
+                        filter_phrase(f, card, false).trim_end_matches(" you own")
+                    ),
+                    format!(
+                        "{} {verb} this way",
+                        filter_phrase(f, card, true).trim_end_matches(" you own")
+                    ),
                 ),
                 Some(f) => (
                     format!("{} {verb} this way", filter_phrase(f, card, false)),
@@ -12934,6 +12971,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Recipient::Targets(..)
                         | Recipient::ThoseTargets(..)
                         | Recipient::ChosenTargets(..)
+                        | Recipient::EachChosenTargets(..)
                         | Recipient::SameCreatures
                         | Recipient::ExiledCards
                 );
@@ -20091,6 +20129,15 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         );
         return format!("{what} is dealt excess damage this way");
     }
+    // "When one or more Equipment become attached to that creature this
+    // way" (Thorin, Mountain-king).
+    if c.wording == ThisWayWording::BecomeAttached {
+        let what = c.filter.as_ref().map_or_else(
+            || "permanents".to_string(),
+            |f| filter_phrase(f, card, true),
+        );
+        return format!("one or more {what} become attached to that creature this way");
+    }
     if c.verb == mtg_core::card::ThisWay::ExcessDamaged {
         let what = c.filter.as_ref().map_or_else(
             || "a permanent".to_string(),
@@ -20103,6 +20150,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share a card type were {verb} this way")
         }
+        ThisWayWording::BecomeAttached => unreachable!("returned above"),
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
             let (cmp, n) = c

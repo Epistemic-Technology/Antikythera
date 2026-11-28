@@ -4139,7 +4139,13 @@ triggered ability or colorless spell`, Consign to Memory, a spell only if
 it is colorless; `counter target activated ability, triggered ability, or
 legendary spell`, Tale's End, a spell only if it is legendary; `counter
 target instant spell, sorcery spell, or triggered ability`, Spider-Sense,
-no activated ability), `change target of target spell or ability with a single target`
+no activated ability; after it, `countered source artifact or creature or
+planeswalker loses all abilities for as long as this remains` prints "If
+an ability of an artifact, creature, or planeswalker is countered this
+way, that permanent loses all abilities for as long as this creature
+remains on the battlefield.", Tishana's Tidebinder: the sources of the
+abilities the resolution countered, judged as the sentence happens, while
+they are on the battlefield and match the filter, CR 113.7), `change target of target spell or ability with a single target`
 ("Change the target of target spell or ability with a single target.",
 CR 115.7a: the effect's controller changes it to another target legal for
 that spell or ability, judged for its controller and source; with none,
@@ -5317,7 +5323,16 @@ other targets even when a target is written after it (`tap 1 to 2 target
 untapped creature you control; target 1 bites target creature an opponent
 controls`, Coordinated Clobbering: scenarios script the creature an
 opponent controls first; in a `choose two` pair whose first mode ends
-with a group, the second mode's targets come first): `X target creature` ("X target creatures": exactly X, the spell's
+with a group, the second mode's targets come first; optional targets
+written right after the group and named with it as one subject move with
+it, just before it: `any number of target creature with aura you control
+and up to 1 another target creature you control each bites target
+creature you don't control`, Graceful Takedown, "Any number of target
+enchanted creatures you control and up to one other target creature you
+control each deal damage equal to their power to target creature you
+don't control.", scripted as the creature you don't control, the other
+creature (or `none`), then the group, which can't name the "other"
+creature again): `X target creature` ("X target creatures": exactly X, the spell's
 X, which can't exceed what there is to target), `up to X target card`
 ("up to X target cards": at most the spell's X, any number of them; as
 the amount's only recipient, "deals five times X damage to each of up
@@ -5892,7 +5907,12 @@ each 2 enchantment destroyed this way` ("2 life for each enchantment
 destroyed this way"; `count each permanent returned this way` prints
 "for each permanent returned to its owner's hand this way"; `count each
 permanent you own returned this way` "for each card returned to your hand
-this way", only those the controller owns, Paradoxical Outcome), `count equal
+this way", only those the controller owns, Paradoxical Outcome; `count each
+creature you own returned this way` "for each creature returned to your
+hand this way"; as the count of tokens a delayed ability creates, `delayed
+this: at beginning of next upkeep, create count each creature you own
+returned this way "..."`, it is fixed as the delayed trigger is created,
+CR 608.2h, The Eagles Are Coming!), `count equal
 life lost this way` ("life equal to the
 life lost this way"), `count that many discarded this way` ("draw that
 many cards"; `discard up to 2 cards chosen then draw count that many
@@ -6647,6 +6667,7 @@ Forms that change only how Oracle words what an existing form does:
 | `for each other player, exile up to 1 target creature that opponent controls` | "For each other player, exile up to one target creature that player controls." (Kaya, Spirits' Justice): with two players the same as `for each opponent, ...` (one target the opponent controls, or none), printed "For each other player". |
 | `for each player, destroy up to 1 target creature that player controls` | "For each player, destroy up to one target creature that player controls." One target for each player: with two players, up to two targets controlled by different players (CR 115.1); `that player controls` in such a sentence means this, and only `up to 1 target` is allowed. A sentence `for each player, [you] choose ...` is a choice instead (see `each player chooses`). |
 | `choose up to 1 target creature`, `choose up to 1 another target creature` | "Choose up to one target creature.", "Choose up to one other target creature." (no effect of its own; the later sentences name it: `that target 1 can't be blocked and has base power and toughness 1/1`, "That creature can't be blocked this turn and has base power and toughness 1/1 until end of turn."; with none chosen they do nothing). `if target 1 is suspected, exile target 1; otherwise, suspect target 1` prints "If it's suspected, exile it. Otherwise, suspect it.": an `otherwise` may follow a target check. |
+| `choose target creature you own; if kicked, instead choose any number of target creature you own; return each chosen targets to your hand` | "Choose target creature you own. If this spell was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand." (The Eagles Are Coming!): the kicked spell has the group in place of the single target (CR 601.2c); `each chosen targets` (like `the chosen targets`, "the chosen creatures") is whichever set was chosen. |
 | `choose target creature you control and target creature you don't control` | "Choose target creature you control and target creature you don't control." (two targets named at once; no effect of its own) |
 | `choose target opponent and up to 1 target creature they 1 control` | "Choose target opponent and up to one target creature they control." (Cloak and Dagger, Entwined): `they N control` in a filter is `that player N controls` (a creature the Nth target, a player, controls) printed "they control"; `reveal hand of target 1 and exile may nonland card or target 2 until this leaves` then prints "They reveal their hand. You may exile a nonland card from their hand or the chosen creature until ~ leaves the battlefield." (CR 610.3: the card returns to its owner's hand, the creature to the battlefield) |
 | `the full target 1`, `the chosen full target 1` | "the creature you control", "the chosen creature you control": the target named by its whole filter |
@@ -6822,3 +6843,4 @@ Forms that change only how Oracle words what an existing form does:
 | `triggered when enchanted creature dies: mill count equal power of it cards; return this to owner's hand and put up to 1 creature card from among milled this way cards onto battlefield chosen` | "When enchanted creature dies, mill cards equal to its power. Return this card to its owner's hand and up to one creature card milled this way to the battlefield under your control." (Avatar Destiny): "its power" is the creature's as it last existed; the two moves print as one "return" (the milled card is the controller's own). |
 | `return up to 2 target creature card from your graveyard to hand; if bargained, put up to 1 card with mana value 4 or less returned this way onto battlefield instead of hand chosen` | "Return up to two target creature cards from your graveyard to your hand. If this spell was bargained, you may put one of those cards with mana value 4 or less onto the battlefield instead of putting it into your hand." (Back for Seconds): one of the cards the resolution put into its controller's hand, still there, put onto the battlefield under their control (`ChooseAct::ThisWayHandToBattlefield`; scenarios `choose "X"`, `choose done` to decline). The card passes through the hand first, so an ability that triggers on a card being put into a hand would see it. |
 | `dig 6 take any Equipment card may onto battlefield rest bottom random; when many you put Equipment onto battlefield this way, attach up to 1 Equipment put onto battlefield this way to Samurai you control chosen` | "... You may put any number of Equipment cards from among them onto the battlefield. Put the rest on the bottom of your library in a random order. When you put one or more Equipment onto the battlefield this way, you may attach one of them to a Samurai you control." (Gilgamesh, Master-at-Arms; CR 603.12, 701.3): `when many` prints "one or more" (wording only); the reflexive ability's `attach ... put onto battlefield this way to <filter> chosen` takes one of the permanents the resolution put onto the battlefield (`up to`: "you may"; `choose done` declines) and attaches it to a permanent of the filter chosen as it resolves (none, nothing happens). |
+| `attach any number of target Equipment you control to target creature you control; when many Equipment attached this way, that creature bites up to 1 target creature` | "Attach any number of target Equipment you control to target creature you control. When one or more Equipment become attached to that creature this way, that creature deals damage equal to its power to up to one target creature." (Thorin, Mountain-king; CR 603.12, 701.3): the reflexive ability triggers only if an Equipment of the filter became attached (one already attached to that creature doesn't), and `that creature` in it is the permanent they became attached to (`ThisWay::Attached`). The group is written first but chosen after the creature (scripted creature first). |

@@ -5547,6 +5547,12 @@ pub enum Recipient {
     /// controller controls ("Counter all spells your opponents control
     /// and all abilities your opponents control", Glen Elendra's Answer).
     OpponentsStack,
+    /// "If an ability of an artifact, creature, or planeswalker is
+    /// countered this way, that permanent ..." (Tishana's Tidebinder): the
+    /// sources of the abilities this resolution countered
+    /// (`ThisWayLog::countered_sources`), still on the battlefield and
+    /// matching the pool's `n`th filter as the effect happens.
+    CounteredSources(u16),
 }
 
 /// How long a "becomes a copy" effect lasts (CR 611.2b).
@@ -8558,6 +8564,11 @@ pub enum ThisWay {
     /// put on top of your library", Starving Revenant, CR 701.22a,
     /// 701.25a): recorded where it stays, in the library.
     PutOnTop,
+    /// Became attached to a permanent (CR 701.3: "When one or more
+    /// Equipment become attached to that creature this way", Thorin,
+    /// Mountain-king): an Aura or Equipment in `ThisWayLog::attached`, not
+    /// a zone change; in a condition only.
+    Attached,
 }
 
 /// "If a creature card was exiled this way", "If you discarded a card this

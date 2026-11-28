@@ -64,6 +64,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         no_trigger_amount: false,
         in_spell: false,
         reflexive_it: false,
+        reflexive_attached: false,
         in_activated: false,
         that_spell_spent: false,
         group_named: false,
@@ -986,6 +987,9 @@ struct P {
     /// sentence acted on ("Return target creature card ... to the
     /// battlefield. When you do, it fights ...", Back for More).
     reflexive_it: bool,
+    /// Inside `when many Equipment attached this way, ...`: `that creature`
+    /// is what they became attached to (Thorin, Mountain-king).
+    reflexive_attached: bool,
     /// Inside an activated ability's effects: `it` after an object target
     /// is that target, elsewhere the source.
     in_activated: bool,
@@ -9344,6 +9348,7 @@ impl P {
         }
         if self.at_words(&["those", "targets"])
             || self.at_words(&["the", "chosen", "targets"])
+            || self.at_words(&["countered", "source"])
             || (self.at_words(&["the", "chosen", "target"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_))))
             || self.at_words(&["the", "full", "target"])
@@ -11096,6 +11101,36 @@ impl P {
         // `when many you put Equipment onto battlefield this way`: "When
         // you put one or more Equipment onto the battlefield this way"
         // (Gilgamesh; wording only).
+        // `when many Equipment attached this way, ...`: "When one or more
+        // Equipment become attached to that creature this way, ..."
+        // (Thorin, Mountain-king): only if one became attached.
+        if self.at_words(&["when", "many"])
+            && (3..6).any(|k| {
+                self.word_at(k).as_deref() == Some("attached")
+                    && self.word_at(k + 1).as_deref() == Some("this")
+                    && self.word_at(k + 2).as_deref() == Some("way")
+            })
+        {
+            self.pos += 2;
+            let f = self.filter()?;
+            self.expect_words(&["attached", "this", "way"])?;
+            let c = crate::ast::ThisWayCond {
+                verb: mtg_core::card::ThisWay::Attached,
+                filter: Some(f),
+                card: false,
+                negated: false,
+                wording: crate::ast::ThisWayWording::BecomeAttached,
+            };
+            let saved = std::mem::replace(&mut self.reflexive_attached, true);
+            let e = self.reflexive_body();
+            self.reflexive_attached = saved;
+            let mut e = e?;
+            if let Effect::WhenYouDo { when, many, .. } = &mut e {
+                *when = Some(c);
+                *many = true;
+            }
+            return Ok(e);
+        }
         let many_put = self.at_words(&["when", "many", "you", "put"]) && self.this_way_ahead();
         if self.at_words(&["when", "you", "search", "library", "this", "way"])
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
@@ -20592,6 +20627,7 @@ impl P {
             no_trigger_amount: self.no_trigger_amount,
             in_spell: self.in_spell,
             reflexive_it: self.reflexive_it,
+            reflexive_attached: self.reflexive_attached,
             in_activated: self.in_activated,
             that_spell_spent: self.that_spell_spent,
             group_named: self.group_named,
@@ -21039,6 +21075,23 @@ impl P {
             "control",
         ]) {
             return Ok(Recipient::OpponentsStack);
+        }
+        // "If an ability of an artifact, creature, or planeswalker is
+        // countered this way, that permanent ..." (Tishana's Tidebinder).
+        if self.eat_words(&["countered", "source"]) {
+            let f = self.filter()?;
+            let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                i
+            } else {
+                self.groups.push(f);
+                self.groups.len() - 1
+            };
+            return Ok(Recipient::CounteredSources(u16::try_from(i).map_err(
+                |_| ParseError {
+                    line: self.line(),
+                    message: "too many groups".to_string(),
+                },
+            )?));
         }
         if self.at_word("each")
             && matches!(self.word_at(1).as_deref(), Some("opponent" | "player"))
@@ -21489,6 +21542,12 @@ impl P {
             }
             return Ok(Recipient::TheTargetFull(n - 1, chosen));
         }
+        if self.eat_words(&["each", "chosen", "targets"]) {
+            if self.targets.len() < 2 {
+                return self.fail("`each chosen targets` needs two targets declared before it");
+            }
+            return Ok(Recipient::EachChosenTargets(0, self.targets.len()));
+        }
         if self.eat_words(&["the", "chosen", "targets"]) {
             if self.targets.len() < 2 {
                 return self.fail("`the chosen targets` needs two targets declared before it");
@@ -21635,6 +21694,13 @@ impl P {
         // in a trigger with no triggering object ("At the beginning of
         // combat on your turn, ... target creature. That creature
         // becomes a Mutant ...").
+        // "When one or more Equipment become attached to that creature this
+        // way, that creature deals damage ...": the reflexive ability's
+        // object, what they became attached to.
+        if self.reflexive_attached && self.at_words(&["that", "creature"]) {
+            self.pos += 2;
+            return Ok(Recipient::TriggeringObject);
+        }
         if (self.self_trigger || self.in_trigger && self.no_trigger_obj)
             && (self.at_words(&["that", "creature"]) || self.at_words(&["that", "permanent"]))
             && let Some(n) = self.last_object_target()
@@ -22048,6 +22114,7 @@ impl P {
                         no_trigger_amount: false,
                         in_spell: false,
                         reflexive_it: false,
+                        reflexive_attached: false,
                         in_activated: false,
                         that_spell_spent: false,
                         group_named: false,

@@ -6153,6 +6153,10 @@ pub enum Recipient {
     /// `the chosen targets`: targets `first..first + count`, "the chosen
     /// creatures" ("Then the chosen creatures fight each other.").
     ChosenTargets(usize, usize),
+    /// `each chosen targets`: the same targets, "each chosen creature"
+    /// ("Return each chosen creature to your hand.", The Eagles Are
+    /// Coming!).
+    EachChosenTargets(usize, usize),
     /// `controller of the creature` in a triggered ability: the triggering
     /// object's controller, "the creature's controller" (Creature Bond).
     TheTriggeringController,
@@ -6182,6 +6186,11 @@ pub enum Recipient {
     /// opponents control and all abilities your opponents control" (Glen
     /// Elendra's Answer), every one on the stack.
     OpponentsStack,
+    /// `countered source artifact or creature or planeswalker`: "If an
+    /// ability of an artifact, creature, or planeswalker is countered this
+    /// way, that permanent" (Tishana's Tidebinder), as the subject of the
+    /// sentence after the counter; the `n`th of the card's `groups`.
+    CounteredSources(u16),
     /// `each player who controls most creature`: "each player who controls
     /// the most creatures" (ties included), judged as it happens.
     MostControl(u16),
@@ -9324,6 +9333,7 @@ pub fn this_way_word(v: mtg_core::card::ThisWay) -> &'static str {
         ThisWay::ExcessDamaged => "excess damaged",
         ThisWay::Drawn => "drawn",
         ThisWay::PutOnTop => "topped",
+        ThisWay::Attached => "attached",
     }
 }
 
@@ -9408,6 +9418,10 @@ pub enum ThisWayWording {
     /// cards that share a card type were milled this way" (The Tale of
     /// Tamiyo; `ThisWayCond::shared_type`); no filter.
     TwoShareType,
+    /// `when many Equipment attached this way, ...`: "When one or more
+    /// Equipment become attached to that creature this way, ..." (Thorin,
+    /// Mountain-king), after `attach ... to target creature`.
+    BecomeAttached,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

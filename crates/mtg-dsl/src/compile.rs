@@ -3867,11 +3867,27 @@ impl Compiler<'_> {
             put_creature: false,
             kicked: None,
             delayed_about: None,
+            ups: 0,
         };
+        // "Any number of target enchanted creatures you control and up to
+        // one other target creature you control each deal damage ...":
+        // the optional targets named with the group as one subject.
+        if let Some(m) = self.many {
+            let u = ts[m + 1..]
+                .iter()
+                .take_while(|t| matches!(t, Target::UpTo(_)))
+                .count();
+            if u > 0 && format!("{effects:?}").contains(&format!("Targets({m}, {})", u + 1)) {
+                self.tmap.group = Some((m, ts.len()));
+                self.tmap.ups = u;
+            }
+        }
         let mut specs: Vec<TargetSpec> = ts.iter().map(|t| self.target(t)).collect();
         if let Some((m, _)) = self.tmap.group {
-            let g = specs.remove(m);
-            specs.push(g);
+            let u = self.tmap.ups;
+            let block: Vec<TargetSpec> = specs.drain(m..=m + u).collect();
+            specs.extend_from_slice(&block[1..]);
+            specs.push(block[0]);
         }
         specs
     }
@@ -3994,6 +4010,9 @@ impl Compiler<'_> {
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
             Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
+            Recipient::CounteredSources(i) => {
+                CoreRecipient::CounteredSources(groups[usize::from(i)])
+            }
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }
@@ -4020,15 +4039,27 @@ impl Compiler<'_> {
             // "X target attacking creatures become blocked. ... deals 1
             // damage to each of those creatures": through a variable
             // group, to the end of the list.
+            // "Choose target creature you own. If this spell was kicked,
+            // instead choose any number of target creatures you own.
+            // Return each chosen creature to your hand." (The Eagles Are
+            // Coming!): either set, the group to the end of the list.
             Recipient::ThoseTargets(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
             | Recipient::ThoseCards(a, n)
+            | Recipient::ChosenTargets(a, n)
+            | Recipient::EachChosenTargets(a, n)
                 if many.is_some_and(|m| a <= m && m < a + n) =>
             {
                 CoreRecipient::Targets(u8::try_from(ti(a)).unwrap_or(u8::MAX), u8::MAX)
             }
+            // The group and the optional targets joined to it: one run to
+            // the end of the list (`TargetMap::ups`).
+            Recipient::Targets(a, n) if tmap.ups > 0 && many == Some(a) && n == tmap.ups + 1 => {
+                CoreRecipient::Targets(u8::try_from(ti(a + 1)).unwrap_or(u8::MAX), u8::MAX)
+            }
             Recipient::Targets(a, n)
             | Recipient::ChosenTargets(a, n)
+            | Recipient::EachChosenTargets(a, n)
             | Recipient::ThoseCards(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
             | Recipient::ThoseTargets(a, n) => CoreRecipient::Targets(
@@ -6363,7 +6394,22 @@ impl Compiler<'_> {
                 {
                     self.many = Some(m);
                 }
+                // Its own targets aren't the enclosing ability's: a group
+                // the enclosing ability moved last ("attach any number of
+                // target Equipment you control to target creature you
+                // control. When one or more Equipment become attached ...,
+                // ... to up to one target creature", Thorin) doesn't move
+                // them.
+                let outer_tmap = self.tmap;
+                if self.tmap.group.is_some() {
+                    self.tmap.group = None;
+                    self.tmap.ups = 0;
+                    if !targets.iter().any(|t| matches!(t, Target::Many { .. })) {
+                        self.many = None;
+                    }
+                }
                 let effects = self.sentences(effects);
+                self.tmap = outer_tmap;
                 self.many = outer_many;
                 let effects = effects?;
                 // "When you do, Hankyu deals ...": the granter carries over
@@ -6739,6 +6785,23 @@ impl Compiler<'_> {
                         && matches!(
                             self.card.counts.get(usize::from(i)).map(|c| &c.expr),
                             Some(crate::ast::CountExpr::ManaSpentTarget(_))
+                        )
+                    {
+                        fixed = Some(*count);
+                        *count = mtg_core::card::Num::ThatMuch;
+                    }
+                    // "At the beginning of the next upkeep, create a 4/4
+                    // white Bird Soldier creature token with flying for each
+                    // creature returned to your hand this way." (The Eagles
+                    // Are Coming!): the creating resolution's count, fixed
+                    // as the delayed trigger is created (CR 608.2c, 608.2h;
+                    // the delayed ability has no "this way" of its own).
+                    if let CoreEffect::CreateToken { count, .. } = e
+                        && let mtg_core::card::Num::Count(i) = *count
+                        && fixed.is_none()
+                        && matches!(
+                            self.card.counts.get(usize::from(i)).map(|c| &c.expr),
+                            Some(crate::ast::CountExpr::ThisWay { .. })
                         )
                     {
                         fixed = Some(*count);
@@ -11852,6 +11915,13 @@ struct TargetMap {
     /// to the end of the list, so it is compiled last and the targets
     /// after it move up one.
     group: Option<(usize, usize)>,
+    /// Optional targets written right after the group and joined to it
+    /// ("Any number of target enchanted creatures you control and up to
+    /// one other target creature you control each deal damage ... to
+    /// target creature you don't control", Graceful Takedown): they move
+    /// with it, just before it, so the two are one run of targets at the
+    /// end of the list (optional targets after the others, CR 601.2c).
+    ups: usize,
     /// Inside a kicked spell's "instead" with its own targets: how many
     /// targets the kicked spell doesn't have (`CardDef::kicked_drops`).
     shift: usize,
@@ -11938,9 +12008,12 @@ fn of_types(kind: TurnEvent, types: TypeSet) -> StaticCondition {
 
 /// The engine's index of the ability's `i`th target (`TargetMap`).
 fn target_index(tmap: TargetMap, i: usize) -> usize {
+    let u = tmap.ups;
     let i = match tmap.group {
         Some((m, n)) if i == m => n - 1,
-        Some((m, _)) if i > m => i - 1,
+        // The optional targets moved with the group, just before it.
+        Some((m, n)) if i > m && i <= m + u => n - 1 - u + (i - m - 1),
+        Some((m, _)) if i > m => i - 1 - u,
         _ => i,
     };
     match tmap.kicked {

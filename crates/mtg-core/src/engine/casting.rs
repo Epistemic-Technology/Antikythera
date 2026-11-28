@@ -3627,6 +3627,16 @@ impl GameState {
                 return log.damaged_players.is_empty() == cond.negated;
             }
             crate::card::ThisWay::Searched => return log.searched != cond.negated,
+            // "When one or more Equipment become attached to that creature
+            // this way": an Aura or Equipment the resolution attached,
+            // matching the filter as it is.
+            crate::card::ThisWay::Attached => {
+                let any = log
+                    .attached
+                    .iter()
+                    .any(|(obj, _)| self.damaged_matches(ctx, cond, *obj));
+                return any != cond.negated;
+            }
             crate::card::ThisWay::Damaged | crate::card::ThisWay::ExcessDamaged => {
                 // "When excess damage is dealt to the creature an opponent
                 // controls this way" (CR 120.4a).
@@ -14377,6 +14387,24 @@ impl GameState {
                         .map(|id| Target::Object(*id)),
                 );
             }
+            // "If an ability of an artifact, creature, or planeswalker is
+            // countered this way, that permanent ...": judged as the effect
+            // happens (Tishana's Tidebinder's ruling).
+            Recipient::CounteredSources(f) => {
+                let sources = self
+                    .this_way
+                    .as_ref()
+                    .map(|log| log.countered_sources.clone())
+                    .unwrap_or_default();
+                if !sources.is_empty() {
+                    let mut all = SmallVec::new();
+                    self.group_into(ctx, f, &mut all);
+                    out.extend(
+                        all.into_iter()
+                            .filter(|t| matches!(t, Target::Object(id) if sources.contains(id))),
+                    );
+                }
+            }
             Recipient::ExiledThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -16958,6 +16986,14 @@ impl GameState {
             Effect::Counter { to, dest } => {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t {
+                        // An ability's source, for "that permanent" once
+                        // it is countered (CR 113.7).
+                        let source = self
+                            .objects
+                            .get(id)
+                            .filter(|o| o.zone == Zone::Stack)
+                            .and_then(|o| o.ability)
+                            .map(|a| a.source);
                         self.counter_spell(id, *dest);
                         // "for each spell and ability countered this way"
                         // (Glen Elendra's Answer): it left the stack.
@@ -16965,6 +17001,7 @@ impl GameState {
                             && let Some(log) = self.this_way.as_mut()
                         {
                             log.countered += 1;
+                            log.countered_sources.extend(source);
                         }
                         // "You may cast that card ... for as long as it
                         // remains exiled.": the exiled permanent card.
@@ -19066,7 +19103,17 @@ impl GameState {
                         .collect()
                 };
                 for obj in objs {
+                    let before = self.objects[obj].attached_to;
                     self.attach(obj, host);
+                    // "When one or more Equipment become attached to that
+                    // creature this way" (Thorin, Mountain-king): one
+                    // already attached to it doesn't become attached.
+                    if before != Some(host)
+                        && self.objects[obj].attached_to == Some(host)
+                        && let Some(log) = self.this_way.as_mut()
+                    {
+                        log.attached.push((obj, host));
+                    }
                 }
             }
             Effect::Unattach { what } => {
@@ -20148,6 +20195,14 @@ impl GameState {
                     if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter) {
                         self.pending_granters.push((timestamp, g));
                     }
+                    // "When one or more Equipment become attached to that
+                    // creature this way, that creature deals damage ..."
+                    // (Thorin, Mountain-king): the permanent they became
+                    // attached to.
+                    let host = self
+                        .this_way
+                        .as_ref()
+                        .and_then(|l| l.attached.last().map(|(_, h)| *h));
                     self.pending_triggers.push(crate::state::PendingTrigger {
                         controller: ctx.controller,
                         ability: StackAbility {
@@ -20158,7 +20213,7 @@ impl GameState {
                             // to target creature you control": the
                             // reflexive ability carries what the ability
                             // just created as its object ("that token").
-                            trigger_obj: ctx.created.or(ctx.trigger_obj),
+                            trigger_obj: ctx.created.or(host).or(ctx.trigger_obj),
                             trigger_player: ctx.trigger_player,
                             trigger_amount: ctx.trigger_amount,
                         },

@@ -442,6 +442,7 @@ impl Fmt {
                 )
             }
             Recipient::ChosenTargets(..) => "the chosen targets".to_string(),
+            Recipient::EachChosenTargets(..) => "each chosen targets".to_string(),
             // "up to 2 target creature": declares them together.
             Recipient::Targets(a, n) if self.mentioned[a] => {
                 format!("targets {} to {}", a + 1, a + n)
@@ -620,6 +621,10 @@ impl Fmt {
             Recipient::WithoutMaxSpeed => "each player who doesn't have max speed".to_string(),
             Recipient::OpponentsStack => {
                 "all spells and abilities your opponents control".to_string()
+            }
+            Recipient::CounteredSources(i) => {
+                let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                format!("countered source {}", filter(&f))
             }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
@@ -5994,6 +5999,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share card type were {verb} this way")
         }
+        ThisWayWording::BecomeAttached => format!("{what} attached this way"),
         _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }
