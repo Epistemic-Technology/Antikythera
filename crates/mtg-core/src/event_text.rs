@@ -95,6 +95,10 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                     "{} becomes monstrous.",
                     obj.map_or("", |o| state.name_of_or_lki(o))
                 ),
+                A::Waterbend => format!("{} waterbends.", who(*player, viewer)),
+                A::Earthbend => format!("{} earthbends.", who(*player, viewer)),
+                A::Firebend => format!("{} firebends.", who(*player, viewer)),
+                A::Airbend | A::AnyBend => format!("{} airbends.", who(*player, viewer)),
             }
         }
         Event::Searched { player } => {

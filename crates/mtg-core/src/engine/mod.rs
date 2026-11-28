@@ -3947,6 +3947,20 @@ impl GameState {
         keep_red
     }
 
+    /// The players whose mana becomes red rather than emptying from their
+    /// pools ("If you would lose unspent mana, that mana becomes red
+    /// instead."), as bits by player index.
+    fn lost_mana_red_players(&self) -> u64 {
+        let mut out: u64 = 0;
+        for i in 0..self.players.len().min(64) {
+            let p = PlayerId(u8::try_from(i).unwrap_or(0));
+            if self.has_player_static(p, crate::card::PlayerStaticKind::LostManaBecomesRed) {
+                out |= 1 << i;
+            }
+        }
+        out
+    }
+
     /// The current step ends (CR 500.2): mana empties, combat clears, and the
     /// next step or turn begins.
     #[allow(clippy::too_many_lines)] // one line per turn record
@@ -3968,6 +3982,13 @@ impl GameState {
             } else {
                 0
             };
+        // "If you would lose unspent mana, that mana becomes red instead."
+        // (Ozai, CR 500.4): what would empty stays, red.
+        let to_red = if self.player_static_sources > 0 {
+            self.lost_mana_red_players()
+        } else {
+            0
+        };
         for (i, p) in self.players.iter_mut().enumerate() {
             let red = crate::mana::Color::Red as usize;
             let all_red = i < 64 && keep_red & (1 << i) != 0;
@@ -3990,6 +4011,14 @@ impl GameState {
                 }
                 kept.colorless = p.turn_mana.colorless.min(p.mana_pool.colorless);
             }
+            if i < 64 && to_red & (1 << i) != 0 {
+                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
+                p.mana_pool = crate::mana::ManaPool::default();
+                p.mana_pool.colored[red] = total;
+                p.turn_mana = crate::mana::ManaPool::default();
+                p.combat_mana = keep;
+                continue;
+            }
             let red_left = p.mana_pool.colored[red];
             p.mana_pool = kept;
             p.turn_mana = kept;
@@ -3999,8 +4028,21 @@ impl GameState {
                 p.mana_pool.colored[red] = red_left;
             }
         }
-        // Restricted mana empties too (CR 500.4).
-        self.restricted_pool.clear();
+        if to_red == 0 {
+            // Restricted mana empties too (CR 500.4).
+            self.restricted_pool.clear();
+        } else {
+            // It becomes red too, keeping its restriction and rider (the
+            // card's ruling).
+            self.restricted_pool.retain_mut(|u| {
+                let i = u.player.index();
+                let keep = i < 64 && to_red & (1 << i) != 0;
+                if keep {
+                    u.mana = crate::mana::Mana::Colored(crate::mana::Color::Red);
+                }
+                keep
+            });
+        }
         if !self.uncounterable_spells.is_empty() {
             self.uncounterable_spells.clear();
         }

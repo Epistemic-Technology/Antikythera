@@ -6226,7 +6226,12 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ExiledWith(None) => "exiled with this".to_string(),
         CountExpr::LastChosen => "last chosen card".to_string(),
         CountExpr::ExiledWith(Some(f)) => format!("exiled with this {} card", card_filter(f)),
-        CountExpr::CardsInExile { filter, graveyard } => {
+        CountExpr::CardsInExile {
+            mana_value: true, ..
+        } => "total mana value exile".to_string(),
+        CountExpr::CardsInExile {
+            filter, graveyard, ..
+        } => {
             let mut s = if *graveyard {
                 "exile and graveyard".to_string()
             } else {
@@ -6497,6 +6502,25 @@ fn counter(k: CounterKind, n: Num) -> String {
     )
 }
 
+/// A cost change's amount, `{1}` or with colors `{2}{W}{U}`: generic
+/// first, then the colors in WUBRG order (`{W}{U}{B}{R}{G}` alone).
+pub fn colored_amount(generic: u32, colors: mtg_core::mana::ColorSet) -> String {
+    if colors.is_colorless() {
+        return format!("{{{generic}}}");
+    }
+    let mut s = if generic > 0 {
+        format!("{{{generic}}}")
+    } else {
+        String::new()
+    };
+    for c in colors.iter() {
+        s.push('{');
+        s.push(c.letter());
+        s.push('}');
+    }
+    s
+}
+
 fn outcome(o: &Outcome) -> String {
     match o {
         Outcome::Prevent => "prevent".to_string(),
@@ -6516,6 +6540,7 @@ fn outcome(o: &Outcome) -> String {
             format!("plus {n}{}", if *to_that { " to that" } else { "" })
         }
         Outcome::PlusCount(n) => format!("plus {}", num(*n)),
+        Outcome::RaiseTo(n) => format!("raise to {}", num(*n)),
         Outcome::Instead(mtg_core::state::Zone::Hand) => "hand".to_string(),
         Outcome::IntoLibrary { top: true } => "library top".to_string(),
         Outcome::IntoLibrary { top: false } => "library bottom".to_string(),
@@ -8077,6 +8102,14 @@ pub fn acts_words(action: mtg_core::card::KeywordAction, oracle: bool) -> String
         A::GetEnergy if oracle => "whenever you get one or more {E}".to_string(),
         A::GetEnergy => "whenever you get one or more energy".to_string(),
         A::Monstrous => "when this becomes monstrous".to_string(),
+        A::Waterbend => "whenever you waterbend".to_string(),
+        A::Earthbend => "whenever you earthbend".to_string(),
+        A::Firebend => "whenever you firebend".to_string(),
+        A::Airbend => "whenever you airbend".to_string(),
+        A::AnyBend if oracle => {
+            "whenever you waterbend, earthbend, firebend, or airbend".to_string()
+        }
+        A::AnyBend => "whenever you waterbend earthbend firebend or airbend".to_string(),
     }
 }
 
@@ -9667,6 +9700,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Suspected(true) => "suspected".to_string(),
         StaticCond::Suspected(false) => "not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("opponent life {n} or less"),
+        StaticCond::UnspentMana(n) => format!("{n} unspent mana"),
         StaticCond::MoreLifeThanOpponent => "your life more than opponent".to_string(),
         StaticCond::BasicLandTypes(n) => format!("{n} basic land types"),
         StaticCond::YouDontControl(fl) => format!("you don't control {}", filter(fl)),
@@ -10079,6 +10113,8 @@ fn static_cond(c: &StaticCond) -> String {
             "played or cast not from hand this turn".to_string()
         }
         StaticCond::Tally { what, n } => format!("{n} {}", what.words().join(" ")),
+        StaticCond::ACardExiledThisTurn => "a card exiled this turn".to_string(),
+        StaticCond::AllFourBent => "all four bent this turn".to_string(),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;
             let not = if *not { "not " } else { "" };
@@ -11092,6 +11128,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             from,
             floor,
             off_turn,
+            less_colors,
         } => {
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "static during turns other than yours, ",
@@ -11143,10 +11180,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let per = per.map_or_else(String::new, |n| format!(" {}", num(n)));
             let flash = if *flash { " and flash" } else { "" };
             let from = spell_from(*from);
+            let amount = colored_amount(generic.unsigned_abs(), *less_colors);
             let _ = writeln!(
                 out,
-                "{indent}{head}spells{first}{subject}{whose}{from} cost {{{}}} {more}{per}{flash}{}",
-                generic.unsigned_abs(),
+                "{indent}{head}spells{first}{subject}{whose}{from} cost {amount} {more}{per}{flash}{}",
                 if *off_turn {
                     " except controller turn"
                 } else {
@@ -12163,6 +12200,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
+                K::LostManaBecomesRed => "lost mana becomes red".to_string(),
+                K::PayLifeExiles => "paid life exiles from library".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     mtg_core::card::NameBan::Cast => "spells with chosen name can't be cast",

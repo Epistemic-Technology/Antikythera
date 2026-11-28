@@ -1033,6 +1033,36 @@ impl GameState {
             .count()
     }
 
+    /// The total mana value of the cards `owned_in_exile` counts ("the
+    /// total mana value of cards you own in exile"): a face-down card's
+    /// is 0 (CR 708.2).
+    pub(crate) fn owned_in_exile_mana_value(
+        &self,
+        you: PlayerId,
+        f: Option<&crate::card::ObjFilter>,
+        graveyard: bool,
+        source: Option<ObjId>,
+    ) -> u32 {
+        let ps = self.player(you);
+        let yard: &[ObjId] = if graveyard { &ps.graveyard } else { &[] };
+        ps.exile
+            .iter()
+            .chain(yard.iter())
+            .filter(|id| self.objects[**id].kind != crate::state::ObjKind::Token)
+            .map(|id| {
+                let o = &self.objects[*id];
+                let c = self.base_characteristics(o);
+                if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
+                    || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
+                {
+                    0
+                } else {
+                    self.pool.get(o.def).mana_cost.mana_value()
+                }
+            })
+            .sum()
+    }
+
     /// Whether a card outside the battlefield matches `f` (all do without
     /// one), judged by its card's characteristics.
     fn card_matches(&self, id: ObjId, f: Option<&crate::card::ObjFilter>, you: PlayerId) -> bool {
@@ -1956,6 +1986,26 @@ impl GameState {
     /// Count `n` events of a kind for `p` in the turn log (`TurnLog::tally`;
     /// life for the life kinds), the one place each kind is counted, and
     /// refresh the statics that read it (`history_bump`).
+    /// `p` performs a bending action (CR 701.65-701.67, 702.189b): counted
+    /// for "if you've done all four this turn", and triggering "Whenever you
+    /// waterbend, earthbend, firebend, or airbend".
+    pub(super) fn note_bend(&mut self, p: PlayerId, action: crate::card::KeywordAction) {
+        use crate::card::{KeywordAction as A, TurnEvent as T};
+        let kind = match action {
+            A::Waterbend => T::Waterbent,
+            A::Earthbend => T::Earthbent,
+            A::Firebend => T::Firebent,
+            _ => T::Airbent,
+        };
+        self.log_event(kind, p, 1);
+        self.emit(Event::Acted {
+            player: p,
+            obj: None,
+            action,
+            n: 1,
+        });
+    }
+
     pub(super) fn log_event(&mut self, kind: crate::card::TurnEvent, p: PlayerId, n: u32) {
         let t = &mut self.turn_log.tally[kind as usize][p.index().min(3)];
         *t = t.saturating_add(n);
@@ -1973,6 +2023,31 @@ impl GameState {
         let t = &mut self.turn_log.types[kind as usize][p.index().min(3)];
         *t = t.union(types);
         self.log_event(kind, p, 1);
+    }
+
+    /// `p` pays `life` life (CR 119.4; a cost, Phyrexian mana, or an
+    /// effect's "pay N life"), whoever checked they could. "If you would
+    /// pay life while your library has at least that many cards in it,
+    /// exile that many cards from the top of your library instead."
+    /// (Ashiok, Wicked Manipulator): not optional, never split (its
+    /// rulings).
+    pub(super) fn pay_life(&mut self, p: PlayerId, life: i32) {
+        if life <= 0 {
+            return;
+        }
+        if self.player_static_sources > 0
+            && self.has_player_static(p, crate::card::PlayerStaticKind::PayLifeExiles)
+            && self.player(p).library.len() >= usize::try_from(life).unwrap_or(usize::MAX)
+        {
+            for _ in 0..life {
+                let Some(top) = self.player(p).library.last().copied() else {
+                    break;
+                };
+                self.move_object(top, Zone::Exile, true);
+            }
+            return;
+        }
+        self.change_life(p, -life);
     }
 
     /// Change a life total directly (life loss, or a gain that has passed
@@ -2061,6 +2136,14 @@ impl GameState {
         if let Some(log) = &mut self.this_way {
             log.damage = log.damage.saturating_add(amount);
         }
+        // "red sources you controlled dealt 4 or more noncombat damage this
+        // turn" (Temple of Power), its controller's as it was dealt.
+        let red_noncombat = (!combat
+            && src
+                .as_ref()
+                .is_some_and(|c| c.colors.contains(crate::mana::Color::Red)))
+        .then_some(controller)
+        .flatten();
         match target {
             Target::Player(p) => {
                 // CR 702.16d: protection from a color (a player's, "you
@@ -2100,6 +2183,9 @@ impl GameState {
                     self.log_event(TurnEvent::LegendaryCombatDamaged, p, 1);
                 }
                 self.note_damage_source(source, combat);
+                if let Some(ctl) = red_noncombat {
+                    self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
+                }
                 // CR 702.173a: an Assassin's combat damage enables
                 // freerunning for its controller this turn.
                 if combat
@@ -2222,6 +2308,9 @@ impl GameState {
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat);
+                if let Some(ctl) = red_noncombat {
+                    self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
+                }
                 self.emit(Event::Damage {
                     source,
                     target,

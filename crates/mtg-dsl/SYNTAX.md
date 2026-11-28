@@ -330,6 +330,8 @@ like the card; either half may still be cast alone.
 | `enchanted can't be turned face up`, `opponents permanents can't be turned face up during your turn` | "As long as enchanted creature is face down, it can't be turned face up." (CR 702.37e, 708.7: the permanent this Aura enchants), "Permanents your opponents control can't be turned face up during your turn.": neither the special action nor an effect turns it face up. |
 | `graveyard cards can't be targeted` | "Cards in graveyards can't be the targets of spells or abilities." (CR 115.4): while the source is on the battlefield, no card in a graveyard is a legal target (an untargeted choice still finds them). |
 | `you don't lose unspent red mana` | "You don't lose unspent red mana as steps and phases end." (CR 500.4): its controller's red mana stays in their pool as each step and phase ends, the cleanup step included, while the source is on the battlefield. |
+| `lost mana becomes red` | "If you would lose unspent mana, that mana becomes red instead." (Ozai, the Phoenix King; CR 500.4): as each step and phase ends, all of its controller's unspent mana stays in their pool as red mana (restricted mana keeping its restriction and rider, the card's ruling), while the source is on the battlefield. |
+| `paid life exiles from library` | "If you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every payment of life by its controller (a cost, Phyrexian mana, an "unless" or "you may pay N life" payment), not life lost; whether they can pay is still judged by their life total (the card's rulings), and with too few cards in the library life is paid as normal. |
 | `you may play lands from your graveyard` | "You may play lands from your graveyard." (CR 305.1): its controller may play land cards from their graveyard, with their usual land plays. |
 | `you have hexproof`, `you have shroud`, `opponents can't cast spells during your turn`, `players can't gain life`, `damage can't be prevented`, `spells and abilities can't be countered` (Spider-Punk: an effect that counters a spell or an ability does nothing to it), `combat damage can't be prevented` | Static abilities about players: "You have hexproof." (CR 702.11c: spells and abilities your opponents control can't target you), "You have shroud." (CR 702.18c: no spell or ability can target you), "Your opponents can't cast spells during your turn." (the rule of the next row, `during your turn opponents can't cast spells`, printed in this order), "Players can't gain life.", "Damage can't be prevented." (CR 614.17), "Combat damage can't be prevented." (Frenzied Baloth: combat damage only; as an effect, `combat damage can't be prevented this turn`). Damage that can't be prevented isn't prevented by protection either (CR 615.12, 702.16d). `you can't lose the game` prints "You can't lose the game and your opponents can't win the game.": the controller doesn't lose for the state-based actions of CR 704.5a-c while it applies, and an effect that would make an opponent win does nothing. `you don't lose for zero life` prints "You don't lose the game for having 0 or less life." (CR 704.5a, Lich's Tomb): only that state-based action stops applying to the controller (ten poison counters or drawing from an empty library still lose); right after `hand size none` the two print as one sentence, "You have no maximum hand size and don't lose the game for having 0 or less life." (Marina Vendrell's Grimoire). `as long as <condition>` may follow any of them. None can be granted (`has ability { you can't lose the game }`, Cloudsteel Kirin, is an error): the engine looks for them on permanents whose own card has one. |
 | `you can't cast creature spell`, `you can't cast noncreature spell`, `opponents can't cast with mana value 3 or less spell`, `players can't cast spell`, `you can't play lands` | "You can't cast creature spells.", "You can't cast noncreature spells." (Steel Golem, Nikya of the Old Ways; `opponents`: "Your opponents can't cast ..."; `players`: "Players can't cast ..."; any spell filter, `spell` alone for every spell): those players are offered no matching spell to cast (CR 601.2), judged as `ban casting` judges it. "You can't play lands." (Aggressive Mining, CR 305.1): no land play, from any zone; `as long as <condition>` may follow. |
@@ -577,6 +579,7 @@ onto the battlefield if it is still there.
 | `whenever an opponent loses life`, `whenever a player loses life`, `whenever you lose life` | once per life-losing event (CR 119.3; damage too); the player is `that player`, the life lost `that much` ("you gain that much life") |
 | `whenever you gain or lose life`, `whenever you gain or lose life during your turn` | once per event that changes your life total (CR 119.9: a gain or a loss of any amount is one event), only on your turn with `during your turn` |
 | `whenever you scry or surveil` | once per instruction to scry or surveil (CR 701.22, 701.25) |
+| `whenever you waterbend earthbend firebend or airbend` | "Whenever you waterbend, earthbend, firebend, or airbend" (Avatar Aang): once each time its controller pays a waterbend cost (CR 701.67c: a spell's additional, optional, or alternative waterbend cost as it becomes cast, an ability's as it is activated, ward's or an effect's as it is paid), earthbends (CR 701.66b: as the land's return trigger is created), has a firebending ability resolve (CR 702.189b), or exiles objects to airbend (CR 701.65b). Each also counts for the condition `all four bent this turn` ("you've done all four this turn": `draw 1 card; then if all four bent this turn, transform this`). |
 | `whenever you scry` | once per instruction to scry (CR 701.22; scry 0 is none, 701.22b); surveilling doesn't trigger it |
 | `whenever you surveil`, `whenever you proliferate`, `whenever you get one or more energy`, `when this becomes monstrous` | keyword actions, each an event where the action is performed: once per instruction to surveil a number above 0 (CR 701.25c; scrying doesn't trigger it); once per proliferate ("proliferate twice" is two); "Whenever you get one or more {E}": once per instruction giving the controller energy, however much (the amount is `that much`); "When this creature becomes monstrous" (CR 701.37b): the source's own monstrosity resolving while it isn't monstrous, N being the trigger's amount (a second monstrosity does nothing and doesn't trigger it). `triggered from graveyard when you proliferate: return this to hand` ("When you proliferate, return this card from your graveyard to your hand.", Voidwing Hybrid) works from the graveyard |
 | `whenever this is dealt 3 or more damage` | "Whenever this creature is dealt 3 or more damage": one damage event of at least that much (damage dealt at different times doesn't add up) |
@@ -784,7 +787,11 @@ and `controlled Mount as cast` ("you controlled a Mount as you cast this
 spell"), both judged as the spell is cast and remembered by it, `attacking`,
 `enchanted`, `equipped` ("it's attacking", or "this creature is
 attacking" when the subject is something else), `opponent life 10 or
-less` ("an opponent has 10 or less life"), `target player life exactly
+less` ("an opponent has 10 or less life"), `6 unspent mana` ("you have
+six or more unspent mana", CR 106.4: the mana in the controller's pool,
+restricted mana included; `static this: has flying and indestructible as
+long as 6 unspent mana`, Ozai, the Phoenix King: the characteristics
+cache keys on the pools' sizes while such a static is in play), `target player life exactly
 10` (after `if` in a spell: "If target player has exactly 10 life, ...
 that player", declaring the target; `... life 10 or less`, `... life 10
 or more`; judged as it resolves, not in a static ability), `your life 30 or more`,
@@ -1252,7 +1259,12 @@ instant or sorcery spell this turn."), `this spell costs {2}{U}{U} less
 first if your turn` ("During your turn, this spell costs {2}{U}{U} less
 to cast."), `this spell costs {G} less count each green creature you
 control` ("This spell costs {G} less to cast for each green creature you
-control.", that many times); one colored reduction a card, and of two
+control.", that many times); a static's colored reduction, `spells you cast cost
+{W}{U}{B}{R}{G} less` ("Spells you cast cost {W}{U}{B}{R}{G} less to
+cast. (This can reduce generic costs.)", Aang, Master of Elements), takes
+one mana of each listed color off each matching spell's cost, generic
+mana where the cost has none of that color (CR 118.7b; at most one of each
+color); one colored reduction a card, and of two
 conditional ones the first. More conditions: `night` ("it's night", CR 731), `gained 3
 life this turn` ("you've gained 3 or more life this turn", in all),
 `committed crime this turn` ("you've committed a crime this turn", CR
@@ -1278,7 +1290,8 @@ turn"; a count, "cards that left your graveyard this turn"), `2 times
 descended this turn` ("you descended two or more times this turn"; "the
 number of times you descended this turn", CR 700.11), `2 lands entered
 this turn` ("lands that entered the battlefield under your control this
-turn"), `1 cards exiled this turn` ("one or more cards were put into
+turn"), `a card exiled this turn` ("a card was put into exile this turn", the
+same count; Ashiok's Nightmare tokens), `1 cards exiled this turn` ("one or more cards were put into
 exile this turn", any player's cards; "cards that were put into exile
 this turn"), `3 creature cards to graveyards this turn` ("three or more
 creature cards were put into graveyards from anywhere this turn"),
@@ -1303,7 +1316,11 @@ turn", any player's, as they last existed; as a count, `exile top count
 where artifacts to graveyards from battlefield this turn cards`: "exile
 the top X cards of your library, where X is the number of artifacts that
 were put into graveyards from the battlefield this turn", Anzrag's
-Rampage). After an exile, `you may put 1 creature card exiled this way
+Rampage), and `4 noncombat damage by red sources this turn` ("red sources
+you controlled dealt 4 or more noncombat damage this turn", in damage,
+to players and permanents alike, by the source's controller and color as
+it was dealt: `activated {2}{R}, {T}, if 4 noncombat damage by red sources
+this turn, sorcery: transform this`, Temple of Power). After an exile, `you may put 1 creature card exiled this way
 onto battlefield chosen` is "You may put a creature card exiled this way
 onto the battlefield." (a card the resolution exiled, still in exile,
 under your control; `that card` after it is the permanent, `delayed that
@@ -1752,7 +1769,14 @@ Hawkeye's power." (Hawkeye, Young Avenger); `plus X` in an ability's
 created: `activated {X}, {T}: this turn, replace noncombat damage from
 permanent you control to any: plus X` prints "{X}, {T}: If a source you
 control would deal noncombat damage to a permanent or player this turn,
-it deals that much damage plus X instead." (Taii Wakeen); a `while`
+it deals that much damage plus X instead." (Taii Wakeen); the outcome
+`raise to <num>` raises a lesser amount to that number and leaves a
+greater one alone (CR 614.1a: it doesn't apply to it): `replace noncombat
+damage from red permanent you control to each opponent: raise to count
+where power` prints "If a red source you control would deal an amount of
+noncombat damage less than Ojer Axonil's power to an opponent, that
+source deals damage equal to Ojer Axonil's power instead." (the power as
+the damage would be dealt); a `while`
 condition on a doubling, `replace noncombat damage from permanent you
 control to any while 4 card types in your graveyard: double`, prints "If a
 source you control would deal noncombat damage to a permanent or player
@@ -2248,7 +2272,17 @@ Behold (CR 701.69a) is a cost: `additional cost behold Kithkin` with
 spell, behold a Kithkin or pay {2}."; `behold and exile Elf` "behold an
 Elf and exile it"; `behold 3 Elemental` "Behold three Elementals"; `may
 behold Dragon` (a spell's additional cost) "you may behold a Dragon", an
-optional additional cost (scenarios decline it with `other_cost`). The
+optional additional cost (scenarios decline it with `other_cost`);
+`may behold 2 creature of chosen type` prints "you may choose a creature
+type and behold two creatures of that type" (Celestial Reunion): the
+type is chosen as the cost is paid, among the creature types with two
+matching permanents and hand cards (`choose Elf` in a scenario), and
+kept on the spell for `of chosen type` (none if the cost wasn't paid),
+read by a search's `to battlefield if creature of chosen type else hand`
+after `reveal`, printed "..., reveal it, put it into your hand, then
+shuffle. If this spell's additional cost was paid and the revealed card
+is the chosen type, put that card onto the battlefield instead of
+putting it into your hand." The
 payer chooses a matching permanent they control or reveals a matching
 card from their hand, never the spell itself; the engine picks, a
 permanent first, or with `and exile` a card in hand first. What a spell's
@@ -3342,7 +3376,9 @@ attackers), `opponents lost life this turn` ("for each opponent who lost
 life this turn"), `opponents more cards in hand` ("... who has more cards in
 hand than you"), `opponents hand 1 or less` ("for each opponent who has one or fewer
 cards in hand"; in a "your draw step" trigger `draw count each opponents
-hand 1 or less cards` prints "draw an additional card for each ..."), `total power creature you control` ("the total power of
+hand 1 or less cards` prints "draw an additional card for each ..."), `total mana value exile` ("the total mana value of cards you own in
+exile", a face-down card's 0: `target player exiles top count where
+total mana value exile cards`, Ashiok), `total power creature you control` ("the total power of
 creatures you control"; also `total toughness` and `total mana value`; a
 negative total is 0, CR 107.1b; in a static ability only `total mana value`
 counts, power and toughness reading 0), or `andor <expr>` (the same count, printed "artifact and/or
@@ -4772,7 +4808,9 @@ library. Put one of those cards into your hand, one on top of your
 library, and one on the bottom of your library."; `into hand, graveyard,
 bottom`: "..., one into your graveyard, and ..."): one card to each
 destination in turn, the controller choosing (`choose "X"` in scenarios),
-a card put on top staying there; `split top 2 into graveyard` ("Look at
+a card put on top staying there; `split top 2 into exile rest hand` ("Look at the top two cards of your
+library. Exile one of them and put the other into your hand.", Ashiok,
+Wicked Manipulator); `split top 2 into graveyard` ("Look at
 the top two cards of your library. Put one of them into your graveyard.",
 the other left in place); `split top 2 of target opponent into exile
 then` ("Look at the top two cards of target opponent's library, then

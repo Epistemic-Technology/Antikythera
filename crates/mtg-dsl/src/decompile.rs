@@ -73,6 +73,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LegendaryCombatDamaged
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
+                    | TurnEvent::RedNoncombatDamage
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -91,6 +92,11 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Damaged, ..) => StaticCond::OpponentDamagedThisTurn,
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
+        (TurnEvent::RedNoncombatDamage, ..) => unreachable!("only as a tally"),
+        (
+            TurnEvent::Waterbent | TurnEvent::Earthbent | TurnEvent::Firebent | TurnEvent::Airbent,
+            ..,
+        ) => unreachable!("only all four together"),
         (TurnEvent::NoncombatDamaged, ..) => {
             StaticCond::OpponentNoncombatDamagedThisTurn { was: false }
         }
@@ -789,6 +795,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceMonstrous => StaticCond::Monstrous,
             StaticCondition::SourceSuspected(b) => StaticCond::Suspected(*b),
             StaticCondition::OpponentLifeAtMost(n) => StaticCond::OpponentLifeAtMost(*n),
+            StaticCondition::UnspentMana(n) => StaticCond::UnspentMana(*n),
             StaticCondition::MoreLifeThanOpponent => StaticCond::MoreLifeThanOpponent,
             StaticCondition::BasicLandTypes(n) => StaticCond::BasicLandTypes(*n),
             StaticCondition::LifeVsStarting { at_least, below } => StaticCond::LifeVsStarting {
@@ -874,6 +881,7 @@ impl Decompiler<'_> {
             StaticCondition::NotKicked => StaticCond::NotKicked,
             StaticCondition::ThatKicked => StaticCond::ThatKicked,
             StaticCondition::Impending => StaticCond::Impending,
+            c if *c == crate::compile::all_four_bent() => StaticCond::AllFourBent,
             StaticCondition::And(a, b)
                 if **a == StaticCondition::happened(TurnEvent::LifeLost, TurnWho::You)
                     && **b == StaticCondition::happened(TurnEvent::LifeGained, TurnWho::You) =>
@@ -4154,6 +4162,7 @@ impl Decompiler<'_> {
                 from: c.from,
                 floor: c.floor,
                 off_turn: c.off_turn,
+                less_colors: c.less_colors,
             },
             AbilityDef::SacForMana(m) => Ability::SacMana(*m),
             AbilityDef::RestrictedMana { mana, restriction } => Ability::RestrictedMana {

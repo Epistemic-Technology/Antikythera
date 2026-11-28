@@ -866,7 +866,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             n >= *at_least as usize
         }
         StaticCondition::YourTurn => state.active_player == you,
-        StaticCondition::TopCard(_) => state.condition_now(cond, you, source),
+        StaticCondition::TopCard(_) | StaticCondition::UnspentMana(_) => {
+            state.condition_now(cond, you, source)
+        }
         StaticCondition::CountAtLeast(c, n) => {
             per_count(work, Some(source), None, c) >= i32::try_from(*n).unwrap_or(i32::MAX)
         }
@@ -1720,9 +1722,22 @@ fn per_count(
                 i32::try_from(state.exiled_with_count(s, count)).unwrap_or(i32::MAX)
             });
         }
-        CountExpr::CardsInExile { filter, graveyard } => {
-            state.owned_in_exile(you, filter.as_ref(), *graveyard, source)
-        }
+        CountExpr::CardsInExile {
+            filter,
+            graveyard,
+            mana_value: false,
+        } => state.owned_in_exile(you, filter.as_ref(), *graveyard, source),
+        CountExpr::CardsInExile {
+            filter,
+            graveyard,
+            mana_value: true,
+        } => usize::try_from(state.owned_in_exile_mana_value(
+            you,
+            filter.as_ref(),
+            *graveyard,
+            source,
+        ))
+        .unwrap_or(usize::MAX),
         // "for each Aura and Equipment attached to it": judged from the
         // characteristics computed so far ("Aura or Equipment" needs no
         // state, and asking for it here would compute them again).

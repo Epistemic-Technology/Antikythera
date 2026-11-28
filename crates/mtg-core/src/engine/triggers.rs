@@ -2894,7 +2894,7 @@ impl GameState {
                     action: a,
                     ..
                 },
-            ) if a == action => {
+            ) if action.covers(*a) => {
                 if action.of_object() {
                     (*obj == Some(w.source)).then_some((*obj, Some(*player)))
                 } else {

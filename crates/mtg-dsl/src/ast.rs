@@ -750,6 +750,9 @@ pub enum CountExpr {
     CardsInExile {
         filter: Option<Filter>,
         graveyard: bool,
+        /// `total mana value exile`: "the total mana value of cards you
+        /// own in exile".
+        mana_value: bool,
     },
     /// `opponents attacked`: "opponents you're attacking".
     OpponentsAttacked,
@@ -2540,6 +2543,9 @@ pub enum Ability {
         /// `spells cost {3} more except controller turn`: "Each spell costs
         /// {3} more to cast except during its controller's turn."
         off_turn: bool,
+        /// `spells you cast cost {W}{U}{B}{R}{G} less`: one mana of each of
+        /// these colors less too (`CostChange::less_colors`).
+        less_colors: mtg_core::mana::ColorSet,
     },
     /// `spells instant or sorcery you cast have storm`, `spells you cast
     /// have delve`, `spells instant or sorcery you cast from hand have
@@ -3756,10 +3762,14 @@ pub enum Tally {
     /// "artifacts that were put into graveyards from the battlefield this
     /// turn" (any player's).
     ArtifactsToGraveyards,
+    /// "red sources you controlled dealt 4 or more noncombat damage this
+    /// turn" (in damage).
+    RedNoncombatDamage,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 12] = [
+    pub const ALL: [Tally; 13] = [
+        Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
         Tally::LibraryToGraveyard,
@@ -3811,6 +3821,15 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::RedNoncombatDamage => &[
+                "noncombat",
+                "damage",
+                "by",
+                "red",
+                "sources",
+                "this",
+                "turn",
+            ],
             Tally::LegendaryCombatDamaged => &[
                 "opponent",
                 "dealt",
@@ -3844,6 +3863,7 @@ impl Tally {
             Tally::LegendaryCombatDamaged => TurnCount::of(E::LegendaryCombatDamaged, W::Opponent),
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
+            Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
         }
     }
 
@@ -3929,6 +3949,17 @@ pub enum StaticCond {
     Suspected(bool),
     /// `opponent life 10 or less`: "an opponent has 10 or less life".
     OpponentLifeAtMost(i32),
+    /// `6 unspent mana`: "you have six or more unspent mana" (Ozai, the
+    /// Phoenix King; CR 106.4).
+    UnspentMana(u32),
+    /// `a card exiled this turn`: `1 cards exiled this turn` worded "a
+    /// card was put into exile this turn" (the Nightmare tokens of Ashiok,
+    /// Wicked Manipulator). Wording only.
+    ACardExiledThisTurn,
+    /// `all four bent this turn`: "you've done all four this turn" after
+    /// "Whenever you waterbend, earthbend, firebend, or airbend" (Avatar
+    /// Aang): each of the four bending actions this turn.
+    AllFourBent,
     /// `your life 30 or more`: "you have 30 or more life"; `your life
     /// total 5 or less`: "your life total is 5 or less" (The End; wording
     /// only).

@@ -245,6 +245,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "artifact that was put into a graveyard from the battlefield this turn",
             "artifacts that were put into graveyards from the battlefield this turn",
         ),
+        Tally::RedNoncombatDamage => (
+            "noncombat damage red sources you controlled dealt this turn",
+            "noncombat damage red sources you controlled dealt this turn",
+        ),
     }
 }
 
@@ -284,6 +288,10 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         Tally::LibraryToGraveyard => {
             format!("{k} cards were put into your graveyard from your library this turn")
+        }
+        // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
+        Tally::RedNoncombatDamage => {
+            format!("red sources you controlled dealt {n} or more noncombat damage this turn")
         }
     }
 }
@@ -6155,6 +6163,22 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     } else {
                         "Behold"
                     };
+                    // `may behold 2 creature of chosen type`: "you may
+                    // choose a creature type and behold two creatures of
+                    // that type" (Celestial Reunion), the type chosen as
+                    // the cost is paid.
+                    let (may, what) = if b.filter.chosen.is_some() {
+                        (
+                            if b.optional {
+                                "you may choose a creature type and behold"
+                            } else {
+                                "Choose a creature type and behold"
+                            },
+                            what.replace(" of the chosen type", " of that type"),
+                        )
+                    } else {
+                        (may, what)
+                    };
                     let exile = if b.exile { " and exile it" } else { "" };
                     parts.push(format!("{may} {what}{exile}"));
                 }
@@ -7393,7 +7417,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{} exiled with {with}", cards_phrase(&f, card, true)),
             )
         }
-        CountExpr::CardsInExile { filter, graveyard } => {
+        CountExpr::CardsInExile {
+            mana_value: true, ..
+        } => return "the total mana value of cards you own in exile".to_string(),
+        CountExpr::CardsInExile {
+            filter, graveyard, ..
+        } => {
             let f = filter.clone().unwrap_or_default();
             let tail = if *graveyard {
                 " and in your graveyard"
@@ -11163,6 +11192,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Put one back and the rest into that player's graveyard."
                 ([SplitDest::Top], Some(r), false) => {
                     format!("{head}. Put one back and the rest {}", dest(*r))
+                }
+                // "Exile one of them and put the other into your hand."
+                // (Ashiok, Wicked Manipulator).
+                ([SplitDest::Exile], Some(r), false) => {
+                    let left = match *count {
+                        Num::N(2) => "the other",
+                        _ => "the rest",
+                    };
+                    format!("{head}. Exile one of them and put {left} {}", dest(*r))
                 }
                 ([d], None, false) if *then => format!("{head}, then {}", one(*d, "them")),
                 ([d], None, false) => {
@@ -23431,6 +23469,39 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             "If {} would deal damage, it deals twice that much damage instead.",
             filter_a(g, ctx.card)
         ),
+        // `replace noncombat damage from red permanent you control to
+        // opponent: raise to count where power`: "If a red source you
+        // control would deal an amount of noncombat damage less than Ojer
+        // Axonil's power to an opponent, that source deals damage equal to
+        // Ojer Axonil's power instead."
+        (
+            Replaces::Damage {
+                from: Some(Affects::Objects(f)),
+                to,
+                combat,
+                ..
+            },
+            Outcome::RaiseTo(Num::Count(i)),
+        ) if r.cond.is_none() && !this_turn => {
+            let kind = match combat {
+                Some(true) => "combat damage",
+                Some(false) => "noncombat damage",
+                None => "damage",
+            };
+            let by = filter_a(f, ctx.card).replacen("permanent", "source", 1);
+            let what = ctx.card.counts.get(usize::from(*i)).map_or_else(
+                || "X".to_string(),
+                |c| count_phrase(&c.expr, ctx.card, false),
+            );
+            let what = match what.as_str() {
+                "its power" => format!("{}'s power", this_ref(ctx.card)),
+                _ => what,
+            };
+            let to_text = affects_to(to, ctx);
+            format!(
+                "If {by} would deal an amount of {kind} less than {what} to {to_text}, that source deals damage equal to {what} instead."
+            )
+        }
         (
             Replaces::Damage {
                 from, to, combat, ..
@@ -26896,6 +26967,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Suspected(true) => "it's suspected".to_string(),
         StaticCond::Suspected(false) => "it's not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("an opponent has {n} or less life"),
+        StaticCond::UnspentMana(n) => format!("you have {} or more unspent mana", number_word(*n)),
         StaticCond::MoreLifeThanOpponent => "you have more life than an opponent".to_string(),
         StaticCond::BasicLandTypes(n) => format!(
             "there are {} basic land types among lands you control",
@@ -27278,6 +27350,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 .to_string()
         }
         StaticCond::Tally { what, n } => tally_cond(*what, *n),
+        StaticCond::ACardExiledThisTurn => "a card was put into exile this turn".to_string(),
+        StaticCond::AllFourBent => "you've done all four this turn".to_string(),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;
             let this = this_ref(card);
@@ -28954,7 +29028,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from,
             floor,
             off_turn,
+            less_colors,
         } => {
+            // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
+            // reduce generic costs.)" (Aang, Master of Elements).
+            if !less_colors.is_colorless() {
+                let amount = crate::format::colored_amount(generic.unsigned_abs(), *less_colors);
+                let whose = match whose {
+                    Who::You => " you cast",
+                    Who::Opponents => " your opponents cast",
+                    Who::Any => "",
+                };
+                return format!(
+                    "{}{whose}{} cost {amount} less to cast. (This can reduce generic costs.)",
+                    cost_spells_subject(filter, card),
+                    spell_from_text(*from)
+                );
+            }
             // "As long as this artifact is untapped, each spell that would
             // cost less than three mana to cast costs three mana to cast."
             if *floor > 0 {
@@ -30819,6 +30909,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::KeepRedMana => {
                     "you don't lose unspent red mana as steps and phases end".to_string()
                 }
+                K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
+                K::LostManaBecomesRed => {
+                    "if you would lose unspent mana, that mana becomes red instead".to_string()
+                }
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     mtg_core::card::NameBan::Cast => "spells with the chosen name can't be cast",
@@ -32260,6 +32354,22 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         format!(
             "{body}. Then repeat this process for {} with mana values {values}. Then shuffle",
             cards_phrase(&base, ctx.card, true)
+        )
+    } else if let Some((f, alt)) = &m.split
+        && f.chosen.is_some()
+        && *reveal
+    {
+        // `to battlefield if card of chosen type else hand` after a behold
+        // of a chosen type: "..., reveal it, put it into your hand, then
+        // shuffle. If this spell's additional cost was paid and the
+        // revealed card is the chosen type, put that card onto the
+        // battlefield instead of putting it into your hand." (Celestial
+        // Reunion): no type is chosen unless the cost was paid.
+        format!(
+            "{head}, reveal it, put it {}, then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put that card {} instead of putting it {}",
+            place(*to),
+            place(*alt),
+            place(*to)
         )
     } else if let Some((f, alt)) = &m.split {
         // "Put it onto the battlefield if its mana value is 2 or less.
