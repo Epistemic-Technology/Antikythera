@@ -21404,6 +21404,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
     };
     match t {
         Trigger::When(_) => unreachable!("unwrapped above"),
+        // Only batched (`Trigger::Batch`).
+        Trigger::PutIntoExile { .. } => {
+            trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
+        }
         // "When you next cast an instant or sorcery spell" (the delayed
         // trigger adds "this turn").
         // "At the beginning of the next combat phase this turn" (Feral
@@ -21436,6 +21440,27 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                     card_filter_phrase(f, ctx.card)
                 },
             ),
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: true,
+            } if *b == Filter::default() && *g == Filter::default() => {
+                "whenever one or more cards are put into exile from graveyards and/or the battlefield"
+                    .to_string()
+            }
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: false,
+            } => {
+                let mut g = g.clone();
+                g.who = None;
+                format!(
+                    "whenever one or more {} and/or {} cards in your graveyard are put into exile",
+                    filter_phrase(b, ctx.card, true),
+                    card_filter_phrase(&g, ctx.card)
+                )
+            }
             Trigger::BecomesTapped(TriggerObj::Filter(f)) => format!(
                 "whenever one or more {} become tapped",
                 controller_first(f, filter_phrase(f, ctx.card, true))
@@ -26150,6 +26175,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::CardsInGraveyard(n) => {
             format!("there are {} cards in your graveyard", or_more(*n))
         }
+        StaticCond::CardsInExile(n) => format!("there are {} cards in exile", or_more(*n)),
         StaticCond::YouHaveCardsInGraveyard(n) => {
             format!("you have {} cards in your graveyard", or_more(*n))
         }

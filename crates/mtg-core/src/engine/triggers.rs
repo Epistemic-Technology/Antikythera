@@ -849,9 +849,12 @@ impl GameState {
         }
         let from = self.batch_from;
         for p in &self.pending_triggers {
-            if p.timestamp >= from && p.ability.ability == ability && p.ability.source == source
-            {
-                match self.batch_kept.iter_mut().find(|(ts, _)| *ts == p.timestamp) {
+            if p.timestamp >= from && p.ability.ability == ability && p.ability.source == source {
+                match self
+                    .batch_kept
+                    .iter_mut()
+                    .find(|(ts, _)| *ts == p.timestamp)
+                {
                     Some((_, objs)) => objs.push(obj),
                     None => self.batch_kept.push((p.timestamp, vec![obj])),
                 }
@@ -2765,6 +2768,48 @@ impl GameState {
                 filter
                     .matches(*new, o.owner, &c, Some(w.source), Some(w.controller))
                     .then_some((Some(*new), Some(o.owner)))
+            }
+            // "are put into exile from graveyards and/or the battlefield":
+            // the card in exile, a new object (CR 400.7).
+            (
+                TriggerSpec::PutIntoExile {
+                    battlefield,
+                    graveyard,
+                    cards,
+                },
+                Event::ZoneChange {
+                    old,
+                    new,
+                    def,
+                    from,
+                    to: Zone::Exile,
+                },
+            ) => {
+                let o = self.objects.get(*new)?;
+                if *cards && o.kind == crate::state::ObjKind::Token {
+                    return None;
+                }
+                let owner = o.owner;
+                let ok = match from {
+                    Zone::Battlefield => battlefield.as_ref().is_some_and(|f| {
+                        self.lki.get(old).is_some_and(|l| {
+                            f.matches(
+                                *old,
+                                l.object.controller,
+                                &l.characteristics,
+                                Some(w.source),
+                                Some(w.controller),
+                            )
+                        })
+                    }),
+                    Zone::Graveyard => graveyard.as_ref().is_some_and(|f| {
+                        self.pool.get(*def).printed.as_ref().is_some_and(|c| {
+                            f.matches(*new, owner, c, Some(w.source), Some(w.controller))
+                        })
+                    }),
+                    _ => false,
+                };
+                ok.then_some((Some(*new), Some(owner)))
             }
             (
                 TriggerSpec::PutIntoGraveyard(filter),

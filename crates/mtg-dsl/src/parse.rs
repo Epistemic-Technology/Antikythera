@@ -7980,6 +7980,9 @@ impl P {
         if self.eat_words(&["cards", "in", "your", "graveyard"]) {
             return Ok(StaticCond::CardsInGraveyard(n));
         }
+        if self.eat_words(&["cards", "in", "exile"]) {
+            return Ok(StaticCond::CardsInExile(n));
+        }
         if self.eat_words(&["cards", "exiled", "with", "this"]) {
             return Ok(StaticCond::ExiledWith(n));
         }
@@ -25168,6 +25171,9 @@ impl P {
                 whose: Who::Any,
             })));
         }
+        if let Some(t) = self.exile_batch()? {
+            return Ok(t);
+        }
         if let Some(t) = self.graveyard_from() {
             return Ok(t);
         }
@@ -25617,6 +25623,64 @@ impl P {
     /// `PutIntoGraveyardFrom` trigger, batched with `one or more`. Not
     /// "your graveyard from anywhere" (`PutIntoGraveyard`); nothing is
     /// consumed unless it matches.
+    /// `one or more cards are put into exile from graveyards andor the
+    /// battlefield`, `one or more <filter> andor <filter> cards in your
+    /// graveyard are put into exile` (CR 603.2c).
+    fn exile_batch(&mut self) -> R<Option<Trigger>> {
+        let words = [
+            "one",
+            "or",
+            "more",
+            "cards",
+            "are",
+            "put",
+            "into",
+            "exile",
+            "from",
+            "graveyards",
+            "andor",
+            "the",
+            "battlefield",
+        ];
+        if self.eat_words(&words) {
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+                battlefield: Some(Filter::default()),
+                graveyard: Some(Filter::default()),
+                cards: true,
+            }))));
+        }
+        if !self.at_words(&["one", "or", "more"])
+            || !(3..12).any(|k| self.word_at(k).as_deref() == Some("andor"))
+            || !(4..24).any(|k| {
+                self.word_at(k).as_deref() == Some("put")
+                    && self.word_at(k + 1).as_deref() == Some("into")
+                    && self.word_at(k + 2).as_deref() == Some("exile")
+            })
+        {
+            return Ok(None);
+        }
+        self.pos += 3;
+        let battlefield = self.filter()?;
+        self.expect_word("andor")?;
+        let mut graveyard = self.filter()?;
+        self.expect_words(&[
+            "cards",
+            "in",
+            "your",
+            "graveyard",
+            "are",
+            "put",
+            "into",
+            "exile",
+        ])?;
+        graveyard.who = Some(Who::You);
+        Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+            battlefield: Some(battlefield),
+            graveyard: Some(graveyard),
+            cards: false,
+        }))))
+    }
+
     fn graveyard_from(&mut self) -> Option<Trigger> {
         let at = self.pos;
         let batch = self.eat_words(&["one", "or", "more"]);

@@ -8183,6 +8183,10 @@ pub fn trigger_text(t: &Trigger, next: bool) -> String {
 fn trigger_text_one(t: &Trigger, next: bool) -> String {
     match t {
         Trigger::When(_) => unreachable!("unwrapped by trigger_text"),
+        // Only batched (`Trigger::Batch`).
+        Trigger::PutIntoExile { .. } => {
+            trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
+        }
         Trigger::Next(inner)
             if **inner
                 == Trigger::BeginningOfStep {
@@ -8205,6 +8209,27 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more players discard one or more cards".to_string()
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: true,
+            } if *b == Filter::default() && *g == Filter::default() => {
+                "whenever one or more cards are put into exile from graveyards andor the battlefield"
+                    .to_string()
+            }
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: false,
+            } => {
+                let mut g = g.clone();
+                g.who = None;
+                format!(
+                    "whenever one or more {} andor {} cards in your graveyard are put into exile",
+                    filter(b),
+                    card_filter_words(&g)
+                )
+            }
             Trigger::PutIntoGraveyardFrom {
                 filter: f,
                 whose,
@@ -9626,6 +9651,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CountAtLeast(c, n) => format!("count {n} {}", count_expr_text(c)),
         StaticCond::CountBelow(c, n) => format!("count below {n} {}", count_expr_text(c)),
         StaticCond::CardsInGraveyard(n) => format!("{n} cards in your graveyard"),
+        StaticCond::CardsInExile(n) => format!("{n} cards in exile"),
         StaticCond::YouHaveCardsInGraveyard(n) => {
             format!("you have {n} cards in your graveyard")
         }

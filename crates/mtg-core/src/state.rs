@@ -4719,6 +4719,16 @@ impl GameState {
 
     /// The cards in `p`'s graveyard: a token there until the next
     /// state-based check is not a card (CR 111.8, 704.5d).
+    /// Cards in every player's exile ("there are seven or more cards in
+    /// exile"); a token there is not a card (CR 111.8).
+    pub fn cards_in_exile(&self) -> usize {
+        self.players
+            .iter()
+            .flat_map(|p| p.exile.iter())
+            .filter(|id| self.objects[**id].kind != ObjKind::Token)
+            .count()
+    }
+
     pub fn cards_in_graveyard(&self, p: PlayerId) -> usize {
         self.player(p)
             .graveyard
@@ -6305,6 +6315,7 @@ impl GameState {
         };
         match cond {
             C::CardsInGraveyard(n) => self.cards_in_graveyard(you) >= *n as usize,
+            C::CardsInExile(n) => self.cards_in_exile() >= *n as usize,
             C::UnlockedDoors(n) => self.unlocked_doors(you) >= *n,
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();

@@ -752,6 +752,7 @@ impl Decompiler<'_> {
         };
         match c {
             StaticCondition::CardsInGraveyard(n) => StaticCond::CardsInGraveyard(*n),
+            StaticCondition::CardsInExile(n) => StaticCond::CardsInExile(*n),
             StaticCondition::TopCard(f) => StaticCond::TopCard(self.filter(f)),
             StaticCondition::CountAtLeast(c, n) => {
                 StaticCond::CountAtLeast(Box::new(self.cda_count(c)), *n)
@@ -3502,6 +3503,15 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 whose: *whose,
                 from: *from,
+            },
+            TriggerSpec::PutIntoExile {
+                battlefield,
+                graveyard,
+                cards,
+            } => Trigger::PutIntoExile {
+                battlefield: battlefield.as_ref().map(|f| self.filter(f)),
+                graveyard: graveyard.as_ref().map(|f| self.filter(f)),
+                cards: *cards,
             },
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {
                 attached: *attached,

@@ -3980,6 +3980,10 @@ impl TurnCount {
 pub enum StaticCondition {
     /// "seven or more cards are in your graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// "there are seven or more cards in exile": every player's exile
+    /// (Ketramose, the New Dawn). Judged where it is read (an attack or
+    /// block restriction, a trigger's condition), not in the layers.
+    CardsInExile(u32),
     /// "there are two or more unlocked doors among Rooms you control"
     /// (CR 709.5j).
     UnlockedDoors(u32),
@@ -10667,6 +10671,20 @@ pub enum TriggerSpec {
         whose: Who,
         from: Option<crate::state::Zone>,
     },
+    /// "Whenever one or more cards are put into exile from graveyards
+    /// and/or the battlefield", "... creatures you control and/or creature
+    /// cards in your graveyard are put into exile" (`Batch` of it, CR
+    /// 603.2c): an object put into exile from the battlefield matching
+    /// `battlefield`, judged as it last existed (CR 603.10a), or from a
+    /// graveyard matching `graveyard`, judged as the card was there, its
+    /// owner standing for its controller ("in your graveyard"). With
+    /// `cards`, a token isn't one (CR 111.1). The object in exile is the
+    /// triggering object, its owner the triggering player.
+    PutIntoExile {
+        battlefield: Option<ObjFilter>,
+        graveyard: Option<ObjFilter>,
+        cards: bool,
+    },
     /// "Whenever you or a permanent you control becomes the target of a
     /// spell or ability an opponent controls" (`and_or`, wording only: "you
     /// and/or at least one permanent you control"): once per spell or
@@ -10956,6 +10974,7 @@ impl TriggerSpec {
             | TriggerSpec::ThisToGraveyard
             | TriggerSpec::ThisToGraveyardFrom { .. }
             | TriggerSpec::PutIntoGraveyardFrom { .. }
+            | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,

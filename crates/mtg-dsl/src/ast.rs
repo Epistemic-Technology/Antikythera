@@ -3863,6 +3863,9 @@ pub enum StaticCond {
     /// `7 cards in your graveyard`: "seven or more cards are in your
     /// graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// `7 cards in exile`: "there are seven or more cards in exile",
+    /// every player's (not in a static ability's layers).
+    CardsInExile(u32),
     /// `you have 7 cards in your graveyard`: `CardsInGraveyard` worded
     /// "you have seven or more cards in your graveyard" (Search for
     /// Azcanta). Wording only.
@@ -5785,6 +5788,15 @@ pub enum Trigger {
         filter: Filter,
         whose: Who,
         from: Option<mtg_core::state::Zone>,
+    },
+    /// `whenever one or more cards are put into exile from graveyards andor
+    /// the battlefield` (`cards`, either filter the default), `whenever one
+    /// or more creature you control andor creature cards in your graveyard
+    /// are put into exile` (`TriggerSpec::PutIntoExile`, batched).
+    PutIntoExile {
+        battlefield: Option<Filter>,
+        graveyard: Option<Filter>,
+        cards: bool,
     },
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
