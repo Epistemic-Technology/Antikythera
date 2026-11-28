@@ -12930,6 +12930,12 @@ pub struct CardDef {
     /// Foretell (CR 702.143): exiled from hand for {2}, cast later for
     /// this cost.
     pub foretell: Option<Box<ManaCost>>,
+    /// "As this creature transforms into <this face>, ..." (Sephiroth,
+    /// One-Winged Angel's Super Nova): effects applied as the permanent
+    /// turns to this face, not a triggered ability (CR 614.1c-like: they
+    /// use no stack); no targets.
+    #[serde(default)]
+    pub as_transforms: Option<Box<Vec<Effect>>>,
     /// Plot (CR 702.170): exiled from hand for this cost as a special
     /// action at sorcery speed; cast free as a sorcery on a later turn.
     #[serde(default)]
@@ -15894,6 +15900,7 @@ impl Builder {
             less_colors: [0; 5],
             madness: None,
             foretell: None,
+            as_transforms: None,
             plot: None,
             suspend: None,
             spree: Vec::new(),
@@ -16463,6 +16470,14 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "As this creature transforms into <this face>, ..." (see
+    /// `CardDef::as_transforms`).
+    #[must_use]
+    pub fn as_transforms(mut self, effects: Vec<Effect>) -> Self {
+        self.0.as_transforms = Some(Box::new(effects));
         self
     }
 

@@ -2976,6 +2976,10 @@ pub enum Ability {
     /// turn, prevent all damage that would be dealt to this creature." The
     /// ability applies only during its controller's turn.
     DuringYourTurn(Box<Ability>),
+    /// `as this transforms: emblem "..."`: "As this creature transforms
+    /// into Sephiroth, One-Winged Angel, you get an emblem with ..." (on
+    /// the face it transforms into; no targets, no stack).
+    AsTransforms(Vec<Sentence>),
 }
 
 /// An intervening "if" (CR 603.4): one of the engine's trigger conditions,
@@ -8140,6 +8144,10 @@ pub enum Effect {
         /// `take 2 card cloak rest bottom random`: "cloak two of them" (CR
         /// 701.58a; Hide in Plain Sight).
         cloak: bool,
+        /// `onto battlefield transform`: "If it's a double-faced card, you
+        /// may transform it." after the card is put onto the battlefield
+        /// (Nick Fury, Agent of S.H.I.E.L.D.; CR 701.27c).
+        transform: bool,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:

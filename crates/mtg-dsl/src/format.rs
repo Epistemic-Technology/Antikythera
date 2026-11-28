@@ -2031,6 +2031,7 @@ impl Fmt {
                 exile,
                 cast,
                 cloak,
+                transform,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2114,6 +2115,9 @@ impl Fmt {
                     s.push_str(" onto battlefield");
                     if *tapped {
                         s.push_str(" tapped");
+                    }
+                    if *transform {
+                        s.push_str(" transform");
                     }
                 }
                 if let Some(sec) = second {
@@ -11195,6 +11199,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::AsTransforms(effects) => {
+            body(out, indent, "as this transforms", effects, &[], groups);
         }
         Ability::UncounterableIf {
             cond,

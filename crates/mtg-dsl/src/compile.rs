@@ -800,6 +800,10 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::AsTransforms(effects) => {
+                    let e = self.sentences(effects)?;
+                    b = b.as_transforms(e);
+                }
                 Ability::UncounterableIf {
                     cond,
                     unpreventable,
@@ -1852,6 +1856,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
                     | Ability::AuraStays
@@ -7043,6 +7048,7 @@ impl Compiler<'_> {
                 exile,
                 cast,
                 cloak,
+                transform,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| mtg_core::card::DigField {
@@ -7109,6 +7115,13 @@ impl Compiler<'_> {
                     });
                 } else {
                     out.push(base);
+                }
+                // "If it's a double-faced card, you may transform it.": the
+                // card put (only a double-faced one is offered).
+                if *transform {
+                    out.push(CoreEffect::YouMay(vec![CoreEffect::Transform {
+                        what: CoreRecipient::CreatedObject,
+                    }]));
                 }
             }
             Effect::Modes(modes) => {
@@ -8315,6 +8328,9 @@ impl Compiler<'_> {
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
+            }
+            Ability::AsTransforms(_) => {
+                return self.err("`as this transforms` is a face's ability, not a granted one");
             }
             Ability::EquipDiscount { .. } => {
                 return self.err("an equip discount is a property of the card");

@@ -2804,6 +2804,7 @@ impl Decompiler<'_> {
                 exile: *exile,
                 cast: *cast,
                 cloak: *cloak,
+                transform: false,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {
                     Box::new(crate::ast::DigField {

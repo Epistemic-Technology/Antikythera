@@ -3978,6 +3978,18 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::ExtraVote { optional })
             }
+            // `as this transforms: emblem "..."` (Sephiroth, One-Winged
+            // Angel's Super Nova).
+            "as" if self.at_words(&["as", "this", "transforms"])
+                && matches!(self.peek_at(3), Some(Tok::Colon | Tok::LBrace)) =>
+            {
+                self.pos += 3;
+                let effects = self.effects_body()?;
+                if !self.targets.is_empty() {
+                    return self.fail("`as this transforms` takes no targets");
+                }
+                Ok(Ability::AsTransforms(effects))
+            }
             "as" if self.at_words(&["as", "this", "transforms", "choose", "opponent"]) => {
                 self.pos += 5;
                 self.end_stmt()?;
@@ -16406,6 +16418,9 @@ impl P {
                 } else {
                     None
                 };
+                // `transform`: "If it's a double-faced card, you may
+                // transform it." (Nick Fury).
+                let transform = onto.is_some() && self.eat_word("transform");
                 // `then any land card onto battlefield tapped`: a second
                 // take onto the battlefield (Choco, Seeker of Paradise).
                 let second = if self.eat_words(&["then", "any"]) {
@@ -16529,6 +16544,7 @@ impl P {
                     exile,
                     cast,
                     cloak,
+                    transform,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {

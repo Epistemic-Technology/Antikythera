@@ -1227,6 +1227,10 @@ fn ordinal_word(n: u32) -> String {
         1 => "first".to_string(),
         2 => "second".to_string(),
         3 => "third".to_string(),
+        // "If this is the fourth time this ability has resolved this
+        // turn" (Sephiroth, Fabled SOLDIER).
+        4 => "fourth".to_string(),
+        5 => "fifth".to_string(),
         n => format!("{n}th"),
     }
 }
@@ -10885,6 +10889,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             exile,
             cast,
             cloak,
+            transform,
         } => {
             // "Reveal cards from the top of your library until you reveal
             // two land cards. Put those land cards onto the battlefield
@@ -11232,7 +11237,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // battlefield. Put the rest ...".
                 // "... with total mana value 6 or less from among them onto
                 // the battlefield and the rest ..." (one sentence).
-                let join = if *shuffle {
+                let join = if *transform {
+                    // "If it's a double-faced card, you may transform it."
+                    // (Nick Fury).
+                    ". If it's a double-faced card, you may transform it. Put"
+                } else if *shuffle {
                     if *reword { ". Put" } else { " and" }
                 } else if total_mv.is_some() && *take != crate::ast::ANY_NUMBER {
                     // "Put any number of nonland permanent cards with total
@@ -28841,6 +28850,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        // "As this creature transforms into Sephiroth, One-Winged Angel,
+        // you get an emblem with ...".
+        Ability::AsTransforms(effects) => {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            ctx.current = Some(a);
+            format!(
+                "As this {} transforms into {}, {}",
+                self_noun(card),
+                card.name,
+                lowercase_first(&sentences(effects, &mut ctx))
+            )
+        }
         Ability::UncounterableIf {
             cond,
             unpreventable,
