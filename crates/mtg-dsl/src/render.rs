@@ -2422,6 +2422,13 @@ impl<'a> Ctx<'a> {
                 let p = filter_phrase(f, self.card, false);
                 format!("target {p} on the battlefield or {p} card in a graveyard")
             }
+            // "target instant or sorcery card from your graveyard or exiled
+            // card with flashback you own" (Sorceress's Schemes).
+            Target::GraveyardOrExile { grave, exile } => format!(
+                "target {} from your graveyard or {}",
+                cards_phrase(grave, self.card, false),
+                exile_card_phrase(exile, Who::You, false, self.card).replacen("target ", "", 1)
+            ),
             Target::ExileCard {
                 filter,
                 who,
@@ -3468,6 +3475,7 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            Target::GraveyardOrExile { grave, .. } => cards_phrase(grave, self.card, true),
             Target::ExileCard {
                 filter,
                 who,
@@ -3603,7 +3611,9 @@ fn target_noun(t: &Target) -> String {
         Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
             "permanent or card".to_string()
         }
-        Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
+        Target::GraveyardCard { .. }
+        | Target::ExileCard { .. }
+        | Target::GraveyardOrExile { .. } => "card".to_string(),
         Target::Spec(s) => match s {
             TargetSpec::Any
             | TargetSpec::AnyOther
@@ -3641,7 +3651,8 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::Enchantment => "enchantment".to_string(),
             TargetSpec::CreatureCardInYourGraveyard
             | TargetSpec::GraveyardCard { .. }
-            | TargetSpec::ExileCard { .. } => "card".to_string(),
+            | TargetSpec::ExileCard { .. }
+            | TargetSpec::GraveyardOrExile { .. } => "card".to_string(),
             TargetSpec::PermanentOrSuspended(_) | TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
             TargetSpec::Spell
             | TargetSpec::CreatureSpell
@@ -3768,6 +3779,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::ExileCard { .. } => "target card in exile",
         TargetSpec::PermanentOrSuspended(_) => "target permanent or suspended card",
         TargetSpec::PermanentOrGraveyard(_) => "target permanent or card in a graveyard",
+        TargetSpec::GraveyardOrExile { .. } => {
+            "target card from your graveyard or exiled card you own"
+        }
         TargetSpec::UpTo(_) => "up to one target permanent",
         TargetSpec::Many(_) => "any number of target permanents",
     }
@@ -12560,7 +12574,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Recipient::Target(i) if matches!(ctx.targets[*i].base(),
                         Target::Spec(TargetSpec::CreatureCardInYourGraveyard)
                         | Target::GraveyardCard { who: Who::You, .. }
-                        | Target::ExileCard { who: Who::You, .. })
+                        | Target::ExileCard { who: Who::You, .. }
+                        | Target::GraveyardOrExile { .. })
                         // "Return target creature you own to your hand."
                         // (Saving Grasp).
                         || matches!(ctx.targets[*i].base(),
@@ -27619,6 +27634,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             | Target::OrSpell(f)
             | Target::PermanentOrSuspended(f)
             | Target::PermanentOrGraveyard(f)
+            | Target::GraveyardOrExile { grave: f, .. }
             | Target::GraveyardCard { filter: f, .. }
             | Target::ExileCard { filter: f, .. } => {
                 format!("Enchant {}", filter_phrase(f, card, false))

@@ -3696,6 +3696,14 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::PermanentOrGraveyard(self.pool.intern_filter(f))
             }
+            Target::GraveyardOrExile { grave, exile } => {
+                let g = self.filter(grave);
+                let e = self.filter(exile);
+                TargetSpec::GraveyardOrExile {
+                    grave: self.pool.intern_filter(g),
+                    exile: self.pool.intern_filter(e),
+                }
+            }
             Target::GraveyardCard {
                 filter,
                 who,

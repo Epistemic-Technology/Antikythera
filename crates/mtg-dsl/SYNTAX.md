@@ -6314,6 +6314,13 @@ life." (The Darkness Crystal: the effects are part of the replacement); on
 a card that refers to "cards exiled with" it, what its static "instead
 exile it" exiles is linked to it (CR 607.2a).
 
+One target in your graveyard or in exile: `target instant or sorcery
+card from your graveyard or exiled card with flashback you own`
+("target instant or sorcery card from your graveyard or exiled card with
+flashback you own", Sorceress's Schemes): a matching card in your
+graveyard, or a face-up card you own in exile matching the second filter
+(`return ... to hand` prints "to your hand").
+
 Targets in exile (face-up cards, CR 406.3): `target creature card exiled
 with this` ("target creature card exiled with The Darkness Crystal": only
 one of the cards the source's abilities exiled, CR 607.2a; `target creature

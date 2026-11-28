@@ -558,6 +558,10 @@ impl Decompiler<'_> {
             TargetSpec::PermanentOrGraveyard(i) => {
                 Target::PermanentOrGraveyard(self.filter(self.pool.filter(i)))
             }
+            TargetSpec::GraveyardOrExile { grave, exile } => Target::GraveyardOrExile {
+                grave: self.filter(self.pool.filter(grave)),
+                exile: self.filter(self.pool.filter(exile)),
+            },
             TargetSpec::GraveyardCard {
                 filter,
                 who,

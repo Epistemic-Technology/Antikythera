@@ -21825,6 +21825,20 @@ impl P {
                 f.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
                 self.expect_words(&["this", "turn"])?;
             }
+            // `... from your graveyard or exiled card with flashback you
+            // own`: one target in either zone.
+            if who == Who::You && self.eat_words(&["or", "exiled"]) {
+                let mut g = if self.at_word("card") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_word("card")?;
+                if self.exile_card_tail(&mut g)? != Who::You {
+                    return self.fail("`or exiled card ...` after your graveyard ends `you own`");
+                }
+                return Ok(Target::GraveyardOrExile { grave: f, exile: g });
+            }
             return Ok(Target::GraveyardCard {
                 filter: f,
                 who,

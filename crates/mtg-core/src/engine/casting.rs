@@ -8348,7 +8348,14 @@ impl GameState {
             *id != spell
                 && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
         };
-        if self.pool.base_spec(spec).is_graveyard() {
+        if matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::GraveyardOrExile { .. }
+        ) {
+            self.players_in_game().any(|p| {
+                self.player(p).graveyard.iter().any(fits) || self.player(p).exile.iter().any(fits)
+            })
+        } else if self.pool.base_spec(spec).is_graveyard() {
             self.players_in_game()
                 .any(|p| self.player(p).graveyard.iter().any(fits))
         } else if self.pool.base_spec(spec).is_exile() {
@@ -9510,8 +9517,13 @@ impl GameState {
             return true;
         }
         // "target creature on the battlefield or creature card in a
-        // graveyard": the graveyards, then the permanents.
-        if matches!(spec, TargetSpec::PermanentOrGraveyard(_)) {
+        // graveyard": the graveyards, then the permanents; "target ...
+        // card from your graveyard or exiled card ...": the graveyards,
+        // then exile.
+        if matches!(
+            spec,
+            TargetSpec::PermanentOrGraveyard(_) | TargetSpec::GraveyardOrExile { .. }
+        ) {
             for p in self.players_in_game() {
                 for id in &self.player(p).graveyard {
                     let t = Target::Object(*id);
@@ -9524,7 +9536,12 @@ impl GameState {
                 }
             }
         }
-        if spec.is_exile() || matches!(spec, TargetSpec::PermanentOrSuspended(_)) {
+        if spec.is_exile()
+            || matches!(
+                spec,
+                TargetSpec::PermanentOrSuspended(_) | TargetSpec::GraveyardOrExile { .. }
+            )
+        {
             for p in self.players_in_game() {
                 for id in &self.player(p).exile {
                     let t = Target::Object(*id);
@@ -9534,7 +9551,7 @@ impl GameState {
                 }
             }
             // "target permanent or suspended card": the permanents too.
-            if spec.is_exile() {
+            if spec.is_exile() || matches!(spec, TargetSpec::GraveyardOrExile { .. }) {
                 return true;
             }
         }

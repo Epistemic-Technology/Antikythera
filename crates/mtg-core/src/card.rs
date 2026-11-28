@@ -5127,6 +5127,14 @@ pub enum TargetSpec {
     /// graveyard" (Taskmaster, Mercenary Mimic): a permanent matching the
     /// pool's filter, or a card in any graveyard matching it.
     PermanentOrGraveyard(u16),
+    /// "target instant or sorcery card from your graveyard or exiled card
+    /// with flashback you own" (Sorceress's Schemes): a card in the
+    /// caster's graveyard matching the pool's `grave` filter, or a face-up
+    /// card the caster owns in exile matching `exile`.
+    GraveyardOrExile {
+        grave: u16,
+        exile: u16,
+    },
 }
 
 /// `TargetSpec::OnStack::quals`: "target activated or triggered ability

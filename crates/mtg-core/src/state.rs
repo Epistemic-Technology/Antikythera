@@ -5641,6 +5641,7 @@ impl GameState {
             | TargetSpec::ExileCard { .. }
             | TargetSpec::PermanentOrSuspended(_)
             | TargetSpec::PermanentOrGraveyard(_)
+            | TargetSpec::GraveyardOrExile { .. }
             | TargetSpec::UpTo(_)
             | TargetSpec::Many(_)
             | TargetSpec::CreatureCardInYourGraveyard => false,
@@ -7574,6 +7575,25 @@ impl GameState {
                     };
                     return self.spec_matches(caster, as_spec, target, source, x, targeting);
                 }
+                // "target instant or sorcery card from your graveyard or
+                // exiled card with flashback you own": as a graveyard or an
+                // exile target, by where it is.
+                if let TargetSpec::GraveyardOrExile { grave, exile } = spec {
+                    let as_spec = match obj.zone {
+                        Zone::Graveyard => TargetSpec::GraveyardCard {
+                            filter: grave,
+                            who: crate::card::Who::You,
+                            graveyards: false,
+                        },
+                        Zone::Exile => TargetSpec::ExileCard {
+                            filter: exile,
+                            who: crate::card::Who::You,
+                            linked: false,
+                        },
+                        _ => return false,
+                    };
+                    return self.spec_matches(caster, as_spec, target, source, x, targeting);
+                }
                 if let TargetSpec::PermanentOrSuspended(f) = spec {
                     if obj.zone == Zone::Exile {
                         return self.is_suspended(obj);
@@ -7813,6 +7833,7 @@ impl GameState {
                     | TargetSpec::ExileCard { .. }
                     | TargetSpec::PermanentOrSuspended(_)
                     | TargetSpec::PermanentOrGraveyard(_)
+                    | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
                     | TargetSpec::Opponent
                     | TargetSpec::Spell

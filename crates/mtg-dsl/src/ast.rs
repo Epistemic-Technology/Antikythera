@@ -2151,6 +2151,14 @@ pub enum Target {
     /// the battlefield or creature card in a graveyard" (the core
     /// `PermanentOrGraveyard`).
     PermanentOrGraveyard(Filter),
+    /// `target instant or sorcery card from your graveyard or exiled card
+    /// with flashback you own` (Sorceress's Schemes): one target, a card in
+    /// your graveyard matching `grave` or a face-up card you own in exile
+    /// matching `exile` (the core `GraveyardOrExile`).
+    GraveyardOrExile {
+        grave: Filter,
+        exile: Filter,
+    },
     /// `up to 2 target creatures`: an optional target (CR 601.2c); the
     /// optional targets of an ability come last.
     UpTo(Box<Target>),

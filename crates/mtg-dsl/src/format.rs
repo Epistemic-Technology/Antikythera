@@ -374,6 +374,11 @@ impl Fmt {
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }
+                        Target::GraveyardOrExile { grave, exile } => format!(
+                            "{} or {}",
+                            graveyard_target(grave, Who::You, false),
+                            exile_target(exile, Who::You, false).replacen("target ", "", 1)
+                        ),
                         Target::PermanentOrSuspended(f) => {
                             format!("target suspended card or {}", filter(f))
                         }
@@ -10261,6 +10266,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
                 | Target::PermanentOrGraveyard(f)
+                | Target::GraveyardOrExile { grave: f, .. }
                 | Target::GraveyardCard { filter: f, .. }
                 | Target::ExileCard { filter: f, .. } => filter(f),
                 Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
