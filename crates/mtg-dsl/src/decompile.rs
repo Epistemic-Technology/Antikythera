@@ -792,6 +792,13 @@ impl Decompiler<'_> {
             StaticCondition::NotYourTurn => StaticCond::NotYourTurn,
             StaticCondition::NotTheirTurn => StaticCond::NotTheirTurn,
             StaticCondition::ThatLostLife => StaticCond::TheyLostLife,
+            StaticCondition::TriggerAttachedTo(f) => StaticCond::ItAttachedTo(unowned(f)),
+            StaticCondition::YouControlGreaterMv { filter, target } => {
+                StaticCond::YouControlGreaterMv {
+                    filter: unowned(filter),
+                    target: usize::from(*target),
+                }
+            }
             StaticCondition::DefenderMostLife => {
                 unreachable!("only a trigger's condition (`TrigCond::DefenderMostLife`)")
             }
@@ -854,6 +861,7 @@ impl Decompiler<'_> {
                 }
             }
             StaticCondition::YouControlNone(f) => StaticCond::YouControlNone(unowned(f)),
+            StaticCondition::PlayerControlsNone(f) => StaticCond::PlayerControlsNone(unowned(f)),
             StaticCondition::YouControlAtMost { filter, n } => StaticCond::YouControlAtMost {
                 filter: unowned(filter),
                 n: *n,
@@ -883,6 +891,7 @@ impl Decompiler<'_> {
                 }
             }
             StaticCondition::UnlockedDoors(n) => StaticCond::UnlockedDoors(*n),
+            StaticCondition::UnlockedDoorNames(n) => StaticCond::UnlockedDoorNames(*n),
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
@@ -1932,6 +1941,7 @@ impl Decompiler<'_> {
                 count: *count,
                 filter: self.filter(filter),
                 graveyard: false,
+                chooses: false,
             },
             CoreEffect::ExileFromHand {
                 count,
@@ -3098,6 +3108,11 @@ impl Decompiler<'_> {
             CoreEffect::SwitchPt { to } => Effect::SwitchPt {
                 to: Self::recipient(*to),
             },
+            CoreEffect::LoseLandTypes { to } => Effect::LosesLandTypes {
+                to: Self::recipient(*to),
+                abilities: false,
+                has: None,
+            },
             CoreEffect::CreatureTypes { to, all } => Effect::CreatureTypes {
                 to: Self::recipient(*to),
                 all: *all,
@@ -3481,6 +3496,7 @@ impl Decompiler<'_> {
                 }
             }
             TriggerSpec::OpponentGainsControl => Trigger::OpponentGainsControl,
+            TriggerSpec::YouLoseControl(o) => Trigger::LosesControl(self.trigger_obj(o)),
             TriggerSpec::CommitsCrime { your_turn } => Trigger::CommitsCrime {
                 your_turn: *your_turn,
             },
@@ -3815,6 +3831,7 @@ impl Decompiler<'_> {
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,
+            Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
             Modification::SetPt { power, toughness } => Mod::SetPt {

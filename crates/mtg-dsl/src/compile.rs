@@ -340,6 +340,13 @@ pub fn add_card(
                 let fd = pool.get(*f);
                 cost.push_str(&fd.mana_cost.to_string());
                 def.types = def.types.union(fd.types);
+                // "search your library for a Room card" (Central
+                // Elevator): the halves' subtypes too.
+                for st in fd.subtypes.clone() {
+                    if !def.subtypes.contains(&st) {
+                        def.subtypes.push(st);
+                    }
+                }
                 // Aftermath and fuse are the card's too, for the zones
                 // they work from (CR 702.127a, 702.102a).
                 for k in [Keyword::Aftermath, Keyword::Fuse] {
@@ -2874,6 +2881,15 @@ impl Compiler<'_> {
             StaticCond::NotYourTurn => StaticCondition::NotYourTurn,
             StaticCond::NotTheirTurn => StaticCondition::NotTheirTurn,
             StaticCond::TheyLostLife => StaticCondition::ThatLostLife,
+            StaticCond::ItAttachedTo(filter) => {
+                StaticCondition::TriggerAttachedTo(self.filter(filter))
+            }
+            StaticCond::YouControlGreaterMv { filter, target } => {
+                StaticCondition::YouControlGreaterMv {
+                    filter: self.filter(filter).who(Who::You),
+                    target: u8::try_from(*target).unwrap_or(u8::MAX),
+                }
+            }
             // No opponent has more life: the most or tied for most.
             StaticCond::MostLife => StaticCondition::Not(Box::new(
                 StaticCondition::OpponentHasMore(mtg_core::card::MoreWhat::Life),
@@ -3004,6 +3020,9 @@ impl Compiler<'_> {
                     attacking: *attacking,
                 }
             }
+            StaticCond::PlayerControlsNone(filter) => {
+                StaticCondition::PlayerControlsNone(self.filter(filter))
+            }
             StaticCond::YouControlNone(filter) | StaticCond::YouDontControl(filter) => {
                 StaticCondition::YouControlNone(self.filter(filter).who(Who::You))
             }
@@ -3041,6 +3060,7 @@ impl Compiler<'_> {
                 StaticCondition::happened(TurnEvent::Attacked, TurnWho::You)
             }
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
+            StaticCond::UnlockedDoorNames(n) => StaticCondition::UnlockedDoorNames(*n),
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
             StaticCond::AttackedThisCombat(fs) => fs
                 .iter()
@@ -4259,6 +4279,12 @@ impl Compiler<'_> {
             }
             // "Until the end of your next turn, whenever ...": a delayed
             // trigger's duration only (no continuous effect has it).
+            // "gain control of that creature until the end of your next
+            // turn" (Evil's Thrall): control only.
+            let control_only = !s.eot_first
+                && s.effects
+                    .iter()
+                    .all(|e| matches!(e, Effect::GainControl { forever: false, .. }));
             if s.lasting == Some(mtg_core::card::Lasting::EndOfYourNextTurn)
                 && !matches!(
                     s.effects.as_slice(),
@@ -4267,9 +4293,10 @@ impl Compiler<'_> {
                         ..
                     }]
                 )
+                && !control_only
             {
                 return self.err(
-                    "`until the end of your next turn,` takes only a `whenever` delayed trigger",
+                    "`until the end of your next turn` takes only a `whenever` delayed trigger or `gain control of ...`",
                 );
             }
             let start = out.len();
@@ -5688,6 +5715,7 @@ impl Compiler<'_> {
                 count,
                 filter,
                 graveyard,
+                ..
             } => {
                 out.push(CoreEffect::ExileChosen {
                     who: r(*who),
@@ -6418,7 +6446,7 @@ impl Compiler<'_> {
                     return self
                         .err("`granter` only in a quoted ability of `static enchanted: ...`");
                 }
-                let targets = self.targets(targets, &[]);
+                let targets = self.nested(|c| c.targets(targets, &[]));
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
@@ -6716,7 +6744,7 @@ impl Compiler<'_> {
                     self.tmap.shift = at;
                     self.tmap.group = None;
                 }
-                let effects = self.sentences(effects);
+                let effects = self.nested(|c| c.sentences(effects));
                 self.tmap = outer;
                 let own_targets = std::mem::replace(&mut self.delayed_targets, outer_targets);
                 let effects = effects?;
@@ -7525,16 +7553,16 @@ impl Compiler<'_> {
                 }
             }
             Effect::Modes(modes) => {
-                let modes = self.modes(modes, false, false)?;
+                let modes = self.nested(|c| c.modes(modes, false, false))?;
                 out.push(CoreEffect::Modes(modes));
             }
             // "Choose two —": the pairs of modes are the modes.
             Effect::ModesTwo(modes) => {
-                let modes = self.modes(modes, false, true)?;
+                let modes = self.nested(|c| c.modes(modes, false, true))?;
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::ModesOf(head, modes) => {
-                let modes = self.head_modes(*head, modes)?;
+                let modes = self.nested(|c| c.head_modes(*head, modes))?;
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
@@ -7634,6 +7662,34 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                 });
+            }
+            // Layer 4, then layer 6: the abilities removed, then the one
+            // it has granted (a later timestamp, CR 613.7).
+            Effect::LosesLandTypes { to, abilities, has } => {
+                out.push(CoreEffect::LoseLandTypes { to: r(*to) });
+                if *abilities {
+                    out.push(CoreEffect::Animate {
+                        to: r(*to),
+                        types: TypeSet::of([]),
+                        subtypes: self.subtypes(&[]),
+                        pt: None,
+                        colors: None,
+                        keywords: KeywordSet::NONE,
+                        indefinite: false,
+                        loses_abilities: true,
+                        in_addition: false,
+                        supertype: None,
+                        name: None,
+                    });
+                }
+                if let Some(a) = has {
+                    let def = self.granted_ability(a)?;
+                    let id = self.pool.register_ability(def);
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                    });
+                }
             }
             Effect::CreatureTypes { to, all } => out.push(CoreEffect::CreatureTypes {
                 to: r(*to),
@@ -8245,6 +8301,7 @@ impl Compiler<'_> {
                 your_turn: *your_turn,
             },
             Trigger::OpponentGainsControl => TriggerSpec::OpponentGainsControl,
+            Trigger::LosesControl(o) => TriggerSpec::YouLoseControl(self.trigger_obj(o)),
             Trigger::YouTurnFaceUp => TriggerSpec::TurnedFaceUp(self.trigger_obj(
                 &crate::ast::TriggerObj::Filter(Filter {
                     who: Some(Who::You),
@@ -8594,6 +8651,7 @@ impl Compiler<'_> {
             ),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
+            Mod::NoLandTypes => Modification::NoLandTypes,
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::SetPt { power, toughness } => Modification::SetPt {
@@ -8652,7 +8710,7 @@ impl Compiler<'_> {
             match x {
                 Ability::Keyword(k) => keywords = keywords.with(*k),
                 other => {
-                    let def = self.ability(other)?;
+                    let def = self.granted_ability(other)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
@@ -8733,10 +8791,20 @@ impl Compiler<'_> {
     /// what the ones before it did (Terminal Velocity's third clause lost
     /// its recipient).
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.nested(|c| c.ability(a))
+    }
+
+    /// Something compiled inside an ability (a granted ability, a backup
+    /// grant, a reflexive ability's targets, a delayed ability's effects,
+    /// a mode list among other effects) that sets the target map, the
+    /// variable group, or the created-token flag for itself: the enclosing
+    /// ability's are put back after it, so the effects after it still name
+    /// what the ones before it did.
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let saved = (self.tmap, self.many, self.created_tokens);
-        let def = self.ability(a);
+        let out = f(self);
         (self.tmap, self.many, self.created_tokens) = saved;
-        def
+        out
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
@@ -10628,11 +10696,14 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::Attacking { .. } => Some(
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
-        StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
+        StaticCondition::TriggerIs(_) | StaticCondition::TriggerAttachedTo(_) => {
+            Some("a static ability has no triggering object")
+        }
         StaticCondition::CardsInExile(_) => Some(
             "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",
         ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
+        StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",

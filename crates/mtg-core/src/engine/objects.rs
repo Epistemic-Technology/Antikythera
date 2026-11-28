@@ -2676,6 +2676,10 @@ impl GameState {
         o.remove_counters(kind, n);
         let defeated = kind == CounterKind::Defense && o.counters(kind) == 0;
         self.cbump();
+        // CR 611.2b: "for as long as it has a blight counter on it" may end.
+        if self.linked_durations > 0 {
+            self.sba_touch();
+        }
         self.emit(Event::CountersRemoved { obj: id, kind, n });
         // CR 310.12b: a Siege's intrinsic "When the last defense counter is
         // removed from this permanent, exile it, then you may cast it

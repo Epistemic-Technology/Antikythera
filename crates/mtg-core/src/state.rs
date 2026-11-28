@@ -1277,6 +1277,13 @@ pub enum Duration {
     /// the combat phase ends; at the cleanup step if no combat phase
     /// ended first.
     UntilEndOfCombat,
+    /// "For as long as it has a blight counter on it" (CR 611.2b): while
+    /// that object is a permanent with a counter of that kind.
+    WhileCounter(ObjId, crate::card::CounterKind),
+    /// "Until the end of your next turn" (CR 611.2b, 514.2): ends in the
+    /// cleanup step of that player's next turn, a turn after the given
+    /// one (the turn the effect began).
+    UntilEndOfYourNextTurn(PlayerId, u32),
 }
 
 impl Duration {
@@ -1285,6 +1292,17 @@ impl Duration {
     #[inline]
     pub fn ends_with_turn(self) -> bool {
         matches!(self, Duration::UntilEndOfTurn | Duration::UntilEndOfCombat)
+    }
+
+    /// Over by this turn's cleanup step, `active` the active player and
+    /// `turn` the turn number: the turn's durations, and "until the end of
+    /// your next turn" in that player's next turn.
+    #[inline]
+    pub fn ends_at_cleanup(self, active: PlayerId, turn: u32) -> bool {
+        match self {
+            Duration::UntilEndOfYourNextTurn(p, from) => p == active && turn > from,
+            d => d.ends_with_turn(),
+        }
     }
 
     /// Durations that end when an object leaves, untaps, or changes
@@ -1296,6 +1314,7 @@ impl Duration {
                 | Duration::WhileTapped(_)
                 | Duration::WhileControlled(..)
                 | Duration::WhileInExile(_)
+                | Duration::WhileCounter(..)
         )
     }
 }
@@ -3232,6 +3251,51 @@ impl GameState {
                 .any(|p| p != you && cmp.holds(self.turn_count_of(c, p, you, source), n)),
             _ => cmp.holds(self.turn_count(c, you, source), n),
         }
+    }
+
+    /// The names an object has (CR 201.2, 709.5): a Room permanent's are
+    /// its unlocked doors' (none with both locked), a Room card elsewhere
+    /// has both halves' names, anything else its definition's name.
+    pub fn room_names(&self, id: ObjId) -> smallvec::SmallVec<[&str; 2]> {
+        let Some(o) = self.objects.get(id) else {
+            return smallvec::SmallVec::new();
+        };
+        let def = self.pool.get(o.def);
+        let Some(doors) = def.doors.as_deref() else {
+            return smallvec::smallvec![def.name.as_str()];
+        };
+        let open = if o.zone == Zone::Battlefield {
+            doors.unlocked(o.def)
+        } else {
+            [true, true]
+        };
+        [doors.left, doors.right]
+            .into_iter()
+            .zip(open)
+            .filter(|(_, u)| *u)
+            .map(|(d, _)| self.pool.get(d).name.as_str())
+            .collect()
+    }
+
+    /// The different names among unlocked doors of Rooms `p` controls
+    /// (Promising Stairs).
+    pub fn unlocked_door_names(&self, p: PlayerId) -> usize {
+        if self.room_count == 0 {
+            return 0;
+        }
+        let mut names: Vec<&str> = Vec::new();
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller != p || self.pool.get(o.def).doors.is_none() {
+                continue;
+            }
+            for n in self.room_names(*id) {
+                if !names.contains(&n) {
+                    names.push(n);
+                }
+            }
+        }
+        names.len()
     }
 
     /// Unlocked doors among Rooms `p` controls (CR 709.5j).
@@ -5269,12 +5333,29 @@ impl GameState {
         }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
+        // "a Room card that doesn't have the same name as a Room you
+        // control" (Central Elevator): a Room has its unlocked doors'
+        // names, a Room card elsewhere both halves' (CR 201.2c: one name
+        // in common is the same name).
+        let rooms = self.room_count > 0;
+        let names = if rooms {
+            self.room_names(id)
+        } else {
+            smallvec::SmallVec::new()
+        };
         !self.battlefield.iter().any(|&x| {
             x != id
                 && self.objects[x].controller == o.controller
                 && self.characteristics(x).is_some_and(|cx| {
-                    cx.def == c.def
-                        && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                    let same = if rooms
+                        && (self.pool.get(cx.def).doors.is_some()
+                            || self.pool.get(c.def).doors.is_some())
+                    {
+                        self.room_names(x).iter().any(|n| names.contains(n))
+                    } else {
+                        cx.def == c.def
+                    };
+                    same && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
         })
@@ -6207,6 +6288,24 @@ impl GameState {
                 })
             });
         }
+        // "if it's attached to a creature you control" (the triggering
+        // Equipment).
+        if let crate::card::StaticCondition::TriggerAttachedTo(f) = cond {
+            let host = trigger_obj
+                .and_then(|t| self.objects.get(t))
+                .filter(|o| o.zone == Zone::Battlefield)
+                .and_then(|o| o.attached_to)
+                .filter(|h| {
+                    self.objects
+                        .get(*h)
+                        .is_some_and(|x| x.zone == Zone::Battlefield)
+                });
+            return host.is_some_and(|h| {
+                let controller = self.objects[h].controller;
+                self.characteristics(h)
+                    .is_some_and(|c| f.matches(h, controller, &c, Some(source), Some(you)))
+            });
+        }
         if *cond == crate::card::StaticCondition::ThatKicked {
             return trigger_obj
                 .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.kicked()));
@@ -6387,6 +6486,7 @@ impl GameState {
             C::CardsInGraveyard(n) => self.cards_in_graveyard(you) >= *n as usize,
             C::CardsInExile(n) => self.cards_in_exile() >= *n as usize,
             C::UnlockedDoors(n) => self.unlocked_doors(you) >= *n,
+            C::UnlockedDoorNames(n) => self.unlocked_door_names(you) >= *n as usize,
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();
                 for g in &self.player(you).graveyard {
@@ -6400,6 +6500,16 @@ impl GameState {
                 count(filter, you) >= *at_least as usize
             }
             C::YouControlNone(filter) => count(filter, you) == 0,
+            C::PlayerControlsNone(filter) => {
+                let filter = &*self.source_filter(filter, Some(source), None);
+                self.players_in_game().any(|p| {
+                    !self.permanents_of(p).any(|id| {
+                        self.characteristics(id)
+                            .is_some_and(|c| filter.matches(id, p, &c, Some(source), Some(p)))
+                            && self.status_ok(filter, id)
+                    })
+                })
+            }
             C::YouControlAtMost { filter, n } => count(filter, you) <= *n as usize,
             C::YouControlEach(filters) => filters.iter().all(|f| count(f, you) > 0),
             C::DefenderControls {
@@ -6541,6 +6651,8 @@ impl GameState {
             | C::NotTheirTurn
             | C::ThatLife { .. }
             | C::ThatLostLife
+            | C::YouControlGreaterMv { .. }
+            | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,

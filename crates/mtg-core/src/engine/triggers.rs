@@ -439,6 +439,9 @@ impl GameState {
             };
             let (spec, once) = match &t.trigger {
                 TriggerSpec::Next(inner) => (&**inner, true),
+                // CR 603.7c: "When you lose control of that Equipment this
+                // turn" triggers once.
+                other @ TriggerSpec::YouLoseControl(_) => (other, true),
                 other => (other, false),
             };
             if matches!(
@@ -1968,6 +1971,13 @@ impl GameState {
             }
             // CR 700.13: "Whenever you commit a crime [during your turn]".
             // "Whenever an opponent gains control of a permanent from you".
+            // "When you lose control of that Equipment this turn": the
+            // object the delayed trigger is about.
+            (
+                TriggerSpec::YouLoseControl(TriggerObj::This),
+                Event::ControlChanged { obj, from, to },
+            ) => (*obj == w.source && *from == w.controller && *to != w.controller)
+                .then_some((Some(*obj), Some(*to))),
             (TriggerSpec::OpponentGainsControl, Event::ControlChanged { obj, from, to }) => {
                 (*from == w.controller && *to != w.controller)
                     .then_some((Some(*obj), Some(*to)))

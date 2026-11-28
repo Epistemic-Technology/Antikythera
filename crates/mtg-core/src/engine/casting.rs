@@ -3515,6 +3515,30 @@ impl GameState {
     /// "If a creature card was exiled this way" (CR 608.2c): what the
     /// resolution, or the costs paid for it, did.
     /// Whether an `Effect::IfCondition`'s condition holds as it resolves.
+    /// "you control a Villain with greater mana value than that
+    /// creature": the target's mana value as it is or last existed.
+    fn you_control_greater_mv(
+        &self,
+        ctx: &EffectCtx,
+        filter: &crate::card::ObjFilter,
+        target: u8,
+    ) -> bool {
+        let Some(Target::Object(t)) = ctx.targets.get(usize::from(target)).copied() else {
+            return false;
+        };
+        let Some(tc) = self.characteristics_or_lki(t) else {
+            return false;
+        };
+        let mv = self.pool.get(tc.def).mana_cost.mana_value();
+        let you = ctx.controller;
+        self.permanents_of(you).any(|id| {
+            self.characteristics(id).is_some_and(|c| {
+                filter.matches(id, you, &c, Some(ctx.source), Some(you))
+                    && self.pool.get(c.def).mana_cost.mana_value() > mv
+            }) && self.status_ok(filter, id)
+        })
+    }
+
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();
         // CR 701.38: "If death gets more votes", the tally of this
@@ -3534,6 +3558,9 @@ impl GameState {
                 }
                 _ => false,
             },
+            crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
+                self.you_control_greater_mv(ctx, &filter, target)
+            }
             // "If they lost life this turn": the targeted player.
             crate::card::StaticCondition::ThatLostLife => ctx
                 .targets
@@ -3572,6 +3599,9 @@ impl GameState {
         match cond {
             EffectCond::Kicked => self.was_kicked(ctx.source),
             EffectCond::Static(i) => match self.pool.condition(*i) {
+                crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
+                    self.you_control_greater_mv(ctx, filter, *target)
+                }
                 // "If X is 10 or more, instead ...": the
                 // resolution's X (CR 107.3).
                 crate::card::StaticCondition::XIs { n, at_least } => {
@@ -16233,9 +16263,13 @@ impl GameState {
                 self.combat_durations += 1;
                 Duration::UntilEndOfCombat
             }
-            // Only a delayed trigger takes it (the compiler refuses any
-            // other effect), which reads `self.lasting` itself.
-            crate::card::Lasting::EndOfYourNextTurn => return duration,
+            // "gain control of that creature until the end of your next
+            // turn" (Evil's Thrall); a delayed trigger reads
+            // `self.lasting` itself.
+            crate::card::Lasting::EndOfYourNextTurn => {
+                Duration::UntilEndOfYourNextTurn(ctx.controller, self.turn_number)
+            }
+            crate::card::Lasting::WhileCounter(k) => Duration::WhileCounter(id, k),
         };
         if d.linked() {
             self.linked_durations += 1;
@@ -18193,6 +18227,17 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+                    }
+                }
+            }
+            Effect::LoseLandTypes { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::NoLandTypes],
+                        );
                     }
                 }
             }

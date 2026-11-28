@@ -3958,6 +3958,16 @@ pub enum StaticCond {
     /// `they lost life this turn` (after `if`, with a target player
     /// declared): "they lost life this turn" (Thought-Stalker Warlock).
     TheyLostLife,
+    /// `you control greater mana value than that target 1 Villain`: "you
+    /// control a Villain with greater mana value than that creature"
+    /// (Evil's Thrall), judged as the effect resolves (`target` from 0).
+    YouControlGreaterMv {
+        filter: Filter,
+        target: usize,
+    },
+    /// `it is attached to creature you control`: "it's attached to a
+    /// creature you control" (the triggering object; Stolen Uniform).
+    ItAttachedTo(Filter),
     /// `most life`: "you have the most life or are tied for most life"
     /// (no opponent has more life than you).
     MostLife,
@@ -4118,6 +4128,9 @@ pub enum StaticCond {
     },
     /// `you control no untapped land`.
     YouControlNone(Filter),
+    /// `a player controls no creature`: "a player controls no creatures"
+    /// (any player, you included; Sothera, the Supervoid).
+    PlayerControlsNone(Filter),
     /// `entered 3 artifact this turn`: "three or more artifacts entered the
     /// battlefield under your control this turn" (judged as they are or
     /// last existed).
@@ -4158,6 +4171,9 @@ pub enum StaticCond {
     /// `2 unlocked doors`: "there are two or more unlocked doors among
     /// Rooms you control" (CR 709.5j).
     UnlockedDoors(u32),
+    /// `8 unlocked door names`: "there are eight or more different names
+    /// among unlocked doors of Rooms you control" (Promising Stairs).
+    UnlockedDoorNames(u32),
     /// `attacked with Spacecraft this turn`: "you attacked with a
     /// Spacecraft this turn".
     AttackedWith(Filter),
@@ -5747,6 +5763,10 @@ pub enum Trigger {
     },
     /// `whenever an opponent gains control of a permanent from you`.
     OpponentGainsControl,
+    /// `when you lose control of that creature` (in a delayed trigger
+    /// about a target: "When you lose control of that Equipment this
+    /// turn", Stolen Uniform).
+    LosesControl(TriggerObj),
     /// `whenever you turn a permanent face up` (CR 708.8): a permanent you
     /// control is turned face up; it is "it".
     YouTurnFaceUp,
@@ -6003,6 +6023,8 @@ pub enum Mod {
     },
     /// `loses all creature types` (layer 4).
     NoCreatureTypes,
+    /// `loses all land types` (layer 4, CR 205.3i).
+    NoLandTypes,
     /// `isnt creature`: "isn't a creature" (layer 4: the card type goes,
     /// its others stay; the Theros Gods).
     RemoveTypes(Vec<CardType>),
@@ -7293,6 +7315,10 @@ pub enum Effect {
         count: Num,
         filter: Filter,
         graveyard: bool,
+        /// `<who> chooses and exiles 1 creature they control`: "Each
+        /// opponent chooses a creature they control and exiles it."
+        /// (Sothera, the Supervoid), the same effect so worded.
+        chooses: bool,
     },
     /// `target opponent chooses creature they control`: "Target opponent
     /// chooses a creature they control." (not targeted); the chosen one is
@@ -9090,6 +9116,16 @@ pub enum Effect {
         to: Recipient,
         abilities: Vec<Ability>,
         indefinite: bool,
+    },
+    /// `<what> loses all land types [and abilities] [and has ability { ...
+    /// }]`: "it loses all land types and abilities and has \"{T}: Add
+    /// {C}.\"" (Ultima, Origin of Oblivion): its land types go (layer 4),
+    /// then its abilities (layer 6), then it gains the ability (layer 6,
+    /// a later timestamp), until end of turn or the sentence's duration.
+    LosesLandTypes {
+        to: Recipient,
+        abilities: bool,
+        has: Option<Box<Ability>>,
     },
     /// `<what> gains ability { <ability line> }`: "gains \"...\" until end of
     /// turn".

@@ -7483,6 +7483,15 @@ impl P {
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("unlocked")
+            && self.word_at(2).as_deref() == Some("door")
+            && self.word_at(3).as_deref() == Some("names")
+        {
+            let n = self.number()?;
+            self.pos += 3;
+            return Ok(StaticCond::UnlockedDoorNames(n));
+        }
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && self.word_at(1).as_deref() == Some("unlocked")
             && self.word_at(2).as_deref() == Some("doors")
         {
             let n = self.number()?;
@@ -7857,6 +7866,9 @@ impl P {
         if self.eat_words(&["you", "control", "no"]) {
             return Ok(StaticCond::YouControlNone(self.filter()?));
         }
+        if self.eat_words(&["a", "player", "controls", "no"]) {
+            return Ok(StaticCond::PlayerControlsNone(self.filter()?));
+        }
         if self.eat_words(&["you", "control", "at", "most"]) {
             let n = self.number()?;
             let filter = self.filter()?;
@@ -7894,6 +7906,19 @@ impl P {
         // a failed parse declares nothing).
         if self.eat_words(&["they", "lost", "life", "this", "turn"]) {
             return Ok(StaticCond::TheyLostLife);
+        }
+        if self.eat_words(&["it", "is", "attached", "to"]) {
+            return Ok(StaticCond::ItAttachedTo(self.filter()?));
+        }
+        if self.eat_words(&[
+            "you", "control", "greater", "mana", "value", "than", "that", "target",
+        ]) {
+            let n = self.number()?;
+            let Some(target) = (n as usize).checked_sub(1) else {
+                return self.fail("targets are numbered from 1");
+            };
+            let filter = self.filter()?;
+            return Ok(StaticCond::YouControlGreaterMv { filter, target });
         }
         if self.eat_words(&["most", "life"]) {
             return Ok(StaticCond::MostLife);
@@ -8331,6 +8356,13 @@ impl P {
         } else if self.eat_words(&["until", "end", "of", "combat"]) {
             // "Until end of combat, <clauses>" (CR 500.5a).
             lasting = Some(mtg_core::card::Lasting::EndOfCombat);
+            true
+        } else if self.at_words(&["for", "as", "long", "as", "it", "has"]) {
+            // "For as long as that land has a blight counter on it,
+            // <clauses>" (CR 611.2b; Ultima, Origin of Oblivion).
+            self.pos += 6;
+            let kind = self.counter_kind()?;
+            lasting = Some(mtg_core::card::Lasting::WhileCounter(kind));
             true
         } else if self.at_words(&["until", "the", "end", "of", "your", "next", "turn"])
             && self.peek_at(7) == Some(&Tok::Comma)
@@ -8877,6 +8909,16 @@ impl P {
         if self.eat_words(&["for", "as", "long", "as", "it", "remains", "tapped"]) {
             return Some(Lasting::WhileTapped);
         }
+        // `... for as long as it has flood counter` (each affected
+        // permanent, while it has one).
+        if self.at_words(&["for", "as", "long", "as", "it", "has"]) {
+            let at = self.pos;
+            self.pos += 6;
+            if let Ok(kind) = self.counter_kind() {
+                return Some(Lasting::WhileCounter(kind));
+            }
+            self.pos = at;
+        }
         if self.eat_words(&["for", "as", "long", "as", "you", "control", "this"]) {
             return Some(Lasting::YouControlSource);
         }
@@ -8885,6 +8927,11 @@ impl P {
         }
         if self.eat_words(&["until", "end", "of", "combat"]) {
             return Some(Lasting::EndOfCombat);
+        }
+        // `gain control of that target 1 until the end of your next turn`
+        // (Evil's Thrall; the compiler takes it on control only).
+        if self.eat_words(&["until", "the", "end", "of", "your", "next", "turn"]) {
+            return Some(Lasting::EndOfYourNextTurn);
         }
         // `that token gains haste indefinitely`: no duration ("That token
         // gains haste.").
@@ -12674,6 +12721,22 @@ impl P {
             }
             // "loses all abilities and becomes a green Snake with base
             // power and toughness 1/1" (Snakeform): one effect.
+            // "it loses all land types and abilities and has \"{T}: Add
+            // {C}.\"" (Ultima, Origin of Oblivion).
+            "lose" | "loses" if self.eat_words(&["all", "land", "types"]) => {
+                let abilities = self.eat_words(&["and", "abilities"]);
+                let has = if self.eat_words(&["and", "has", "ability"]) {
+                    Some(Box::new(self.nested_ability()?))
+                } else {
+                    None
+                };
+                self.until_end_of_turn();
+                Ok(Effect::LosesLandTypes {
+                    to: subject,
+                    abilities,
+                    has,
+                })
+            }
             "lose" | "loses" if self.eat_words(&["all", "creature", "types"]) => {
                 self.until_end_of_turn();
                 Ok(Effect::CreatureTypes {
@@ -13151,6 +13214,29 @@ impl P {
             // "Target opponent exiles two cards from their hand", "exiles
             // a creature they control".
             // "Target opponent chooses a creature they control."
+            // `each opponent chooses and exiles 1 creature they control`:
+            // "Each opponent chooses a creature they control and exiles
+            // it." (one creature, their choice).
+            "chooses" if self.at_words(&["and", "exiles"]) => {
+                self.pos += 2;
+                if self.number()? != 1 {
+                    return self.fail("`chooses and exiles 1 ...`: one permanent");
+                }
+                let mut filter = self.filter()?;
+                if filter.they_control {
+                    filter.they_control = false;
+                    filter.who = None;
+                } else {
+                    self.expect_words(&["they", "control"])?;
+                }
+                Ok(Effect::ExileChosen {
+                    who: subject,
+                    count: Num::N(1),
+                    filter,
+                    graveyard: false,
+                    chooses: true,
+                })
+            }
             "chooses" if !self.at_word("and") && !self.at_word("one") => {
                 self.choose_for(subject, crate::ast::ChooseBy::Each)
             }
@@ -13276,6 +13362,7 @@ impl P {
                     count,
                     filter,
                     graveyard,
+                    chooses: false,
                 })
             }
             "fights" => {
@@ -18214,6 +18301,13 @@ impl P {
                         ));
                     }
                     more.mana_value_last = true;
+                }
+                // "a Room card that doesn't have the same name as a Room
+                // you control" (Central Elevator).
+                if filter.name_unlike.is_none()
+                    && self.eat_words(&["that", "doesn't", "have", "same", "name", "as"])
+                {
+                    filter.name_unlike = Some(Box::new(self.filter()?));
                 }
                 let reveal = self.eat_word("reveal");
                 self.expect_word("to")?;
@@ -25287,6 +25381,9 @@ impl P {
         ]) {
             return Ok(Trigger::OpponentGainsControl);
         }
+        if self.eat_words(&["you", "lose", "control", "of"]) {
+            return Ok(Trigger::LosesControl(self.trigger_obj()?));
+        }
         if self.eat_words(&["you", "turn", "a", "permanent", "face", "up"]) {
             return Ok(Trigger::YouTurnFaceUp);
         }
@@ -28175,6 +28272,7 @@ impl P {
             "loses" | "lose" if self.keyword_ahead() => {
                 Ok(Mod::LosesKeywords(self.keyword_list()?))
             }
+            "loses" | "lose" if self.eat_words(&["all", "land", "types"]) => Ok(Mod::NoLandTypes),
             "loses" | "lose" if self.eat_words(&["all", "creature", "types"]) => {
                 Ok(Mod::NoCreatureTypes)
             }

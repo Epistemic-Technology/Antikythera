@@ -1070,14 +1070,18 @@ impl Fmt {
             out.push_str("for each player, ");
         }
         if s.eot_first {
-            out.push_str(match s.lasting {
-                Some(mtg_core::card::Lasting::YourNextTurn) => "until your next turn, ",
-                Some(mtg_core::card::Lasting::EndOfCombat) => "until end of combat, ",
+            let lead = match s.lasting {
+                Some(mtg_core::card::Lasting::YourNextTurn) => "until your next turn, ".to_string(),
+                Some(mtg_core::card::Lasting::EndOfCombat) => "until end of combat, ".to_string(),
                 Some(mtg_core::card::Lasting::EndOfYourNextTurn) => {
-                    "until the end of your next turn, "
+                    "until the end of your next turn, ".to_string()
                 }
-                _ => "until end of turn, ",
-            });
+                Some(mtg_core::card::Lasting::WhileCounter(k)) => {
+                    format!("for as long as it has {} counter, ", k.name())
+                }
+                _ => "until end of turn, ".to_string(),
+            };
+            out.push_str(&lead);
         }
         for (i, e) in s.effects.iter().enumerate() {
             if i > 0 {
@@ -1136,6 +1140,10 @@ impl Fmt {
             out.push_str(&self.effect(e, targets));
         }
         if !s.eot_first
+            && let Some(mtg_core::card::Lasting::WhileCounter(k)) = s.lasting
+        {
+            let _ = write!(out, " for as long as it has {} counter", k.name());
+        } else if !s.eot_first
             && let Some(l) = s.lasting
         {
             out.push_str(match l {
@@ -1148,6 +1156,7 @@ impl Fmt {
                 mtg_core::card::Lasting::Forever => " indefinitely",
                 mtg_core::card::Lasting::EndOfCombat => " until end of combat",
                 mtg_core::card::Lasting::EndOfYourNextTurn => " until the end of your next turn",
+                mtg_core::card::Lasting::WhileCounter(_) => unreachable!("printed above"),
             });
         }
         out
@@ -2350,6 +2359,15 @@ impl Fmt {
             Effect::AllLandTypes { to } => {
                 format!("{} gains all basic land types", self.recipient(*to, t))
             }
+            Effect::LosesLandTypes { to, abilities, has } => format!(
+                "{} loses all land types{}{}",
+                self.recipient(*to, t),
+                if *abilities { " and abilities" } else { "" },
+                has.as_ref().map_or_else(String::new, |a| format!(
+                    " and has ability {{ {} }}",
+                    nested(a, &self.groups)
+                )),
+            ),
             Effect::CreatureTypes { to, all } => format!(
                 "{} {} all creature types",
                 self.recipient(*to, t),
@@ -3810,9 +3828,20 @@ impl Fmt {
             }
             Effect::ExileChosen {
                 who,
+                filter: f,
+                chooses: true,
+                ..
+            } => format!(
+                "{} chooses and exiles 1 {} they control",
+                self.recipient(*who, t),
+                filter(f),
+            ),
+            Effect::ExileChosen {
+                who,
                 count,
                 filter: f,
                 graveyard,
+                ..
             } => format!(
                 "{} exiles {} {} they control{}",
                 self.recipient(*who, t),
@@ -4181,10 +4210,16 @@ impl Fmt {
                         g.status.spent_colors = false;
                     }
                 }
+                // `Room card that doesn't have same name as Room you
+                // control`: after the noun.
+                let unlike = g.name_unlike.take();
                 if g != Filter::default() {
                     let _ = write!(t, "{} ", filter(&g));
                 }
                 t.push_str("card");
+                if let Some(u) = &unlike {
+                    let _ = write!(t, " that doesn't have same name as {}", filter(u));
+                }
                 if let Some(r) = f.same {
                     let _ = write!(t, " {}", same_ref(r));
                 }
@@ -8013,6 +8048,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::Dies(TriggerObj::This)
             | Trigger::DiesOrExiled(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
+            | Trigger::LosesControl(TriggerObj::This)
             | Trigger::ChosenLeaves
             | Trigger::Sacrificed {
                 obj: TriggerObj::This,
@@ -8926,6 +8962,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentGainsControl => {
             "whenever an opponent gains control of a permanent from you".to_string()
         }
+        Trigger::LosesControl(o) => format!("when you lose control of {}", trigger_obj(o)),
         Trigger::DiscardsBatch { whose } => {
             format!("whenever {} one or more cards", discards_words(*whose))
         }
@@ -9527,6 +9564,7 @@ fn modification(m: &Mod) -> String {
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
         Mod::AllCreatureTypes { every: false } => "add subtype all".to_string(),
         Mod::NoCreatureTypes => "loses all creature types".to_string(),
+        Mod::NoLandTypes => "loses all land types".to_string(),
         Mod::SetPt {
             power: PtValue::Fixed(p),
             toughness: PtValue::Fixed(t),
@@ -9769,6 +9807,12 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::ItAttachedTo(fl) => format!("it is attached to {}", filter(fl)),
+        StaticCond::YouControlGreaterMv { filter: fl, target } => format!(
+            "you control greater mana value than that target {} {}",
+            target + 1,
+            filter(fl)
+        ),
         StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player life {}",
@@ -9855,6 +9899,7 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("defending player controls {at_least} {}", filter(fl)),
         StaticCond::YouControlNone(fl) => format!("you control no {}", filter(fl)),
+        StaticCond::PlayerControlsNone(fl) => format!("a player controls no {}", filter(fl)),
         StaticCond::YouControlOneOrMore(fl) => format!("you control 1 or more {}", filter(fl)),
         StaticCond::YouControlAtMost { filter: fl, n } => {
             format!("you control at most {n} {}", filter(fl))
@@ -9918,6 +9963,7 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::AttackedThisTurn => "attacked this turn".to_string(),
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
+        StaticCond::UnlockedDoorNames(n) => format!("{n} unlocked door names"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
         StaticCond::AttackedThisCombat(fs) => format!(
             "attacked this combat with {}",
@@ -12507,6 +12553,7 @@ pub(crate) fn about_that_creature(t: &Trigger) -> bool {
         Trigger::Dies(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::DiesUnderYourControl
+            | Trigger::LosesControl(TriggerObj::This)
     )
 }
 
@@ -12514,6 +12561,7 @@ pub(crate) fn this_turn_trigger(t: &Trigger) -> &'static str {
     match t {
         Trigger::Leaves(_) => "when that creature leaves the battlefield this turn",
         Trigger::DiesUnderYourControl => "when that creature dies under your control this turn",
+        Trigger::LosesControl(_) => "when you lose control of that creature this turn",
         _ => "when that creature dies this turn",
     }
 }

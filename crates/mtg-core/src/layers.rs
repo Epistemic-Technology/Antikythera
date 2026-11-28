@@ -733,6 +733,7 @@ fn condition_reads_pt(cond: &StaticCondition) -> bool {
         StaticCondition::SourceIs(f)
         | StaticCondition::AttachedIs(f)
         | StaticCondition::YouControlNone(f)
+        | StaticCondition::PlayerControlsNone(f)
         | StaticCondition::YouControl { filter: f, .. }
         | StaticCondition::OpponentControls { filter: f, .. }
         | StaticCondition::OnBattlefield { filter: f, .. }
@@ -794,6 +795,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::CardsInGraveyard(n) => state.cards_in_graveyard(you) >= *n as usize,
         StaticCondition::CardsInExile(n) => state.cards_in_exile() >= *n as usize,
         StaticCondition::UnlockedDoors(n) => state.unlocked_doors(you) >= *n,
+        StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         // Permanents still on the battlefield are judged with the
@@ -1126,6 +1128,13 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                 h >= *n as usize
             }
         }
+        StaticCondition::PlayerControlsNone(filter) => !state.players_in_game().all(|p| {
+            work.ids.iter().any(|id| {
+                work.on_battlefield(*id)
+                    && work.controller_of(*id) == p
+                    && filter.matches(*id, p, &chars[work.index[id]], Some(source), Some(p))
+            })
+        }),
         StaticCondition::OpponentControls { filter, at_least } => {
             state.players_in_game().filter(|p| *p != you).any(|p| {
                 work.ids
@@ -2362,6 +2371,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|x| !x.is_creature_type());
             c.subtypes.push(Subtype::ALL_CREATURE_TYPES);
         }
+        Modification::NoLandTypes => c.subtypes.retain(|s| !s.is_land_type()),
         Modification::NoCreatureTypes => {
             c.subtypes.retain(|x| !x.is_creature_type());
             c.keywords = c.keywords.difference(crate::card::KeywordSet::of([

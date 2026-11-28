@@ -3763,6 +3763,29 @@ impl GameState {
             })
     }
 
+    /// CR 514.2: permanents whose control effects ended in this cleanup
+    /// step go back to their owners (or to an effect still in force).
+    /// Before the turn's delayed triggers end: "When you lose control of
+    /// that Equipment this turn" sees it (Stolen Uniform's ruling).
+    fn return_ended_control(&mut self) {
+        if self.control_effects == 0 {
+            return;
+        }
+        self.cbump();
+        let control_left = u32::try_from(
+            self.effects
+                .iter()
+                .filter(|e| e.parts.contains(&crate::card::Modification::Control))
+                .count(),
+        )
+        .unwrap_or(u32::MAX);
+        if control_left != self.control_effects {
+            self.control_effects = control_left;
+            self.control_dirty = true;
+            self.sync_control();
+        }
+    }
+
     fn finish_cleanup(&mut self) {
         self.combat_durations = 0;
         // Only permanents are dealt damage (CR 120.3), and a permanent
@@ -3797,16 +3820,18 @@ impl GameState {
             o.damage = 0;
             o.deathtouch_damage = false;
         }
+        let (p, turn) = (self.active_player, self.turn_number);
         let ended: Vec<ObjId> = self
             .effects
             .iter()
-            .filter(|e| e.duration.ends_with_turn())
+            .filter(|e| e.duration.ends_at_cleanup(p, turn))
             .flat_map(|e| match &e.affected {
                 crate::state::Affected::Objects(set) => set.to_vec(),
                 crate::state::Affected::Filter { .. } => Vec::new(),
             })
             .collect();
-        self.effects.retain(|e| !e.duration.ends_with_turn());
+        self.effects
+            .retain(|e| !e.duration.ends_at_cleanup(p, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         self.player_rules.clear();
@@ -3828,14 +3853,14 @@ impl GameState {
         // "Until your next turn, whenever ..." outlasts it, and "until the
         // end of your next turn" outlasts all but that turn's (CR 611.2b).
         if !self.delayed_triggers.is_empty() {
-            let (active, turn) = (self.active_player, self.turn_number);
+            self.return_ended_control();
             self.delayed_triggers.retain(|d| {
                 !d.this_turn
                     || match d.until {
                         crate::state::DelayedUntil::ThisTurn => false,
                         crate::state::DelayedUntil::YourNextTurn => true,
                         crate::state::DelayedUntil::EndOfYourNextTurn => {
-                            !(active == d.controller && turn > d.turn)
+                            !(p == d.controller && turn > d.turn)
                         }
                     }
             });
@@ -3859,17 +3884,7 @@ impl GameState {
         self.cbump();
         // Control effects that ended: permanents go back to their owners
         // (or to whatever effect still applies).
-        let control_left = u32::try_from(
-            self.effects
-                .iter()
-                .filter(|e| e.parts.contains(&crate::card::Modification::Control))
-                .count(),
-        )
-        .unwrap_or(u32::MAX);
-        if control_left != self.control_effects {
-            self.control_effects = control_left;
-            self.control_dirty = true;
-        }
+        self.return_ended_control();
         self.sync_control();
         let acted = self.sba_loop();
         if acted || !self.pending_triggers.is_empty() {

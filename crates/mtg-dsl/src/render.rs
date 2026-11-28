@@ -3754,6 +3754,13 @@ fn target_noun(t: &Target) -> String {
                 // Replication); "target noncreature artifact. That artifact
                 // becomes ..." (Kenku Artificer).
                 "artifact".to_string()
+            } else if f.subtypes == ["Equipment"]
+                && f.or.is_none()
+                && (f.types.is_empty() || f.types == [CardType::Artifact])
+            {
+                // "Gain control of that Equipment until end of turn."
+                // (Stolen Uniform, Unforge).
+                "Equipment".to_string()
             } else {
                 "permanent".to_string()
             }
@@ -5314,6 +5321,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     if g.or.is_none() && mv.is_empty() && g.no_abilities {
         g.no_abilities = false;
         mv = " with no abilities".to_string();
+    }
+    // "a Room card that doesn't have the same name as a Room you control"
+    // (Central Elevator): after the noun.
+    if g.or.is_none()
+        && mv.is_empty()
+        && let Some(u) = g.name_unlike.take()
+    {
+        mv = format!(
+            " that {} the same name as {}",
+            if plural_form {
+                "don't have"
+            } else {
+                "doesn't have"
+            },
+            with_article(&filter_phrase(&u, card, false))
+        );
     }
     let p = if g == Filter::default() {
         String::new()
@@ -12361,6 +12384,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let verb = ctx.verb(*to, "gains", "gain");
             Clause::with_subject(*to, s, format!("{verb} all basic land types")).until_eot()
         }
+        // "it loses all land types and abilities and has \"{T}: Add
+        // {C}.\"" (Ultima, Origin of Oblivion).
+        Effect::LosesLandTypes { to, abilities, has } => {
+            let s = ctx.subj(*to);
+            let mut text = format!("{} all land types", ctx.verb(*to, "loses", "lose"));
+            if *abilities {
+                text.push_str(" and abilities");
+            }
+            if let Some(a) = has {
+                let q = quoted(a, ctx.card, CardType::Land, ctx.lookup);
+                let _ = write!(text, " and {} {q}", ctx.verb(*to, "has", "have"));
+            }
+            Clause::with_subject(*to, s, text).until_eot()
+        }
         Effect::CreatureTypes { to, all } => {
             let s = ctx.subj(*to);
             let verb = if *all {
@@ -15358,8 +15395,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count,
             filter,
             graveyard,
+            chooses,
         } => {
             let s = ctx.subj(*who);
+            // "Each opponent chooses a creature they control and exiles
+            // it." (Sothera, the Supervoid).
+            if *chooses {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} {} they control and {} it",
+                        ctx.verb(*who, "chooses", "choose"),
+                        with_article(&filter_phrase(filter, ctx.card, false)),
+                        ctx.verb(*who, "exiles", "exile"),
+                    ),
+                );
+            }
             // "a creature they control with the greatest power among
             // creatures they control": the comparison after the controller.
             let mut filter = filter.clone();
@@ -19761,7 +19813,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{t} this turn")
                 }
             } else if *this_turn {
-                crate::format::this_turn_trigger(trigger).to_string()
+                let t = crate::format::this_turn_trigger(trigger).to_string();
+                // "When you lose control of that Equipment this turn": the
+                // target it is about, by its noun.
+                match about {
+                    Recipient::Target(i) | Recipient::ThatTarget(i)
+                        if matches!(trigger, Trigger::LosesControl(_)) =>
+                    {
+                        t.replacen(
+                            "that creature",
+                            &format!("that {}", ctx.target_noun[*i]),
+                            1,
+                        )
+                    }
+                    _ => t,
+                }
             } else {
                 trigger_text(trigger, ctx, true)
             };
@@ -20944,6 +21010,21 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     if s.eot_first {
         match &lasting {
+            // "For as long as that land has a blight counter on it, it
+            // loses ...": the first clause's subject named in the
+            // duration, "it" after it.
+            Some(t) if matches!(s.lasting, Some(mtg_core::card::Lasting::WhileCounter(_))) => {
+                let named = clauses
+                    .first_mut()
+                    .and_then(|c| c.subject.as_mut())
+                    .map(|(_, n)| std::mem::replace(n, "it".to_string()));
+                let t = named.map_or_else(
+                    || t.clone(),
+                    |n| t.replacen("as long as it has", &format!("as long as {n} has"), 1),
+                );
+                out.push_str(&t);
+                out.push_str(", ");
+            }
             Some(t) => {
                 out.push_str(t);
                 out.push_str(", ");
@@ -21264,6 +21345,12 @@ fn lasting_text(l: mtg_core::card::Lasting, ctx: &Ctx) -> String {
         Lasting::Forever => String::new(),
         Lasting::EndOfCombat => "until end of combat".to_string(),
         Lasting::EndOfYourNextTurn => "until the end of your next turn".to_string(),
+        Lasting::WhileCounter(k) => {
+            format!(
+                "for as long as it has {} counter on it",
+                with_article(k.name())
+            )
+        }
     }
 }
 
@@ -21968,6 +22055,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::YouTurnFaceUp => "whenever you turn a permanent face up".to_string(),
         Trigger::OpponentGainsControl => {
             "whenever an opponent gains control of a permanent from you".to_string()
+        }
+        Trigger::LosesControl(o) => {
+            format!("when you lose control of {}", trigger_subject(o, ctx))
         }
         Trigger::DiscardsBatch { whose } => format!(
             "whenever {} one or more cards",
@@ -24971,6 +25061,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::AllCreatureTypes { every: true } => format!("{} every creature type", v("is", "are")),
         Mod::AllCreatureTypes { every: false } => format!("{} all creature types", v("is", "are")),
         Mod::NoCreatureTypes => format!("{} all creature types", v("loses", "lose")),
+        Mod::NoLandTypes => format!("{} all land types", v("loses", "lose")),
         Mod::LosesKeywords(ks) => format!("{} {}", v("loses", "lose"), keywords_list(ks)),
         Mod::SetPt {
             power: PtValue::Fixed(p),
@@ -26539,6 +26630,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::ItAttachedTo(filter) => format!(
+            "it's attached to {}",
+            with_article(&filter_phrase(filter, card, false))
+        ),
+        // The target named as Evil's Thrall's is (a creature).
+        StaticCond::YouControlGreaterMv { filter, .. } => format!(
+            "you control {} with greater mana value than that creature",
+            with_article(&filter_phrase(filter, card, false))
+        ),
         StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player has {}",
@@ -26816,6 +26916,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             let mut f = filter.clone();
             f.who = None;
             format!("you control no {}", filter_phrase(&f, card, true))
+        }
+        StaticCond::PlayerControlsNone(filter) => {
+            format!("a player controls no {}", filter_phrase(filter, card, true))
         }
         StaticCond::YouControlExactly { filter, n } => {
             let mut f = filter.clone();
@@ -27213,6 +27316,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::UnlockedDoors(n) => format!(
             "there are {} or more unlocked doors among Rooms you control",
+            count_words(Num::N(*n), "one")
+        ),
+        StaticCond::UnlockedDoorNames(n) => format!(
+            "there are {} or more different names among unlocked doors of Rooms you control",
             count_words(Num::N(*n), "one")
         ),
         StaticCond::Enchanted => "it's enchanted".to_string(),

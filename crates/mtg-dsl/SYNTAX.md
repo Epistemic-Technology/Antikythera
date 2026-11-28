@@ -585,6 +585,7 @@ onto the battlefield if it is still there.
 | `whenever this attacks`, `whenever creature you control attacks`, `whenever this blocks` | attacks or blocks |
 | `whenever this deals combat damage to a player`, `whenever enchanted creature deals combat damage to defending player` | the damaged player is "that player" (`target creature that player controls`); `defending player` is wording only (combat damage to a player is dealt to the defending player, CR 510.1) |
 | `delayed target 1: whenever creature you control deals combat damage to that player this turn, ...` | In a delayed trigger about a player (`choose target opponent; delayed target 1: ...`): "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (Great Train Heist): damage to that player only. Elsewhere `to that player` is an error. |
+| `delayed target 2: { when you lose control of that creature this turn, if it is attached to creature you control, unattach it }` | "When you lose control of that Equipment this turn, if it's attached to a creature you control, unattach it." (Stolen Uniform): a delayed trigger about a target (printed with the target's noun, "that Equipment" for an Equipment target) that triggers once, the first time the object comes under another player's control this turn (CR 603.7c), including as an "until end of turn" control effect ends in the cleanup step (CR 514.2: the control returns before the turn's delayed triggers end). `it is attached to <filter>` ("it's attached to a creature you control") is a condition on the triggering object (refused in a static ability). An Equipment target alone is "that Equipment" after it. |
 | `whenever this deals combat damage to a player or planeswalker` | Either attack target; the player dealt damage, or the planeswalker's controller, is the triggering player. Damage to a blocker doesn't trigger it. |
 | `when you control no Island`, `when you control no other creature`, `when you control Dwarf` | a state trigger (CR 603.8): "When you control no Islands, sacrifice this creature."; any static condition after `when you control` ("When you control a Dwarf", "When you control a creature with toughness 2 or less"), or `when there are 9 or more incarnation counters on this` ("When there are nine or more incarnation counters on this enchantment, exile it.", Nine Lives: `it` in a state trigger is the source), or `when this has 20 or more charge counters` ("When this artifact has twenty or more charge counters on it, you win the game.", Darksteel Reactor). Checked whenever a player would receive priority; it doesn't trigger again while its ability waits to go on the stack or is on it. A face-down permanent has no abilities, so no state trigger |
 | `whenever you gain life` | once per life-gaining event; the life gained is `that much` (`put that much +1/+1 counter on this`: "Whenever you gain life, put that many +1/+1 counters on this creature.", Ageless Entity; granted by an Aura, `static enchanted: has ability { triggered whenever you gain life: put that much +1/+1 counter on this }`, Sunbond) |
@@ -827,7 +828,11 @@ starting life total"), `life below starting` ("your life total is less
 than ..."), `life at most half starting` ("your life total is less than or
 equal to half your starting life total", Cecil, Dark Knight: after it the
 card names itself again, "untap Cecil and transform it"), `player life 13 or less` ("a player has 13 or less life"), `defending
-player controls Island`, `you control no untapped land`, `you control
+player controls Island`, `you control no untapped land`, `a player
+controls no creature` ("a player controls no creatures": some player in
+the game, you included, controls none; Sothera, the Supervoid's
+intervening "if", checked as the step begins and again as the ability
+resolves, CR 603.4), `you control
 at most 2 other land` ("you control two or fewer other lands": the fast
 lands), `you control exactly 13 permanent` ("you control exactly thirteen
 permanents": at least and at most), `player discarded this turn` ("a
@@ -3662,7 +3667,31 @@ exiled`, "You may cast this card for as long as it remains exiled.", its
 controller may cast it from there, CR 601.3). The last three end when
 the source leaves the battlefield or changes control, or the permanent
 untaps (checked with the state-based actions), and do nothing if that has
-already happened as the effect would begin. `gain control of target
+already happened as the effect would begin. `for as long as it has
+blight counter, <clauses>` prints the duration first, naming the first
+clause's subject in it and "it" after: `for as long as it has blight
+counter, that target 1 loses all land types and abilities and has
+ability { mana {C} }` is "For as long as that land has a blight counter
+on it, it loses all land types and abilities and has \"{T}: Add {C}.\""
+(Ultima, Origin of Oblivion); after the clauses, `... for as long as it
+has flood counter` prints "for as long as it has a flood counter on it".
+Each affected permanent keeps the effect while it has a counter of that
+kind; it ends in the state-based pass after the last one is removed (or
+the permanent leaves). `<what> loses all land types` (layer 4, CR
+205.3i: the basic land types and the other land types go, its card
+types and supertypes stay; `loses all land types` in a static's
+modification list too), with `and abilities` (layer 6) and `and has
+ability { ... }` (granted after the loss, so it stays), until end of
+turn or the sentence's duration. `gain control of that target 1 until
+the end of your next turn` ("gain control of that creature until the end
+of your next turn", Evil's Thrall): the control lasts through the cleanup
+step of the controller's next turn (CR 514.2; control only takes this
+duration after the clauses). The condition `you control greater mana
+value than that target 1 Villain` prints "you control a Villain with
+greater mana value than that creature": a permanent you control matching
+the filter has a mana value greater than the target's, as it is or last
+existed; judged only as an effect resolves (`if <it>, <sentence>
+instead`, CR 608.2c), refused in a static ability. `gain control of target
 creature for as long as you control this`, `that target 1 can't attack or
 block for as long as you control this` ("That creature can't attack or
 block for as long as ..."), `prevent all damage from up to 1 target
@@ -4243,7 +4272,11 @@ control of those creatures."; `you gain control of ... indefinitely` names
 "you", for good). `<who> exiles 1 creature they control` ("Target opponent
 exiles a creature they control", their choice; `... they control and
 their graveyard` then exiles their graveyard: "Target opponent exiles a
-creature they control and their graveyard"), `<who> reveals hand
+creature they control and their graveyard"), `<who> chooses and exiles
+1 creature they control` (the same, printed "Each opponent chooses a
+creature they control and exiles it.", Sothera, the Supervoid; exiled
+by a permanent whose card refers to "exiled with it", the card is
+linked to it, CR 607.2a), `<who> reveals hand
 exiling nonland card from graveyard or hand` ("Target opponent reveals
 their hand. You choose a nonland card from that player's graveyard or
 hand and exile it."), `transform
@@ -6427,6 +6460,16 @@ paying its half's cost is a special action at sorcery speed (scenario
   fully unlock a Room: ...`.
 - Static condition: `2 unlocked doors` ("there are two or more unlocked
   doors among Rooms you control").
+- Static condition: `8 unlocked door names` ("there are eight or more
+  different names among unlocked doors of Rooms you control", Promising
+  Stairs: `you win game if 8 unlocked door names`). A Room on the
+  battlefield has its unlocked doors' names only (none with both
+  locked); a Room card elsewhere has both halves' names and subtypes
+  (CR 709.4), so `search Room card that doesn't have same name as Room
+  you control reveal to hand` ("search your library for a Room card that
+  doesn't have the same name as a Room you control", Central Elevator)
+  refuses a card sharing either name with an unlocked door of a Room you
+  control (CR 201.2c).
 - Effects: `unlock a locked door of up to 1 target Room you control`
   ("Unlock a locked door of up to one target Room you control."),
   `unlock a locked door of a Room you control` (no target: any Room its

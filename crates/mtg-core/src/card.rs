@@ -988,6 +988,13 @@ impl Subtype {
     pub const fn is_creature_type(self) -> bool {
         self.0 as usize >= 5 + NONCREATURE_SUBTYPES.len()
     }
+
+    /// Whether this is a land type (CR 205.3i): the basic land types and
+    /// the land types interned first among `NONCREATURE_SUBTYPES` (Cave to
+    /// Planet).
+    pub const fn is_land_type(self) -> bool {
+        (self.0 as usize) < 5 + 13
+    }
 }
 
 /// Land, artifact, enchantment, spell, and battle subtypes (CR 205.3g–k),
@@ -2408,6 +2415,9 @@ pub enum Modification {
     /// "loses all creature types" (layer 4): no creature types, a
     /// changeling's included (as for `SetCreatureType`).
     NoCreatureTypes,
+    /// "loses all land types" (layer 4, CR 205.3i): no land types; its
+    /// card types and supertypes stay (Ultima, Origin of Oblivion).
+    NoLandTypes,
     /// "Purphoros isn't a creature" (layer 4): these card types go, its
     /// others stay, with the subtypes that went with them (CR 205.3d: the
     /// Theros Gods lose the creature type God).
@@ -2485,6 +2495,7 @@ impl Modification {
             | Modification::AddChosenType
             | Modification::AllCreatureTypes
             | Modification::NoCreatureTypes
+            | Modification::NoLandTypes
             | Modification::RemoveTypes(_) => Layer::L4Type,
             Modification::AddColors(_)
             | Modification::SetColors(_)
@@ -3447,6 +3458,10 @@ pub enum Lasting {
     /// ("Until the end of your next turn, whenever you cast a spell, ...",
     /// `crate::state::DelayedUntil::EndOfYourNextTurn`).
     EndOfYourNextTurn,
+    /// "for as long as that land has a blight counter on it": each
+    /// affected permanent, while it has a counter of that kind (Ultima,
+    /// Origin of Oblivion).
+    WhileCounter(CounterKind),
 }
 
 /// How long cards exiled by an impulse effect stay playable.
@@ -4050,6 +4065,10 @@ pub enum StaticCondition {
     /// "there are two or more unlocked doors among Rooms you control"
     /// (CR 709.5j).
     UnlockedDoors(u32),
+    /// "there are eight or more different names among unlocked doors of
+    /// Rooms you control" (Promising Stairs; CR 709.5: an unlocked door's
+    /// name is the permanent's).
+    UnlockedDoorNames(u32),
     /// "there are four or more card types among cards in your graveyard"
     /// (delirium).
     CardTypesInGraveyard(u32),
@@ -4200,6 +4219,22 @@ pub enum StaticCondition {
     },
     /// "you control no untapped lands": fewer than one.
     YouControlNone(ObjFilter),
+    /// "a player controls no creatures": some player in the game, you
+    /// included, controls none matching (Sothera, the Supervoid).
+    PlayerControlsNone(ObjFilter),
+    /// "If you control a Villain with greater mana value than that
+    /// creature" (Evil's Thrall): you control a permanent matching the
+    /// filter whose mana value is greater than the resolution's target
+    /// `target`'s (as it is, or last existed). Judged only as an effect
+    /// resolves.
+    YouControlGreaterMv {
+        filter: ObjFilter,
+        target: u8,
+    },
+    /// "if it's attached to a creature you control": the triggering
+    /// object is attached to a permanent matching the filter (Stolen
+    /// Uniform's Equipment). Judged by a triggered ability only.
+    TriggerAttachedTo(ObjFilter),
     /// "you control two or fewer other lands" (the fast lands): at most
     /// `n` permanents matching the filter.
     YouControlAtMost {
@@ -8084,6 +8119,11 @@ pub enum Effect {
         to: Recipient,
         all: bool,
     },
+    /// "it loses all land types" (layer 4, `Modification::NoLandTypes`),
+    /// until end of turn or for an `Effect::Lasting`'s duration.
+    LoseLandTypes {
+        to: Recipient,
+    },
     /// "It doesn't untap during its controller's next untap step".
     /// "Target player skips their next draw step", "Target opponent skips
     /// their next combat phase" (CR 500.11), `this_turn`: "... skips their
@@ -10338,6 +10378,11 @@ pub enum TriggerSpec {
     /// opponent's control. It is the triggering object; the opponent is
     /// the triggering player.
     OpponentGainsControl,
+    /// "When you lose control of that Equipment this turn" (a delayed
+    /// trigger about it; Stolen Uniform): the object it is about comes
+    /// under another player's control (CR 613.1b; the control effect
+    /// ending, or another one). Triggers once.
+    YouLoseControl(TriggerObj),
     /// "Whenever you gain life".
     GainsLife { whose: Who },
     /// "Whenever an opponent loses life", "Whenever a player loses life"
@@ -11246,6 +11291,7 @@ impl TriggerSpec {
             | TriggerSpec::Forages { .. }
             | TriggerSpec::Searches { .. }
             | TriggerSpec::OpponentGainsControl
+            | TriggerSpec::YouLoseControl(_)
             | TriggerSpec::DayNight => WATCH_DESIG,
             TriggerSpec::Sacrifices(_)
             | TriggerSpec::Sacrificed { .. }
