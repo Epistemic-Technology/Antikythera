@@ -72,6 +72,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LoyaltyActivated
                     | TurnEvent::LegendaryCombatDamaged
                     | TurnEvent::LibraryToGraveyard
+                    | TurnEvent::ArtifactToGraveyard
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -145,7 +146,8 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
             | TurnEvent::DamageSource
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
-            | TurnEvent::LibraryToGraveyard,
+            | TurnEvent::LibraryToGraveyard
+            | TurnEvent::ArtifactToGraveyard,
             ..,
         ) => unreachable!("worded as a tally"),
     }
@@ -1443,6 +1445,7 @@ impl Decompiler<'_> {
             CoreEffect::ReturnToHand { what } => Effect::ReturnToHand {
                 what: vec![r(*what)],
                 owner_hand: false,
+                your_hand: false,
                 put: false,
             },
             CoreEffect::ReturnToBattlefield {

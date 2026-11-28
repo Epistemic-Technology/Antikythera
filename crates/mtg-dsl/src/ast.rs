@@ -3689,10 +3689,14 @@ pub enum Tally {
     LegendaryCombatDamaged,
     /// "cards were put into your graveyard from your library this turn".
     LibraryToGraveyard,
+    /// "artifacts that were put into graveyards from the battlefield this
+    /// turn" (any player's).
+    ArtifactsToGraveyards,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 11] = [
+    pub const ALL: [Tally; 12] = [
+        Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
         Tally::LibraryToGraveyard,
         Tally::LeftGraveyard,
@@ -3725,6 +3729,15 @@ impl Tally {
             Tally::DamageSources => &["sources", "dealt", "damage", "this", "turn"],
             Tally::LoyaltyActivated => &["loyalty", "abilities", "activated", "this", "turn"],
             Tally::CreaturesAttacked => &["creatures", "attacked", "this", "turn"],
+            Tally::ArtifactsToGraveyards => &[
+                "artifacts",
+                "to",
+                "graveyards",
+                "from",
+                "battlefield",
+                "this",
+                "turn",
+            ],
             Tally::LibraryToGraveyard => &[
                 "cards",
                 "from",
@@ -3766,6 +3779,7 @@ impl Tally {
             Tally::CreaturesAttacked => TurnCount::of(E::Attacked, W::Anyone),
             Tally::LegendaryCombatDamaged => TurnCount::of(E::LegendaryCombatDamaged, W::Opponent),
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
+            Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
         }
     }
 
@@ -6454,6 +6468,9 @@ pub enum Effect {
         /// `to owner's hand`: a group returned "to their owner's hand"
         /// (Oracle's singular, River's Rebuke); wording only.
         owner_hand: bool,
+        /// `to your hand`: "Return it to your hand" (Anzrag's Rampage: a
+        /// card you own); wording only.
+        your_hand: bool,
         /// `put exiled card into hand`: "put the exiled card into its
         /// owner's hand" (Watcher for Tomorrow); `put all card exiled with
         /// this into hand`: "Put all cards exiled with this creature into

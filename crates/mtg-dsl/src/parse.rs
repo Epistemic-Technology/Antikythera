@@ -10695,6 +10695,7 @@ impl P {
             return Ok(Effect::ReturnToHand {
                 what,
                 owner_hand: false,
+                your_hand: false,
                 put: true,
             });
         }
@@ -14351,6 +14352,22 @@ impl P {
                     f,
                 )
             }
+            // `put 1 creature card exiled this way onto battlefield chosen`:
+            // "put a creature card exiled this way onto the battlefield"
+            // (Anzrag's Rampage).
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&["exiled", "this", "way", "onto", "battlefield"]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 5;
+                (ChooseAct::ExiledThisWayToBattlefield, f)
+            }
             // `put 1 face up exiled card they own into their graveyard
             // chosen`: "put a face-up exiled card they own into their
             // graveyard" (Binding Negotiation; "they" the opponent).
@@ -14475,6 +14492,7 @@ impl P {
             ChooseAct::MilledToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
         ) {
             self.group_named = true;
         }
@@ -16187,10 +16205,14 @@ impl P {
                 self.expect_word("to")?;
                 // `to owner's hand`: "to their owner's hand".
                 let owner_hand = self.eat_words(&["owner's", "hand"]);
+                let mut your_hand = false;
                 if owner_hand
                     || self.eat_words(&["its", "owner's", "hand"])
                     || self.eat_words(&["their", "owners'", "hands"])
-                    || self.eat_words(&["your", "hand"])
+                    || {
+                        your_hand = self.eat_words(&["your", "hand"]);
+                        your_hand
+                    }
                     || self.eat_word("hand")
                 {
                     if let [Recipient::Target(i)] = all.as_slice() {
@@ -16200,6 +16222,7 @@ impl P {
                     return Ok(Effect::ReturnToHand {
                         what: all,
                         owner_hand,
+                        your_hand,
                         put: false,
                     });
                 }

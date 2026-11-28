@@ -2366,6 +2366,22 @@ impl GameState {
                         .collect()
                 })
             }
+            // "a creature card exiled this way": the resolution's cards
+            // put into exile, still there.
+            ChooseAct::ExiledThisWayToBattlefield => {
+                self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| o.zone == Zone::Exile && !o.exiled_face_down())
+                                && card_ok(*id)
+                        })
+                        .collect()
+                })
+            }
             // "exile a card from an opponent's graveyard" (Deadly
             // Cover-Up): `who` is judged by the graveyard's owner.
             ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
@@ -2873,7 +2889,8 @@ impl GameState {
                 | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
-                | ChooseAct::ThisWayToBattlefield { .. } => {
+                | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield => {
                     let (tapped, counter) = match act {
                         ChooseAct::GraveyardToBattlefield {
                             tapped, counter, ..
@@ -2886,6 +2903,7 @@ impl GameState {
                     // "under your control": a card from another graveyard.
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::ExiledThisWayToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefield => p,
                         _ => self.objects[id].owner,
                     };
@@ -2928,6 +2946,7 @@ impl GameState {
             act,
             ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
                 | ChooseAct::Choose

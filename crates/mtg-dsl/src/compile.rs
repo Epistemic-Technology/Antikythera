@@ -10951,6 +10951,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: one(E::YouMay(one(E::ReturnToHand {
                 what: vec![Recipient::Target(0)],
                 owner_hand: false,
+                your_hand: false,
                 put: false,
             }))),
         },

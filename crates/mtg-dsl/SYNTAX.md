@@ -1273,7 +1273,19 @@ turn` ("an opponent was dealt combat damage by a legendary creature this
 turn"), and `2 cards from library to graveyard this turn` ("two or more
 cards were put into your graveyard from your library this turn"; as a
 count, "cards that were put into your graveyard from your library this
-turn"). About the source (negated with `not` after `this`): `this plus
+turn"), and `2 artifacts to graveyards from battlefield this turn` ("two
+or more artifacts were put into graveyards from the battlefield this
+turn", any player's, as they last existed; as a count, `exile top count
+where artifacts to graveyards from battlefield this turn cards`: "exile
+the top X cards of your library, where X is the number of artifacts that
+were put into graveyards from the battlefield this turn", Anzrag's
+Rampage). After an exile, `you may put 1 creature card exiled this way
+onto battlefield chosen` is "You may put a creature card exiled this way
+onto the battlefield." (a card the resolution exiled, still in exile,
+under your control; `that card` after it is the permanent, `delayed that
+card: return it to your hand at beginning of the next end step` "Return
+it to your hand at the beginning of the next end step": `to your hand`
+prints "your hand" for a card you own, wording only). About the source (negated with `not` after `this`): `this plus
 counters put this turn` ("you've put one or more +1/+1 counters on Beast
 this turn"; "As long as ..., he has flying" with the source as subject),
 `this counters put this turn` ("you put a counter on this creature this

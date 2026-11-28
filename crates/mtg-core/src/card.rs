@@ -3770,11 +3770,16 @@ pub enum TurnEvent {
     /// "flip a coin" or "flip five coins"): "The first time you flip one
     /// or more coins each turn" (`Replacement::WinFirstFlips`).
     CoinFlips,
+    /// Artifacts put into a graveyard from the battlefield under the
+    /// player's control, as they last existed ("the number of artifacts
+    /// that were put into graveyards from the battlefield this turn",
+    /// Anzrag's Rampage).
+    ArtifactToGraveyard,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 46;
+    pub const COUNT: usize = 47;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3819,6 +3824,7 @@ impl TurnEvent {
             | TurnEvent::CreatureLeft
             | TurnEvent::Died
             | TurnEvent::ToGraveyard
+            | TurnEvent::ArtifactToGraveyard
             | TurnEvent::Drew
             | TurnEvent::Discarded
             | TurnEvent::Descended
@@ -8526,6 +8532,10 @@ pub enum ChooseAct {
     /// way"): cards this resolution put into a graveyard (CR 608.2c),
     /// still there, onto the battlefield under the controller's control.
     ThisWayToBattlefield { any: bool },
+    /// "You may put a creature card exiled this way onto the battlefield"
+    /// (Anzrag's Rampage): cards this resolution exiled (CR 608.2c), still
+    /// in exile, onto the battlefield under the controller's control.
+    ExiledThisWayToBattlefield,
     /// "you may put one of those cards with mana value 4 or less onto
     /// the battlefield instead of putting it into your hand" (Back for
     /// Seconds): cards this resolution put into a hand, still there, onto

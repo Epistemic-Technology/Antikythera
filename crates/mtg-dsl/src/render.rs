@@ -222,6 +222,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "card that was put into your graveyard from your library this turn",
             "cards that were put into your graveyard from your library this turn",
         ),
+        Tally::ArtifactsToGraveyards => (
+            "artifact that was put into a graveyard from the battlefield this turn",
+            "artifacts that were put into graveyards from the battlefield this turn",
+        ),
     }
 }
 
@@ -256,6 +260,9 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         Tally::LegendaryCombatDamaged => format!(
             "an opponent was dealt combat damage by a legendary creature {k} times this turn"
         ),
+        Tally::ArtifactsToGraveyards => {
+            format!("{k} artifacts were put into graveyards from the battlefield this turn")
+        }
         Tally::LibraryToGraveyard => {
             format!("{k} cards were put into your graveyard from your library this turn")
         }
@@ -12530,7 +12537,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::ReturnToHand {
-            what, owner_hand, ..
+            what,
+            owner_hand,
+            your_hand,
+            ..
         } => {
             for w in what {
                 if let Recipient::Target(i) = w
@@ -12649,6 +12659,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             });
             let hand = match (yours, plural) {
                 (true, _) => "your hand",
+                // "Return it to your hand" (Anzrag's Rampage).
+                _ if *your_hand => "your hand",
                 _ if theirs => "their hand",
                 (false, false) => "its owner's hand",
                 // "Return all attacking creatures to their owner's hand."
@@ -15794,6 +15806,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{}put one of those cards{tail} onto the battlefield instead of putting it into your hand",
                         if *up_to { "you may " } else { "" }
                     )
+                }
+                // "put a creature card exiled this way onto the
+                // battlefield" (Anzrag's Rampage).
+                ChooseAct::ExiledThisWayToBattlefield => {
+                    format!("put {} exiled this way onto the battlefield", cards())
                 }
                 ChooseAct::ThisWayToBattlefield { any } => format!(
                     "return {} put into {} graveyard this way to the battlefield under your control",

@@ -2669,11 +2669,20 @@ impl Fmt {
                 what, put: true, ..
             } => format!("put {} into hand", self.recipients(what, t)),
             Effect::ReturnToHand {
-                what, owner_hand, ..
+                what,
+                owner_hand,
+                your_hand,
+                ..
             } => format!(
                 "return {} to {}",
                 self.recipients(what, t),
-                if *owner_hand { "owner's hand" } else { "hand" }
+                if *owner_hand {
+                    "owner's hand"
+                } else if *your_hand {
+                    "your hand"
+                } else {
+                    "hand"
+                }
             ),
             Effect::ReturnToBattlefield {
                 what,
@@ -5068,6 +5077,9 @@ impl Fmt {
                     ChooseAct::ThisWayHandToBattlefield => format!(
                         "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
                     ),
+                    ChooseAct::ExiledThisWayToBattlefield => {
+                        format!("put {n} {f} {cs} exiled this way onto battlefield chosen")
+                    }
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },
