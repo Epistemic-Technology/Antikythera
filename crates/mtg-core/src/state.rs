@@ -2589,6 +2589,10 @@ pub struct GameState {
     /// their move to a graveyard asks which applies first, wherever the
     /// card is.
     pub own_graveyard_replacers: u32,
+    /// Whether a shield counter has been put on a permanent this game
+    /// (CR 122.1c; never cleared): with one, another replacement of
+    /// damage or destruction may meet the counter's.
+    pub shield_counters: bool,
     /// How many times a permanent has become prepared this game (CR
     /// 722.3a), never decreased: with none, priority skips looking for
     /// prepared permanents.
@@ -4533,6 +4537,39 @@ impl GameState {
         false
     }
 
+    /// Whether a shield counter on a permanent (CR 122.1c) and another
+    /// replacement effect could apply to one event: a permanent has a
+    /// shield counter, and some replacement effect replaces damage or
+    /// destruction (or is of a kind `replaces_kind` does not sort). Asked
+    /// only after a shield counter has been put on a permanent this game.
+    #[cold]
+    #[inline(never)]
+    fn shield_may_meet(&self) -> bool {
+        if !self
+            .battlefield
+            .iter()
+            .any(|id| self.objects[*id].counters(CounterKind::Shield) > 0)
+        {
+            return false;
+        }
+        // `replaces_kind`'s bits for damage and for destruction.
+        let meets = |r: &crate::card::Replaces| replaces_kind(r) & (1 | 1 << 7) != 0;
+        if self.replacements.iter().any(|e| meets(&e.ability.replaces)) {
+            return true;
+        }
+        let granted = self.grant_sources > 0;
+        self.battlefield.iter().any(|id| {
+            let o = &self.objects[*id];
+            (granted || self.flags_of(o).has_replacements())
+                && self.characteristics(*id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a),
+                            crate::card::AbilityDef::Replacement(r) if meets(&r.replaces))
+                    })
+                })
+        })
+    }
+
     /// With two or more legendary permanents on the battlefield, whether
     /// an action with nothing new entering could meet the legend rule (CR
     /// 704.5j): two of them already share a name (a change of control, or
@@ -4681,6 +4718,8 @@ impl GameState {
             // Two replacement effects that could apply to one event
             // (CR 616.1).
             || (replacers >= 2 && self.replacements_may_meet())
+            // A shield counter is one too (CR 122.1c), counted in neither.
+            || (self.shield_counters && replacers >= 1 && self.shield_may_meet())
             || (self.legendary_count >= 2 && self.legends_may_meet())
             // An effect can make a permanent legendary or name it at any
             // time (CR 704.5j then asks which to keep).
