@@ -8465,6 +8465,22 @@ impl P {
         // remains` (CR 611.2b).
         if lasting.is_none() {
             lasting = self.lasting_suffix();
+            // "It's an Island in addition to its other types for as long
+            // as it has a flood counter on it." (Eluge, the Shoreless Sea):
+            // `is ... in addition` lasts the sentence's duration, not
+            // indefinitely.
+            if matches!(lasting, Some(mtg_core::card::Lasting::WhileCounter(_))) {
+                for c in &mut clauses {
+                    if let Effect::Animate {
+                        indefinite,
+                        is_word: true,
+                        ..
+                    } = c
+                    {
+                        *indefinite = false;
+                    }
+                }
+            }
         }
         // "Until end of turn, whenever ..., <effects>": a delayed trigger
         // that lasts the turn (CR 603.7c), as `whenever ... this turn`;

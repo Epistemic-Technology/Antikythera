@@ -29394,7 +29394,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
             // reduce generic costs.)" (Aang, Master of Elements).
-            if !less_colors.is_colorless() {
+            if !less_colors.is_colorless() && !*first {
                 let amount = crate::format::colored_amount(generic.unsigned_abs(), *less_colors);
                 let whose = match whose {
                     Who::You => " you cast",
@@ -29484,9 +29484,29 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } else {
                     ""
                 };
+                // "costs {U} (or {1}) less" (Eluge, the Shoreless Sea; CR
+                // 118.7b: generic mana where the cost has no {U}).
+                let amount = if less_colors.is_colorless() {
+                    format!("{{{}}}", generic.unsigned_abs())
+                } else if *generic == 0 && less_colors.iter().count() == 1 {
+                    format!(
+                        "{} (or {{1}})",
+                        crate::format::colored_amount(0, *less_colors)
+                    )
+                } else {
+                    crate::format::colored_amount(generic.unsigned_abs(), *less_colors)
+                };
+                // "... for each land you control with a flood counter on it".
+                let per = per
+                    .and_then(|n| match n {
+                        Num::Count(i) => card.counts.get(usize::from(i)),
+                        _ => None,
+                    })
+                    .map_or_else(String::new, |c| {
+                        format!(" {}", count_phrase(&c.expr, card, true))
+                    });
                 return format!(
-                    "The first {subject}{whose}{when} costs {{{}}} {more} to cast{flash}.",
-                    generic.unsigned_abs()
+                    "The first {subject}{whose}{when} costs {amount} {more} to cast{per}{flash}."
                 );
             }
             // "... cost {1} less to cast for each creature you control with

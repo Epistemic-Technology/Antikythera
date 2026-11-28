@@ -1285,7 +1285,12 @@ control.", that many times); a static's colored reduction, `spells you cast cost
 cast. (This can reduce generic costs.)", Aang, Master of Elements), takes
 one mana of each listed color off each matching spell's cost, generic
 mana where the cost has none of that color (CR 118.7b; at most one of each
-color); one colored reduction a card, and of two
+color); with `first` and a count, `spells first instant or sorcery you
+cast cost {U} less count each land you control with flood counter` prints
+"The first instant or sorcery spell you cast each turn costs {U} (or {1})
+less to cast for each land you control with a flood counter on it."
+(Eluge, the Shoreless Sea): that many of the color, the rest of it generic
+mana once the cost has no more of that color; one colored reduction a card, and of two
 conditional ones the first. More conditions: `night` ("it's night", CR 731), `gained 3
 life this turn` ("you've gained 3 or more life this turn", in all),
 `committed crime this turn` ("you've committed a crime this turn", CR
@@ -3674,7 +3679,11 @@ counter, that target 1 loses all land types and abilities and has
 ability { mana {C} }` is "For as long as that land has a blight counter
 on it, it loses all land types and abilities and has \"{T}: Add {C}.\""
 (Ultima, Origin of Oblivion); after the clauses, `... for as long as it
-has flood counter` prints "for as long as it has a flood counter on it".
+has flood counter` prints "for as long as it has a flood counter on it"
+(`target 1 is Island in addition for as long as it has flood counter`:
+"It's an Island in addition to its other types for as long as it has a
+flood counter on it.", Eluge, the Shoreless Sea: the `is` form then lasts
+the duration, not indefinitely).
 Each affected permanent keeps the effect while it has a counter of that
 kind; it ends in the state-based pass after the last one is removed (or
 the permanent leaves). `<what> loses all land types` (layer 4, CR

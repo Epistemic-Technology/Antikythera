@@ -5328,7 +5328,7 @@ impl GameState {
 
     /// The colored mana the cost changers in play take off `def`'s cost
     /// (`CostChange::less_colors`), by color: one of each of a changer's
-    /// colors for each applying changer.
+    /// colors for each applying changer (that many times with a count).
     pub(super) fn changer_less_colors(
         &self,
         p: PlayerId,
@@ -5344,8 +5344,14 @@ impl GameState {
                     && !cc.less_colors.is_colorless()
                     && self.cost_change_applies(cc, p, def, id, *src)
                 {
+                    // "costs {U} (or {1}) less to cast for each land you
+                    // control with a flood counter on it" (Eluge, the
+                    // Shoreless Sea): that many of each color.
+                    let times = cc
+                        .per
+                        .map_or(1, |per| self.eval_num_of(per, *src, o.controller));
                     for c in cc.less_colors.iter() {
-                        out[c as usize] += 1;
+                        out[c as usize] = out[c as usize].saturating_add(times);
                     }
                 }
             }
