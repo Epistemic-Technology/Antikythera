@@ -1486,7 +1486,7 @@ impl GameState {
                     }
                     // "another target permanent", "up to one other target
                     // artifact": also not one chosen before.
-                    let another = match self.pool.base_spec(spec) {
+                    let is_other = |s: TargetSpec| match self.pool.base_spec(s) {
                         TargetSpec::OtherCreature
                         | TargetSpec::OtherPermanent
                         | TargetSpec::AnyOther
@@ -1495,6 +1495,17 @@ impl GameState {
                             self.pool.filter(f).relation == crate::card::Relation::Other
                         }
                         _ => false,
+                    };
+                    let another = is_other(spec);
+                    // "Any number of target enchanted creatures you control
+                    // and up to one other target creature you control"
+                    // (Graceful Takedown): the optional "other" target is
+                    // chosen before the group (`TargetMap::ups`), and the
+                    // group can't name it either.
+                    let other_before = |s: TargetSpec| {
+                        matches!(spec, TargetSpec::Many(_))
+                            && matches!(s, TargetSpec::UpTo(_))
+                            && is_other(s)
                     };
                     // CR 115.3: one "target" word names different objects
                     // ("two target lands"); a spliced card's targets are
@@ -1512,7 +1523,9 @@ impl GameState {
                                     i >= seg
                                         && c == t
                                         && crate::card::spec_for(&specs, i)
-                                            .is_some_and(|s| s == spec || another)
+                                            .is_some_and(|s| {
+                                                s == spec || another || other_before(s)
+                                            })
                                 })
                         })
                         .map(Choice::Target)

@@ -5224,7 +5224,16 @@ other targets even when a target is written after it (`tap 1 to 2 target
 untapped creature you control; target 1 bites target creature an opponent
 controls`, Coordinated Clobbering: scenarios script the creature an
 opponent controls first; in a `choose two` pair whose first mode ends
-with a group, the second mode's targets come first): `X target creature` ("X target creatures": exactly X, the spell's
+with a group, the second mode's targets come first; optional targets
+written right after the group and named with it as one subject move with
+it, just before it: `any number of target creature with aura you control
+and up to 1 another target creature you control each bites target
+creature you don't control`, Graceful Takedown, "Any number of target
+enchanted creatures you control and up to one other target creature you
+control each deal damage equal to their power to target creature you
+don't control.", scripted as the creature you don't control, the other
+creature (or `none`), then the group, which can't name the "other"
+creature again): `X target creature` ("X target creatures": exactly X, the spell's
 X, which can't exceed what there is to target), `up to X target card`
 ("up to X target cards": at most the spell's X, any number of them; as
 the amount's only recipient, "deals five times X damage to each of up
