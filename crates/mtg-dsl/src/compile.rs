@@ -8204,6 +8204,7 @@ impl Compiler<'_> {
                 kind: *kind,
             },
             Trigger::Transforms => TriggerSpec::Transforms,
+            Trigger::AttackTriggersAbility => TriggerSpec::AttackTriggersAbility,
             Trigger::ChosenLeaves => TriggerSpec::ChosenLeaves,
             Trigger::Or { first, second, .. } => {
                 TriggerSpec::Either(Box::new((self.trigger(first), self.trigger(second))))

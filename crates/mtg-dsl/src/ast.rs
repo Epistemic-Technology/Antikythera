@@ -5761,6 +5761,11 @@ pub enum Trigger {
     /// `whenever this transforms` (CR 701.27): "Whenever this creature
     /// transforms into <the name of the face this ability is on>".
     Transforms,
+    /// `whenever creature you control attacking triggers its ability`:
+    /// "Whenever a creature you control attacking causes a triggered
+    /// ability of that creature to trigger" (Firebender Ascension); that
+    /// ability is the triggering object, "copy that ability".
+    AttackTriggersAbility,
     /// `when the chosen creature leaves the battlefield`: the permanent
     /// this one chose earlier ("choose a creature an opponent controls",
     /// Zenos yae Galvus).

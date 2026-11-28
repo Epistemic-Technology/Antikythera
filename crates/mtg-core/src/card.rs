@@ -10021,6 +10021,8 @@ pub const WATCH_COUNTERS: u32 = 131_072;
 /// Keyword actions and activations: scry and surveil, explore, transform,
 /// activated abilities, tapping by an effect.
 pub const WATCH_ACT: u32 = 262_144;
+/// Triggered abilities put on the stack (CR 603.3).
+pub const WATCH_TRIGGERED: u32 = 524_288;
 
 /// Trigger conditions (CR 603.1). Each names the event and, where the
 /// ability's text restricts it, which objects or players it watches.
@@ -10583,6 +10585,14 @@ pub enum TriggerSpec {
     /// "Whenever this creature transforms into Ashling, Rimebound" (CR
     /// 701.27): the source transformed and now shows this ability's face.
     Transforms,
+    /// "Whenever a creature you control attacking causes a triggered
+    /// ability of that creature to trigger" (Firebender Ascension): as an
+    /// ability of a creature the controller controls that triggers on
+    /// that creature's attacking ("Whenever this creature attacks",
+    /// firebending) is put on the stack (CR 603.3), so this one goes on
+    /// above it. That ability is the triggering object ("copy that
+    /// ability").
+    AttackTriggersAbility,
     /// "Whenever you tap this creature for mana", "Whenever a player taps
     /// a land for mana", "Whenever an opponent taps a Mountain for mana"
     /// (CR 106.11a): a permanent matching `what`, controlled by a player
@@ -10787,6 +10797,10 @@ pub enum ActivationKind {
     /// "When you next activate ..., copy it."): the ability itself is the
     /// triggering object.
     ExhaustNonMana,
+    /// "an ability that isn't a mana ability" (Locus of Enlightenment's
+    /// "Whenever you activate an ability that isn't a mana ability, copy
+    /// it."; CR 605.1a): the ability itself is the triggering object.
+    NonMana,
 }
 
 /// Which of a player's spells this turn a cast trigger wants.
@@ -11086,6 +11100,7 @@ impl TriggerSpec {
             | TriggerSpec::Transforms
             | TriggerSpec::Acts { .. }
             | TriggerSpec::YouTap(_) => WATCH_ACT,
+            TriggerSpec::AttackTriggersAbility => WATCH_TRIGGERED,
         }
     }
 }

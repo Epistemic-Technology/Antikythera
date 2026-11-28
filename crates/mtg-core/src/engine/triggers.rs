@@ -3040,6 +3040,11 @@ impl GameState {
                             && !ab.is_mana_ability();
                         return ok.then_some((Some(*obj), Some(activator)));
                     }
+                    // "Whenever you activate an ability that isn't a mana
+                    // ability, copy it." (CR 605.1a): the ability.
+                    crate::card::ActivationKind::NonMana => {
+                        return (!ab.is_mana_ability()).then_some((Some(*obj), Some(activator)));
+                    }
                 };
                 ok.then_some((Some(*source), Some(activator)))
             }
@@ -3047,6 +3052,36 @@ impl GameState {
             // into, so it sees only that.
             (TriggerSpec::Transforms, Event::Transformed { obj }) => {
                 (*obj == w.source).then_some((Some(*obj), Some(w.controller)))
+            }
+            // "Whenever a creature you control attacking causes a triggered
+            // ability of that creature to trigger": an attack trigger of a
+            // creature of the controller's (its own "this creature
+            // attacks"), as it goes on the stack; the ability is the
+            // triggering object.
+            (TriggerSpec::AttackTriggersAbility, Event::TriggerOnStack { obj, source, .. }) => {
+                let a = self.objects.get(*obj)?.ability?;
+                let AbilityDef::Triggered(tr) = self.pool.ability(a.ability) else {
+                    return None;
+                };
+                let on_attack = matches!(
+                    tr.trigger,
+                    TriggerSpec::Attacks(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksFirstTime(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
+                ) && self
+                    .combat
+                    .as_ref()
+                    .is_some_and(|c| c.attacker(*source).is_some());
+                let c = self.objects.get(*source)?;
+                (on_attack
+                    && c.controller == w.controller
+                    && self
+                        .characteristics(*source)
+                        .is_some_and(|ch| ch.is_creature()))
+                .then_some((Some(*obj), Some(w.controller)))
             }
             _ => None,
         }

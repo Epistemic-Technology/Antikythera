@@ -8113,6 +8113,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
         K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
+        K::NonMana => "an ability that isn't a mana ability",
     };
     format!("{who} {what}")
 }
@@ -8933,6 +8934,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {}", activates_words(*whose, *kind))
         }
         Trigger::Transforms => "whenever this transforms".to_string(),
+        Trigger::AttackTriggersAbility => {
+            "whenever creature you control attacking triggers its ability".to_string()
+        }
         Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
         Trigger::EntersBatch(f) if f.or.as_deref() == Some(&crate::ast::Filter::this()) => {
             let mut main = f.clone();

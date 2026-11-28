@@ -24561,6 +24561,19 @@ impl P {
         ]) {
             return Ok(Trigger::TargetedByYourAbility);
         }
+        // "Whenever a creature you control attacking causes a triggered
+        // ability of that creature to trigger" (Firebender Ascension).
+        if self.eat_words(&[
+            "creature",
+            "you",
+            "control",
+            "attacking",
+            "triggers",
+            "its",
+            "ability",
+        ]) {
+            return Ok(Trigger::AttackTriggersAbility);
+        }
         // CR 602.2: "you activate an ability of a creature", "you activate
         // an exhaust ability", "an opponent activates a loyalty ability".
         if self.at_words(&["you", "activate"]) || self.at_words(&["an", "opponent", "activates"]) {
@@ -24594,6 +24607,8 @@ impl P {
                 "an", "ability", "that", "targets", "a", "creature", "or", "player",
             ]) {
                 ActivationKind::TargetsCreatureOrPlayer
+            } else if self.eat_words(&["an", "ability", "that", "isn't", "a", "mana", "ability"]) {
+                ActivationKind::NonMana
             } else {
                 return self.unexpected(
                     "`an ability of a creature`, `an exhaust ability`, `a loyalty ability`, or `a ninjutsu ability`",

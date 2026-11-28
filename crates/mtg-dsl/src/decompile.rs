@@ -3550,6 +3550,7 @@ impl Decompiler<'_> {
                 kind: *kind,
             },
             TriggerSpec::Transforms => Trigger::Transforms,
+            TriggerSpec::AttackTriggersAbility => Trigger::AttackTriggersAbility,
             TriggerSpec::ChosenLeaves => Trigger::ChosenLeaves,
             // "When this creature enters or transforms into ~".
             TriggerSpec::Either(pair)

@@ -460,7 +460,7 @@ impl Event {
             WATCH_ACT, WATCH_ATTACH, WATCH_ATTACK, WATCH_BLOCK, WATCH_CAST, WATCH_COUNTERS,
             WATCH_CYCLE, WATCH_DAMAGE, WATCH_DESIG, WATCH_DISCARD, WATCH_DRAW, WATCH_FACE_UP,
             WATCH_LIFE_CHANGE, WATCH_ROLL, WATCH_SACRIFICE, WATCH_STEP_BEGIN, WATCH_TAP,
-            WATCH_TARGETED, WATCH_ZONE_CHANGE,
+            WATCH_TARGETED, WATCH_TRIGGERED, WATCH_ZONE_CHANGE,
         };
         match self {
             Event::ZoneChange { .. } => WATCH_ZONE_CHANGE,
@@ -503,6 +503,7 @@ impl Event {
             | Event::Transformed { .. }
             | Event::Acted { .. }
             | Event::TappedBy { .. } => WATCH_ACT,
+            Event::TriggerOnStack { .. } => WATCH_TRIGGERED,
             _ => 0,
         }
     }

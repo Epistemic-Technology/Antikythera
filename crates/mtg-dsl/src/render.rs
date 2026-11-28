@@ -14380,10 +14380,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Recipient::TriggeringObject
                     if matches!(
                         ctx.trigger,
-                        Some(Trigger::Activates {
-                            kind: mtg_core::card::ActivationKind::TargetsCreatureOrPlayer,
-                            ..
-                        })
+                        Some(
+                            Trigger::Activates {
+                                kind: mtg_core::card::ActivationKind::TargetsCreatureOrPlayer,
+                                ..
+                            } | Trigger::AttackTriggersAbility
+                        )
                     ) =>
                 {
                     "that ability".to_string()
@@ -21904,6 +21906,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {}", crate::format::activates_words(*whose, *kind))
         }
         Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
+        Trigger::AttackTriggersAbility => "whenever a creature you control attacking causes a triggered ability of that creature to trigger".to_string(),
         // CR 701.27: the face this ability is on.
         Trigger::Transforms => {
             ctx.source_mentioned = true;
