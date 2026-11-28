@@ -7543,6 +7543,15 @@ pub enum Effect {
     /// (Another Round): everything before it in the ability, then that
     /// many more times (`Effect::Repeat`).
     Repeat(Num),
+    /// `repeat this process`, `repeat this process once` (inside a
+    /// condition: `if it is land card, repeat this process`): "repeat
+    /// this process" (Sin, Spira's Punishment), "repeat this process
+    /// once" (Claim Jumper): everything before the sentence holding it in
+    /// the ability, done again each time it is reached
+    /// (`Effect::RepeatProcessWhile`).
+    RepeatProcess {
+        once: bool,
+    },
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player
     /// does".

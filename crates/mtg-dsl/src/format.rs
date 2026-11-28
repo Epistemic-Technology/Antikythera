@@ -1300,6 +1300,13 @@ impl Fmt {
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
             Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
+            Effect::RepeatProcess { once } => {
+                if *once {
+                    "repeat this process once".to_string()
+                } else {
+                    "repeat this process".to_string()
+                }
+            }
             Effect::Harness => "harness this".to_string(),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
@@ -1784,6 +1791,17 @@ impl Fmt {
                 then,
                 ..
             } => format!("if revealed {} card, {}", filter(f), self.line(then, t)),
+            Effect::IfCard {
+                filter: f,
+                exiled: true,
+                that: true,
+                then,
+                ..
+            } => format!(
+                "if the exiled card is {} card, {}",
+                filter(f),
+                self.line(then, t)
+            ),
             Effect::IfCard {
                 filter: f,
                 exiled: true,
@@ -4960,12 +4978,14 @@ impl Fmt {
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
                     }
-                    ChooseAct::ExileRandomFromGraveyard if unfiltered => {
-                        format!("exile {n} {cs} from your graveyard at random")
-                    }
-                    ChooseAct::ExileRandomFromGraveyard => {
-                        format!("exile {n} {f} {cs} from your graveyard at random")
-                    }
+                    ChooseAct::ExileRandomFromGraveyard if unfiltered => format!(
+                        "exile {n} {cs} from your graveyard at random{}",
+                        if *this_way { " last" } else { "" }
+                    ),
+                    ChooseAct::ExileRandomFromGraveyard => format!(
+                        "exile {n} {f} {cs} from your graveyard at random{}",
+                        if *this_way { " last" } else { "" }
+                    ),
                     ChooseAct::MilledToHand if *returns => {
                         format!("return {n} {f} {cs} from among them to hand chosen")
                     }

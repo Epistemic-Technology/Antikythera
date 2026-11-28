@@ -15467,6 +15467,45 @@ impl GameState {
         }
     }
 
+    /// `Effect::RepeatProcessWhile`: "If the exiled card is a land card,
+    /// repeat this process.", "Then if ..., repeat this process once.":
+    /// another pass each time `Effect::RepeatProcessAgain` is reached,
+    /// each with a fresh this-way log (CR 608.2c) keeping whether the
+    /// library was searched, for "If you search your library this way,
+    /// shuffle." after it. A pass that changes nothing asks again only
+    /// while something is left to do (an emptied graveyard or library
+    /// stops it); the bound is a guard against a loop no card has.
+    #[cold]
+    #[inline(never)]
+    fn apply_repeat_while(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+        for pass in 0..1000 {
+            if pass > 0
+                && let Some(log) = &mut self.this_way
+            {
+                let granter = log.granter;
+                let searched = log.searched;
+                *log = crate::state::ThisWayLog::default();
+                log.granter = granter;
+                log.searched = searched;
+            }
+            // "the exiled card" is this pass's: none if it found nothing.
+            if pass > 0 {
+                ctx.created = None;
+            }
+            for e in effects {
+                self.apply_effect(ctx, e);
+            }
+            let asked = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.repeat_asked.take());
+            // "repeat this process once": no third pass.
+            if asked.is_none_or(|once| once && pass > 0) || self.result.is_some() {
+                break;
+            }
+        }
+    }
+
     fn apply_lasting(
         &mut self,
         ctx: &mut EffectCtx,
@@ -20151,6 +20190,12 @@ impl GameState {
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
             Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
+            Effect::RepeatProcessWhile(effects) => self.apply_repeat_while(ctx, effects),
+            Effect::RepeatProcessAgain { once } => {
+                if let Some(log) = &mut self.this_way {
+                    log.repeat_asked = Some(*once);
+                }
+            }
             Effect::CopySpell => self.copy_spell(ctx),
             Effect::CopySpells {
                 what,

@@ -1787,6 +1787,9 @@ pub struct ThisWayLog {
     /// for "each spell and ability countered this way"
     /// (`CountExpr::CounteredThisWay`).
     pub countered: u32,
+    /// "repeat this process" was reached this pass, and whether it was
+    /// "repeat this process once" (`Effect::RepeatProcessAgain`).
+    pub repeat_asked: Option<bool>,
 }
 
 /// A copy effect that ends (`GameState::temp_copies`).

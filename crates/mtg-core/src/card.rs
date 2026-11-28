@@ -6843,6 +6843,19 @@ pub enum Effect {
         extra: Num,
         effects: Vec<Effect>,
     },
+    /// "If the exiled card is a land card, repeat this process." (Sin,
+    /// Spira's Punishment), "Then if an opponent controls more lands than
+    /// you, repeat this process once." (Claim Jumper): the effects, done
+    /// again each time an `Effect::RepeatProcessAgain` among them (inside
+    /// a condition) is reached, each pass with a fresh this-way log (CR
+    /// 608.2c) that keeps whether the library was searched.
+    RepeatProcessWhile(Vec<Effect>),
+    /// "repeat this process" (`once`: "repeat this process once", at most
+    /// one more pass): asks the enclosing `Effect::RepeatProcessWhile`
+    /// for another pass.
+    RepeatProcessAgain {
+        once: bool,
+    },
     /// Copy the source spell (CR 707.10), as it is on the stack or as it
     /// last existed there; its controller may choose new targets for the
     /// copy (CR 707.10c). Conspire's trigger (`Builtin::Conspire`).
@@ -8089,6 +8102,7 @@ impl Effect {
                 | Effect::AnyPlayerMay { .. }
                 | Effect::ForEachCouldnt(_)
                 | Effect::Repeat { .. }
+                | Effect::RepeatProcessWhile(_)
                 | Effect::RepeatEach { .. }
                 | Effect::EachPutsFromGraveyard { .. }
                 | Effect::IfKicked(_)
@@ -12653,68 +12667,6 @@ impl AbilityDef {
     /// Every effect this ability can apply, across modes and "you may"
     /// clauses, for static inspection.
     pub fn all_effects(&self) -> Vec<&Effect> {
-        fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
-            out.push(e);
-            if let Effect::YouMay(inner)
-            | Effect::PlayerMay { effects: inner, .. }
-            | Effect::PlayerDoes { effects: inner, .. }
-            | Effect::AnyPlayerMay { effects: inner, .. }
-            | Effect::IfKicked(inner)
-            | Effect::IfYouDo(inner)
-            | Effect::Otherwise(inner)
-            | Effect::IfCondition(_, inner)
-            | Effect::IfTarget { then: inner, .. }
-            | Effect::IfCard { then: inner, .. }
-            | Effect::IfThisWay { then: inner, .. }
-            | Effect::IfExcessDamage(inner)
-            | Effect::IfAny { then: inner, .. }
-            | Effect::OneOf(inner)
-            | Effect::Lasting { effects: inner, .. }
-            | Effect::RepeatEach { effects: inner, .. }
-            | Effect::UnlessPays { effects: inner, .. }
-            | Effect::UnlessPaysCost { effects: inner, .. }
-            | Effect::UnlessSacrifices { effects: inner, .. }
-            | Effect::SpendOnly { effects: inner, .. }
-            | Effect::SpendRider { effects: inner, .. }
-            | Effect::Repeat { effects: inner, .. } = e
-            {
-                for i in inner {
-                    walk(i, out);
-                }
-            }
-            if let Effect::FlipCoin { won, lost } = e {
-                for i in won.iter().chain(lost) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Clash { won } = e {
-                for i in won {
-                    walk(i, out);
-                }
-            }
-            if let Effect::UnlessYou { act, effects } = e {
-                for i in act.iter().chain(effects) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::RollDie { rows, .. } = e {
-                for i in rows.iter().flat_map(|r| &r.effects) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Instead { base, alt, .. } = e {
-                for i in base.iter().chain(alt) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Modes(modes) = e {
-                for m in modes {
-                    for i in &m.effects {
-                        walk(i, out);
-                    }
-                }
-            }
-        }
         let mut out = Vec::new();
         match self {
             AbilityDef::Modal(modes) => {
@@ -12730,6 +12682,81 @@ impl AbilityDef {
                 }
             }
         }
+        out
+    }
+}
+
+/// Every effect of `e`, itself first, then those nested in it (the
+/// conditions' and choices' effects), in printed order.
+fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
+    out.push(e);
+    if let Effect::YouMay(inner)
+    | Effect::PlayerMay { effects: inner, .. }
+    | Effect::PlayerDoes { effects: inner, .. }
+    | Effect::AnyPlayerMay { effects: inner, .. }
+    | Effect::IfKicked(inner)
+    | Effect::IfYouDo(inner)
+    | Effect::Otherwise(inner)
+    | Effect::IfCondition(_, inner)
+    | Effect::IfTarget { then: inner, .. }
+    | Effect::IfCard { then: inner, .. }
+    | Effect::IfThisWay { then: inner, .. }
+    | Effect::IfExcessDamage(inner)
+    | Effect::IfAny { then: inner, .. }
+    | Effect::OneOf(inner)
+    | Effect::Lasting { effects: inner, .. }
+    | Effect::RepeatEach { effects: inner, .. }
+    | Effect::UnlessPays { effects: inner, .. }
+    | Effect::UnlessPaysCost { effects: inner, .. }
+    | Effect::UnlessSacrifices { effects: inner, .. }
+    | Effect::SpendOnly { effects: inner, .. }
+    | Effect::SpendRider { effects: inner, .. }
+    | Effect::Repeat { effects: inner, .. }
+    | Effect::RepeatProcessWhile(inner) = e
+    {
+        for i in inner {
+            walk(i, out);
+        }
+    }
+    if let Effect::FlipCoin { won, lost } = e {
+        for i in won.iter().chain(lost) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Clash { won } = e {
+        for i in won {
+            walk(i, out);
+        }
+    }
+    if let Effect::UnlessYou { act, effects } = e {
+        for i in act.iter().chain(effects) {
+            walk(i, out);
+        }
+    }
+    if let Effect::RollDie { rows, .. } = e {
+        for i in rows.iter().flat_map(|r| &r.effects) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Instead { base, alt, .. } = e {
+        for i in base.iter().chain(alt) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Modes(modes) = e {
+        for m in modes {
+            for i in &m.effects {
+                walk(i, out);
+            }
+        }
+    }
+}
+
+impl Effect {
+    /// This effect and every effect nested in it (`walk`).
+    pub fn with_nested(&self) -> Vec<&Effect> {
+        let mut out = Vec::new();
+        walk(self, &mut out);
         out
     }
 }

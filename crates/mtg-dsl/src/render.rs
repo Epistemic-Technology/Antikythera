@@ -9510,6 +9510,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
         Effect::Populate => Clause::imperative("populate".to_string()),
+        Effect::RepeatProcess { once } => Clause::imperative(if *once {
+            "repeat this process once".to_string()
+        } else {
+            "repeat this process".to_string()
+        }),
         Effect::Repeat(n) => Clause::imperative(format!(
             "repeat this process {} more times",
             count_words(*n, "one")
@@ -10729,6 +10734,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("its {}", bound_words(b, ctx.card, " is"))
                 }
                 _ if *revealed => format!("{pred} is revealed this way"),
+                // "If the exiled card is a land card" (Sin, Spira's
+                // Punishment).
+                _ if *exiled && *that => format!("the exiled card is {pred}"),
                 // "If an instant or sorcery card is exiled this way".
                 _ if *exiled => format!("{pred} is exiled this way"),
                 _ if *shares_type => {
@@ -15683,6 +15691,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ctx.obj(Recipient::Target(usize::from(*i)))
                     };
                     format!("attach {} to {host}", permanents())
+                }
+                // "exile a permanent card from your graveyard at random"
+                // (Sin, Spira's Punishment).
+                ChooseAct::ExileRandomFromGraveyard if *this_way => {
+                    format!("exile {} from your graveyard at random", cards())
                 }
                 ChooseAct::ExileRandomFromGraveyard => {
                     format!("exile {} at random from your graveyard", cards())

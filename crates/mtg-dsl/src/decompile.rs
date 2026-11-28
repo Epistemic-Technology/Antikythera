@@ -1167,6 +1167,12 @@ impl Decompiler<'_> {
                 continue;
             }
             // "Then repeat this process X more times."
+            // "If the exiled card is a land card, repeat this process.":
+            // the process's sentences in place.
+            if let CoreEffect::RepeatProcessWhile(effects) = e {
+                out.extend(self.sentences(effects));
+                continue;
+            }
             if let CoreEffect::Repeat { extra, effects } = e {
                 out.extend(self.sentences(effects));
                 let mut s = Sentence::new(vec![Effect::Repeat(*extra)]);
@@ -2386,6 +2392,8 @@ impl Decompiler<'_> {
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
             CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
+            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess { once: *once },
+            CoreEffect::RepeatProcessWhile(_) => unreachable!("a process's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
                 twice: false,

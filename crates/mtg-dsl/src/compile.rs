@@ -4223,6 +4223,23 @@ impl Compiler<'_> {
             {
                 self.tmap.put_creature = true;
             }
+            // "If the exiled card is a land card, repeat this process.":
+            // a condition holding `repeat this process` makes everything up
+            // to it in the ability the process (the marker at the top of a
+            // list is the condition's own).
+            // (A sentence may fold the one before into its own effect.)
+            if out[start.min(out.len().saturating_sub(1))..]
+                .iter()
+                .any(|e| {
+                    !matches!(e, CoreEffect::RepeatProcessAgain { .. })
+                        && e.with_nested()
+                            .iter()
+                            .any(|n| matches!(n, CoreEffect::RepeatProcessAgain { .. }))
+                })
+            {
+                let effects = std::mem::take(&mut out);
+                out.push(CoreEffect::RepeatProcessWhile(effects));
+            }
             prev = Some((start, s));
         }
         Ok(out)
@@ -6756,6 +6773,10 @@ impl Compiler<'_> {
             }),
             Effect::Populate => out.push(CoreEffect::Populate),
             Effect::Repeat(_) => unreachable!("a repeat, by `effect`"),
+            // Wrapped with what comes before by `sentences`.
+            Effect::RepeatProcess { once } => {
+                out.push(CoreEffect::RepeatProcessAgain { once: *once });
+            }
             Effect::Harness => out.push(CoreEffect::Harness),
             Effect::TurnFaceUpExiled => {
                 out.push(CoreEffect::TurnFaceUp {

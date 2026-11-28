@@ -11105,6 +11105,30 @@ impl P {
         if self.revealed && self.at_words(&["if", "revealed"]) {
             return self.if_revealed_card();
         }
+        // `if the exiled card is land card, ...`: "If the exiled card is
+        // a land card, ..." (Sin, Spira's Punishment; the card the
+        // resolution exiled, where it is).
+        // (`if the exiled card is mana value 1 or less, ...` is a count's
+        // check, below.)
+        if self.at_words(&["if", "the", "exiled", "card", "is"]) {
+            let at = self.pos;
+            self.pos += 3;
+            if let Ok(mut e) = self.if_revealed_card() {
+                if let Effect::IfCard {
+                    revealed,
+                    exiled,
+                    that,
+                    ..
+                } = &mut e
+                {
+                    *revealed = false;
+                    *exiled = true;
+                    *that = true;
+                }
+                return Ok(e);
+            }
+            self.pos = at;
+        }
         // `if exiled instant or sorcery card, ...` after a card is exiled.
         if self.at_words(&["if", "exiled"]) {
             let mut e = self.if_revealed_card()?;
@@ -11323,6 +11347,11 @@ impl P {
         // `repeat count each blight counters on this, <sentence>`: "for
         // each blight counter on it, ...".
         if self.eat_word("repeat") {
+            // `repeat this process [once]`.
+            if self.eat_words(&["this", "process"]) {
+                let once = self.eat_word("once");
+                return Ok(Effect::RepeatProcess { once });
+            }
             let times = self.num()?;
             // `repeat x more times`: "Repeat this process X more times."
             if self.at_word("more") {
@@ -14420,7 +14449,10 @@ impl P {
         let act = if act == ChooseAct::ReturnFromGraveyard && self.eat_words(&["at", "random"]) {
             ChooseAct::ReturnRandomFromGraveyard
         } else if act == ChooseAct::ExileFromGraveyard && self.eat_words(&["at", "random"]) {
-            // `exile 1 card from your graveyard at random`.
+            // `exile 1 card from your graveyard at random`; `... at random
+            // last`: "exile a permanent card from your graveyard at
+            // random" (Sin, Spira's Punishment; wording only).
+            this_way = self.eat_word("last");
             ChooseAct::ExileRandomFromGraveyard
         } else {
             self.expect_word("chosen")?;
