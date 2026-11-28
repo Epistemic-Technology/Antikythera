@@ -1360,6 +1360,11 @@ impl Compiler<'_> {
         if card.opponent_discard_enters {
             b = b.opponent_discard_enters();
         }
+        // "secretly choose ..." (A Killer Among Us): the kept choice is
+        // hidden.
+        if format!("{:?}", card.abilities).contains("ChooseSecretly(") {
+            b = b.secret_choice();
+        }
         if let Some(n) = card.unkicked_targets {
             b = b.unkicked_targets(u8::try_from(n).unwrap_or(u8::MAX));
         }
@@ -5901,7 +5906,7 @@ impl Compiler<'_> {
                 legendary_creature: *legendary_creature,
                 library: *library,
             }),
-            Effect::ChooseKept(kind) => {
+            Effect::ChooseKept(kind) | Effect::ChooseSecretly(kind) => {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::ChooseKept(kind));
             }

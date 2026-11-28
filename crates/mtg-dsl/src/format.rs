@@ -4504,6 +4504,7 @@ impl Fmt {
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
             Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
+            Effect::ChooseSecretly(kind) => format!("secretly choose {}", choice_kind(kind, false)),
             Effect::FromOutside {
                 reveal,
                 keep,
@@ -4640,6 +4641,11 @@ impl Fmt {
             ),
             // The triggering object: `if it is Spider, ...`, `if that land
             // is Mountain, ...`, `draw 1 card if it was attacking`.
+            // `if target attacking creature token is of chosen type, ...`.
+            Effect::IfTarget(n, f, inner, check) if check.declared => {
+                let what = self.recipient(Recipient::Target(*n), t);
+                format!("if {what} is {}, {}", filter(f), self.line(inner, t))
+            }
             Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
                 use crate::ast::TargetTense;
                 let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
@@ -8948,6 +8954,7 @@ fn cost_text(c: &Cost) -> String {
             }
             CostItem::DiscardHand => parts.push("discard hand".to_string()),
             CostItem::RevealHand => parts.push("reveal hand".to_string()),
+            CostItem::RevealChosen => parts.push("reveal chosen type".to_string()),
             CostItem::RevealThis => parts.push("reveal this".to_string()),
             CostItem::RevealThisCard => parts.push("reveal this card".to_string()),
             CostItem::Energy => parts.push(format!("pay {} energy", c.energy)),

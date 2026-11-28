@@ -13123,6 +13123,11 @@ pub struct CardDef {
     /// made by a resolving spell or ability another player controls.
     #[serde(default)]
     pub opponent_discard_enters: bool,
+    /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
+    /// `Effect::ChooseKept` keeps on the permanent are hidden from the
+    /// other players (`OBJ_SECRET_CHOICE`).
+    #[serde(default)]
+    pub secret_choice: bool,
     /// "You may cast this spell as though it had flash if you behold a
     /// Dragon as an additional cost to cast it." (Molten Exhale): cast any
     /// time a sorcery couldn't have been, it takes the first of its two
@@ -16132,6 +16137,7 @@ impl Builder {
             flash_if: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
             kicked_drops: None,
@@ -16352,6 +16358,12 @@ impl Builder {
     /// this card, put it onto the battlefield instead ...".
     pub fn opponent_discard_enters(mut self) -> Self {
         self.0.opponent_discard_enters = true;
+        self
+    }
+
+    /// "secretly choose": the kept choices are hidden.
+    pub fn secret_choice(mut self) -> Self {
+        self.0.secret_choice = true;
         self
     }
 

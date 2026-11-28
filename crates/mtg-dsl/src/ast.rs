@@ -107,6 +107,10 @@ pub struct TargetCheck {
     /// Sentinel) for `if target 1 was`'s "If that creature was". Wording
     /// only; the check is `Was` on the last object target.
     pub it: bool,
+    /// `if target attacking creature token is of chosen type, ...`: the
+    /// check declares its target ("If target attacking creature token is
+    /// the chosen type, ...", A Killer Among Us).
+    pub declared: bool,
 }
 
 /// `Effect::IfTarget`'s index for a check of the triggering object, not a
@@ -1469,6 +1473,9 @@ pub enum CostItem {
     DiscardHand,
     /// `put 1 card an opponent owns from exile into graveyard`.
     Process,
+    /// `reveal chosen type`: "Reveal the creature type you chose" (A
+    /// Killer Among Us): the secret choice is shown to every player.
+    RevealChosen,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -7510,6 +7517,11 @@ pub enum Effect {
     /// the effect resolves, the choice kept as the source permanent's
     /// (`with chosen name` in its statics), as an "as this enters" one.
     ChooseKept(ChoiceKind),
+    /// `secretly choose creature type among Human, Merfolk, Goblin`:
+    /// "secretly choose Human, Merfolk, or Goblin" (A Killer Among Us):
+    /// `ChooseKept`, hidden from the other players (`CardDef::
+    /// secret_choice`).
+    ChooseSecretly(ChoiceKind),
     /// `wish` ("put a card you own from outside the game into your
     /// hand"), `wish reveal 2 keep 1` ("reveal exactly two cards you own
     /// with different names from outside the game. An opponent chooses one

@@ -5968,6 +5968,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             CostItem::Exert => parts.push(format!("Exert {}", ctx.source())),
             CostItem::DiscardHand => parts.push("Discard your hand".to_string()),
             CostItem::RevealHand => parts.push("Reveal your hand".to_string()),
+            CostItem::RevealChosen => parts.push("Reveal the creature type you chose".to_string()),
             // CR 702.57a: "Reveal this card from your hand" ("this
             // creature" on a creature card).
             CostItem::RevealThis => parts.push(format!(
@@ -17162,6 +17163,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Choose(kind) | Effect::ChooseKept(kind) => {
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }
+        Effect::ChooseSecretly(kind) => {
+            Clause::imperative(format!("secretly choose {}", choice_noun(kind)))
+        }
         Effect::ProtectionFromChosen { to } => {
             let s = ctx.subj(*to);
             let verb = ctx.verb(*to, "gains", "gain");
@@ -17812,6 +17816,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "If it's a Spider, ...", "If that land is a Mountain, ...",
         // "draw a card if it was attacking": the triggering object.
+        // "If target attacking creature token is the chosen type, put
+        // three +1/+1 counters on it and it gains deathtouch until end of
+        // turn." (A Killer Among Us): the check declares its target.
+        Effect::IfTarget(n, f, inner, check) if check.declared => {
+            let what = ctx.target_first(*n);
+            let it_before = ctx.it_target;
+            ctx.it_target = Some(*n);
+            let body = sentences(inner, ctx);
+            ctx.it_target = it_before;
+            let pred = if f.chosen == Some(crate::ast::OfChosen::ChosenType)
+                && (Filter {
+                    chosen: None,
+                    ..f.clone()
+                }) == Filter::default()
+            {
+                "the chosen type".to_string()
+            } else {
+                target_predicate(f, ctx.card)
+            };
+            Clause::imperative(format!(
+                "if {what} is {pred}, {}",
+                lowercase_first(&body).trim_end_matches('.')
+            ))
+        }
         Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
             use crate::ast::TargetTense;
             let body = sentences(inner, ctx);

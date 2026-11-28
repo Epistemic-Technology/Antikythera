@@ -18343,10 +18343,16 @@ impl GameState {
             Effect::ChooseKept(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+                let secret = self.pool.get(def).secret_choice;
                 if let Some(o) = self.objects.get_mut(ctx.source)
                     && o.zone == Zone::Battlefield
                 {
                     o.chosen = ctx.chosen;
+                    // "Then secretly choose ...": hidden from the other
+                    // players.
+                    if secret {
+                        o.marks |= crate::state::OBJ_SECRET_CHOICE;
+                    }
                     // Its statics read the choice (CR 607.2a).
                     self.cbump();
                 }
@@ -23690,6 +23696,15 @@ impl GameState {
         }
         // Converge: "if its mana value is less than or equal to the number
         // of colors of mana spent to cast this spell".
+        // "If target attacking creature token is the chosen type" (A Killer
+        // Among Us): the source's choice, as it last existed.
+        let chosen_filled;
+        let filter = if filter.chosen {
+            chosen_filled = self.chosen_filter_chain(filter, ctx);
+            &chosen_filled
+        } else {
+            filter
+        };
         let filled;
         let filter = if filter.status.spent_colors || filter.status.bound.is_some() {
             let mut g = filter.clone();

@@ -611,6 +611,39 @@ impl GameState {
             }
             self.players[i].library = library;
         }
+        // "Then secretly choose Human, Merfolk, or Goblin." (A Killer Among
+        // Us): another player's secret choice is unknown to the viewer, so
+        // it is redrawn from among the options.
+        let secret: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.marks & crate::state::OBJ_SECRET_CHOICE != 0 && o.controller != viewer
+            })
+            .collect();
+        for id in secret {
+            let def = self.pool.get(self.objects[id].def);
+            let options = def.ability_ids.iter().find_map(|a| {
+                self.pool
+                    .ability(*a)
+                    .all_effects()
+                    .into_iter()
+                    .find_map(|e| match e {
+                        crate::card::Effect::ChooseKept(
+                            crate::card::ChoiceKind::CreatureTypeIn { types, len },
+                        ) => Some(types[..usize::from(*len)].to_vec()),
+                        _ => None,
+                    })
+            });
+            if let Some(options) = options
+                && !options.is_empty()
+            {
+                let k = rand::Rng::random_range(&mut rng, 0..options.len());
+                self.objects[id].chosen = crate::state::Chosen::Subtype(options[k]);
+            }
+        }
         // The viewer can't know what later shuffles, die rolls, or random
         // choices will come up either: the generator they draw on is
         // resampled too, so a search sees each chance outcome as a draw

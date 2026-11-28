@@ -188,6 +188,11 @@ pub const OBJ_EXILE_ON_LEAVE: u16 = 64;
 pub const OBJ_FACE_DOWN_EXILE: u16 = 128;
 /// A spell to be exiled and plotted as it resolves instead of going to
 /// the graveyard (`Effect::PlotOnResolve`, CR 608.2n, 702.170).
+/// What the permanent's controller chose for it was chosen secretly
+/// ("Then secretly choose Human, Merfolk, or Goblin.", A Killer Among Us):
+/// hidden from the other players (`GameState::determinize` redraws it for
+/// them) until it is revealed.
+pub const OBJ_SECRET_CHOICE: u16 = 1 << 9;
 pub const OBJ_PLOT_ON_RESOLVE: u16 = 1 << 10;
 /// A warped card (CR 702.185a): exiled by warp's delayed trigger, for "a
 /// warped creature card you own in exile" (Close Encounter). A zone

@@ -11008,6 +11008,34 @@ impl P {
             self.subject = saved;
             return Ok(Effect::IfWonClash(vec![s]));
         }
+        // `if target attacking creature token is of chosen type, ...`: a
+        // check that declares its target (A Killer Among Us).
+        if self.at_words(&["if", "target"])
+            && !matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && !self.at_words(&["if", "target", "player"])
+            && !self.at_words(&["if", "target", "opponent"])
+        {
+            self.pos += 1;
+            let Recipient::Target(n) = self.recipient()? else {
+                return self.fail("expected one target");
+            };
+            self.expect_word("is")?;
+            let filter = self.filter()?;
+            self.expect(&Tok::Comma)?;
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfTarget(
+                n,
+                filter,
+                vec![s],
+                crate::ast::TargetCheck {
+                    tense: crate::ast::TargetTense::Is,
+                    declared: true,
+                    ..crate::ast::TargetCheck::default()
+                },
+            ));
+        }
         if (self.at_words(&["if", "target"]) && !self.at_words(&["if", "target", "player", "life"]))
             || self.at_words(&["if", "that", "target"])
             || self.at_words(&["if", "the", "full", "target"])
@@ -15179,6 +15207,13 @@ impl P {
                     return Ok(Effect::ChooseKept(kind));
                 }
                 Ok(Effect::Choose(kind))
+            }
+            // `secretly choose creature type among Human, Merfolk, Goblin`
+            // (A Killer Among Us): kept on the source, hidden.
+            "secretly" if self.at_word("choose") => {
+                self.pos += 1;
+                let kind = self.choice_kind(false)?;
+                Ok(Effect::ChooseSecretly(kind))
             }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
@@ -26368,6 +26403,13 @@ impl P {
                         self.pos += 2;
                         cost.evidence = self.count()?;
                         cost.order.push(CostItem::Evidence);
+                    }
+                    "reveal"
+                        if self.word_at(1).as_deref() == Some("chosen")
+                            && self.word_at(2).as_deref() == Some("type") =>
+                    {
+                        self.pos += 3;
+                        cost.order.push(CostItem::RevealChosen);
                     }
                     "reveal" if self.word_at(1).as_deref() == Some("hand") => {
                         self.pos += 2;
