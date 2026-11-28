@@ -566,6 +566,11 @@ pub enum CountExpr {
     /// `count each 2 creature you control`: "2 life for each creature
     /// you control".
     Times(u32, Box<CountExpr>),
+    /// `those cards still exiled`: "of those cards that are still exiled"
+    /// ("for each of those cards that are still exiled", in a delayed
+    /// trigger: the cards the resolution that created it exiled,
+    /// Dragonhawk, Fate's Tempest).
+    ThoseStillExiled,
     /// `half down <count>`, `half up <count>`: "half the number of
     /// artifacts you control, rounded down"; `every 7 <count>`: "for every
     /// seven cards in your graveyard" (rounded down).

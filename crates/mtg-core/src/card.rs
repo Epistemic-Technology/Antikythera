@@ -2496,6 +2496,11 @@ impl Modification {
 /// What a variable amount counts, judged from the effect's controller.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum CountExpr {
+    /// "for each of those cards that are still exiled" in a delayed
+    /// trigger (Dragonhawk, Fate's Tempest): the cards the resolution that
+    /// created it exiled (`GameState::remembered_exiles`, indexed by the
+    /// delayed ability's `trigger_amount`), still in exile (CR 400.7).
+    ThoseStillExiled,
     /// Battlefield permanents matching the filter ("creatures you
     /// control", "Elves on the battlefield").
     Permanents(ObjFilter),
@@ -3182,7 +3187,8 @@ impl CountExpr {
             | CountExpr::TargetPlayerCards { .. }
             | CountExpr::DamageThisWay { .. }
             | CountExpr::DiscoveredMv
-            | CountExpr::CounteredThisWay => false,
+            | CountExpr::CounteredThisWay
+            | CountExpr::ThoseStillExiled => false,
         }
     }
 }

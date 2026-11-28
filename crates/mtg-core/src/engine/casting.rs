@@ -1089,6 +1089,26 @@ impl GameState {
         let you = ctx.controller;
         let n = match expr {
             CountExpr::Times(k, inner) => return k.saturating_mul(self.eval_count(inner, ctx)),
+            // "for each of those cards that are still exiled".
+            CountExpr::ThoseStillExiled => {
+                let Some(group) = (ctx.trigger_amount as usize)
+                    .checked_sub(1)
+                    .and_then(|i| self.remembered_exiles.get(i))
+                else {
+                    return 0;
+                };
+                return u32::try_from(
+                    group
+                        .iter()
+                        .filter(|id| {
+                            self.objects
+                                .get(**id)
+                                .is_some_and(|o| o.zone == Zone::Exile)
+                        })
+                        .count(),
+                )
+                .unwrap_or(u32::MAX);
+            }
             CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
@@ -19828,6 +19848,26 @@ impl GameState {
                     Some(o) if lki_copy => smallvec::smallvec![Target::Object(o)],
                     _ => self.recipients(ctx, *about).into_iter().collect(),
                 };
+                // "... for each of those cards that are still exiled": the
+                // cards this resolution exiled, remembered for it.
+                let remembered = if self.pool.get(def).counts.iter().any(|c| {
+                    matches!(c, crate::card::CountExpr::ThoseStillExiled)
+                        || matches!(c, crate::card::CountExpr::Times(_, inner)
+                            if matches!(**inner, crate::card::CountExpr::ThoseStillExiled))
+                }) {
+                    let group: SmallVec<[ObjId; 4]> =
+                        self.this_way.as_ref().map_or_else(SmallVec::new, |log| {
+                            log.moved
+                                .iter()
+                                .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                                .map(|m| m.new)
+                                .collect()
+                        });
+                    self.remembered_exiles.push(group);
+                    u32::try_from(self.remembered_exiles.len()).unwrap_or(0)
+                } else {
+                    0
+                };
                 // A delayed triggered mana ability (High Tide) is looked
                 // for as permanents are tapped for mana until the turn ends.
                 let mana = *this_turn
@@ -19879,7 +19919,7 @@ impl GameState {
                             def,
                             trigger_obj: Some(id),
                             trigger_player: None,
-                            trigger_amount: 0,
+                            trigger_amount: remembered,
                         },
                         this_turn: *this_turn,
                         forever: false,

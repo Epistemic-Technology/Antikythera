@@ -593,6 +593,7 @@ impl GameState {
             combat_damaged_players_this_turn: Vec::new(),
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
+            remembered_exiles: Vec::new(),
             dealt_damage_ever: Vec::new(),
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,

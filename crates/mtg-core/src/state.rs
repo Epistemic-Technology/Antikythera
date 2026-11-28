@@ -2321,6 +2321,11 @@ pub struct GameState {
     /// "During any turn you put a lore counter on this Saga"
     /// (`PlayUntil::LoreCounterTurns`). Cleared as each turn begins.
     pub lore_put_this_turn: Vec<ObjId>,
+    /// The groups of cards resolutions exiled that a delayed trigger they
+    /// created counts ("for each of those cards that are still exiled",
+    /// `CountExpr::ThoseStillExiled`): the delayed ability's
+    /// `trigger_amount` is its group's index plus one.
+    pub remembered_exiles: Vec<SmallVec<[ObjId; 4]>>,
     /// Sources that have dealt damage, and whether combat damage, since
     /// they became the objects they are ("as long as it hasn't dealt
     /// damage yet"), each once; kept only with such a card in the pool

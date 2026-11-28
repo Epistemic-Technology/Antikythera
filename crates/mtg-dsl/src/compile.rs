@@ -3438,6 +3438,7 @@ impl Compiler<'_> {
             },
             A::Life => C::Life,
             A::Speed => C::Speed,
+            A::ThoseStillExiled => C::ThoseStillExiled,
             A::Their(what) => C::Their(*what),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
                 verb: *verb,

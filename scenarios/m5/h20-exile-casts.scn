@@ -275,3 +275,53 @@ scenario "Brynhildr: the next creature spell gains haste, not the one after" {
   assert has "Llanowar Elves" haste
   assert has not "Grizzly Bears" haste
 }
+
+# Dragonhawk, Fate's Tempest: "Whenever Dragonhawk enters or attacks,
+# exile the top X cards of your library, where X is the number of
+# creatures you control with power 4 or greater. You may play those cards
+# until your next end step. At the beginning of your next end step,
+# Dragonhawk deals 2 damage to each opponent for each of those cards that
+# are still exiled."
+
+scenario "Dragonhawk: 2 damage for each card still exiled at the end step" {
+  battlefield A: 5 "Mountain", "Craw Wurm"
+  hand A: "Dragonhawk, Fate's Tempest"
+  library A: "Lightning Bolt", "Mountain", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Dragonhawk, Fate's Tempest"
+  turn 1 postcombat_main A: play "Mountain"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert battlefield A contains 6 "Mountain"
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Dragonhawk: none still exiled, no damage" {
+  battlefield A: 5 "Mountain", "Craw Wurm"
+  hand A: "Dragonhawk, Fate's Tempest"
+  library A: "Lightning Bolt", "Mountain", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Dragonhawk, Fate's Tempest"
+  turn 1 postcombat_main A: play "Mountain"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 17
+}
+
+scenario "Dragonhawk: all still exiled, and no longer playable from the end step" {
+  battlefield A: 5 "Mountain", "Craw Wurm"
+  hand A: "Dragonhawk, Fate's Tempest"
+  library A: "Lightning Bolt", "Mountain", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Dragonhawk, Fate's Tempest"
+  illegal turn 1 end A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 upkeep
+  assert life B 16
+}
+
+scenario "Dragonhawk: on attack, X counts creatures with power 4 or greater" {
+  battlefield A: "Dragonhawk, Fate's Tempest", "Grizzly Bears"
+  library A: "Lightning Bolt", "Mountain", "Plains", "Plains", "Plains"
+  turn 1 A: attack "Dragonhawk, Fate's Tempest"
+  run_to turn 2 upkeep
+  assert life B 13
+  assert exile A contains "Lightning Bolt"
+  assert library A contains "Mountain"
+}

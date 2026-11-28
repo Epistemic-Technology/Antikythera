@@ -18780,6 +18780,11 @@ impl P {
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
+        // `those cards still exiled`: "of those cards that are still
+        // exiled", in a delayed trigger.
+        if self.in_delayed && self.eat_words(&["those", "cards", "still", "exiled"]) {
+            return Ok(crate::ast::CountExpr::ThoseStillExiled);
+        }
         // `total power those creatures` (a batch trigger's): before the
         // filter counts' `total power <filter>`.
         if self.eat_words(&["total", "power", "those", "creatures"]) {

@@ -7135,6 +7135,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::Life => return "your life total".to_string(),
         CountExpr::Speed => return "your speed".to_string(),
+        CountExpr::ThoseStillExiled => {
+            return if each {
+                "for each of those cards that are still exiled".to_string()
+            } else {
+                "the number of those cards that are still exiled".to_string()
+            };
+        }
         CountExpr::BlockingIt { beyond } => {
             let rest = match beyond {
                 0 => String::new(),
