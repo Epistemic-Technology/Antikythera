@@ -1779,6 +1779,10 @@ pub struct ThisWayLog {
     /// (CR 701.57a), for "the discovered card's mana value"
     /// (`CountExpr::DiscoveredMv`).
     pub discovered: Option<u32>,
+    /// The spells and abilities the resolution countered (CR 701.5),
+    /// for "each spell and ability countered this way"
+    /// (`CountExpr::CounteredThisWay`).
+    pub countered: u32,
 }
 
 /// A copy effect that ends (`GameState::temp_copies`).

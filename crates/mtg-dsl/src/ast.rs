@@ -782,6 +782,9 @@ pub enum CountExpr {
     /// `discovered mana value`: "the discovered card's mana value" (the
     /// card a discover of this resolution found, Hit the Mother Lode).
     DiscoveredMv,
+    /// `spell and ability countered this way`: "for each spell and
+    /// ability countered this way" (Glen Elendra's Answer).
+    CounteredThisWay,
     /// `card types in graveyards`: "the number of card types among cards
     /// in all graveyards".
     CardTypesInGraveyards,
@@ -5878,6 +5881,10 @@ pub enum Recipient {
     OpponentsWithout(u16),
     /// `each player who doesn't have max speed` (CR 702.179e).
     WithoutMaxSpeed,
+    /// `all spells and abilities your opponents control`: "all spells your
+    /// opponents control and all abilities your opponents control" (Glen
+    /// Elendra's Answer), every one on the stack.
+    OpponentsStack,
     /// `each player who controls most creature`: "each player who controls
     /// the most creatures" (ties included), judged as it happens.
     MostControl(u16),

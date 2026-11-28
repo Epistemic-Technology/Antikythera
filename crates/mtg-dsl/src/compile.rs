@@ -3552,6 +3552,7 @@ impl Compiler<'_> {
             A::DamageThisWay { excess, .. } => C::DamageThisWay { excess: *excess },
             A::CardTypesInGraveyards => C::CardTypesInAllGraveyards,
             A::DiscoveredMv => C::DiscoveredMv,
+            A::CounteredThisWay => C::CounteredThisWay,
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(mtg_core::card::CounterKind::Loyalty),
@@ -3907,6 +3908,7 @@ impl Compiler<'_> {
             Recipient::Declined(_) => CoreRecipient::Declined,
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
+            Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }

@@ -2771,6 +2771,10 @@ impl<'a> Ctx<'a> {
                 None => "each player".to_string(),
             },
             Recipient::WithoutMaxSpeed => "each player who doesn't have max speed".to_string(),
+            Recipient::OpponentsStack => {
+                "all spells your opponents control and all abilities your opponents control"
+                    .to_string()
+            }
             Recipient::OpponentsWithout(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
                     "each opponent who doesn't control {}",
@@ -7495,6 +7499,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card types among cards in all graveyards".to_string(),
         ),
         CountExpr::DiscoveredMv => return "the discovered card's mana value".to_string(),
+        // "for each spell and ability countered this way" (Glen Elendra's
+        // Answer).
+        CountExpr::CounteredThisWay => (
+            "spell and ability countered this way".to_string(),
+            "spells and abilities countered this way".to_string(),
+        ),
         CountExpr::DamageThisWay { excess, to_that } => {
             return if *to_that {
                 "the amount of excess damage dealt to that creature this way".to_string()
@@ -15428,6 +15438,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ThisWayToBattlefield { .. } if *among_them => {
                     "return it to the battlefield under your control".to_string()
                 }
+                // "you may put one of those cards with mana value 4 or less
+                // onto the battlefield instead of putting it into your
+                // hand" (Back for Seconds).
+                ChooseAct::ThisWayHandToBattlefield => {
+                    let all = cards();
+                    let tail = all
+                        .split_once(" card")
+                        .map_or("", |(_, t)| t.trim_start_matches('s'));
+                    format!(
+                        "{}put one of those cards{tail} onto the battlefield instead of putting it into your hand",
+                        if *up_to { "you may " } else { "" }
+                    )
+                }
                 ChooseAct::ThisWayToBattlefield { any } => format!(
                     "return {} put into {} graveyard this way to the battlefield under your control",
                     cards(),
@@ -19586,6 +19609,9 @@ fn lowercase_first(s: &str) -> String {
                 // "If you do, discard cards equal to ..." (Vanish into
                 // Memory).
                 | "Discard"
+                // "When enchanted creature dies, mill cards equal to its
+                // power." (Avatar Destiny).
+                | "Mill"
                 | "This"
                 | "That"
                 | "The"
@@ -19712,6 +19738,23 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     if s.effects.len() >= 2 && text.contains(" and for each ") {
         return shared_for_each(&text);
+    }
+    // "Return this card to its owner's hand and up to one creature card
+    // milled this way to the battlefield under your control." (Avatar
+    // Destiny): one "return" for both, the source named as a card in its
+    // graveyard. The milled cards are the controller's own.
+    if s.effects.len() == 2
+        && let Some(rest) = text
+            .strip_prefix("return ")
+            .and_then(|t| t.split_once(" to its owner's hand and put up to one "))
+        && rest.0.starts_with("this ")
+        && let Some(kind) = rest
+            .1
+            .strip_suffix(" card from among the cards milled this way onto the battlefield")
+    {
+        return format!(
+            "return this card to its owner's hand and up to one {kind} card milled this way to the battlefield under your control"
+        );
     }
     text
 }

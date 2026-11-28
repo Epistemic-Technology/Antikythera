@@ -333,6 +333,7 @@ impl Decompiler<'_> {
             },
             C::CardTypesInAllGraveyards => A::CardTypesInGraveyards,
             C::DiscoveredMv => A::DiscoveredMv,
+            C::CounteredThisWay => A::CounteredThisWay,
             C::CardTypesInGraveyard => A::CardTypesInGraveyard,
             C::Plus(n, inner) => A::Plus {
                 n: *n,
@@ -1113,6 +1114,7 @@ impl Decompiler<'_> {
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
+            CoreRecipient::OpponentsStack => Recipient::OpponentsStack,
             CoreRecipient::DamagedThisWay => Recipient::DamagedThisWay,
             CoreRecipient::Rest => Recipient::Rest,
             CoreRecipient::Accepted => Recipient::Declined(crate::ast::Declined {

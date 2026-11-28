@@ -2646,6 +2646,9 @@ pub enum CountExpr {
     /// discovered card's mana value" (Hit the Mother Lode); `u32::MAX`
     /// with none (so "is less than 10" fails).
     DiscoveredMv,
+    /// The spells and abilities the resolution countered: "for each spell
+    /// and ability countered this way" (Glen Elendra's Answer).
+    CounteredThisWay,
     /// Card types among cards in all graveyards (Tarmogoyf; CR 205.2a).
     CardTypesInAllGraveyards,
     /// Counters of a kind on the source ("the number of +1/+1 counters on
@@ -3133,7 +3136,8 @@ impl CountExpr {
             | CountExpr::X
             | CountExpr::TargetPlayerCards { .. }
             | CountExpr::DamageThisWay { .. }
-            | CountExpr::DiscoveredMv => false,
+            | CountExpr::DiscoveredMv
+            | CountExpr::CounteredThisWay => false,
         }
     }
 }
@@ -5304,6 +5308,10 @@ pub enum Recipient {
     /// turn, you may cast cards exiled this way without paying their mana
     /// costs.", "those cards"; `ThisWay::Exiled`).
     ExiledThisWay,
+    /// Every spell and ability on the stack an opponent of the effect's
+    /// controller controls ("Counter all spells your opponents control
+    /// and all abilities your opponents control", Glen Elendra's Answer).
+    OpponentsStack,
 }
 
 /// How long a "becomes a copy" effect lasts (CR 611.2b).
@@ -8391,6 +8399,11 @@ pub enum ChooseAct {
     /// way"): cards this resolution put into a graveyard (CR 608.2c),
     /// still there, onto the battlefield under the controller's control.
     ThisWayToBattlefield { any: bool },
+    /// "you may put one of those cards with mana value 4 or less onto
+    /// the battlefield instead of putting it into your hand" (Back for
+    /// Seconds): cards this resolution put into a hand, still there, onto
+    /// the battlefield under the controller's control.
+    ThisWayHandToBattlefield,
     /// "you may attach an Equipment you control to it" (permanents you
     /// control): attached to the `n`th target (CR 701.3).
     AttachToTarget(u8),

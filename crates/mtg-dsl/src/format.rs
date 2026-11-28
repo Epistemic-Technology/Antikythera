@@ -592,6 +592,9 @@ impl Fmt {
                 None => "each player".to_string(),
             },
             Recipient::WithoutMaxSpeed => "each player who doesn't have max speed".to_string(),
+            Recipient::OpponentsStack => {
+                "all spells and abilities your opponents control".to_string()
+            }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
@@ -4955,6 +4958,9 @@ impl Fmt {
                             counter(k, Num::N(1))
                         ))
                     ),
+                    ChooseAct::ThisWayHandToBattlefield => format!(
+                        "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
+                    ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },
@@ -6000,6 +6006,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
         CountExpr::DiscoveredMv => "discovered mana value".to_string(),
+        CountExpr::CounteredThisWay => "spell and ability countered this way".to_string(),
         CountExpr::DamageThisWay {
             excess: true,
             to_that: true,

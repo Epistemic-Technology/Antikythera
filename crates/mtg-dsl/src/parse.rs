@@ -14052,6 +14052,30 @@ impl P {
                 f.who = Some(mtg_core::card::Who::Opponents);
                 (ChooseAct::ExileToGraveyard, f)
             }
+            // `put up to 1 card with mana value 4 or less returned this way
+            // onto battlefield instead of hand chosen` (Back for Seconds).
+            "put"
+                if {
+                    let at = self.pos;
+                    let d = card_filter(self).is_ok()
+                        && self.at_words(&["returned", "this", "way", "onto"]);
+                    self.pos = at;
+                    d
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.expect_words(&[
+                    "returned",
+                    "this",
+                    "way",
+                    "onto",
+                    "battlefield",
+                    "instead",
+                    "of",
+                    "hand",
+                ])?;
+                (ChooseAct::ThisWayHandToBattlefield, f)
+            }
             // `put up to 1 land card discarded this way onto battlefield
             // tapped chosen`.
             "put"
@@ -18675,6 +18699,9 @@ impl P {
         if self.eat_words(&["discovered", "mana", "value"]) {
             return Ok(CountExpr::DiscoveredMv);
         }
+        if self.eat_words(&["spell", "and", "ability", "countered", "this", "way"]) {
+            return Ok(CountExpr::CounteredThisWay);
+        }
         if self.eat_words(&["damage", "dealt", "this", "way"]) {
             return Ok(CountExpr::DamageThisWay {
                 excess: false,
@@ -19991,6 +20018,17 @@ impl P {
         // "each player who doesn't have max speed" (Outpace Oblivion).
         if self.eat_words(&["each", "player", "who", "doesn't", "have", "max", "speed"]) {
             return Ok(Recipient::WithoutMaxSpeed);
+        }
+        if self.eat_words(&[
+            "all",
+            "spells",
+            "and",
+            "abilities",
+            "your",
+            "opponents",
+            "control",
+        ]) {
+            return Ok(Recipient::OpponentsStack);
         }
         if self.at_word("each")
             && matches!(self.word_at(1).as_deref(), Some("opponent" | "player"))

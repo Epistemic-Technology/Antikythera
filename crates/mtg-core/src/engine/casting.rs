@@ -1775,6 +1775,9 @@ impl GameState {
                     .as_ref()
                     .map_or(0, |log| if *excess { log.excess } else { log.damage });
             }
+            CountExpr::CounteredThisWay => {
+                return self.this_way.as_ref().map_or(0, |log| log.countered);
+            }
             CountExpr::DiscoveredMv => {
                 return self
                     .this_way
@@ -2253,6 +2256,23 @@ impl GameState {
                     .copied()
                     .filter(|id| card_ok(*id))
                     .collect()
+            }
+            // "one of those cards": the resolution's cards put into a
+            // hand, still there.
+            ChooseAct::ThisWayHandToBattlefield => {
+                self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::PutInHand))
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| o.zone == Zone::Hand && o.owner == p)
+                                && card_ok(*id)
+                        })
+                        .collect()
+                })
             }
             // "a creature card put into your graveyard this way": the
             // resolution's cards put into a graveyard, still there.
@@ -2752,6 +2772,7 @@ impl GameState {
                 | ChooseAct::GraveyardToBattlefield { .. }
                 | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
+                | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::ThisWayToBattlefield { .. } => {
                     let (tapped, counter) = match act {
                         ChooseAct::GraveyardToBattlefield {
@@ -2803,6 +2824,7 @@ impl GameState {
             act,
             ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
         ) && let Some(log) = self.this_way.as_mut()
         {
@@ -13473,6 +13495,18 @@ impl GameState {
                 self.note_group(&out);
             }
             // "cards exiled this way": still in exile (CR 608.2c).
+            Recipient::OpponentsStack => {
+                let you = ctx.controller;
+                out.extend(
+                    self.stack
+                        .iter()
+                        .filter(|id| {
+                            **id != ctx.source
+                                && self.objects.get(**id).is_some_and(|o| o.controller != you)
+                        })
+                        .map(|id| Target::Object(*id)),
+                );
+            }
             Recipient::ExiledThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -15726,6 +15760,13 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t {
                         self.counter_spell(id, *dest);
+                        // "for each spell and ability countered this way"
+                        // (Glen Elendra's Answer): it left the stack.
+                        if self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack)
+                            && let Some(log) = self.this_way.as_mut()
+                        {
+                            log.countered += 1;
+                        }
                         // "You may cast that card ... for as long as it
                         // remains exiled.": the exiled permanent card.
                         if *dest == crate::card::CounteredTo::ExilePermanent {

@@ -2077,7 +2077,8 @@ fn per_count(
         // Power and toughness are what the layers are computing.
         | CountExpr::Total(..)
         | CountExpr::DamageThisWay { .. }
-        | CountExpr::DiscoveredMv => 0,
+        | CountExpr::DiscoveredMv
+        | CountExpr::CounteredThisWay => 0,
     };
     i32::try_from(n).unwrap_or(i32::MAX)
 }
