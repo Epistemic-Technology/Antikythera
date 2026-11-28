@@ -19665,6 +19665,13 @@ impl P {
         if self.eat_words(&["mana", "spent", "this"]) {
             return Ok(CountExpr::ManaSpentThis);
         }
+        if self.eat_words(&["mana", "spent", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::ManaSpentTarget(n - 1));
+        }
         if self.eat_words(&["mana", "spent"]) {
             let that = self.eat_words(&["that", "spell"]);
             return Ok(CountExpr::ManaSpent { that });
@@ -23870,6 +23877,11 @@ impl P {
                     whose: Who::Any,
                 })));
             }
+            // `your next main phase`: "at the beginning of your next main
+            // phase" (a delayed trigger, Mana Sculpt).
+            if self.eat_words(&["your", "next", "main", "phase"]) {
+                return Ok(Trigger::NextMainPhase);
+            }
             let whose = if self.eat_word("your") {
                 // "your next upkeep" (a delayed trigger).
                 self.eat_word("next");
@@ -27612,6 +27624,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::EachPlayersEndStep
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
+        | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
         | Trigger::OpponentCreaturesAttack(_)
         | Trigger::ThisToGraveyard

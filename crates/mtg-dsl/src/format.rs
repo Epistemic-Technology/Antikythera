@@ -6017,6 +6017,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         },
         CountExpr::ManaSpent { that: false } => "mana spent".to_string(),
         CountExpr::ManaSpentThis => "mana spent this".to_string(),
+        CountExpr::ManaSpentTarget(n) => format!("mana spent target {}", n + 1),
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::ModesChosen => "modes of that spell".to_string(),
@@ -7748,6 +7749,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::When(_)
             | Trigger::BeginningOfStep { .. }
             | Trigger::NextUpkeep
+            | Trigger::NextMainPhase
             | Trigger::OnNextTurn(_)
             | Trigger::AttachedStep(_)
             | Trigger::State(_)
@@ -8066,6 +8068,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             ..
         } => "at end of combat".to_string(),
         Trigger::NextUpkeep => "at beginning of next upkeep".to_string(),
+        Trigger::NextMainPhase => "at beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             let whose = match whose {
                 Who::You if next => "your next",

@@ -7404,6 +7404,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ManaSpentThis => {
             return format!("the amount of mana spent to cast {}", this_ref(card));
         }
+        // "the amount of mana spent to cast that spell" after "Counter
+        // target spell" (Mana Sculpt).
+        CountExpr::ManaSpentTarget(_) => {
+            return "the amount of mana spent to cast that spell".to_string();
+        }
         CountExpr::ManaSpent { that } => {
             let it = if *that {
                 "that spell"
@@ -21614,6 +21619,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             enchanted_noun(ctx.card)
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
+        Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             if next && *step == Step::Upkeep && *whose == Who::Any {
                 "at the beginning of the next turn's upkeep".to_string()

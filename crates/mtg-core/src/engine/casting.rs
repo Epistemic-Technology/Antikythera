@@ -1610,6 +1610,12 @@ impl GameState {
                         .unwrap_or(0),
                 };
             }
+            CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
+                Some(Target::Object(id)) => {
+                    self.spent_on(*id).count(crate::card::SpentKind::Total) as usize
+                }
+                _ => 0,
+            },
             CountExpr::TargetColors(n) => match ctx.targets.get(*n) {
                 Some(Target::Object(id)) => self
                     .characteristics_or_lki(*id)
@@ -18570,6 +18576,14 @@ impl GameState {
                     ctx.trigger_amount = outer;
                 }
             }
+            Effect::FixAmount { n, then } => {
+                let outer = ctx.trigger_amount;
+                ctx.trigger_amount = self.eval_num(*n, ctx);
+                for e in then {
+                    self.apply_effect(ctx, e);
+                }
+                ctx.trigger_amount = outer;
+            }
             Effect::IfExcessDamage(then) => {
                 if self.this_way.as_ref().is_some_and(|l| l.excess > 0) {
                     for e in then {
@@ -19709,7 +19723,7 @@ impl GameState {
                                     def,
                                     trigger_obj: None,
                                     trigger_player: Some(p),
-                                    trigger_amount: 0,
+                                    trigger_amount: ctx.trigger_amount,
                                 },
                                 this_turn: *this_turn,
                                 forever: false,
@@ -19736,7 +19750,7 @@ impl GameState {
                             def,
                             trigger_obj: Some(id),
                             trigger_player: None,
-                            trigger_amount: 0,
+                            trigger_amount: ctx.trigger_amount,
                         },
                         this_turn: *this_turn,
                         forever: false,

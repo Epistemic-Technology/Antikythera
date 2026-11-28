@@ -3648,6 +3648,7 @@ impl Compiler<'_> {
                 C::Happened(TurnCount::of(TurnEvent::CreatureLeft, TurnWho::You))
             }
             A::TargetColors(n) => C::TargetColors(target_index(self.tmap, *n)),
+            A::ManaSpentTarget(n) => C::TargetSpent(target_index(self.tmap, *n)),
             A::ColorsAmong(f) => C::ColorsAmong(self.filter(f)),
             A::CardTypesAmong(f) => C::CardTypesAmong(self.filter(f)),
             A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
@@ -6567,6 +6568,35 @@ impl Compiler<'_> {
                 if format!("{effects:?}").contains("Granter") {
                     return self.err("`granter` isn't supported in a delayed ability");
                 }
+                // "add an amount of {C} equal to the amount of mana spent to
+                // cast that spell at the beginning of your next main phase"
+                // (Mana Sculpt): the amount is fixed as the delayed trigger
+                // is created, about the creating ability's target (CR
+                // 608.2h), and the delayed ability adds that much.
+                let mut effects = effects;
+                let mut fixed = None;
+                for e in &mut effects {
+                    if let CoreEffect::AddManaTimes { count, .. } = e
+                        && let mtg_core::card::Num::Count(i) = *count
+                        && matches!(
+                            self.card.counts.get(usize::from(i)).map(|c| &c.expr),
+                            Some(crate::ast::CountExpr::ManaSpentTarget(_))
+                        )
+                    {
+                        fixed = Some(*count);
+                        *count = mtg_core::card::Num::ThatMuch;
+                    }
+                }
+                if fixed.is_none()
+                    && self.card.counts.iter().enumerate().any(|(i, c)| {
+                        matches!(c.expr, crate::ast::CountExpr::ManaSpentTarget(_))
+                            && format!("{effects:?}").contains(&format!("Count({i})"))
+                    })
+                {
+                    return self.err(
+                        "a delayed ability reads `mana spent target N` only as the amount it adds",
+                    );
+                }
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
@@ -6577,10 +6607,17 @@ impl Compiler<'_> {
                         targets: own_targets,
                         effects,
                     }));
-                out.push(CoreEffect::Delayed {
+                let delayed = CoreEffect::Delayed {
                     ability: id,
                     about: r(*about),
                     this_turn: *this_turn,
+                };
+                out.push(match fixed {
+                    Some(n) => CoreEffect::FixAmount {
+                        n,
+                        then: vec![delayed],
+                    },
+                    None => delayed,
                 });
             }
             Effect::CreateReplacement(rep) if rep.cond.is_some() => {
@@ -7636,6 +7673,16 @@ impl Compiler<'_> {
                 step: mtg_core::turn::Step::End,
                 whose: Who::Any,
             },
+            Trigger::NextMainPhase => TriggerSpec::Either(Box::new((
+                TriggerSpec::BeginningOfStep {
+                    step: mtg_core::turn::Step::PrecombatMain,
+                    whose: Who::You,
+                },
+                TriggerSpec::BeginningOfStep {
+                    step: mtg_core::turn::Step::PostcombatMain,
+                    whose: Who::You,
+                },
+            ))),
             Trigger::NextUpkeep => TriggerSpec::BeginningOfStep {
                 step: mtg_core::turn::Step::Upkeep,
                 whose: Who::Any,

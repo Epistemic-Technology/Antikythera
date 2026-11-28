@@ -2995,6 +2995,9 @@ impl Decompiler<'_> {
                 Effect::IfThisWay(self.this_way_cond(cond), self.sentences(then))
             }
             CoreEffect::IfExcessDamage(then) => Effect::IfExcessDamage(self.sentences(then), false),
+            // The amount a delayed ability adds, fixed as it is created
+            // (Mana Sculpt): its count isn't kept, so `that much`.
+            CoreEffect::FixAmount { then, .. } => self.effect(&then[0]),
             CoreEffect::IfAny { conds, then } => Effect::Either {
                 conds: conds
                     .iter()
@@ -3460,6 +3463,24 @@ impl Decompiler<'_> {
                     second: Box::new(Trigger::Transforms),
                     whenever: true,
                 }
+            }
+            // "At the beginning of your next main phase" (Mana Sculpt).
+            TriggerSpec::Either(pair)
+                if matches!(
+                    (&pair.0, &pair.1),
+                    (
+                        TriggerSpec::BeginningOfStep {
+                            step: mtg_core::turn::Step::PrecombatMain,
+                            whose: mtg_core::card::Who::You,
+                        },
+                        TriggerSpec::BeginningOfStep {
+                            step: mtg_core::turn::Step::PostcombatMain,
+                            whose: mtg_core::card::Who::You,
+                        },
+                    )
+                ) =>
+            {
+                Trigger::NextMainPhase
             }
             // "When you cast or cycle ~".
             TriggerSpec::Either(pair)

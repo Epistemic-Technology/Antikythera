@@ -4878,7 +4878,18 @@ also works ("Draw a card at the beginning of the next turn's upkeep";
 about a target player, `delayed target player: that player draws 1 card
 at beginning of the next turn's upkeep` prints "Target player draws a
 card at the beginning of the next turn's upkeep.", `that player` in it
-being the player it is about; `at beginning of next upkeep` is the same
+being the player it is about; `at beginning of your next main phase` is
+"at the beginning of your next main phase" (the controller's next
+precombat or postcombat main phase, whichever begins first: later this
+turn if one is still to come; CR 505.1), and in it `add {C} count equal
+mana spent target 1` is "add an amount of {C} equal to the amount of mana
+spent to cast that spell" about the creating spell's target, the amount
+fixed as the delayed trigger is created (`spell: counter target spell; if
+you control Wizard, delayed this: add {C} count equal mana spent target 1
+at beginning of your next main phase`, Mana Sculpt; CR 608.2h: the
+countered spell's mana spent, 0 for a spell not cast; while a card with
+the count is in the game, every cast records what was spent); the mana
+empties from the pool as that main phase ends. `at beginning of next upkeep` is the same
 trigger printed "at the beginning of the next upkeep": `triggered when
 other creature you control leaves the battlefield: delayed this:
 transform this at beginning of next upkeep`, "When another creature you

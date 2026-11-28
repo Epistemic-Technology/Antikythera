@@ -706,6 +706,9 @@ pub enum CountExpr {
     /// `mana spent this`: "the amount of mana spent to cast this
     /// creature" (Astelli Reclaimer), the same count as `mana spent`.
     ManaSpentThis,
+    /// `mana spent target 1`: "the amount of mana spent to cast that
+    /// spell" about a target spell (Mana Sculpt, CR 601.2h).
+    ManaSpentTarget(usize),
     /// `opponents graveyards [<filter>]`: "cards in your opponents'
     /// graveyards".
     CardsInOpponentsGraveyards(Option<Filter>),
@@ -5117,6 +5120,10 @@ pub enum Trigger {
     /// of the next upkeep" (Aang, at the Crossroads), the same as `at
     /// beginning of the next turn's upkeep` printed without "turn's".
     NextUpkeep,
+    /// `at beginning of your next main phase`: a delayed trigger's "at the
+    /// beginning of your next main phase" (Mana Sculpt): the controller's
+    /// next precombat or postcombat main phase, whichever comes first.
+    NextMainPhase,
     /// `at beginning of enchanted controller's upkeep`: "At the beginning
     /// of the upkeep of enchanted creature's controller".
     AttachedStep(Step),
