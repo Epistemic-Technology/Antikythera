@@ -9510,6 +9510,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
         Effect::Populate => Clause::imperative("populate".to_string()),
+        // "Repeat this process once." (Calamity, Galloping Inferno).
+        Effect::Repeat(Num::N(1)) => Clause::imperative("repeat this process once".to_string()),
         Effect::Repeat(n) => Clause::imperative(format!(
             "repeat this process {} more times",
             count_words(*n, "one")
@@ -10365,6 +10367,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 AmongWords::It => "it".to_string(),
                 AmongWords::ThatCard => "that card".to_string(),
                 AmongWords::ExiledCard => "the exiled card".to_string(),
+                AmongWords::DiscardedCard => "the discarded card".to_string(),
                 AmongWords::Them
                 | AmongWords::Those
                 | AmongWords::TheExiled
@@ -12019,6 +12022,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             to,
             that_card,
             harmonize: true,
+            ..
         } => {
             // "Target instant or sorcery card in your graveyard gains
             // harmonize until end of turn. Its harmonize cost is equal to
@@ -12035,6 +12039,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.verb(*to, "gains", "gain")
                 ),
             )
+        }
+        // "That card gains flashback {0} until end of turn" (Archmage's
+        // Newt).
+        Effect::GrantFlashback { to, free: true, .. } => {
+            let s = ctx
+                .subj(*to)
+                .replacen(" from your graveyard", " in your graveyard", 1);
+            Clause::with_subject(
+                *to,
+                s,
+                format!("{} flashback {{0}}", ctx.verb(*to, "gains", "gain")),
+            )
+            .until_eot()
         }
         Effect::GrantFlashback { to, that_card, .. } => {
             // "Target instant or sorcery card in your graveyard gains
@@ -17672,7 +17689,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Some(rest) => format!("{who} is {rest}"),
                     None => format!("{who}{}", &t["it".len()..]),
                 }
-            } else if matches!(c, StaticCond::SourceCountersThere { .. })
+            } else if matches!(c, StaticCond::SourceCountersThere { named: false, .. })
                 && ctx.source_mentioned
                 && !is_spell(ctx.card)
             {
@@ -18285,6 +18302,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         p
                     };
                     format!("that target is {p}")
+                }
+                // "That card gains flashback {0} until end of turn instead
+                // if this creature is saddled." (Archmage's Newt): the
+                // sentence's subject is another object, so the source is
+                // named.
+                InsteadCond::Static(StaticCond::Saddled) => {
+                    format!("{} is saddled", this_ref(ctx.card))
                 }
                 InsteadCond::Static(c) => static_cond_text(c, ctx.card),
                 InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
@@ -25827,7 +25851,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             count_words(Num::N(*n), "one"),
             kind.name()
         ),
-        StaticCond::SourceCountersThere { kind, n } => format!(
+        StaticCond::SourceCountersThere { kind, n, .. } => format!(
             "there are {} or more {} counters on {}",
             count_words(Num::N(*n), "one"),
             kind.name(),

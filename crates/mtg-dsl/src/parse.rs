@@ -7624,7 +7624,8 @@ impl P {
             self.expect_words(&["or", "more"])?;
             let kind = self.counter_kind()?;
             self.expect_words(&["on", "this"])?;
-            return Ok(StaticCond::SourceCountersThere { kind, n });
+            let named = self.eat_word("named");
+            return Ok(StaticCond::SourceCountersThere { kind, n, named });
         }
         if self.eat_words(&["opponent", "poison"]) {
             let n = self.number()?;
@@ -8385,6 +8386,8 @@ impl P {
         } else if self.eat_words(&["exiled", "card"]) || self.eat_words(&["just", "exiled", "card"])
         {
             (AmongWords::ExiledCard, None, None)
+        } else if self.eat_words(&["discarded", "card"]) {
+            (AmongWords::DiscardedCard, None, None)
         } else {
             let count = if self.eat_words(&["up", "to"]) {
                 let Some(Tok::Num(n)) = self.peek().cloned() else {
@@ -10645,6 +10648,8 @@ impl P {
             // without paying its mana cost", the card this resolution
             // exiled (Etrata; `cast free exiled card` is hideaway's).
             || self.at_words(&["cast", "free", "just", "exiled", "card"])
+            // `cast free discarded card` (Malcolm, Alluring Scoundrel).
+            || self.at_words(&["cast", "free", "discarded", "card"])
         {
             return self.cast_among();
         }
@@ -11764,12 +11769,17 @@ impl P {
             "gain" | "gains" if self.at_word("flashback") || self.at_word("harmonize") => {
                 let harmonize = self.at_word("harmonize");
                 self.pos += 1;
-                let that_card = self.eat_words(&["that", "card"]);
+                let free = !harmonize && matches!(self.peek(), Some(Tok::Sym(s)) if s == "0");
+                if free {
+                    self.pos += 1;
+                }
+                let that_card = !free && self.eat_words(&["that", "card"]);
                 self.until_end_of_turn();
                 Ok(Effect::GrantFlashback {
                     to: subject,
                     that_card,
                     harmonize,
+                    free,
                 })
             }
             "gain" | "gains" => {

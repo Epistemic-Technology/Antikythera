@@ -2961,7 +2961,7 @@ impl Compiler<'_> {
                     at_least: false,
                 }),
             ),
-            StaticCond::SourceCountersThere { kind, n } => StaticCondition::SourceCounters {
+            StaticCond::SourceCountersThere { kind, n, .. } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: *n,
                 at_least: true,
@@ -6913,6 +6913,7 @@ impl Compiler<'_> {
                 let filter = filter.as_ref().map(|f| self.filter(f));
                 out.push(CoreEffect::CastAmong {
                     exiled: words.many(),
+                    discarded: *words == crate::ast::AmongWords::DiscardedCard,
                     count: *count,
                     filter,
                     mv: *mv,
@@ -7254,10 +7255,16 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
-            Effect::GrantFlashback { to, harmonize, .. } => {
+            Effect::GrantFlashback {
+                to,
+                harmonize,
+                free,
+                ..
+            } => {
                 out.push(CoreEffect::GrantFlashback {
                     to: r(*to),
                     harmonize: *harmonize,
+                    free: *free,
                 });
             }
             Effect::LoyaltyAnyTime(f) => {

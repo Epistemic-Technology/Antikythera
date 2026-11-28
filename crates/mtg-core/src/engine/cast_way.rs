@@ -203,6 +203,12 @@ impl GameState {
             (Zone::Hand, _) => AltCast::Hand,
             (Zone::Graveyard, _) if mayhem => AltCast::Mayhem,
             (Zone::Graveyard, _) if escape => AltCast::Escape,
+            // "gains flashback {0} until end of turn".
+            (Zone::Graveyard, _)
+                if gdef.flashback.is_none() && self.granted_flashback_free.contains(&id) =>
+            {
+                AltCast::Free
+            }
             (Zone::Exile, AltCast::Foretold) => AltCast::Foretell,
             // CR 702.170d: without paying its mana cost.
             (Zone::Exile, AltCast::Plotted) => AltCast::Free,

@@ -223,6 +223,9 @@ pub enum AmongWords {
     ThatCard,
     /// `exiled card`: "the exiled card".
     ExiledCard,
+    /// `discarded card`: "the discarded card" (the card the resolution
+    /// discarded, in the graveyard).
+    DiscardedCard,
     /// `from among them`: "from among them" (the cards exiled).
     Them,
     /// `from among those cards`: "from among those cards".
@@ -3906,9 +3909,14 @@ pub enum StaticCond {
         n: u32,
         exact: bool,
     },
+    /// `there are 3 or more brick counters on this`: "there are three
+    /// or more brick counters on this artifact" ("on it" once the effect
+    /// has named the source; `on this named` names it again: "on
+    /// Malcolm", Malcolm, Alluring Scoundrel).
     SourceCountersThere {
         kind: CounterKind,
         n: u32,
+        named: bool,
     },
     /// `this has one or more +1/+1 counters`: "this creature has one or
     /// more +1/+1 counters on it" (Ingenious Prodigy; `1 or more` prints
@@ -8838,6 +8846,9 @@ pub enum Effect {
         /// `gains harmonize`: "... gains harmonize until end of turn. Its
         /// harmonize cost is equal to its mana cost."
         harmonize: bool,
+        /// `gains flashback {0}`: "... gains flashback {0} until end of
+        /// turn" (Archmage's Newt).
+        free: bool,
     },
     /// `grant graveyard cast to creature cards`: "Creature cards in your
     /// graveyard gain \"You may cast this card from your graveyard\" until

@@ -2663,6 +2663,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::CastAmong {
                 exiled,
+                discarded,
                 count,
                 filter,
                 mv,
@@ -2671,6 +2672,8 @@ impl Decompiler<'_> {
             } => Effect::CastAmong {
                 words: if *exiled {
                     crate::ast::AmongWords::TheExiled
+                } else if *discarded {
+                    crate::ast::AmongWords::DiscardedCard
                 } else {
                     crate::ast::AmongWords::ThatCard
                 },
@@ -2950,10 +2953,15 @@ impl Decompiler<'_> {
                 blocker: Self::recipient(*blocker),
                 attacker: Self::recipient(*attacker),
             },
-            CoreEffect::GrantFlashback { to, harmonize } => Effect::GrantFlashback {
+            CoreEffect::GrantFlashback {
+                to,
+                harmonize,
+                free,
+            } => Effect::GrantFlashback {
                 to: Self::recipient(*to),
                 that_card: false,
                 harmonize: *harmonize,
+                free: *free,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {

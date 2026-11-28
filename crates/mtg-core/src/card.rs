@@ -6905,9 +6905,14 @@ pub enum Effect {
     /// ("that card": `EffectCtx::created`) wherever it is (exile, or the
     /// top of a library after "look at the top card"). `mv` bounds the
     /// spell's mana value (at most, or with `below` less than). Sets "if
-    /// you do" to whether one will be cast.
+    /// you do" to whether one will be cast. With `discarded`, the card
+    /// the resolution discarded (`ThisWay::Discarded`), still in the
+    /// graveyard ("you may cast the discarded card without paying its mana
+    /// cost", Malcolm, Alluring Scoundrel).
     CastAmong {
         exiled: bool,
+        #[serde(default)]
+        discarded: bool,
         count: Option<u8>,
         filter: Option<ObjFilter>,
         mv: Option<Num>,
@@ -7823,6 +7828,10 @@ pub enum Effect {
         /// "... gains harmonize until end of turn. Its harmonize cost is
         /// equal to its mana cost." (CR 702.180a) instead.
         harmonize: bool,
+        /// "That card gains flashback {0} until end of turn" (Archmage's
+        /// Newt): the flashback cost is {0}, not the mana cost.
+        #[serde(default)]
+        free: bool,
     },
     /// "Creature cards in your graveyard gain \"You may cast this card from
     /// your graveyard\" until end of turn." (Case of the Uneaten Feast):

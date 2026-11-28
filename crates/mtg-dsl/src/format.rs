@@ -1608,6 +1608,7 @@ impl Fmt {
                         s.push_str("just exiled card");
                     }
                     AmongWords::ExiledCard => s.push_str("exiled card"),
+                    AmongWords::DiscardedCard => s.push_str("discarded card"),
                     AmongWords::Them
                     | AmongWords::Those
                     | AmongWords::TheExiled
@@ -2247,10 +2248,12 @@ impl Fmt {
                 to,
                 that_card,
                 harmonize,
+                free,
             } => format!(
-                "{} gains {}{}",
+                "{} gains {}{}{}",
                 self.recipient(*to, t),
                 if *harmonize { "harmonize" } else { "flashback" },
+                if *free { " {0}" } else { "" },
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
@@ -9476,9 +9479,11 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::SourceLacksCounter(kind) => {
             format!("this doesn't have {} counter", kind.name())
         }
-        StaticCond::SourceCountersThere { kind, n } => {
-            format!("there are {n} or more {} counters on this", kind.name())
-        }
+        StaticCond::SourceCountersThere { kind, n, named } => format!(
+            "there are {n} or more {} counters on this{}",
+            kind.name(),
+            if *named { " named" } else { "" }
+        ),
         StaticCond::SourceCountersBound { kind, n, exact } => format!(
             "this has {} {n} {} counters",
             if *exact { "exactly" } else { "fewer than" },
