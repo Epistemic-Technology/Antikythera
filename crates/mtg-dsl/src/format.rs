@@ -3265,13 +3265,26 @@ impl Fmt {
                 what,
                 free,
                 wording,
+                many,
             } => format!(
-                "copy {}{} may cast{}",
-                self.recipient(*what, t),
+                "copy {}{} may cast{}{}",
+                match wording {
+                    crate::ast::CopyCastWording::ThoseExiledCards => {
+                        "those exiled cards".to_string()
+                    }
+                    crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
+                    _ => self.recipient(*what, t),
+                },
                 if *wording == crate::ast::CopyCastWording::Then {
                     " then"
                 } else {
                     ""
+                },
+                match many {
+                    crate::ast::CopyMany::One => String::new(),
+                    crate::ast::CopyMany::Any => " any number".to_string(),
+                    crate::ast::CopyMany::UpTo(n) => format!(" up to {n}"),
+                    crate::ast::CopyMany::TotalMv(n) => format!(" total mana value {n}"),
                 },
                 if *free { " free" } else { "" }
             ),
@@ -5969,6 +5982,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             format!("the {verb} {noun} is mana value {n}{tail}")
         }
         ThisWayWording::IsDealtExcess => format!("{what} is excess damaged this way"),
+        ThisWayWording::TwoShareType => {
+            format!("two cards that share card type were {verb} this way")
+        }
         _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }
@@ -8156,6 +8172,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
         K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
+        K::NonMana => "an ability that isn't a mana ability",
     };
     format!("{who} {what}")
 }
@@ -8976,6 +8993,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {}", activates_words(*whose, *kind))
         }
         Trigger::Transforms => "whenever this transforms".to_string(),
+        Trigger::AttackTriggersAbility => {
+            "whenever creature you control attacking triggers its ability".to_string()
+        }
         Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
         Trigger::EntersBatch(f) if f.or.as_deref() == Some(&crate::ast::Filter::this()) => {
             let mut main = f.clone();
@@ -9133,7 +9153,14 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::ExileCards => {
-                if let Some(g) = &c.exile_cards {
+                if let Some(g) = &c.exile_cards
+                    && let Some(k) = g.pips
+                {
+                    let what = g.filter.as_ref().map_or(String::new(), |f| filter(f) + " ");
+                    parts.push(format!(
+                        "exile any number {what}cards from graveyard with {k} symbols"
+                    ));
+                } else if let Some(g) = &c.exile_cards {
                     let n = if g.x {
                         "X ".to_string()
                     } else if g.n > 1 {

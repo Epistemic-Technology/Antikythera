@@ -5894,6 +5894,13 @@ impl GameState {
         !(c.blight > 0 && self.creatures_of(p).next().is_none())
             && (c.process == 0 || self.process_candidates(p).len() >= c.process as usize)
             && self.evidence_payable(p, c.evidence, except)
+            && c.exile_pips.is_none_or(|(color, n)| {
+                self.pip_cards(p, color, except)
+                    .iter()
+                    .map(|(_, k)| *k)
+                    .sum::<u32>()
+                    >= u32::from(n)
+            })
             && (!c.forage || self.forage_payable(p, except))
             && c.craft
                 .as_deref()
@@ -5904,6 +5911,40 @@ impl GameState {
                 }
                 _ => true,
             }
+    }
+
+    /// The cards of `color` in `p`'s graveyard (other than `except`) a
+    /// "with fifteen or more black mana symbols among their mana costs"
+    /// cost (`Cost::exile_pips`) may exile, each with the number of its
+    /// mana cost's symbols of that color (CR 107.4: a hybrid or Phyrexian
+    /// symbol counts once), the most first.
+    pub fn pip_cards(
+        &self,
+        p: PlayerId,
+        color: crate::mana::Color,
+        except: ObjId,
+    ) -> Vec<(ObjId, u32)> {
+        let mut out: Vec<(ObjId, u32)> = self
+            .player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|id| *id != except)
+            .filter_map(|id| {
+                let o = &self.objects[id];
+                let c = self.base_characteristics(o);
+                c.colors.contains(color).then(|| {
+                    let pips = self
+                        .pool
+                        .get(o.def)
+                        .mana_cost
+                        .devotion(crate::mana::ColorSet::default().with(color));
+                    (id, pips)
+                })
+            })
+            .collect();
+        out.sort_by_key(|(_, k)| std::cmp::Reverse(*k));
+        out
     }
 
     /// The permanents `p` controls matching `f` (judged for the source

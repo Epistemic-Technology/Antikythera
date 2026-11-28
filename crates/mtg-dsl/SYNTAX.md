@@ -454,7 +454,15 @@ this`: "Exile two cards from your graveyard and this creature", one
 part; `exile this and 2 named this cards from graveyard`: "Exile this
 card and two other cards named Say Its Name from your graveyard", an
 ability activated from the graveyard exiling itself and two other
-matching cards, the name read from the source), `pay 3
+matching cards, the name read from the source; `exile any number black
+cards from graveyard with 15 symbols`: "Exile any number of black cards
+from your graveyard with fifteen or more black mana symbols among their
+mana costs", Baron Helmut Zemo: payable only with that many symbols of
+the filter's color among such cards, CR 107.4, a hybrid or Phyrexian
+symbol counting once; the payer chooses each card, `choose "Griselbrand"`
+in scenarios, and once the symbols are enough may stop, `choose done`;
+unscripted, the cards with the most symbols, as few as will do; "those
+exiled cards" are then what it exiled), `pay 3
 life`, `pay half life` ("Pay half your life, rounded up", CR 107.1a:
 always payable), `pay x life` (a spell's additional cost: "As an additional cost to
 cast this spell, pay X life."; X is announced as the spell is cast, at most
@@ -597,6 +605,7 @@ onto the battlefield if it is still there.
 | `whenever creature you control explores`, `whenever this explores`, `whenever creature you control explores land card`, `... explores nonland card` | as a creature explores (CR 701.44), whatever it revealed and even if it has left the battlefield (then judged as it last existed); it is the triggering object. `land card` ("explores a land card", Nicanzil, Current Conductor) only when it revealed a land card, `nonland card` ("explores a nonland card") when it revealed a nonland card or nothing (CR 701.44b) |
 | `whenever you tap untapped creature an opponent controls` | "Whenever you tap an untapped creature an opponent controls": a spell or ability you control (an effect, or a cost such as `tap 1 untapped creature ... chosen` in an effect) taps an untapped permanent matching the filter; it is `that creature`. Not when an opponent taps their own creature for your effect |
 | `whenever you activate an ability that targets a creature or player: copy that spell new targets` | "Whenever you activate an ability that targets a creature or player, copy that ability. You may choose new targets for the copy." (Ertha Jo, Frontier Mentor): one of the ability's targets, as activated, is a creature or a player; the ability itself is the triggering object, so `copy that spell` copies it (CR 707.10) and prints "copy that ability" |
+| `whenever creature you control attacking triggers its ability: put 1 quest counter on this; then if this has 4 or more quest counters, you may copy that spell new targets` | "Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy." (Firebender Ascension): as an ability of a creature its controller controls that triggers on that creature's own attack ("Whenever this creature attacks", firebending; the creature attacking) is put on the stack, this triggers, so it goes on above that ability (CR 603.3) and a copy resolves first; that ability is the triggering object, `copy that spell` printing "copy that ability" (CR 707.10; the copy has its mode and X, `choose "Llanowar Elves"` in scenarios for a new target). An opponent's creature's, or a trigger on something else (entering), doesn't count. |
 | `whenever you activate an ability of a creature`, `whenever you activate an exhaust ability`, `whenever an opponent activates a loyalty ability`, `whenever you activate a ninjutsu ability`, `whenever you foretell a card` | as an activated ability is activated (CR 602.2), before it resolves: of a creature (mana abilities included, CR 605.3a; mana the engine taps for automatically while paying a cost is not an activation), an exhaust ability (CR 702.177), a ninjutsu ability (CR 702.49, a card's own or one a permanent gives it, Satoru Umezawa), a card foretold (CR 702.143a: as it is exiled, not as it is cast later), a loyalty ability (CR 606). The activating player is `that player`. `whenever you activate a loyalty ability removing 2` prints "Whenever you activate a loyalty ability, if you removed two or more loyalty counters to activate it" (Way of the Mind Sculptor, CR 606.4: a −N cost of N or more, or −X with X that large) |
 | `whenever you discard one or more cards` | once for the cards you discard together (CR 603.2c), counted as `that much` ("put that many +1/+1 counters", "deals that much damage"); cards discarded before the next time a player gets priority count as together. Cycling a card discards it |
 | `whenever you sacrifice one or more Food` | once for the matching permanents you sacrifice together (CR 603.2c), counted as `that much` |
@@ -4146,9 +4155,21 @@ graveyard and`, Kaervek's "... and copy it. You may cast the copy."): a
 copy of the card is made in exile and its controller may cast it as the
 ability finishes, for its mana cost (offered only if they can pay it) or
 free; not cast, it ceases to exist; a copy of a permanent card becomes a
-token; `if you do` after it sees whether it will be cast. In scenarios,
-`cast "Murder" targeting "Hill Giant"` gives the copy's targets; the
-runner always casts it), `emblem "Name"`,
+token; `if you do` after it sees whether it will be cast. Several cards
+at once, each copied and offered in turn: `copy exiled them may cast any
+number` ("Copy them. You may cast any number of the copies.", The Tale
+of Tamiyo, after `exile any number of target ...`), `copy those exiled
+cards may cast up to 3 free` ("Copy those exiled cards. You may cast up
+to three of the copies without paying their mana costs.", Baron Helmut
+Zemo: the cards its cost exiled; at most that many cast), `copy those
+cards may cast total mana value 6 free` ("Copy those cards. You may cast
+any number of spells with total mana value 6 or less from among the
+copies without paying their mana costs.", Uldaros Theorix: a copy is
+offered only while its mana value, X 0, fits what is left of the
+total). Copies cast for their costs are paid one after another; one the
+mana left can no longer pay for isn't cast. In scenarios, `cast "Murder"
+targeting "Hill Giant"` gives the copy's targets and `decline "Murder"`
+leaves that copy uncast; unscripted, each is cast), `emblem "Name"`,
 `draw 2 cards` (you), `discard 1 card` (you), `mill 2 cards` (you),
 `scry 2`, `surveil 1`, `investigate` (create a Clue token; `investigate
 twice`; `investigate count each opponents lost life this turn`:
@@ -5807,6 +5828,11 @@ life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled
 this way into your hand" (the same cards as `milled this way cards`).
+`if two cards that share card type were milled this way, draw 1 card and
+repeat this process` prints "If two cards that share a card type were
+milled this way, draw a card and repeat this process." (The Tale of
+Tamiyo, CR 205.2a: two of the cards moved so have a card type in common,
+judged where they went; any verb of `this way` reads so).
 `return 1 creature card put into a graveyard this way it to battlefield
 under your control chosen` prints "return it to the battlefield under
 your control" (Come Back Wrong; `delayed that card: sacrifice it at

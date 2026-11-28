@@ -3926,13 +3926,22 @@ impl Compiler<'_> {
                 Some(SacCost::Filter(f)) => Some(CoreSacCost::Filter(self.filter(f))),
             },
             count: c.count,
-            exile_cards: c.exile_cards.as_ref().map(|g| {
-                Box::new(mtg_core::card::GraveExile {
-                    n: g.n,
-                    x: g.x,
-                    filter: g.filter.as_ref().map(|f| self.filter(f)),
-                    top: g.top,
-                })
+            exile_cards: c
+                .exile_cards
+                .as_ref()
+                .filter(|g| g.pips.is_none())
+                .map(|g| {
+                    Box::new(mtg_core::card::GraveExile {
+                        n: g.n,
+                        x: g.x,
+                        filter: g.filter.as_ref().map(|f| self.filter(f)),
+                        top: g.top,
+                    })
+                }),
+            exile_pips: c.exile_cards.as_ref().and_then(|g| {
+                let k = g.pips?;
+                let color = *g.filter.as_ref()?.colors.as_ref()?.first()?;
+                Some((color, k))
             }),
             reveal_hand: c.reveal_hand,
             reveal_self: c.reveal_this,
@@ -4313,6 +4322,7 @@ impl Compiler<'_> {
                 crate::ast::ThisWayWording::YouAtLeast { n, .. } => n,
                 _ => 0,
             },
+            shared_type: c.wording == crate::ast::ThisWayWording::TwoShareType,
         }
     }
 
@@ -5208,9 +5218,18 @@ impl Compiler<'_> {
                     out.push(CoreEffect::CreatedAttack);
                 }
             }
-            Effect::CastCopy { what, free, .. } => out.push(CoreEffect::CastCopy {
+            Effect::CastCopy {
+                what, free, many, ..
+            } => out.push(CoreEffect::CastCopy {
                 what: r(*what),
                 free: *free,
+                among: match many {
+                    crate::ast::CopyMany::One | crate::ast::CopyMany::Any => {
+                        mtg_core::card::CopyAmong::Each
+                    }
+                    crate::ast::CopyMany::UpTo(n) => mtg_core::card::CopyAmong::UpTo(*n),
+                    crate::ast::CopyMany::TotalMv(n) => mtg_core::card::CopyAmong::TotalMv(*n),
+                },
             }),
             Effect::CopySpells {
                 what,
@@ -6369,6 +6388,7 @@ impl Compiler<'_> {
                             negated: false,
                             by_you: true,
                             at_least: 0,
+                            shared_type: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -7207,6 +7227,7 @@ impl Compiler<'_> {
                         negated: true,
                         by_you: true,
                         at_least: 0,
+                        shared_type: false,
                     },
                     then,
                 });
@@ -8226,6 +8247,7 @@ impl Compiler<'_> {
                 kind: *kind,
             },
             Trigger::Transforms => TriggerSpec::Transforms,
+            Trigger::AttackTriggersAbility => TriggerSpec::AttackTriggersAbility,
             Trigger::ChosenLeaves => TriggerSpec::ChosenLeaves,
             Trigger::Or { first, second, .. } => {
                 TriggerSpec::Either(Box::new((self.trigger(first), self.trigger(second))))

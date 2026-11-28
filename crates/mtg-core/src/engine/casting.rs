@@ -3622,6 +3622,23 @@ impl GameState {
                 .iter()
                 .any(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller));
         }
+        if cond.shared_type {
+            let types: SmallVec<[crate::card::TypeSet; 4]> = log
+                .moved
+                .iter()
+                .filter(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller))
+                .filter_map(|m| {
+                    self.characteristics_or_lki(m.new)
+                        .or_else(|| self.characteristics_or_lki(m.old))
+                        .map(|c| c.types)
+                })
+                .collect();
+            let shared = types
+                .iter()
+                .enumerate()
+                .any(|(i, a)| types[i + 1..].iter().any(|b| a.intersects(*b)));
+            return shared != cond.negated;
+        }
         let fits = |m: &crate::state::Moved| {
             m.is(cond.verb)
                 && (!by_you || m.owner == ctx.controller)
@@ -6955,7 +6972,7 @@ impl GameState {
 
     /// `exile_castable`, the spell having the characteristics of `face`
     /// (CR 712.11c: only the face to be cast is evaluated).
-    fn exile_castable_as(
+    pub(super) fn exile_castable_as(
         &self,
         p: PlayerId,
         card: ObjId,
@@ -11183,6 +11200,30 @@ impl GameState {
             }
             None => {}
         }
+        // "Exile any number of black cards from your graveyard with
+        // fifteen or more black mana symbols among their mana costs": the
+        // payer's choice of each (CR 601.2h), until the symbols are
+        // enough, then of any more, or done (`choose done` in scenarios;
+        // unscripted, the cards with the most symbols, as few as will do).
+        if let Some((color, n)) = cost.exile_pips {
+            let mut cands = self.pip_cards(p, color, this);
+            let mut total = 0;
+            while !cands.is_empty() {
+                let enough = total >= u32::from(n);
+                let mut options: Vec<Choice> = Vec::new();
+                if enough {
+                    options.push(Choice::Done);
+                }
+                options.extend(cands.iter().map(|(c, _)| cost_pick_choice(*c, false)));
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                if enough && k == 0 {
+                    break;
+                }
+                let (id, pips) = cands.remove(k - usize::from(enough));
+                total += pips;
+                self.move_object(id, Zone::Exile, true);
+            }
+        }
         // "Exile two cards from your graveyard": the oldest that match,
         // sparing what the spell or ability being paid for (the top of the
         // stack) targets.
@@ -13152,11 +13193,28 @@ impl GameState {
     /// cast ceases to exist. "If you do" sees whether one will be.
     #[cold]
     #[inline(never)]
-    fn cast_copy(&mut self, ctx: &mut EffectCtx, what: Recipient, free: bool) {
+    fn cast_copy(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        free: bool,
+        among: crate::card::CopyAmong,
+    ) {
+        use crate::card::CopyAmong;
         let p = ctx.controller;
         let alt = if free { AltCast::Free } else { AltCast::None };
         let mut any = false;
+        // "up to three of the copies": how many more may be cast; "with
+        // total mana value 6 or less": how much mana value is left.
+        let (mut left, mut mv_left) = match among {
+            CopyAmong::Each => (u32::MAX, u32::MAX),
+            CopyAmong::UpTo(n) => (u32::from(n), u32::MAX),
+            CopyAmong::TotalMv(n) => (u32::MAX, u32::from(n)),
+        };
         for t in self.recipients(ctx, what) {
+            if left == 0 {
+                break;
+            }
             let Target::Object(card) = t else {
                 continue;
             };
@@ -13164,6 +13222,11 @@ impl GameState {
                 continue;
             };
             if matches!(o.zone, Zone::Battlefield | Zone::Stack) || o.kind != ObjKind::Card {
+                continue;
+            }
+            // CR 202.3: its mana value, X 0 (CR 107.3) when cast free.
+            let mv = self.pool.get(o.def).mana_cost.mana_value();
+            if mv > mv_left {
                 continue;
             }
             let copy = self.new_object(o.def, p, Zone::Exile);
@@ -13177,10 +13240,25 @@ impl GameState {
                     Some(Target::Object(id)) => *id,
                     _ => card,
                 },
-                _ => card,
+                // "Exile ... Copy them.": the card as it was before this
+                // resolution exiled it; one its costs exiled (Baron Helmut
+                // Zemo's) was already in exile.
+                _ => self
+                    .this_way
+                    .as_ref()
+                    .and_then(|l| {
+                        l.moved
+                            .iter()
+                            .enumerate()
+                            .find(|(i, m)| m.new == card && *i >= l.paid)
+                            .map(|(_, m)| m.old)
+                    })
+                    .unwrap_or(card),
             };
             if self.offer_exile_cast_shown(copy, alt, p, shown) {
                 any = true;
+                left -= 1;
+                mv_left = mv_left.saturating_sub(mv);
             } else {
                 self.remove_from_game(copy);
             }
@@ -21661,7 +21739,7 @@ impl GameState {
                     self.remove_from_game(copy);
                 }
             }
-            Effect::CastCopy { what, free } => self.cast_copy(ctx, *what, *free),
+            Effect::CastCopy { what, free, among } => self.cast_copy(ctx, *what, *free, *among),
             Effect::CastExiled(kind) => {
                 // CR 702.94a: a miracle card is cast from the hand.
                 let from = if *kind == crate::card::ExileCast::Miracle {
@@ -22621,6 +22699,7 @@ impl GameState {
                             negated: false,
                             by_you: true,
                             at_least: 0,
+                            shared_type: false,
                         },
                         then: vec![Effect::CreateToken {
                             token: *token,

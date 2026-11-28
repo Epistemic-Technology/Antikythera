@@ -10164,6 +10164,22 @@ impl P {
                 wording: ThisWayWording::The(noun),
             });
         }
+        // `two cards that share card type were milled this way` (The Tale
+        // of Tamiyo).
+        if self.eat_words(&["two", "cards", "that", "share", "card", "type", "were"]) {
+            let Some(verb) = verb_at(self) else {
+                return self.unexpected("`milled`, `exiled`, ...");
+            };
+            self.pos += 1;
+            self.expect_words(&["this", "way"])?;
+            return Ok(ThisWayCond {
+                verb,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::TwoShareType,
+            });
+        }
         // `you put no cards into hand this way`: "If you put no cards into
         // your hand this way" (nothing was put there).
         if self.eat_words(&["you", "put", "no", "cards", "into", "hand", "this", "way"]) {
@@ -18296,21 +18312,53 @@ impl P {
             // `copy target instant or sorcery spell you control [times
             // N] [new targets] [with exceptions]` (CR 707.10).
             "copy" => {
-                let what = self.recipient()?;
-                // `copy target 1 [then] may cast [free]` (CR 707.12).
+                // `copy those exiled cards may cast ...`, `copy those cards
+                // may cast ...`: the cards this resolution (or its cost)
+                // exiled.
+                let those = if self.eat_words(&["those", "exiled", "cards"]) {
+                    Some(crate::ast::CopyCastWording::ThoseExiledCards)
+                } else if self.eat_words(&["those", "cards"]) {
+                    Some(crate::ast::CopyCastWording::ThoseCards)
+                } else {
+                    None
+                };
+                let what = if those.is_some() {
+                    Recipient::Those(crate::ast::Those::Exiled)
+                } else {
+                    self.recipient()?
+                };
+                // `copy target 1 [then] may cast [any number | up to N |
+                // total mana value N] [free]` (CR 707.12).
                 let then = self.at_words(&["then", "may", "cast"]);
                 if then || self.at_words(&["may", "cast"]) {
                     self.pos += if then { 3 } else { 2 };
+                    let many = if self.eat_words(&["any", "number"]) {
+                        crate::ast::CopyMany::Any
+                    } else if self.eat_words(&["up", "to"]) {
+                        crate::ast::CopyMany::UpTo(u8::try_from(self.number()?).unwrap_or(u8::MAX))
+                    } else if self.eat_words(&["total", "mana", "value"]) {
+                        crate::ast::CopyMany::TotalMv(
+                            u8::try_from(self.number()?).unwrap_or(u8::MAX),
+                        )
+                    } else {
+                        crate::ast::CopyMany::One
+                    };
                     let free = self.eat_word("free");
                     return Ok(Effect::CastCopy {
                         what,
                         free,
-                        wording: if then {
+                        wording: if let Some(w) = those {
+                            w
+                        } else if then {
                             crate::ast::CopyCastWording::Then
                         } else {
                             crate::ast::CopyCastWording::Sentences
                         },
+                        many,
                     });
+                }
+                if those.is_some() {
+                    return self.unexpected("`may cast`");
                 }
                 let times = if self.eat_word("times") {
                     self.num()?
@@ -24656,6 +24704,19 @@ impl P {
         ]) {
             return Ok(Trigger::TargetedByYourAbility);
         }
+        // "Whenever a creature you control attacking causes a triggered
+        // ability of that creature to trigger" (Firebender Ascension).
+        if self.eat_words(&[
+            "creature",
+            "you",
+            "control",
+            "attacking",
+            "triggers",
+            "its",
+            "ability",
+        ]) {
+            return Ok(Trigger::AttackTriggersAbility);
+        }
         // CR 602.2: "you activate an ability of a creature", "you activate
         // an exhaust ability", "an opponent activates a loyalty ability".
         if self.at_words(&["you", "activate"]) || self.at_words(&["an", "opponent", "activates"]) {
@@ -24689,6 +24750,8 @@ impl P {
                 "an", "ability", "that", "targets", "a", "creature", "or", "player",
             ]) {
                 ActivationKind::TargetsCreatureOrPlayer
+            } else if self.eat_words(&["an", "ability", "that", "isn't", "a", "mana", "ability"]) {
+                ActivationKind::NonMana
             } else {
                 return self.unexpected(
                     "`an ability of a creature`, `an exhaust ability`, `a loyalty ability`, or `a ninjutsu ability`",
@@ -26663,7 +26726,10 @@ impl P {
                         }
                         let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
-                        if let Some(Tok::Num(k)) = self.peek() {
+                        let any = !top && self.eat_words(&["any", "number"]);
+                        if any {
+                            n = 0;
+                        } else if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
                             self.pos += 1;
                         } else if self.at_word("x") {
@@ -26690,8 +26756,22 @@ impl P {
                             cost.order.push(CostItem::Discard);
                         } else {
                             self.expect_words(&["from", "graveyard"])?;
-                            cost.exile_cards =
-                                Some(Box::new(crate::ast::ExileCards { n, x, filter, top }));
+                            // `with 15 symbols`: of the filter's color.
+                            let pips = if any {
+                                self.expect_word("with")?;
+                                let k = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                                self.expect_word("symbols")?;
+                                Some(k)
+                            } else {
+                                None
+                            };
+                            cost.exile_cards = Some(Box::new(crate::ast::ExileCards {
+                                n,
+                                x,
+                                filter,
+                                top,
+                                pips,
+                            }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".
                             if self.eat_words(&["and", "this"]) {

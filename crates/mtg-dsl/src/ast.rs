@@ -1462,6 +1462,11 @@ pub struct ExileCards {
     /// `exile top 3 black cards from graveyard`: "the top three black
     /// cards of your graveyard".
     pub top: bool,
+    /// `exile any number black cards from graveyard with 15 symbols`:
+    /// "Exile any number of black cards from your graveyard with fifteen
+    /// or more black mana symbols among their mana costs" (Baron Helmut
+    /// Zemo; `Cost::exile_pips`, of the filter's color); `n` is 0.
+    pub pips: Option<u8>,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
@@ -1472,6 +1477,28 @@ pub enum CopyCastWording {
     Sentences,
     /// "Copy it, then you may cast the copy ..."
     Then,
+    /// `copy those exiled cards`: "Copy those exiled cards. You may cast
+    /// ..." (Baron Helmut Zemo: the cards the cost exiled); the recipient
+    /// is `Those::Exiled`.
+    ThoseExiledCards,
+    /// `copy those cards`: "Copy those cards. You may cast ..." (Uldaros
+    /// Theorix); the recipient is `Those::Exiled`.
+    ThoseCards,
+}
+
+/// How many of the copies `Effect::CastCopy` lets its controller cast.
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+pub enum CopyMany {
+    /// "You may cast the copy."
+    #[default]
+    One,
+    /// `any number`: "You may cast any number of the copies."
+    Any,
+    /// `up to 3`: "You may cast up to three of the copies."
+    UpTo(u8),
+    /// `total mana value 6`: "You may cast any number of spells with
+    /// total mana value 6 or less from among the copies."
+    TotalMv(u8),
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -5772,6 +5799,11 @@ pub enum Trigger {
     /// `whenever this transforms` (CR 701.27): "Whenever this creature
     /// transforms into <the name of the face this ability is on>".
     Transforms,
+    /// `whenever creature you control attacking triggers its ability`:
+    /// "Whenever a creature you control attacking causes a triggered
+    /// ability of that creature to trigger" (Firebender Ascension); that
+    /// ability is the triggering object, "copy that ability".
+    AttackTriggersAbility,
     /// `when the chosen creature leaves the battlefield`: the permanent
     /// this one chose earlier ("choose a creature an opponent controls",
     /// Zenos yae Galvus).
@@ -6993,6 +7025,7 @@ pub enum Effect {
         what: Recipient,
         free: bool,
         wording: CopyCastWording,
+        many: CopyMany,
     },
     /// `this becomes a copy of <what> [with exceptions]`; another subject
     /// (`target artifact becomes ...`, `each other creature becomes ...`)
@@ -9344,6 +9377,10 @@ pub enum ThisWayWording {
     /// or more cards this way" (Portent of Calamity): at least that many
     /// (no filter); `late` prints it after the sentence it governs.
     YouAtLeast { n: u8, late: bool },
+    /// `two cards that share card type were milled this way`: "If two
+    /// cards that share a card type were milled this way" (The Tale of
+    /// Tamiyo; `ThisWayCond::shared_type`); no filter.
+    TwoShareType,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

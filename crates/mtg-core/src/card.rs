@@ -532,6 +532,22 @@ pub enum AmongCost {
     Discard,
 }
 
+/// Which of the copies `Effect::CastCopy` made may be cast (CR 707.12),
+/// each offered in turn.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum CopyAmong {
+    /// Each of them ("You may cast the copy.", "You may cast any number
+    /// of the copies.").
+    #[default]
+    Each,
+    /// "You may cast up to three of the copies ...": at most this many.
+    UpTo(u8),
+    /// "You may cast any number of spells with total mana value 6 or less
+    /// from among the copies ...": the mana values of the copies cast add
+    /// up to at most this (CR 202.3; a copy cast free has X 0, CR 107.3).
+    TotalMv(u8),
+}
+
 /// How an exiled card is cast by a built-in trigger.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ExileCast {
@@ -7883,9 +7899,14 @@ pub enum Effect {
     /// the stack), a copy is made in exile, and the controller may cast it
     /// as the effect finishes, for its mana cost or free; not cast, it
     /// ceases to exist. "If you do" sees whether one will be cast.
+    /// `among` bounds how many of the copies may be cast ("up to three of
+    /// the copies", "any number of spells with total mana value 6 or less
+    /// from among the copies").
     CastCopy {
         what: Recipient,
         free: bool,
+        #[serde(default)]
+        among: CopyAmong,
     },
     /// Blight N (CR 701.68a): the controller puts N -1/-1 counters on a
     /// creature they control; without one, nothing happens and it isn't
@@ -8530,6 +8551,11 @@ pub struct ThisWayCond {
     /// at least this many objects so (0 or 1: any).
     #[serde(default)]
     pub at_least: u8,
+    /// "If two cards that share a card type were milled this way" (The
+    /// Tale of Tamiyo): two of the objects moved so share a card type
+    /// (CR 205.2a), judged as they are where they went.
+    #[serde(default)]
+    pub shared_type: bool,
 }
 
 /// What `Effect::SkipNext` skips (CR 500.11).
@@ -10080,6 +10106,8 @@ pub const WATCH_COUNTERS: u32 = 131_072;
 /// Keyword actions and activations: scry and surveil, explore, transform,
 /// activated abilities, tapping by an effect.
 pub const WATCH_ACT: u32 = 262_144;
+/// Triggered abilities put on the stack (CR 603.3).
+pub const WATCH_TRIGGERED: u32 = 524_288;
 
 /// Trigger conditions (CR 603.1). Each names the event and, where the
 /// ability's text restricts it, which objects or players it watches.
@@ -10642,6 +10670,14 @@ pub enum TriggerSpec {
     /// "Whenever this creature transforms into Ashling, Rimebound" (CR
     /// 701.27): the source transformed and now shows this ability's face.
     Transforms,
+    /// "Whenever a creature you control attacking causes a triggered
+    /// ability of that creature to trigger" (Firebender Ascension): as an
+    /// ability of a creature the controller controls that triggers on
+    /// that creature's attacking ("Whenever this creature attacks",
+    /// firebending) is put on the stack (CR 603.3), so this one goes on
+    /// above it. That ability is the triggering object ("copy that
+    /// ability").
+    AttackTriggersAbility,
     /// "Whenever you tap this creature for mana", "Whenever a player taps
     /// a land for mana", "Whenever an opponent taps a Mountain for mana"
     /// (CR 106.11a): a permanent matching `what`, controlled by a player
@@ -10869,6 +10905,10 @@ pub enum ActivationKind {
     /// "When you next activate ..., copy it."): the ability itself is the
     /// triggering object.
     ExhaustNonMana,
+    /// "an ability that isn't a mana ability" (Locus of Enlightenment's
+    /// "Whenever you activate an ability that isn't a mana ability, copy
+    /// it."; CR 605.1a): the ability itself is the triggering object.
+    NonMana,
 }
 
 /// Which of a player's spells this turn a cast trigger wants.
@@ -11168,6 +11208,7 @@ impl TriggerSpec {
             | TriggerSpec::Transforms
             | TriggerSpec::Acts { .. }
             | TriggerSpec::YouTap(_) => WATCH_ACT,
+            TriggerSpec::AttackTriggersAbility => WATCH_TRIGGERED,
         }
     }
 }
@@ -11452,6 +11493,14 @@ pub struct Cost {
     /// first.
     #[serde(default)]
     pub exile_cards: Option<Box<GraveExile>>,
+    /// "Exile any number of black cards from your graveyard with fifteen
+    /// or more black mana symbols among their mana costs" (Baron Helmut
+    /// Zemo; CR 107.4, 202.1): cards of that color, chosen one at a time
+    /// by the payer, until their mana costs hold that many symbols of the
+    /// color (a hybrid or Phyrexian symbol counts once), then any more
+    /// they like.
+    #[serde(default)]
+    pub exile_pips: Option<(crate::mana::Color, u8)>,
     /// "Reveal your hand" (Land Grant's alternative cost, CR 701.20):
     /// every card left in the payer's hand becomes known.
     #[serde(default)]
@@ -11712,6 +11761,7 @@ impl Cost {
             sacrifice: None,
             count: 0,
             exile_cards: None,
+            exile_pips: None,
             reveal_hand: false,
             reveal_self: false,
             blight: 0,
@@ -11758,6 +11808,8 @@ impl Cost {
             || (self.remove_from_creature && self.remove_among.is_none())
             // Craft's materials among permanents (`GameState::craft_picks`).
             || self.craft.is_some()
+            // "Exile any number of black cards ...": each asked.
+            || self.exile_pips.is_some()
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

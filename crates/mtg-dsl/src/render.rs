@@ -5301,7 +5301,13 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         format!("{} ", card_filter_phrase(&g, card))
     };
     // `andor`: "up to two target instant and/or sorcery cards".
-    let p = if plural_form && f.and_or {
+    let p = if plural_form && f.and_or && p.matches(" or ").count() == 2 && !p.contains(',') {
+        // "instant, sorcery, and/or Tamiyo planeswalker cards" (The Tale
+        // of Tamiyo): three alternatives as a list.
+        let (first, rest) = p.split_once(" or ").expect("counted");
+        let (second, third) = rest.split_once(" or ").expect("counted");
+        format!("{first}, {second}, and/or {third}")
+    } else if plural_form && f.and_or {
         p.replacen(" or ", " and/or ", 1)
     } else if plural_form && f.and_list {
         // `andlist`: "all Mount and Vehicle cards" (Push the Limit).
@@ -5964,6 +5970,28 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             }
             CostItem::FromGraveyard => {}
             CostItem::ExileCards => {
+                // "Exile any number of black cards from your graveyard
+                // with fifteen or more black mana symbols among their mana
+                // costs" (Baron Helmut Zemo).
+                if let Some(g) = &cost.exile_cards
+                    && let Some(k) = g.pips
+                {
+                    let kind = g
+                        .filter
+                        .as_ref()
+                        .map_or(String::new(), |f| card_filter_phrase(f, ctx.card) + " ");
+                    let color = g
+                        .filter
+                        .as_ref()
+                        .and_then(|f| f.colors.as_ref())
+                        .and_then(|c| c.first())
+                        .map_or(String::new(), |c| format!("{} ", color_name(*c)));
+                    parts.push(format!(
+                        "Exile any number of {kind}cards from your graveyard with {} or more {color}mana symbols among their mana costs",
+                        number_word(u32::from(k))
+                    ));
+                    continue;
+                }
                 if let Some(g) = &cost.exile_cards {
                     let n = if g.x { Num::X } else { Num::N(g.n) };
                     let kind = g
@@ -14413,19 +14441,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             free,
             wording,
+            many,
         } => {
-            let o = ctx.obj(*what);
+            let o = match wording {
+                crate::ast::CopyCastWording::ThoseExiledCards => "those exiled cards".to_string(),
+                crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
+                _ => ctx.obj(*what),
+            };
             let join = if *wording == crate::ast::CopyCastWording::Then {
                 ", then you"
             } else {
                 ". You"
             };
-            let free = if *free {
-                " without paying its mana cost"
-            } else {
-                ""
+            let one = *many == crate::ast::CopyMany::One;
+            let free = match (*free, one) {
+                (false, _) => "",
+                (true, true) => " without paying its mana cost",
+                (true, false) => " without paying their mana costs",
             };
-            Clause::imperative(format!("copy {o}{join} may cast the copy{free}"))
+            let which = match many {
+                crate::ast::CopyMany::One => "the copy".to_string(),
+                crate::ast::CopyMany::Any => "any number of the copies".to_string(),
+                crate::ast::CopyMany::UpTo(n) => {
+                    format!("up to {} of the copies", number_word(u32::from(*n)))
+                }
+                crate::ast::CopyMany::TotalMv(n) => format!(
+                    "any number of spells with total mana value {n} or less from among the copies"
+                ),
+            };
+            Clause::imperative(format!("copy {o}{join} may cast {which}{free}"))
         }
         Effect::CopySpells {
             what,
@@ -14440,10 +14484,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Recipient::TriggeringObject
                     if matches!(
                         ctx.trigger,
-                        Some(Trigger::Activates {
-                            kind: mtg_core::card::ActivationKind::TargetsCreatureOrPlayer,
-                            ..
-                        })
+                        Some(
+                            Trigger::Activates {
+                                kind: mtg_core::card::ActivationKind::TargetsCreatureOrPlayer,
+                                ..
+                            } | Trigger::AttackTriggersAbility
+                        )
                     ) =>
                 {
                     "that ability".to_string()
@@ -20035,6 +20081,10 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         return format!("excess damage is dealt to {what} this way");
     }
     match &c.wording {
+        // "If two cards that share a card type were milled this way".
+        ThisWayWording::TwoShareType => {
+            format!("two cards that share a card type were {verb} this way")
+        }
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
             let (cmp, n) = c
@@ -21987,6 +22037,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {}", crate::format::activates_words(*whose, *kind))
         }
         Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
+        Trigger::AttackTriggersAbility => "whenever a creature you control attacking causes a triggered ability of that creature to trigger".to_string(),
         // CR 701.27: the face this ability is on.
         Trigger::Transforms => {
             ctx.source_mentioned = true;
