@@ -11168,6 +11168,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                     supertype: None,
                     name: None,
                     gains: false,
+                    bare: false,
                 }),
                 equip: false,
                 cycling: false,

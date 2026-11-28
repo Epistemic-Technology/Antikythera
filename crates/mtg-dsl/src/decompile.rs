@@ -2061,6 +2061,7 @@ impl Decompiler<'_> {
                 supertype: *supertype,
                 name: name.map(|n| self.pool.name_text(n).to_string()),
                 gains: false,
+                bare: false,
             },
             CoreEffect::BecomeColor {
                 to,

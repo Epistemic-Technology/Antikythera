@@ -16609,6 +16609,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             supertype,
             name,
             gains,
+            bare,
         } => {
             let s = ctx.subj(*to);
             // "it becomes a legendary creature named Mileva, the Stalwart,
@@ -16701,6 +16702,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "It's a Treasure artifact with \"{T}, Sacrifice this
                 // artifact: Add one mana of any color,\" and it loses all
                 // other card types."
+                // "it's a 3/3 Robot artifact creature with flying"
+                // (Brilliance Unleashed).
+                if *bare {
+                    let mut text = format!("{be} {noun}");
+                    if !keywords.is_empty() {
+                        let _ = write!(text, " with {}", keywords_list(keywords));
+                    }
+                    let (s, text) = match text.strip_prefix("is ") {
+                        Some(r) if s == "it" => ("it's".to_string(), r.to_string()),
+                        _ => (s, text),
+                    };
+                    return Clause::with_subject(*to, s, text);
+                }
                 if !*in_addition {
                     let mut text = format!("{be} {noun}");
                     if let Some(a) = ability {
@@ -18264,7 +18278,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if check.after {
                 ctx.target_mentioned[*n] = true;
                 let body = body.trim_end_matches('.');
-                return Clause::imperative(format!("{body} if {cond}"));
+                // "if it's an artifact creature card".
+                let card = if check.card { " card" } else { "" };
+                return Clause::imperative(format!("{body} if {cond}{card}"));
             }
             Clause::imperative(format!("if {cond}, {}", body.trim_end_matches('.')))
         }

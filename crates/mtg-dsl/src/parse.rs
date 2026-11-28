@@ -8804,6 +8804,7 @@ impl P {
             let last = self.eat_word("last");
             self.expect_word("is")?;
             let filter = self.filter()?;
+            let card = self.eat_word("card");
             let check = crate::ast::TargetCheck {
                 tense: if that {
                     crate::ast::TargetTense::ThatIs
@@ -8812,6 +8813,7 @@ impl P {
                 },
                 after: true,
                 last,
+                card,
                 ..crate::ast::TargetCheck::default()
             };
             // `mill 2 cards then destroy the chosen target 1 if target 1
@@ -11958,10 +11960,15 @@ impl P {
                         }
                     }
                 }
+                let mut bare = false;
                 let in_addition = if self.eat_words(&["and", "loses", "other", "card", "types"]) {
                     if types.is_empty() {
                         return self.fail("`and loses other card types` needs a card type");
                     }
+                    false
+                } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
+                    // `target 1 is 3/3 Robot artifact creature with flying`.
+                    bare = true;
                     false
                 } else {
                     self.expect_words(&["in", "addition"])?;
@@ -11987,6 +11994,7 @@ impl P {
                     supertype: None,
                     name: None,
                     gains: false,
+                    bare,
                 })
             }
             // "It's an enchantment." (indefinitely, layer 4).
@@ -12361,6 +12369,7 @@ impl P {
                         supertype: None,
                         name: None,
                         gains: false,
+                        bare: false,
                     });
                 }
                 if !(self.at_word("becomes") || self.at_word("become")) {
@@ -12398,6 +12407,7 @@ impl P {
                         supertype,
                         name,
                         gains,
+                        bare: false,
                     }),
                     _ => self.fail("`loses all abilities and becomes` takes what it becomes"),
                 }
@@ -13718,6 +13728,7 @@ impl P {
                     supertype,
                     name: name.clone(),
                     gains,
+                    bare: false,
                 };
                 if let Some(n) = base_var {
                     if indefinite
@@ -13749,6 +13760,7 @@ impl P {
                     supertype,
                     name,
                     gains,
+                    bare: false,
                 })
             }
             // "and you create a 1/1 ... token", "Its controller creates a

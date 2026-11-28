@@ -4339,6 +4339,7 @@ impl Fmt {
                 supertype,
                 name,
                 gains,
+                bare,
             } => {
                 // `target 1 is Spirit in addition and has no abilities`.
                 if *is_word {
@@ -4363,13 +4364,15 @@ impl Fmt {
                         format!(" with {}{with}", keywords(ks))
                     };
                     return format!(
-                        "{} is {}{with} {}{}",
+                        "{} is {}{with}{}{}",
                         self.recipient(*to, t),
                         what.join(" "),
                         if *in_addition {
-                            "in addition"
+                            " in addition"
+                        } else if *bare {
+                            ""
                         } else {
-                            "and loses other card types"
+                            " and loses other card types"
                         },
                         if *loses_abilities {
                             " and has no abilities"
@@ -4719,7 +4722,7 @@ impl Fmt {
                 )
             }
             Effect::IfTarget(n, f, inner, check) if check.after => format!(
-                "{} if {}target {} {}is {}",
+                "{} if {}target {} {}is {}{}",
                 self.line(inner, t),
                 if check.tense == crate::ast::TargetTense::ThatIs {
                     "that "
@@ -4728,7 +4731,8 @@ impl Fmt {
                 },
                 n + 1,
                 if check.last { "last " } else { "" },
-                filter(f)
+                filter(f),
+                if check.card { " card" } else { "" }
             ),
             Effect::IfTarget(n, f, inner, check) => {
                 use crate::ast::TargetTense;

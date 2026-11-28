@@ -107,6 +107,10 @@ pub struct TargetCheck {
     /// Sentinel) for `if target 1 was`'s "If that creature was". Wording
     /// only; the check is `Was` on the last object target.
     pub it: bool,
+    /// `... if target 1 is artifact creature card`: "if it's an artifact
+    /// creature card" (Brilliance Unleashed, a card in a graveyard).
+    /// Wording only.
+    pub card: bool,
 }
 
 /// `Effect::IfTarget`'s index for a check of the triggering object, not a
@@ -7504,6 +7508,12 @@ pub enum Effect {
         /// `base 4/4 and gains vigilance`: "with base power and toughness
         /// 4/4 and gains vigilance" (Tenth District Hero); wording only.
         gains: bool,
+        /// `target 1 is 3/3 Robot artifact creature with flying` (with
+        /// `is_word`, neither `in addition` nor `and loses other card
+        /// types`): "it's a 3/3 Robot artifact creature with flying"
+        /// (Brilliance Unleashed), its card types set as `in_addition`
+        /// false; wording only.
+        bare: bool,
     },
     /// `this becomes blue`, `becomes colorless` (until end of turn).
     BecomeColor {
