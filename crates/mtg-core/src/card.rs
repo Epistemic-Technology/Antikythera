@@ -6634,6 +6634,11 @@ pub enum Effect {
         counters: Option<(CounterKind, u32)>,
         tapped: bool,
         under_you: bool,
+        /// "return him to the battlefield under an opponent's control"
+        /// (Zuko, Conflicted): an opponent of the ability's controller
+        /// (the next in turn order) controls it.
+        #[serde(default)]
+        under_opponent: bool,
         #[serde(default)]
         attached: Option<Recipient>,
         /// "with a hexproof counter and an indestructible counter on it":
@@ -6746,6 +6751,13 @@ pub enum Effect {
     /// nothing if the source has already left (CR 611.2b).
     Lasting {
         lasting: Lasting,
+        effects: Vec<Effect>,
+    },
+    /// "Then repeat this process X more times." (Another Round): the
+    /// effects, then `extra` more times, each pass with a fresh this-way
+    /// log (what that pass exiled and chose, CR 608.2c).
+    Repeat {
+        extra: Num,
         effects: Vec<Effect>,
     },
     /// Copy the source spell (CR 707.10), as it is on the stack or as it
@@ -12508,6 +12520,7 @@ impl AbilityDef {
             | Effect::IfAny { then: inner, .. }
             | Effect::OneOf(inner)
             | Effect::Lasting { effects: inner, .. }
+            | Effect::Repeat { effects: inner, .. }
             | Effect::UnlessPays { effects: inner, .. }
             | Effect::UnlessPaysCost { effects: inner, .. }
             | Effect::UnlessSacrifices { effects: inner, .. }
@@ -14495,6 +14508,7 @@ impl CardPool {
                     counters: None,
                     tapped: true,
                     under_you: true,
+                    under_opponent: false,
                     attached: None,
                     more: None,
                     if_creature: false,
@@ -14591,6 +14605,7 @@ impl CardPool {
                     counters: Some((kind, 1)),
                     tapped: false,
                     under_you: false,
+                    under_opponent: false,
                     attached: None,
                     more: None,
                     if_creature: false,

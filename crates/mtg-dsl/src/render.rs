@@ -2724,6 +2724,7 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedThem | Recipient::SameThem | Recipient::TriggeringThey => {
                 "them".to_string()
             }
+            Recipient::Those(crate::ast::Those::Exiled) => "them".to_string(),
             Recipient::Those(t) => crate::format::those_word(t).to_string(),
             Recipient::SameObject | Recipient::CreatedObject | Recipient::TriggeringIt => {
                 "it".to_string()
@@ -9350,6 +9351,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
         Effect::Populate => Clause::imperative("populate".to_string()),
+        Effect::Repeat(n) => Clause::imperative(format!(
+            "repeat this process {} more times",
+            count_words(*n, "one")
+        )),
         Effect::Harness => Clause::imperative(format!("harness {}", this_ref(ctx.card))),
         Effect::TurnFaceUpExiled => Clause::imperative(
             "turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control"
@@ -12432,6 +12437,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             counters: c,
             tapped,
             under_you,
+            under_opponent,
             attached,
             put,
             attacking,
@@ -12633,6 +12639,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield under your control{tapped}")
             } else if *under_you {
                 format!("return {o} to the battlefield{tapped} under your control")
+            } else if *what == Recipient::Those(crate::ast::Those::Exiled) {
+                // "Exile any number of creatures you control, then return
+                // them to the battlefield under their owner's control."
+                // (Another Round).
+                format!("return {o} to the battlefield{tapped} under their owner's control")
+            } else if *under_opponent {
+                // "return him to the battlefield under an opponent's
+                // control" (Zuko, Conflicted).
+                format!("return {o} to the battlefield{tapped} under an opponent's control")
             } else if yours
                 || (*what == Recipient::Source
                     && ctx.card.pronoun == Some(crate::ast::Pronoun::They))
@@ -30902,9 +30917,16 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::UpTo(n) => {
             format!("choose up to {}", count_words(Num::N(u32::from(n)), "one"))
         }
-        crate::ast::ModeHead::Unchosen { this_turn, .. } => format!(
-            "choose one that hasn't been chosen{}",
-            if this_turn { " this turn" } else { "" }
+        crate::ast::ModeHead::Unchosen {
+            this_turn, lose, ..
+        } => format!(
+            "choose one that hasn't been chosen{}{}",
+            if this_turn { " this turn" } else { "" },
+            if lose > 0 {
+                format!(" and you lose {lose} life")
+            } else {
+                String::new()
+            }
         ),
         // The ", where X is ..." is added where the card's counts are at
         // hand (`mode_head_full`).

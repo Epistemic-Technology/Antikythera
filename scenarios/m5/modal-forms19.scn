@@ -239,3 +239,64 @@ scenario "Namor the Sub-Mariner: a spell with no blue symbols makes no Merfolk" 
   assert battlefield A lacks "Merfolk"
   assert power "Namor the Sub-Mariner" 1
 }
+
+scenario "Namor the Sub-Mariner: a blue creature spell makes no Merfolk" {
+  battlefield A: "Namor the Sub-Mariner", 2 "Island"
+  hand A: "Arctic Merfolk"
+  turn 1 A: cast "Arctic Merfolk"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Merfolk"
+  assert power "Namor the Sub-Mariner" 2
+}
+
+# Another Round: "Exile any number of creatures you control, then return
+# them to the battlefield under their owner's control. Then repeat this
+# process X more times."
+scenario "Another Round: X is 0, one blink" {
+  battlefield A: 3 "Plains", "Elvish Visionary", "Grizzly Bears"
+  hand A: "Another Round"
+  library A: 5 "Forest"
+  turn 1 A: cast "Another Round" x 0
+  turn 1 A: choose "Elvish Visionary"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert battlefield A contains "Elvish Visionary"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Unscripted, each pass takes the creature (the first option), then stops.
+scenario "Another Round: X is 2, three blinks" {
+  battlefield A: 7 "Plains", "Elvish Visionary"
+  hand A: "Another Round"
+  library A: 5 "Forest"
+  turn 1 A: cast "Another Round" x 2
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert battlefield A contains "Elvish Visionary"
+}
+
+# Zuko, Conflicted: "At the beginning of your first main phase, choose one
+# that hasn't been chosen and you lose 2 life —".
+scenario "Zuko, Conflicted: draw a card and lose 2 life, then another mode next turn" {
+  battlefield A: "Zuko, Conflicted"
+  library A: 5 "Swamp"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Zuko, Conflicted" mode 1
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert hand A count 1
+  run_to turn 3 postcombat_main
+  assert life A 16
+  assert counters "Zuko, Conflicted" +1/+1 1
+}
+
+scenario "Zuko, Conflicted: exiled and returned under an opponent's control" {
+  battlefield A: "Zuko, Conflicted"
+  start turn 1 A upkeep
+  turn 1 A: trigger "Zuko, Conflicted" mode 4
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield B contains "Zuko, Conflicted"
+  assert battlefield A lacks "Zuko, Conflicted"
+}

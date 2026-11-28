@@ -6242,10 +6242,25 @@ impl P {
             )
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
-            let n = if this_turn { 5 } else { 3 };
+            let mut n = if this_turn { 5 } else { 3 };
+            // `and you lose 2 life` (Zuko, Conflicted).
+            let mut lose = 0;
+            if w(n, "and")
+                && w(n + 1, "you")
+                && w(n + 2, "lose")
+                && w(n + 4, "life")
+                && let Some(Tok::Num(k)) = self.peek_at(n + 3)
+            {
+                lose = u8::try_from(*k).ok()?;
+                n += 5;
+            }
             let stop = w(n, "stop");
             (
-                ModeHead::Unchosen { this_turn, stop },
+                ModeHead::Unchosen {
+                    this_turn,
+                    stop,
+                    lose,
+                },
                 n + usize::from(stop),
             )
         } else {
@@ -14414,6 +14429,7 @@ impl P {
         let front_up = !transformed && self.eat_words(&["front", "face", "up"]);
         self.eat_words(&["under", "its", "owner's", "control"]);
         let under_you = self.eat_words(&["under", "your", "control"]);
+        let under_opponent = !under_you && self.eat_words(&["under", "an", "opponent's", "control"]);
         // "onto the battlefield under your control tapped and attacking".
         if !tapped && self.eat_words(&["tapped", "and", "attacking"]) {
             tapped = true;
@@ -14503,6 +14519,7 @@ impl P {
             counters,
             tapped,
             under_you,
+            under_opponent,
             attached,
             put,
             attacking,
@@ -16148,6 +16165,12 @@ impl P {
                 },
             }),
             "populate" => Ok(Effect::Populate),
+            // `repeat x more times`: "Repeat this process X more times."
+            "repeat" => {
+                let n = self.num()?;
+                self.expect_words(&["more", "times"])?;
+                Ok(Effect::Repeat(n))
+            }
             "harness" => {
                 self.expect_word("this")?;
                 Ok(Effect::Harness)
@@ -19876,6 +19899,10 @@ impl P {
         // Tyrant).
         if self.eat_words(&["those", "spells"]) {
             return Ok(Recipient::Those(crate::ast::Those::Spells));
+        }
+        // `exiled them`: the cards exiled this way (Another Round).
+        if self.eat_words(&["exiled", "them"]) {
+            return Ok(Recipient::Those(crate::ast::Those::Exiled));
         }
         // `1 creature card exiled with this`: one of the cards this
         // permanent's abilities exiled, chosen as it resolves (CR 607.2a).

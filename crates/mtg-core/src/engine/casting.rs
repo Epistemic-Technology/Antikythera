@@ -15143,6 +15143,27 @@ impl GameState {
     /// CR 611.2b: the effects of `Effect::Lasting`. A duration linked to
     /// the source does nothing if the source has already left the
     /// battlefield (or its controller no longer controls it).
+    /// `Effect::Repeat`: "Then repeat this process X more times." Each pass
+    /// after the first starts a fresh this-way log, so "them" is what that
+    /// pass exiled (CR 608.2c).
+    #[cold]
+    #[inline(never)]
+    fn apply_repeat(&mut self, ctx: &mut EffectCtx, extra: crate::card::Num, effects: &[Effect]) {
+        let n = self.eval_num(extra, ctx);
+        for pass in 0..=n {
+            if pass > 0
+                && let Some(log) = &mut self.this_way
+            {
+                let granter = log.granter;
+                *log = crate::state::ThisWayLog::default();
+                log.granter = granter;
+            }
+            for e in effects {
+                self.apply_effect(ctx, e);
+            }
+        }
+    }
+
     fn apply_lasting(
         &mut self,
         ctx: &mut EffectCtx,
@@ -19411,6 +19432,7 @@ impl GameState {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 more,
                 if_creature,
@@ -19497,7 +19519,13 @@ impl GameState {
                     if hostless && self.pool.get(o.def).enchant().is_some() {
                         continue;
                     }
-                    let controller = if *under_you { ctx.controller } else { o.owner };
+                    let controller = if *under_you {
+                        ctx.controller
+                    } else if *under_opponent {
+                        self.next_player(ctx.controller)
+                    } else {
+                        o.owner
+                    };
                     // CR 712.14a: "return it to the battlefield
                     // transformed": a transforming double-faced card enters
                     // back face up; any other card stays where it is.
@@ -19740,6 +19768,7 @@ impl GameState {
                 }
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
+            Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
             Effect::CopySpell => self.copy_spell(ctx),
             Effect::CopySpells {
                 what,

@@ -1281,6 +1281,7 @@ impl Fmt {
             Effect::Earthbend { count, .. } => format!("earthbend {}", num(*count)),
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
+            Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
             Effect::Harness => "harness this".to_string(),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
@@ -2614,6 +2615,7 @@ impl Fmt {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 put,
                 attacking,
@@ -2656,6 +2658,9 @@ impl Fmt {
                 }
                 if *under_you {
                     s.push_str(" under your control");
+                }
+                if *under_opponent {
+                    s.push_str(" under an opponent's control");
                 }
                 if let Some((kind, mtg_core::card::RETURN_ONE_FEWER)) = counters {
                     let _ = write!(s, " with one fewer {}", counter(*kind, Num::N(1)));
@@ -12104,6 +12109,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
     match t {
         crate::ast::Those::Them => "them",
         crate::ast::Those::Spells => "those spells",
+        crate::ast::Those::Exiled => "exiled them",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
     }
@@ -12116,9 +12122,18 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => format!("choose up to {n}"),
-        crate::ast::ModeHead::Unchosen { this_turn, stop } => format!(
-            "choose one unchosen{}{}",
+        crate::ast::ModeHead::Unchosen {
+            this_turn,
+            stop,
+            lose,
+        } => format!(
+            "choose one unchosen{}{}{}",
             if this_turn { " this turn" } else { "" },
+            if lose > 0 {
+                format!(" and you lose {lose} life")
+            } else {
+                String::new()
+            },
             if stop { " stop" } else { "" }
         ),
         crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),

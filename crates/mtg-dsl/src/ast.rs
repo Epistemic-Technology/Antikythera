@@ -4502,7 +4502,10 @@ pub enum ModeHead {
     /// `choose one unchosen this turn stop`: the head ends with a period
     /// rather than a dash ("... hasn't been chosen this turn." before the
     /// bullets, Lita, Little Orphan Amphibian; wording only).
-    Unchosen { this_turn: bool, stop: bool },
+    /// `and you lose 2 life` (`lose`): "choose one that hasn't been chosen
+    /// and you lose 2 life —" (Zuko, Conflicted): each mode also loses
+    /// that much life.
+    Unchosen { this_turn: bool, stop: bool, lose: u8 },
     /// `choose up to X`, `choose up to count where graveyard Lesson cards`:
     /// "choose up to X —" (", where X is ..."), no mode or up to X
     /// different modes, X judged as the modes are chosen.
@@ -5822,6 +5825,10 @@ pub enum Mod {
 pub enum Those {
     /// `them`: "them" as an object, "they" as a subject.
     Them,
+    /// `exiled them`: the cards this resolution exiled, still in exile,
+    /// printed "them" ("Exile any number of creatures you control, then
+    /// return them to the battlefield ...", Another Round).
+    Exiled,
     /// `those spells`: the spell copied and its copies, after `copy that
     /// spell` ("If you do, those spells gain wither.", Spinerock Tyrant).
     Spells,
@@ -6353,6 +6360,9 @@ pub enum Effect {
         counters: Option<(CounterKind, u32)>,
         tapped: bool,
         under_you: bool,
+        /// `under an opponent's control`: "return him to the battlefield
+        /// under an opponent's control" (Zuko, Conflicted).
+        under_opponent: bool,
         attached: Option<Recipient>,
         /// `put that target 1 onto battlefield`: "put that card onto the
         /// battlefield" (wording only).
@@ -7413,6 +7423,10 @@ pub enum Effect {
         in_addition: bool,
     },
     YouMay(Vec<Sentence>),
+    /// `then repeat x more times`: "Then repeat this process X more times."
+    /// (Another Round): everything before it in the ability, then that
+    /// many more times (`Effect::Repeat`).
+    Repeat(Num),
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player
     /// does".

@@ -1159,6 +1159,14 @@ impl Decompiler<'_> {
                 out.push(s);
                 continue;
             }
+            // "Then repeat this process X more times."
+            if let CoreEffect::Repeat { extra, effects } = e {
+                out.extend(self.sentences(effects));
+                let mut s = Sentence::new(vec![Effect::Repeat(*extra)]);
+                s.then_first = true;
+                out.push(s);
+                continue;
+            }
             if let CoreEffect::Instead { cond, base, alt } = e {
                 let cond_ast = match cond {
                     mtg_core::card::EffectCond::Kicked => crate::ast::InsteadCond::Kicked,
@@ -1414,6 +1422,7 @@ impl Decompiler<'_> {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 more,
                 if_creature,
@@ -1423,6 +1432,7 @@ impl Decompiler<'_> {
                 counters: *counters,
                 tapped: *tapped,
                 under_you: *under_you,
+                under_opponent: *under_opponent,
                 attached: attached.map(r),
                 put: false,
                 attacking: false,
@@ -2349,6 +2359,7 @@ impl Decompiler<'_> {
             CoreEffect::ExileHaunting => unreachable!("haunt is decompiled as a keyword line"),
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
+            CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
                 twice: false,
