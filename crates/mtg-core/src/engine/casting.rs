@@ -15489,8 +15489,19 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         let room = cap.saturating_sub(self.objects[id].counters(*kind));
-                        if n.min(room) > 0 {
-                            self.add_counters(id, *kind, n.min(room));
+                        let max = n.min(room);
+                        if max == 0 {
+                            continue;
+                        }
+                        // "Up to": how many, the most first (CR 608.2d).
+                        let pick = self.choose_mid(
+                            ctx.controller,
+                            DecisionKind::ChooseX { spell: ctx.source },
+                            (0..=max.min(99)).rev().map(Choice::X).collect(),
+                        );
+                        let k = max.min(99).saturating_sub(u32::try_from(pick).unwrap_or(0));
+                        if k > 0 {
+                            self.add_counters(id, *kind, k);
                         }
                     }
                 }

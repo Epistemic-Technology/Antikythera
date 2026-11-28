@@ -1,0 +1,56 @@
+# Copies and tokens of the nineteenth wave: Esper Terra's hasty token copy
+# of an enchantment ("If it's a Saga, put up to three lore counters on
+# it."), its ten-mana chapter, and Terra's milled enchantment.
+
+scenario "Terra: entering, she mills five and may put an enchantment card milled this way into the hand" {
+  battlefield A: "Mountain", "Forest", "Island"
+  hand A: "Terra, Magical Adept"
+  library A: "Island", "Glorious Anthem", "Plains", "Intangible Virtue", "Forest", "Swamp"
+  turn 1 A: cast "Terra, Magical Adept"
+  turn 1 A: choose "Intangible Virtue"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Intangible Virtue"
+  assert graveyard A contains "Glorious Anthem"
+  assert graveyard A count 4
+  assert library A count 1
+}
+
+scenario "Terra: Trance returns her transformed; chapter I copies an enchantment, hasty, sacrificed at the end step" {
+  battlefield A: "Terra, Magical Adept", "Glorious Anthem", 4 "Mountain", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Terra, Magical Adept"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Esper Terra"
+  assert counters "Esper Terra" lore 1
+  assert battlefield A contains 2 "Glorious Anthem"
+  assert power "Esper Terra" 8
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Glorious Anthem"
+}
+
+scenario "Esper Terra: a copied Saga gets up to three more lore counters, the number chosen" {
+  battlefield A: "Esper Terra" with 2 lore, "The Eldest Reborn"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand B: "Island", "Plains"
+  start turn 1 A draw
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Esper Terra" lore 3
+  assert counters newest A "The Eldest Reborn" lore 2
+  assert counters oldest A "The Eldest Reborn" lore 1
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B lacks "Hill Giant"
+  assert hand B count 1
+}
+
+scenario "Esper Terra: chapter IV adds ten mana and returns her front face up" {
+  battlefield A: "Terra, Magical Adept", 4 "Mountain", "Forest", "Forest"
+  hand A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Terra, Magical Adept"
+  turn 7 A: cast "Serra Angel"
+  run_to turn 7 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Terra, Magical Adept"
+  assert battlefield A lacks "Esper Terra"
+}

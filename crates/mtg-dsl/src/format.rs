@@ -1783,10 +1783,12 @@ impl Fmt {
                 filter: f,
                 negated,
                 token: true,
+                that,
                 then,
                 ..
             } => format!(
-                "if the token {} {}, {}",
+                "if {} token {} {}, {}",
+                if *that { "that" } else { "the" },
                 if *negated { "isnt" } else { "is" },
                 filter(f),
                 self.line(then, t)
@@ -2547,6 +2549,17 @@ impl Fmt {
                 "put {} {} on one of them",
                 num(*count),
                 counter(*kind, *count)
+            ),
+            Effect::AddCountersCapped {
+                kind,
+                count,
+                to,
+                cap: u32::MAX,
+            } => format!(
+                "put up to {} {} on {}",
+                num(*count),
+                counter(*kind, Num::N(2)),
+                self.recipient(*to, t)
             ),
             Effect::AddCountersCapped {
                 kind,

@@ -10946,7 +10946,10 @@ impl P {
         }
         // `if the token isnt creature, ...` after a token is created
         // (Ultron, Artificial Malevolence): the token just created.
-        if self.at_words(&["if", "the", "token"])
+        // `if that token is Saga, ...`: the same check printed "If it's a
+        // Saga, ..." (Esper Terra; `that` with `token`).
+        let it_token = self.at_words(&["if", "that", "token"]);
+        if (it_token || self.at_words(&["if", "the", "token"]))
             && matches!(self.word_at(3).as_deref(), Some("is" | "isnt"))
         {
             self.pos += 3;
@@ -10963,7 +10966,7 @@ impl P {
                 filter,
                 negated,
                 card: false,
-                that: false,
+                that: it_token,
                 shares_type: false,
                 revealed: false,
                 after: false,
@@ -15120,8 +15123,12 @@ impl P {
                 let kind = self.counter_kind()?;
                 self.expect_word("on")?;
                 let to = self.recipient()?;
-                self.expect_word("capped")?;
-                let cap = self.number()?;
+                // `put up to 3 lore counters on it`: no cap (Esper Terra).
+                let cap = if self.eat_word("capped") {
+                    self.number()?
+                } else {
+                    u32::MAX
+                };
                 Ok(Effect::AddCountersCapped {
                     kind,
                     count,

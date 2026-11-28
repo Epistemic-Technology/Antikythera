@@ -5454,8 +5454,10 @@ pub enum Effect {
     /// "Put up to X +1/+0 counters on this creature. This ability can't
     /// cause the total number of +1/+0 counters on this creature to be
     /// greater than four." (the Clockwork creatures): `count` counters, but
-    /// none past `cap` in all. "Up to" lets fewer be chosen; the engine
-    /// always puts as many as it may.
+    /// none past `cap` in all (`u32::MAX`: no cap, "If it's a Saga, put up
+    /// to three lore counters on it.", Esper Terra). "Up to": the
+    /// controller chooses how many as it resolves, as many as it may
+    /// first.
     AddCountersCapped {
         kind: CounterKind,
         count: Num,
@@ -8022,6 +8024,7 @@ impl Effect {
                 | Effect::ChooseFor(_)
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
+                | Effect::AddCountersCapped { .. }
                 // "Move any number of +1/+1 counters": how many is asked as
                 // it resolves (Bioshift; it panicked outside a "you may").
                 | Effect::MoveCounters {

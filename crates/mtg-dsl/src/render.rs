@@ -10518,6 +10518,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }) == Filter::default()
             });
             let cond = match (that, negated) {
+                // "If it's a Saga, ..." (Esper Terra).
+                _ if *token && *that && *negated => format!("it isn't {pred}"),
+                _ if *token && *that => format!("it's {pred}"),
                 _ if *token && *negated => format!("the token isn't {pred}"),
                 _ if *token => format!("the token is {pred}"),
                 (false, false) if let Some(b) = bound_only => {
@@ -12150,6 +12153,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
+        // "If it's a Saga, put up to three lore counters on it." (Esper
+        // Terra).
+        Effect::AddCountersCapped {
+            kind,
+            count,
+            to,
+            cap: u32::MAX,
+        } => Clause::imperative(format!(
+            "put up to {} on {}",
+            counters(*count, *kind),
+            ctx.obj(*to)
+        )),
         Effect::AddCountersCapped {
             kind,
             count,
@@ -15784,7 +15799,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("add one mana of the chosen color".to_string())
         }
         Effect::AddMana(m) => {
-            Clause::imperative(format!("add {}", mana_symbols(m, "one mana of any color")))
+            let syms = mana_symbols(m, "one mana of any color");
+            // "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}." (Esper
+            // Terra): two of each color, printed as pairs.
+            if syms == "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}" {
+                return Clause::imperative(
+                    "add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}".to_string(),
+                );
+            }
+            Clause::imperative(format!("add {syms}"))
         }
         // "That permanent" names the tapped permanent; the trigger's
         // sentence puts its kind in ("that land produced").

@@ -3646,7 +3646,10 @@ regenerated.", Damn), `put 2 +1/+1 counters on <what>`,
 on target creature"), `put up to x +1/+0 counters on this capped 4` ("Put
 up to X +1/+0 counters on this creature. This ability can't cause the
 total number of +1/+0 counters on this creature to be greater than
-four.": the engine puts as many as it may),
+four.": the controller chooses how many as it resolves, as many as it may
+unscripted; scenarios `choose "2"`; without `capped`, `put up to 3 lore
+counters on it` prints "put up to three lore counters on it", Esper
+Terra),
 `remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal),
 `keyword counters haste, flying, first strike from target 1` ("If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying and first strike.": each kind in turn, one on the source if the target has that keyword and the source doesn't; after `choose another target creature`), `attach 1 Equipment attached to this to target 1 chosen` ("attach an Equipment that was attached to Zack Fair to that creature": an Equipment attached to the source, or unattached from it this turn by CR 704.5n after the source left; with a sacrifice cost, `put its counters on target 1` before it prints "Put Zack Fair's counters on that creature", the counters it had as it last existed),
 `return <what> to hand`, `return <what> to battlefield [with 1 +1/+1 counter]`,
@@ -5550,7 +5553,9 @@ hand", Deadly Brew).
 ("If that card is an enchantment card, it enters tapped and attacking.",
 Summoner's Grimoire, CR 508.4): after `put ... from hand onto
 battlefield`, the card put, if it matches, is tapped and attacking what
-the source attacks. `if it put is Equipment, attach that token to this`
+the source attacks. After `create token copy of ...`, `if that token is
+Saga, ...` prints "If it's a Saga, ..." (Esper Terra: the token just
+created, as `if the token is ...` is, worded with "it"). `if it put is Equipment, attach that token to this`
 ("If it's an Equipment, attach it to The Invincible Iron Man."): the same
 check printed with "it", then the card put attached to the source (CR
 701.3; nothing happens to a card that isn't an Equipment). `if Lesson card is milled this way late, you gain 2
@@ -6377,6 +6382,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count foreach creature card graveyarded this way` | "For each creature card put into a graveyard this way, ..." (Dread Summons: any player's graveyard; without a filter, `graveyarded this way` prints "put into your graveyard"). After one player's mill the filtered count names that graveyard: `mill X cards; target player loses count each 2 creature card graveyarded this way life` ("... put into your graveyard this way", Liliana's Indignation), `target player mills 4 cards; you draw count each creature card graveyarded this way cards` ("... put into their graveyard this way", Coerced Confession) |
 | `replace damage from permanent you control to opponent and permanent an opponent controls: plus count equal fire counters on this` | "... it deals that much damage plus an amount of damage equal to the number of fire counters on this enchantment instead." (Fated Firepower; `plus count where ...` prints "instead it deals that much damage plus X, where X is ...") |
 | `delayed this: copy that spell new targets when next you cast spell this turn` | "copy the next spell you cast this turn when you cast it. You may choose new targets for the copy." (Flamehold Grappler: the effect first; the same delayed trigger as `when next you cast spell this turn, copy that spell new targets`) |
+| `add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}` | "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}." (Esper Terra; wording only) |
 | `dig 7 take Hero or Equipment or Vehicle card may onto battlefield transform rest bottom random` | "... You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. If it's a double-faced card, you may transform it. Put the rest on the bottom of your library in a random order." (Nick Fury, Agent of S.H.I.E.L.D.): after the card is put, its controller may transform it; only a double-faced card is asked about (CR 701.27c) |
 | `dig X reveal take any permanent with mana value X or less card may onto battlefield rest graveyard reword` | "... You may put any number of permanent cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard." (Genesis Wave: a dig's mana value X is the spell's X when the dig's count isn't a count of its own) |
 | `dig 6 take land card may onto battlefield tapped rest bottom random short` | "... Put the rest on the bottom in a random order." (Kaslem's Stonetree) |
