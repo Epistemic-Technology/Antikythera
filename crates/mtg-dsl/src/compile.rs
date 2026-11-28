@@ -3503,6 +3503,8 @@ impl Compiler<'_> {
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
             A::ThatSpellX => C::ThatSpellX,
+            A::ModesChosen => C::ModesChosen,
+            A::ThatSpellSymbols(c) => C::ThatSpellSymbols(mtg_core::mana::ColorSet::of([*c])),
             A::SpentColors(_) => C::SpentColors,
             A::ManaSpent { that: false } | A::ManaSpentThis => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
@@ -4017,6 +4019,7 @@ impl Compiler<'_> {
             Recipient::ExiledCardOwner => CoreRecipient::ExiledCardOwner,
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
+            Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
             Recipient::Those(_) => CoreRecipient::ThoseObjects,
         }
     }
@@ -9114,6 +9117,15 @@ impl Compiler<'_> {
                     cause: *cause,
                     suppress: *suppress,
                     condition,
+                }
+            }
+            Ability::NoLegendRuleFor { filter } => {
+                let f = self.filter(filter);
+                AbilityDef::PlayerStatic {
+                    kind: mtg_core::card::PlayerStaticKind::NoLegendRuleFor {
+                        filter: self.pool.intern_filter(f),
+                    },
+                    condition: None,
                 }
             }
             Ability::CantAttackYou {

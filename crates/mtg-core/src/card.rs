@@ -1545,6 +1545,11 @@ pub struct StatusQuals {
     /// a prepare spell cast from a prepared permanent.
     #[serde(default)]
     pub prepared_spell: bool,
+    /// "Whenever you cast a modal spell" (Riku of Many Paths, CR 700.2): a
+    /// spell on the stack whose card has modes (a mode chosen as it was
+    /// cast, spree's too).
+    #[serde(default)]
+    pub modal: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -1607,6 +1612,12 @@ pub struct StatusQuals {
     /// cost has an {X}. Judged on the card (`GameState::card_quals_ok`).
     #[serde(default)]
     pub x_in_cost: bool,
+    /// "a noncreature spell with one or more blue mana symbols in its mana
+    /// cost" (Namor the Sub-Mariner): the card's mana cost has a symbol of
+    /// this color (a hybrid or Phyrexian one counts). Judged on the card
+    /// (`GameState::card_quals_ok`).
+    #[serde(default)]
+    pub cost_symbol: Option<crate::mana::Color>,
     /// "that has an Adventure" (CR 715.2a):
     /// the card or permanent has an Adventure, used or not; an Adventure
     /// spell on the stack doesn't (its ruling). Judged on the card.
@@ -1767,6 +1778,8 @@ impl StatusQuals {
             || self.underpaid
             || self.controller_combat_damaged
             || self.prepared_spell
+            || self.modal
+            || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
             || self.has_disturb
@@ -2601,6 +2614,16 @@ pub enum CountExpr {
     /// spell with {X} in its mana cost, look at the top X cards", CR
     /// 107.3m); 0 once it has left the stack.
     ThatSpellX,
+    /// "the number of times you chose a mode for that spell" (Riku of Many
+    /// Paths, CR 700.2): how many modes the triggering spell's chosen set
+    /// is made of, a mode chosen twice counted twice; 0 for a spell with
+    /// no modes or no mode chosen.
+    ModesChosen,
+    /// "create that many ..." after "a spell with one or more blue mana
+    /// symbols in its mana cost" (Namor the Sub-Mariner): the symbols of
+    /// these colors in the triggering spell's mana cost (CR 107.4, a hybrid
+    /// or Phyrexian symbol counted once).
+    ThatSpellSymbols(crate::mana::ColorSet),
     /// The votes the resolution's vote (`Effect::Vote`) gave its `n`th
     /// choice ("for each sprout vote").
     Votes(u8),
@@ -3102,6 +3125,8 @@ impl CountExpr {
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellSpentColors
             | CountExpr::ThatSpellX
+            | CountExpr::ModesChosen
+            | CountExpr::ThatSpellSymbols(_)
             | CountExpr::TriggerStat(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
@@ -5290,6 +5315,11 @@ pub enum Recipient {
     /// control. They gain trample". The same objects even if they no
     /// longer match the group's filter (CR 608.2c).
     ThoseObjects,
+    /// "those spells" after "copy that spell" (Spinerock Tyrant: "If you
+    /// do, those spells gain wither."): the spells `Effect::CopySpells`
+    /// copied and the copies it made (`ThisWayLog::group`), those still on
+    /// the stack.
+    ThoseSpells,
     /// The cards this resolution exiled, still in exile ("Until end of
     /// turn, you may cast cards exiled this way without paying their mana
     /// costs.", "those cards"; `ThisWay::Exiled`).
@@ -8700,6 +8730,10 @@ pub enum PlayerStaticKind {
     /// permanents, or with `yours` to its controller's ("... doesn't apply
     /// to permanents you control.").
     NoLegendRule { yours: bool },
+    /// 'The "legend rule" doesn't apply to Spiders you control.'
+    /// (Spider-Verse, CR 704.5j): permanents matching the pooled filter
+    /// (judged for the source) are left out of the legend rule.
+    NoLegendRuleFor { filter: u16 },
     /// "Creatures with flying can't attack you" (CR 508.1c): creatures
     /// matching the pooled filter `attackers` can't attack its controller,
     /// nor with `planeswalkers` the planeswalkers they control ("... you or

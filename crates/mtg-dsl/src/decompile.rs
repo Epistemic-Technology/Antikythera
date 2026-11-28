@@ -364,6 +364,10 @@ impl Decompiler<'_> {
             C::Happened(t) if *t == TurnCount::of(TurnEvent::Drew, TurnWho::You) => {
                 A::CardsDrawnThisTurn
             }
+            C::ModesChosen => A::ModesChosen,
+            C::ThatSpellSymbols(cs) if cs.iter().count() == 1 => {
+                A::ThatSpellSymbols(cs.iter().next().expect("one color"))
+            }
             _ => A::Domain,
         }
     }
@@ -1136,6 +1140,7 @@ impl Decompiler<'_> {
             // Only `Effect::MayCastExiled` names the cards exiled this way,
             // decompiled whole below; elsewhere "them" is the nearest
             // wording.
+            CoreRecipient::ThoseSpells => Recipient::Those(crate::ast::Those::Spells),
             CoreRecipient::ThoseObjects | CoreRecipient::ExiledThisWay => {
                 Recipient::Those(crate::ast::Those::Them)
             }
@@ -1602,6 +1607,7 @@ impl Decompiler<'_> {
                 new_targets: *new_targets,
                 except: *except,
                 and_may: false,
+                targets_at: crate::ast::NewTargetsAt::Copy,
             },
             CoreEffect::BecomeCopy {
                 of,
@@ -3783,6 +3789,12 @@ impl Decompiler<'_> {
             } => Ability::CantCastBy {
                 players: *players,
                 filter: self.filter(self.pool.filter(*spells)),
+            },
+            AbilityDef::PlayerStatic {
+                kind: mtg_core::card::PlayerStaticKind::NoLegendRuleFor { filter },
+                ..
+            } => Ability::NoLegendRuleFor {
+                filter: self.filter(self.pool.filter(*filter)),
             },
             AbilityDef::PlayerStatic {
                 kind:

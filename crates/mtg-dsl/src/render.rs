@@ -4307,6 +4307,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.prepared_spell {
         words.push("prepared".to_string());
     }
+    if f.status.modal {
+        words.push("modal".to_string());
+    }
     // "Whenever you cast a kicked spell" (CR 702.33d).
     if f.status.kicked {
         words.push("kicked".to_string());
@@ -4535,6 +4538,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.x_in_cost {
         s.push_str(" with {X} in its mana cost");
+    }
+    if let Some(c) = f.status.cost_symbol {
+        let _ = write!(
+            s,
+            " with one or more {} mana symbols in its mana cost",
+            format!("{c:?}").to_lowercase()
+        );
     }
     if f.status.has_disturb && f.status.has_flashback {
         s.push_str(" with flashback or disturb");
@@ -7275,6 +7285,17 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             )
         }
         CountExpr::ThatSpellX => ("X".to_string(), "X".to_string()),
+        CountExpr::ThatSpellSymbols(c) => {
+            let c = format!("{c:?}").to_lowercase();
+            (
+                format!("{c} mana symbol in that spell's mana cost"),
+                format!("{c} mana symbols in that spell's mana cost"),
+            )
+        }
+        CountExpr::ModesChosen => (
+            "time you chose a mode for that spell".to_string(),
+            "times you chose a mode for that spell".to_string(),
+        ),
         // "where X is the amount of mana spent to cast this creature"
         // (Astelli Reclaimer).
         CountExpr::ManaSpentThis => {
@@ -8684,7 +8705,13 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
     }
     // CR 707.10c: "You may choose new targets for the copy."
-    if let Effect::CopySpells { and_may: true, .. } = e {
+    if let Effect::CopySpells {
+        targets_at: crate::ast::NewTargetsAt::IfYouDo | crate::ast::NewTargetsAt::Later,
+        ..
+    } = e
+    {
+        // Printed by the copy's own wording, or after the next sentence.
+    } else if let Effect::CopySpells { and_may: true, .. } = e {
         // "copy it and you may choose new targets for the copy".
         c.tail
             .push_str(" and you may choose new targets for the copy");
@@ -12877,6 +12904,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 count_words(*n, "a")
             ),
         }),
+        // "If you do, those spells gain wither." (Spinerock Tyrant).
+        Effect::SpellGains {
+            what: Recipient::Those(crate::ast::Those::Spells),
+            keywords,
+        } => Clause::imperative(format!(
+            "those spells gain {}",
+            list(
+                &keywords
+                    .iter()
+                    .map(|k| keyword_name(*k).to_string())
+                    .collect::<Vec<_>>()
+            )
+        )),
         // "That spell gains deathtouch and lifelink."
         Effect::SpellGains { keywords, .. } => Clause::imperative(format!(
             "that spell gains {}",
@@ -13812,6 +13852,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             times,
             except,
+            targets_at,
             ..
         } => {
             let o = match what {
@@ -13845,6 +13886,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             }
             let x = except_text(ctx.card, ctx.current);
+            // "you may copy it. If you do, you may choose new targets for
+            // the copy. If the copy is a permanent spell, it gains haste."
+            // (Spider-Verse).
+            if *targets_at == crate::ast::NewTargetsAt::IfYouDo {
+                text.push_str(". If you do, you may choose new targets for the copy");
+                if *except && let Some(rest) = x.strip_prefix("it has ") {
+                    let _ = write!(text, ". If the copy is a permanent spell, it gains {rest}");
+                }
+                return Clause::imperative(text);
+            }
             // "Copy target creature spell you control. The copy gains
             // haste and \"At the beginning of the end step, sacrifice this
             // token.\"" (Choreographed Sparks): what it only has more.
@@ -20248,6 +20299,21 @@ fn target_in_life_amount(out: &str) -> Option<String> {
     Some(if lower { lowercase_first(&text) } else { text })
 }
 
+/// A sentence whose copy prints "You may choose new targets for the copy."
+/// after the next sentence (`new targets later`).
+fn copies_later(s: &Sentence) -> bool {
+    fn later(e: &Effect) -> bool {
+        match e {
+            Effect::CopySpells { targets_at, .. } => {
+                *targets_at == crate::ast::NewTargetsAt::Later
+            }
+            Effect::YouMay(inner) => inner.iter().any(|s| s.effects.iter().any(later)),
+            _ => false,
+        }
+    }
+    s.effects.iter().any(later)
+}
+
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
     let mut skip = false;
@@ -20329,6 +20395,11 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         ctx.round_each = round_each.is_some();
         out.push_str(&sentence(&sentence_text(s, ctx)));
         ctx.round_each = false;
+        // "you may copy it. If you do, those spells gain wither. You may
+        // choose new targets for the copy." (Spinerock Tyrant).
+        if i > 0 && copies_later(&ss[i - 1]) {
+            out.push_str(" You may choose new targets for the copy.");
+        }
         if let Some(up) = round_each {
             out.push_str(if up {
                 " Round up each time."
@@ -29407,6 +29478,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         // "Creatures with flying can't attack you [or planeswalkers you
         // control]." (CR 508.1c).
+        // 'The "legend rule" doesn't apply to Spiders you control.'
+        Ability::NoLegendRuleFor { filter } => format!(
+            "The \"legend rule\" doesn't apply to {}.",
+            filter_phrase(filter, card, true)
+        ),
         Ability::CantAttackYou {
             filter,
             planeswalkers,
@@ -29741,6 +29817,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         .to_string()
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
+                K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::Silence {
                     players,
                     during,

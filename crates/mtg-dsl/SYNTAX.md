@@ -317,7 +317,7 @@ like the card; either half may still be cast alone.
 | `each player can't draw more than one card each turn`, `opponents can't draw more than one card each turn` | "Each player can't draw more than one card each turn." ("Each opponent can't ..."): a draw after the player's first this turn doesn't happen (nor any replacement of it). |
 | `players can't draw cards`, `players can't draw cards or gain life` | "Players can't draw cards." (CR 121.1), "Players can't draw cards or gain life.": no draw happens (the draw step's included, and no draw is replaced, dredge included), and with `or gain life` no life is gained. The effects `players can't draw cards this turn` and `players can't draw cards or gain life this turn` do the same until end of turn. |
 | `opponents can't gain life`, `enchanted player can't gain life` | "Your opponents can't gain life.", "Enchanted player can't gain life." (CR 119.7): life those players would gain isn't gained. The effect `<who> can't gain life this turn` (`opponents can't gain life this turn`: "Your opponents can't gain life this turn.") does the same until end of turn. |
-| `legend rule doesn't apply`, `legend rule doesn't apply to permanents you control` | 'The "legend rule" doesn't apply.' ('... to permanents you control.'; CR 704.5j): no player (only its controller) keeps just one of their legendary permanents of a name. The effect `you ignore legend rule this turn` prints 'The "legend rule" doesn't apply to permanents you control this turn.' (Hall of Echoes). |
+| `legend rule doesn't apply`, `legend rule doesn't apply to permanents you control`, `legend rule doesn't apply to Spider you control` | 'The "legend rule" doesn't apply.' ('... to permanents you control.'; CR 704.5j): no player (only its controller) keeps just one of their legendary permanents of a name. With a filter ('... to Spiders you control.', Spider-Verse) the permanents matching it (judged for the source) are left out of the rule; the others of a name still go. The effect `you ignore legend rule this turn` prints 'The "legend rule" doesn't apply to permanents you control this turn.' (Hall of Echoes). |
 | `ban attacking you <filter>`, `ban attacking you or planeswalkers <filter>` | "Creatures with flying can't attack you." (`ban attacking you creature with flying`), "Creatures can't attack you or planeswalkers you control." (CR 508.1c): a creature matching the filter can't attack its controller (nor their planeswalkers); one that can attack nothing else isn't offered as an attacker. |
 | `enchanted can't be turned face up`, `opponents permanents can't be turned face up during your turn` | "As long as enchanted creature is face down, it can't be turned face up." (CR 702.37e, 708.7: the permanent this Aura enchants), "Permanents your opponents control can't be turned face up during your turn.": neither the special action nor an effect turns it face up. |
 | `graveyard cards can't be targeted` | "Cards in graveyards can't be the targets of spells or abilities." (CR 115.4): while the source is on the battlefield, no card in a graveyard is a legal target (an untargeted choice still finds them). |
@@ -3933,7 +3933,17 @@ the card's `except` block to the copy, "except the copy isn't
 legendary"; a block of keywords and abilities alone prints "Copy target
 creature spell you control. The copy gains haste and \"At the beginning
 of the end step, sacrifice this token.\"" (Choreographed Sparks: the token
-it becomes has them). A copy of a permanent spell becomes a token as it resolves,
+it becomes has them). After `new targets`, `if you do` prints "you may copy
+it. If you do, you may choose new targets for the copy." and such a block
+"If the copy is a permanent spell, it gains haste." (Spider-Verse: the
+copy has the keywords; on an instant or sorcery they do nothing), and
+`later` prints the new-targets sentence after the next one (`you may copy
+it new targets later; if you do, those spells gain wither`: "you may copy
+it. If you do, those spells gain wither. You may choose new targets for
+the copy.", Spinerock Tyrant; wording only). `those spells` after a copy
+are the spells copied and the copies made, those still on the stack;
+`those spells gain wither` gives them the keyword as `that spell gains`
+does. A copy of a permanent spell becomes a token as it resolves,
 CR 608.3f; a copy of a spell that has left the stack is made from it as
 it last existed). Abilities on the stack are copied the same way (CR
 707.10, 707.10b: the copy has the same source and isn't activated): `copy
@@ -6249,6 +6259,8 @@ cards need:
 | `create 3 "..."; if sneak paid, they enter tapped and attacking` | "Create three ... tokens. If this spell's sneak cost was paid, they enter tapped and attacking." (CR 508.4): only right after a sentence creating tokens; while the condition holds the tokens are created tapped and attacking (what the source attacks, else an opponent). |
 | `target creature becomes unprepared`, `each single creature you control becomes prepared` | "... becomes unprepared" removes the prepared designation (CR 722.3a); `each single` prints "Each creature you control becomes prepared". |
 | `whenever you cast prepared spell` | "Whenever you cast a prepared spell" (Codie, Ravenous Codex): a copy of a prepare spell cast from a prepared permanent (CR 722.3c); `copy it new targets` copies it. |
+| `whenever you cast modal spell: choose up to count where modes of that spell { ... }` | "Whenever you cast a modal spell, choose up to X, where X is the number of times you chose a mode for that spell —" (Riku of Many Paths, CR 700.2): `modal` is a spell whose card has modes (spree's too); the count `modes of that spell` is how many modes the triggering spell's chosen set is made of (a mode chosen twice counts twice; none for no mode), judged as the ability goes on the stack. |
+| `whenever you cast noncreature spell with blue symbols: create count that many blue symbols of that spell "1/1 blue Merfolk creature"` | "Whenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens." (Namor the Sub-Mariner): `with blue symbols` is a card whose mana cost has a symbol of that color (a hybrid or Phyrexian one counts); the count `blue symbols of that spell` is those symbols of the triggering spell's mana cost, each hybrid symbol once ("that many" with `count that many`). |
 | `activated waterbend {X}, x can't be 0, during your turn: ...` | "X can't be 0." printed after the effects, before "Activate only ...": the activation's X is chosen from 1 up, and it is offered only when X 1 could be paid. |
 | `activated {X}{X}, {T}, uncopyable, x can't be 0: copy target activated or triggered ability you control times x new targets` | "This ability can't be copied and X can't be 0." (Gogo, Master of Mimicry; alone, "This ability can't be copied."), printed where "X can't be 0." is: an effect that would copy the ability on the stack makes no copy (CR 707.10). |
 | `activated {5}{W}, {T}: harness this`, `label "∞" triggered ... if harnessed: ...` | "Harness The Mind Stone." marks the permanent harnessed (until it leaves); an "∞ — ..." ability is the labeled trigger with the condition `if harnessed`, which prints nothing: it triggers only while the source is harnessed. |

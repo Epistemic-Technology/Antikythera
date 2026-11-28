@@ -692,6 +692,12 @@ pub enum CountExpr {
     /// `x of that spell`: the triggering spell's X, printed "X" ("look at
     /// the top X cards", Geometer's Arthropod).
     ThatSpellX,
+    /// `modes of that spell`: "the number of times you chose a mode for
+    /// that spell" (Riku of Many Paths).
+    ModesChosen,
+    /// `blue symbols of that spell`: the triggering spell's blue mana
+    /// symbols, printed "that many" (Namor the Sub-Mariner).
+    ThatSpellSymbols(mtg_core::mana::Color),
     /// `mana spent this`: "the amount of mana spent to cast this
     /// creature" (Astelli Reclaimer), the same count as `mana spent`.
     ManaSpentThis,
@@ -2586,6 +2592,12 @@ pub enum Ability {
     CantAttackYou {
         filter: Filter,
         planeswalkers: bool,
+    },
+    /// `legend rule doesn't apply to Spider you control`: 'The "legend
+    /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
+    /// `PlayerStaticKind::NoLegendRuleFor`).
+    NoLegendRuleFor {
+        filter: Filter,
     },
     /// `activated abilities of artifact you control cost {1} less min
     /// one`, `power-up abilities of other creature you control cost {3}
@@ -5810,10 +5822,31 @@ pub enum Mod {
 pub enum Those {
     /// `them`: "them" as an object, "they" as a subject.
     Them,
+    /// `those spells`: the spell copied and its copies, after `copy that
+    /// spell` ("If you do, those spells gain wither.", Spinerock Tyrant).
+    Spells,
     /// `those creatures`.
     Creatures,
     /// `those permanents`.
     Permanents,
+}
+
+/// Where `Effect::CopySpells` prints "You may choose new targets for the
+/// copy." (wording only).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+pub enum NewTargetsAt {
+    /// Right after the copy ("Copy it. You may choose new targets for the
+    /// copy.").
+    #[default]
+    Copy,
+    /// `new targets if you do`: "you may copy it. If you do, you may choose
+    /// new targets for the copy." and a keyword the copy gains after it:
+    /// "If the copy is a permanent spell, it gains haste." (Spider-Verse).
+    IfYouDo,
+    /// `new targets later`: after the sentence that follows ("you may copy
+    /// it. If you do, those spells gain wither. You may choose new targets
+    /// for the copy.", Spinerock Tyrant).
+    Later,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
@@ -6679,6 +6712,9 @@ pub enum Effect {
         /// `copy it and new targets`: "copy it and you may choose new
         /// targets for the copy" (one sentence). Wording only.
         and_may: bool,
+        /// Where "You may choose new targets for the copy." is printed
+        /// (`new targets if you do`, `new targets later`). Wording only.
+        targets_at: NewTargetsAt,
     },
     /// `copy target 1 may cast [free]`: "Copy it. You may cast the copy
     /// [without paying its mana cost]." (CR 707.12); `then`: "Copy it,
