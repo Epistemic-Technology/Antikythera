@@ -4947,6 +4947,20 @@ impl Fmt {
                     ChooseAct::GraveyardToTop => {
                         format!("put {n} {f} {cs} from your graveyard on top of library chosen")
                     }
+                    ChooseAct::ExileFaceUpToGraveyard => {
+                        let mut rest = filter_ref.clone();
+                        rest.who = None;
+                        if rest == Filter::default() {
+                            format!(
+                                "put {n} face up exiled {cs} they own into their graveyard chosen"
+                            )
+                        } else {
+                            format!(
+                                "put {n} face up exiled {} {cs} they own into their graveyard chosen",
+                                filter(&rest)
+                            )
+                        }
+                    }
                     ChooseAct::ExileToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;

@@ -2397,12 +2397,15 @@ impl GameState {
                 .collect(),
             // "a card an opponent owns from exile": any exile, judged by
             // the card's owner.
-            ChooseAct::ExileToGraveyard => self
+            ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => self
                 .players
                 .iter()
                 .flat_map(|ps| ps.exile.iter().copied())
                 .filter(|id| {
                     let o = &self.objects[*id];
+                    if act == ChooseAct::ExileFaceUpToGraveyard && o.exiled_face_down() {
+                        return false;
+                    }
                     let c = self.base_characteristics(o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                 })
@@ -2834,7 +2837,7 @@ impl GameState {
                 ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     self.move_object(id, Zone::Library, true);
                 }
-                ChooseAct::ExileToGraveyard => {
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
                 }
                 ChooseAct::ExileFromGraveyard

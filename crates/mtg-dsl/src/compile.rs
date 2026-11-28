@@ -6307,6 +6307,13 @@ impl Compiler<'_> {
                             | CoreEffect::IfYouDo(..)
                             // "If no one does, ..." (Book Burning).
                             | CoreEffect::AnyPlayerMay { .. }
+                            // "You may choose a nonland card from it. If
+                            // you do, they discard it. Otherwise, ..."
+                            // (Binding Negotiation): none was chosen.
+                            | CoreEffect::DiscardChosen {
+                                optional: true,
+                                ..
+                            }
                     )
                 ) {
                     return self.err("`otherwise` needs a conditional sentence before it");

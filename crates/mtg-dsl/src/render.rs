@@ -2049,6 +2049,10 @@ struct Ctx<'a> {
     /// it prints its result "If you do, ..." ("You may choose a creature
     /// card from it. If you do, that player discards that card.").
     before_if_you_dont: bool,
+    /// The next sentence is "Otherwise, ...": an optional choice of a card
+    /// from a revealed hand prints "If you do, they discard it." (Binding
+    /// Negotiation).
+    before_otherwise: bool,
     /// Rendering the effect of "[effect] unless [player] pays".
     in_unless: bool,
     /// Rendering what winning a clash does ("If you win, that creature
@@ -2147,6 +2151,7 @@ impl<'a> Ctx<'a> {
             player_they: false,
             delayed_tail: None,
             before_if_you_dont: false,
+            before_otherwise: false,
             in_unless: false,
             x_defined: Vec::new(),
             x_pending: Vec::new(),
@@ -15251,6 +15256,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "You may choose a nonland card from it. If you do, they
+            // discard it. Otherwise, ..." (Binding Negotiation).
+            if *may && ctx.before_otherwise && !*top {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand{choose} If you do, they discard it",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let then = if *may && ctx.before_if_you_dont {
                 "If you do, that player discards"
             } else if s.eq_ignore_ascii_case("that player") {
@@ -15605,6 +15622,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // owns from exile into that player's graveyard"; "two cards
                 // your opponents own from exile into their owners'
                 // graveyards".
+                // "put a face-up exiled card they own into their graveyard"
+                // (Binding Negotiation).
+                ChooseAct::ExileFaceUpToGraveyard => {
+                    let mut rest = filter.clone();
+                    rest.who = None;
+                    format!(
+                        "put {} they own into their graveyard",
+                        with_article(&format!(
+                            "face-up exiled {}",
+                            cards_phrase(&rest, ctx.card, false)
+                        ))
+                    )
+                }
                 ChooseAct::ExileToGraveyard => {
                     let mut rest = filter.clone();
                     rest.who = None;
@@ -20767,12 +20797,16 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             out.push_str(" — ");
         }
         let saved = ctx.before_if_you_dont;
+        let saved_otherwise = ctx.before_otherwise;
         ctx.before_if_you_dont = ss.get(i + 1).is_some_and(|n| {
             matches!(
                 n.effects.first(),
                 Some(Effect::IfYouDont { cant: false, .. })
             )
         });
+        ctx.before_otherwise = ss
+            .get(i + 1)
+            .is_some_and(|n| matches!(n.effects.first(), Some(Effect::Otherwise(_))));
         // "Each player loses half their life, then discards half the
         // cards in their hand, then sacrifices half the permanents they
         // control of their choice. Round down each time." (Pox Plague).
@@ -20793,6 +20827,7 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             });
         }
         ctx.before_if_you_dont = saved;
+        ctx.before_otherwise = saved_otherwise;
     }
     out
 }

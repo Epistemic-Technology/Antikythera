@@ -8562,6 +8562,10 @@ pub enum ChooseAct {
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards
     /// in exile whose owner the filter's `who` names.
     ExileToGraveyard,
+    /// "you may put a face-up exiled card they own into their graveyard"
+    /// (Binding Negotiation): as `ExileToGraveyard`, only cards exiled
+    /// face up (CR 406.3).
+    ExileFaceUpToGraveyard,
     /// "Reveal any number of green cards in your hand" (CR 701.20a): cards
     /// in your hand, revealed where they are; "cards revealed this way"
     /// (`ThisWay::Revealed`) counts them.

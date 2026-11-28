@@ -14351,6 +14351,16 @@ impl P {
                     f,
                 )
             }
+            // `put 1 face up exiled card they own into their graveyard
+            // chosen`: "put a face-up exiled card they own into their
+            // graveyard" (Binding Negotiation; "they" the opponent).
+            "put" if self.at_words(&["face", "up", "exiled"]) => {
+                self.pos += 3;
+                let mut f = card_filter(self)?;
+                self.expect_words(&["they", "own", "into", "their", "graveyard"])?;
+                f.who = Some(mtg_core::card::Who::Opponents);
+                (ChooseAct::ExileFaceUpToGraveyard, f)
+            }
             // `put 1 card an opponent owns from exile into graveyard
             // chosen` (a processor).
             "put"
