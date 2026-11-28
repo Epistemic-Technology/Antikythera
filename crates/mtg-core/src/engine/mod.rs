@@ -767,6 +767,7 @@ impl GameState {
             counter_deniers: 0,
             entering_chosen: None,
             unattached_from: Vec::new(),
+            watch_chosen: None,
             object_events: Vec::new(),
             targeted_by_controller: Vec::new(),
             pending_triggers: Vec::new(),
@@ -2215,6 +2216,7 @@ impl GameState {
                                 forever: false,
                                 turn: self.turn_number,
                                 until: crate::state::DelayedUntil::ThisTurn,
+                                chosen: crate::state::Chosen::None,
                             });
                         }
                         (Choice::Accept, None) => {

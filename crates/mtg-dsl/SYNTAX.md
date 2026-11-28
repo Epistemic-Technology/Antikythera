@@ -355,6 +355,7 @@ like the card; either half may still be cast alone.
 | `protection from opponents`, `this becomes Kithkin Avatar base 7/8 with ability { protection from opponents } indefinitely` | "Protection from each of your opponents" (CR 702.16j; Figure of Fable): protection from everything an opponent of its controller controls (their spells and abilities can't target it, their creatures can't block it, their Auras and Equipment can't be attached, damage from their sources is prevented). In a `becomes`, it prints bare after the base P/T: "becomes a Kithkin Avatar with base power and toughness 7/8 and protection from each of your opponents". |
 | `this gains ability { equip {3} } and ability { static equipped: +3/+3 } and loses all other abilities indefinitely` | "it gains equip {3} and \"Equipped creature gets +3/+3\" and loses all other abilities" (The Irencrag): its abilities are removed, then each of these granted (layer 6, later timestamps, CR 613.7), for good with `indefinitely` (else until end of turn). A quoted ability's holder is an Equipment ("Equipped creature"). After `you may`, a card named "The ..." prints "you may have The Irencrag become ...". |
 | `trigger again Ninja creature you control`, `trigger again other Elemental you control`, `trigger again permanent you control when permanent enters the battlefield`, `trigger again permanent you control when artifact or creature enters`, `trigger again permanent you control when creature dies`, `trigger again permanent you control when creature attacks` | CR 603.2d: "If a triggered ability of a Ninja creature you control triggers, that ability triggers an additional time." ("it triggers" after `other`, as Twinflame Travelers prints); with `when ... enters`, only when that permanent entering caused it ("If a permanent entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.", `the battlefield` printed where written); `when creature dies` ("If a creature dying causes ...", the creature judged as it last existed) and `when creature attacks` ("If a creature attacking causes ...") likewise. Only such abilities on the battlefield as the event happens count (one dying with the creature doesn't). Each such ability adds one more instance; each instance is put on the stack with its own targets and choices. `as long as <condition>` last (`trigger again Dwarf you control as long as enduring story`) prints first: "As long as you have an enduring story, if a triggered ability of a Dwarf you control triggers, that ability triggers an additional time." (Bifur, Melodic Rider), the condition judged for the source as the ability triggers |
+| `trigger again equipped creature when creature dies and emblems you own`, `static as long as attached is attacking, equipped creature: has first strike, has must be blocked if able` | The Masamune: 'Equipped creature has "If a creature dying causes a triggered ability of this creature or an emblem you own to trigger, that ability triggers an additional time."' (the Equipment's ability, doubling what the creature it equips and the emblems its controller owns trigger on a death, CR 603.2d, 114.4), and "As long as equipped creature is attacking, it has first strike and must be blocked if able." (the attacking equipped creature is the one affected, judged in the layers). |
 | `trigger never permanent when creature enters`, `trigger never permanent when andlist artifact or creature enters the battlefield` | CR 603.6a (Torpor Orb): "Creatures entering don't cause abilities to trigger.", "Artifacts and creatures entering the battlefield don't cause abilities to trigger.": an enters trigger (`when this enters`, `whenever other creature enters`, `whenever one or more ... enter`, either event of two) of a permanent matching the first filter (any player's) doesn't trigger at all on a permanent matching the second entering, whatever would make it trigger more. Replacement effects on entering (counters, tapped) still apply. `trigger never permanent when creature dies` ("Creatures dying don't cause abilities to trigger.") stops whatever a creature's dying would trigger (dies, leaves-the-battlefield and put-into-a-graveyard triggers); `trigger never permanent when creature enters or dies` is both ("Creatures entering or dying don't cause abilities to trigger.", Hushbringer). `attacks` is an error here. Granted (`has ability { trigger never ... }`) it is an error: player-level abilities are found on the permanents whose own card has one |
 | `opening hand` | "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6a; a legendary card names itself: "If Quicksilver is in your opening hand, ..."). After mulligans, starting with the starting player, each player is asked about each such card in their hand. |
 | `opening hand reveal first upkeep: create 1 "Phyrexian Goblin"`, `opening hand reveal your first upkeep: ...`, `opening hand reveal your first main: add {G}`, `opening hand reveal your first upkeep after: scry 3` | "You may reveal this card from your opening hand. If you do, at the beginning of the first upkeep, create ..." (the Chancellors; "at the beginning of your first upkeep, ...", "at the beginning of your first main phase of the game, ..."; `after` puts the time last: "If you do, scry 3 at the beginning of your first upkeep."). Asked with the opening-hand cards; the revealed card stays in hand, known to every player, and leaves a delayed trigger for the next such step (CR 603.7), which happens once, controlled by the card's owner. |
@@ -463,8 +464,17 @@ prints "This spell costs {1} less to cast for each creature tapped this
 way." in the same paragraph, X less; in an activated ability's cost,
 `sacrifice X Goat` and `tap X untapped artifact you control`, "{T},
 Sacrifice X Goats:", "Tap X untapped artifacts you control", are the
-ability's X, at most the matching permanents (not the source when its own
-{T} is paid), the engine picking them, CR 602.2b), `exert this` ("Exert this creature", "Exert
+ability's X, at most the matching permanents (not the source among those
+tapped when its own {T} is paid; a tapped source may be sacrificed), the
+engine picking them, CR 602.2b; `sacrifice one or more artifact` prints
+"Sacrifice one or more artifacts", the same with X at least 1, and
+`count each 3 artifact sacrificed this way` then counts them, Radiant
+Lotus; `exile one or more other artifact you control with total mana
+value x` prints "Exile one or more other artifacts you control with
+total mana value X": X is their total, announced as the ability is
+activated, only a total above 0 some of them make (with none, the
+ability can't be activated), and the player chooses each, every pick
+leaving a total the rest can still make; Fabrication Foundry), `exert this` ("Exert this creature", "Exert
 Basri": it won't untap during its controller's next untap step, CR
 701.43a), `discard hand` ("Discard your hand"; payable with no cards in
 hand), `sorcery` (printed "Activate only as a sorcery."), `once` (activate
@@ -689,6 +699,7 @@ onto the battlefield if it is still there.
 | `when an opponent casts a spell: sacrifice this and counter that spell` | "When an opponent casts a spell, sacrifice this enchantment and counter that spell." (Lunar Force): in a cast trigger `that spell` is the triggering spell (`counter it` prints "counter it") |
 | `whenever you cast your first instant or sorcery spell each turn`, `whenever you cast your first Human creature spell each turn` | the first of the caster's instant and sorcery spells this turn (other spells cast before it don't count); with any other filter before `spell`, "your first Human creature spell each turn" (Torgal, A Fine Hound): the first of the caster's spells this turn matching it, judged by the spells' printed characteristics |
 | `whenever you cast your first spell each turn`, `... your second spell each turn`, `... a spell other than your first spell each turn`, `... a spell during your turn other than your first spell that turn`, `... your first spell during each opponent's turn`, `whenever an opponent casts their second spell each turn`, `whenever you cast a spell during an opponent's turn`, `whenever an opponent casts their first noncreature spell each turn`, `whenever you cast a spell from exile`, `whenever a player casts a spell from a graveyard`, `... a spell from your graveyard`, `... a spell from anywhere other than your hand`, `whenever you cast your third spell each turn` | the spell's place among those its caster cast this turn (or only that it was cast on another player's turn; the first noncreature one among their noncreature spells; or that it was cast from exile, from any graveyard, from its caster's own graveyard (Secrets of the Dead), or from anywhere but its caster's hand (Vega, the Watcher)) |
+| `whenever you cast a spell if first instant sorcery or other Otter this turn` | "Whenever you cast a spell, if it's the first instant spell, the first sorcery spell, or the first Otter spell other than Alania you've cast this turn," (Alania, Divergent Storm; the source's name printed): the spell is the first instant, the first sorcery, or the first Otter not named like the source among the spells its caster cast this turn, itself included. `you may target opponent draws 1 card; if you do, copy that spell new targets` after it prints "you may have target opponent draw a card. If you do, copy that spell. You may choose new targets for the copy." |
 | `when you cycle this` | "When you cycle this card" (CR 702.29d): triggers from the card itself as its cycling ability is activated, so it resolves before the draw; the card is "it" ("it deals 6 damage to any target") |
 | `whenever you cycle a card`, `whenever you cycle another card`, `whenever you cycle or discard a card` | cycling a card (CR 702.29); `or discard` triggers once per card discarded, cycling included |
 | `whenever this or Ally you control enters`, `whenever this or creature you control with power 4 or greater dies` | "Whenever this creature or another Ally you control enters"; the filter includes the source, and Oracle names the source again ("this creature") |
@@ -2737,9 +2748,19 @@ control of that type` (chosen earlier as the effect resolved; with `late` after
 the controller the choice prints first: `count each permanent you control
 late of chosen type`, "for each permanent of the chosen type you control"), `enchantment
 of color of choice`, `creature of creature type of choice` (chosen as the
-effect resolves). With nothing chosen, nothing matches; a delayed trigger
+effect resolves). With no type, the choice alone: `spells of chosen type
+you cast cost {1} less` prints "Spells you cast of the chosen type cost
+{1} less to cast." (Gathering Stone; without `you cast`, "Spells of the
+chosen type cost {1} more to cast."), and `if it is of chosen type card`
+after a look at the top card "If it's a card of the chosen type". With nothing chosen, nothing matches; a delayed trigger
 doesn't keep what its ability chose, so `of that color` there is an error
-(Zombie Boa). `named this` is
+(Zombie Boa), but `with chosen name` (and the other `chosen` filters) in a
+delayed trigger reads what its ability chose as it resolved when the
+source chose nothing as it entered: `choose card name; delayed this:
+whenever creature with chosen name deals combat damage to a player this
+turn, draw 1 card` (The Clone Saga's chapter III, "Choose a card name.
+Whenever a creature with the chosen name deals combat damage to a player
+this turn, draw a card."). `named this` is
 "named ~", the card's own name (CR 201.4b), printed after the controller
 (`creature you control named this`: "creature you control named Timberpack
 Wolf") unless written before it (`creature named this you control`); `not
@@ -4141,7 +4162,14 @@ three mana in any combination of {R} and/or {G}.", "Add two mana of
 different colors."; each mana's color chosen as it is added; `add X mana
 any combination` with the ability's X, `add X mana any combination count
 where creature you control with defender` "Add X mana in any combination
-of colors, where X is the number of ..."), `add chosen 2` ("Add two mana of the chosen color."), `add chosen` ("Add one mana of
+of colors, where X is the number of ..."), `add chosen 2` ("Add two mana of the chosen color."), `add chosen color
+count each 3 artifact sacrificed this way` after `choose color` ("three
+mana of the chosen color for each artifact sacrificed this way": the color
+the resolution chose, so `choose color; target player does add chosen
+color ...` prints "Choose a color. Target player adds three mana of the
+chosen color ..." with the controller choosing and that player getting
+the mana, Radiant Lotus; with a target it isn't a mana ability, CR
+605.1a), `add chosen` ("Add one mana of
 the chosen color."), `add {G} count equal power` ("Add an amount of {G}
 equal to this creature's power."), `add any that land opponent controls
 could produce`, `add any that land you control could produce`, `add any

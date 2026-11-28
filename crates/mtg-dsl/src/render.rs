@@ -5382,6 +5382,16 @@ fn choice_noun(k: &ChoiceKind) -> String {
 /// A filter as a kind of card, with an article: "a creature card", "a
 /// nonblack card".
 fn card_filter_a(f: &Filter, card: &Card) -> String {
+    // "a card of the chosen type" (Gathering Stone): no type, only the
+    // choice.
+    if let Some(c) = f.chosen
+        && (Filter {
+            chosen: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("a card{}", of_chosen(c));
+    }
     // "a legendary card with the same name as a legendary permanent you
     // control": the noun first.
     if let Some(g) = &f.name_like {
@@ -5774,6 +5784,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 // "Sacrifice X Goats", "Tap X untapped artifacts you
                 // control", "tap any number of untapped creatures you
                 // control".
+                // "Exile one or more other artifacts you control with total
+                // mana value X" (Fabrication Foundry).
+                Some(SacCost::Filter(f)) if cost.sacrifice_any == 5 => parts.push(format!(
+                    "Exile one or more {} with total mana value X",
+                    filter_phrase(f, ctx.card, true)
+                )),
                 Some(SacCost::Filter(f)) if cost.sacrifice_any > 0 => {
                     let tap = cost.chosen == mtg_core::card::ChosenCost::Tap;
                     let lead = match (tap, cost.sacrifice_any == 2) {
@@ -5784,10 +5800,10 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     };
                     parts.push(format!(
                         "{lead} {} {}",
-                        if cost.sacrifice_any == 3 {
-                            "X"
-                        } else {
-                            "any number of"
+                        match cost.sacrifice_any {
+                            3 => "X",
+                            4 => "one or more",
+                            _ => "any number of",
                         },
                         filter_phrase(f, ctx.card, true)
                     ));
@@ -6790,6 +6806,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::SpellEntersWith { count, .. }
         | Effect::DistributeCounters { count, .. }
         | Effect::AddManaTimes { count, .. }
+        | Effect::AddManaResolvedColor { count }
         | Effect::AddManaCombination { count, .. }
         | Effect::AddManaOneOfTimes { count, .. }
         | Effect::EmpowerJace { count }
@@ -8815,6 +8832,13 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                 ) {
                     c.text = c.text.replacen("X mana", "one mana", 1);
+                }
+                if matches!(e, Effect::AddManaResolvedColor { .. }) {
+                    c.text = c.text.replacen(
+                        "X mana",
+                        &format!("{} mana", count_words(Num::N(per), "one")),
+                        1,
+                    );
                 }
                 // "that creature enters with an additional +1/+1 counter on
                 // it for each Dog and/or Wolf you control" (Torgal).
@@ -16296,6 +16320,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             mana: Mana::Chosen,
             count: Num::Count(_),
         } => Clause::imperative("choose a color. Add X mana of that color".to_string()),
+        // "Target player adds three mana of the chosen color for each
+        // artifact sacrificed this way." (Radiant Lotus, after "Choose a
+        // color.").
+        Effect::AddManaResolvedColor { .. } => {
+            Clause::imperative("add X mana of the chosen color".to_string())
+        }
         // "add that much {R}" (Raphael, after "is dealt damage").
         Effect::AddManaTimes {
             mana,
@@ -18939,7 +18969,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .replace("your graveyard", "their graveyard");
             let third = |v: &str| -> String {
                 match v {
-                    "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
+                    "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
                     | "sacrifice" | "shuffle" | "exile" | "return" | "mill" | "scry"
                     | "surveil" | "gain" | "lose" | "search" => {
                         if v.ends_with('s') || v.ends_with('h') {
@@ -21221,6 +21251,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::CastThis { or_cycle: true } => {
             ctx.source_mentioned = true;
             format!("when you cast or cycle {}", ctx.card.name)
+        }
+        // "Whenever you cast a spell, if it's the first instant spell, the
+        // first sorcery spell, or the first Otter spell other than Alania
+        // you've cast this turn" (the source named).
+        Trigger::CastsNth {
+            nth: mtg_core::card::SpellOrdinal::FirstInstantSorceryOrOtter,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!(
+                "whenever you cast a spell, if it's the first instant spell, the first sorcery \
+                 spell, or the first Otter spell other than {} you've cast this turn",
+                short_name(ctx.card)
+            )
         }
         Trigger::CastsNth { whose, nth } => {
             format!("whenever {}", crate::format::spell_ordinal(*nth, *whose))
@@ -28781,6 +28825,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } else {
                     spell_from_text(*from)
                 };
+            // "Spells you cast of the chosen type cost {1} less to cast."
+            // (Gathering Stone): the choice after who casts them.
+            if let Some(c) = f.chosen
+                && whose == " you cast"
+                && from.is_empty()
+                && mv.is_empty()
+                && per_text.is_empty()
+                && (Filter {
+                    chosen: None,
+                    ..f.clone()
+                }) == Filter::default()
+            {
+                let body = format!(
+                    "Spells you cast{} cost {{{amount}}} {more} to cast.",
+                    of_chosen(c)
+                );
+                return if head.is_empty() {
+                    body
+                } else {
+                    format!("{head}{}", lowercase_first(&body))
+                };
+            }
             let body = format!(
                 "{} {whose}{from}{mv} cost {{{amount}}} {more} to cast{per_text}.",
                 cost_spells_subject(&f, card),
@@ -30052,6 +30118,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 " or dying"
             } else {
                 ""
+            },
+        ),
+        // 'Equipped creature has "If a creature dying causes a triggered
+        // ability of this creature or an emblem you own to trigger, that
+        // ability triggers an additional time."' (The Masamune: the
+        // Equipment's, granted as the creature's in the text).
+        Ability::TriggerAgain {
+            filter: f,
+            entering: Some(e),
+            cause,
+            emblems: true,
+            ..
+        } if f.enchanted => format!(
+            "{} has \"If {} {} causes a triggered ability of this creature or an emblem you own to trigger, that ability triggers an additional time.\"",
+            capitalize(&controller_first(f, filter_phrase(f, card, false))),
+            with_article(&controller_first(e, filter_phrase(e, card, false))),
+            match cause {
+                mtg_core::card::TriggerCause::Enters => "entering",
+                mtg_core::card::TriggerCause::Dies => "dying",
+                mtg_core::card::TriggerCause::Attacks => "attacking",
+                mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
             },
         ),
         // CR 603.2d.

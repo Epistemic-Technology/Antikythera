@@ -2204,6 +2204,11 @@ impl P {
     #[allow(clippy::too_many_lines)] // one arm per form of `add`
     fn add_effect(&mut self) -> R<Effect> {
         if self.eat_word("chosen") {
+            // `add chosen color count each ...` after `choose color`: the
+            // color the resolution chose (Radiant Lotus).
+            if self.eat_word("color") {
+                return Ok(Effect::AddManaResolvedColor { count: self.num()? });
+            }
             // `add chosen 2`: "Add two mana of the chosen color."
             if let Some(Tok::Num(n)) = self.peek() {
                 let n = *n;
@@ -3115,11 +3120,13 @@ impl P {
                 self.pos += 2;
                 let filter = self.filter()?;
                 let (mut entering, mut battlefield) = (None, false);
+                let mut emblems = false;
                 let mut cause = mtg_core::card::TriggerCause::Enters;
                 if self.eat_word("when") {
                     entering = Some(self.filter()?);
                     if self.eat_word("dies") {
                         cause = mtg_core::card::TriggerCause::Dies;
+                        emblems = !suppress && self.eat_words(&["and", "emblems", "you", "own"]);
                     } else if self.eat_word("attacks") {
                         cause = mtg_core::card::TriggerCause::Attacks;
                     } else {
@@ -3151,6 +3158,7 @@ impl P {
                     cause,
                     suppress,
                     condition,
+                    emblems,
                 })
             }
             // "Activated abilities of artifacts you control cost {1} less
@@ -23802,6 +23810,14 @@ impl P {
         if self.eat_words(&["a", "spell", "from", "exile"]) {
             return Ok(Some(SpellOrdinal::FromExile));
         }
+        // `a spell if first instant sorcery or other Otter this turn`
+        // (Alania, Divergent Storm).
+        if self.eat_words(&[
+            "a", "spell", "if", "first", "instant", "sorcery", "or", "other", "Otter", "this",
+            "turn",
+        ]) {
+            return Ok(Some(SpellOrdinal::FirstInstantSorceryOrOtter));
+        }
         if self.eat_words(&["a", "spell", "from", "a", "graveyard"]) {
             return Ok(Some(SpellOrdinal::FromGraveyard));
         }
@@ -25877,6 +25893,7 @@ impl P {
                     "sacrifice" | "may" | "tap"
                         if (matches!(self.word_at(0).as_deref(), Some("sacrifice" | "tap"))
                             && matches!(self.word_at(1).as_deref(), Some("any" | "x")))
+                            || self.at_words(&["sacrifice", "one", "or", "more"])
                             || (self.word_at(0).as_deref() == Some("may")
                                 && matches!(
                                     self.word_at(1).as_deref(),
@@ -25892,6 +25909,11 @@ impl P {
                         }
                         cost.sacrifice_any = if self.eat_word("x") {
                             3
+                        } else if self.eat_words(&["one", "or", "more"]) {
+                            // `sacrifice one or more artifact`: "Sacrifice
+                            // one or more artifacts" (Radiant Lotus), X at
+                            // least 1.
+                            4
                         } else {
                             self.expect_words(&["any", "number"])?;
                             if may { 2 } else { 1 }
@@ -26115,6 +26137,18 @@ impl P {
                         self.pos += 2;
                         cost.exile_this = true;
                         cost.order.push(CostItem::Exile);
+                    }
+                    // `exile one or more other artifact you control with
+                    // total mana value x`: "Exile one or more other
+                    // artifacts you control with total mana value X"
+                    // (Fabrication Foundry): X is their total.
+                    "exile" if self.at_words(&["exile", "one", "or", "more"]) => {
+                        self.pos += 4;
+                        cost.chosen = mtg_core::card::ChosenCost::Exile;
+                        cost.sacrifice_any = 5;
+                        cost.sacrifice = Some(SacCost::Filter(self.filter()?));
+                        self.expect_words(&["with", "total", "mana", "value", "x"])?;
+                        cost.order.push(CostItem::Sacrifice);
                     }
                     // `exile creature you control`: "Exile a creature you
                     // control" (The Soul Stone), a permanent chosen.

@@ -10703,6 +10703,13 @@ pub enum SpellOrdinal {
     /// "a spell from anywhere other than your hand": any spell not cast
     /// from its caster's hand (checked by the trigger, not by `holds`).
     NotFromHand,
+    /// "a spell, if it's the first instant spell, the first sorcery
+    /// spell, or the first Otter spell other than Alania you've cast this
+    /// turn" (Alania, Divergent Storm): the first of its caster's instant
+    /// spells this turn, or of their sorcery spells, or of their Otter
+    /// spells not named like the source (counted by the trigger, not by
+    /// `holds`).
+    FirstInstantSorceryOrOtter,
 }
 
 impl SpellOrdinal {
@@ -10723,7 +10730,8 @@ impl SpellOrdinal {
             SpellOrdinal::FromExile
             | SpellOrdinal::FromGraveyard
             | SpellOrdinal::FromYourGraveyard
-            | SpellOrdinal::NotFromHand => true,
+            | SpellOrdinal::NotFromHand
+            | SpellOrdinal::FirstInstantSorceryOrOtter => true,
         }
     }
 }
@@ -11333,6 +11341,11 @@ pub struct Cost {
     /// `ChosenCost::Tap` they are tapped ("tap any number of untapped
     /// creatures you control"). On an activated ability X is the
     /// ability's (CR 602.2b) and the player chooses each as it is paid.
+    /// 4: "Sacrifice one or more artifacts" (Radiant Lotus), 3 with X at
+    /// least 1. 5: "Exile one or more other artifacts you control with
+    /// total mana value X" (Fabrication Foundry; `chosen` is
+    /// `ChosenCost::Exile`): X is their total mana value, only a total
+    /// some of them make, and the player chooses each.
     #[serde(default)]
     pub sacrifice_any: u8,
     /// "Remove X ki counters from this creature" (CR 107.3, 602.2b): the
@@ -12407,6 +12420,11 @@ pub enum AbilityDef {
         /// causes ...").
         #[serde(default)]
         condition: Option<u16>,
+        /// "... of this creature or an emblem you own" (The Masamune's
+        /// granted ability): a triggered ability of an emblem the
+        /// source's controller owns (CR 114.4) counts too.
+        #[serde(default)]
+        emblems: bool,
     },
     /// "If this card is in your opening hand, you may begin the game with
     /// it on the battlefield." (CR 103.6a; the Leylines).

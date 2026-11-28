@@ -2749,6 +2749,12 @@ pub enum Ability {
         /// enduring story, if a triggered ability ..." (Bifur, Melodic
         /// Rider), judged for the source.
         condition: Option<Box<StaticCond>>,
+        /// `trigger again equipped creature when creature dies and
+        /// emblems you own`: 'Equipped creature has "If a creature dying
+        /// causes a triggered ability of this creature or an emblem you
+        /// own to trigger, that ability triggers an additional time."'
+        /// (The Masamune).
+        emblems: bool,
     },
     /// A keyword ability with a number or cost, printed as the keyword
     /// ("Bushido 2", "Echo {2}{R}") and compiled to what it stands for.
@@ -7294,6 +7300,14 @@ pub enum Effect {
     /// control."
     AddManaTimes {
         mana: Mana,
+        count: Num,
+    },
+    /// `add chosen color count each 3 artifact sacrificed this way` after
+    /// `choose color`: "adds three mana of the chosen color for each
+    /// artifact sacrificed this way" (Radiant Lotus), the color the
+    /// resolution chose (CR 608.2d), so inside `<player> does` the
+    /// controller's choice, not that player's.
+    AddManaResolvedColor {
         count: Num,
     },
     /// `add 2 mana any combination`, `add 3 mana any combination of

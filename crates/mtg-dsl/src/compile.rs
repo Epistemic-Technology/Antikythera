@@ -5222,6 +5222,12 @@ impl Compiler<'_> {
                 mana: *mana,
                 count: *count,
             }),
+            // The resolution's color (`Chosen` with a count: the engine
+            // reads the color `choose color` chose).
+            Effect::AddManaResolvedColor { count } => out.push(CoreEffect::AddManaTimes {
+                mana: Mana::Chosen,
+                count: *count,
+            }),
             Effect::AddManaCombination {
                 count,
                 colors,
@@ -8894,6 +8900,22 @@ impl Compiler<'_> {
                 condition,
                 ..
             } => {
+                // "As long as equipped creature is attacking, it has first
+                // strike ..." (The Masamune): the attacking equipped
+                // creature is what's affected, which the layers judge.
+                let attacking_host = filter.enchanted
+                    && matches!(condition, Some(crate::ast::StaticCond::AttachedIs(f))
+                        if *f == (Filter { attacking: true, ..Filter::default() }));
+                let moved;
+                let (filter, condition) = if attacking_host {
+                    moved = Filter {
+                        attacking: true,
+                        ..filter.clone()
+                    };
+                    (&moved, &None)
+                } else {
+                    (filter, condition)
+                };
                 let condition = condition.as_ref().map(|c| self.static_cond(c));
                 if let Some(why) = condition.as_ref().and_then(layers_ignore) {
                     return self.err(format!(
@@ -9275,6 +9297,7 @@ impl Compiler<'_> {
                 cause,
                 suppress,
                 condition,
+                emblems,
             } => {
                 let condition = condition.as_ref().map(|c| {
                     let c = self.static_cond(c);
@@ -9287,6 +9310,7 @@ impl Compiler<'_> {
                     cause: *cause,
                     suppress: *suppress,
                     condition,
+                    emblems: *emblems,
                 }
             }
             Ability::NoLegendRuleFor { filter } => {

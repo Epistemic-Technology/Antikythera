@@ -3899,6 +3899,7 @@ impl Fmt {
                 mana: Mana::Chosen,
                 count: c @ Num::Count(_),
             } => format!("add chosen {}", num(*c)),
+            Effect::AddManaResolvedColor { count } => format!("add chosen color {}", num(*count)),
             Effect::AddManaTimes { mana, count } => {
                 format!(
                     "add {} {}",
@@ -7981,6 +7982,9 @@ pub fn spell_ordinal(nth: mtg_core::card::SpellOrdinal, whose: Who) -> String {
         SpellOrdinal::FromGraveyard => format!("{who} a spell from a graveyard"),
         SpellOrdinal::FromYourGraveyard => format!("{who} a spell from your graveyard"),
         SpellOrdinal::NotFromHand => format!("{who} a spell from anywhere other than your hand"),
+        SpellOrdinal::FirstInstantSorceryOrOtter => {
+            format!("{who} a spell if first instant sorcery or other Otter this turn")
+        }
     }
 }
 
@@ -8816,6 +8820,10 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Sacrifice => match &c.sacrifice {
+                Some(SacCost::Filter(f)) if c.sacrifice_any == 5 => parts.push(format!(
+                    "exile one or more {} with total mana value x",
+                    filter(f)
+                )),
                 Some(SacCost::Filter(f)) if c.sacrifice_any > 0 => parts.push(format!(
                     "{}{} {} {}",
                     if c.sacrifice_any == 2 { "may " } else { "" },
@@ -8824,10 +8832,10 @@ fn cost_text(c: &Cost) -> String {
                     } else {
                         "sacrifice"
                     },
-                    if c.sacrifice_any == 3 {
-                        "X"
-                    } else {
-                        "any number"
+                    match c.sacrifice_any {
+                        3 => "X",
+                        4 => "one or more",
+                        _ => "any number",
                     },
                     filter(f)
                 )),
@@ -11791,6 +11799,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             cause,
             suppress,
             condition,
+            emblems,
         } => {
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
@@ -11805,9 +11814,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     ""
                 };
                 format!(
-                    " when {} {verb}{}{or_dies}",
+                    " when {} {verb}{}{or_dies}{}",
                     filter(e),
-                    if *battlefield { " the battlefield" } else { "" }
+                    if *battlefield { " the battlefield" } else { "" },
+                    if *emblems { " and emblems you own" } else { "" }
                 )
             });
             let cond = condition

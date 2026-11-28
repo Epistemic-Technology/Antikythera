@@ -445,7 +445,14 @@ impl GameState {
                 chars,
                 in_graveyard: false,
             };
-            let Some((trigger_obj, trigger_player)) = self.fires(spec, event, &w) else {
+            // "Whenever a creature with the chosen name deals combat damage
+            // to a player this turn": what the creating ability chose.
+            if dt.chosen != crate::state::Chosen::None {
+                self.watch_chosen = Some((source, dt.chosen));
+            }
+            let fired_on = self.fires(spec, event, &w);
+            self.watch_chosen = None;
+            let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
             // "... deals combat damage to that player this turn": the
@@ -685,27 +692,33 @@ impl GameState {
                     cause: k,
                     suppress,
                     condition,
+                    emblems,
                     ..
                 } = self.pool.ability(a)
-                    && condition.is_none_or(|i| {
-                        self.condition_now(self.pool.condition(i), controller, id)
-                    })
+                    && condition
+                        .is_none_or(|i| self.condition_now(self.pool.condition(i), controller, id))
                     && e.as_ref().is_none_or(|e| {
                         cause.as_ref().is_some_and(|(kind, obj, ctl, c)| {
                             k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
                         })
                     })
-                    // "another creature you control of the chosen type"
-                    // (Roaming Throne): what this permanent chose.
-                    && self.with_source_chosen(filter, id).matches(
-                        w.source,
-                        w.controller,
-                        &w.chars,
-                        Some(id),
-                        Some(controller),
-                    )
-                    // "equipped creature" (Wizard's Staff).
-                    && (!filter.enchanted || attached_to == Some(w.source))
+                    && ((
+                        // "another creature you control of the chosen type"
+                        // (Roaming Throne): what this permanent chose.
+                        self.with_source_chosen(filter, id).matches(
+                            w.source,
+                            w.controller,
+                            &w.chars,
+                            Some(id),
+                            Some(controller),
+                        )
+                        // "equipped creature" (Wizard's Staff).
+                        && (!filter.enchanted || attached_to == Some(w.source)))
+                        // "or an emblem you own" (The Masamune).
+                        || (*emblems
+                            && self.objects.get(w.source).is_some_and(|o| {
+                                o.kind == crate::state::ObjKind::Emblem && o.owner == controller
+                            })))
                 {
                     if *suppress {
                         // An enters trigger on an entering permanent; on
@@ -2528,6 +2541,36 @@ impl GameState {
                 } else {
                     from == Some(Zone::Graveyard) && o.owner == *player
                 };
+                (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
+            }
+            // "if it's the first instant spell, the first sorcery spell,
+            // or the first Otter spell other than Alania you've cast this
+            // turn": the spells cast this turn include this one.
+            (
+                TriggerSpec::CastsNth {
+                    whose,
+                    nth: crate::card::SpellOrdinal::FirstInstantSorceryOrOtter,
+                },
+                Event::Cast {
+                    player, spell, def, ..
+                },
+            ) => {
+                let name = self.objects.get(w.source).map(|o| self.pool.get(o.def).name.as_str());
+                let first = |kind: &dyn Fn(&crate::card::CardDef) -> bool| {
+                    kind(self.pool.get(*def))
+                        && self
+                            .cast_this_turn
+                            .iter()
+                            .filter(|(p, d)| p == player && kind(self.pool.get(*d)))
+                            .count()
+                            == 1
+                };
+                let ok = first(&|d| d.is_instant())
+                    || first(&|d| d.is_sorcery())
+                    || first(&|d| {
+                        d.subtypes.iter().any(|s| s == "Otter")
+                            && Some(d.name.as_str()) != name
+                    });
                 (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
             }
             (TriggerSpec::CastsNth { whose, nth }, Event::Cast { player, spell, .. }) => {
