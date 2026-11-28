@@ -16356,12 +16356,14 @@ impl Builder {
 
     /// "If a spell or ability an opponent controls causes you to discard
     /// this card, put it onto the battlefield instead ...".
+    #[must_use]
     pub fn opponent_discard_enters(mut self) -> Self {
         self.0.opponent_discard_enters = true;
         self
     }
 
     /// "secretly choose": the kept choices are hidden.
+    #[must_use]
     pub fn secret_choice(mut self) -> Self {
         self.0.secret_choice = true;
         self
