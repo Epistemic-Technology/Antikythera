@@ -1158,7 +1158,15 @@ becomes legendary creature named "Mileva, the Stalwart" base 5/5 with
 ability { ... } indefinitely` ("it becomes a legendary creature named
 Mileva, the Stalwart, it has base power and toughness 5/5, and it gains
 \"...\"": the name replaces its own, CR 201.1, for the legend rule, the
-log, and "named" filters, which no longer see its card's name), `this becomes 2/4 Wizard creature with ability { triggered whenever you cast instant or sorcery spell: this gets +1/+0 } indefinitely` ("it becomes a 2/4 Wizard creature with \"Whenever ...\" It's still a land.", Great Hall of the Biblioplex; `with flying and ability { ... }`: "with flying and \"This creature gets ...\"", Iron Man Armor: it gains the ability for as long as the rest lasts), `this becomes 3/3 creature with vigilance and all creature types indefinitely` (Soulstone Sanctuary: every creature type, CR 205.3m; `with all creature types` without keywords), `until end of turn,
+log, and "named" filters, which no longer see its card's name), `this becomes 2/4 Wizard creature with ability { triggered whenever you cast instant or sorcery spell: this gets +1/+0 } indefinitely` ("it becomes a 2/4 Wizard creature with \"Whenever ...\" It's still a land.", Great Hall of the Biblioplex; `with flying and ability { ... }`: "with flying and \"This creature gets ...\"", Iron Man Armor: it gains the ability for as long as the rest lasts; `... with ability {
+... } and loses all other abilities` loses every other ability, layer 6,
+the quoted one granted after: `for as long as this remains, the chosen
+targets become Treasure artifact with ability { activated {T}, sacrifice
+this: add any } and lose all other abilities` prints "..., the chosen
+permanents become Treasure artifacts with \"{T}, Sacrifice this artifact:
+Add one mana of any color\" and lose all other abilities.", Kitesail
+Larcenist: its card types become artifact, its creature types go, CR
+205.1a, its supertypes stay), `this becomes 3/3 creature with vigilance and all creature types indefinitely` (Soulstone Sanctuary: every creature type, CR 205.3m; `with all creature types` without keywords), `until end of turn,
 target creature becomes Dragon base 4/4 and target 1 gains flying`;
 `return this to battlefield; it is now enchantment` prints "return it to
 the battlefield under its owner's control. It's an enchantment." (the
@@ -3651,7 +3659,9 @@ up to 1 target creature gets -5/-0` prints it first; `until your next turn,
 prevent all damage to you this turn` prints "Until your next turn, prevent
 all damage that would be dealt to you.", Morningtide's Light), `for as long as this
 remains` ("for as long as this creature remains on the battlefield", "...
-The Wondrous Wasp remains ..."), `for as long as you control this` ("for as
+The Wondrous Wasp remains ..."; begun `for as long as this remains, ...`
+it prints first: "For as long as this creature remains on the
+battlefield, the chosen permanents become ...", Kitesail Larcenist), `for as long as you control this` ("for as
 long as you control this creature"), `for as long as it remains tapped`
 (each affected permanent, while it stays tapped), and `for as long as this
 remains tapped` ("for as long as this creature remains tapped": while the
@@ -4258,7 +4268,15 @@ destroyed; `destroyed this way` counts it), `each player chooses any
 number creature they control with total power 4 or less` ("Each player
 chooses any number of creatures they control with total power 4 or
 less", Destined Confrontation: the powers chosen add up to at most 4, a
-negative power subtracting); `choose up to 1 creature chosen`
+negative power subtracting), `starting with you, each player chooses up
+to 1 permanent with mana value 3 or greater from among permanent your
+opponents control` ("Starting with you, each player chooses up to one
+permanent with mana value 3 or greater from among permanents your
+opponents control.", The Legend of Yangchen: each player in turn order
+from the controller, not the active player, chooses among every
+permanent matching, `your` the controller's; two players may choose the
+same one; `exile those permanents` exiles what anyone chose; no `the
+rest`); `choose up to 1 creature chosen`
 ("Choose up to one creature.", any player's) is remembered the same way.
 After such a choice, the recipient `the rest` is what could have been
 chosen and wasn't (`destroy the rest`, `... then sacrifices the rest`),
@@ -6713,7 +6731,7 @@ Forms that change only how Oracle words what an existing form does:
 | `for each opponent, tap up to 1 target creature that opponent controls` | "For each opponent, tap up to one target creature that player controls." The game has two players, so it happens once, with one target an opponent controls (or none); `that opponent controls` is allowed only in such a sentence (`that named opponent controls` prints "that opponent controls", Omega, Heartless Evolution), and "those creatures" names its targets plainly ("Put a stun counter on each of those creatures."). |
 | `spell: exile all creature; each player does you may put any number creature card from hand onto battlefield chosen; then put all exiled this way into hand; exile this spell` | "Exile all creatures. Each player may put any number of creature cards from their hand onto the battlefield. Then put all cards exiled this way into their owners' hands. Exile Worlds Within Worlds." (Worlds Within Worlds): `each player does ...` has each player, from the active player in turn order (CR 101.4), do the sentence as their own, choosing from their own hand (each player's cards enter as that player finishes choosing, not all at once); `all exiled this way` is the cards the resolution exiled still in exile (tokens ceased to exist), printed "all cards exiled this way", and `put ... into hand` puts them into their owners' hands. |
 | `for each other player, exile up to 1 target creature that opponent controls` | "For each other player, exile up to one target creature that player controls." (Kaya, Spirits' Justice): with two players the same as `for each opponent, ...` (one target the opponent controls, or none), printed "For each other player". |
-| `for each player, destroy up to 1 target creature that player controls` | "For each player, destroy up to one target creature that player controls." One target for each player: with two players, up to two targets controlled by different players (CR 115.1); `that player controls` in such a sentence means this, and only `up to 1 target` is allowed. A sentence `for each player, [you] choose ...` is a choice instead (see `each player chooses`). |
+| `for each player, destroy up to 1 target creature that player controls` | "For each player, destroy up to one target creature that player controls." One target for each player: with two players, up to two targets controlled by different players (CR 115.1); `that player controls` in such a sentence means this, and only `up to 1 target` is allowed. A sentence `for each player, [you] choose ...` is a choice instead (see `each player chooses`), except `for each player, choose up to 1 [another] target ... that player controls` ("For each player, choose up to one other target artifact or creature that player controls.", Kitesail Larcenist): these targets, named for what follows (`the chosen targets`, "the chosen permanents"). `another` there is other than the source, as with `2 another target creature controlled by different players` ("two other target creatures controlled by different players", Kitsune, Dragon's Daughter). |
 | `choose up to 1 target creature`, `choose up to 1 another target creature` | "Choose up to one target creature.", "Choose up to one other target creature." (no effect of its own; the later sentences name it: `that target 1 can't be blocked and has base power and toughness 1/1`, "That creature can't be blocked this turn and has base power and toughness 1/1 until end of turn."; with none chosen they do nothing). `if target 1 is suspected, exile target 1; otherwise, suspect target 1` prints "If it's suspected, exile it. Otherwise, suspect it.": an `otherwise` may follow a target check. |
 | `choose target creature you own; if kicked, instead choose any number of target creature you own; return each chosen targets to your hand` | "Choose target creature you own. If this spell was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand." (The Eagles Are Coming!): the kicked spell has the group in place of the single target (CR 601.2c); `each chosen targets` (like `the chosen targets`, "the chosen creatures") is whichever set was chosen. |
 | `choose target creature you control and target creature you don't control` | "Choose target creature you control and target creature you don't control." (two targets named at once; no effect of its own) |

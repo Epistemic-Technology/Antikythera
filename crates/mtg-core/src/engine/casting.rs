@@ -2648,7 +2648,13 @@ impl GameState {
                         Target::Object(_) => None,
                     })
                     .collect();
-                let mut p = self.active_player;
+                // "Starting with you, each player chooses ..." (The Legend
+                // of Yangchen): from the controller.
+                let mut p = if spec.starting_with_you {
+                    ctx.controller
+                } else {
+                    self.active_player
+                };
                 for _ in 0..self.num_players() {
                     if named.contains(&p) {
                         players.push(Some(p));
@@ -2658,6 +2664,7 @@ impl GameState {
             }
         }
         let source = Some(ctx.source);
+        let from_you = spec.starting_with_you;
         let mut chosen: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut unchosen: Vec<ObjId> = Vec::new();
         for p in players {
@@ -2665,17 +2672,20 @@ impl GameState {
                 Some(p) if !spec.by_you => p,
                 _ => ctx.controller,
             };
+            // "from among permanents your opponents control": judged for
+            // the controller, whoever chooses.
+            let you = if from_you { ctx.controller } else { chooser };
             let fits = |s: &Self, f: &crate::card::ObjFilter, id: ObjId| {
                 let ctl = s.objects[id].controller;
                 s.characteristics(id)
-                    .is_some_and(|c| f.matches(id, ctl, &c, source, Some(chooser)))
+                    .is_some_and(|c| f.matches(id, ctl, &c, source, Some(you)))
                     && s.status_ok(f, id)
             };
             let pool: Vec<ObjId> = self
                 .battlefield
                 .iter()
                 .copied()
-                .filter(|id| p.is_none_or(|p| self.objects[*id].controller == p))
+                .filter(|id| from_you || p.is_none_or(|p| self.objects[*id].controller == p))
                 .filter(|id| match &spec.among {
                     Some(f) => fits(self, f, *id),
                     None => spec.slots.iter().any(|s| fits(self, &s.filter, *id)),
@@ -2734,9 +2744,15 @@ impl GameState {
                 }
             }
             for id in &picked {
+                // Two players may choose the same permanent: once.
+                if from_you && chosen.iter().any(|(_, c)| c == id) {
+                    continue;
+                }
                 chosen.push((p.unwrap_or(self.objects[*id].controller), *id));
             }
-            unchosen.extend(pool.into_iter().filter(|id| !picked.contains(id)));
+            if !from_you {
+                unchosen.extend(pool.into_iter().filter(|id| !picked.contains(id)));
+            }
         }
         ctx.did = !chosen.is_empty();
         ctx.created = chosen.last().map(|(_, id)| *id);

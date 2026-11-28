@@ -2284,14 +2284,15 @@ impl Compiler<'_> {
             not_subtypes: self.subtypes(&f.not_subtypes),
             // "and all other creatures with the same name as that
             // creature": other than the target (`TargetAndGroup`), not the
-            // source.
+            // source. "for each player, choose up to one other target
+            // artifact or creature that player controls" (Kitesail
+            // Larcenist; `DifferentControllers`): other than the source.
             relation: match f.same {
                 Some(
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
                     | SameRef::ShareCardType
                     | SameRef::ShareCreatureType
-                    | SameRef::DifferentControllers
                     | SameRef::SameController
                     | SameRef::SameOpponent,
                 ) => Relation::Any,
@@ -4786,6 +4787,7 @@ impl Compiler<'_> {
                         among: None,
                         up_to: false,
                         total_power: None,
+                        starting_with_you: false,
                     })));
                     out.push(CoreEffect::AddCounters {
                         kind: *kind,
@@ -5684,11 +5686,15 @@ impl Compiler<'_> {
                 let among = among.as_ref().map(|f| self.filter(f));
                 out.push(CoreEffect::ChooseFor(Box::new(mtg_core::card::ChooseFor {
                     who: Some(r(*who)),
-                    by_you: *by != crate::ast::ChooseBy::Each,
+                    by_you: !matches!(
+                        by,
+                        crate::ast::ChooseBy::Each | crate::ast::ChooseBy::StartingWithYou
+                    ),
                     slots,
                     among,
                     up_to: *up_to,
                     total_power: *total_power,
+                    starting_with_you: *by == crate::ast::ChooseBy::StartingWithYou,
                 })));
                 // "For each player, destroy up to one nonbasic land that
                 // player controls.": what was chosen.

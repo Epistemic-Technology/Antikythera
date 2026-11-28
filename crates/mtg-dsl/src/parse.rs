@@ -8339,7 +8339,7 @@ impl P {
         // controls." (not "for each player, [you] choose", a choice).
         let per_player = self.at_words(&["for", "each", "player"])
             && self.peek_at(3) == Some(&Tok::Comma)
-            && self.word_at(4).as_deref() != Some("choose")
+            && (self.word_at(4).as_deref() != Some("choose") || self.targeted_choose_ahead())
             && !self.untargeted_destroy_ahead()
             && !(self.word_at(4).as_deref() == Some("you")
                 && self.word_at(5).as_deref() == Some("choose"));
@@ -8363,6 +8363,15 @@ impl P {
             self.pos += 6;
             let kind = self.counter_kind()?;
             lasting = Some(mtg_core::card::Lasting::WhileCounter(kind));
+            true
+        } else if self.at_words(&["for", "as", "long", "as", "this", "remains"])
+            && self.peek_at(6) == Some(&Tok::Comma)
+        {
+            // "For as long as this creature remains on the battlefield,
+            // the chosen permanents become ..." (CR 611.2b; Kitesail
+            // Larcenist): the duration printed first.
+            self.pos += 6;
+            lasting = Some(mtg_core::card::Lasting::SourceOnBattlefield);
             true
         } else if self.at_words(&["until", "the", "end", "of", "your", "next", "turn"])
             && self.peek_at(7) == Some(&Tok::Comma)
@@ -10675,6 +10684,19 @@ impl P {
 
     /// At `for each player, destroy up to 1 <filter> that player
     /// controls` with no `target` (`ChooseBy::Destroy`).
+    /// `for each player, choose up to 1 [another] target ...`: targets,
+    /// one for each player (Kitesail Larcenist), not a choice as it
+    /// resolves.
+    fn targeted_choose_ahead(&self) -> bool {
+        self.word_at(4).as_deref() == Some("choose")
+            && self.word_at(5).as_deref() == Some("up")
+            && self.word_at(6).as_deref() == Some("to")
+            && matches!(self.peek_at(7), Some(Tok::Num(1)))
+            && (self.word_at(8).as_deref() == Some("target")
+                || (self.word_at(8).as_deref() == Some("another")
+                    && self.word_at(9).as_deref() == Some("target")))
+    }
+
     fn untargeted_destroy_ahead(&self) -> bool {
         self.word_at(4).as_deref() == Some("destroy")
             && self.word_at(5).as_deref() == Some("up")
@@ -10688,7 +10710,10 @@ impl P {
     /// permanent by each player is `Effect::PlayerChooses`).
     fn choose_for(&mut self, who: Recipient, by: crate::ast::ChooseBy) -> R<Effect> {
         let each = by == crate::ast::ChooseBy::Each;
-        let was = std::mem::replace(&mut self.choosing_for, !each);
+        let was = std::mem::replace(
+            &mut self.choosing_for,
+            !each && by != crate::ast::ChooseBy::StartingWithYou,
+        );
         let e = self.choose_for_inner(who, by);
         self.choosing_for = was;
         // "You gain control of those creatures.": what was chosen.
@@ -10701,9 +10726,14 @@ impl P {
     fn choose_for_inner(&mut self, who: Recipient, by: crate::ast::ChooseBy) -> R<Effect> {
         use crate::ast::ChooseBy;
         let each = by == ChooseBy::Each;
+        let from_you = by == ChooseBy::StartingWithYou;
         // "they control" (each player chooses), "that player controls"
-        // (you choose for each player).
+        // (you choose for each player); "starting with you, ...": the
+        // filter's own controller ("permanents your opponents control").
         let owner = |p: &mut Self, f: &mut Filter| -> R<()> {
+            if from_you {
+                return Ok(());
+            }
             if each && f.they_control {
                 f.they_control = false;
                 f.who = None;
@@ -10822,13 +10852,28 @@ impl P {
         {
             return self.verb_first();
         }
+        // "Starting with you, each player chooses up to one permanent
+        // with mana value 3 or greater from among permanents your
+        // opponents control." (The Legend of Yangchen): each player in
+        // turn order from the controller, among the permanents the filter
+        // names for the controller.
+        if self.at_words(&["starting", "with", "you"])
+            && self.peek_at(3) == Some(&Tok::Comma)
+            && self.word_at(4).as_deref() == Some("each")
+            && self.word_at(5).as_deref() == Some("player")
+            && self.word_at(6).as_deref() == Some("chooses")
+        {
+            self.pos += 7;
+            return self.choose_for(Recipient::EachPlayer, crate::ast::ChooseBy::StartingWithYou);
+        }
         // "For each player, you choose a creature that player controls."
         if self.at_words(&["for", "each", "player"]) && self.peek_at(3) == Some(&Tok::Comma) {
             let by = if self.word_at(4).as_deref() == Some("you")
                 && self.word_at(5).as_deref() == Some("choose")
             {
                 Some((crate::ast::ChooseBy::You, 6))
-            } else if self.word_at(4).as_deref() == Some("choose") {
+            } else if self.word_at(4).as_deref() == Some("choose") && !self.targeted_choose_ahead()
+            {
                 Some((crate::ast::ChooseBy::Bare, 5))
             } else if self.untargeted_destroy_ahead() {
                 Some((crate::ast::ChooseBy::Destroy, 5))
@@ -14135,6 +14180,13 @@ impl P {
                 {
                     subtypes.push(crate::ast::EVERY_CREATURE_TYPE.to_string());
                 }
+                // "the chosen permanents become Treasure artifacts with
+                // \"...\" and lose all other abilities" (Kitesail
+                // Larcenist): every ability but the quoted one goes (layer
+                // 6, the grant's later timestamp, CR 613.7).
+                let loses_other = ability.is_some()
+                    && (self.eat_words(&["and", "loses", "all", "other", "abilities"])
+                        || self.eat_words(&["and", "lose", "all", "other", "abilities"]));
                 // "a black Demon in addition to its other colors and types".
                 let in_addition = self.eat_words(&["in", "addition"]);
                 let indefinite = self.eat_word("indefinitely");
@@ -14150,7 +14202,7 @@ impl P {
                     colors: colors.clone(),
                     keywords: keywords.clone(),
                     indefinite,
-                    loses_abilities: false,
+                    loses_abilities: loses_other,
                     in_addition,
                     is_word: false,
                     ability: ability.clone(),
@@ -14182,7 +14234,7 @@ impl P {
                     colors,
                     keywords,
                     indefinite,
-                    loses_abilities: false,
+                    loses_abilities: loses_other,
                     in_addition,
                     is_word: false,
                     ability,
@@ -15780,7 +15832,10 @@ impl P {
                     || (matches!(self.peek(), Some(Tok::Num(2)))
                         && self.word_at(1).as_deref() == Some("target")) =>
             {
-                if matches!(self.peek(), Some(Tok::Num(_))) {
+                // "For each player, choose up to one other target artifact
+                // or creature that player controls." (Kitesail
+                // Larcenist): one target for each player.
+                if matches!(self.peek(), Some(Tok::Num(_))) || self.per_player {
                     let rs = self.recipient_group()?;
                     return match rs.as_slice() {
                         [Recipient::Target(a), Recipient::Target(b)] if *b == a + 1 => {

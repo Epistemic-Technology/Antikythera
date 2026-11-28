@@ -1912,7 +1912,9 @@ impl Decompiler<'_> {
                 };
                 Effect::ChooseFor {
                     who: c.who.map_or(Recipient::EachPlayer, r),
-                    by: if c.by_you {
+                    by: if c.starting_with_you {
+                        crate::ast::ChooseBy::StartingWithYou
+                    } else if c.by_you {
                         crate::ast::ChooseBy::You
                     } else {
                         crate::ast::ChooseBy::Each
