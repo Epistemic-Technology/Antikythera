@@ -340,6 +340,13 @@ pub fn add_card(
                 let fd = pool.get(*f);
                 cost.push_str(&fd.mana_cost.to_string());
                 def.types = def.types.union(fd.types);
+                // "search your library for a Room card" (Central
+                // Elevator): the halves' subtypes too.
+                for st in fd.subtypes.clone() {
+                    if !def.subtypes.contains(&st) {
+                        def.subtypes.push(st);
+                    }
+                }
                 // Aftermath and fuse are the card's too, for the zones
                 // they work from (CR 702.127a, 702.102a).
                 for k in [Keyword::Aftermath, Keyword::Fuse] {
@@ -3051,6 +3058,7 @@ impl Compiler<'_> {
                 StaticCondition::happened(TurnEvent::Attacked, TurnWho::You)
             }
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
+            StaticCond::UnlockedDoorNames(n) => StaticCondition::UnlockedDoorNames(*n),
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
             StaticCond::AttackedThisCombat(fs) => fs
                 .iter()

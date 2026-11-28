@@ -3998,6 +3998,10 @@ pub enum StaticCondition {
     /// "there are two or more unlocked doors among Rooms you control"
     /// (CR 709.5j).
     UnlockedDoors(u32),
+    /// "there are eight or more different names among unlocked doors of
+    /// Rooms you control" (Promising Stairs; CR 709.5: an unlocked door's
+    /// name is the permanent's).
+    UnlockedDoorNames(u32),
     /// "there are four or more card types among cards in your graveyard"
     /// (delirium).
     CardTypesInGraveyard(u32),

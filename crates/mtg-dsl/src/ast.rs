@@ -4103,6 +4103,9 @@ pub enum StaticCond {
     /// `2 unlocked doors`: "there are two or more unlocked doors among
     /// Rooms you control" (CR 709.5j).
     UnlockedDoors(u32),
+    /// `8 unlocked door names`: "there are eight or more different names
+    /// among unlocked doors of Rooms you control" (Promising Stairs).
+    UnlockedDoorNames(u32),
     /// `attacked with Spacecraft this turn`: "you attacked with a
     /// Spacecraft this turn".
     AttackedWith(Filter),

@@ -863,6 +863,7 @@ impl Decompiler<'_> {
                 }
             }
             StaticCondition::UnlockedDoors(n) => StaticCond::UnlockedDoors(*n),
+            StaticCondition::UnlockedDoorNames(n) => StaticCond::UnlockedDoorNames(*n),
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),

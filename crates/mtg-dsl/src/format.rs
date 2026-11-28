@@ -4167,10 +4167,16 @@ impl Fmt {
                         g.status.spent_colors = false;
                     }
                 }
+                // `Room card that doesn't have same name as Room you
+                // control`: after the noun.
+                let unlike = g.name_unlike.take();
                 if g != Filter::default() {
                     let _ = write!(t, "{} ", filter(&g));
                 }
                 t.push_str("card");
+                if let Some(u) = &unlike {
+                    let _ = write!(t, " that doesn't have same name as {}", filter(u));
+                }
                 if let Some(r) = f.same {
                     let _ = write!(t, " {}", same_ref(r));
                 }
@@ -9829,6 +9835,7 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::AttackedThisTurn => "attacked this turn".to_string(),
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
+        StaticCond::UnlockedDoorNames(n) => format!("{n} unlocked door names"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
         StaticCond::AttackedThisCombat(fs) => format!(
             "attacked this combat with {}",

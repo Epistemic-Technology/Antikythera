@@ -794,6 +794,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         // 111.8, 704.5d).
         StaticCondition::CardsInGraveyard(n) => state.cards_in_graveyard(you) >= *n as usize,
         StaticCondition::UnlockedDoors(n) => state.unlocked_doors(you) >= *n,
+        StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         // Permanents still on the battlefield are judged with the

@@ -7434,6 +7434,15 @@ impl P {
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("unlocked")
+            && self.word_at(2).as_deref() == Some("door")
+            && self.word_at(3).as_deref() == Some("names")
+        {
+            let n = self.number()?;
+            self.pos += 3;
+            return Ok(StaticCond::UnlockedDoorNames(n));
+        }
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && self.word_at(1).as_deref() == Some("unlocked")
             && self.word_at(2).as_deref() == Some("doors")
         {
             let n = self.number()?;
@@ -18085,6 +18094,13 @@ impl P {
                         ));
                     }
                     more.mana_value_last = true;
+                }
+                // "a Room card that doesn't have the same name as a Room
+                // you control" (Central Elevator).
+                if filter.name_unlike.is_none()
+                    && self.eat_words(&["that", "doesn't", "have", "same", "name", "as"])
+                {
+                    filter.name_unlike = Some(Box::new(self.filter()?));
                 }
                 let reveal = self.eat_word("reveal");
                 self.expect_word("to")?;

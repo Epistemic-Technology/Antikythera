@@ -5292,6 +5292,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         g.no_abilities = false;
         mv = " with no abilities".to_string();
     }
+    // "a Room card that doesn't have the same name as a Room you control"
+    // (Central Elevator): after the noun.
+    if g.or.is_none()
+        && mv.is_empty()
+        && let Some(u) = g.name_unlike.take()
+    {
+        mv = format!(
+            " that {} the same name as {}",
+            if plural_form {
+                "don't have"
+            } else {
+                "doesn't have"
+            },
+            with_article(&filter_phrase(&u, card, false))
+        );
+    }
     let p = if g == Filter::default() {
         String::new()
     } else {
@@ -26971,6 +26987,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::UnlockedDoors(n) => format!(
             "there are {} or more unlocked doors among Rooms you control",
+            count_words(Num::N(*n), "one")
+        ),
+        StaticCond::UnlockedDoorNames(n) => format!(
+            "there are {} or more different names among unlocked doors of Rooms you control",
             count_words(Num::N(*n), "one")
         ),
         StaticCond::Enchanted => "it's enchanted".to_string(),

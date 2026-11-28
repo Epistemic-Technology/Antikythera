@@ -6336,6 +6336,16 @@ paying its half's cost is a special action at sorcery speed (scenario
   fully unlock a Room: ...`.
 - Static condition: `2 unlocked doors` ("there are two or more unlocked
   doors among Rooms you control").
+- Static condition: `8 unlocked door names` ("there are eight or more
+  different names among unlocked doors of Rooms you control", Promising
+  Stairs: `you win game if 8 unlocked door names`). A Room on the
+  battlefield has its unlocked doors' names only (none with both
+  locked); a Room card elsewhere has both halves' names and subtypes
+  (CR 709.4), so `search Room card that doesn't have same name as Room
+  you control reveal to hand` ("search your library for a Room card that
+  doesn't have the same name as a Room you control", Central Elevator)
+  refuses a card sharing either name with an unlocked door of a Room you
+  control (CR 201.2c).
 - Effects: `unlock a locked door of up to 1 target Room you control`
   ("Unlock a locked door of up to one target Room you control."),
   `unlock a locked door of a Room you control` (no target: any Room its

@@ -3233,6 +3233,51 @@ impl GameState {
         }
     }
 
+    /// The names an object has (CR 201.2, 709.5): a Room permanent's are
+    /// its unlocked doors' (none with both locked), a Room card elsewhere
+    /// has both halves' names, anything else its definition's name.
+    pub fn room_names(&self, id: ObjId) -> smallvec::SmallVec<[&str; 2]> {
+        let Some(o) = self.objects.get(id) else {
+            return smallvec::SmallVec::new();
+        };
+        let def = self.pool.get(o.def);
+        let Some(doors) = def.doors.as_deref() else {
+            return smallvec::smallvec![def.name.as_str()];
+        };
+        let open = if o.zone == Zone::Battlefield {
+            doors.unlocked(o.def)
+        } else {
+            [true, true]
+        };
+        [doors.left, doors.right]
+            .into_iter()
+            .zip(open)
+            .filter(|(_, u)| *u)
+            .map(|(d, _)| self.pool.get(d).name.as_str())
+            .collect()
+    }
+
+    /// The different names among unlocked doors of Rooms `p` controls
+    /// (Promising Stairs).
+    pub fn unlocked_door_names(&self, p: PlayerId) -> usize {
+        if self.room_count == 0 {
+            return 0;
+        }
+        let mut names: Vec<&str> = Vec::new();
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if o.controller != p || self.pool.get(o.def).doors.is_none() {
+                continue;
+            }
+            for n in self.room_names(*id) {
+                if !names.contains(&n) {
+                    names.push(n);
+                }
+            }
+        }
+        names.len()
+    }
+
     /// Unlocked doors among Rooms `p` controls (CR 709.5j).
     pub fn unlocked_doors(&self, p: PlayerId) -> u32 {
         if self.room_count == 0 {
@@ -5237,12 +5282,29 @@ impl GameState {
         }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
+        // "a Room card that doesn't have the same name as a Room you
+        // control" (Central Elevator): a Room has its unlocked doors'
+        // names, a Room card elsewhere both halves' (CR 201.2c: one name
+        // in common is the same name).
+        let rooms = self.room_count > 0;
+        let names = if rooms {
+            self.room_names(id)
+        } else {
+            smallvec::SmallVec::new()
+        };
         !self.battlefield.iter().any(|&x| {
             x != id
                 && self.objects[x].controller == o.controller
                 && self.characteristics(x).is_some_and(|cx| {
-                    cx.def == c.def
-                        && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                    let same = if rooms
+                        && (self.pool.get(cx.def).doors.is_some()
+                            || self.pool.get(c.def).doors.is_some())
+                    {
+                        self.room_names(x).iter().any(|n| names.contains(n))
+                    } else {
+                        cx.def == c.def
+                    };
+                    same && g.matches(x, o.controller, &cx, None, Some(o.controller))
                         && self.status_ok(&g, x)
                 })
         })
@@ -6331,6 +6393,7 @@ impl GameState {
         match cond {
             C::CardsInGraveyard(n) => self.cards_in_graveyard(you) >= *n as usize,
             C::UnlockedDoors(n) => self.unlocked_doors(you) >= *n,
+            C::UnlockedDoorNames(n) => self.unlocked_door_names(you) >= *n as usize,
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();
                 for g in &self.player(you).graveyard {
