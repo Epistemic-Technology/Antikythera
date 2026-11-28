@@ -2316,6 +2316,11 @@ pub struct GameState {
     /// more +1/+1 counters on this creature this turn"), each once; kept
     /// only with such a card in the pool (`CardPool::HISTORY_COUNTERS`).
     pub counters_put_this_turn: Vec<(ObjId, PlayerId, bool)>,
+    /// The Sagas their controller put a lore counter on this turn (as one
+    /// entered, as their first main phase began, or by an effect):
+    /// "During any turn you put a lore counter on this Saga"
+    /// (`PlayUntil::LoreCounterTurns`). Cleared as each turn begins.
+    pub lore_put_this_turn: Vec<ObjId>,
     /// Sources that have dealt damage, and whether combat damage, since
     /// they became the objects they are ("as long as it hasn't dealt
     /// damage yet"), each once; kept only with such a card in the pool

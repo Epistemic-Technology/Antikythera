@@ -625,6 +625,11 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // CR 714.3a: its controller put a lore counter on the Saga as it
+        // entered ("During any turn you put a lore counter on this Saga").
+        if to == Zone::Battlefield && self.objects[new].counters(CounterKind::Lore) > 0 {
+            self.lore_put_this_turn.push(new);
+        }
         // CR 607.2a: a card the resolving ability of a permanent that
         // refers to "cards exiled with" it exiles is linked to it.
         if let Some(src) = self.linking
@@ -2331,6 +2336,10 @@ impl GameState {
         o.add_counters(kind, n);
         let by = self.effect_controller.unwrap_or(o.controller);
         let on = o.controller;
+        // "During any turn you put a lore counter on this Saga".
+        if kind == CounterKind::Lore && by == on && !self.lore_put_this_turn.contains(&id) {
+            self.lore_put_this_turn.push(id);
+        }
         if kind == CounterKind::PlusOnePlusOne {
             self.log_event(TurnEvent::PlusCountersOn, on, 1);
             self.log_event(TurnEvent::PlusCountersBy, by, 1);

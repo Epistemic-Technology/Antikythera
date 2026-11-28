@@ -14521,6 +14521,9 @@ impl P {
             mtg_core::card::PlayUntil::UntilYourNextTurn
         } else if self.eat_words(&["until", "another", "exiled"]) {
             mtg_core::card::PlayUntil::UntilAnotherExiled
+        } else if self.eat_words(&["lore", "turns"]) {
+            // "During any turn you put a lore counter on this Saga".
+            mtg_core::card::PlayUntil::LoreCounterTurns
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })

@@ -10111,6 +10111,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => "Until end of turn",
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
+                    PlayUntil::LoreCounterTurns => "During any turn you put a lore counter on this Saga",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -10130,6 +10131,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "until your next turn",
+                    PlayUntil::LoreCounterTurns => "during any turn you put a lore counter on this Saga",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -10308,7 +10310,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::YourNextEndStep
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled => {
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
                     " until their next end step"
                 }
             };
@@ -10350,7 +10352,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => {
                     format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
                 }
-                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled => {
+                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
                 }
                 PlayUntil::UntilYourNextTurn => {
@@ -10558,7 +10560,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled => "Until your next end step",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
@@ -10568,7 +10570,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
-                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled => "",
+                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
@@ -10608,7 +10610,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep => " until their next end step",
                     PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled => "",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
                 };
                 return Clause::imperative(format!(
                     "for each of those cards, its owner may {verb} it{when}{tail}"
@@ -10636,7 +10638,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever if *remains => " for as long as it remains exiled",
                 PlayUntil::Forever
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled => "",
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }

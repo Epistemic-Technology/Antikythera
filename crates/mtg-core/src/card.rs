@@ -3415,6 +3415,12 @@ pub enum PlayUntil {
     /// abilities exile another card (`link_exile`). It doesn't end when
     /// the source leaves the battlefield.
     UntilAnotherExiled,
+    /// "During any turn you put a lore counter on this Saga, you may play
+    /// that card." (Summon: Brynhildr): only during a turn its controller
+    /// has put a lore counter on the source (the same object, CR 400.7;
+    /// `GameState::lore_put_this_turn`); it ends once the source has left
+    /// the battlefield.
+    LoreCounterTurns,
 }
 
 /// The rest of a permission to play the cards exiled with a permanent

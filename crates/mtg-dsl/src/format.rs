@@ -1684,6 +1684,7 @@ impl Fmt {
                     mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
                     mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                    mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                 },
                 rider_text(rider.as_ref()),
             ),
@@ -1728,6 +1729,7 @@ impl Fmt {
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     }
                 );
                 if *first {
@@ -1948,6 +1950,7 @@ impl Fmt {
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     }
                 );
                 if *this_creature {
@@ -5586,6 +5589,7 @@ fn play_until_text(until: mtg_core::card::PlayUntil) -> &'static str {
         mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
     }
 }
 

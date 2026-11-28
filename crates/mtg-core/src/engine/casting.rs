@@ -348,6 +348,12 @@ impl GameState {
                 if pe.rider.your_turn && self.active_player != p {
                     continue;
                 }
+                // "During any turn you put a lore counter on this Saga".
+                if pe.until == crate::card::PlayUntil::LoreCounterTurns
+                    && !self.lore_put_this_turn.contains(&pe.source)
+                {
+                    continue;
+                }
                 // "you may play it if you control a Kavu": judged now.
                 if let Some(c) = pe.cond
                     && !self.condition_for(self.pool.condition(c), p, pe.source, None)
