@@ -189,6 +189,10 @@ pub const OBJ_FACE_DOWN_EXILE: u16 = 128;
 /// A spell to be exiled and plotted as it resolves instead of going to
 /// the graveyard (`Effect::PlotOnResolve`, CR 608.2n, 702.170).
 pub const OBJ_PLOT_ON_RESOLVE: u16 = 1 << 10;
+/// A warped card (CR 702.185a): exiled by warp's delayed trigger, for "a
+/// warped creature card you own in exile" (Close Encounter). A zone
+/// change makes a new object (CR 400.7), not warped.
+pub const OBJ_WARPED: u16 = 1 << 11;
 /// Harnessed (an Infinity Stone's "Harness ~"): its ∞ ability is active
 /// (`Condition::Harnessed`). A zone change makes a new object (CR
 /// 400.7), not harnessed.
@@ -5776,10 +5780,35 @@ impl GameState {
         self.forage_cards(p, except).len() >= 3 || !self.forage_foods(p).is_empty()
     }
 
+    /// The total mana value of the permanents `spell` targets ("collect
+    /// evidence X, where X is ...", Urgent Necropsy), with `extra` too.
+    pub fn targets_mana_value(&self, spell: ObjId, extra: Option<ObjId>) -> u32 {
+        let Some(o) = self.objects.get(spell) else {
+            return 0;
+        };
+        o.targets
+            .iter()
+            .filter_map(|t| match t {
+                Target::Object(id) if !t.is_none() => Some(*id),
+                _ => None,
+            })
+            .chain(extra)
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|x| x.zone == Zone::Battlefield)
+            })
+            .filter_map(|id| self.characteristics(id))
+            .map(|c| self.pool.get(c.def).mana_cost.mana_value())
+            .sum()
+    }
+
     /// Whether `p` can collect evidence `n` (CR 701.59b): the cards in
     /// their graveyard have total mana value `n` or greater.
     pub fn evidence_payable(&self, p: PlayerId, n: u32, except: ObjId) -> bool {
+        // The targets' total, judged as they are chosen.
         n == 0
+            || n == crate::card::EVIDENCE_TARGETS
             || self
                 .evidence_cards(p, except)
                 .iter()

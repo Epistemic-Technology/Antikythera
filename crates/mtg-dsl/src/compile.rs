@@ -3640,7 +3640,7 @@ impl Compiler<'_> {
             A::AtLeast(n, inner) => C::AtLeast(*n, Box::new(self.count_expr(inner))),
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
-            A::TriggerAmount => C::TriggerAmount,
+            A::TriggerAmount | A::TriggerDiscarded => C::TriggerAmount,
             A::CreaturesLeftThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureLeft, TurnWho::You))
             }
@@ -3893,6 +3893,7 @@ impl Compiler<'_> {
                     hand: b.reveal,
                     x: b.x,
                     strongest: b.choose,
+                    warped: b.warped,
                 })
             }),
         }
@@ -3996,6 +3997,7 @@ impl Compiler<'_> {
             Recipient::TriggeringPlayer | Recipient::TriggeringThey => {
                 CoreRecipient::TriggeringPlayer
             }
+            Recipient::AttackingPlayer => CoreRecipient::AttackingPlayer,
             Recipient::DefendingPlayer | Recipient::DefendingPlayerWord => {
                 CoreRecipient::DefendingPlayer
             }
@@ -4614,6 +4616,35 @@ impl Compiler<'_> {
                     to: r(*to),
                 });
             }
+            // CR 608.2d: divided as it resolves, a counter at a time on a
+            // permanent the controller chooses.
+            Effect::DistributeCountersChosen {
+                kind,
+                count,
+                filter,
+            } => {
+                let filter = self.filter(filter);
+                for _ in 0..*count {
+                    // Among every permanent matching (anyone's unless the
+                    // filter names a controller).
+                    out.push(CoreEffect::ChooseFor(Box::new(mtg_core::card::ChooseFor {
+                        who: None,
+                        by_you: true,
+                        slots: vec![mtg_core::card::ChooseSlot {
+                            filter: filter.clone(),
+                            count: 1,
+                        }],
+                        among: None,
+                        up_to: false,
+                        total_power: None,
+                    })));
+                    out.push(CoreEffect::AddCounters {
+                        kind: *kind,
+                        count: Num::N(1),
+                        to: CoreRecipient::CreatedObject,
+                    });
+                }
+            }
             Effect::DistributeCounters { kind, count, to } => {
                 out.push(CoreEffect::DistributeCounters {
                     kind: *kind,
@@ -4782,10 +4813,15 @@ impl Compiler<'_> {
             Effect::ExchangeLife { with } => {
                 out.push(CoreEffect::ExchangeLife { with: r(*with) });
             }
-            Effect::GiveControl { of, to } => out.push(CoreEffect::GiveControl {
-                of: r(*of),
-                to: r(*to),
-            }),
+            Effect::GiveControl { of, to, untap } => {
+                out.push(CoreEffect::GiveControl {
+                    of: r(*of),
+                    to: r(*to),
+                });
+                if *untap {
+                    out.push(CoreEffect::Untap { to: r(*of) });
+                }
+            }
             Effect::Airbend { what } => {
                 for w in what {
                     out.push(CoreEffect::Airbend { what: r(*w) });
@@ -6115,6 +6151,13 @@ impl Compiler<'_> {
                     effects,
                 });
             }
+            Effect::RepeatEach { times, inner } => {
+                let effects = self.sentences(inner)?;
+                out.push(CoreEffect::RepeatEach {
+                    times: *times,
+                    effects,
+                });
+            }
             Effect::ForEachCouldnt { inner, .. } | Effect::IfTheyCant(inner, _) => {
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::ForEachCouldnt(effects));
@@ -6666,6 +6709,7 @@ impl Compiler<'_> {
                     hand: *hand,
                     x: false,
                     strongest: false,
+                    warped: false,
                 })));
             }
             Effect::ReduceSpeed { who } => out.push(CoreEffect::ReduceSpeed { who: r(*who) }),

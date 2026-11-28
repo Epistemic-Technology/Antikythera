@@ -2727,6 +2727,7 @@ impl<'a> Ctx<'a> {
             }
             Recipient::DefendingPlayer => "the player or planeswalker it's attacking".to_string(),
             Recipient::DefendingPlayerWord => "defending player".to_string(),
+            Recipient::AttackingPlayer => "the attacking player".to_string(),
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::EachPlayer => "each player".to_string(),
             // "Creatures you control get +2/+1 until end of turn. Untap
@@ -5884,6 +5885,24 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         parts.push(format!("Exile the top {what} of your graveyard"));
                         continue;
                     }
+                    if cost.exile_self_joined {
+                        // "Exile this card and two other cards named Say
+                        // Its Name from your graveyard": the name after
+                        // the noun.
+                        let kind = kind.trim();
+                        let (pre, post) = match kind.strip_prefix("named ") {
+                            Some(name) => (String::new(), format!(" named {name}")),
+                            None if kind.is_empty() => (String::new(), String::new()),
+                            None => (format!("{kind} "), String::new()),
+                        };
+                        let what = if n == Num::N(1) {
+                            format!("another {pre}card{post}")
+                        } else {
+                            format!("{} other {pre}cards{post}", count_words(n, "a"))
+                        };
+                        parts.push(format!("Exile this card and {what} from your graveyard"));
+                        continue;
+                    }
                     let what = if n == Num::N(1) {
                         with_article(&format!("{kind}card"))
                     } else {
@@ -5997,6 +6016,19 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     // card from your hand".
                     let mut mine = b.filter.clone();
                     mine.who = Some(Who::You);
+                    if b.warped {
+                        // "choose a creature you control or a warped
+                        // creature card you own in exile".
+                        parts.push(format!(
+                            "Choose {} or {} you own in exile",
+                            filter_a(&mine, ctx.card),
+                            with_article(&format!(
+                                "warped {}",
+                                card_filter_phrase(&b.filter, ctx.card).trim()
+                            )) + " card"
+                        ));
+                        continue;
+                    }
                     parts.push(format!(
                         "Choose {} or reveal {} from your hand",
                         filter_a(&mine, ctx.card),
@@ -6040,7 +6072,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 }
             }
             CostItem::Evidence => {
-                if cost.evidence > 0 {
+                if cost.evidence == mtg_core::card::EVIDENCE_TARGETS {
+                    parts.push(
+                        "Collect evidence X, where X is the total mana value of the permanents this spell targets"
+                            .to_string(),
+                    );
+                } else if cost.evidence > 0 {
                     parts.push(format!("Collect evidence {}", cost.evidence));
                 }
             }
@@ -7456,6 +7493,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         } => {
             // `power of the revealed choice`: "the power of the creature you
             // chose or the card you revealed" (Monstrous Emergence).
+            // `power of the revealed chosen`: "the power of the chosen
+            // creature or card" (Close Encounter).
+            if *verb == mtg_core::card::ThisWay::Revealed && noun == "chosen" && !*that {
+                return format!("the {} of the chosen creature or card", stat_word(*stat));
+            }
             if *verb == mtg_core::card::ThisWay::Revealed && noun == "choice" && !*that {
                 return format!(
                     "the {} of the creature you chose or the card you revealed",
@@ -7711,6 +7753,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("opponents who have {n} cards in hand"),
             )
         }
+        // "for each card discarded this way" (the triggering discard).
+        CountExpr::TriggerDiscarded => (
+            "card discarded this way".to_string(),
+            "cards discarded this way".to_string(),
+        ),
         CountExpr::OpponentsMoreCards => (
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
@@ -9638,7 +9685,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.lost_life_did = true;
             Clause::imperative(format!("exchange life totals with {}", ctx.obj(*with)))
         }
-        Effect::GiveControl { of, to } => {
+        Effect::GiveControl { of, to, untap } => {
             let s = ctx.subj(*to);
             let v = ctx.verb(*to, "gains", "gain");
             // "that player gains control of Kain" (Kain, Traitorous
@@ -9662,7 +9709,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 s
             };
-            Clause::with_subject(*to, s, format!("{v} control of {o}"))
+            let tail = if *untap {
+                format!(" and {} it", ctx.verb(*to, "untaps", "untap"))
+            } else {
+                String::new()
+            };
+            Clause::with_subject(*to, s, format!("{v} control of {o}{tail}"))
         }
         Effect::ExchangeControl { what } => {
             let o = if what.len() == 1 {
@@ -12383,6 +12435,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     digits(*amount)
                 ),
             )
+        }
+        Effect::DistributeCountersChosen {
+            kind,
+            count,
+            filter,
+        } => {
+            let c = counters(Num::N(*count), *kind);
+            Clause::imperative(format!(
+                "distribute {c} among any number of {}",
+                filter_phrase(filter, ctx.card, true)
+            ))
         }
         Effect::DistributeCounters { kind, count, to } => {
             let c = counters(*count, *kind);
@@ -18389,6 +18452,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 filter_phrase(filter, ctx.card, false)
             ))
         }
+        // "for each blight counter on it, each opponent loses 4 life ...".
+        Effect::RepeatEach { times, inner } => {
+            let body = sentences(inner, ctx);
+            let each = match times {
+                Num::Count(i) => ctx
+                    .card
+                    .counts
+                    .get(usize::from(*i))
+                    .map(|c| count_phrase(&c.expr, ctx.card, true)),
+                _ => None,
+            }
+            .unwrap_or_else(|| format!("{} times", count_words(*times, "one")));
+            Clause::imperative(format!(
+                "{each}, {}",
+                lowercase_first(body.trim_end_matches('.'))
+            ))
+        }
         Effect::ForEachCouldnt { opponent, inner } => {
             let body = sentences(inner, ctx);
             Clause::imperative(format!(
@@ -23619,6 +23699,44 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         (Replaces::Enters, Outcome::EnterPrepared) => {
             format!("{} enters prepared.", capitalize(&this_ref(ctx.card)))
+        }
+        // "If Scarlet Spider was cast using web-slinging, he enters with X
+        // +1/+1 counters on him, where X is the mana value of the returned
+        // creature."
+        (
+            Replaces::Enters,
+            Outcome::EnterWithCounters {
+                kind,
+                n: Num::Count(i),
+            },
+        ) if r.cond.is_some() && ctx.card.counts.get(usize::from(*i)).is_some() => {
+            let text = static_cond_text(r.cond.as_deref().expect("checked"), ctx.card);
+            let (pron, obj, rest) = [("he ", "him"), ("she ", "her"), ("they ", "them")]
+                .iter()
+                .find_map(|(p, o)| text.strip_prefix(p).map(|r| (p.trim(), *o, r.to_string())))
+                .unwrap_or_else(|| {
+                    (
+                        "it",
+                        "it",
+                        text.strip_prefix("it ").unwrap_or(&text).to_string(),
+                    )
+                });
+            let name = short_name(ctx.card);
+            let expr = &ctx.card.counts[usize::from(*i)].expr;
+            let amount = count_phrase(expr, ctx.card, false);
+            // "the returned creature's mana value": "the mana value of the
+            // returned creature".
+            let amount = match amount
+                .strip_prefix("the ")
+                .and_then(|a| a.split_once("'s "))
+            {
+                Some((whose, stat)) => format!("the {stat} of the {whose}"),
+                None => amount,
+            };
+            format!(
+                "If {name} {rest}, {pron} enters with X {} counters on {obj}, where X is {amount}.",
+                counter_name(*kind)
+            )
         }
         // "enters with a +1/+1 counter on it for each other creature you
         // control", "a number of +1/+1 counters on it equal to ...".

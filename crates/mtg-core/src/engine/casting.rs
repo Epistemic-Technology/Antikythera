@@ -4450,10 +4450,16 @@ impl GameState {
     /// CR 701.67b: how much of a spell's generic mana its artifacts and
     /// creatures may pay: an additional waterbend cost's, and an optional
     /// one's ("you may waterbend {4}") once `cast` has chosen to pay it.
-    pub(super) fn bend_cap(def: &crate::card::CardDef, cast: crate::state::CastInfo) -> u32 {
+    /// `x` is the spell's X ("As an additional cost to cast this spell,
+    /// waterbend {X}", CR 107.3).
+    pub(super) fn bend_cap(
+        def: &crate::card::CardDef,
+        cast: crate::state::CastInfo,
+        x: u32,
+    ) -> u32 {
         let mut n = 0;
         if def.additional.waterbend {
-            n += def.additional.mana.requirements(0).generic;
+            n += def.additional.mana.requirements(x).generic;
         }
         if cast.optional_paid()
             && let Some(c) = def.optional_cost.as_deref()
@@ -4527,7 +4533,7 @@ impl GameState {
         }
         let def = self.pool.get(o.def);
         let keywords = self.spell_keywords(o.controller, def, spell).0;
-        let bend = Self::bend_cap(def, o.cast);
+        let bend = Self::bend_cap(def, o.cast, self.x_of(spell));
         if Keyword::helps_pay(keywords) || bend > 0 {
             s.extend(self.helper_sources(o.controller, keywords, bend));
         }
@@ -5572,12 +5578,35 @@ impl GameState {
                     })
             })
             .collect();
+        // "a warped creature card you own in exile": the cards warp's
+        // delayed trigger exiled, still castable later (CR 702.185a).
+        let warped: SmallVec<[ObjId; 4]> = if b.warped {
+            self.player(p)
+                .exile
+                .iter()
+                .copied()
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    o.marks & crate::state::OBJ_WARPED != 0
+                        && o.owner == p
+                        && b.filter
+                            .matches_characteristics(&self.base_characteristics(o))
+                })
+                .collect()
+        } else {
+            SmallVec::new()
+        };
         let hand = self.player(p).hand.iter().copied().filter(|h| {
-            *h != this
+            !b.warped
+                && *h != this
                 && self
                     .characteristics(*h)
                     .is_some_and(|c| b.filter.matches_characteristics(&c))
         });
+        if b.warped {
+            board.extend(warped);
+            return board;
+        }
         if b.exile {
             let mut out: SmallVec<[ObjId; 4]> = hand.collect();
             out.extend(board);
@@ -5606,9 +5635,10 @@ impl GameState {
             return;
         }
         for id in picks {
-            // "the power of the creature you chose" as the spell resolves.
+            // "the power of the creature you chose" as the spell resolves
+            // (or of the warped card chosen in exile).
             if b.strongest
-                && self.objects[id].zone == Zone::Battlefield
+                && matches!(self.objects[id].zone, Zone::Battlefield | Zone::Exile)
                 && let Some(log) = &mut self.this_way
             {
                 log.moved.push(crate::state::Moved {
@@ -5937,6 +5967,11 @@ impl GameState {
         filter: Option<&crate::card::ObjFilter>,
         source: ObjId,
     ) -> SmallVec<[ObjId; 8]> {
+        // "two other cards named Say Its Name": the name the source has.
+        let filled = filter
+            .filter(|f| f.same.is_some())
+            .map(|f| self.with_same_of(f, Some(source)));
+        let filter = filled.as_ref().or(filter);
         self.player(p)
             .graveyard
             .iter()
@@ -8220,6 +8255,13 @@ impl GameState {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
                 None => self.spell_requirements(spell, x),
             };
+            // "waterbend {X}": X of the artifacts and creatures may help
+            // (CR 701.67b); none are among the sources before X is known.
+            if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {
+                let mut s = sources.clone();
+                s.extend(self.waterbend_sources(caster, x, None));
+                return self.payable(caster, &s, &pool, &req, self.player(caster).life, exclude);
+            }
             if let Some(SacCost::Filter(f)) = tap_x
                 && x > 0
             {
@@ -10488,7 +10530,16 @@ impl GameState {
         }
         if cost.evidence > 0 {
             let before = self.player(p).exile.len();
-            self.collect_evidence(p, cost.evidence, this);
+            // "where X is the total mana value of the permanents this spell
+            // targets" (CR 601.2h: after the targets).
+            let n = if cost.evidence == crate::card::EVIDENCE_TARGETS {
+                self.targets_mana_value(this, None)
+            } else {
+                cost.evidence
+            };
+            if n > 0 {
+                self.collect_evidence(p, n, this);
+            }
             // "Collect evidence 6: ..." on a permanent that refers to the
             // cards "exiled with it" (Kylox's Voltstrider, CR 607.2a): the
             // cards the cost exiled are linked to it.
@@ -10815,7 +10866,11 @@ impl GameState {
         if let Some(paid) = paid
             && !paid.is_empty()
         {
-            self.paid_costs.push((obj, paid));
+            // Costs paid in parts (web-slinging's return, then the rest).
+            match self.paid_costs.iter_mut().find(|(o, _)| *o == obj) {
+                Some((_, moved)) => moved.extend(paid),
+                None => self.paid_costs.push((obj, paid)),
+            }
         }
     }
 
@@ -11673,7 +11728,11 @@ impl GameState {
             && let Some(c) = sacrifice
             && self.objects.contains_key(c)
         {
-            self.move_object(c, Zone::Hand, false);
+            // "the mana value of the returned creature" as the spell
+            // resolves (Scarlet Spider, Ben Reilly).
+            self.pay_costs_recorded(spell, |s| {
+                s.move_object(c, Zone::Hand, false);
+            });
         }
         let add_sacrifice = if alt.is_some() || sneak || web {
             None
@@ -12277,6 +12336,15 @@ impl GameState {
             && o.zone == Zone::Stack
         {
             if def.is_permanent_card() {
+                // What the spell's costs moved, for its own enters-with
+                // replacement ("where X is the mana value of the returned
+                // creature", Scarlet Spider, Ben Reilly; CR 608.3, 614.12):
+                // only a spell whose costs moved something.
+                let paid_outer = self
+                    .paid_costs
+                    .iter()
+                    .any(|(o, _)| *o == spell)
+                    .then(|| self.begin_this_way(spell));
                 // CR 608.3f, 707.10f: a copy of a permanent spell becomes a
                 // token as it enters (not "created").
                 if obj.cast.copy() {
@@ -12412,6 +12480,9 @@ impl GameState {
                     );
                 } else {
                     self.put_onto_battlefield(spell, obj.controller);
+                }
+                if let Some(outer) = paid_outer {
+                    self.end_this_way(outer);
                 }
                 if !self.spell_grants.is_empty()
                     && let Some(new) = self.current_object(spell)
@@ -13587,6 +13658,8 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // CR 506.2: the active player is the attacking player.
+            Recipient::AttackingPlayer => out.push(Target::Player(self.active_player)),
             Recipient::DefendingPlayer => {
                 let attacked = ctx
                     .trigger_obj
@@ -16733,6 +16806,14 @@ impl GameState {
                     }
                 }
                 ctx.controller = me;
+            }
+            Effect::RepeatEach { times, effects } => {
+                let n = self.eval_num(*times, ctx);
+                for _ in 0..n {
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
             }
             Effect::ForEachCouldnt(effects) => {
                 for _ in 0..ctx.couldnt {
@@ -22177,6 +22258,7 @@ impl GameState {
                     let owner = self.objects[id].owner;
                     let new = self.move_object(id, Zone::Exile, false);
                     if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.objects[new].marks |= crate::state::OBJ_WARPED;
                         self.exile_casts
                             .get_or_insert_with(Box::default)
                             .playable

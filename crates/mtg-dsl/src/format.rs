@@ -505,6 +505,7 @@ impl Fmt {
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::TriggeringThey => "they".to_string(),
             Recipient::DefendingPlayer => "defending player".to_string(),
+            Recipient::AttackingPlayer => "attacking player".to_string(),
             Recipient::DefendingPlayerWord => "that defending player".to_string(),
             Recipient::ControllerOf(_) | Recipient::TriggeringController { that: false } => {
                 "its controller".to_string()
@@ -2597,6 +2598,15 @@ impl Fmt {
                 num(*amount),
                 self.recipient(*to, t)
             ),
+            Effect::DistributeCountersChosen {
+                kind,
+                count,
+                filter: f,
+            } => format!(
+                "distribute {count} {} among any number of {}",
+                counter(*kind, Num::N(*count)),
+                filter(f)
+            ),
             Effect::DistributeCounters { kind, count, to } => format!(
                 "distribute {} {} among {}",
                 num(*count),
@@ -2759,14 +2769,16 @@ impl Fmt {
             Effect::GiveControl {
                 of,
                 to: Recipient::You,
+                ..
             } => format!(
                 "you gain control of {} indefinitely",
                 self.recipient(*of, t)
             ),
-            Effect::GiveControl { of, to } => format!(
-                "{} gains control of {}",
+            Effect::GiveControl { of, to, untap } => format!(
+                "{} gains control of {}{}",
                 self.recipient(*to, t),
-                self.recipient(*of, t)
+                self.recipient(*of, t),
+                if *untap { " and untaps it" } else { "" }
             ),
             Effect::GraveyardToBattlefield {
                 filter: f,
@@ -4615,6 +4627,9 @@ impl Fmt {
                 crate::ast::this_way_word(*verb),
                 self.line(inner, t)
             ),
+            Effect::RepeatEach { times, inner } => {
+                format!("repeat {}, {}", num(*times), self.line(inner, t))
+            }
             Effect::ForEachCouldnt { opponent, inner } => format!(
                 "for each {} who can't, {}",
                 if *opponent { "opponent" } else { "player" },
@@ -5751,6 +5766,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
             format!("you put {what} onto battlefield this way")
         }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInGraveyard => {
+            format!("you put {what} into graveyard this way")
+        }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
             "you search library this way".to_string()
         }
@@ -6149,6 +6167,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
+        CountExpr::TriggerDiscarded => "cards discarded together".to_string(),
         CountExpr::CreaturesLeftThisTurn => "creatures left this turn".to_string(),
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
@@ -8850,7 +8869,10 @@ fn cost_text(c: &Cost) -> String {
                     let cards = if g.x || g.n > 1 { "cards" } else { "card" };
                     let top = if g.top { "top " } else { "" };
                     let this = if c.exile_this_joined { " and this" } else { "" };
-                    parts.push(format!("exile {top}{n}{what}{cards} from graveyard{this}"));
+                    let own = if c.exile_self_joined { "this and " } else { "" };
+                    parts.push(format!(
+                        "exile {own}{top}{n}{what}{cards} from graveyard{this}"
+                    ));
                 }
             }
             CostItem::FromGraveyard => parts.push("from graveyard".to_string()),
@@ -8941,6 +8963,11 @@ fn cost_text(c: &Cost) -> String {
                     if b.optional {
                         s.push_str("may ");
                     }
+                    if b.choose && b.warped {
+                        let _ = write!(s, "choose or warped exiled {}", filter(&b.filter));
+                        parts.push(s);
+                        continue;
+                    }
                     if b.choose {
                         let _ = write!(s, "choose or reveal {}", filter(&b.filter));
                         parts.push(s);
@@ -8971,7 +8998,9 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Evidence => {
-                if c.evidence > 0 {
+                if c.evidence == mtg_core::card::EVIDENCE_TARGETS {
+                    parts.push("collect evidence X targets".to_string());
+                } else if c.evidence > 0 {
                     parts.push(format!("collect evidence {}", c.evidence));
                 }
             }
@@ -10575,7 +10604,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 {
                     "enters tapped and".to_string()
                 }
-                (Replaces::Enters, o) => format!("enters {}", outcome(o)),
+                (Replaces::Enters, o) => {
+                    let cond = rep
+                        .cond
+                        .as_ref()
+                        .map(|c| format!(" if {}", static_cond(c)))
+                        .unwrap_or_default();
+                    format!("enters {}{cond}", outcome(o))
+                }
                 (event, Outcome::PlusToken { that_many, .. }) => format!(
                     "replace {}: plus {}\"{}\"",
                     fmt.replaces(event, &[]),

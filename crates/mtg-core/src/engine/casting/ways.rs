@@ -403,7 +403,8 @@ impl GameState {
         {
             req.add(&c.mana.requirements(0));
         } else if !b.other && !def.additional.mana.is_empty() {
-            req.add(&def.additional.mana.requirements(0));
+            // "waterbend {X}": the spell's X (CR 107.3).
+            req.add(&def.additional.mana.requirements(b.x));
         }
     }
 
@@ -634,7 +635,7 @@ impl GameState {
     ) -> Option<Sources> {
         let (p, def) = (b.p, b.def);
         let keywords = self.spell_keywords(p, def, b.id).0;
-        let bend = Self::bend_cap(def, b.cast);
+        let bend = Self::bend_cap(def, b.cast, b.x);
         let helped = Keyword::helps_pay(keywords) || bend > 0;
         let restricted = match (self.restricted_mana_possible(), &def.printed) {
             (false, _) | (_, None) => None,

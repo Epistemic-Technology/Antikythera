@@ -673,6 +673,7 @@ impl Decompiler<'_> {
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
             exile_this_joined: false,
+            exile_self_joined: false,
             crew: c.crew,
             remove_counters: c.remove_counters,
             put_counters: c.put_counters,
@@ -725,6 +726,7 @@ impl Decompiler<'_> {
                     x: b.x,
                     in_hand: false,
                     choose: b.strongest,
+                    warped: b.warped,
                 })
             }),
         }
@@ -1096,6 +1098,7 @@ impl Decompiler<'_> {
             CoreRecipient::TriggeringController => Recipient::TriggeringController { that: false },
             CoreRecipient::TriggeringPlayer => Recipient::TriggeringPlayer,
             CoreRecipient::DefendingPlayer => Recipient::DefendingPlayer,
+            CoreRecipient::AttackingPlayer => Recipient::AttackingPlayer,
             CoreRecipient::ControllerOf(i) => Recipient::ControllerOf(i),
             CoreRecipient::OwnerOf(i) => Recipient::OwnerOf(i),
             CoreRecipient::SourceOwner => Recipient::SourceOwner,
@@ -2165,6 +2168,10 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 inner: self.sentences(effects),
             },
+            CoreEffect::RepeatEach { times, effects } => Effect::RepeatEach {
+                times: *times,
+                inner: self.sentences(effects),
+            },
             CoreEffect::ForEachCouldnt(inner) => Effect::ForEachCouldnt {
                 opponent: true,
                 inner: self.sentences(inner),
@@ -2518,6 +2525,7 @@ impl Decompiler<'_> {
             CoreEffect::GiveControl { of, to } => Effect::GiveControl {
                 of: r(*of),
                 to: r(*to),
+                untap: false,
             },
             CoreEffect::Airbend { what } => Effect::Airbend {
                 what: vec![r(*what)],

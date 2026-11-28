@@ -907,6 +907,11 @@ pub enum CountExpr {
     /// `damage dealt`: "the amount of damage dealt", the triggering
     /// event's amount (Kotis, the Fangkeeper).
     TriggerAmount,
+    /// `cards discarded together`: "for each card discarded this way" in
+    /// a "whenever you discard one or more cards" trigger (Captain Howler,
+    /// Sea Scourge): the cards the triggering discard took, the
+    /// trigger's amount.
+    TriggerDiscarded,
     /// `creatures left this turn`: "for each creature that left the
     /// battlefield under your control this turn".
     CreaturesLeftThisTurn,
@@ -1251,6 +1256,10 @@ pub struct Cost {
     /// your graveyard and this creature" (with `exile_this`), one cost
     /// part.
     pub exile_this_joined: bool,
+    /// `exile this and 2 named this cards from graveyard`: "Exile this
+    /// card and two other cards named Say Its Name from your graveyard"
+    /// (with `exile_self` and `exile_cards`), one cost part.
+    pub exile_self_joined: bool,
     /// Crew's cost (from its expansion).
     pub crew: u32,
     /// `pay 2 energy`: "Pay {E}{E}".
@@ -1386,6 +1395,9 @@ pub struct Behold {
     /// `choose or reveal creature`: "choose a creature you control or
     /// reveal a creature card from your hand" (`Behold::strongest`).
     pub choose: bool,
+    /// `choose or warped exiled creature`: "choose a creature you control
+    /// or a warped creature card you own in exile" (`Behold::warped`).
+    pub warped: bool,
 }
 
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
@@ -6074,6 +6086,9 @@ pub enum Recipient {
     /// player" where `defending player` as an object prints "the player
     /// or planeswalker it's attacking" (Tormentor's Helm's older wording).
     DefendingPlayerWord,
+    /// `attacking player`: "the attacking player" (the active player in
+    /// combat, CR 506.2).
+    AttackingPlayer,
     EachCreature,
     EachPlayer,
     EachCreatureYouControl,
@@ -6401,6 +6416,16 @@ pub enum Effect {
         kind: CounterKind,
         count: Num,
         to: Recipient,
+    },
+    /// `distribute 3 stun counters among any number of tapped creature
+    /// your opponents control`: "distribute three stun counters among any
+    /// number of tapped creatures your opponents control" (Crashing Wave):
+    /// untargeted, divided as the effect happens (CR 608.2d), one counter
+    /// at a time on a matching permanent the controller chooses.
+    DistributeCountersChosen {
+        kind: CounterKind,
+        count: u32,
+        filter: Filter,
     },
     RemoveCounters {
         kind: CounterKind,
@@ -7586,6 +7611,13 @@ pub enum Effect {
     /// green Boar creature"`: "For each creature exiled this way, its
     /// controller creates a 2/2 green Boar creature token." The sentence
     /// is written for "you" and done by each object's controller.
+    /// `repeat count each blight counters on this, <sentence>`: "for each
+    /// blight counter on it, ..." (Rottenmouth Viper): the sentence that
+    /// many times.
+    RepeatEach {
+        times: Num,
+        inner: Vec<Sentence>,
+    },
     ForEachMovedController {
         verb: mtg_core::card::ThisWay,
         filter: Filter,
@@ -7981,6 +8013,10 @@ pub enum Effect {
     GiveControl {
         of: Recipient,
         to: Recipient,
+        /// `... gains control of this and untaps it`: "the attacking player
+        /// gains control of this artifact and untaps it" (Contested Game
+        /// Ball): the permanent is untapped after.
+        untap: bool,
     },
     /// `exchange life totals with target opponent` (CR 701.12c); a
     /// following `if you do,` prints "If you lost life this way, ...".

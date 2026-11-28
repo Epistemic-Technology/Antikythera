@@ -771,6 +771,7 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
         Recipient::DefendingPlayerWord,
     ),
     (&["defending", "player"], Recipient::DefendingPlayer),
+    (&["attacking", "player"], Recipient::AttackingPlayer),
     (&["that", "token"], Recipient::CreatedObject),
     (&["that", "created", "creature"], Recipient::CreatedThat),
     (&["that", "created", "token"], Recipient::CreatedThatToken),
@@ -5646,6 +5647,23 @@ impl P {
                         more: None,
                     });
                 }
+                // `enters with count equal mana value of the returned
+                // creature +1/+1 counters if he web slung`: "If ~ was cast
+                // using web-slinging, he enters with X +1/+1 counters on
+                // him, where X is ..." (Scarlet Spider, Ben Reilly): a
+                // count, while the condition holds as it enters.
+                let cond = if matches!(
+                    outcome,
+                    Outcome::EnterWithCounters {
+                        n: Num::Count(_),
+                        ..
+                    }
+                ) && self.eat_word("if")
+                {
+                    Some(Box::new(self.static_cond()?))
+                } else {
+                    None
+                };
                 // `enters tapped and` before `enters with 3 charge
                 // counters`: "This artifact enters tapped and with three
                 // charge counters on it." (Sphere of the Suns).
@@ -5661,7 +5679,7 @@ impl P {
                     } else {
                         crate::ast::ThenWording::Sentence
                     },
-                    cond: None,
+                    cond,
                 }))
             }
             "label" => {
@@ -10092,6 +10110,14 @@ impl P {
                 && self.eat_words(&["onto", "battlefield"])
             {
                 mtg_core::card::ThisWay::PutOntoBattlefield
+            } else if verb == mtg_core::card::ThisWay::PutInHand
+                && self.eat_words(&["into", "graveyard"])
+            {
+                // `you put noncreature nonland card into graveyard this
+                // way`: "If you put a noncreature, nonland card into your
+                // graveyard this way" (after a surveil, Chandra, Chill of
+                // Compliance).
+                mtg_core::card::ThisWay::PutInGraveyard
             } else {
                 if verb == mtg_core::card::ThisWay::PutInHand {
                     self.expect_words(&["into", "hand"])?;
@@ -11294,6 +11320,19 @@ impl P {
                 inner,
             });
         }
+        // `repeat count each blight counters on this, <sentence>`: "for
+        // each blight counter on it, ...".
+        if self.eat_word("repeat") {
+            let times = self.num()?;
+            // `repeat x more times`: "Repeat this process X more times."
+            if self.at_word("more") {
+                self.expect_words(&["more", "times"])?;
+                return Ok(Effect::Repeat(times));
+            }
+            self.expect(&Tok::Comma)?;
+            let inner = vec![self.sentence()?];
+            return Ok(Effect::RepeatEach { times, inner });
+        }
         // "For each opponent who can't, you draw a card."
         if self.at_words(&["for", "each"])
             && matches!(self.word_at(2).as_deref(), Some("opponent" | "player"))
@@ -11724,12 +11763,21 @@ impl P {
                     // "Target opponent gains control of target permanent
                     // you control.": another player, indefinitely.
                     if subject != Recipient::You {
-                        return Ok(Effect::GiveControl { of, to: subject });
+                        let untap = self.eat_words(&["and", "untaps", "it"]);
+                        return Ok(Effect::GiveControl {
+                            of,
+                            to: subject,
+                            untap,
+                        });
                     }
                     // "You gain control of those creatures." (Riches): for
                     // good, the subject printed.
                     if self.eat_word("indefinitely") {
-                        return Ok(Effect::GiveControl { of, to: subject });
+                        return Ok(Effect::GiveControl {
+                            of,
+                            to: subject,
+                            untap: false,
+                        });
                     }
                     self.until_end_of_turn();
                     return Ok(Effect::GainControl { of, forever: false });
@@ -15879,6 +15927,22 @@ impl P {
                 let count = self.num()?;
                 let kind = self.counter_kind()?;
                 self.expect_word("among")?;
+                // `among any number of tapped creature your opponents
+                // control`: untargeted, chosen as it resolves.
+                if self.at_words(&["any", "number", "of"])
+                    && !(3..8).any(|k| self.word_at(k).as_deref() == Some("target"))
+                {
+                    self.pos += 3;
+                    let Num::N(count) = count else {
+                        return self.fail("an untargeted distribution takes a number");
+                    };
+                    let filter = self.filter()?;
+                    return Ok(Effect::DistributeCountersChosen {
+                        kind,
+                        count,
+                        filter,
+                    });
+                }
                 let to = self.divided_group()?;
                 Ok(Effect::DistributeCounters { kind, count, to })
             }
@@ -17505,6 +17569,10 @@ impl P {
                     filter.status.mana_value_x = g.status.mana_value_x;
                     // "an artifact card with mana value 4 or 5".
                     filter.status.mana_value_range = g.status.mana_value_range;
+                    // "with mana value equal to 1 plus the sacrificed
+                    // artifact's mana value": a count, judged as the
+                    // search happens (`chosen_filter`).
+                    filter.status.bound = g.status.bound;
                     if g.same == Some(SameRef::ManaValueAtMostPower) {
                         filter.same = g.same;
                     }
@@ -19487,6 +19555,9 @@ impl P {
         {
             self.pos += 2;
             return Ok(CountExpr::TriggerAmount);
+        }
+        if self.eat_words(&["cards", "discarded", "together"]) {
+            return Ok(CountExpr::TriggerDiscarded);
         }
         if self.eat_words(&["creatures", "left", "this", "turn"]) {
             return Ok(CountExpr::CreaturesLeftThisTurn);
@@ -25958,7 +26029,10 @@ impl P {
                         cost.order.push(CostItem::Exile);
                     }
                     // "Exile this artifact" (CR 602.2b).
-                    "exile" if self.at_words(&["exile", "this"]) => {
+                    "exile"
+                        if self.at_words(&["exile", "this"])
+                            && self.word_at(2).as_deref() != Some("and") =>
+                    {
                         self.pos += 2;
                         cost.exile_this = true;
                         cost.order.push(CostItem::Exile);
@@ -25981,7 +26055,15 @@ impl P {
                     // graveyard`.
                     "exile" => {
                         self.pos += 1;
-                        let top = self.eat_word("top");
+                        // `exile this and 2 named this cards from
+                        // graveyard`: "Exile this card and two other cards
+                        // named ~ from your graveyard" (the source is in
+                        // the graveyard; the others exclude it).
+                        if self.eat_words(&["this", "and"]) {
+                            cost.exile_self = true;
+                            cost.exile_self_joined = true;
+                        }
+                        let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
                         if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
@@ -25999,7 +26081,11 @@ impl P {
                         self.cards_word()?;
                         // `exile blue card from hand` (CR 118.9: a pitch
                         // spell's cost): cards from the hand, chosen.
-                        if !top && !x && self.eat_words(&["from", "hand"]) {
+                        if !top
+                            && !x
+                            && !cost.exile_self_joined
+                            && self.eat_words(&["from", "hand"])
+                        {
                             cost.discard = n;
                             cost.discard_filter = filter;
                             cost.discard_exile = true;
@@ -26141,6 +26227,29 @@ impl P {
                     }
                     // `choose or reveal creature`: "choose a creature you
                     // control or reveal a creature card from your hand".
+                    // `choose or warped exiled creature`: "choose a creature
+                    // you control or a warped creature card you own in
+                    // exile".
+                    "choose"
+                        if self.word_at(1).as_deref() == Some("or")
+                            && self.word_at(2).as_deref() == Some("warped")
+                            && self.word_at(3).as_deref() == Some("exiled") =>
+                    {
+                        self.pos += 4;
+                        let filter = self.filter()?;
+                        cost.behold = Some(Box::new(crate::ast::Behold {
+                            filter,
+                            n: 1,
+                            exile: false,
+                            optional: false,
+                            reveal: false,
+                            x: false,
+                            in_hand: false,
+                            choose: true,
+                            warped: true,
+                        }));
+                        cost.order.push(CostItem::Behold);
+                    }
                     "choose"
                         if self.word_at(1).as_deref() == Some("or")
                             && self.word_at(2).as_deref() == Some("reveal") =>
@@ -26156,6 +26265,7 @@ impl P {
                             x: false,
                             in_hand: false,
                             choose: true,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -26181,6 +26291,7 @@ impl P {
                             x: false,
                             in_hand: false,
                             choose: false,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -26212,6 +26323,14 @@ impl P {
                         self.pos += 1;
                         cost.forage = true;
                         cost.order.push(CostItem::Forage);
+                    }
+                    // `collect evidence X targets`: "collect evidence X, where
+                    // X is the total mana value of the permanents this
+                    // spell targets".
+                    "collect" if self.at_words(&["collect", "evidence", "x", "targets"]) => {
+                        self.pos += 4;
+                        cost.evidence = mtg_core::card::EVIDENCE_TARGETS;
+                        cost.order.push(CostItem::Evidence);
                     }
                     "collect"
                         if self.word_at(1).as_deref() == Some("evidence")
@@ -26258,6 +26377,7 @@ impl P {
                             x,
                             in_hand,
                             choose: false,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
