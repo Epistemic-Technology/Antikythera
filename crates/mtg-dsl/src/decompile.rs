@@ -721,6 +721,7 @@ impl Decompiler<'_> {
                     x: b.x,
                     in_hand: false,
                     choose: b.strongest,
+                    warped: b.warped,
                 })
             }),
         }
@@ -2130,6 +2131,10 @@ impl Decompiler<'_> {
             } => Effect::ForEachMovedController {
                 verb: *verb,
                 filter: self.filter(filter),
+                inner: self.sentences(effects),
+            },
+            CoreEffect::Repeat { times, effects } => Effect::Repeat {
+                times: *times,
                 inner: self.sentences(effects),
             },
             CoreEffect::ForEachCouldnt(inner) => Effect::ForEachCouldnt {

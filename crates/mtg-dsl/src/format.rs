@@ -2560,6 +2560,15 @@ impl Fmt {
                 num(*amount),
                 self.recipient(*to, t)
             ),
+            Effect::DistributeCountersChosen {
+                kind,
+                count,
+                filter: f,
+            } => format!(
+                "distribute {count} {} among any number of {}",
+                counter(*kind, Num::N(*count)),
+                filter(f)
+            ),
             Effect::DistributeCounters { kind, count, to } => format!(
                 "distribute {} {} among {}",
                 num(*count),
@@ -4557,6 +4566,9 @@ impl Fmt {
                 crate::ast::this_way_word(*verb),
                 self.line(inner, t)
             ),
+            Effect::Repeat { times, inner } => {
+                format!("repeat {}, {}", num(*times), self.line(inner, t))
+            }
             Effect::ForEachCouldnt { opponent, inner } => format!(
                 "for each {} who can't, {}",
                 if *opponent { "opponent" } else { "player" },
@@ -6070,6 +6082,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
+        CountExpr::TriggerDiscarded => "cards discarded together".to_string(),
         CountExpr::CreaturesLeftThisTurn => "creatures left this turn".to_string(),
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
@@ -8843,6 +8856,11 @@ fn cost_text(c: &Cost) -> String {
                     if b.optional {
                         s.push_str("may ");
                     }
+                    if b.choose && b.warped {
+                        let _ = write!(s, "choose or warped exiled {}", filter(&b.filter));
+                        parts.push(s);
+                        continue;
+                    }
                     if b.choose {
                         let _ = write!(s, "choose or reveal {}", filter(&b.filter));
                         parts.push(s);
@@ -8873,7 +8891,9 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Evidence => {
-                if c.evidence > 0 {
+                if c.evidence == mtg_core::card::EVIDENCE_TARGETS {
+                    parts.push("collect evidence X targets".to_string());
+                } else if c.evidence > 0 {
                     parts.push(format!("collect evidence {}", c.evidence));
                 }
             }
@@ -10473,7 +10493,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 {
                     "enters tapped and".to_string()
                 }
-                (Replaces::Enters, o) => format!("enters {}", outcome(o)),
+                (Replaces::Enters, o) => {
+                    let cond = rep
+                        .cond
+                        .as_ref()
+                        .map(|c| format!(" if {}", static_cond(c)))
+                        .unwrap_or_default();
+                    format!("enters {}{cond}", outcome(o))
+                }
                 (event, Outcome::PlusToken { that_many, .. }) => format!(
                     "replace {}: plus {}\"{}\"",
                     fmt.replaces(event, &[]),

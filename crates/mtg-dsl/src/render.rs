@@ -5942,6 +5942,19 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     // card from your hand".
                     let mut mine = b.filter.clone();
                     mine.who = Some(Who::You);
+                    if b.warped {
+                        // "choose a creature you control or a warped
+                        // creature card you own in exile".
+                        parts.push(format!(
+                            "Choose {} or {} you own in exile",
+                            filter_a(&mine, ctx.card),
+                            with_article(&format!(
+                                "warped {}",
+                                card_filter_phrase(&b.filter, ctx.card).trim()
+                            )) + " card"
+                        ));
+                        continue;
+                    }
                     parts.push(format!(
                         "Choose {} or reveal {} from your hand",
                         filter_a(&mine, ctx.card),
@@ -5985,7 +5998,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 }
             }
             CostItem::Evidence => {
-                if cost.evidence > 0 {
+                if cost.evidence == mtg_core::card::EVIDENCE_TARGETS {
+                    parts.push(
+                        "Collect evidence X, where X is the total mana value of the permanents this spell targets"
+                            .to_string(),
+                    );
+                } else if cost.evidence > 0 {
                     parts.push(format!("Collect evidence {}", cost.evidence));
                 }
             }
@@ -7377,6 +7395,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         } => {
             // `power of the revealed choice`: "the power of the creature you
             // chose or the card you revealed" (Monstrous Emergence).
+            // `power of the revealed chosen`: "the power of the chosen
+            // creature or card" (Close Encounter).
+            if *verb == mtg_core::card::ThisWay::Revealed && noun == "chosen" && !*that {
+                return format!("the {} of the chosen creature or card", stat_word(*stat));
+            }
             if *verb == mtg_core::card::ThisWay::Revealed && noun == "choice" && !*that {
                 return format!(
                     "the {} of the creature you chose or the card you revealed",
@@ -7625,6 +7648,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("opponents who have {n} cards in hand"),
             )
         }
+        // "for each card discarded this way" (the triggering discard).
+        CountExpr::TriggerDiscarded => (
+            "card discarded this way".to_string(),
+            "cards discarded this way".to_string(),
+        ),
         CountExpr::OpponentsMoreCards => (
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
@@ -12207,6 +12235,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     digits(*amount)
                 ),
             )
+        }
+        Effect::DistributeCountersChosen {
+            kind,
+            count,
+            filter,
+        } => {
+            let c = counters(Num::N(*count), *kind);
+            Clause::imperative(format!(
+                "distribute {c} among any number of {}",
+                filter_phrase(filter, ctx.card, true)
+            ))
         }
         Effect::DistributeCounters { kind, count, to } => {
             let c = counters(*count, *kind);
@@ -18085,6 +18124,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 filter_phrase(filter, ctx.card, false)
             ))
         }
+        // "for each blight counter on it, each opponent loses 4 life ...".
+        Effect::Repeat { times, inner } => {
+            let body = sentences(inner, ctx);
+            let each = match times {
+                Num::Count(i) => ctx
+                    .card
+                    .counts
+                    .get(usize::from(*i))
+                    .map(|c| count_phrase(&c.expr, ctx.card, true)),
+                _ => None,
+            }
+            .unwrap_or_else(|| format!("{} times", count_words(*times, "one")));
+            Clause::imperative(format!(
+                "{each}, {}",
+                lowercase_first(body.trim_end_matches('.'))
+            ))
+        }
         Effect::ForEachCouldnt { opponent, inner } => {
             let body = sentences(inner, ctx);
             Clause::imperative(format!(
@@ -23251,6 +23307,41 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         (Replaces::Enters, Outcome::EnterPrepared) => {
             format!("{} enters prepared.", capitalize(&this_ref(ctx.card)))
+        }
+        // "If Scarlet Spider was cast using web-slinging, he enters with X
+        // +1/+1 counters on him, where X is the mana value of the returned
+        // creature."
+        (
+            Replaces::Enters,
+            Outcome::EnterWithCounters {
+                kind,
+                n: Num::Count(i),
+            },
+        ) if r.cond.is_some() && ctx.card.counts.get(usize::from(*i)).is_some() => {
+            let text = static_cond_text(r.cond.as_deref().expect("checked"), ctx.card);
+            let (pron, obj, rest) = [("he ", "him"), ("she ", "her"), ("they ", "them")]
+                .iter()
+                .find_map(|(p, o)| text.strip_prefix(p).map(|r| (p.trim(), *o, r.to_string())))
+                .unwrap_or_else(|| {
+                    (
+                        "it",
+                        "it",
+                        text.strip_prefix("it ").unwrap_or(&text).to_string(),
+                    )
+                });
+            let name = short_name(ctx.card);
+            let expr = &ctx.card.counts[usize::from(*i)].expr;
+            let amount = count_phrase(expr, ctx.card, false);
+            // "the returned creature's mana value": "the mana value of the
+            // returned creature".
+            let amount = match amount.strip_prefix("the ").and_then(|a| a.split_once("'s ")) {
+                Some((whose, stat)) => format!("the {stat} of the {whose}"),
+                None => amount,
+            };
+            format!(
+                "If {name} {rest}, {pron} enters with X {} counters on {obj}, where X is {amount}.",
+                counter_name(*kind)
+            )
         }
         // "enters with a +1/+1 counter on it for each other creature you
         // control", "a number of +1/+1 counters on it equal to ...".

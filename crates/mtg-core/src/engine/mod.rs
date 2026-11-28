@@ -1621,6 +1621,24 @@ impl GameState {
                             self.target_payable(spell, *t, later)
                         });
                     }
+                    // "collect evidence X, where X is the total mana value
+                    // of the permanents this spell targets": only targets
+                    // the graveyard can still pay for.
+                    if !is_ability
+                        && self.pool.get(def).additional.evidence == crate::card::EVIDENCE_TARGETS
+                    {
+                        let have: u32 = self
+                            .evidence_cards(caster, spell)
+                            .iter()
+                            .map(|(_, mv)| *mv)
+                            .sum();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                self.targets_mana_value(spell, Some(*id)) <= have
+                            }
+                            _ => true,
+                        });
+                    }
                     // "Spells your opponents cast that target this creature
                     // cost an additional 3 life to cast.": only with that
                     // much life (CR 119.4). Only a permanent with such an
@@ -3005,7 +3023,7 @@ impl GameState {
         let def = self.pool.get(o.def);
         let mut sources = self.mana_sources(o.controller);
         let keywords = self.spell_keywords(o.controller, def, spell).0;
-        let bend = Self::bend_cap(def, cast);
+        let bend = Self::bend_cap(def, cast, 0);
         if Keyword::helps_pay(keywords) || bend > 0 {
             sources.extend(self.helper_sources(o.controller, keywords, bend));
         }
@@ -3139,6 +3157,8 @@ impl GameState {
             || add.blight_x
             || add.sacrifice_any > 0
             || add.exile_cards.as_ref().is_some_and(|g| g.x)
+            // "As an additional cost to cast this spell, waterbend {X}."
+            || add.mana.has_x()
         {
             Flow::ChoosingX {
                 spell,

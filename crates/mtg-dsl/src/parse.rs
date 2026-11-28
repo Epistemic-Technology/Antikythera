@@ -5536,6 +5536,23 @@ impl P {
                         more: None,
                     });
                 }
+                // `enters with count equal mana value of the returned
+                // creature +1/+1 counters if he web slung`: "If ~ was cast
+                // using web-slinging, he enters with X +1/+1 counters on
+                // him, where X is ..." (Scarlet Spider, Ben Reilly): a
+                // count, while the condition holds as it enters.
+                let cond = if matches!(
+                    outcome,
+                    Outcome::EnterWithCounters {
+                        n: Num::Count(_),
+                        ..
+                    }
+                ) && self.eat_word("if")
+                {
+                    Some(Box::new(self.static_cond()?))
+                } else {
+                    None
+                };
                 // `enters tapped and` before `enters with 3 charge
                 // counters`: "This artifact enters tapped and with three
                 // charge counters on it." (Sphere of the Suns).
@@ -5551,7 +5568,7 @@ impl P {
                     } else {
                         crate::ast::ThenWording::Sentence
                     },
-                    cond: None,
+                    cond,
                 }))
             }
             "label" => {
@@ -11097,6 +11114,14 @@ impl P {
                 inner,
             });
         }
+        // `repeat count each blight counters on this, <sentence>`: "for
+        // each blight counter on it, ...".
+        if self.eat_word("repeat") {
+            let times = self.num()?;
+            self.expect(&Tok::Comma)?;
+            let inner = vec![self.sentence()?];
+            return Ok(Effect::Repeat { times, inner });
+        }
         // "For each opponent who can't, you draw a card."
         if self.at_words(&["for", "each"])
             && matches!(self.word_at(2).as_deref(), Some("opponent" | "player"))
@@ -15611,6 +15636,22 @@ impl P {
                 let count = self.num()?;
                 let kind = self.counter_kind()?;
                 self.expect_word("among")?;
+                // `among any number of tapped creature your opponents
+                // control`: untargeted, chosen as it resolves.
+                if self.at_words(&["any", "number", "of"])
+                    && !(3..8).any(|k| self.word_at(k).as_deref() == Some("target"))
+                {
+                    self.pos += 3;
+                    let Num::N(count) = count else {
+                        return self.fail("an untargeted distribution takes a number");
+                    };
+                    let filter = self.filter()?;
+                    return Ok(Effect::DistributeCountersChosen {
+                        kind,
+                        count,
+                        filter,
+                    });
+                }
                 let to = self.divided_group()?;
                 Ok(Effect::DistributeCounters { kind, count, to })
             }
@@ -17223,6 +17264,10 @@ impl P {
                     filter.status.mana_value_x = g.status.mana_value_x;
                     // "an artifact card with mana value 4 or 5".
                     filter.status.mana_value_range = g.status.mana_value_range;
+                    // "with mana value equal to 1 plus the sacrificed
+                    // artifact's mana value": a count, judged as the
+                    // search happens (`chosen_filter`).
+                    filter.status.bound = g.status.bound;
                     if g.same == Some(SameRef::ManaValueAtMostPower) {
                         filter.same = g.same;
                     }
@@ -19167,6 +19212,9 @@ impl P {
         {
             self.pos += 2;
             return Ok(CountExpr::TriggerAmount);
+        }
+        if self.eat_words(&["cards", "discarded", "together"]) {
+            return Ok(CountExpr::TriggerDiscarded);
         }
         if self.eat_words(&["creatures", "left", "this", "turn"]) {
             return Ok(CountExpr::CreaturesLeftThisTurn);
@@ -25708,6 +25756,29 @@ impl P {
                     }
                     // `choose or reveal creature`: "choose a creature you
                     // control or reveal a creature card from your hand".
+                    // `choose or warped exiled creature`: "choose a creature
+                    // you control or a warped creature card you own in
+                    // exile".
+                    "choose"
+                        if self.word_at(1).as_deref() == Some("or")
+                            && self.word_at(2).as_deref() == Some("warped")
+                            && self.word_at(3).as_deref() == Some("exiled") =>
+                    {
+                        self.pos += 4;
+                        let filter = self.filter()?;
+                        cost.behold = Some(Box::new(crate::ast::Behold {
+                            filter,
+                            n: 1,
+                            exile: false,
+                            optional: false,
+                            reveal: false,
+                            x: false,
+                            in_hand: false,
+                            choose: true,
+                            warped: true,
+                        }));
+                        cost.order.push(CostItem::Behold);
+                    }
                     "choose"
                         if self.word_at(1).as_deref() == Some("or")
                             && self.word_at(2).as_deref() == Some("reveal") =>
@@ -25723,6 +25794,7 @@ impl P {
                             x: false,
                             in_hand: false,
                             choose: true,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -25748,6 +25820,7 @@ impl P {
                             x: false,
                             in_hand: false,
                             choose: false,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }
@@ -25779,6 +25852,16 @@ impl P {
                         self.pos += 1;
                         cost.forage = true;
                         cost.order.push(CostItem::Forage);
+                    }
+                    // `collect evidence X targets`: "collect evidence X, where
+                    // X is the total mana value of the permanents this
+                    // spell targets".
+                    "collect"
+                        if self.at_words(&["collect", "evidence", "x", "targets"]) =>
+                    {
+                        self.pos += 4;
+                        cost.evidence = mtg_core::card::EVIDENCE_TARGETS;
+                        cost.order.push(CostItem::Evidence);
                     }
                     "collect"
                         if self.word_at(1).as_deref() == Some("evidence")
@@ -25825,6 +25908,7 @@ impl P {
                             x,
                             in_hand,
                             choose: false,
+                            warped: false,
                         }));
                         cost.order.push(CostItem::Behold);
                     }

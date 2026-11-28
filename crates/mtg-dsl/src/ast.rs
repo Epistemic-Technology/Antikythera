@@ -895,6 +895,11 @@ pub enum CountExpr {
     /// `damage dealt`: "the amount of damage dealt", the triggering
     /// event's amount (Kotis, the Fangkeeper).
     TriggerAmount,
+    /// `cards discarded together`: "for each card discarded this way" in
+    /// a "whenever you discard one or more cards" trigger (Captain Howler,
+    /// Sea Scourge): the cards the triggering discard took, the
+    /// trigger's amount.
+    TriggerDiscarded,
     /// `creatures left this turn`: "for each creature that left the
     /// battlefield under your control this turn".
     CreaturesLeftThisTurn,
@@ -1368,6 +1373,9 @@ pub struct Behold {
     /// `choose or reveal creature`: "choose a creature you control or
     /// reveal a creature card from your hand" (`Behold::strongest`).
     pub choose: bool,
+    /// `choose or warped exiled creature`: "choose a creature you control
+    /// or a warped creature card you own in exile" (`Behold::warped`).
+    pub warped: bool,
 }
 
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
@@ -6283,6 +6291,16 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// `distribute 3 stun counters among any number of tapped creature
+    /// your opponents control`: "distribute three stun counters among any
+    /// number of tapped creatures your opponents control" (Crashing Wave):
+    /// untargeted, divided as the effect happens (CR 608.2d), one counter
+    /// at a time on a matching permanent the controller chooses.
+    DistributeCountersChosen {
+        kind: CounterKind,
+        count: u32,
+        filter: Filter,
+    },
     RemoveCounters {
         kind: CounterKind,
         count: Num,
@@ -7449,6 +7467,13 @@ pub enum Effect {
     /// green Boar creature"`: "For each creature exiled this way, its
     /// controller creates a 2/2 green Boar creature token." The sentence
     /// is written for "you" and done by each object's controller.
+    /// `repeat count each blight counters on this, <sentence>`: "for each
+    /// blight counter on it, ..." (Rottenmouth Viper): the sentence that
+    /// many times.
+    Repeat {
+        times: Num,
+        inner: Vec<Sentence>,
+    },
     ForEachMovedController {
         verb: mtg_core::card::ThisWay,
         filter: Filter,

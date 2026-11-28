@@ -5988,6 +5988,13 @@ pub enum Effect {
     /// for each player who couldn't do what the effect before asked
     /// (`Effect::Discard`: had too few cards to discard).
     ForEachCouldnt(Vec<Effect>),
+    /// "Then for each blight counter on it, each opponent loses 4 life
+    /// unless ..." (Rottenmouth Viper): these effects `times` times, the
+    /// number counted once as this begins (CR 608.2c).
+    Repeat {
+        times: Num,
+        effects: Vec<Effect>,
+    },
     /// "For each creature exiled this way, its controller creates a 2/2
     /// green Boar creature token." (CR 608.2c): for each object the
     /// resolution moved `verb` this way that matched `filter` as it last
@@ -7967,6 +7974,7 @@ impl Effect {
                 | Effect::PlayerDoes { .. }
                 | Effect::AnyPlayerMay { .. }
                 | Effect::ForEachCouldnt(_)
+                | Effect::Repeat { .. }
                 | Effect::EachPutsFromGraveyard { .. }
                 | Effect::IfKicked(_)
                 | Effect::IfYouDo(_)
@@ -11040,6 +11048,8 @@ pub struct Cost {
     pub behold: Option<Box<Behold>>,
     /// "Collect evidence N" (CR 701.59a): exile cards with total mana value
     /// N or greater from the payer's graveyard (the engine picks them).
+    /// `EVIDENCE_TARGETS`: "collect evidence X, where X is the total mana
+    /// value of the permanents this spell targets" (Urgent Necropsy).
     pub evidence: u32,
     /// "Forage" (CR 701.61a): exile three cards from the payer's graveyard
     /// or sacrifice a Food (the engine picks: the three oldest cards if
@@ -11152,6 +11162,11 @@ pub struct UnlessCost {
     pub poison: u32,
 }
 
+/// `Cost::evidence` for "collect evidence X, where X is the total mana
+/// value of the permanents this spell targets": paid after the targets
+/// are chosen (CR 601.2h), which may only be those it can pay for.
+pub const EVIDENCE_TARGETS: u32 = u32::MAX;
+
 /// A behold cost (CR 701.69a): `n` objects matching `filter`, each a
 /// permanent the payer controls or a card revealed from their hand; with
 /// `exile`, "behold a Kithkin and exile it", they are exiled, linked to
@@ -11181,6 +11196,12 @@ pub struct Behold {
     /// of the creature you chose or the card you revealed".
     #[serde(default)]
     pub strongest: bool,
+    /// "choose a creature you control or a warped creature card you own
+    /// in exile" (Close Encounter): with `strongest`, the cards are the
+    /// payer's warped cards in exile (CR 702.185a) rather than their
+    /// hand's.
+    #[serde(default)]
+    pub warped: bool,
 }
 
 /// A cost that exiles cards from its payer's graveyard: `n` of them (X,
@@ -12478,7 +12499,8 @@ impl AbilityDef {
             | Effect::UnlessPaysCost { effects: inner, .. }
             | Effect::UnlessSacrifices { effects: inner, .. }
             | Effect::SpendOnly { effects: inner, .. }
-            | Effect::SpendRider { effects: inner, .. } = e
+            | Effect::SpendRider { effects: inner, .. }
+            | Effect::Repeat { effects: inner, .. } = e
             {
                 for i in inner {
                     walk(i, out);
