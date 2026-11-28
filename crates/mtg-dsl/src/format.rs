@@ -1134,7 +1134,7 @@ impl Fmt {
         if !s.eot_first
             && let Some(mtg_core::card::Lasting::WhileCounter(k)) = s.lasting
         {
-            out.push_str(&format!(" for as long as it has {} counter", k.name()));
+            let _ = write!(out, " for as long as it has {} counter", k.name());
         } else if !s.eot_first
             && let Some(l) = s.lasting
         {

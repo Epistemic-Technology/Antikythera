@@ -4224,6 +4224,10 @@ impl Compiler<'_> {
             // trigger's duration only (no continuous effect has it).
             // "gain control of that creature until the end of your next
             // turn" (Evil's Thrall): control only.
+            let control_only = !s.eot_first
+                && s.effects
+                    .iter()
+                    .all(|e| matches!(e, Effect::GainControl { forever: false, .. }));
             if s.lasting == Some(mtg_core::card::Lasting::EndOfYourNextTurn)
                 && !matches!(
                     s.effects.as_slice(),
@@ -4232,10 +4236,7 @@ impl Compiler<'_> {
                         ..
                     }]
                 )
-                && !(!s.eot_first
-                    && s.effects.iter().all(|e| {
-                        matches!(e, Effect::GainControl { forever: false, .. })
-                    }))
+                && !control_only
             {
                 return self.err(
                     "`until the end of your next turn` takes only a `whenever` delayed trigger or `gain control of ...`",
@@ -10549,10 +10550,11 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::Attacking { .. } => Some(
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
-        StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
+        StaticCondition::TriggerIs(_) | StaticCondition::TriggerAttachedTo(_) => {
+            Some("a static ability has no triggering object")
+        }
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
-        StaticCondition::TriggerAttachedTo(_) => Some("a static ability has no triggering object"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",

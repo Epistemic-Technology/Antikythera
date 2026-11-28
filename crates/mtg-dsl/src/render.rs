@@ -12221,7 +12221,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             if let Some(a) = has {
                 let q = quoted(a, ctx.card, CardType::Land, ctx.lookup);
-                text.push_str(&format!(" and {} {q}", ctx.verb(*to, "has", "have")));
+                let _ = write!(text, " and {} {q}", ctx.verb(*to, "has", "have"));
             }
             Clause::with_subject(*to, s, text).until_eot()
         }
@@ -21097,7 +21097,10 @@ fn lasting_text(l: mtg_core::card::Lasting, ctx: &Ctx) -> String {
         Lasting::EndOfCombat => "until end of combat".to_string(),
         Lasting::EndOfYourNextTurn => "until the end of your next turn".to_string(),
         Lasting::WhileCounter(k) => {
-            format!("for as long as it has {} counter on it", with_article(k.name()))
+            format!(
+                "for as long as it has {} counter on it",
+                with_article(k.name())
+            )
         }
     }
 }
