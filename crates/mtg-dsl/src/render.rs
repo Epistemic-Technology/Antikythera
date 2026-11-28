@@ -23334,7 +23334,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let amount = count_phrase(expr, ctx.card, false);
             // "the returned creature's mana value": "the mana value of the
             // returned creature".
-            let amount = match amount.strip_prefix("the ").and_then(|a| a.split_once("'s ")) {
+            let amount = match amount
+                .strip_prefix("the ")
+                .and_then(|a| a.split_once("'s "))
+            {
                 Some((whose, stat)) => format!("the {stat} of the {whose}"),
                 None => amount,
             };

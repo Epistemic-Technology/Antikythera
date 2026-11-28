@@ -25614,7 +25614,11 @@ impl P {
                         self.cards_word()?;
                         // `exile blue card from hand` (CR 118.9: a pitch
                         // spell's cost): cards from the hand, chosen.
-                        if !top && !x && !cost.exile_self_joined && self.eat_words(&["from", "hand"]) {
+                        if !top
+                            && !x
+                            && !cost.exile_self_joined
+                            && self.eat_words(&["from", "hand"])
+                        {
                             cost.discard = n;
                             cost.discard_filter = filter;
                             cost.discard_exile = true;
@@ -25856,9 +25860,7 @@ impl P {
                     // `collect evidence X targets`: "collect evidence X, where
                     // X is the total mana value of the permanents this
                     // spell targets".
-                    "collect"
-                        if self.at_words(&["collect", "evidence", "x", "targets"]) =>
-                    {
+                    "collect" if self.at_words(&["collect", "evidence", "x", "targets"]) => {
                         self.pos += 4;
                         cost.evidence = mtg_core::card::EVIDENCE_TARGETS;
                         cost.order.push(CostItem::Evidence);

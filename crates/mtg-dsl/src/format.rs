@@ -8765,7 +8765,9 @@ fn cost_text(c: &Cost) -> String {
                     let top = if g.top { "top " } else { "" };
                     let this = if c.exile_this_joined { " and this" } else { "" };
                     let own = if c.exile_self_joined { "this and " } else { "" };
-                    parts.push(format!("exile {own}{top}{n}{what}{cards} from graveyard{this}"));
+                    parts.push(format!(
+                        "exile {own}{top}{n}{what}{cards} from graveyard{this}"
+                    ));
                 }
             }
             CostItem::FromGraveyard => parts.push("from graveyard".to_string()),
