@@ -2749,6 +2749,7 @@ impl<'a> Ctx<'a> {
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
             Recipient::TriggerSpellCreatures => "those creatures".to_string(),
+            Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::MostControl(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
@@ -3509,6 +3510,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::SameCreatures
                 | Recipient::Those(_)
                 | Recipient::TriggerSpellCreatures
+                | Recipient::TheChosenCreatures
         )
     }
 
@@ -7828,6 +7830,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the difference between its power and toughness".to_string();
         }
         CountExpr::PowerOverBase => return "the difference".to_string(),
+        CountExpr::ChosenPowerDifference => {
+            return "the difference between the chosen creatures' powers".to_string();
+        }
         CountExpr::CoinsHeads => {
             return "the number of coins that came up heads".to_string();
         }
@@ -15212,6 +15217,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(match act {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
+                ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 ChooseAct::Choose => format!("choose {}", permanents()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
@@ -15387,7 +15393,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 }
                 ChooseAct::AttachToTarget(i) => {
-                    let host = ctx.obj(Recipient::Target(usize::from(*i)));
+                    let host = if *returns {
+                        ctx.obj(Recipient::ThatTarget(usize::from(*i)))
+                    } else {
+                        ctx.obj(Recipient::Target(usize::from(*i)))
+                    };
                     format!("attach {} to {host}", permanents())
                 }
                 ChooseAct::ExileRandomFromGraveyard => {
@@ -20132,6 +20142,13 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 .iter()
                 .any(|d| d.tail.is_empty() && d.text.contains(" up to X "))
         {
+            deferred_where = Some(c.tail.clone());
+            continue;
+        }
+        // "the chosen creatures get +X/+X and gain trample until end of
+        // turn, where X is ..." (Spry and Mighty): after the clause that
+        // shares its duration.
+        if c.tail.starts_with(", where X is ") && !shared_where && next_shares {
             deferred_where = Some(c.tail.clone());
             continue;
         }
@@ -29756,6 +29773,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
                         .to_string()
                 }
+                K::OneAttackerPerPlaneswalker => "planeswalkers you control have \"No more than one creature can attack this planeswalker each combat.\"".to_string(),
                 K::KeepZeroLoyalty => {
                     "planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty"
                         .to_string()
@@ -29858,6 +29876,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             };
             match cond {
                 Some(c) => format!("As long as {}, {s}.", static_cond_text(c, card)),
+                // A quoted ability ends the sentence inside its quotes.
+                None if s.ends_with(".\"") => capitalize(&s),
                 None => format!("{}.", capitalize(&s)),
             }
         }

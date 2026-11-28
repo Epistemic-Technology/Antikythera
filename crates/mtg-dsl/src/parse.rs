@@ -3249,6 +3249,23 @@ impl P {
                 self.pos += 7;
                 self.player_static(mtg_core::card::PlayerStaticKind::KeepZeroLoyalty)
             }
+            // 'Planeswalkers you control have "No more than one creature
+            // can attack this planeswalker each combat."' (Tomik, Orzhov
+            // Lawmage).
+            "planeswalkers"
+                if self.at_words(&[
+                    "planeswalkers",
+                    "you",
+                    "control",
+                    "one",
+                    "attacker",
+                    "each",
+                    "combat",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(mtg_core::card::PlayerStaticKind::OneAttackerPerPlaneswalker)
+            }
             "you" if self.at_words(&["you", "don't", "lose", "for", "zero", "life"]) => {
                 self.pos += 6;
                 self.player_static(mtg_core::card::PlayerStaticKind::NoZeroLifeLoss)
@@ -9116,7 +9133,9 @@ impl P {
         if w == "that" && matches!(self.word_at(1).as_deref(), Some("card" | "target")) {
             return true;
         }
-        if self.at_words(&["those", "targeted", "creatures"]) {
+        if self.at_words(&["those", "targeted", "creatures"])
+            || self.at_words(&["the", "chosen", "creatures"])
+        {
             return true;
         }
         if w == "each" || w == "all" || w == "every" {
@@ -13747,6 +13766,9 @@ impl P {
         // `exile this spell and 4 card named this from your graveyard
         // chosen`.
         let with_spell = verb == "exile" && !top && self.eat_words(&["this", "spell", "and"]);
+        // `choose exactly 2 creature you control chosen`: "Choose exactly
+        // two creatures you control." (Spry and Mighty; wording only).
+        let exactly = verb == "choose" && self.eat_word("exactly");
         // `discard any number cards chosen`: "discard any number of
         // cards".
         let (up_to, count) = if self.eat_words(&["any", "number"]) {
@@ -13793,6 +13815,7 @@ impl P {
             // the chosen permanent).
             "choose" => {
                 self.created_at = Some(self.targets.len());
+                this_way = exactly;
                 (ChooseAct::Choose, self.filter()?)
             }
             "tap" => (ChooseAct::Tap, self.filter()?),
@@ -13828,6 +13851,10 @@ impl P {
                     });
                 }
                 self.expect_word("to")?;
+                // `attach 1 Equipment you control to that target 1
+                // chosen`: "... to that creature" (Unexpected Request;
+                // wording only).
+                returns = self.eat_word("that");
                 // `attach any number Equipment you control to target
                 // creature you control chosen`: the target declared here
                 // ("... to target creature you control", Beatrix).
@@ -18685,6 +18712,9 @@ impl P {
         if self.eat_words(&["power", "over", "base"]) {
             return Ok(CountExpr::PowerOverBase);
         }
+        if self.eat_words(&["chosen", "power", "difference"]) {
+            return Ok(CountExpr::ChosenPowerDifference);
+        }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
         }
@@ -20014,6 +20044,9 @@ impl P {
         }
         if self.eat_words(&["creatures", "dealt", "damage", "this", "way"]) {
             return Ok(Recipient::DamagedThisWayPlural);
+        }
+        if self.eat_words(&["the", "chosen", "creatures"]) {
+            return Ok(Recipient::TheChosenCreatures);
         }
         if self.in_trigger && self.eat_words(&["those", "targeted", "creatures"]) {
             return Ok(Recipient::TriggerSpellCreatures);

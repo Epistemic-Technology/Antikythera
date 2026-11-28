@@ -2874,6 +2874,10 @@ pub enum CountExpr {
     /// (Sovereign Okinec Ahau; `layers::base_power`): judged per
     /// recipient by `Effect::AddCounters`, 0 anywhere else.
     PowerOverBase,
+    /// "the difference between the chosen creatures' powers" (Spry and
+    /// Mighty): of the first two permanents the resolution chose
+    /// (`ThisWayLog::chosen`), as they are now; 0 with fewer.
+    ChosenPowerDifference,
     /// "the number of coins that came up heads" after "Flip five coins."
     /// (`Effect::FlipCoins`, CR 705) in the same resolution.
     CoinsHeads,
@@ -3136,6 +3140,7 @@ impl CountExpr {
             | CountExpr::DifferentManaValues { .. }
             | CountExpr::TriggerPtDifference
             | CountExpr::PowerOverBase
+            | CountExpr::ChosenPowerDifference
             | CountExpr::CoinsHeads
             | CountExpr::X
             | CountExpr::TargetPlayerCards { .. }
@@ -8653,6 +8658,11 @@ pub enum PlayerStaticKind {
     /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
     /// state-based action doesn't apply to the controller's planeswalkers.
     KeepZeroLoyalty,
+    /// 'Planeswalkers you control have "No more than one creature can
+    /// attack this planeswalker each combat."' (Tomik, Orzhov Lawmage; CR
+    /// 508.1c): each of the controller's planeswalkers may be chosen as
+    /// the attack target of one attacker at most in a declaration.
+    OneAttackerPerPlaneswalker,
     /// "Your maximum hand size is equal to the number of hour counters on
     /// this enchantment.", "each opponent's maximum hand size is equal to
     /// seven minus the number of those card types" (CR 402.2): the size

@@ -577,6 +577,7 @@ impl Fmt {
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
             Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
+            Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(
                 "each {} who {}",
@@ -4787,6 +4788,7 @@ impl Fmt {
                 let cs = cards(*count);
                 match act {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
+                    ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
                     // Written as its recipient (`1 card exiled with this`).
                     ChooseAct::ExiledWith => format!("choose {n} {f} card exiled with this chosen"),
@@ -4972,7 +4974,8 @@ impl Fmt {
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
                     ChooseAct::AttachToTarget(i) => {
                         let host = self.recipient(Recipient::Target(usize::from(*i)), t);
-                        format!("attach {n} {f} to {host} chosen")
+                        let that = if *returns { "that " } else { "" };
+                        format!("attach {n} {f} to {that}{host} chosen")
                     }
                 }
             }
@@ -6099,6 +6102,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SharingCreatureType(f) => format!("most sharing type {}", filter(f)),
         CountExpr::TriggerPtDifference => "difference of power and toughness".to_string(),
         CountExpr::PowerOverBase => "power over base".to_string(),
+        CountExpr::ChosenPowerDifference => "chosen power difference".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared { opponent, .. } => format!(
@@ -11786,6 +11790,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 } => "opponents can't cast spells during your turn".to_string(),
                 K::NoZeroLifeLoss => "you don't lose for zero life".to_string(),
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
+                K::OneAttackerPerPlaneswalker => {
+                    "planeswalkers you control one attacker each combat".to_string()
+                }
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",

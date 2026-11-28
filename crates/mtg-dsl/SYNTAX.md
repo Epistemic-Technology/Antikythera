@@ -338,6 +338,7 @@ like the card; either half may still be cast alone.
 | `tax blocking {1}`, `tax blocking {1} as long as this is attacking` | "Creatures can't block unless their controller pays {1} for each of those creatures." (CR 509.1d, Archangel of Tithes): each creature declared as a blocker, whoever controls it, once however many it blocks; with `as long as`, "As long as this creature is attacking, ...". |
 | `static creature your opponents control: base toughness 1`, `base power 0` | "Creatures your opponents control have base toughness 1." (Maha, Its Feathers Night; CR 613.4b): only the toughness (or the power) is set in layer 7b; the other is left as it is. |
 | `static equipped: base X your life`, `static plural creature you control: base each count creature you control` | "Equipped creature has base power and toughness X/X, where X is your life total." (Aettir and Priwen), "Creatures you control have base power and toughness each equal to the number of creatures you control." (Porcelain Gallery): base power and toughness set from a count in layer 7b (CR 613.4b), counted for the static ability's controller as the layer applies (the counts of `cda pt`); `X` and `each` are wording only. |
+| `planeswalkers you control one attacker each combat` | 'Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."' (Tomik, Orzhov Lawmage; CR 508.1c): once one attacker is declared attacking one of them, no other attacker of that declaration is offered it. |
 | `planeswalkers you control stay at zero loyalty` | "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that state-based action doesn't apply to the controller's planeswalkers. |
 | `creatures your opponents control exposed` | "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger." (Nowhere to Run): a creature controlled by an opponent of the controller is targeted as though it had neither hexproof nor hexproof from a quality (CR 702.11b, 702.11d; shroud still applies), and its ward abilities (CR 702.21a: "becomes the target of a spell or ability an opponent controls, counter it unless ...") don't trigger. |
 | `each land you control gains all basic land types` | "Lands you control gain all basic land types until end of turn." (Energybending): each is every basic land type in addition to its other types (layer 4), with each type's mana ability (CR 305.6), until end of turn. |
@@ -2679,7 +2680,11 @@ matching permanents, as a target check `destroy target creature if target
 creature if no other creature has greater power." (Getaway Glamer: ties
 match), and as a condition `if you control creature with greatest power
 of all` "if you control the creature with the greatest power or tied for
-the greatest power" (Summon: Fenrir); `with different powers` on a dig's take constrains the set taken,
+the greatest power" (Summon: Fenrir); in a dies trigger, `whenever
+creature an opponent controls with greatest power dies` ("... with the
+greatest power among creatures that player controls dies", Kraven the
+Hunter) compares the creature's last known power with the creatures its
+controller still controls; `with different powers` on a dig's take constrains the set taken,
 no two cards sharing a printed power (`dig count where power reveal take
 any andor creature or Vehicle card with different powers rest bottom
 random`: "... Put any number of creature and/or Vehicle cards with
@@ -5409,7 +5414,21 @@ do` then sees:
   creature card from among them onto the battlefield"; `from among milled
   cards`: "from among the milled cards"), as `into hand` below
 - `attach 1 Equipment you control to target 1 chosen` ("attach an Equipment
-  you control to it": permanents you control, attached to that target);
+  you control to it": permanents you control, attached to that target;
+  `to that target 1` prints "to that creature", and the Equipment
+  attached is then `that token` for a `delayed`: `you may attach 1
+  Equipment you control to that target 1 chosen; if you do, delayed that
+  token: unattach it at beginning of the next end step`, "If you do,
+  unattach it at the beginning of the next end step.", Unexpected
+  Request);
+- `choose exactly 2 creature you control chosen` ("Choose exactly two
+  creatures you control."): as `choose 2`; then `the chosen creatures`
+  are those it chose and the count `chosen power difference` "the
+  difference between the chosen creatures' powers" (Spry and Mighty:
+  `you draw count where chosen power difference cards and the chosen
+  creatures get +1/+1 count where chosen power difference and gain
+  trample until end of turn` puts the one "where X is" after the shared
+  duration);
   `attach 1 Equipment you control to it chosen` (after `return this to
   battlefield ...`: "Then you may attach an Equipment you control to
   him", by the card's pronoun; what the resolution last returned, Winter

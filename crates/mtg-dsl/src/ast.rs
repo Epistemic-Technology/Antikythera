@@ -959,6 +959,9 @@ pub enum CountExpr {
     /// number of +1/+1 counters on that creature equal to the difference"
     /// (Sovereign Okinec Ahau; only in `put ... counters on each ...`).
     PowerOverBase,
+    /// `chosen power difference`: "the difference between the chosen
+    /// creatures' powers" (Spry and Mighty).
+    ChosenPowerDifference,
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
@@ -5911,6 +5914,10 @@ pub enum Recipient {
     /// cast a spell that targets one or more creatures" (Storm,
     /// Windrider): the triggering spell's creature targets.
     TriggerSpellCreatures,
+    /// `the chosen creatures`: "the chosen creatures" after `choose ...
+    /// chosen` (Spry and Mighty): what it chose, still on the battlefield
+    /// (`ThoseObjects`).
+    TheChosenCreatures,
     /// `the rest`: after a choice, what wasn't chosen ("Destroy the
     /// rest.", "then sacrifices the rest").
     Rest,
@@ -8795,10 +8802,12 @@ pub enum Effect {
         /// those cards" (Rick Jones).
         among_those: bool,
         /// `MilledToHand` only: `from among milled this way cards`, "from
-        /// among the cards milled this way".
+        /// among the cards milled this way". With `Choose`: `choose
+        /// exactly 2 ...`, "choose exactly two ..." (wording only).
         this_way: bool,
         /// `MilledToHand` only: written `return ... from among them to
-        /// hand`, "return ... from among them to your hand".
+        /// hand`, "return ... from among them to your hand". With
+        /// `AttachToTarget`: `to that target 1`, "to that creature".
         returns: bool,
         /// `target 1 puts all Goblin card from among milled this way cards
         /// into hand chosen`, wording only: "then puts each Goblin card

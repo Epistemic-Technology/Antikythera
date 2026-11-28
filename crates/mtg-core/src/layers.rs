@@ -2097,6 +2097,7 @@ fn per_count(
         | CountExpr::DifferentManaValues { .. }
         | CountExpr::TriggerPtDifference
         | CountExpr::PowerOverBase
+        | CountExpr::ChosenPowerDifference
         | CountExpr::CoinsHeads
         | CountExpr::X
         | CountExpr::TargetPlayerCards { .. }

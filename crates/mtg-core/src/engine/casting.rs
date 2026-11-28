@@ -1906,6 +1906,14 @@ impl GameState {
             CountExpr::CoinsHeads => return u32::from(self.coins_heads),
             // Judged per recipient (`Effect::AddCounters`).
             CountExpr::PowerOverBase => return 0,
+            CountExpr::ChosenPowerDifference => {
+                let chosen = self.this_way.as_ref().map_or(&[][..], |l| &l.chosen[..]);
+                let power = |id: ObjId| self.characteristics(id).map_or(0, |c| i32::from(c.power));
+                return match chosen {
+                    [(_, a), (_, b), ..] => (power(*a) - power(*b)).unsigned_abs(),
+                    _ => 0,
+                };
+            }
             CountExpr::X => return ctx.x,
             // CR 107.1b: an amount below 0 is 0.
             CountExpr::Minus(a, b) => {
@@ -2802,6 +2810,10 @@ impl GameState {
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                     {
                         self.attach(id, host);
+                        // "You may attach an Equipment you control to that
+                        // creature. If you do, unattach it at the beginning
+                        // of the next end step." (Unexpected Request).
+                        ctx.created = Some(id);
                     }
                 }
             }
@@ -2812,6 +2824,7 @@ impl GameState {
             ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
                 | ChooseAct::MilledToBattlefield
+                | ChooseAct::Choose
         ) && let Some(log) = self.this_way.as_mut()
         {
             log.group = picked.iter().map(|(_, id)| *id).collect();

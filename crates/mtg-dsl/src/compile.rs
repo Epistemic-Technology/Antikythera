@@ -3643,6 +3643,7 @@ impl Compiler<'_> {
             A::SharingCreatureType(f) => C::SharingCreatureType(self.filter(f)),
             A::TriggerPtDifference => C::TriggerPtDifference,
             A::PowerOverBase => C::PowerOverBase,
+            A::ChosenPowerDifference => C::ChosenPowerDifference,
             A::CoinsHeads => C::CoinsHeads,
             A::X | A::RemovedThisWay(_) => C::X,
         }
@@ -3897,6 +3898,7 @@ impl Compiler<'_> {
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
+            Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 CoreRecipient::Accepted
