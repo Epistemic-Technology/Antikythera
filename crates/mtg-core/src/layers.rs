@@ -2354,6 +2354,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|x| !x.is_creature_type());
             c.subtypes.push(Subtype::ALL_CREATURE_TYPES);
         }
+        Modification::NoLandTypes => c.subtypes.retain(|s| !s.is_land_type()),
         Modification::NoCreatureTypes => {
             c.subtypes.retain(|x| !x.is_creature_type());
             c.keywords = c.keywords.difference(crate::card::KeywordSet::of([

@@ -1277,6 +1277,9 @@ pub enum Duration {
     /// the combat phase ends; at the cleanup step if no combat phase
     /// ended first.
     UntilEndOfCombat,
+    /// "For as long as it has a blight counter on it" (CR 611.2b): while
+    /// that object is a permanent with a counter of that kind.
+    WhileCounter(ObjId, crate::card::CounterKind),
 }
 
 impl Duration {
@@ -1296,6 +1299,7 @@ impl Duration {
                 | Duration::WhileTapped(_)
                 | Duration::WhileControlled(..)
                 | Duration::WhileInExile(_)
+                | Duration::WhileCounter(..)
         )
     }
 }

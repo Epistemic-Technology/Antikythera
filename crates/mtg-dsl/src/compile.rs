@@ -7507,6 +7507,34 @@ impl Compiler<'_> {
                     name: None,
                 });
             }
+            // Layer 4, then layer 6: the abilities removed, then the one
+            // it has granted (a later timestamp, CR 613.7).
+            Effect::LosesLandTypes { to, abilities, has } => {
+                out.push(CoreEffect::LoseLandTypes { to: r(*to) });
+                if *abilities {
+                    out.push(CoreEffect::Animate {
+                        to: r(*to),
+                        types: TypeSet::of([]),
+                        subtypes: self.subtypes(&[]),
+                        pt: None,
+                        colors: None,
+                        keywords: KeywordSet::NONE,
+                        indefinite: false,
+                        loses_abilities: true,
+                        in_addition: false,
+                        supertype: None,
+                        name: None,
+                    });
+                }
+                if let Some(a) = has {
+                    let def = self.granted_ability(a)?;
+                    let id = self.pool.register_ability(def);
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                    });
+                }
+            }
             Effect::CreatureTypes { to, all } => out.push(CoreEffect::CreatureTypes {
                 to: r(*to),
                 all: *all,
@@ -8456,6 +8484,7 @@ impl Compiler<'_> {
             ),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
+            Mod::NoLandTypes => Modification::NoLandTypes,
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
             Mod::RemoveTypes(t) => Modification::RemoveTypes(TypeSet::of(t.iter().copied())),
             Mod::SetPt { power, toughness } => Modification::SetPt {

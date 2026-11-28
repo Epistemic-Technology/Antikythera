@@ -5921,6 +5921,8 @@ pub enum Mod {
     },
     /// `loses all creature types` (layer 4).
     NoCreatureTypes,
+    /// `loses all land types` (layer 4, CR 205.3i).
+    NoLandTypes,
     /// `isnt creature`: "isn't a creature" (layer 4: the card type goes,
     /// its others stay; the Theros Gods).
     RemoveTypes(Vec<CardType>),
@@ -8972,6 +8974,16 @@ pub enum Effect {
         to: Recipient,
         abilities: Vec<Ability>,
         indefinite: bool,
+    },
+    /// `<what> loses all land types [and abilities] [and has ability { ...
+    /// }]`: "it loses all land types and abilities and has \"{T}: Add
+    /// {C}.\"" (Ultima, Origin of Oblivion): its land types go (layer 4),
+    /// then its abilities (layer 6), then it gains the ability (layer 6,
+    /// a later timestamp), until end of turn or the sentence's duration.
+    LosesLandTypes {
+        to: Recipient,
+        abilities: bool,
+        has: Option<Box<Ability>>,
     },
     /// `<what> gains ability { <ability line> }`: "gains \"...\" until end of
     /// turn".

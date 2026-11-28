@@ -1062,14 +1062,18 @@ impl Fmt {
             out.push_str("for each player, ");
         }
         if s.eot_first {
-            out.push_str(match s.lasting {
-                Some(mtg_core::card::Lasting::YourNextTurn) => "until your next turn, ",
-                Some(mtg_core::card::Lasting::EndOfCombat) => "until end of combat, ",
+            let lead = match s.lasting {
+                Some(mtg_core::card::Lasting::YourNextTurn) => "until your next turn, ".to_string(),
+                Some(mtg_core::card::Lasting::EndOfCombat) => "until end of combat, ".to_string(),
                 Some(mtg_core::card::Lasting::EndOfYourNextTurn) => {
-                    "until the end of your next turn, "
+                    "until the end of your next turn, ".to_string()
                 }
-                _ => "until end of turn, ",
-            });
+                Some(mtg_core::card::Lasting::WhileCounter(k)) => {
+                    format!("for as long as it has {} counter, ", k.name())
+                }
+                _ => "until end of turn, ".to_string(),
+            };
+            out.push_str(&lead);
         }
         for (i, e) in s.effects.iter().enumerate() {
             if i > 0 {
@@ -1128,6 +1132,10 @@ impl Fmt {
             out.push_str(&self.effect(e, targets));
         }
         if !s.eot_first
+            && let Some(mtg_core::card::Lasting::WhileCounter(k)) = s.lasting
+        {
+            out.push_str(&format!(" for as long as it has {} counter", k.name()));
+        } else if !s.eot_first
             && let Some(l) = s.lasting
         {
             out.push_str(match l {
@@ -1140,6 +1148,7 @@ impl Fmt {
                 mtg_core::card::Lasting::Forever => " indefinitely",
                 mtg_core::card::Lasting::EndOfCombat => " until end of combat",
                 mtg_core::card::Lasting::EndOfYourNextTurn => " until the end of your next turn",
+                mtg_core::card::Lasting::WhileCounter(_) => unreachable!("printed above"),
             });
         }
         out
@@ -2324,6 +2333,15 @@ impl Fmt {
             Effect::AllLandTypes { to } => {
                 format!("{} gains all basic land types", self.recipient(*to, t))
             }
+            Effect::LosesLandTypes { to, abilities, has } => format!(
+                "{} loses all land types{}{}",
+                self.recipient(*to, t),
+                if *abilities { " and abilities" } else { "" },
+                has.as_ref().map_or_else(String::new, |a| format!(
+                    " and has ability {{ {} }}",
+                    nested(a, &self.groups)
+                )),
+            ),
             Effect::CreatureTypes { to, all } => format!(
                 "{} {} all creature types",
                 self.recipient(*to, t),
@@ -9412,6 +9430,7 @@ fn modification(m: &Mod) -> String {
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
         Mod::AllCreatureTypes { every: false } => "add subtype all".to_string(),
         Mod::NoCreatureTypes => "loses all creature types".to_string(),
+        Mod::NoLandTypes => "loses all land types".to_string(),
         Mod::SetPt {
             power: PtValue::Fixed(p),
             toughness: PtValue::Fixed(t),

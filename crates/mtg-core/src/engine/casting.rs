@@ -15804,6 +15804,7 @@ impl GameState {
             // Only a delayed trigger takes it (the compiler refuses any
             // other effect), which reads `self.lasting` itself.
             crate::card::Lasting::EndOfYourNextTurn => return duration,
+            crate::card::Lasting::WhileCounter(k) => Duration::WhileCounter(id, k),
         };
         if d.linked() {
             self.linked_durations += 1;
@@ -17749,6 +17750,17 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+                    }
+                }
+            }
+            Effect::LoseLandTypes { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::NoLandTypes],
+                        );
                     }
                 }
             }

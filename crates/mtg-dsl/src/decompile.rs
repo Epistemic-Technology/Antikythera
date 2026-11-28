@@ -3056,6 +3056,11 @@ impl Decompiler<'_> {
             CoreEffect::SwitchPt { to } => Effect::SwitchPt {
                 to: Self::recipient(*to),
             },
+            CoreEffect::LoseLandTypes { to } => Effect::LosesLandTypes {
+                to: Self::recipient(*to),
+                abilities: false,
+                has: None,
+            },
             CoreEffect::CreatureTypes { to, all } => Effect::CreatureTypes {
                 to: Self::recipient(*to),
                 all: *all,
@@ -3756,6 +3761,7 @@ impl Decompiler<'_> {
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,
+            Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
             Modification::SetPt { power, toughness } => Mod::SetPt {

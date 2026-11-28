@@ -12188,6 +12188,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let verb = ctx.verb(*to, "gains", "gain");
             Clause::with_subject(*to, s, format!("{verb} all basic land types")).until_eot()
         }
+        // "it loses all land types and abilities and has \"{T}: Add
+        // {C}.\"" (Ultima, Origin of Oblivion).
+        Effect::LosesLandTypes { to, abilities, has } => {
+            let s = ctx.subj(*to);
+            let mut text = format!("{} all land types", ctx.verb(*to, "loses", "lose"));
+            if *abilities {
+                text.push_str(" and abilities");
+            }
+            if let Some(a) = has {
+                let q = quoted(a, ctx.card, CardType::Land, ctx.lookup);
+                text.push_str(&format!(" and {} {q}", ctx.verb(*to, "has", "have")));
+            }
+            Clause::with_subject(*to, s, text).until_eot()
+        }
         Effect::CreatureTypes { to, all } => {
             let s = ctx.subj(*to);
             let verb = if *all {
@@ -20710,6 +20724,21 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     }
     if s.eot_first {
         match &lasting {
+            // "For as long as that land has a blight counter on it, it
+            // loses ...": the first clause's subject named in the
+            // duration, "it" after it.
+            Some(t) if matches!(s.lasting, Some(mtg_core::card::Lasting::WhileCounter(_))) => {
+                let named = clauses
+                    .first_mut()
+                    .and_then(|c| c.subject.as_mut())
+                    .map(|(_, n)| std::mem::replace(n, "it".to_string()));
+                let t = named.map_or_else(
+                    || t.clone(),
+                    |n| t.replacen("as long as it has", &format!("as long as {n} has"), 1),
+                );
+                out.push_str(&t);
+                out.push_str(", ");
+            }
             Some(t) => {
                 out.push_str(t);
                 out.push_str(", ");
@@ -21030,6 +21059,9 @@ fn lasting_text(l: mtg_core::card::Lasting, ctx: &Ctx) -> String {
         Lasting::Forever => String::new(),
         Lasting::EndOfCombat => "until end of combat".to_string(),
         Lasting::EndOfYourNextTurn => "until the end of your next turn".to_string(),
+        Lasting::WhileCounter(k) => {
+            format!("for as long as it has {} counter on it", with_article(k.name()))
+        }
     }
 }
 
@@ -24678,6 +24710,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::AllCreatureTypes { every: true } => format!("{} every creature type", v("is", "are")),
         Mod::AllCreatureTypes { every: false } => format!("{} all creature types", v("is", "are")),
         Mod::NoCreatureTypes => format!("{} all creature types", v("loses", "lose")),
+        Mod::NoLandTypes => format!("{} all land types", v("loses", "lose")),
         Mod::LosesKeywords(ks) => format!("{} {}", v("loses", "lose"), keywords_list(ks)),
         Mod::SetPt {
             power: PtValue::Fixed(p),

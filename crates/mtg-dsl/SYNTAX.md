@@ -3608,7 +3608,22 @@ exiled`, "You may cast this card for as long as it remains exiled.", its
 controller may cast it from there, CR 601.3). The last three end when
 the source leaves the battlefield or changes control, or the permanent
 untaps (checked with the state-based actions), and do nothing if that has
-already happened as the effect would begin. `gain control of target
+already happened as the effect would begin. `for as long as it has
+blight counter, <clauses>` prints the duration first, naming the first
+clause's subject in it and "it" after: `for as long as it has blight
+counter, that target 1 loses all land types and abilities and has
+ability { mana {C} }` is "For as long as that land has a blight counter
+on it, it loses all land types and abilities and has \"{T}: Add {C}.\""
+(Ultima, Origin of Oblivion); after the clauses, `... for as long as it
+has flood counter` prints "for as long as it has a flood counter on it".
+Each affected permanent keeps the effect while it has a counter of that
+kind; it ends in the state-based pass after the last one is removed (or
+the permanent leaves). `<what> loses all land types` (layer 4, CR
+205.3i: the basic land types and the other land types go, its card
+types and supertypes stay; `loses all land types` in a static's
+modification list too), with `and abilities` (layer 6) and `and has
+ability { ... }` (granted after the loss, so it stays), until end of
+turn or the sentence's duration. `gain control of target
 creature for as long as you control this`, `that target 1 can't attack or
 block for as long as you control this` ("That creature can't attack or
 block for as long as ..."), `prevent all damage from up to 1 target

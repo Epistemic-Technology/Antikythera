@@ -8263,6 +8263,13 @@ impl P {
             // "Until end of combat, <clauses>" (CR 500.5a).
             lasting = Some(mtg_core::card::Lasting::EndOfCombat);
             true
+        } else if self.at_words(&["for", "as", "long", "as", "it", "has"]) {
+            // "For as long as that land has a blight counter on it,
+            // <clauses>" (CR 611.2b; Ultima, Origin of Oblivion).
+            self.pos += 6;
+            let kind = self.counter_kind()?;
+            lasting = Some(mtg_core::card::Lasting::WhileCounter(kind));
+            true
         } else if self.at_words(&["until", "the", "end", "of", "your", "next", "turn"])
             && self.peek_at(7) == Some(&Tok::Comma)
             && self.word_at(8).as_deref() == Some("delayed")
@@ -8805,6 +8812,16 @@ impl P {
         }
         if self.eat_words(&["for", "as", "long", "as", "it", "remains", "tapped"]) {
             return Some(Lasting::WhileTapped);
+        }
+        // `... for as long as it has flood counter` (each affected
+        // permanent, while it has one).
+        if self.at_words(&["for", "as", "long", "as", "it", "has"]) {
+            let at = self.pos;
+            self.pos += 6;
+            if let Ok(kind) = self.counter_kind() {
+                return Some(Lasting::WhileCounter(kind));
+            }
+            self.pos = at;
         }
         if self.eat_words(&["for", "as", "long", "as", "you", "control", "this"]) {
             return Some(Lasting::YouControlSource);
@@ -12512,6 +12529,22 @@ impl P {
             }
             // "loses all abilities and becomes a green Snake with base
             // power and toughness 1/1" (Snakeform): one effect.
+            // "it loses all land types and abilities and has \"{T}: Add
+            // {C}.\"" (Ultima, Origin of Oblivion).
+            "lose" | "loses" if self.eat_words(&["all", "land", "types"]) => {
+                let abilities = self.eat_words(&["and", "abilities"]);
+                let has = if self.eat_words(&["and", "has", "ability"]) {
+                    Some(Box::new(self.nested_ability()?))
+                } else {
+                    None
+                };
+                self.until_end_of_turn();
+                Ok(Effect::LosesLandTypes {
+                    to: subject,
+                    abilities,
+                    has,
+                })
+            }
             "lose" | "loses" if self.eat_words(&["all", "creature", "types"]) => {
                 self.until_end_of_turn();
                 Ok(Effect::CreatureTypes {
@@ -27805,6 +27838,7 @@ impl P {
             "loses" | "lose" if self.keyword_ahead() => {
                 Ok(Mod::LosesKeywords(self.keyword_list()?))
             }
+            "loses" | "lose" if self.eat_words(&["all", "land", "types"]) => Ok(Mod::NoLandTypes),
             "loses" | "lose" if self.eat_words(&["all", "creature", "types"]) => {
                 Ok(Mod::NoCreatureTypes)
             }
