@@ -6064,6 +6064,10 @@ pub enum Recipient {
     /// `the chosen targets`: targets `first..first + count`, "the chosen
     /// creatures" ("Then the chosen creatures fight each other.").
     ChosenTargets(usize, usize),
+    /// `each chosen targets`: the same targets, "each chosen creature"
+    /// ("Return each chosen creature to your hand.", The Eagles Are
+    /// Coming!).
+    EachChosenTargets(usize, usize),
     /// `controller of the creature` in a triggered ability: the triggering
     /// object's controller, "the creature's controller" (Creature Bond).
     TheTriggeringController,

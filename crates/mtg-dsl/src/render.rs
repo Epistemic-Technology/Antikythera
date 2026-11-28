@@ -2573,6 +2573,7 @@ impl<'a> Ctx<'a> {
                 format!("the {}{phrase}", if chosen { "chosen " } else { "" })
             }
             Recipient::ChosenTargets(a, n) => format!("the chosen {}", self.group_noun(a, n)),
+            Recipient::EachChosenTargets(a, _) => format!("each chosen {}", self.target_noun[a]),
             Recipient::You => "you".to_string(),
             Recipient::EachOpponent => {
                 self.opponents_object = true;
@@ -3604,6 +3605,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::Targets(..)
                 | Recipient::ThoseTargets(..)
                 | Recipient::ChosenTargets(..)
+                | Recipient::EachChosenTargets(..)
                 | Recipient::TargetAnd(..)
                 | Recipient::AttachedAnd(_)
                 | Recipient::YouAnd(_)
@@ -7275,6 +7277,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         CountExpr::ThisWay { verb, filter } => {
             let mut return_own = false;
+            let mut own_kind = false;
             // "the number of cards shuffled into your library this way".
             let verb = match verb {
                 mtg_core::card::ThisWay::Shuffled => "shuffled into your library",
@@ -7300,6 +7303,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     return_own = true;
                     "returned to your hand"
                 }
+                // "for each creature returned to your hand this way" (The
+                // Eagles Are Coming!): `creature you own returned this way`.
+                mtg_core::card::ThisWay::PutInHand
+                    if filter.as_ref().is_some_and(|f| {
+                        f.status.you_own && filter_phrase(f, card, false).ends_with(" you own")
+                    }) =>
+                {
+                    own_kind = true;
+                    "returned to your hand"
+                }
                 v => crate::ast::this_way_word(*v),
             };
             match filter {
@@ -7310,6 +7323,16 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 None => (
                     format!("card {verb} this way"),
                     format!("cards {verb} this way"),
+                ),
+                Some(f) if own_kind => (
+                    format!(
+                        "{} {verb} this way",
+                        filter_phrase(f, card, false).trim_end_matches(" you own")
+                    ),
+                    format!(
+                        "{} {verb} this way",
+                        filter_phrase(f, card, true).trim_end_matches(" you own")
+                    ),
                 ),
                 Some(f) => (
                     format!("{} {verb} this way", filter_phrase(f, card, false)),
@@ -12797,6 +12820,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Recipient::Targets(..)
                         | Recipient::ThoseTargets(..)
                         | Recipient::ChosenTargets(..)
+                        | Recipient::EachChosenTargets(..)
                         | Recipient::SameCreatures
                         | Recipient::ExiledCards
                 );

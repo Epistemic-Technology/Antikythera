@@ -5788,7 +5788,12 @@ each 2 enchantment destroyed this way` ("2 life for each enchantment
 destroyed this way"; `count each permanent returned this way` prints
 "for each permanent returned to its owner's hand this way"; `count each
 permanent you own returned this way` "for each card returned to your hand
-this way", only those the controller owns, Paradoxical Outcome), `count equal
+this way", only those the controller owns, Paradoxical Outcome; `count each
+creature you own returned this way` "for each creature returned to your
+hand this way"; as the count of tokens a delayed ability creates, `delayed
+this: at beginning of next upkeep, create count each creature you own
+returned this way "..."`, it is fixed as the delayed trigger is created,
+CR 608.2h, The Eagles Are Coming!), `count equal
 life lost this way` ("life equal to the
 life lost this way"), `count that many discarded this way` ("draw that
 many cards"; `discard up to 2 cards chosen then draw count that many
@@ -6541,6 +6546,7 @@ Forms that change only how Oracle words what an existing form does:
 | `for each opponent, tap up to 1 target creature that opponent controls` | "For each opponent, tap up to one target creature that player controls." The game has two players, so it happens once, with one target an opponent controls (or none); `that opponent controls` is allowed only in such a sentence (`that named opponent controls` prints "that opponent controls", Omega, Heartless Evolution), and "those creatures" names its targets plainly ("Put a stun counter on each of those creatures."). |
 | `for each player, destroy up to 1 target creature that player controls` | "For each player, destroy up to one target creature that player controls." One target for each player: with two players, up to two targets controlled by different players (CR 115.1); `that player controls` in such a sentence means this, and only `up to 1 target` is allowed. A sentence `for each player, [you] choose ...` is a choice instead (see `each player chooses`). |
 | `choose up to 1 target creature`, `choose up to 1 another target creature` | "Choose up to one target creature.", "Choose up to one other target creature." (no effect of its own; the later sentences name it: `that target 1 can't be blocked and has base power and toughness 1/1`, "That creature can't be blocked this turn and has base power and toughness 1/1 until end of turn."; with none chosen they do nothing). `if target 1 is suspected, exile target 1; otherwise, suspect target 1` prints "If it's suspected, exile it. Otherwise, suspect it.": an `otherwise` may follow a target check. |
+| `choose target creature you own; if kicked, instead choose any number of target creature you own; return each chosen targets to your hand` | "Choose target creature you own. If this spell was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand." (The Eagles Are Coming!): the kicked spell has the group in place of the single target (CR 601.2c); `each chosen targets` (like `the chosen targets`, "the chosen creatures") is whichever set was chosen. |
 | `choose target creature you control and target creature you don't control` | "Choose target creature you control and target creature you don't control." (two targets named at once; no effect of its own) |
 | `choose target opponent and up to 1 target creature they 1 control` | "Choose target opponent and up to one target creature they control." (Cloak and Dagger, Entwined): `they N control` in a filter is `that player N controls` (a creature the Nth target, a player, controls) printed "they control"; `reveal hand of target 1 and exile may nonland card or target 2 until this leaves` then prints "They reveal their hand. You may exile a nonland card from their hand or the chosen creature until ~ leaves the battlefield." (CR 610.3: the card returns to its owner's hand, the creature to the battlefield) |
 | `the full target 1`, `the chosen full target 1` | "the creature you control", "the chosen creature you control": the target named by its whole filter |

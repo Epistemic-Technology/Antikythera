@@ -3997,15 +3997,22 @@ impl Compiler<'_> {
             // "X target attacking creatures become blocked. ... deals 1
             // damage to each of those creatures": through a variable
             // group, to the end of the list.
+            // "Choose target creature you own. If this spell was kicked,
+            // instead choose any number of target creatures you own.
+            // Return each chosen creature to your hand." (The Eagles Are
+            // Coming!): either set, the group to the end of the list.
             Recipient::ThoseTargets(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
             | Recipient::ThoseCards(a, n)
+            | Recipient::ChosenTargets(a, n)
+            | Recipient::EachChosenTargets(a, n)
                 if many.is_some_and(|m| a <= m && m < a + n) =>
             {
                 CoreRecipient::Targets(u8::try_from(ti(a)).unwrap_or(u8::MAX), u8::MAX)
             }
             Recipient::Targets(a, n)
             | Recipient::ChosenTargets(a, n)
+            | Recipient::EachChosenTargets(a, n)
             | Recipient::ThoseCards(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
             | Recipient::ThoseTargets(a, n) => CoreRecipient::Targets(
@@ -6680,6 +6687,23 @@ impl Compiler<'_> {
                         && matches!(
                             self.card.counts.get(usize::from(i)).map(|c| &c.expr),
                             Some(crate::ast::CountExpr::ManaSpentTarget(_))
+                        )
+                    {
+                        fixed = Some(*count);
+                        *count = mtg_core::card::Num::ThatMuch;
+                    }
+                    // "At the beginning of the next upkeep, create a 4/4
+                    // white Bird Soldier creature token with flying for each
+                    // creature returned to your hand this way." (The Eagles
+                    // Are Coming!): the creating resolution's count, fixed
+                    // as the delayed trigger is created (CR 608.2c, 608.2h;
+                    // the delayed ability has no "this way" of its own).
+                    if let CoreEffect::CreateToken { count, .. } = e
+                        && let mtg_core::card::Num::Count(i) = *count
+                        && fixed.is_none()
+                        && matches!(
+                            self.card.counts.get(usize::from(i)).map(|c| &c.expr),
+                            Some(crate::ast::CountExpr::ThisWay { .. })
                         )
                     {
                         fixed = Some(*count);

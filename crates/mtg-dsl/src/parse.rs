@@ -21266,6 +21266,12 @@ impl P {
             }
             return Ok(Recipient::TheTargetFull(n - 1, chosen));
         }
+        if self.eat_words(&["each", "chosen", "targets"]) {
+            if self.targets.len() < 2 {
+                return self.fail("`each chosen targets` needs two targets declared before it");
+            }
+            return Ok(Recipient::EachChosenTargets(0, self.targets.len()));
+        }
         if self.eat_words(&["the", "chosen", "targets"]) {
             if self.targets.len() < 2 {
                 return self.fail("`the chosen targets` needs two targets declared before it");

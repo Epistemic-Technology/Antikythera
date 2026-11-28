@@ -442,6 +442,7 @@ impl Fmt {
                 )
             }
             Recipient::ChosenTargets(..) => "the chosen targets".to_string(),
+            Recipient::EachChosenTargets(..) => "each chosen targets".to_string(),
             // "up to 2 target creature": declares them together.
             Recipient::Targets(a, n) if self.mentioned[a] => {
                 format!("targets {} to {}", a + 1, a + n)
