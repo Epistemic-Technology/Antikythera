@@ -11868,9 +11868,17 @@ impl P {
                         // `gains haste, gains ability { ... } and ...`: a
                         // comma before another clause is the sentence's
                         // (Terminal Velocity).
-                        if self.peek() == Some(&Tok::Comma)
-                            && !matches!(self.word_at(1).as_deref(), Some("gain" | "gains"))
-                        {
+                        if self.peek() == Some(&Tok::Comma) {
+                            // `gains haste, gains ability { ... } and ...`,
+                            // `that creature gains haste, that creature
+                            // gains ...`: a comma before another clause is
+                            // the sentence's (Terminal Velocity).
+                            if matches!(
+                                self.word_at(1).as_deref(),
+                                Some("gain" | "gains" | "that" | "this" | "it" | "target")
+                            ) {
+                                break;
+                            }
                             self.pos += 1;
                         }
                         // "gains vigilance and gets +X/+X": the `and` joins
