@@ -2332,6 +2332,7 @@ impl<'a> Ctx<'a> {
             r,
             Recipient::Targets(..)
                 | Recipient::ThoseTargets(..)
+                | Recipient::ThoseTargetsWhere(..)
                 | Recipient::CreatedThem
                 | Recipient::Those(_)
         ) || self.is_many(r)
@@ -2621,6 +2622,19 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringOneOfOthers => "one of the other creatures".to_string(),
             Recipient::SameToken | Recipient::CreatedThatToken => "that token".to_string(),
             Recipient::SameTheToken => "the token".to_string(),
+            // "Whenever an opponent attacks with creatures, ... that
+            // opponent loses 3 life" (Tomik, Wielder of Law).
+            Recipient::TriggeringPlayer
+                if matches!(
+                    self.trigger,
+                    Some(Trigger::PlayerAttacksWith {
+                        whose: Who::Opponents,
+                        min: 1
+                    })
+                ) =>
+            {
+                "that opponent".to_string()
+            }
             // `AnotherPlayer` only as the subject of "gains control of".
             Recipient::TriggeringPlayer
             | Recipient::AnotherPlayer
@@ -2911,6 +2925,12 @@ impl<'a> Ctx<'a> {
             }
             Recipient::SameExiledCards | Recipient::ExiledCards => "the exiled cards".to_string(),
             Recipient::ThoseTargets(a, n) => format!("those {}", self.group_noun(a, n)),
+            // "each of those creatures you don't control" (Lost in the
+            // Maze).
+            Recipient::ThoseTargetsWhere(a, _) => format!(
+                "those {} you don't control",
+                self.group_noun(a, self.targets.len().saturating_sub(a))
+            ),
         }
     }
 
@@ -7474,6 +7494,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card type among cards in all graveyards".to_string(),
             "card types among cards in all graveyards".to_string(),
         ),
+        CountExpr::DiscoveredMv => return "the discovered card's mana value".to_string(),
         CountExpr::DamageThisWay { excess, to_that } => {
             return if *to_that {
                 "the amount of excess damage dealt to that creature this way".to_string()
@@ -8889,7 +8910,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             by,
             that_amount,
         } => {
-            let s = ctx.subj(*by);
+            let s = if *by == Recipient::EachCreatureYouControl {
+                // "Each creature you control deals 1 damage to that
+                // creature" (Case of the Gateway Express).
+                "each creature you control".to_string()
+            } else {
+                ctx.subj(*by)
+            };
             // A target dealing the damage (Self-Destruct): it is the
             // clause's subject, so its second clause drops "deals".
             let (key, target_by) = match by {
@@ -14970,6 +14997,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 body.trim_end_matches('.')
             ))
         }
+        Effect::PutMilledThatCardToHand => {
+            Clause::imperative("put that card into your hand".to_string())
+        }
         Effect::PutDiscardedIt => Clause::imperative(
             "put it from your graveyard onto the battlefield tapped".to_string(),
         ),
@@ -19140,6 +19170,11 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
             format!("you put {what} onto the battlefield this way")
         }
+        // "If you put a card with mana value ... into your graveyard this
+        // way" (Enlightened Confidant: after a surveil).
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInGraveyard => {
+            format!("you put {what} into your graveyard this way")
+        }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
             "you search your library this way".to_string()
         }
@@ -21187,6 +21222,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::OpponentCreaturesAttack(n) => format!(
             "whenever {} or more creatures your opponents control attack",
             count_words(Num::N(u32::from(*n)), "one")
+        ),
+        // "Whenever an opponent attacks with creatures" (Tomik, Wielder
+        // of Law): any number.
+        Trigger::PlayerAttacksWith { whose, min: 1 } => format!(
+            "whenever {} attacks with creatures",
+            if *whose == Who::Opponents {
+                "an opponent"
+            } else {
+                "a player"
+            }
         ),
         Trigger::PlayerAttacksWith { whose, min } => format!(
             "whenever {} attacks with {} or more creatures",
@@ -25120,6 +25165,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         // "your devotion to red is less than five".
+        // "If the discovered card's mana value is less than 10" (Hit the
+        // Mother Lode): a mana value in digits.
+        StaticCond::CountBelow(e, n) if **e == crate::ast::CountExpr::DiscoveredMv => {
+            format!("{} is less than {n}", count_phrase(e, card, false))
+        }
         StaticCond::CountBelow(e, n) => {
             format!(
                 "{} is less than {}",
@@ -25377,6 +25427,29 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     filter_phrase(&f, card, true)
                 )
             }
+        }
+        // "if two or more of those creatures are attacking you and/or
+        // planeswalkers you control" (Tomik, Wielder of Law): after an
+        // attack trigger the creatures attacking you are among those
+        // just declared.
+        StaticCond::OnBattlefield { filter, at_least }
+            if *at_least > 1
+                && filter.types == [CardType::Creature]
+                && filter.status.attacking_you
+                && (Filter {
+                    types: Vec::new(),
+                    status: mtg_core::card::StatusQuals::default(),
+                    ..filter.clone()
+                }) == Filter::default()
+                && (mtg_core::card::StatusQuals {
+                    attacking_you: false,
+                    ..filter.status.clone()
+                }) == mtg_core::card::StatusQuals::default() =>
+        {
+            format!(
+                "{} of those creatures are attacking you and/or planeswalkers you control",
+                or_more(*at_least)
+            )
         }
         // "If three or more creatures are attacking" (Lethargy Trap); "as
         // long as two or more creatures are blocking it" (Rampaging

@@ -1,0 +1,163 @@
+# The nineteenth wave's "this way" records, conditions and counts:
+# a group as a damage source, a filter on a variable target group, the
+# discovered card's mana value, a surveilled card's mana value bound by
+# the life gained this turn, and an attack trigger counting the attackers
+# at you.
+
+scenario "Case of the Gateway Express: each creature you control deals 1 damage to the chosen creature" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  battlefield B: "Hill Giant", "Centaur Courser"
+  hand A: "Case of the Gateway Express"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Case of the Gateway Express"
+  turn 2 A: wait
+  run_to turn 2 postcombat_main
+  # Three sources, 1 damage each: the 3/3 Hill Giant dies.
+  assert graveyard B contains "Hill Giant"
+  assert damage "Centaur Courser" 0
+}
+
+scenario "Case of the Gateway Express: two creatures deal 2 damage in all" {
+  battlefield A: 2 "Plains", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  hand A: "Case of the Gateway Express"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Case of the Gateway Express"
+  turn 2 A: wait
+  run_to turn 2 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Case of the Gateway Express: solved after three attackers, creatures get +1/+0" {
+  battlefield A: "Case of the Gateway Express", "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Llanowar Elves", "Savannah Lions"
+  run_to turn 3 upkeep
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Tomik: an opponent attacking with two creatures loses 3 life and you draw" {
+  battlefield A: "Tomik, Wielder of Law"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand A count 1
+}
+
+scenario "Tomik: one attacker doesn't trigger it" {
+  battlefield A: "Tomik, Wielder of Law"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert hand A count 0
+}
+
+scenario "Hit the Mother Lode: a discovered 2-drop leaves eight tapped Treasures" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hit the Mother Lode"
+  library A: "Island", "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hit the Mother Lode"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains 8 "Treasure"
+  assert tapped newest A "Treasure"
+  assert tapped oldest A "Treasure"
+}
+
+scenario "Hit the Mother Lode: nothing discovered, no Treasures" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hit the Mother Lode"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Hit the Mother Lode"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 0 "Treasure"
+}
+
+scenario "Lost in the Maze: the targets you don't control get stun counters" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Savannah Lions"
+  hand A: "Lost in the Maze"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lost in the Maze" x 2
+  turn 2 A: trigger "Lost in the Maze" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert untapped "Savannah Lions"
+  assert counters "Grizzly Bears" stun 0
+  assert counters "Hill Giant" stun 1
+  # Tapped creatures you control have hexproof.
+  assert has "Grizzly Bears" hexproof
+}
+
+scenario "Enlightened Confidant: a surveilled card with mana value at most the life gained goes to hand" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Enlightened Confidant"
+  turn 2 A: surveil "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Enlightened Confidant: a costlier card stays in the graveyard" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Hill Giant", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Enlightened Confidant"
+  turn 2 A: surveil "Hill Giant"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Enlightened Confidant: no life gained, no surveil" {
+  battlefield A: "Enlightened Confidant"
+  library A: "Grizzly Bears", "Island"
+  start turn 2 A precombat_main
+  run_to turn 3 upkeep
+  assert library A count 2
+}
+
+scenario "Callous Sell-Sword enters with a counter for each creature that died under your control this turn" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Savannah Lions"
+  hand A: "Callous Sell-Sword // Burn Together", "Cast Down"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cast Down" targeting "Grizzly Bears"
+  turn 2 A: cast "Callous Sell-Sword"
+  run_to turn 2 postcombat_main
+  assert counters "Callous Sell-Sword" +1/+1 1
+}
+
+scenario "Callous Sell-Sword: an opponent's creature dying doesn't count" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Savannah Lions"
+  hand A: "Callous Sell-Sword // Burn Together", "Cast Down"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Cast Down" targeting "Savannah Lions"
+  turn 2 A: cast "Callous Sell-Sword"
+  run_to turn 2 postcombat_main
+  assert counters "Callous Sell-Sword" +1/+1 0
+}
+
+scenario "Burn Together: the creature deals damage equal to its power to any other target, then is sacrificed" {
+  battlefield A: "Mountain", "Hill Giant"
+  hand A: "Callous Sell-Sword // Burn Together"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Burn Together" targeting "Hill Giant", player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Hill Giant"
+  assert exile A contains "Callous Sell-Sword"
+}

@@ -1775,6 +1775,15 @@ impl GameState {
                     .as_ref()
                     .map_or(0, |log| if *excess { log.excess } else { log.damage });
             }
+            CountExpr::DiscoveredMv => {
+                return self
+                    .this_way
+                    .as_ref()
+                    .and_then(|log| log.discovered)
+                    // No card discovered has no mana value: "less than 10"
+                    // fails and "the difference" is 0.
+                    .unwrap_or(u32::MAX);
+            }
 
             CountExpr::OpponentsHandAtMost(n) => self
                 .players_in_game()
@@ -3381,7 +3390,12 @@ impl GameState {
                 && cond
                     .filter
                     .as_ref()
-                    .is_none_or(|f| self.moved_matches(ctx, m, f) != cond.negated)
+                    // "a card with mana value less than or equal to the
+                    // amount of life you gained this turn" (Enlightened
+                    // Confidant): a bound by a count is filled in.
+                    .is_none_or(|f| {
+                        self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)) != cond.negated
+                    })
         })
     }
 
@@ -6532,6 +6546,14 @@ impl GameState {
                 break;
             }
             exiled.push(new);
+        }
+        // "If the discovered card's mana value is less than 10" (Hit the
+        // Mother Lode): kept before it is cast.
+        if discover.is_some()
+            && let Some(h) = hit
+            && let Some(log) = self.this_way.as_mut()
+        {
+            log.discovered = Some(self.pool.get(self.objects[h].def).mana_cost.mana_value());
         }
         if let Some(h) = hit
             && !self.offer_exile_cast_by(h, AltCast::Free, p)
@@ -13605,6 +13627,15 @@ impl GameState {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
             }
+            // "Put a stun counter on each of those creatures you don't
+            // control" (Lost in the Maze): the legal targets from `first`
+            // on that are among the group's objects.
+            Recipient::TargetsWhere(first, f) => {
+                let mut group = SmallVec::new();
+                self.group_into(ctx, f, &mut group);
+                let targets = self.recipients(ctx, Recipient::Targets(first, u8::MAX));
+                out.extend(targets.into_iter().filter(|t| group.contains(t)));
+            }
             Recipient::GroupExceptTarget(t, f) => {
                 self.group_into(ctx, f, &mut out);
                 if let Some(Target::Object(id)) = ctx.targets.get(usize::from(t)) {
@@ -16259,26 +16290,38 @@ impl GameState {
                     Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
                     _ => None,
                 };
-                let Some(x) = self
+                // "Each creature you control deals 1 damage to that
+                // creature" (Case of the Gateway Express): every object of
+                // a group is a source of its own damage (CR 120.3).
+                let mut sources: SmallVec<[ObjId; 2]> = self
                     .recipients(ctx, *source)
-                    .first()
-                    .copied()
-                    .and_then(|t| on_battlefield(self, t))
-                    .or_else(|| {
-                        left.filter(|o| {
-                            self.lki.contains_key(o)
-                                && self
-                                    .objects
-                                    .get(*o)
-                                    .is_none_or(|x| x.zone != Zone::Battlefield)
-                        })
-                    })
-                else {
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                if !matches!(
+                    source,
+                    Recipient::Group(_) | Recipient::EachCreatureYouControl
+                ) {
+                    sources.truncate(1);
+                }
+                if sources.is_empty() {
+                    sources.extend(left.filter(|o| {
+                        self.lki.contains_key(o)
+                            && self
+                                .objects
+                                .get(*o)
+                                .is_none_or(|x| x.zone != Zone::Battlefield)
+                    }));
+                }
+                if sources.is_empty() {
                     return;
-                };
+                }
                 let n = self.eval_num(*amount, ctx);
-                for y in self.recipients(ctx, *to) {
-                    self.deal_damage(x, y, n, false);
+                let to_all = self.recipients(ctx, *to);
+                for x in sources {
+                    for &y in &to_all {
+                        self.deal_damage(x, y, n, false);
+                    }
                 }
             }
             Effect::ExileGraveyard { who, filter } => {

@@ -332,6 +332,7 @@ impl Decompiler<'_> {
                 each: false,
             },
             C::CardTypesInAllGraveyards => A::CardTypesInGraveyards,
+            C::DiscoveredMv => A::DiscoveredMv,
             C::CardTypesInGraveyard => A::CardTypesInGraveyard,
             C::Plus(n, inner) => A::Plus {
                 n: *n,
@@ -1102,6 +1103,7 @@ impl Decompiler<'_> {
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
             CoreRecipient::Group(i) => Recipient::Group(i),
+            CoreRecipient::TargetsWhere(a, i) => Recipient::ThoseTargetsWhere(usize::from(a), i),
             CoreRecipient::GroupExceptTarget(t, i) => {
                 Recipient::GroupExceptTarget(usize::from(t), i)
             }

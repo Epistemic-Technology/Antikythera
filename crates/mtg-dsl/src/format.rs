@@ -523,6 +523,7 @@ impl Fmt {
             Recipient::SameExiledCards => "the exiled cards".to_string(),
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
+            Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
             Recipient::EachCreatureYouControl => "each creature you control".to_string(),
@@ -4719,6 +4720,7 @@ impl Fmt {
             }
             Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
+            Effect::PutMilledThatCardToHand => "put that card from graveyard into hand".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
             Effect::Either { conds, then, same } => {
@@ -5997,6 +5999,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
+        CountExpr::DiscoveredMv => "discovered mana value".to_string(),
         CountExpr::DamageThisWay {
             excess: true,
             to_that: true,

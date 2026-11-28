@@ -3551,6 +3551,7 @@ impl Compiler<'_> {
             A::LifeLostThisTurn => C::Happened(TurnCount::of(TurnEvent::LifeLost, TurnWho::You)),
             A::DamageThisWay { excess, .. } => C::DamageThisWay { excess: *excess },
             A::CardTypesInGraveyards => C::CardTypesInAllGraveyards,
+            A::DiscoveredMv => C::DiscoveredMv,
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(mtg_core::card::CounterKind::Loyalty),
@@ -3885,6 +3886,10 @@ impl Compiler<'_> {
         let ti = |i: usize| target_index(tmap, i);
         match r {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
+            Recipient::ThoseTargetsWhere(a, i) => CoreRecipient::TargetsWhere(
+                u8::try_from(ti(a)).unwrap_or(u8::MAX),
+                groups[usize::from(i)],
+            ),
             Recipient::GroupExceptTarget(t, i) => CoreRecipient::GroupExceptTarget(
                 u8::try_from(ti(t)).unwrap_or(u8::MAX),
                 groups[usize::from(i)],
@@ -4427,7 +4432,8 @@ impl Compiler<'_> {
                     | Recipient::Granter
                     | Recipient::GranterIt
                     | Recipient::Target(_)
-                    | Recipient::ThatTarget(_)),
+                    | Recipient::ThatTarget(_)
+                    | Recipient::EachCreatureYouControl),
                 ..
             } => {
                 for t in to {
@@ -7358,6 +7364,12 @@ impl Compiler<'_> {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfExcessDamage(then));
             }
+            Effect::PutMilledThatCardToHand => out.push(CoreEffect::ChooseAct {
+                act: mtg_core::card::ChooseAct::MilledToHand,
+                filter: mtg_core::card::ObjFilter::default(),
+                count: mtg_core::card::Num::N(1),
+                up_to: false,
+            }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
                 act: mtg_core::card::ChooseAct::DiscardedToBattlefield,
                 filter: mtg_core::card::ObjFilter::default(),

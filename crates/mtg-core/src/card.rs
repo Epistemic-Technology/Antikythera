@@ -2641,6 +2641,11 @@ pub enum CountExpr {
     /// loyalty to a planeswalker): "You gain life equal to the damage
     /// dealt this way", "the excess damage dealt this way".
     DamageThisWay { excess: bool },
+    /// The mana value of the card the resolution's discover exiled and
+    /// cast or put into its controller's hand (CR 701.57a): "the
+    /// discovered card's mana value" (Hit the Mother Lode); `u32::MAX`
+    /// with none (so "is less than 10" fails).
+    DiscoveredMv,
     /// Card types among cards in all graveyards (Tarmogoyf; CR 205.2a).
     CardTypesInAllGraveyards,
     /// Counters of a kind on the source ("the number of +1/+1 counters on
@@ -3127,7 +3132,8 @@ impl CountExpr {
             | CountExpr::CoinsHeads
             | CountExpr::X
             | CountExpr::TargetPlayerCards { .. }
-            | CountExpr::DamageThisWay { .. } => false,
+            | CountExpr::DamageThisWay { .. }
+            | CountExpr::DiscoveredMv => false,
         }
     }
 }
@@ -5188,6 +5194,10 @@ pub enum Recipient {
     /// creature, then airbend all other creatures.", Avatar's Wrath): every
     /// matching battlefield object but that target, if chosen.
     GroupExceptTarget(u8, u16),
+    /// The legal targets from the first index on that match the filter
+    /// (as a group on the battlefield): "each of those creatures you
+    /// don't control" after "tap X target creatures" (Lost in the Maze).
+    TargetsWhere(u8, u16),
     /// One battlefield object matching the pool's `n`th interned filter,
     /// picked at random as the effect happens ("a creature an opponent
     /// controls chosen at random"), from the game's random number

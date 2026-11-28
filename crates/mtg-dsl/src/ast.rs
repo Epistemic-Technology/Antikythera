@@ -779,6 +779,9 @@ pub enum CountExpr {
         excess: bool,
         to_that: bool,
     },
+    /// `discovered mana value`: "the discovered card's mana value" (the
+    /// card a discover of this resolution found, Hit the Mother Lode).
+    DiscoveredMv,
     /// `card types in graveyards`: "the number of card types among cards
     /// in all graveyards".
     CardTypesInGraveyards,
@@ -6150,6 +6153,11 @@ pub enum Recipient {
     /// their kind ("If this spell was kicked, put a stun counter on each
     /// of those creatures").
     ThoseTargets(usize, usize),
+    /// `those targets you don't control`: of every target declared so far
+    /// (from the first), those the group (`you don't control`) holds
+    /// ("Put a stun counter on each of those creatures you don't
+    /// control", Lost in the Maze).
+    ThoseTargetsWhere(usize, u16),
     /// `them`, `those creatures`, `those permanents` after a group (`each
     /// <filter>`, `creatures you control`) named earlier in the ability:
     /// the objects that group denoted, even those that no longer match it
@@ -8740,6 +8748,12 @@ pub enum Effect {
     /// battlefield tapped" (Silvan Reveler): the card discarded this way,
     /// still in the graveyard (`ChooseAct::DiscardedToBattlefield`).
     PutDiscardedIt,
+    /// `put that card from graveyard into hand`, after `if you graveyarded
+    /// ... card this way`: "put that card into your hand" (Enlightened
+    /// Confidant): the card this resolution put into the graveyard from
+    /// the library (milled or surveilled), still there
+    /// (`ChooseAct::MilledToHand`).
+    PutMilledThatCardToHand,
     /// `either if that target 1 is with power 2 or less, if you control
     /// other Lizard, <sentence>`: "If that creature's power is 2 or less or
     /// if you control another Lizard, ..."; `either same if you control

@@ -10362,6 +10362,9 @@ impl P {
         ]) {
             return Ok(Effect::PutDiscardedIt);
         }
+        if self.eat_words(&["put", "that", "card", "from", "graveyard", "into", "hand"]) {
+            return Ok(Effect::PutMilledThatCardToHand);
+        }
         // `either [same] if <check>, if <check>, <sentence>`: either check
         // ("If you do or if you control another Dinosaur, ...").
         if self.at_word("either") && matches!(self.word_at(1).as_deref(), Some("if" | "same")) {
@@ -11418,6 +11421,10 @@ impl P {
                         // the damage's source (CR 120.3).
                         | Recipient::Target(_)
                         | Recipient::ThatTarget(_)
+                        // "Each creature you control deals 1 damage to
+                        // that creature" (Case of the Gateway Express):
+                        // each one a source (CR 120.3).
+                        | Recipient::EachCreatureYouControl
                 ) =>
             {
                 self.pos -= 1;
@@ -18665,6 +18672,9 @@ impl P {
             }
             return Ok(CountExpr::TargetLoyalty(n - 1));
         }
+        if self.eat_words(&["discovered", "mana", "value"]) {
+            return Ok(CountExpr::DiscoveredMv);
+        }
         if self.eat_words(&["damage", "dealt", "this", "way"]) {
             return Ok(CountExpr::DamageThisWay {
                 excess: false,
@@ -20327,6 +20337,26 @@ impl P {
                 return self.fail("`those targets` needs targets declared before it");
             }
             self.those_targets = Some((0, self.targets.len()));
+            // "each of those creatures you don't control" (Lost in the
+            // Maze): those targets an opponent controls.
+            if self.eat_words(&["you", "don't", "control"]) {
+                let f = Filter {
+                    who: Some(Who::Opponents),
+                    dont_control: true,
+                    ..Filter::default()
+                };
+                let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                    i
+                } else {
+                    self.groups.push(f);
+                    self.groups.len() - 1
+                };
+                let g = u16::try_from(i).map_err(|_| ParseError {
+                    line: self.line(),
+                    message: "too many groups".to_string(),
+                })?;
+                return Ok(Recipient::ThoseTargetsWhere(0, g));
+            }
             return Ok(Recipient::ThoseTargets(0, self.targets.len()));
         }
         if self.eat_words(&["exiled", "card", "owner"]) {
