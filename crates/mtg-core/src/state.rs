@@ -5049,9 +5049,9 @@ impl GameState {
         // "with power greater than its base power" (Kutzil, Malamet
         // Exemplar).
         if f.status.power_over_base
-            && !self
+            && self
                 .characteristics(id)
-                .is_some_and(|c| crate::layers::base_power(self, id).is_some_and(|b| c.power > b))
+                .is_none_or(|c| crate::layers::base_power(self, id).is_none_or(|b| c.power <= b))
         {
             return false;
         }

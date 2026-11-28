@@ -2748,7 +2748,6 @@ impl<'a> Ctx<'a> {
             Recipient::DamagedThisWay => "a creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
-            Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::MostControl(i) => match self.card.groups.get(usize::from(i)) {
@@ -2906,7 +2905,9 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
-            Recipient::SameCreatures | Recipient::CreatedCreatures => "those creatures".to_string(),
+            Recipient::SameCreatures
+            | Recipient::CreatedCreatures
+            | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -6992,7 +6993,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::Difference { .. }
         | CountExpr::Minus {
             difference: true, ..
-        } => return "the difference".to_string(),
+        }
+        | CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::BatchPower => return "the total power of those creatures".to_string(),
         CountExpr::SourcePower => {
             return if each {
@@ -7829,7 +7831,6 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::TriggerPtDifference => {
             return "the difference between its power and toughness".to_string();
         }
-        CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::ChosenPowerDifference => {
             return "the difference between the chosen creatures' powers".to_string();
         }

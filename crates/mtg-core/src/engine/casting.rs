@@ -1052,8 +1052,9 @@ impl GameState {
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
             }
-            // Only a grant's source (`Modification::AddActivatedOf`).
-            CountExpr::LastChosen => return 0,
+            // Only a grant's source (`Modification::AddActivatedOf`); and
+            // one judged per recipient (`Effect::AddCounters`).
+            CountExpr::LastChosen | CountExpr::PowerOverBase => return 0,
             CountExpr::CardsInExile { filter, graveyard } => {
                 // "or are named Slime Against Humanity": the name filled
                 // in from the source.
@@ -1904,8 +1905,6 @@ impl GameState {
                 });
             }
             CountExpr::CoinsHeads => return u32::from(self.coins_heads),
-            // Judged per recipient (`Effect::AddCounters`).
-            CountExpr::PowerOverBase => return 0,
             CountExpr::ChosenPowerDifference => {
                 let chosen = self.this_way.as_ref().map_or(&[][..], |l| &l.chosen[..]);
                 let power = |id: ObjId| self.characteristics(id).map_or(0, |c| i32::from(c.power));

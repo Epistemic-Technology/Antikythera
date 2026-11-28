@@ -20325,7 +20325,11 @@ impl P {
         // "When damage is prevented this way, New Way Forward deals that
         // much damage to that source's controller": the prevented
         // damage's source (CR 615.5).
-        if self.in_prevented && self.eat_words(&["controller", "of", "that", "source"]) {
+        // (The formatter writes it `controller of that creature`.)
+        if self.in_prevented
+            && (self.eat_words(&["controller", "of", "that", "source"])
+                || self.eat_words(&["controller", "of", "that", "creature"]))
+        {
             return Ok(Recipient::TriggeringController { that: true });
         }
         if self.in_trigger

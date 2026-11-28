@@ -3898,7 +3898,6 @@ impl Compiler<'_> {
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
-            Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 CoreRecipient::Accepted
@@ -4021,7 +4020,7 @@ impl Compiler<'_> {
             Recipient::ExiledCardOwner => CoreRecipient::ExiledCardOwner,
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
-            Recipient::Those(_) => CoreRecipient::ThoseObjects,
+            Recipient::Those(_) | Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
         }
     }
 
