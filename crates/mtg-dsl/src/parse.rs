@@ -28428,6 +28428,10 @@ impl P {
             }
             "control" => Ok(Mod::Control),
             "goaded" => Ok(Mod::Goaded),
+            "same" => {
+                self.expect_words(&["off", "battlefield"])?;
+                Ok(Mod::OffBattlefieldToo)
+            }
             "isnt" => {
                 let mut types = Vec::new();
                 while let Some(x) = self.word_at(0) {

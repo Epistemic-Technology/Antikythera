@@ -2419,6 +2419,14 @@ pub enum Modification {
     /// "is every creature type", "gains all creature types" (layer 4):
     /// its creature types become all of them (`Subtype::ALL_CREATURE_TYPES`).
     AllCreatureTypes,
+    /// "The same is true for creature spells you control and creature
+    /// cards you own that aren't on the battlefield." (Leyline of
+    /// Transformation): the static's other creature-type parts
+    /// (`AddChosenType`, `AddSubtype`, `AllCreatureTypes`) also apply to
+    /// the spells its controller controls and the cards they own, in every
+    /// zone but the battlefield, that match its filter's characteristics
+    /// (`GameState::zone_types`). No effect on the battlefield.
+    OffBattlefieldToo,
     /// "loses all creature types" (layer 4): no creature types, a
     /// changeling's included (as for `SetCreatureType`).
     NoCreatureTypes,
@@ -2501,6 +2509,7 @@ impl Modification {
             | Modification::ChosenLandType
             | Modification::AddChosenType
             | Modification::AllCreatureTypes
+            | Modification::OffBattlefieldToo
             | Modification::NoCreatureTypes
             | Modification::NoLandTypes
             | Modification::RemoveTypes(_) => Layer::L4Type,
@@ -14074,6 +14083,10 @@ impl DefFlags {
     /// whose definition isn't its card's may be melded (CR 712.8g; see
     /// `GameState::mana_value`).
     const MELDS: u64 = 1 << 57;
+    /// A static ability with `Modification::OffBattlefieldToo`: cards and
+    /// spells off the battlefield then gain types
+    /// (`GameState::zone_type_sources`).
+    const ZONE_TYPES: u64 = 1 << 58;
     /// `CardDef::granted_once`: activations then check
     /// `GameState::once_granted`.
     const GRANTED_ONCE: u64 = 1 << 54;
@@ -14255,6 +14268,10 @@ impl DefFlags {
         self.has(DefFlags::MELDS)
     }
 
+    pub const fn has_zone_types(self) -> bool {
+        self.has(DefFlags::ZONE_TYPES)
+    }
+
     pub const fn has_cant_sac(self) -> bool {
         self.has(DefFlags::CANT_SAC)
     }
@@ -14357,6 +14374,13 @@ impl DefFlags {
                 a.all_effects()
                     .iter()
                     .any(|e| matches!(e, Effect::Meld { .. }))
+            }),
+        );
+        flags.set(
+            DefFlags::ZONE_TYPES,
+            abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Static(s)
+                    if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo)))
             }),
         );
         flags.set(

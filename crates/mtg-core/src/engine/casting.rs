@@ -5479,6 +5479,18 @@ impl GameState {
         let Some(chars) = def.printed.as_ref() else {
             return false;
         };
+        // "Zombie spells you cast cost {1} less" with Leyline of
+        // Transformation: the spell has the type it will have on the stack
+        // (CR 601.2f).
+        let typed;
+        let chars = if self.zone_type_sources > 0 {
+            let mut c = *chars;
+            self.add_zone_types_for(p, &mut c);
+            typed = c;
+            &typed
+        } else {
+            chars
+        };
         let o = &self.objects[src];
         // "Spells of the chosen type cost {1} more to cast." (Arachne,
         // Psionic Weaver): the source's choice (CR 607.2a).

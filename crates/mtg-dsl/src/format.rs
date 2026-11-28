@@ -9614,6 +9614,7 @@ fn modification(m: &Mod) -> String {
         Mod::LosesKeywords(ks) => format!("loses {}", keywords(ks)),
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
+        Mod::OffBattlefieldToo => "same off battlefield".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
         Mod::AllCreatureTypes { every: false } => "add subtype all".to_string(),
         Mod::NoCreatureTypes => "loses all creature types".to_string(),

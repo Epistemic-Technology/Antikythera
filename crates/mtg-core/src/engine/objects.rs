@@ -1187,6 +1187,7 @@ impl GameState {
             self.player_static_sources += d(flags.has_player_static());
             self.top_play_sources += d(flags.has_top_play());
             self.top_static_sources += d(flags.has_top_static());
+            self.zone_type_sources += d(flags.has_zone_types());
             self.exile_static_sources += d(flags.has_exile_static());
             self.counter_play_sources += d(flags.has_counter_play());
             // "... and mana of any type can be spent to cast those
@@ -1226,6 +1227,7 @@ impl GameState {
             self.player_static_sources -= d(flags.has_player_static());
             self.top_play_sources -= d(flags.has_top_play());
             self.top_static_sources -= d(flags.has_top_static());
+            self.zone_type_sources -= d(flags.has_zone_types());
             self.exile_static_sources -= d(flags.has_exile_static());
             self.counter_play_sources -= d(flags.has_counter_play());
             self.foreign_activated_sources -= d(flags.has_foreign_activated());

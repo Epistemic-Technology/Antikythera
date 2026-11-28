@@ -2336,7 +2336,10 @@ impl GameState {
                         .iter()
                         .filter(|(p, d)| {
                             p == player
-                                && self.pool.get(*d).printed.is_some_and(|pc| {
+                                && self.pool.get(*d).printed.is_some_and(|mut pc| {
+                                    // Leyline of Transformation: the type
+                                    // its spells had.
+                                    self.add_zone_types_for(*p, &mut pc);
                                     filter.matches(
                                         *spell,
                                         *p,
@@ -2742,7 +2745,9 @@ impl GameState {
                 },
             ) => {
                 let owner = self.objects.get(*new)?.owner;
-                let c = self.pool.get(*def).printed?;
+                let mut c = self.pool.get(*def).printed?;
+                // The types it had there (Leyline of Transformation).
+                self.add_zone_types_for(owner, &mut c);
                 (owner == w.controller
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
@@ -2835,8 +2840,11 @@ impl GameState {
                         })
                     }),
                     Zone::Graveyard => graveyard.as_ref().is_some_and(|f| {
-                        self.pool.get(*def).printed.as_ref().is_some_and(|c| {
-                            f.matches(*new, owner, c, Some(w.source), Some(w.controller))
+                        self.pool.get(*def).printed.is_some_and(|mut c| {
+                            // The types it had there (Leyline of
+                            // Transformation).
+                            self.add_zone_types_for(owner, &mut c);
+                            f.matches(*new, owner, &c, Some(w.source), Some(w.controller))
                         })
                     }),
                     _ => false,
