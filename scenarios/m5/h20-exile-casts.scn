@@ -1,0 +1,106 @@
+# Casting from exile, twentieth wave (feature-h20).
+
+# Hama, the Bloodbender: "target opponent mills three cards. Exile up to
+# one noncreature, nonland card from that player's graveyard. For as long
+# as you control Hama, you may cast the exiled card during your turn by
+# waterbending {X} rather than paying its mana cost, where X is its mana
+# value." (CR 118.9, 701.67a).
+
+scenario "Hama: the milled card exiled and cast by tapping creatures for its mana value" {
+  battlefield A: 5 "Island", "Memnite", "Ornithopter"
+  hand A: "Hama, the Bloodbender"
+  library B: "Grizzly Bears", "Divination", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Divination"
+  turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert graveyard B contains "Divination"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Island"
+  assert hand A count 2
+  assert tapped "Memnite"
+  assert tapped "Ornithopter"
+  assert tapped "Hama, the Bloodbender"
+}
+
+scenario "Hama: a creature or land card is not exiled" {
+  battlefield A: 5 "Island"
+  hand A: "Hama, the Bloodbender"
+  library B: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Island"
+}
+
+scenario "Hama: only from that player's graveyard" {
+  battlefield A: 5 "Island"
+  hand A: "Hama, the Bloodbender"
+  graveyard A: "Divination"
+  library B: "Grizzly Bears", "Shock", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  illegal turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert exile B contains "Shock"
+}
+
+scenario "Hama: waterbend {X} is the mana value, not the mana cost" {
+  battlefield A: 5 "Island"
+  hand A: "Hama, the Bloodbender"
+  library B: "Lightning Bolt", "Grizzly Bears", "Island", "Swamp", "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert tapped "Hama, the Bloodbender"
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Hama: not enough to waterbend" {
+  battlefield A: 5 "Island", "Memnite"
+  hand A: "Hama, the Bloodbender"
+  library B: "Divination", "Grizzly Bears", "Island"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Divination"
+  illegal turn 1 postcombat_main A: cast "Divination"
+  run_to turn 1 end
+  assert exile B contains "Divination"
+  assert hand A count 0
+}
+
+scenario "Hama: during your turn only" {
+  battlefield A: 5 "Island"
+  hand A: "Hama, the Bloodbender"
+  library B: "Lightning Bolt", "Grizzly Bears", "Island", "Swamp", "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  illegal turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  turn 3 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 17
+}
+
+scenario "Hama: not once Hama is gone" {
+  battlefield A: 5 "Island"
+  battlefield B: 3 "Swamp"
+  hand A: "Hama, the Bloodbender"
+  hand B: "Murder"
+  library B: "Lightning Bolt", "Grizzly Bears", "Island", "Swamp", "Swamp"
+  turn 1 A: cast "Hama, the Bloodbender"
+  turn 1 A: trigger "Hama, the Bloodbender" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 2 B: cast "Murder" targeting "Hama, the Bloodbender"
+  illegal turn 3 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 20
+  assert exile B contains "Lightning Bolt"
+}

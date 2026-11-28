@@ -228,6 +228,18 @@ impl GameState {
             {
                 AltCast::PayLife
             }
+            // "... by waterbending {X} rather than paying its mana cost,
+            // where X is its mana value" (CR 118.9, 701.67a).
+            (Zone::Exile, _)
+                if self.exile_casts.as_ref().is_some_and(|e| {
+                    e.riders
+                        && e.playable
+                            .iter()
+                            .any(|pe| pe.card == id && pe.player == player && pe.rider.waterbend)
+                }) =>
+            {
+                AltCast::Waterbend
+            }
             // The same from a permanent's permission to play the cards
             // exiled with it (Valgavoth, Terror Eater; CR 607.2a).
             (Zone::Exile, _)

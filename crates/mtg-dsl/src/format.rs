@@ -4894,6 +4894,22 @@ impl Fmt {
                     ChooseAct::ExileFromHand => {
                         format!("exile {n} {f} {cs} from your hand chosen")
                     }
+                    // `exile up to 1 noncreature, nonland card from that
+                    // player's graveyard chosen`.
+                    ChooseAct::ExileFromAnyGraveyard if filter_ref.that_player.is_some() => {
+                        let g = Filter {
+                            that_player: None,
+                            ..filter_ref.clone()
+                        };
+                        if g == Filter::default() {
+                            format!("exile {n} {cs} from that player's graveyard chosen")
+                        } else {
+                            format!(
+                                "exile {n} {} {cs} from that player's graveyard chosen",
+                                filter(&g)
+                            )
+                        }
+                    }
                     ChooseAct::ExileFromAnyGraveyard if unfiltered => {
                         format!("exile {n} {cs} from a graveyard chosen")
                     }
@@ -5549,8 +5565,14 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
         SpendAs::AnyType => "any type",
     };
     let mut s = String::new();
+    if r.your_turn {
+        s.push_str(" during your turn");
+    }
+    if r.waterbend {
+        s.push_str(" waterbend");
+    }
     if !kind.is_empty() {
-        s = match r.wording {
+        s += &match r.wording {
             SpendWording::CanBeSpent => format!(" {kind}"),
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),

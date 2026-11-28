@@ -4347,5 +4347,7 @@ fn ast_rider(r: mtg_core::card::CastRider, more_opponents: bool) -> Option<crate
         life: r.life,
         each: false,
         land_tapped: r.land_tapped,
+        waterbend: r.waterbend,
+        your_turn: r.your_turn,
     })
 }

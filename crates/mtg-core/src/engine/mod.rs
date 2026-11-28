@@ -3035,7 +3035,7 @@ impl GameState {
         let def = self.pool.get(o.def);
         let mut sources = self.mana_sources(o.controller);
         let keywords = self.spell_keywords(o.controller, def, spell).0;
-        let bend = Self::bend_cap(def, cast, 0);
+        let bend = Self::bend_cap(def, cast, 0, o.alt);
         if Keyword::helps_pay(keywords) || bend > 0 {
             sources.extend(self.helper_sources(o.controller, keywords, bend));
         }

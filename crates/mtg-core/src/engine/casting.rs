@@ -344,6 +344,10 @@ impl GameState {
                 {
                     continue;
                 }
+                // "... during your turn".
+                if pe.rider.your_turn && self.active_player != p {
+                    continue;
+                }
                 // "you may play it if you control a Kavu": judged now.
                 if let Some(c) = pe.cond
                     && !self.condition_for(self.pool.condition(c), p, pe.source, None)
@@ -381,15 +385,20 @@ impl GameState {
                 // "... without paying its mana cost", with its usual
                 // timing; "pay life equal to its mana value rather than
                 // pay its mana cost" (CR 119.4: with that much life).
-                if pe.free || pe.rider.life {
+                // "... by waterbending {X} rather than paying its mana
+                // cost" (CR 118.9: only that way).
+                if pe.free || pe.rider.life || pe.rider.waterbend {
                     let alt = if pe.free {
                         AltCast::Free
+                    } else if pe.rider.waterbend {
+                        AltCast::Waterbend
                     } else {
                         AltCast::PayLife
                     };
                     let mv = def.mana_cost.mana_value();
                     if (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
-                        && (pe.free || self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX))
+                        && (alt != AltCast::PayLife
+                            || self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
                         && !options.contains(&Choice::Cast(pe.card))
                     {
@@ -2368,24 +2377,36 @@ impl GameState {
             }
             // "exile a card from an opponent's graveyard" (Deadly
             // Cover-Up): `who` is judged by the graveyard's owner.
-            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
-                .players_in_game()
-                .filter(|q| match filter.who {
-                    Some(crate::card::Who::Opponents) => *q != p,
-                    Some(crate::card::Who::You) => *q == p,
-                    _ => true,
-                })
-                .flat_map(|q| self.player(q).graveyard.iter().copied())
-                .filter(|id| {
-                    let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
-                    let f = crate::card::ObjFilter {
-                        who: None,
-                        ..filter.clone()
-                    };
-                    f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
-                })
-                .collect(),
+            // "Exile up to one noncreature, nonland card from that
+            // player's graveyard" (Hama, the Bloodbender): the graveyard of
+            // the player the filter's `that_player` names, none if that
+            // player is gone (an illegal target, CR 608.2b).
+            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => {
+                let that = if filter.that_player.is_some() {
+                    self.that_player_in(filter, ctx)
+                } else {
+                    Some(None)
+                };
+                self.players_in_game()
+                    .filter(|q| match filter.who {
+                        Some(crate::card::Who::Opponents) => *q != p,
+                        Some(crate::card::Who::You) => *q == p,
+                        _ => true,
+                    })
+                    .filter(|q| that.is_some_and(|t| t.is_none_or(|t| t == *q)))
+                    .flat_map(|q| self.player(q).graveyard.iter().copied())
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        let f = crate::card::ObjFilter {
+                            who: None,
+                            that_player: None,
+                            ..filter.clone()
+                        };
+                        f.matches(*id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(&f, *id)
+                    })
+                    .collect()
+            }
             // CR 404.2: the most recent matching cards first.
             ChooseAct::ExileTopOfGraveyard => self
                 .player(p)
@@ -4451,13 +4472,19 @@ impl GameState {
     /// creatures may pay: an additional waterbend cost's, and an optional
     /// one's ("you may waterbend {4}") once `cast` has chosen to pay it.
     /// `x` is the spell's X ("As an additional cost to cast this spell,
-    /// waterbend {X}", CR 107.3).
+    /// waterbend {X}", CR 107.3). Cast `AltCast::Waterbend`, all of its
+    /// mana value ("by waterbending {X} rather than paying its mana cost,
+    /// where X is its mana value").
     pub(super) fn bend_cap(
         def: &crate::card::CardDef,
         cast: crate::state::CastInfo,
         x: u32,
+        alt: AltCast,
     ) -> u32 {
         let mut n = 0;
+        if alt == AltCast::Waterbend {
+            n += def.mana_cost.mana_value();
+        }
         if def.additional.waterbend {
             n += def.additional.mana.requirements(x).generic;
         }
@@ -4533,7 +4560,7 @@ impl GameState {
         }
         let def = self.pool.get(o.def);
         let keywords = self.spell_keywords(o.controller, def, spell).0;
-        let bend = Self::bend_cap(def, o.cast, self.x_of(spell));
+        let bend = Self::bend_cap(def, o.cast, self.x_of(spell), o.alt);
         if Keyword::helps_pay(keywords) || bend > 0 {
             s.extend(self.helper_sources(o.controller, keywords, bend));
         }

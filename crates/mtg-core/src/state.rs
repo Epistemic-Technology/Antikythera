@@ -534,6 +534,11 @@ pub enum AltCast {
     /// {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
     /// cast."): X is 0.
     Granted,
+    /// Cast from exile "by waterbending {X} rather than paying its mana
+    /// cost, where X is its mana value" (Hama, the Bloodbender; CR 118.9,
+    /// 701.67a): that much generic mana, which the caster's untapped
+    /// artifacts and creatures may each pay {1} of; the spell's X is 0.
+    Waterbend,
 }
 
 /// The mana spent to cast a spell (CR 601.2h), as much as cards ask

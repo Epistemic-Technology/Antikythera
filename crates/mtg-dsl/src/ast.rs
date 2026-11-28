@@ -47,6 +47,11 @@ pub struct Rider {
     pub each: bool,
     /// `lands tapped`: ". Each land played this way enters tapped".
     pub land_tapped: bool,
+    /// `waterbend`: " by waterbending {X} rather than paying its mana
+    /// cost, where X is its mana value" (`CastRider::waterbend`).
+    pub waterbend: bool,
+    /// `during your turn`: " during your turn" (`CastRider::your_turn`).
+    pub your_turn: bool,
 }
 
 /// How a `Rider` words its spending.

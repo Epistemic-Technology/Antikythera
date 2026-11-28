@@ -14148,6 +14148,30 @@ impl P {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "a", "graveyard"])?;
                     (ChooseAct::ExileFromAnyGraveyard, f)
+                } else if !graveyard && !top && !with_spell && {
+                    let ok = card_filter(self).is_ok()
+                        && self.at_words(&["from", "that", "player's", "graveyard"]);
+                    self.pos = at;
+                    ok
+                } {
+                    // `exile up to 1 noncreature, nonland card from that
+                    // player's graveyard chosen` (Hama, the Bloodbender):
+                    // the graveyard of the last player target.
+                    let mut f = card_filter(self)?;
+                    self.expect_words(&["from", "that", "player's", "graveyard"])?;
+                    let Some(i) = self.targets.iter().rposition(|t| {
+                        matches!(
+                            t.base(),
+                            Target::Spec(TargetSpec::Player | TargetSpec::Opponent)
+                        )
+                    }) else {
+                        return self
+                            .fail("`that player's graveyard` needs a player target before it");
+                    };
+                    f.that_player = Some(mtg_core::card::ThatPlayer::Target(
+                        u8::try_from(i).unwrap_or(u8::MAX),
+                    ));
+                    (ChooseAct::ExileFromAnyGraveyard, f)
                 } else if graveyard || top || with_spell {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "your", "graveyard"])?;
@@ -15058,7 +15082,11 @@ impl P {
     fn cast_rider(&mut self) -> R<Option<crate::ast::Rider>> {
         use crate::ast::SpendWording;
         use mtg_core::card::SpendAs;
-        let mut rider = crate::ast::Rider::default();
+        let mut rider = crate::ast::Rider {
+            your_turn: self.eat_words(&["during", "your", "turn"]),
+            ..crate::ast::Rider::default()
+        };
+        rider.waterbend = self.eat_word("waterbend");
         let kind = |p: &mut Self| {
             if p.eat_words(&["any", "type"]) {
                 Some(SpendAs::AnyType)

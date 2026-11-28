@@ -1575,7 +1575,18 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         SpendAs::AnyType => Some("any type"),
     };
     let spell = if plural { "them" } else { "that spell" };
-    let mut s = match (kind, r.wording) {
+    // "... during your turn by waterbending {X} rather than paying its
+    // mana cost, where X is its mana value" (Hama, the Bloodbender).
+    let mut s = String::new();
+    if r.your_turn {
+        s.push_str(" during your turn");
+    }
+    if r.waterbend {
+        s.push_str(
+            " by waterbending {X} rather than paying its mana cost, where X is its mana value",
+        );
+    }
+    s += &match (kind, r.wording) {
         (None, _) => String::new(),
         (Some(k), SpendWording::CanBeSpent) => {
             format!(", and mana of {k} can be spent to cast {spell}")
@@ -10512,6 +10523,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     self_noun(ctx.card)
                 ));
             }
+            // "For as long as you control Hama, you may cast the exiled
+            // card ...".
+            if *first && *until == PlayUntil::WhileYouControlSource {
+                let who = if *eot {
+                    "this creature".to_string()
+                } else {
+                    ctx.source_name()
+                };
+                return Clause::imperative(format!(
+                    "For as long as you control {who}, {you} may {verb} {what}{free}{tail}"
+                ));
+            }
             if *first {
                 let when = match until {
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
@@ -15404,6 +15427,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     cards_phrase(filter, ctx.card, false)
                 ));
             }
+            // "from that player's graveyard": the graveyard, not the
+            // card, says whose.
+            let that_graveyard =
+                *act == ChooseAct::ExileFromAnyGraveyard && filter.that_player.is_some();
+            let unrelated;
+            let filter = if that_graveyard {
+                unrelated = Filter {
+                    that_player: None,
+                    ..filter.clone()
+                };
+                &unrelated
+            } else {
+                filter
+            };
             let one = *count == Num::N(1) && !*up_to;
             let n = if *count == Num::N(crate::ast::ANY_NUMBER) && !*up_to {
                 "all".to_string()
@@ -15543,6 +15580,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("{n} cards")
                     };
                     format!("exile {n} from an opponent's graveyard")
+                }
+                // "Exile up to one noncreature, nonland card from that
+                // player's graveyard." (Hama, the Bloodbender).
+                ChooseAct::ExileFromAnyGraveyard if that_graveyard => {
+                    format!("exile {} from that player's graveyard", cards())
                 }
                 ChooseAct::ExileFromAnyGraveyard => {
                     format!("exile {} from a graveyard", cards())

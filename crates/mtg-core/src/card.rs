@@ -3517,6 +3517,15 @@ pub struct CastRider {
     /// Inquisitor; CR 305.1, 614.1c).
     #[serde(default)]
     pub land_tapped: bool,
+    /// "... by waterbending {X} rather than paying its mana cost, where X
+    /// is its mana value" (Hama, the Bloodbender; CR 118.9, 701.67a):
+    /// cast `AltCast::Waterbend`.
+    #[serde(default)]
+    pub waterbend: bool,
+    /// "... during your turn": the permission only while its holder is
+    /// the active player.
+    #[serde(default)]
+    pub your_turn: bool,
 }
 
 impl CastRider {

@@ -11876,6 +11876,8 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> mtg_core::card::CastRider {
             life: r.life,
             bottom: false,
             land_tapped: r.land_tapped,
+            waterbend: r.waterbend,
+            your_turn: r.your_turn,
         }
     })
 }
