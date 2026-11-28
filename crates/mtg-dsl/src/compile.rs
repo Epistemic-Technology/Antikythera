@@ -800,6 +800,10 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::AsTransforms(effects) => {
+                    let e = self.sentences(effects)?;
+                    b = b.as_transforms(e);
+                }
                 Ability::UncounterableIf {
                     cond,
                     unpreventable,
@@ -1860,6 +1864,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
                     | Ability::AuraStays
@@ -3126,15 +3131,7 @@ impl Compiler<'_> {
                 let cast = |c: &mut Self, f: &Filter| cast_this_turn(c.filter(f), 1, false);
                 StaticCondition::And(Box::new(cast(self, a)), Box::new(cast(self, b)))
             }
-            StaticCond::CreaturesDied { n, yours } => at_least(
-                TurnEvent::Died,
-                if *yours {
-                    TurnWho::You
-                } else {
-                    TurnWho::Anyone
-                },
-                *n,
-            ),
+            StaticCond::CreaturesDied { n, who } => at_least(TurnEvent::Died, *who, *n),
             StaticCond::OpponentMoreLands => StaticCondition::OpponentMoreLands,
             StaticCond::OpponentHasMore(w) => StaticCondition::OpponentHasMore(*w),
             StaticCond::PlayerHand { who, n, at_most } => StaticCondition::PlayerHand {
@@ -3673,7 +3670,7 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::SpellFiltered(self.pool.intern_filter(f))
             }
-            Target::SpellOr(f) => {
+            Target::SpellOr(f) | Target::OrSpell(f) => {
                 let f = self.filter(f);
                 TargetSpec::SpellOr(self.pool.intern_filter(f))
             }
@@ -4024,7 +4021,8 @@ impl Compiler<'_> {
             | Recipient::CreatedThatToken
             | Recipient::CreatedThatLand
             | Recipient::CreatedThatCard
-            | Recipient::CreatedExiledCard => CoreRecipient::CreatedObject,
+            | Recipient::CreatedExiledCard
+            | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
@@ -7068,6 +7066,7 @@ impl Compiler<'_> {
                 exile,
                 cast,
                 cloak,
+                transform,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| mtg_core::card::DigField {
@@ -7134,6 +7133,13 @@ impl Compiler<'_> {
                     });
                 } else {
                     out.push(base);
+                }
+                // "If it's a double-faced card, you may transform it.": the
+                // card put (only a double-faced one is offered).
+                if *transform {
+                    out.push(CoreEffect::YouMay(vec![CoreEffect::Transform {
+                        what: CoreRecipient::CreatedObject,
+                    }]));
                 }
             }
             Effect::Modes(modes) => {
@@ -8353,6 +8359,9 @@ impl Compiler<'_> {
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
             }
+            Ability::AsTransforms(_) => {
+                return self.err("`as this transforms` is a face's ability, not a granted one");
+            }
             Ability::EquipDiscount { .. } => {
                 return self.err("an equip discount is a property of the card");
             }
@@ -9459,7 +9468,10 @@ impl Compiler<'_> {
                 // with an additional +1/+1 counter on it. If you don't, it
                 // gains haste."
                 // CR 702.82a, 702.38a, 702.104a: devour, amplify, tribute.
-                Mechanic::Devour(..) | Mechanic::Amplify(_) | Mechanic::Tribute(_) => {
+                Mechanic::Devour(..)
+                | Mechanic::Amplify(_)
+                | Mechanic::Tribute(_)
+                | Mechanic::ExileEnters(..) => {
                     AbilityDef::Replacement(ReplacementAbility {
                         replaces: mtg_core::card::Replaces::Enters,
                         replacement: match m {
@@ -9468,6 +9480,9 @@ impl Compiler<'_> {
                                 n: *n,
                             },
                             Mechanic::Amplify(n) => mtg_core::card::Replacement::EnterAmplify(*n),
+                            Mechanic::ExileEnters(k, n) => {
+                                mtg_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
+                            }
                             Mechanic::Tribute(n) => mtg_core::card::Replacement::EnterTribute(*n),
                             _ => unreachable!("matched above"),
                         },
@@ -11145,6 +11160,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Reconfigure(_)
         | Mechanic::Cleave(..)
         | Mechanic::Devour(..)
+        | Mechanic::ExileEnters(..)
         | Mechanic::Amplify(_)
         | Mechanic::Tribute(_)
         | Mechanic::Station

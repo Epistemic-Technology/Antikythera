@@ -6294,6 +6294,30 @@ impl GameState {
         // Before the event: what watches it reads characteristics, and the
         // "can't transform" check above cached the other face's.
         self.cbump();
+        // "As this creature transforms into Sephiroth, One-Winged Angel,
+        // you get an emblem with ...": applied as it transforms, before
+        // anything triggers on the transformation.
+        if let Some(effects) = self.pool.get(other).as_transforms.clone() {
+            let mut ctx = EffectCtx {
+                source: id,
+                controller: self.objects[id].controller,
+                targets: Vec::new(),
+                division: Vec::new(),
+                legal: Vec::new(),
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_amount: 0,
+                created: None,
+                revealed: Vec::new(),
+                x: 0,
+                did: true,
+                chosen: Chosen::None,
+                couldnt: 0,
+                created_tokens: SmallVec::new(),
+                counts: None,
+            };
+            self.apply_effects(&mut ctx, &effects, &[]);
+        }
         self.emit(Event::Transformed { obj: id });
         true
     }
@@ -15622,8 +15646,19 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         let room = cap.saturating_sub(self.objects[id].counters(*kind));
-                        if n.min(room) > 0 {
-                            self.add_counters(id, *kind, n.min(room));
+                        let max = n.min(room);
+                        if max == 0 {
+                            continue;
+                        }
+                        // "Up to": how many, the most first (CR 608.2d).
+                        let pick = self.choose_mid(
+                            ctx.controller,
+                            DecisionKind::ChooseX { spell: ctx.source },
+                            (0..=max.min(99)).rev().map(Choice::X).collect(),
+                        );
+                        let k = max.min(99).saturating_sub(u32::try_from(pick).unwrap_or(0));
+                        if k > 0 {
+                            self.add_counters(id, *kind, k);
                         }
                     }
                 }
@@ -18546,6 +18581,21 @@ impl GameState {
                 let once = self.doing_once.take();
                 if let Some(key) = once
                     && self.limited_this_turn.contains(&key)
+                {
+                    ctx.did = false;
+                    return;
+                }
+                // "If it's a double-faced card, you may transform it." (Nick
+                // Fury): only a double-faced permanent can transform (CR
+                // 701.27c), so nothing else is offered.
+                if let [Effect::Transform { what }] = inner.as_slice()
+                    && !self.recipients(ctx, *what).iter().any(|t| {
+                        on_battlefield(self, *t).is_some_and(|id| {
+                            let d = self.pool.get(self.objects[id].def);
+                            matches!(d.layout, Layout::Transform | Layout::ModalDfc)
+                                && !d.faces.is_empty()
+                        })
+                    })
                 {
                     ctx.did = false;
                     return;
@@ -22260,6 +22310,8 @@ impl GameState {
                     let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
                     if let Choice::Target(Target::Object(id)) = options[k] {
                         self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
+                        // "the blighted creature" (Grub, Notorious Auntie).
+                        ctx.created = Some(id);
                     }
                 }
             }

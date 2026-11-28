@@ -1227,6 +1227,10 @@ fn ordinal_word(n: u32) -> String {
         1 => "first".to_string(),
         2 => "second".to_string(),
         3 => "third".to_string(),
+        // "If this is the fourth time this ability has resolved this
+        // turn" (Sephiroth, Fabled SOLDIER).
+        4 => "fourth".to_string(),
+        5 => "fifth".to_string(),
         n => format!("{n}th"),
     }
 }
@@ -2378,6 +2382,16 @@ impl<'a> Ctx<'a> {
             ),
             Target::Spell(f) => self.spell_target_phrase(f),
             Target::SpellOr(f) => format!("target spell or {}", filter_phrase(f, self.card, false)),
+            // "another target creature or spell" (Aang, Swift Savior).
+            Target::OrSpell(f) if f.relation == Relation::Other => {
+                let mut g = f.clone();
+                crate::format::relation_any(&mut g);
+                format!(
+                    "another target {} or spell",
+                    filter_phrase(&g, self.card, false)
+                )
+            }
+            Target::OrSpell(f) => format!("target {} or spell", filter_phrase(f, self.card, false)),
             Target::PermanentOrSuspended(f) => {
                 format!(
                     "target {} or suspended card",
@@ -2840,6 +2854,7 @@ impl<'a> Ctx<'a> {
                 "the exiled card".to_string()
             }
             Recipient::ExiledCardOwner => "the exiled card's owner".to_string(),
+            Recipient::Blighted => "the blighted creature".to_string(),
             // The granting card is the quoted ability's holder's name
             // (`quoted_as`): "Sacrifice Blazing Torch: Blazing Torch
             // deals 2 damage to any target."
@@ -3416,6 +3431,7 @@ impl<'a> Ctx<'a> {
             Target::Filter(f) => filter_phrase(f, self.card, true),
             Target::Spell(f) => format!("{} spells", filter_phrase(f, self.card, false)),
             Target::SpellOr(f) => format!("spells and/or {}", filter_phrase(f, self.card, true)),
+            Target::OrSpell(f) => format!("{} and/or spells", filter_phrase(f, self.card, true)),
             Target::PermanentOrSuspended(f) => {
                 format!(
                     "{} and/or suspended cards",
@@ -3558,6 +3574,7 @@ fn target_noun(t: &Target) -> String {
         Target::Spell(_) => "spell".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
+        Target::OrSpell(_) => "creature or spell".to_string(),
         Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
             "permanent or card".to_string()
         }
@@ -6568,9 +6585,14 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         t.short_name = None;
         token = t;
         &token
-    } else if is_spell(card) || card.types.contains(&CardType::Planeswalker) {
+    } else if x.token_noun || is_spell(card) || card.types.contains(&CardType::Planeswalker) {
         let mut t = card.clone();
         t.kind = Kind::Token;
+        if x.token_noun {
+            // "sacrifice this token", not the legend's name.
+            t.supertypes.clear();
+            t.short_name = None;
+        }
         t.types
             .retain(|t| !matches!(t, CardType::Instant | CardType::Sorcery));
         token = t;
@@ -6605,6 +6627,13 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
                 *later = format!("has {rest}");
             }
         }
+    } else if x.and_is
+        && let Some(second) = parts.get_mut(1)
+        && let Some(rest) = second.strip_prefix("it has ")
+    {
+        // "except it's 0/0 and has this ability" (Mimeoplasm, Revered
+        // One).
+        *second = format!("has {rest}");
     }
     list(&parts)
 }
@@ -10557,6 +10586,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }) == Filter::default()
             });
             let cond = match (that, negated) {
+                // "If it's a Saga, ..." (Esper Terra).
+                _ if *token && *that && *negated => format!("it isn't {pred}"),
+                _ if *token && *that => format!("it's {pred}"),
                 _ if *token && *negated => format!("the token isn't {pred}"),
                 _ if *token => format!("the token is {pred}"),
                 (false, false) if let Some(b) = bound_only => {
@@ -10928,6 +10960,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             exile,
             cast,
             cloak,
+            transform,
         } => {
             // "Reveal cards from the top of your library until you reveal
             // two land cards. Put those land cards onto the battlefield
@@ -11275,7 +11308,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // battlefield. Put the rest ...".
                 // "... with total mana value 6 or less from among them onto
                 // the battlefield and the rest ..." (one sentence).
-                let join = if *shuffle {
+                let join = if *transform {
+                    // "If it's a double-faced card, you may transform it."
+                    // (Nick Fury).
+                    ". If it's a double-faced card, you may transform it. Put"
+                } else if *shuffle {
                     if *reword { ". Put" } else { " and" }
                 } else if total_mv.is_some() && *take != crate::ast::ANY_NUMBER {
                     // "Put any number of nonland permanent cards with total
@@ -12184,6 +12221,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
+        // "If it's a Saga, put up to three lore counters on it." (Esper
+        // Terra).
+        Effect::AddCountersCapped {
+            kind,
+            count,
+            to,
+            cap: u32::MAX,
+        } => Clause::imperative(format!(
+            "put up to {} on {}",
+            counters(*count, *kind),
+            ctx.obj(*to)
+        )),
         Effect::AddCountersCapped {
             kind,
             count,
@@ -13957,6 +14006,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && ctx.targets.get(*i).is_some_and(|t| target_noun(t) == "creature")
             {
                 o = "that creature".to_string();
+            }
+            // "Mimeoplasm becomes a copy of target creature card exiled
+            // with it": the source was just named.
+            if source {
+                let named = format!(" exiled with {}", this_ref(ctx.card));
+                if o.contains(&named) {
+                    o = o.replace(&named, " exiled with it");
+                }
             }
             // "Shards you control become copies of it until the next end
             // step." (Niko, Light of Hope): a plural group.
@@ -15848,7 +15905,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("add one mana of the chosen color".to_string())
         }
         Effect::AddMana(m) => {
-            Clause::imperative(format!("add {}", mana_symbols(m, "one mana of any color")))
+            let syms = mana_symbols(m, "one mana of any color");
+            // "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}." (Esper
+            // Terra; written `add {W}{U}{B}{R}{G}{W}{U}{B}{R}{G}`, apart
+            // from Ramos's "{W}{W}{U}{U}..."): two of each color, as pairs.
+            if syms == "{W}{U}{B}{R}{G}{W}{U}{B}{R}{G}" {
+                return Clause::imperative(
+                    "add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}".to_string(),
+                );
+            }
+            Clause::imperative(format!("add {syms}"))
         }
         // "That permanent" names the tapped permanent; the trigger's
         // sentence puts its kind in ("that land produced").
@@ -19274,6 +19340,8 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::Drew => "you draw one or more cards this way".to_string(),
         // "If that card is an enchantment card" (Summoner's Grimoire).
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
+        // "If it's an Equipment" (The Invincible Iron Man).
+        ThisWayWording::ItIs => format!("it's {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => {
@@ -20666,7 +20734,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
             .replacen("whenever you cast", "when you next cast", 1)
-            .replacen("whenever you attack", "when you next attack", 1),
+            .replacen("whenever you attack", "when you next attack", 1)
+            .replacen("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
             Trigger::PutIntoGraveyard(f) => format!(
@@ -25754,9 +25823,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             with_article(&spell_noun(&card_filter_phrase(&both.0, card))),
             with_article(&spell_noun(&card_filter_phrase(&both.1, card)))
         ),
-        StaticCond::CreaturesDied { yours: true, .. } => {
-            "a creature died under your control this turn".to_string()
-        }
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::You,
+            ..
+        } => "a creature died under your control this turn".to_string(),
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::Opponent,
+            ..
+        } => "a creature died under an opponent's control this turn".to_string(),
         StaticCond::CreaturesDied { n, .. } => {
             format!("{} creatures died this turn", or_more(*n))
         }
@@ -27146,6 +27220,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             Target::Filter(f)
             | Target::Spell(f)
             | Target::SpellOr(f)
+            | Target::OrSpell(f)
             | Target::PermanentOrSuspended(f)
             | Target::PermanentOrGraveyard(f)
             | Target::GraveyardCard { filter: f, .. }
@@ -28905,6 +28980,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("Devour {} {n}", format!("{k:?}").to_lowercase())
             }
             crate::ast::Mechanic::Amplify(n) => format!("Amplify {n}"),
+            crate::ast::Mechanic::ExileEnters(k, n) => {
+                let k = format!("{k:?}").to_lowercase();
+                format!(
+                    "As {} enters, exile up to X {k} cards from your graveyard. It enters with {} +1/+1 counters on it for each {k} card exiled this way.",
+                    this_ref(card),
+                    count_words(Num::N(*n), "one")
+                )
+            }
             crate::ast::Mechanic::Tribute(n) => format!("Tribute {n}"),
             crate::ast::Mechanic::LivingWeapon => "Living weapon".to_string(),
             crate::ast::Mechanic::JobSelect => "Job select".to_string(),
@@ -29018,6 +29101,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        // "As this creature transforms into Sephiroth, One-Winged Angel,
+        // you get an emblem with ...".
+        Ability::AsTransforms(effects) => {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            ctx.current = Some(a);
+            format!(
+                "As this {} transforms into {}, {}",
+                self_noun(card),
+                card.name,
+                lowercase_first(&sentences(effects, &mut ctx))
+            )
+        }
         Ability::UncounterableIf {
             cond,
             unpreventable,

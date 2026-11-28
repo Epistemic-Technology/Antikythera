@@ -5492,8 +5492,10 @@ pub enum Effect {
     /// "Put up to X +1/+0 counters on this creature. This ability can't
     /// cause the total number of +1/+0 counters on this creature to be
     /// greater than four." (the Clockwork creatures): `count` counters, but
-    /// none past `cap` in all. "Up to" lets fewer be chosen; the engine
-    /// always puts as many as it may.
+    /// none past `cap` in all (`u32::MAX`: no cap, "If it's a Saga, put up
+    /// to three lore counters on it.", Esper Terra). "Up to": the
+    /// controller chooses how many as it resolves, as many as it may
+    /// first.
     AddCountersCapped {
         kind: CounterKind,
         count: Num,
@@ -8060,6 +8062,7 @@ impl Effect {
                 | Effect::ChooseFor(_)
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
+                | Effect::AddCountersCapped { .. }
                 // "Move any number of +1/+1 counters": how many is asked as
                 // it resolves (Bioshift; it panicked outside a "you may").
                 | Effect::MoveCounters {
@@ -9629,6 +9632,12 @@ pub enum Replacement {
     /// permanent enters with N +1/+1 counters on it for each card revealed
     /// this way."
     EnterAmplify(u32),
+    /// "As this enters, exile up to X creature cards from your graveyard.
+    /// It enters with three +1/+1 counters on it for each creature card
+    /// exiled this way." (Mimeoplasm, Revered One): X is the entering
+    /// spell's; the cards, chosen one at a time, are linked to the
+    /// permanent (CR 607.2a), `n` +1/+1 counters for each.
+    EnterExileGraveyard { kind: CardType, n: u32 },
     /// Tribute N (CR 702.104a): "As this creature enters, choose an
     /// opponent. That player may put an additional N +1/+1 counters on it
     /// as it enters." Paid, it is noted (`EnterNote::TributePaid`).
@@ -10495,6 +10504,10 @@ pub enum ActivationKind {
     /// battlefield or a player. The ability itself, not its source, is the
     /// triggering object ("copy that ability").
     TargetsCreatureOrPlayer,
+    /// "an exhaust ability that isn't a mana ability" (Pit Automaton's
+    /// "When you next activate ..., copy it."): the ability itself is the
+    /// triggering object.
+    ExhaustNonMana,
 }
 
 /// Which of a player's spells this turn a cast trigger wants.
@@ -12487,6 +12500,7 @@ impl AbilityDef {
                     | Replacement::EnterWithCounterChoice { .. }
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
+                    | Replacement::EnterExileGraveyard { .. }
                     | Replacement::EnterTribute(_)
                     | Replacement::EnterReadAhead
                     | Replacement::EnterTappedUnlessPay(_)
@@ -12997,6 +13011,12 @@ pub struct CardDef {
     /// Foretell (CR 702.143): exiled from hand for {2}, cast later for
     /// this cost.
     pub foretell: Option<Box<ManaCost>>,
+    /// "As this creature transforms into <this face>, ..." (Sephiroth,
+    /// One-Winged Angel's Super Nova): effects applied as the permanent
+    /// turns to this face, not a triggered ability (CR 614.1c-like: they
+    /// use no stack); no targets.
+    #[serde(default)]
+    pub as_transforms: Option<Box<Vec<Effect>>>,
     /// Plot (CR 702.170): exiled from hand for this cost as a special
     /// action at sorcery speed; cast free as a sorcery on a later turn.
     #[serde(default)]
@@ -15964,6 +15984,7 @@ impl Builder {
             less_colors: [0; 5],
             madness: None,
             foretell: None,
+            as_transforms: None,
             plot: None,
             suspend: None,
             spree: Vec::new(),
@@ -16548,6 +16569,14 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "As this creature transforms into <this face>, ..." (see
+    /// `CardDef::as_transforms`).
+    #[must_use]
+    pub fn as_transforms(mut self, effects: Vec<Effect>) -> Self {
+        self.0.as_transforms = Some(Box::new(effects));
         self
     }
 

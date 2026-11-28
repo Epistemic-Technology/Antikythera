@@ -106,10 +106,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::TurnedFaceUp, ..) => StaticCond::TurnedFaceUpThisTurn,
         (TurnEvent::PermanentLeft, ..) => StaticCond::PermanentLeftThisTurn { controlled: false },
         (TurnEvent::Died, TurnWho::Anyone, _, 1) => StaticCond::CreatureDiedThisTurn,
-        (TurnEvent::Died, who, _, n) => StaticCond::CreaturesDied {
-            n,
-            yours: who == TurnWho::You,
-        },
+        (TurnEvent::Died, who, _, n) => StaticCond::CreaturesDied { n, who },
         (TurnEvent::ToGraveyard, ..) => {
             StaticCond::PutIntoGraveyardThisTurn(card_types(count.types))
         }
@@ -303,6 +300,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             own_name: x.own_name,
             creature_noun: false,
             permanent_noun: false,
+            token_noun: false,
         }),
         except_alt: None,
         mismatch: None,
@@ -2810,6 +2808,7 @@ impl Decompiler<'_> {
                 exile: *exile,
                 cast: *cast,
                 cloak: *cloak,
+                transform: false,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {
                     Box::new(crate::ast::DigField {

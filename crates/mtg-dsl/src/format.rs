@@ -233,6 +233,9 @@ fn format_inner(card: &Card) -> String {
         if x.permanent_noun {
             out.push_str("    noun permanent\n");
         }
+        if x.token_noun {
+            out.push_str("    noun token\n");
+        }
         if x.not_legendary && x.its_not {
             out.push_str("    its not legendary\n");
         } else if x.not_legendary {
@@ -362,6 +365,12 @@ impl Fmt {
                         Target::Filter(f) => format!("target {}", filter(f)),
                         Target::Spell(f) => spell_target(f),
                         Target::SpellOr(f) => format!("target spell or {}", filter(f)),
+                        Target::OrSpell(f) if f.relation == Relation::Other => {
+                            let mut g = f.clone();
+                            crate::format::relation_any(&mut g);
+                            format!("another target {} or spell", filter(&g))
+                        }
+                        Target::OrSpell(f) => format!("target {} or spell", filter(f)),
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }
@@ -539,6 +548,7 @@ impl Fmt {
             Recipient::CreatedThatLand => "that created land".to_string(),
             Recipient::CreatedThatCard => "that created card".to_string(),
             Recipient::CreatedExiledCard => "that exiled card".to_string(),
+            Recipient::Blighted => "blighted creature".to_string(),
             Recipient::ACardExiledWith => "a card exiled with this".to_string(),
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
@@ -1779,10 +1789,12 @@ impl Fmt {
                 filter: f,
                 negated,
                 token: true,
+                that,
                 then,
                 ..
             } => format!(
-                "if the token {} {}, {}",
+                "if {} token {} {}, {}",
+                if *that { "that" } else { "the" },
                 if *negated { "isnt" } else { "is" },
                 filter(f),
                 self.line(then, t)
@@ -2028,6 +2040,7 @@ impl Fmt {
                 exile,
                 cast,
                 cloak,
+                transform,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2111,6 +2124,9 @@ impl Fmt {
                     s.push_str(" onto battlefield");
                     if *tapped {
                         s.push_str(" tapped");
+                    }
+                    if *transform {
+                        s.push_str(" transform");
                     }
                 }
                 if let Some(sec) = second {
@@ -2540,6 +2556,17 @@ impl Fmt {
                 "put {} {} on one of them",
                 num(*count),
                 counter(*kind, *count)
+            ),
+            Effect::AddCountersCapped {
+                kind,
+                count,
+                to,
+                cap: u32::MAX,
+            } => format!(
+                "put up to {} {} on {}",
+                num(*count),
+                counter(*kind, Num::N(2)),
+                self.recipient(*to, t)
             ),
             Effect::AddCountersCapped {
                 kind,
@@ -5701,6 +5728,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::Returned => format!("you returned {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
+        ThisWayWording::ItIs => format!("it put is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -6245,6 +6273,7 @@ fn outcome(o: &Outcome) -> String {
         | Outcome::EnterWithCounterChoice { .. }
         | Outcome::EnterDevour { .. }
         | Outcome::EnterAmplify(_)
+        | Outcome::EnterExileGraveyard { .. }
         | Outcome::EnterTribute(_)
         | Outcome::EnterReadAhead => {
             unreachable!("an AST ability of its own")
@@ -7797,6 +7826,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
+        K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
     };
     format!("{who} {what}")
 }
@@ -9532,12 +9562,15 @@ fn static_cond(c: &StaticCond) -> String {
             filter(&both.0),
             filter(&both.1)
         ),
-        StaticCond::CreaturesDied { n, yours: false } => {
-            format!("{n} creatures died this turn")
-        }
-        StaticCond::CreaturesDied { yours: true, .. } => {
-            "creature died under your control this turn".to_string()
-        }
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::You,
+            ..
+        } => "creature died under your control this turn".to_string(),
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::Opponent,
+            ..
+        } => "creature died under opponent's control this turn".to_string(),
+        StaticCond::CreaturesDied { n, .. } => format!("{n} creatures died this turn"),
         StaticCond::OpponentMoreLands => "opponent controls more lands".to_string(),
         StaticCond::PlayerHand { who, n, at_most } => format!(
             "{} hand {n} or {}",
@@ -10104,6 +10137,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Target::Filter(f)
                 | Target::Spell(f)
                 | Target::SpellOr(f)
+                | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
                 | Target::PermanentOrGraveyard(f)
                 | Target::GraveyardCard { filter: f, .. }
@@ -11118,6 +11152,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())
                 }
                 crate::ast::Mechanic::Amplify(n) => format!("amplify {n}"),
+                crate::ast::Mechanic::ExileEnters(k, n) => format!(
+                    "as this enters exile up to x {} card from your graveyard {n} counters each",
+                    format!("{k:?}").to_lowercase()
+                ),
                 crate::ast::Mechanic::Tribute(n) => format!("tribute {n}"),
                 crate::ast::Mechanic::LivingWeapon => "living weapon".to_string(),
                 crate::ast::Mechanic::JobSelect => "job select".to_string(),
@@ -11219,6 +11257,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::AsTransforms(effects) => {
+            body(out, indent, "as this transforms", effects, &[], groups);
         }
         Ability::UncounterableIf {
             cond,

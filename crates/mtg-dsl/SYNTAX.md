@@ -236,6 +236,7 @@ like the card; either half may still be cast alone.
 | `champion Goblin`, `champion creature`, `champion Goblin or Shaman` | Champion (CR 702.72): "When this enters, sacrifice it unless you exile another Goblin you control." (the controller chooses one, scenarios `choose "Goblin Piker"`, or `choose done` to sacrifice it; unscripted, the first) and "When this leaves the battlefield, return the exiled card to the battlefield under its owner's control." (the exile is linked to it). Prints "Champion a Goblin". |
 | `read ahead` | Read ahead (CR 702.155), on a Saga: as it enters, its controller chooses a number from one to its final chapter (scenarios: `choose "3"`; unscripted, one) and it enters with that many lore counters; only the chosen chapter triggers as it enters. Prints "Read ahead". |
 | `amplify 1` | Amplify (CR 702.38): as it enters, its controller reveals any number of other cards from their hand that share a creature type with it (scenarios: `choose "X"`, `choose done`; unscripted, none) and it enters with N +1/+1 counters for each. Prints "Amplify 1". |
+| `as this enters exile up to x creature card from your graveyard 3 counters each` | "As Mimeoplasm enters, exile up to X creature cards from your graveyard. It enters with three +1/+1 counters on it for each creature card exiled this way." (Mimeoplasm, Revered One; CR 614.1c): as it enters, its controller exiles up to X (the entering spell's X) cards of that type from their graveyard, chosen one at a time (scenarios: `choose "Serra Angel"`, `choose done`; unscripted, none), and it enters with that many counters for each. The cards are linked to the permanent (CR 607.2a): `target creature card exiled with this` targets them, `this becomes a copy of target creature card exiled with this with exceptions` printing "Mimeoplasm becomes a copy of target creature card exiled with it, except ..."; in the block, `and is` before an ability prints "except it's 0/0 and has this ability". |
 | `tribute 2`, `if tribute not paid` | Tribute (CR 702.104): as it enters, its controller chooses an opponent, who may put N +1/+1 counters on it (scenarios: that opponent's `accept "Pharagax Giant"` / `decline`; unscripted, accepted). The trigger condition `triggered when this enters if tribute not paid: ...` prints "When this creature enters, if tribute wasn't paid, ...". Prints "Tribute 2". |
 | `riot`, `living weapon`, `job select`, `activated {5}{R}: monstrosity 3`, `static as long as monstrous, this: has flying` | Riot (CR 702.136): as it enters, its controller may have it enter with an additional +1/+1 counter; if they don't, it has haste for as long as it is that object (scenarios: `accept`/`decline`). Living weapon (CR 702.92): when this Equipment enters, a "0/0 black Phyrexian Germ creature" token, then attach this to it. Job select (CR 702.182) likewise, with a "1/1 colorless Hero creature" token. Monstrosity N (CR 701.37), an effect, `X` allowed: if the source isn't monstrous, N +1/+1 counters on it and it becomes monstrous (a designation kept until it leaves the battlefield); `monstrous` is the condition "this creature is monstrous". |
 | `ingest`, `reinforce 1 {1}{R}` | Ingest (CR 702.115): whenever it deals combat damage to a player, that player exiles the top card of their library. Reinforce N—cost (CR 702.77): "{cost}, Discard this card: Put N +1/+1 counters on target creature." (activated from the hand). |
@@ -370,7 +371,9 @@ subtypes `legendary` joins them ("he's a legendary 4/4 Human Villain
 creature in addition to his other types"); `noun creature` (wording: a
 spell's token copies' abilities say "sacrifice this creature", Face
 Yourself, not "this token"; `noun permanent`: "sacrifice this permanent",
-an artifact's copy of a creature, Minion Reflector). The template author writes the block from the
+an artifact's copy of a creature, Minion Reflector; `noun token`: "sacrifice
+this token" where a legendary card would print its name, Grub, Notorious
+Auntie). The template author writes the block from the
 sentence ("Create a token that's a copy of target creature, except it's an
 artifact in addition to its other types."). A second block, `except alt {
 ... }`, is for the copy effects written `with exceptions alt` (Ember Island
@@ -611,6 +614,7 @@ onto the battlefield if it is still there.
 | `whenever you attack with one or more Faerie`, `whenever you attack a player with one or more creature with power 4 or greater` | once as you declare attackers if a matching creature attacks (CR 508.1m); with `a player`, once for each player a matching creature attacks, that player being `that player` |
 | `whenever you tap this for mana`, `whenever a player taps land for mana`, `whenever an opponent taps Mountain for mana`, `whenever you tap creature for mana` | "Whenever you tap this creature for mana", "Whenever a player taps a land for mana" (CR 106.11a): a matching permanent, controlled by that player, is tapped for mana by a mana ability (activated, or tapped while paying a cost); not a mana ability (CR 605.1b: it adds no mana), so it uses the stack. The permanent is the triggering object and its controller `that player` |
 | `whenever this transforms`, `whenever this enters or transforms` | "Whenever this creature transforms into Ashling, Rimebound" (CR 701.27): the ability is on that face, so it sees only the transformation to it; the face's name prints. `when this transforms` prints "When this creature transforms into Ultimecia, Omnipotent" (and with the face's `noun permanent`, "When this permanent transforms into Black Chocobo"). `whenever this transforms and at beginning of your first main` is one ability on an event and a step ("Whenever this creature transforms into Ashling, Rimebound and at the beginning of your first main phase, ...", CR 603.2): `and at` takes any `at beginning of <step>` trigger after another trigger |
+| `as this transforms: emblem "..."` | On the face a permanent transforms into: "As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem with ..." (with `label "Super Nova"` before it, "Super Nova — As ..."). The effects apply as the permanent turns to this face (no stack, before anything triggers on the transformation); a card entering transformed doesn't transform, so they don't apply then. No targets. |
 | `whenever one or more creature you control deal combat damage to a player`, `whenever one or more Ally you control deal combat damage to a player` | once for each player dealt combat damage by matching creatures in one combat damage step (CR 603.2c; a first-strike step and the regular one trigger separately); that player is `that player` |
 | `whenever one or more Hero you control deal damage to a player` | "Whenever one or more Heroes you control deal damage to a player": any damage, once for each player dealt damage by matching creatures at once (CR 603.2c); that player is `that player` |
 | `whenever a source you control deals noncombat damage to a creature equal to toughness` | "Whenever a source you control deals noncombat damage to a creature equal to that creature's toughness" (Taii Wakeen): one damage event of exactly the creature's toughness as it is dealt; the creature is `that creature` |
@@ -936,7 +940,8 @@ or more` ("creatures you control have total toughness 10 or greater"), `3
 different powers` ("you control three or more creatures with different
 powers", coven), `2 creatures died this turn` ("two or more creatures died
 this turn"), `creature died under your control this turn` (as they last
-existed, CR 700.4), `opponent controls more lands` ("an opponent controls
+existed, CR 700.4), `creature died under opponent's control this turn` ("a
+creature died under an opponent's control this turn"), `opponent controls more lands` ("an opponent controls
 more lands than you"), `void` ("a nonland permanent left the battlefield
 this turn or a spell was warped this turn", any player's; usually with
 `label "Void"`), `not your main phase` ("it isn't your main phase"), `cast
@@ -2149,7 +2154,10 @@ way." (Aether Spike).
 Blight (CR 701.68): `blight 2` is an effect ("blight 2": the controller
 puts two -1/-1 counters on a creature they control, chosen as it
 resolves; with none, nothing happens and `if you do` after `you may
-blight 2` fails, 701.68b) and a cost (`{T}, blight 1: ...` prints "{T},
+blight 2` fails, 701.68b; after it, `blighted creature` is that creature,
+"the blighted creature": `you may blight 1; if you do, create tapped and
+attacking token copy of blighted creature with exceptions`, Grub,
+Notorious Auntie) and a cost (`{T}, blight 1: ...` prints "{T},
 Blight 1: ..."; `additional cost blight 1` with `additional cost or {3}`
 prints "As an additional cost to cast this spell, blight 1 or pay {3}.").
 As a cost the engine puts the counters on the toughest creature its payer
@@ -2369,7 +2377,10 @@ only). A spell target may say what the spell targets:
 may be a spell or a permanent (CR 115.1): `target spell or creature`,
 `target spell or permanent with mana value 1 or greater` (the filter's
 other qualities apply to the spell too); `return target spell or
-creature to hand` returns a spell from the stack to its owner's hand. A group of
+creature to hand` returns a spell from the stack to its owner's hand;
+`target creature or spell` (`airbend up to 1 another target creature or
+spell`: "airbend up to one other target creature or spell", Aang, Swift
+Savior) is the same target printed with the permanent first. A group of
 targets can be one subject: `up to 2 target creature gets +2/+0`
 ("Up to two target creatures each get +2/+0"), later `targets 1 to 2`. A trailing
 `you control`, a leading `another`, and a type after two subtypes
@@ -3637,7 +3648,10 @@ regenerated.", Damn), `put 2 +1/+1 counters on <what>`,
 on target creature"), `put up to x +1/+0 counters on this capped 4` ("Put
 up to X +1/+0 counters on this creature. This ability can't cause the
 total number of +1/+0 counters on this creature to be greater than
-four.": the engine puts as many as it may),
+four.": the controller chooses how many as it resolves, as many as it may
+unscripted; scenarios `choose "2"`; without `capped`, `put up to 3 lore
+counters on it` prints "put up to three lore counters on it", Esper
+Terra),
 `remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal),
 `keyword counters haste, flying, first strike from target 1` ("If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying and first strike.": each kind in turn, one on the source if the target has that keyword and the source doesn't; after `choose another target creature`), `attach 1 Equipment attached to this to target 1 chosen` ("attach an Equipment that was attached to Zack Fair to that creature": an Equipment attached to the source, or unattached from it this turn by CR 704.5n after the source left; with a sacrifice cost, `put its counters on target 1` before it prints "Put Zack Fair's counters on that creature", the counters it had as it last existed),
 `return <what> to hand`, `return <what> to battlefield [with 1 +1/+1 counter]`,
@@ -4937,7 +4951,12 @@ instant or sorcery with mana value 4 or less spell`), and so may `you
 attack`: `delayed this: when next you attack this turn, untap each
 creature you control` ("When you next attack this turn, untap each
 creature you control.", All-Out Assault) triggers the next time its
-controller declares attackers.
+controller declares attackers; so may `you activate`: `delayed this: when
+next you activate an exhaust ability that isn't a mana ability this turn,
+copy it new targets` ("When you next activate an exhaust ability that
+isn't a mana ability this turn, copy it. You may choose new targets for
+the copy.", Pit Automaton: the ability activated is the triggering
+object, so `copy it` copies it, CR 707.10).
 
 Who and what (`<who>`, `<what>`): `you`, `each opponent` (`each of your
 opponents` is the same players, printed "Each of your opponents"), `each player`,
@@ -5541,7 +5560,12 @@ hand", Deadly Brew).
 ("If that card is an enchantment card, it enters tapped and attacking.",
 Summoner's Grimoire, CR 508.4): after `put ... from hand onto
 battlefield`, the card put, if it matches, is tapped and attacking what
-the source attacks. `if Lesson card is milled this way late, you gain 2
+the source attacks. After `create token copy of ...`, `if that token is
+Saga, ...` prints "If it's a Saga, ..." (Esper Terra: the token just
+created, as `if the token is ...` is, worded with "it"). `if it put is Equipment, attach that token to this`
+("If it's an Equipment, attach it to The Invincible Iron Man."): the same
+check printed with "it", then the card put attached to the source (CR
+701.3; nothing happens to a card that isn't an Equipment). `if Lesson card is milled this way late, you gain 2
 life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled
@@ -6366,6 +6390,8 @@ Forms that change only how Oracle words what an existing form does:
 | `count foreach creature card graveyarded this way` | "For each creature card put into a graveyard this way, ..." (Dread Summons: any player's graveyard; without a filter, `graveyarded this way` prints "put into your graveyard"). After one player's mill the filtered count names that graveyard: `mill X cards; target player loses count each 2 creature card graveyarded this way life` ("... put into your graveyard this way", Liliana's Indignation), `target player mills 4 cards; you draw count each creature card graveyarded this way cards` ("... put into their graveyard this way", Coerced Confession) |
 | `replace damage from permanent you control to opponent and permanent an opponent controls: plus count equal fire counters on this` | "... it deals that much damage plus an amount of damage equal to the number of fire counters on this enchantment instead." (Fated Firepower; `plus count where ...` prints "instead it deals that much damage plus X, where X is ...") |
 | `delayed this: copy that spell new targets when next you cast spell this turn` | "copy the next spell you cast this turn when you cast it. You may choose new targets for the copy." (Flamehold Grappler: the effect first; the same delayed trigger as `when next you cast spell this turn, copy that spell new targets`) |
+| `add {W}{U}{B}{R}{G}{W}{U}{B}{R}{G}` | "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}." (Esper Terra; wording only: `add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}` prints the symbols together, Ramos, Dragon Engine) |
+| `dig 7 take Hero or Equipment or Vehicle card may onto battlefield transform rest bottom random` | "... You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. If it's a double-faced card, you may transform it. Put the rest on the bottom of your library in a random order." (Nick Fury, Agent of S.H.I.E.L.D.): after the card is put, its controller may transform it; only a double-faced card is asked about (CR 701.27c) |
 | `dig X reveal take any permanent with mana value X or less card may onto battlefield rest graveyard reword` | "... You may put any number of permanent cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard." (Genesis Wave: a dig's mana value X is the spell's X when the dig's count isn't a count of its own) |
 | `dig 6 take land card may onto battlefield tapped rest bottom random short` | "... Put the rest on the bottom in a random order." (Kaslem's Stonetree) |
 | `whenever you put one or more +1/+1 counters on one or more other Hero you control` | "Whenever you put one or more +1/+1 counters on one or more other Heroes you control": once for the permanents counters were put on together (CR 603.2c; without `one or more` before the filter, once for each permanent) |
