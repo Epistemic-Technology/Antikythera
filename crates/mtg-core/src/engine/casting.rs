@@ -11960,6 +11960,8 @@ impl GameState {
         self.log_event(crate::card::TurnEvent::Cast, caster, 1);
         if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
+        } else {
+            self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);
         }
         // Void: "a spell was warped this turn" (CR 702.185).
         if self.objects[spell].alt == crate::state::AltCast::Warp {
@@ -14902,12 +14904,7 @@ impl GameState {
             if k == 0 {
                 let from = self.objects[card].zone;
                 let new = self.put_onto_battlefield(card, p);
-                self.player_mut(p).lands_played_this_turn += 1;
-                self.emit(Event::LandPlayed {
-                    player: p,
-                    land: new,
-                    from,
-                });
+                self.land_played(p, new, from);
                 ctx.did = true;
             }
         }
@@ -23469,12 +23466,7 @@ impl GameState {
                         if k == 0 {
                             let from = self.objects[card].zone;
                             let new = self.put_onto_battlefield(card, me);
-                            self.player_mut(me).lands_played_this_turn += 1;
-                            self.emit(Event::LandPlayed {
-                                player: me,
-                                land: new,
-                                from,
-                            });
+                            self.land_played(me, new, from);
                         }
                     } else {
                         let s = shown(&shown_as, card);

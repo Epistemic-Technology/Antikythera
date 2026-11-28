@@ -116,6 +116,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Drew, _, _, n) => StaticCond::CardsDrawnThisTurn(n),
         (TurnEvent::Discarded, ..) => StaticCond::DiscardedThisTurn,
         (TurnEvent::Descended, ..) => StaticCond::DescendedThisTurn,
+        (TurnEvent::PlayedNotFromHand, ..) => StaticCond::PlayedNotFromHandThisTurn,
         (TurnEvent::LeftGraveyard, ..) => StaticCond::LeftGraveyardThisTurn,
         (TurnEvent::CardToGraveyard, ..) => {
             StaticCond::CardToGraveyardThisTurn(card_types(count.types))
@@ -215,6 +216,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         flash_if_may: false,
         flash_if_named: false,
         flash_label: None,
+        cast_only_label: None,
         flash_cleanup: def.flash_cleanup,
         pronoun: None,
         self_noun: None,

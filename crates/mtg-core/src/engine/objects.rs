@@ -1927,6 +1927,16 @@ impl GameState {
         }
     }
 
+    /// A land was played (CR 305.1): counted against the player's land
+    /// plays, and in the turn log if not from their hand.
+    pub(super) fn land_played(&mut self, player: PlayerId, land: ObjId, from: Zone) {
+        self.player_mut(player).lands_played_this_turn += 1;
+        if from != Zone::Hand {
+            self.log_event(TurnEvent::PlayedNotFromHand, player, 1);
+        }
+        self.emit(Event::LandPlayed { player, land, from });
+    }
+
     /// Count `n` events of a kind for `p` in the turn log (`TurnLog::tally`;
     /// life for the life kinds), the one place each kind is counted, and
     /// refresh the statics that read it (`history_bump`).

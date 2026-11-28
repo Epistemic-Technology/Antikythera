@@ -933,7 +933,10 @@ has more cards in hand` ("an opponent controls more creatures than you",
 spell this turn"; `didn't cast this turn` prints "you didn't cast a spell
 this turn"), `not cast from hand this turn` ("you haven't cast a
 spell from your hand this turn": a spell cast from a graveyard or exile
-doesn't count), `more cards in hand than each
+doesn't count), `played or cast not from hand this turn` ("you've played
+a land or cast a spell this turn from anywhere other than your hand",
+Spider-Man 2099: a land played or a spell cast from a graveyard, exile, a
+library, ...), `more cards in hand than each
 opponent`, `opponent poisoned` ("an opponent is poisoned"), `opponent poison
 3 or more`, `you own card in exile`, `you own adventurer card in exile`
 ("you own a card in exile that has an Adventure": by its printed
@@ -6565,7 +6568,7 @@ Forms that change only how Oracle words what an existing form does:
 | `count each opponents more cards in their hand` | "for each opponent who has more cards in their hand than you" (Consuming Tide; `... in hand` prints "in hand") |
 | `then if you have 7 cards in your graveyard, ...` | "Then if you have seven or more cards in your graveyard, ..." (Search for Azcanta; `7 cards in your graveyard` prints "there are seven or more cards in your graveyard") |
 | `return all unchosen nonland permanent not chosen this way to hand` | "Return all nonland permanents not chosen this way to their owners' hands." (Consuming Tide) |
-| `cast only not early turn` | "You can't cast Jace Reawakened during your first, second, or third turns of the game." (CR 601.3; Spider-Man 2099's wording too): castable only while it isn't its caster's first, second, or third turn of the game; on another player's turn the ban doesn't apply. |
+| `cast only not early turn` | "You can't cast Jace Reawakened during your first, second, or third turns of the game." (CR 601.3; Spider-Man 2099's wording too): castable only while it isn't its caster's first, second, or third turn of the game; on another player's turn the ban doesn't apply. `label "From the Future" cast only not early turn` prints the ability word before it ("From the Future — You can't cast ..."; any `cast only`, wording only). |
 | `additional cost waterbend {X}` | "As an additional cost to cast this spell, waterbend {X}." (Crashing Wave, Foggy Swamp Visions; CR 107.3, 701.67): X is the spell's, announced as it is cast (`cast "Crashing Wave" x 2` in scenarios), and up to X of the caster's untapped artifacts and creatures may each pay {1} of it. |
 | `tap up to X target creature then distribute 3 stun counters among any number of tapped creature your opponents control` | "Tap up to X target creatures, then distribute three stun counters among any number of tapped creatures your opponents control." (Crashing Wave): untargeted, divided as the effect happens (CR 608.2d), one counter at a time on a matching permanent the controller chooses (scenarios: a `choose` per counter); a literal number only. |
 | `target creature gets +2/+0 count each cards discarded together until end of turn` | In `whenever you discard one or more cards`: "target creature gets +2/+0 until end of turn for each card discarded this way" (Captain Howler, Sea Scourge): the cards the triggering discard took. |

@@ -363,6 +363,10 @@ pub struct Card {
     /// instant and/or sorcery cards in your graveyard, you may cast this
     /// spell as though it had flash.", Swift Reckoning; wording only).
     pub flash_label: Option<String>,
+    /// `label "From the Future" cast only not early turn`: the ability
+    /// word before the casting restriction ("From the Future — You can't
+    /// cast Spider-Man 2099 during ...", wording only).
+    pub cast_only_label: Option<String>,
     /// `flash with cleanup sacrifice`: "You may cast this spell as though
     /// it had flash. If you cast it any time a sorcery couldn't have been
     /// cast, the controller of the permanent it becomes sacrifices it at
@@ -461,6 +465,7 @@ impl Card {
             flash_if_may: false,
             flash_if_named: false,
             flash_label: None,
+            cast_only_label: None,
             flash_cleanup: false,
             pronoun: None,
             self_noun: None,
@@ -4217,6 +4222,10 @@ pub enum StaticCond {
     },
     /// `descended this turn`: "you descended this turn".
     DescendedThisTurn,
+    /// `played or cast not from hand this turn`: "you've played a land or
+    /// cast a spell this turn from anywhere other than your hand"
+    /// (`TurnEvent::PlayedNotFromHand`).
+    PlayedNotFromHandThisTurn,
     /// `3 cards left your graveyard this turn`, `1 cards exiled this
     /// turn`: a turn-log count (`Tally`) of `n` or more.
     Tally {

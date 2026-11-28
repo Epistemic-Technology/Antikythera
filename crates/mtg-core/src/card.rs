@@ -3770,11 +3770,16 @@ pub enum TurnEvent {
     /// "flip a coin" or "flip five coins"): "The first time you flip one
     /// or more coins each turn" (`Replacement::WinFirstFlips`).
     CoinFlips,
+    /// Lands the player played (CR 305.1) and spells the player cast (CR
+    /// 601.2a) from anywhere other than their hand ("if you've played a
+    /// land or cast a spell this turn from anywhere other than your
+    /// hand", Spider-Man 2099).
+    PlayedNotFromHand,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 46;
+    pub const COUNT: usize = 47;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3809,6 +3814,7 @@ impl TurnEvent {
             | TurnEvent::TurnedFaceUp => true,
             TurnEvent::TokenEvents
             | TurnEvent::CoinFlips
+            | TurnEvent::PlayedNotFromHand
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered

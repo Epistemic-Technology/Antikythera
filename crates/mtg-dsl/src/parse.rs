@@ -1420,6 +1420,7 @@ impl P {
             flash_if_may: false,
             flash_if_named: false,
             flash_label: None,
+            cast_only_label: None,
             flash_cleanup: false,
             pronoun: None,
             self_noun: None,
@@ -1745,6 +1746,17 @@ impl P {
                 if !self.at_word("flash") {
                     return self.fail("expected `flash` after its label");
                 }
+                self.card_statement(card)
+            }
+            // `label "From the Future" cast only not early turn`
+            // (Spider-Man 2099).
+            "label"
+                if matches!(self.peek_at(1), Some(Tok::Str(_)))
+                    && self.word_at(2).as_deref() == Some("cast")
+                    && self.word_at(3).as_deref() == Some("only") =>
+            {
+                self.pos += 1;
+                card.cast_only_label = Some(self.string()?);
                 self.card_statement(card)
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -7166,6 +7178,11 @@ impl P {
         }
         if self.eat_words(&["descended", "this", "turn"]) {
             return Ok(StaticCond::DescendedThisTurn);
+        }
+        if self.eat_words(&[
+            "played", "or", "cast", "not", "from", "hand", "this", "turn",
+        ]) {
+            return Ok(StaticCond::PlayedNotFromHandThisTurn);
         }
         if self.eat_words(&["spell", "number"]) {
             let n = self.number()?;

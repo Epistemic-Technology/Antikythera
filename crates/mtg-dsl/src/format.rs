@@ -163,14 +163,18 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.cast_only {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
         let c = static_cond(c);
+        let pre = card
+            .cast_only_label
+            .as_ref()
+            .map_or_else(String::new, |l| format!("label {l:?} "));
         if early {
-            let _ = writeln!(out, "  cast only not early turn");
+            let _ = writeln!(out, "  {pre}cast only not early turn");
         } else if card.cast_only_cant {
-            let _ = writeln!(out, "  cast only unless {c}");
+            let _ = writeln!(out, "  {pre}cast only unless {c}");
         } else if c.starts_with("during") || c.starts_with("before") {
-            let _ = writeln!(out, "  cast only {c}");
+            let _ = writeln!(out, "  {pre}cast only {c}");
         } else {
-            let _ = writeln!(out, "  cast only if {c}");
+            let _ = writeln!(out, "  {pre}cast only if {c}");
         }
     }
     if let Some(k) = &card.kicker {
@@ -9852,6 +9856,9 @@ fn static_cond(c: &StaticCond) -> String {
             "gained and lost life this turn".to_string()
         }
         StaticCond::DescendedThisTurn => "descended this turn".to_string(),
+        StaticCond::PlayedNotFromHandThisTurn => {
+            "played or cast not from hand this turn".to_string()
+        }
         StaticCond::Tally { what, n } => format!("{n} {}", what.words().join(" ")),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;

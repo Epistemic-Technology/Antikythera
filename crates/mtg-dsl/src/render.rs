@@ -26824,6 +26824,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you gained and lost life this turn".to_string()
         }
         StaticCond::DescendedThisTurn => "you descended this turn".to_string(),
+        StaticCond::PlayedNotFromHandThisTurn => {
+            "you've played a land or cast a spell this turn from anywhere other than your hand"
+                .to_string()
+        }
         StaticCond::Tally { what, n } => tally_cond(*what, *n),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;
@@ -30687,6 +30691,15 @@ fn one_counter_of_kinds(options: &[Effect]) -> Option<(Recipient, Vec<CounterKin
 /// "Cast this spell only during combat.", "Cast this spell only if you
 /// control a creature." (CR 601.3).
 fn cast_only_text(card: &Card) -> Option<String> {
+    let text = cast_only_bare(card)?;
+    Some(match &card.cast_only_label {
+        // "From the Future — You can't cast Spider-Man 2099 ...".
+        Some(l) => format!("{l} — {text}"),
+        None => text,
+    })
+}
+
+fn cast_only_bare(card: &Card) -> Option<String> {
     // "Threshold — You can't cast this spell unless there are seven or
     // more cards in your graveyard." (Proft, Sinister Mastermind).
     if card.cast_only_cant {

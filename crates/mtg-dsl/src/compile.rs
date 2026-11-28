@@ -3284,6 +3284,9 @@ impl Compiler<'_> {
             StaticCond::DescendedThisTurn => {
                 StaticCondition::happened(TurnEvent::Descended, TurnWho::You)
             }
+            StaticCond::PlayedNotFromHandThisTurn => {
+                StaticCondition::happened(TurnEvent::PlayedNotFromHand, TurnWho::You)
+            }
             // The Nth: exactly N - 1 cast before it.
             StaticCond::SpellNumber(n) => StaticCondition::Happened {
                 count: TurnCount::of(TurnEvent::Cast, TurnWho::You),

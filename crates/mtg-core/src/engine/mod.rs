@@ -2284,12 +2284,7 @@ impl GameState {
                         ..replace::Enter::default()
                     },
                 );
-                self.player_mut(player).lands_played_this_turn += 1;
-                self.emit(Event::LandPlayed {
-                    player,
-                    land: new,
-                    from,
-                });
+                self.land_played(player, new, from);
             }
             (Flow::Priority, Choice::Unlock { obj, door }) => {
                 // CR 709.5e: a special action; the player keeps priority.
@@ -2337,12 +2332,7 @@ impl GameState {
                 }
                 let from = self.objects[card].zone;
                 let new = self.move_object(card, Zone::Battlefield, true);
-                self.player_mut(player).lands_played_this_turn += 1;
-                self.emit(Event::LandPlayed {
-                    player,
-                    land: new,
-                    from,
-                });
+                self.land_played(player, new, from);
             }
             // Every way to cast a card from priority (`cast_way`): one
             // description of it, one way to begin the cast.
