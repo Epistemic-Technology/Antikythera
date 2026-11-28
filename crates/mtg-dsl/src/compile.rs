@@ -3967,6 +3967,7 @@ impl Compiler<'_> {
             Recipient::TriggeringPlayer | Recipient::TriggeringThey => {
                 CoreRecipient::TriggeringPlayer
             }
+            Recipient::AttackingPlayer => CoreRecipient::AttackingPlayer,
             Recipient::DefendingPlayer | Recipient::DefendingPlayerWord => {
                 CoreRecipient::DefendingPlayer
             }
@@ -4739,10 +4740,15 @@ impl Compiler<'_> {
             Effect::ExchangeLife { with } => {
                 out.push(CoreEffect::ExchangeLife { with: r(*with) });
             }
-            Effect::GiveControl { of, to } => out.push(CoreEffect::GiveControl {
-                of: r(*of),
-                to: r(*to),
-            }),
+            Effect::GiveControl { of, to, untap } => {
+                out.push(CoreEffect::GiveControl {
+                    of: r(*of),
+                    to: r(*to),
+                });
+                if *untap {
+                    out.push(CoreEffect::Untap { to: r(*of) });
+                }
+            }
             Effect::Airbend { what } => {
                 for w in what {
                     out.push(CoreEffect::Airbend { what: r(*w) });
@@ -7358,6 +7364,12 @@ impl Compiler<'_> {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfExcessDamage(then));
             }
+            Effect::PutGraveyardedInHand => out.push(CoreEffect::ChooseAct {
+                act: mtg_core::card::ChooseAct::MilledToHand,
+                filter: mtg_core::card::ObjFilter::default(),
+                count: mtg_core::card::Num::N(1),
+                up_to: false,
+            }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
                 act: mtg_core::card::ChooseAct::DiscardedToBattlefield,
                 filter: mtg_core::card::ObjFilter::default(),

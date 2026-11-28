@@ -431,7 +431,10 @@ card from graveyard`, `exile top creature card from graveyard`: "Exile the
 top card of your graveyard", "Exile the top creature card of your
 graveyard", the most recent, CR 404.2; `exile 2 cards from graveyard and
 this`: "Exile two cards from your graveyard and this creature", one
-part), `pay 3
+part; `exile this and 2 named this cards from graveyard`: "Exile this
+card and two other cards named Say Its Name from your graveyard", an
+ability activated from the graveyard exiling itself and two other
+matching cards, the name read from the source), `pay 3
 life`, `pay half life` ("Pay half your life, rounded up", CR 107.1a:
 always payable), `pay x life` (a spell's additional cost: "As an additional cost to
 cast this spell, pay X life."; X is announced as the spell is cast, at most
@@ -1883,7 +1886,12 @@ indefinitely (`an opponent gains control of this artifact`: "An opponent
 gains control of this artifact.", the game's one opponent; `another
 player gains control of target Treasure you control`: "Choose another
 player. That player gains control of target Treasure you control.", the
-controller's choice, which with two players is the opponent). A following
+controller's choice, which with two players is the opponent;
+`attacking player gains control of this and untaps it`: "the attacking
+player gains control of this artifact and untaps it", Contested Game
+Ball: `attacking player` is the active player, who declared the
+attackers, CR 506.2, and `and untaps it` untaps the permanent after).
+A following
 `if they do,` prints "If they do, ..." and holds
 only if the permanent changed hands (Stiltzkin); `you may have` prints "you
 may have target opponent gain control of ...". `whenever an opponent gains
@@ -5492,7 +5500,12 @@ untap this` ("If that player discards an artifact card this way, untap
 this creature.", Lumengrid Augur: after `target player draws ... then
 target 1 discards ...`, any card discarded), `if you put Town card into hand this way, ...`,
 `if you put no cards into hand this way, ...` ("If you put no cards into
-your hand this way", Nashi), `if you returned Squirrel card to hand this
+your hand this way", Nashi), `if you put noncreature nonland card into
+graveyard this way, put that card from graveyard into hand` (after
+`surveil 1`: "If you put a noncreature, nonland card into your graveyard
+this way, put that card into your hand.", Chandra, Chill of Compliance:
+a card the resolution put from the library into the graveyard, still
+there), `if you returned Squirrel card to hand this
 way, ...` ("If you returned a Squirrel card to your hand this way"), `if
 you drew cards this way, ...` ("If you draw one or more cards this way":
 cards put into your hand, Transcendent Archaic), `if you discard land card

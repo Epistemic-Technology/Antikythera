@@ -5759,6 +5759,11 @@ impl GameState {
         filter: Option<&crate::card::ObjFilter>,
         source: ObjId,
     ) -> SmallVec<[ObjId; 8]> {
+        // "two other cards named Say Its Name": the name the source has.
+        let filled = filter
+            .filter(|f| f.same.is_some())
+            .map(|f| self.with_same_of(f, Some(source)));
+        let filter = filled.as_ref().or(filter);
         self.player(p)
             .graveyard
             .iter()
@@ -13366,6 +13371,8 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // CR 506.2: the active player is the attacking player.
+            Recipient::AttackingPlayer => out.push(Target::Player(self.active_player)),
             Recipient::DefendingPlayer => {
                 let attacked = ctx
                     .trigger_obj

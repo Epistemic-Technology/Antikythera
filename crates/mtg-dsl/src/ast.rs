@@ -1229,6 +1229,10 @@ pub struct Cost {
     /// your graveyard and this creature" (with `exile_this`), one cost
     /// part.
     pub exile_this_joined: bool,
+    /// `exile this and 2 named this cards from graveyard`: "Exile this
+    /// card and two other cards named Say Its Name from your graveyard"
+    /// (with `exile_self` and `exile_cards`), one cost part.
+    pub exile_self_joined: bool,
     /// Crew's cost (from its expansion).
     pub crew: u32,
     /// `pay 2 energy`: "Pay {E}{E}".
@@ -5959,6 +5963,9 @@ pub enum Recipient {
     /// player" where `defending player` as an object prints "the player
     /// or planeswalker it's attacking" (Tormentor's Helm's older wording).
     DefendingPlayerWord,
+    /// `attacking player`: "the attacking player" (the active player in
+    /// combat, CR 506.2).
+    AttackingPlayer,
     EachCreature,
     EachPlayer,
     EachCreatureYouControl,
@@ -7837,6 +7844,10 @@ pub enum Effect {
     GiveControl {
         of: Recipient,
         to: Recipient,
+        /// `... gains control of this and untaps it`: "the attacking player
+        /// gains control of this artifact and untaps it" (Contested Game
+        /// Ball): the permanent is untapped after.
+        untap: bool,
     },
     /// `exchange life totals with target opponent` (CR 701.12c); a
     /// following `if you do,` prints "If you lost life this way, ...".
@@ -8740,6 +8751,12 @@ pub enum Effect {
     /// battlefield tapped" (Silvan Reveler): the card discarded this way,
     /// still in the graveyard (`ChooseAct::DiscardedToBattlefield`).
     PutDiscardedIt,
+    /// `put that card from graveyard into hand`, after `if you put
+    /// noncreature nonland card into graveyard this way` (a surveil):
+    /// "put that card into your hand" (Chandra, Chill of Compliance): the
+    /// card this resolution put from the library into the graveyard, still
+    /// there (`ChooseAct::MilledToHand`).
+    PutGraveyardedInHand,
     /// `either if that target 1 is with power 2 or less, if you control
     /// other Lizard, <sentence>`: "If that creature's power is 2 or less or
     /// if you control another Lizard, ..."; `either same if you control

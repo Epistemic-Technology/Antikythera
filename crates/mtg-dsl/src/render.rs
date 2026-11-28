@@ -2693,6 +2693,7 @@ impl<'a> Ctx<'a> {
             }
             Recipient::DefendingPlayer => "the player or planeswalker it's attacking".to_string(),
             Recipient::DefendingPlayerWord => "defending player".to_string(),
+            Recipient::AttackingPlayer => "the attacking player".to_string(),
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::EachPlayer => "each player".to_string(),
             // "Creatures you control get +2/+1 until end of turn. Untap
@@ -5808,6 +5809,24 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                             format!("{} {kind}cards", count_words(n, "one"))
                         };
                         parts.push(format!("Exile the top {what} of your graveyard"));
+                        continue;
+                    }
+                    if cost.exile_self_joined {
+                        // "Exile this card and two other cards named Say
+                        // Its Name from your graveyard": the name after
+                        // the noun.
+                        let kind = kind.trim();
+                        let (pre, post) = match kind.strip_prefix("named ") {
+                            Some(name) => (String::new(), format!(" named {name}")),
+                            None if kind.is_empty() => (String::new(), String::new()),
+                            None => (format!("{kind} "), String::new()),
+                        };
+                        let what = if n == Num::N(1) {
+                            format!("another {pre}card{post}")
+                        } else {
+                            format!("{} other {pre}cards{post}", count_words(n, "a"))
+                        };
+                        parts.push(format!("Exile this card and {what} from your graveyard"));
                         continue;
                     }
                     let what = if n == Num::N(1) {
@@ -9483,7 +9502,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.lost_life_did = true;
             Clause::imperative(format!("exchange life totals with {}", ctx.obj(*with)))
         }
-        Effect::GiveControl { of, to } => {
+        Effect::GiveControl { of, to, untap } => {
             let s = ctx.subj(*to);
             let v = ctx.verb(*to, "gains", "gain");
             // "that player gains control of Kain" (Kain, Traitorous
@@ -9507,7 +9526,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 s
             };
-            Clause::with_subject(*to, s, format!("{v} control of {o}"))
+            let tail = if *untap {
+                format!(" and {} it", ctx.verb(*to, "untaps", "untap"))
+            } else {
+                String::new()
+            };
+            Clause::with_subject(*to, s, format!("{v} control of {o}{tail}"))
         }
         Effect::ExchangeControl { what } => {
             let o = if what.len() == 1 {
@@ -14970,6 +14994,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 body.trim_end_matches('.')
             ))
         }
+        Effect::PutGraveyardedInHand => {
+            Clause::imperative("put that card into your hand".to_string())
+        }
         Effect::PutDiscardedIt => Clause::imperative(
             "put it from your graveyard onto the battlefield tapped".to_string(),
         ),
@@ -19139,6 +19166,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         // "If you put a Cave onto the battlefield this way" (Spelunking).
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
             format!("you put {what} onto the battlefield this way")
+        }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInGraveyard => {
+            format!("you put {what} into your graveyard this way")
         }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
             "you search your library this way".to_string()

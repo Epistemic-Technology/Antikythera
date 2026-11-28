@@ -769,6 +769,7 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
         Recipient::DefendingPlayerWord,
     ),
     (&["defending", "player"], Recipient::DefendingPlayer),
+    (&["attacking", "player"], Recipient::AttackingPlayer),
     (&["that", "token"], Recipient::CreatedObject),
     (&["that", "created", "creature"], Recipient::CreatedThat),
     (&["that", "created", "token"], Recipient::CreatedThatToken),
@@ -9923,6 +9924,14 @@ impl P {
                 && self.eat_words(&["onto", "battlefield"])
             {
                 mtg_core::card::ThisWay::PutOntoBattlefield
+            } else if verb == mtg_core::card::ThisWay::PutInHand
+                && self.eat_words(&["into", "graveyard"])
+            {
+                // `you put noncreature nonland card into graveyard this
+                // way`: "If you put a noncreature, nonland card into your
+                // graveyard this way" (after a surveil, Chandra, Chill of
+                // Compliance).
+                mtg_core::card::ThisWay::PutInGraveyard
             } else {
                 if verb == mtg_core::card::ThisWay::PutInHand {
                     self.expect_words(&["into", "hand"])?;
@@ -10361,6 +10370,9 @@ impl P {
             "tapped",
         ]) {
             return Ok(Effect::PutDiscardedIt);
+        }
+        if self.eat_words(&["put", "that", "card", "from", "graveyard", "into", "hand"]) {
+            return Ok(Effect::PutGraveyardedInHand);
         }
         // `either [same] if <check>, if <check>, <sentence>`: either check
         // ("If you do or if you control another Dinosaur, ...").
@@ -11511,12 +11523,21 @@ impl P {
                     // "Target opponent gains control of target permanent
                     // you control.": another player, indefinitely.
                     if subject != Recipient::You {
-                        return Ok(Effect::GiveControl { of, to: subject });
+                        let untap = self.eat_words(&["and", "untaps", "it"]);
+                        return Ok(Effect::GiveControl {
+                            of,
+                            to: subject,
+                            untap,
+                        });
                     }
                     // "You gain control of those creatures." (Riches): for
                     // good, the subject printed.
                     if self.eat_word("indefinitely") {
-                        return Ok(Effect::GiveControl { of, to: subject });
+                        return Ok(Effect::GiveControl {
+                            of,
+                            to: subject,
+                            untap: false,
+                        });
                     }
                     self.until_end_of_turn();
                     return Ok(Effect::GainControl { of, forever: false });
@@ -25493,7 +25514,10 @@ impl P {
                         cost.order.push(CostItem::Exile);
                     }
                     // "Exile this artifact" (CR 602.2b).
-                    "exile" if self.at_words(&["exile", "this"]) => {
+                    "exile"
+                        if self.at_words(&["exile", "this"])
+                            && self.word_at(2).as_deref() != Some("and") =>
+                    {
                         self.pos += 2;
                         cost.exile_this = true;
                         cost.order.push(CostItem::Exile);
@@ -25516,7 +25540,15 @@ impl P {
                     // graveyard`.
                     "exile" => {
                         self.pos += 1;
-                        let top = self.eat_word("top");
+                        // `exile this and 2 named this cards from
+                        // graveyard`: "Exile this card and two other cards
+                        // named ~ from your graveyard" (the source is in
+                        // the graveyard; the others exclude it).
+                        if self.eat_words(&["this", "and"]) {
+                            cost.exile_self = true;
+                            cost.exile_self_joined = true;
+                        }
+                        let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
                         if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
@@ -25534,7 +25566,7 @@ impl P {
                         self.cards_word()?;
                         // `exile blue card from hand` (CR 118.9: a pitch
                         // spell's cost): cards from the hand, chosen.
-                        if !top && !x && self.eat_words(&["from", "hand"]) {
+                        if !top && !x && !cost.exile_self_joined && self.eat_words(&["from", "hand"]) {
                             cost.discard = n;
                             cost.discard_filter = filter;
                             cost.discard_exile = true;

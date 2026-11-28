@@ -496,6 +496,7 @@ impl Fmt {
             | Recipient::ThatController(_) => "that player".to_string(),
             Recipient::TriggeringThey => "they".to_string(),
             Recipient::DefendingPlayer => "defending player".to_string(),
+            Recipient::AttackingPlayer => "attacking player".to_string(),
             Recipient::DefendingPlayerWord => "that defending player".to_string(),
             Recipient::ControllerOf(_) | Recipient::TriggeringController { that: false } => {
                 "its controller".to_string()
@@ -2717,14 +2718,16 @@ impl Fmt {
             Effect::GiveControl {
                 of,
                 to: Recipient::You,
+                ..
             } => format!(
                 "you gain control of {} indefinitely",
                 self.recipient(*of, t)
             ),
-            Effect::GiveControl { of, to } => format!(
-                "{} gains control of {}",
+            Effect::GiveControl { of, to, untap } => format!(
+                "{} gains control of {}{}",
                 self.recipient(*to, t),
-                self.recipient(*of, t)
+                self.recipient(*of, t),
+                if *untap { " and untaps it" } else { "" }
             ),
             Effect::GraveyardToBattlefield {
                 filter: f,
@@ -4719,6 +4722,7 @@ impl Fmt {
             }
             Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
+            Effect::PutGraveyardedInHand => "put that card from graveyard into hand".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
             Effect::Either { conds, then, same } => {
@@ -5671,6 +5675,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutOntoBattlefield => {
             format!("you put {what} onto battlefield this way")
+        }
+        ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInGraveyard => {
+            format!("you put {what} into graveyard this way")
         }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::Searched => {
             "you search library this way".to_string()
@@ -8744,7 +8751,8 @@ fn cost_text(c: &Cost) -> String {
                     let cards = if g.x || g.n > 1 { "cards" } else { "card" };
                     let top = if g.top { "top " } else { "" };
                     let this = if c.exile_this_joined { " and this" } else { "" };
-                    parts.push(format!("exile {top}{n}{what}{cards} from graveyard{this}"));
+                    let own = if c.exile_self_joined { "this and " } else { "" };
+                    parts.push(format!("exile {own}{top}{n}{what}{cards} from graveyard{this}"));
                 }
             }
             CostItem::FromGraveyard => parts.push("from graveyard".to_string()),

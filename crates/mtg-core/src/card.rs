@@ -5161,6 +5161,10 @@ pub enum Recipient {
     TriggeringPlayer,
     /// The player the triggering creature is attacking.
     DefendingPlayer,
+    /// "the attacking player" (Contested Game Ball, after "Whenever you're
+    /// dealt combat damage"): the active player, who declared the
+    /// attackers (CR 506.2).
+    AttackingPlayer,
     /// Every creature on the battlefield.
     EachCreature,
     /// Every player in the game.
