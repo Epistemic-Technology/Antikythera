@@ -1685,6 +1685,12 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddMana(m) => Effect::AddMana(m.clone()),
             CoreEffect::AddManaOneOf(m) => Effect::AddManaOneOf(m.clone()),
+            // A count of the chosen color is the resolution's choice (the
+            // permanent's own choice with a count compiles to `Any`).
+            CoreEffect::AddManaTimes {
+                mana: mtg_core::mana::Mana::Chosen,
+                count: count @ mtg_core::card::Num::Count(_),
+            } => Effect::AddManaResolvedColor { count: *count },
             CoreEffect::AddManaTimes { mana, count } => Effect::AddManaTimes {
                 mana: *mana,
                 count: *count,

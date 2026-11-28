@@ -2204,6 +2204,11 @@ impl P {
     #[allow(clippy::too_many_lines)] // one arm per form of `add`
     fn add_effect(&mut self) -> R<Effect> {
         if self.eat_word("chosen") {
+            // `add chosen color count each ...` after `choose color`: the
+            // color the resolution chose (Radiant Lotus).
+            if self.eat_word("color") {
+                return Ok(Effect::AddManaResolvedColor { count: self.num()? });
+            }
             // `add chosen 2`: "Add two mana of the chosen color."
             if let Some(Tok::Num(n)) = self.peek() {
                 let n = *n;
@@ -25798,6 +25803,7 @@ impl P {
                     "sacrifice" | "may" | "tap"
                         if (matches!(self.word_at(0).as_deref(), Some("sacrifice" | "tap"))
                             && matches!(self.word_at(1).as_deref(), Some("any" | "x")))
+                            || self.at_words(&["sacrifice", "one", "or", "more"])
                             || (self.word_at(0).as_deref() == Some("may")
                                 && matches!(
                                     self.word_at(1).as_deref(),
@@ -25813,6 +25819,11 @@ impl P {
                         }
                         cost.sacrifice_any = if self.eat_word("x") {
                             3
+                        } else if self.eat_words(&["one", "or", "more"]) {
+                            // `sacrifice one or more artifact`: "Sacrifice
+                            // one or more artifacts" (Radiant Lotus), X at
+                            // least 1.
+                            4
                         } else {
                             self.expect_words(&["any", "number"])?;
                             if may { 2 } else { 1 }

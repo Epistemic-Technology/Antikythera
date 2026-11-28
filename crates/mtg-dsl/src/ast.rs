@@ -7271,6 +7271,14 @@ pub enum Effect {
         mana: Mana,
         count: Num,
     },
+    /// `add chosen color count each 3 artifact sacrificed this way` after
+    /// `choose color`: "adds three mana of the chosen color for each
+    /// artifact sacrificed this way" (Radiant Lotus), the color the
+    /// resolution chose (CR 608.2d), so inside `<player> does` the
+    /// controller's choice, not that player's.
+    AddManaResolvedColor {
+        count: Num,
+    },
     /// `add 2 mana any combination`, `add 3 mana any combination of
     /// {R}{G}`, `add 2 mana different colors`: "Add two mana in any
     /// combination of colors.", "... of {R} and/or {G}.", "Add two mana of

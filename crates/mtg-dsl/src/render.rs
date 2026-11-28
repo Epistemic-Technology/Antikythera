@@ -5768,10 +5768,10 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     };
                     parts.push(format!(
                         "{lead} {} {}",
-                        if cost.sacrifice_any == 3 {
-                            "X"
-                        } else {
-                            "any number of"
+                        match cost.sacrifice_any {
+                            3 => "X",
+                            4 => "one or more",
+                            _ => "any number of",
                         },
                         filter_phrase(f, ctx.card, true)
                     ));
@@ -6774,6 +6774,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::SpellEntersWith { count, .. }
         | Effect::DistributeCounters { count, .. }
         | Effect::AddManaTimes { count, .. }
+        | Effect::AddManaResolvedColor { count }
         | Effect::AddManaCombination { count, .. }
         | Effect::AddManaOneOfTimes { count, .. }
         | Effect::EmpowerJace { count }
@@ -8799,6 +8800,11 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                 ) {
                     c.text = c.text.replacen("X mana", "one mana", 1);
+                }
+                if matches!(e, Effect::AddManaResolvedColor { .. }) {
+                    c.text = c
+                        .text
+                        .replacen("X mana", &format!("{} mana", count_words(Num::N(per), "one")), 1);
                 }
                 // "that creature enters with an additional +1/+1 counter on
                 // it for each Dog and/or Wolf you control" (Torgal).
@@ -16231,6 +16237,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             mana: Mana::Chosen,
             count: Num::Count(_),
         } => Clause::imperative("choose a color. Add X mana of that color".to_string()),
+        // "Target player adds three mana of the chosen color for each
+        // artifact sacrificed this way." (Radiant Lotus, after "Choose a
+        // color.").
+        Effect::AddManaResolvedColor { .. } => {
+            Clause::imperative("add X mana of the chosen color".to_string())
+        }
         // "add that much {R}" (Raphael, after "is dealt damage").
         Effect::AddManaTimes {
             mana,
@@ -18874,7 +18886,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .replace("your graveyard", "their graveyard");
             let third = |v: &str| -> String {
                 match v {
-                    "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
+                    "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
                     | "sacrifice" | "shuffle" | "exile" | "return" | "mill" | "scry"
                     | "surveil" | "gain" | "lose" | "search" => {
                         if v.ends_with('s') || v.ends_with('h') {

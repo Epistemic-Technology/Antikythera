@@ -50,3 +50,47 @@ scenario "Gathering Stone: at the upkeep, declining both keeps the card on top" 
   assert hand A contains "Llanowar Elves"
   assert library A contains "Island"
 }
+
+# Radiant Lotus: "{T}, Sacrifice one or more artifacts: Choose a color.
+# Target player adds three mana of the chosen color for each artifact
+# sacrificed this way. (Activate only as an instant.)"
+scenario "Radiant Lotus: itself and another artifact make six mana of the chosen color" {
+  battlefield A: "Radiant Lotus", "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  hand A: "Blaze"
+  turn 1 A: activate "Radiant Lotus" x 2 targeting player A
+  turn 1 A: choose red
+  turn 1 A: cast "Blaze" x 5 targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert graveyard A contains "Radiant Lotus"
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Radiant Lotus: one artifact, three mana" {
+  battlefield A: "Radiant Lotus", "Ornithopter"
+  hand A: "Blaze"
+  turn 1 A: activate "Radiant Lotus" x 1 targeting player A
+  turn 1 A: choose "Radiant Lotus"
+  turn 1 A: choose red
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert graveyard A contains "Radiant Lotus"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Radiant Lotus: the target player gets the mana, of the color its controller chose" {
+  battlefield A: "Radiant Lotus", 2 "Forest"
+  hand A: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Radiant Lotus" x 1 targeting player B
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  # The mana is B's until the step ends.
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 17
+  assert graveyard A contains "Radiant Lotus"
+}

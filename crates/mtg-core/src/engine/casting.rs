@@ -8181,13 +8181,14 @@ impl GameState {
             _ => max_x,
         };
         // "Sacrifice X Goats", "Tap X untapped artifacts you control": no
-        // more than there are, the source not among them when its own {T}
-        // is paid.
+        // more than there are, the source not among those tapped when its
+        // own {T} is paid (a tapped source may still be sacrificed:
+        // "{T}, Sacrifice one or more artifacts", Radiant Lotus).
         let max_x = match ability {
             Some((source, a)) if a.cost.sacrifice_any > 0 => match &a.cost.sacrifice {
                 Some(SacCost::Filter(f)) => {
                     let mut c = self.sacrifice_candidates(caster, f, source);
-                    if a.cost.tap {
+                    if a.cost.tap && a.cost.taps_chosen() {
                         c.retain(|c| *c != source);
                     }
                     max_x.min(u32::try_from(c.len()).unwrap_or(MAX_X))
@@ -8298,8 +8299,11 @@ impl GameState {
                 ok
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
-            // "X can't be 0."
-            .filter(|x| *x > 0 || !ability.is_some_and(|(_, a)| a.cost.x_not_zero))
+            // "X can't be 0."; "Sacrifice one or more artifacts" (4).
+            .filter(|x| {
+                *x > 0
+                    || !ability.is_some_and(|(_, a)| a.cost.x_not_zero || a.cost.sacrifice_any == 4)
+            })
             .map(Choice::X)
             .collect()
     }
@@ -16306,7 +16310,14 @@ impl GameState {
             Effect::AddManaTimes { mana, count } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx);
-                let chosen = self.chosen_color_of(ctx.source);
+                // "Choose a color. Target player adds three mana of the
+                // chosen color ..." (Radiant Lotus): with no color the
+                // source chose, the one this resolution chose (CR 608.2d:
+                // the controller's, even when another player adds it).
+                let chosen = self.chosen_color_of(ctx.source).or(match ctx.chosen {
+                    Chosen::Color(c) => Some(c),
+                    _ => None,
+                });
                 if n > 0 && (*mana != Mana::Chosen || chosen.is_some()) {
                     let m = match *mana {
                         Mana::Any => {

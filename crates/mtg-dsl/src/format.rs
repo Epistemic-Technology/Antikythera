@@ -3867,6 +3867,7 @@ impl Fmt {
                 mana: Mana::Chosen,
                 count: c @ Num::Count(_),
             } => format!("add chosen {}", num(*c)),
+            Effect::AddManaResolvedColor { count } => format!("add chosen color {}", num(*count)),
             Effect::AddManaTimes { mana, count } => {
                 format!(
                     "add {} {}",
@@ -8773,10 +8774,10 @@ fn cost_text(c: &Cost) -> String {
                     } else {
                         "sacrifice"
                     },
-                    if c.sacrifice_any == 3 {
-                        "X"
-                    } else {
-                        "any number"
+                    match c.sacrifice_any {
+                        3 => "X",
+                        4 => "one or more",
+                        _ => "any number",
                     },
                     filter(f)
                 )),

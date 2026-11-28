@@ -5196,6 +5196,12 @@ impl Compiler<'_> {
                 mana: *mana,
                 count: *count,
             }),
+            // The resolution's color (`Chosen` with a count: the engine
+            // reads the color `choose color` chose).
+            Effect::AddManaResolvedColor { count } => out.push(CoreEffect::AddManaTimes {
+                mana: Mana::Chosen,
+                count: *count,
+            }),
             Effect::AddManaCombination {
                 count,
                 colors,

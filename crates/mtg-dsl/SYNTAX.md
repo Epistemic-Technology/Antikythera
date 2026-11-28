@@ -462,8 +462,12 @@ prints "This spell costs {1} less to cast for each creature tapped this
 way." in the same paragraph, X less; in an activated ability's cost,
 `sacrifice X Goat` and `tap X untapped artifact you control`, "{T},
 Sacrifice X Goats:", "Tap X untapped artifacts you control", are the
-ability's X, at most the matching permanents (not the source when its own
-{T} is paid), the engine picking them, CR 602.2b), `exert this` ("Exert this creature", "Exert
+ability's X, at most the matching permanents (not the source among those
+tapped when its own {T} is paid; a tapped source may be sacrificed), the
+engine picking them, CR 602.2b; `sacrifice one or more artifact` prints
+"Sacrifice one or more artifacts", the same with X at least 1, and
+`count each 3 artifact sacrificed this way` then counts them, Radiant
+Lotus), `exert this` ("Exert this creature", "Exert
 Basri": it won't untap during its controller's next untap step, CR
 701.43a), `discard hand` ("Discard your hand"; payable with no cards in
 hand), `sorcery` (printed "Activate only as a sorcery."), `once` (activate
@@ -4132,7 +4136,14 @@ three mana in any combination of {R} and/or {G}.", "Add two mana of
 different colors."; each mana's color chosen as it is added; `add X mana
 any combination` with the ability's X, `add X mana any combination count
 where creature you control with defender` "Add X mana in any combination
-of colors, where X is the number of ..."), `add chosen 2` ("Add two mana of the chosen color."), `add chosen` ("Add one mana of
+of colors, where X is the number of ..."), `add chosen 2` ("Add two mana of the chosen color."), `add chosen color
+count each 3 artifact sacrificed this way` after `choose color` ("three
+mana of the chosen color for each artifact sacrificed this way": the color
+the resolution chose, so `choose color; target player does add chosen
+color ...` prints "Choose a color. Target player adds three mana of the
+chosen color ..." with the controller choosing and that player getting
+the mana, Radiant Lotus; with a target it isn't a mana ability, CR
+605.1a), `add chosen` ("Add one mana of
 the chosen color."), `add {G} count equal power` ("Add an amount of {G}
 equal to this creature's power."), `add any that land opponent controls
 could produce`, `add any that land you control could produce`, `add any
