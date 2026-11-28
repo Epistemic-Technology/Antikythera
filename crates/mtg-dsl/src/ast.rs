@@ -1452,6 +1452,11 @@ pub struct ExileCards {
     /// `exile top 3 black cards from graveyard`: "the top three black
     /// cards of your graveyard".
     pub top: bool,
+    /// `exile any number black cards from graveyard with 15 symbols`:
+    /// "Exile any number of black cards from your graveyard with fifteen
+    /// or more black mana symbols among their mana costs" (Baron Helmut
+    /// Zemo; `Cost::exile_pips`, of the filter's color); `n` is 0.
+    pub pips: Option<u8>,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).

@@ -448,7 +448,15 @@ this`: "Exile two cards from your graveyard and this creature", one
 part; `exile this and 2 named this cards from graveyard`: "Exile this
 card and two other cards named Say Its Name from your graveyard", an
 ability activated from the graveyard exiling itself and two other
-matching cards, the name read from the source), `pay 3
+matching cards, the name read from the source; `exile any number black
+cards from graveyard with 15 symbols`: "Exile any number of black cards
+from your graveyard with fifteen or more black mana symbols among their
+mana costs", Baron Helmut Zemo: payable only with that many symbols of
+the filter's color among such cards, CR 107.4, a hybrid or Phyrexian
+symbol counting once; the payer chooses each card, `choose "Griselbrand"`
+in scenarios, and once the symbols are enough may stop, `choose done`;
+unscripted, the cards with the most symbols, as few as will do; "those
+exiled cards" are then what it exiled), `pay 3
 life`, `pay half life` ("Pay half your life, rounded up", CR 107.1a:
 always payable), `pay x life` (a spell's additional cost: "As an additional cost to
 cast this spell, pay X life."; X is announced as the spell is cast, at most

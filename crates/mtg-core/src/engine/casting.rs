@@ -11069,6 +11069,30 @@ impl GameState {
             }
             None => {}
         }
+        // "Exile any number of black cards from your graveyard with
+        // fifteen or more black mana symbols among their mana costs": the
+        // payer's choice of each (CR 601.2h), until the symbols are
+        // enough, then of any more, or done (`choose done` in scenarios;
+        // unscripted, the cards with the most symbols, as few as will do).
+        if let Some((color, n)) = cost.exile_pips {
+            let mut cands = self.pip_cards(p, color, this);
+            let mut total = 0;
+            while !cands.is_empty() {
+                let enough = total >= u32::from(n);
+                let mut options: Vec<Choice> = Vec::new();
+                if enough {
+                    options.push(Choice::Done);
+                }
+                options.extend(cands.iter().map(|(c, _)| cost_pick_choice(*c, false)));
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                if enough && k == 0 {
+                    break;
+                }
+                let (id, pips) = cands.remove(k - usize::from(enough));
+                total += pips;
+                self.move_object(id, Zone::Exile, true);
+            }
+        }
         // "Exile two cards from your graveyard": the oldest that match,
         // sparing what the spell or ability being paid for (the top of the
         // stack) targets.

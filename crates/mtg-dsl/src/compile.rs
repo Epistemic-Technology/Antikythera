@@ -3914,13 +3914,22 @@ impl Compiler<'_> {
                 Some(SacCost::Filter(f)) => Some(CoreSacCost::Filter(self.filter(f))),
             },
             count: c.count,
-            exile_cards: c.exile_cards.as_ref().map(|g| {
-                Box::new(mtg_core::card::GraveExile {
-                    n: g.n,
-                    x: g.x,
-                    filter: g.filter.as_ref().map(|f| self.filter(f)),
-                    top: g.top,
-                })
+            exile_cards: c
+                .exile_cards
+                .as_ref()
+                .filter(|g| g.pips.is_none())
+                .map(|g| {
+                    Box::new(mtg_core::card::GraveExile {
+                        n: g.n,
+                        x: g.x,
+                        filter: g.filter.as_ref().map(|f| self.filter(f)),
+                        top: g.top,
+                    })
+                }),
+            exile_pips: c.exile_cards.as_ref().and_then(|g| {
+                let k = g.pips?;
+                let color = *g.filter.as_ref()?.colors.as_ref()?.first()?;
+                Some((color, k))
             }),
             reveal_hand: c.reveal_hand,
             reveal_self: c.reveal_this,

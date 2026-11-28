@@ -5960,6 +5960,28 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             }
             CostItem::FromGraveyard => {}
             CostItem::ExileCards => {
+                // "Exile any number of black cards from your graveyard
+                // with fifteen or more black mana symbols among their mana
+                // costs" (Baron Helmut Zemo).
+                if let Some(g) = &cost.exile_cards
+                    && let Some(k) = g.pips
+                {
+                    let kind = g
+                        .filter
+                        .as_ref()
+                        .map_or(String::new(), |f| card_filter_phrase(f, ctx.card) + " ");
+                    let color = g
+                        .filter
+                        .as_ref()
+                        .and_then(|f| f.colors.as_ref())
+                        .and_then(|c| c.first())
+                        .map_or(String::new(), |c| format!("{} ", color_name(*c)));
+                    parts.push(format!(
+                        "Exile any number of {kind}cards from your graveyard with {} or more {color}mana symbols among their mana costs",
+                        number_word(u32::from(k))
+                    ));
+                    continue;
+                }
                 if let Some(g) = &cost.exile_cards {
                     let n = if g.x { Num::X } else { Num::N(g.n) };
                     let kind = g

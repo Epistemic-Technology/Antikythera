@@ -11370,6 +11370,14 @@ pub struct Cost {
     /// first.
     #[serde(default)]
     pub exile_cards: Option<Box<GraveExile>>,
+    /// "Exile any number of black cards from your graveyard with fifteen
+    /// or more black mana symbols among their mana costs" (Baron Helmut
+    /// Zemo; CR 107.4, 202.1): cards of that color, chosen one at a time
+    /// by the payer, until their mana costs hold that many symbols of the
+    /// color (a hybrid or Phyrexian symbol counts once), then any more
+    /// they like.
+    #[serde(default)]
+    pub exile_pips: Option<(crate::mana::Color, u8)>,
     /// "Reveal your hand" (Land Grant's alternative cost, CR 701.20):
     /// every card left in the payer's hand becomes known.
     #[serde(default)]
@@ -11630,6 +11638,7 @@ impl Cost {
             sacrifice: None,
             count: 0,
             exile_cards: None,
+            exile_pips: None,
             reveal_hand: false,
             reveal_self: false,
             blight: 0,
@@ -11676,6 +11685,8 @@ impl Cost {
             || (self.remove_from_creature && self.remove_among.is_none())
             // Craft's materials among permanents (`GameState::craft_picks`).
             || self.craft.is_some()
+            // "Exile any number of black cards ...": each asked.
+            || self.exile_pips.is_some()
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

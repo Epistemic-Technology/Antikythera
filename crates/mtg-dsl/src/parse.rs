@@ -26568,7 +26568,10 @@ impl P {
                         }
                         let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
-                        if let Some(Tok::Num(k)) = self.peek() {
+                        let any = !top && self.eat_words(&["any", "number"]);
+                        if any {
+                            n = 0;
+                        } else if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
                             self.pos += 1;
                         } else if self.at_word("x") {
@@ -26595,8 +26598,22 @@ impl P {
                             cost.order.push(CostItem::Discard);
                         } else {
                             self.expect_words(&["from", "graveyard"])?;
-                            cost.exile_cards =
-                                Some(Box::new(crate::ast::ExileCards { n, x, filter, top }));
+                            // `with 15 symbols`: of the filter's color.
+                            let pips = if any {
+                                self.expect_word("with")?;
+                                let k = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                                self.expect_word("symbols")?;
+                                Some(k)
+                            } else {
+                                None
+                            };
+                            cost.exile_cards = Some(Box::new(crate::ast::ExileCards {
+                                n,
+                                x,
+                                filter,
+                                top,
+                                pips,
+                            }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".
                             if self.eat_words(&["and", "this"]) {

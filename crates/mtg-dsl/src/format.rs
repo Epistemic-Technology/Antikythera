@@ -9090,7 +9090,14 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::ExileCards => {
-                if let Some(g) = &c.exile_cards {
+                if let Some(g) = &c.exile_cards
+                    && let Some(k) = g.pips
+                {
+                    let what = g.filter.as_ref().map_or(String::new(), |f| filter(f) + " ");
+                    parts.push(format!(
+                        "exile any number {what}cards from graveyard with {k} symbols"
+                    ));
+                } else if let Some(g) = &c.exile_cards {
                     let n = if g.x {
                         "X ".to_string()
                     } else if g.n > 1 {
