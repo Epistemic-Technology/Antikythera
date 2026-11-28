@@ -89,6 +89,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::LifeLost, ..) => StaticCond::OpponentLostLifeThisTurn,
         (TurnEvent::Damaged, ..) => StaticCond::OpponentDamagedThisTurn,
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
+        (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
         (TurnEvent::NoncombatDamaged, ..) => {
             StaticCond::OpponentNoncombatDamagedThisTurn { was: false }
         }
@@ -980,6 +981,24 @@ impl Decompiler<'_> {
                     n: *n,
                 }
             }
+            // "a player was dealt 6 or more combat damage this turn": you
+            // or an opponent.
+            StaticCondition::Or(a, b)
+                if matches!(
+                    (&**a, &**b),
+                    (
+                        StaticCondition::Happened { count: x, cmp: mtg_core::card::Cmp::AtLeast, n: m },
+                        StaticCondition::Happened { count: y, cmp: mtg_core::card::Cmp::AtLeast, n: k },
+                    ) if *x == TurnCount::of(TurnEvent::CombatDamageTaken, TurnWho::You)
+                        && *y == TurnCount::of(TurnEvent::CombatDamageTaken, TurnWho::Opponent)
+                        && m == k
+                ) =>
+            {
+                let StaticCondition::Happened { n, .. } = &**a else {
+                    unreachable!()
+                };
+                StaticCond::PlayerCombatDamageThisTurn(*n)
+            }
             StaticCondition::Or(a, b) => {
                 StaticCond::Or(Box::new(self.static_cond(a)), Box::new(self.static_cond(b)))
             }
@@ -1405,6 +1424,17 @@ impl Decompiler<'_> {
                 kind: *kind,
                 count: *count,
                 to: r(*to),
+            },
+            CoreEffect::CountersEachColor {
+                kind,
+                count,
+                filter,
+                win_at,
+            } => Effect::CountersEachColor {
+                kind: *kind,
+                count: *count,
+                filter: self.filter(filter),
+                win_at: *win_at,
             },
             CoreEffect::AddCountersOneOf { kind, count, of } => Effect::AddCountersOneOf {
                 kind: *kind,

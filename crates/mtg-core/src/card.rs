@@ -3770,11 +3770,15 @@ pub enum TurnEvent {
     /// "flip a coin" or "flip five coins"): "The first time you flip one
     /// or more coins each turn" (`Replacement::WinFirstFlips`).
     CoinFlips,
+    /// Combat damage dealt to the player (CR 510.2), after prevention, in
+    /// damage ("if a player was dealt 6 or more combat damage this turn",
+    /// Sidequest: Play Blitzball).
+    CombatDamageTaken,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 46;
+    pub const COUNT: usize = 47;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3788,6 +3792,7 @@ impl TurnEvent {
             | TurnEvent::Damaged
             | TurnEvent::NoncombatDamaged
             | TurnEvent::DamageTaken
+            | TurnEvent::CombatDamageTaken
             | TurnEvent::NonlandLeft
             | TurnEvent::Warped
             | TurnEvent::CardToGraveyard
@@ -5549,6 +5554,20 @@ pub enum Effect {
         kind: CounterKind,
         count: Num,
         of: Recipient,
+    },
+    /// "For each color, put a +1/+1 counter on a Dragon you control of
+    /// that color. If you put +1/+1 counters on five Dragons this way, you
+    /// win the game." (Call the Spirit Dragons): for white, blue, black,
+    /// red, and green in turn, the controller chooses one of their
+    /// permanents matching `filter` of that color as it resolves (CR
+    /// 608.2d; the same one may be chosen for several colors) and puts the
+    /// counters on it; with `win_at` above zero, the controller wins (CR
+    /// 104.2b) if counters were put on that many different permanents.
+    CountersEachColor {
+        kind: CounterKind,
+        count: Num,
+        filter: ObjFilter,
+        win_at: u8,
     },
     /// "Put up to X +1/+0 counters on this creature. This ability can't
     /// cause the total number of +1/+0 counters on this creature to be
@@ -8149,6 +8168,7 @@ impl Effect {
                 | Effect::ChooseFor(_)
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
+                | Effect::CountersEachColor { .. }
                 | Effect::AddCountersCapped { .. }
                 // "Move any number of +1/+1 counters": how many is asked as
                 // it resolves (Bioshift; it panicked outside a "you may").

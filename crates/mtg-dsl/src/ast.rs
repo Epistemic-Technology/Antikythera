@@ -4049,6 +4049,10 @@ pub enum StaticCond {
     /// `opponent was dealt 7 damage this turn`: "an opponent was dealt 7
     /// or more damage this turn" (`TurnEvent::DamageTaken`).
     OpponentDamageThisTurn(u32),
+    /// `player was dealt 6 combat damage this turn`: "a player was dealt 6
+    /// or more combat damage this turn" (any one player's total, CR
+    /// 510.2; Sidequest: Play Blitzball).
+    PlayerCombatDamageThisTurn(u32),
     /// `no cards in any hand`: "each player has no cards in hand".
     EachHandEmpty,
     /// `library 20 or less`: "a library has twenty or fewer cards in it".
@@ -6379,6 +6383,17 @@ pub enum Effect {
         count: Num,
         filter: Filter,
     },
+    /// `for each color put 1 +1/+1 counter on chosen Dragon you control of
+    /// that color win 5`: "for each color, put a +1/+1 counter on a Dragon
+    /// you control of that color. If you put +1/+1 counters on five
+    /// Dragons this way, you win the game." (Call the Spirit Dragons; no
+    /// `win`, `win_at` 0).
+    CountersEachColor {
+        kind: CounterKind,
+        count: Num,
+        filter: Filter,
+        win_at: u8,
+    },
     /// `put 1 stun counter on one of them`: "Put a stun counter on one of
     /// them." (Aerith Rescue Mission): on one of the targets so far
     /// (`of`, all of them), chosen by the controller as it resolves.
@@ -7473,7 +7488,10 @@ pub enum Effect {
         /// own (CR 201.1).
         name: Option<String>,
         /// `base 4/4 and gains vigilance`: "with base power and toughness
-        /// 4/4 and gains vigilance" (Tenth District Hero); wording only.
+        /// 4/4 and gains vigilance" (Tenth District Hero); with `is_word`
+        /// and not `in_addition`, `and loses other types`, the loss of the
+        /// other types printed only as reminder text (Supper for Spiders).
+        /// Wording only.
         gains: bool,
     },
     /// `this becomes blue`, `becomes colorless` (until end of turn).

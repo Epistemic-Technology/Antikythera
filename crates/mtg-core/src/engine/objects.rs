@@ -2063,6 +2063,9 @@ impl GameState {
                 if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
                     self.combat_damaged_players_this_turn.push((source, p));
                 }
+                if combat {
+                    self.log_event(TurnEvent::CombatDamageTaken, p, amount);
+                }
                 if !combat {
                     self.log_event(TurnEvent::NoncombatDamaged, p, 1);
                 } else if src.as_ref().is_some_and(|c| {

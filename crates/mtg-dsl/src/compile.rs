@@ -3113,6 +3113,14 @@ impl Compiler<'_> {
             StaticCond::NoCardInHand(f) => StaticCondition::NoCardInHand(self.filter(f)),
             StaticCond::EachHandEmpty => StaticCondition::EachHandEmpty,
             StaticCond::LibraryAtMost(n) => StaticCondition::LibraryAtMost(*n),
+            StaticCond::PlayerCombatDamageThisTurn(n) => StaticCondition::Or(
+                Box::new(at_least(TurnEvent::CombatDamageTaken, TurnWho::You, *n)),
+                Box::new(at_least(
+                    TurnEvent::CombatDamageTaken,
+                    TurnWho::Opponent,
+                    *n,
+                )),
+            ),
             StaticCond::OpponentDamageThisTurn(n) => StaticCondition::Happened {
                 count: mtg_core::card::TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponent),
                 cmp: mtg_core::card::Cmp::AtLeast,
@@ -4952,6 +4960,17 @@ impl Compiler<'_> {
             // "Otherwise, put a +1/+1 counter on a Snail you control." (Wick,
             // the Whorled Mind): chosen as it resolves (CR 608.2d), then
             // the counters on it.
+            Effect::CountersEachColor {
+                kind,
+                count,
+                filter,
+                win_at,
+            } => out.push(CoreEffect::CountersEachColor {
+                kind: *kind,
+                count: *count,
+                filter: self.filter(filter),
+                win_at: *win_at,
+            }),
             Effect::AddCountersChosen {
                 kind,
                 count,
@@ -5025,6 +5044,27 @@ impl Compiler<'_> {
                 of: r(*of),
                 forever: *forever,
             }),
+            Effect::Attach {
+                what,
+                to: to @ Recipient::ChosenOf(i),
+            } => {
+                // "attach it to a creature you control": chosen as it
+                // resolves (CR 608.2d), then attached.
+                let Some(f) = self.card.groups.get(usize::from(*i)) else {
+                    return self.err("`chosen` names no filter");
+                };
+                let filter = self.filter(f);
+                out.push(CoreEffect::ChooseAct {
+                    act: mtg_core::card::ChooseAct::Choose,
+                    filter,
+                    count: mtg_core::card::Num::N(1),
+                    up_to: false,
+                });
+                out.push(CoreEffect::Attach {
+                    what: r(*what),
+                    to: r(*to),
+                });
+            }
             Effect::Attach { what, to } => out.push(CoreEffect::Attach {
                 what: r(*what),
                 to: r(*to),
