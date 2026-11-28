@@ -25509,7 +25509,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }) == Filter::default()
                 && (mtg_core::card::StatusQuals {
                     attacking_you: false,
-                    ..filter.status.clone()
+                    ..filter.status
                 }) == mtg_core::card::StatusQuals::default() =>
         {
             format!(
