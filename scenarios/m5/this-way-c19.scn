@@ -204,6 +204,52 @@ scenario "Back for Seconds not bargained: both cards to hand" {
   assert battlefield A contains "Ornithopter"
 }
 
+scenario "Gilgamesh attacks: Equipment from the top six onto the battlefield, one attached to a Samurai" {
+  battlefield A: "Gilgamesh, Master-at-Arms", "Grizzly Bears"
+  library A: "Bonesplitter", "Island", "Short Sword", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose "Bonesplitter"
+  run_to turn 2 postcombat_main
+  assert attached "Bonesplitter" to "Gilgamesh, Master-at-Arms"
+  assert battlefield A contains "Short Sword"
+  assert life B 12
+  assert library A count 5
+}
+
+scenario "Gilgamesh: the other Equipment chosen, or none" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Bonesplitter", "Island", "Short Sword", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose "Short Sword"
+  run_to turn 2 postcombat_main
+  assert attached "Short Sword" to "Gilgamesh, Master-at-Arms"
+  # Short Sword's +1/+1 only.
+  assert power "Gilgamesh, Master-at-Arms" 7
+}
+
+scenario "Gilgamesh: declining the attachment" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Bonesplitter", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert power "Gilgamesh, Master-at-Arms" 6
+}
+
+scenario "Gilgamesh: no Equipment put, no attachment" {
+  battlefield A: "Gilgamesh, Master-at-Arms"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Bonesplitter"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Gilgamesh, Master-at-Arms"
+  run_to turn 2 postcombat_main
+  assert life B 14
+  assert battlefield A contains 0 "Bonesplitter"
+}
+
 scenario "Glen Elendra's Answer leaves your own spells alone" {
   battlefield A: 4 "Island", "Mountain"
   hand A: "Glen Elendra's Answer", "Lightning Bolt"

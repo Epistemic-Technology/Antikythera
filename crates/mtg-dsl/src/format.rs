@@ -4968,6 +4968,12 @@ impl Fmt {
                     ),
                     ChooseAct::Destroy => format!("destroy {n} {f} chosen"),
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
+                    ChooseAct::AttachThisWayTo(g) => format!(
+                        "attach {n} {f} put onto battlefield this way to {} chosen",
+                        self.groups
+                            .get(usize::from(*g))
+                            .map_or_else(String::new, filter)
+                    ),
                     ChooseAct::AttachToTarget(i) => {
                         let host = self.recipient(Recipient::Target(usize::from(*i)), t);
                         format!("attach {n} {f} to {host} chosen")
@@ -5047,7 +5053,11 @@ impl Fmt {
                         if *many { "one or more " } else { "" },
                         filter(f)
                     ),
-                    (None, Some(c)) => format!("when {}, {body}", this_way_cond(c)),
+                    (None, Some(c)) => format!(
+                        "when {}{}, {body}",
+                        if *many { "many " } else { "" },
+                        this_way_cond(c)
+                    ),
                     (None, None) => format!("when you do, {body}"),
                 }
             }

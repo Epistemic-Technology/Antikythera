@@ -10661,16 +10661,22 @@ impl P {
         // "When you search your library this way, ..." (Prishe's
         // Wanderings), "When you put an Equipment onto the battlefield
         // this way, ...": only if the check holds.
+        // `when many you put Equipment onto battlefield this way`: "When
+        // you put one or more Equipment onto the battlefield this way"
+        // (Gilgamesh; wording only).
+        let many_put = self.at_words(&["when", "many", "you", "put"]) && self.this_way_ahead();
         if self.at_words(&["when", "you", "search", "library", "this", "way"])
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
+            || many_put
         {
-            self.pos += 1;
+            self.pos += if many_put { 2 } else { 1 };
             let c = self.this_way_cond()?;
             let mut e = self.reflexive_body()?;
-            if let Effect::WhenYouDo { when, .. } = &mut e {
+            if let Effect::WhenYouDo { when, many, .. } = &mut e {
                 *when = Some(c);
+                *many = many_put;
             }
             return Ok(e);
         }
@@ -13656,6 +13662,10 @@ impl P {
                 // ...`: a description, not a verb.
                 Some("put")
                     if verb == "return" && self.word_at(k + 1).as_deref() == Some("into") => {}
+                // `attach up to 1 Equipment put onto battlefield this way
+                // to ...` (Gilgamesh).
+                Some("put")
+                    if verb == "attach" && self.word_at(k + 1).as_deref() == Some("onto") => {}
                 Some(w) if VERBS.contains(&w) && !(destroy && k == 0) => return false,
                 _ => {}
             }
@@ -13779,6 +13789,34 @@ impl P {
             // `attach 1 Equipment you control to target 1 chosen`.
             "attach" => {
                 let f = self.filter()?;
+                // `attach up to 1 Equipment put onto battlefield this way
+                // to Samurai you control chosen` (Gilgamesh): a host of the
+                // group chosen as it happens.
+                if self.eat_words(&["put", "onto", "battlefield", "this", "way", "to"]) {
+                    let host = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == host) {
+                        i
+                    } else {
+                        self.groups.push(host);
+                        self.groups.len() - 1
+                    };
+                    let g = u16::try_from(i).map_err(|_| ParseError {
+                        line: self.line(),
+                        message: "too many groups".to_string(),
+                    })?;
+                    self.expect_word("chosen")?;
+                    return Ok(Effect::ChooseAct {
+                        act: ChooseAct::AttachThisWayTo(g),
+                        count,
+                        up_to,
+                        filter: f,
+                        among_them,
+                        among_those,
+                        this_way,
+                        returns,
+                        by: None,
+                    });
+                }
                 // `attach 1 Equipment you control to it chosen`: to what
                 // the resolution just returned (Winter Soldier).
                 if self.eat_words(&["to", "it"]) {

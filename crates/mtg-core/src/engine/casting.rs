@@ -2257,6 +2257,21 @@ impl GameState {
                     .filter(|id| card_ok(*id))
                     .collect()
             }
+            // "one of them": the permanents the resolution put onto the
+            // battlefield, still there.
+            ChooseAct::AttachThisWayTo(_) => self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| m.is(crate::card::ThisWay::PutOntoBattlefield))
+                    .map(|m| m.new)
+                    .filter(|id| {
+                        self.objects
+                            .get(*id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && card_ok(*id)
+                    })
+                    .collect()
+            }),
             // "one of those cards": the resolution's cards put into a
             // hand, still there.
             ChooseAct::ThisWayHandToBattlefield => {
@@ -2712,6 +2727,27 @@ impl GameState {
                 ChooseAct::Sacrifice => self.sacrifice(id),
                 ChooseAct::Destroy => {
                     self.destroy(id);
+                }
+                // "attach one of them to a Samurai you control": the host
+                // chosen now, among the group (nothing with none).
+                ChooseAct::AttachThisWayTo(g) => {
+                    let mut hosts = SmallVec::<[Target; 2]>::new();
+                    self.group_into(ctx, g, &mut hosts);
+                    let options: Vec<Choice> = hosts
+                        .into_iter()
+                        .filter(|t| *t != Target::Object(id))
+                        .map(Choice::Target)
+                        .collect();
+                    if !options.is_empty() {
+                        let k = if options.len() == 1 {
+                            0
+                        } else {
+                            self.choose_mid(p, DecisionKind::ChooseCard, options.clone())
+                        };
+                        if let Choice::Target(Target::Object(host)) = options[k] {
+                            self.attach(id, host);
+                        }
+                    }
                 }
                 ChooseAct::AttachToCreated => {
                     if let Some(host) = ctx.created

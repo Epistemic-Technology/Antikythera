@@ -15355,6 +15355,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let p = ctx.attached_phrase(filter, p);
                     format!("destroy {p}")
                 }
+                // "you may attach one of them to a Samurai you control"
+                // (Gilgamesh, after "When you put one or more Equipment
+                // onto the battlefield this way").
+                ChooseAct::AttachThisWayTo(g) => {
+                    let host = ctx
+                        .card
+                        .groups
+                        .get(usize::from(*g))
+                        .map_or_else(String::new, |f| with_article(&filter_phrase(f, ctx.card, false)));
+                    format!(
+                        "{}attach one of them to {host}",
+                        if *up_to { "you may " } else { "" }
+                    )
+                }
                 // "Then you may attach an Equipment you control to him."
                 ChooseAct::AttachToCreated => {
                     let it = match ctx.card.pronoun {
@@ -16875,7 +16889,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Draw a card, then discard a card. When you discard a card
             // this way, ...".
             let when = if let Some(c) = when {
-                format!("when {}", this_way_text(c, ctx.card))
+                let t = this_way_text(c, ctx.card);
+                // "When you put one or more Equipment onto the battlefield
+                // this way" (Gilgamesh).
+                let t = if *many {
+                    t.replacen("you put an ", "you put one or more ", 1)
+                        .replacen("you put a ", "you put one or more ", 1)
+                } else {
+                    t
+                };
+                format!("when {t}")
             } else if let Some(f) = discarded
                 && *many
             {

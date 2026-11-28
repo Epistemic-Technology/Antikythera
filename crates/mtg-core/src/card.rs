@@ -8404,6 +8404,12 @@ pub enum ChooseAct {
     /// Seconds): cards this resolution put into a hand, still there, onto
     /// the battlefield under the controller's control.
     ThisWayHandToBattlefield,
+    /// "you may attach one of them to a Samurai you control" (Gilgamesh,
+    /// Master-at-Arms): one of the permanents this resolution (or the
+    /// resolution a reflexive ability follows) put onto the battlefield,
+    /// attached to a permanent of the group (filter id) chosen as it
+    /// happens (CR 701.3).
+    AttachThisWayTo(u16),
     /// "you may attach an Equipment you control to it" (permanents you
     /// control): attached to the `n`th target (CR 701.3).
     AttachToTarget(u8),

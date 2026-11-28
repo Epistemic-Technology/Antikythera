@@ -7421,7 +7421,13 @@ impl Compiler<'_> {
                 filter,
                 ..
             } => out.push(CoreEffect::ChooseAct {
-                act: *act,
+                // The host's group, by its pool filter (Gilgamesh).
+                act: match *act {
+                    mtg_core::card::ChooseAct::AttachThisWayTo(g) => {
+                        mtg_core::card::ChooseAct::AttachThisWayTo(self.groups[usize::from(g)])
+                    }
+                    a => a,
+                },
                 filter: self.filter(filter),
                 count: if *count == Num::N(crate::ast::ONE_OR_MORE) {
                     Num::N(crate::ast::ANY_NUMBER)
