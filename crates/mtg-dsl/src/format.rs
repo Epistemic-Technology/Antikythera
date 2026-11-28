@@ -621,6 +621,10 @@ impl Fmt {
             Recipient::OpponentsStack => {
                 "all spells and abilities your opponents control".to_string()
             }
+            Recipient::CounteredSources(i) => {
+                let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                format!("countered source {}", filter(&f))
+            }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),

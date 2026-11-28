@@ -14127,6 +14127,24 @@ impl GameState {
                         .map(|id| Target::Object(*id)),
                 );
             }
+            // "If an ability of an artifact, creature, or planeswalker is
+            // countered this way, that permanent ...": judged as the effect
+            // happens (Tishana's Tidebinder's ruling).
+            Recipient::CounteredSources(f) => {
+                let sources = self
+                    .this_way
+                    .as_ref()
+                    .map(|log| log.countered_sources.clone())
+                    .unwrap_or_default();
+                if !sources.is_empty() {
+                    let mut all = SmallVec::new();
+                    self.group_into(ctx, f, &mut all);
+                    out.extend(
+                        all.into_iter()
+                            .filter(|t| matches!(t, Target::Object(id) if sources.contains(id))),
+                    );
+                }
+            }
             Recipient::ExiledThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -16551,6 +16569,14 @@ impl GameState {
             Effect::Counter { to, dest } => {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t {
+                        // An ability's source, for "that permanent" once
+                        // it is countered (CR 113.7).
+                        let source = self
+                            .objects
+                            .get(id)
+                            .filter(|o| o.zone == Zone::Stack)
+                            .and_then(|o| o.ability)
+                            .map(|a| a.source);
                         self.counter_spell(id, *dest);
                         // "for each spell and ability countered this way"
                         // (Glen Elendra's Answer): it left the stack.
@@ -16558,6 +16584,7 @@ impl GameState {
                             && let Some(log) = self.this_way.as_mut()
                         {
                             log.countered += 1;
+                            log.countered_sources.extend(source);
                         }
                         // "You may cast that card ... for as long as it
                         // remains exiled.": the exiled permanent card.

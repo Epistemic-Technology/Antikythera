@@ -6097,6 +6097,11 @@ pub enum Recipient {
     /// opponents control and all abilities your opponents control" (Glen
     /// Elendra's Answer), every one on the stack.
     OpponentsStack,
+    /// `countered source artifact or creature or planeswalker`: "If an
+    /// ability of an artifact, creature, or planeswalker is countered this
+    /// way, that permanent" (Tishana's Tidebinder), as the subject of the
+    /// sentence after the counter; the `n`th of the card's `groups`.
+    CounteredSources(u16),
     /// `each player who controls most creature`: "each player who controls
     /// the most creatures" (ties included), judged as it happens.
     MostControl(u16),

@@ -3971,6 +3971,9 @@ impl Compiler<'_> {
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
             Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
+            Recipient::CounteredSources(i) => {
+                CoreRecipient::CounteredSources(groups[usize::from(i)])
+            }
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }

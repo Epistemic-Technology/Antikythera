@@ -4081,7 +4081,13 @@ triggered ability or colorless spell`, Consign to Memory, a spell only if
 it is colorless; `counter target activated ability, triggered ability, or
 legendary spell`, Tale's End, a spell only if it is legendary; `counter
 target instant spell, sorcery spell, or triggered ability`, Spider-Sense,
-no activated ability), `change target of target spell or ability with a single target`
+no activated ability; after it, `countered source artifact or creature or
+planeswalker loses all abilities for as long as this remains` prints "If
+an ability of an artifact, creature, or planeswalker is countered this
+way, that permanent loses all abilities for as long as this creature
+remains on the battlefield.", Tishana's Tidebinder: the sources of the
+abilities the resolution countered, judged as the sentence happens, while
+they are on the battlefield and match the filter, CR 113.7), `change target of target spell or ability with a single target`
 ("Change the target of target spell or ability with a single target.",
 CR 115.7a: the effect's controller changes it to another target legal for
 that spell or ability, judged for its controller and source; with none,

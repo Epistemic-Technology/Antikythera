@@ -2859,6 +2859,20 @@ impl<'a> Ctx<'a> {
                 "all spells your opponents control and all abilities your opponents control"
                     .to_string()
             }
+            // "If an ability of an artifact, creature, or planeswalker is
+            // countered this way, that permanent" (Tishana's Tidebinder).
+            Recipient::CounteredSources(i) => {
+                let f = self
+                    .card
+                    .groups
+                    .get(usize::from(i))
+                    .cloned()
+                    .unwrap_or_default();
+                format!(
+                    "if an ability of {} is countered this way, that permanent",
+                    with_article(&filter_phrase(&f, self.card, false))
+                )
+            }
             Recipient::OpponentsWithout(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
                     "each opponent who doesn't control {}",

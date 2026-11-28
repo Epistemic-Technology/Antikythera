@@ -1150,6 +1150,7 @@ impl Decompiler<'_> {
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
             CoreRecipient::OpponentsStack => Recipient::OpponentsStack,
+            CoreRecipient::CounteredSources(i) => Recipient::CounteredSources(i),
             CoreRecipient::DamagedThisWay => Recipient::DamagedThisWay,
             CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
             CoreRecipient::Rest => Recipient::Rest,

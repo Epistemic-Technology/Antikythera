@@ -9274,6 +9274,7 @@ impl P {
         }
         if self.at_words(&["those", "targets"])
             || self.at_words(&["the", "chosen", "targets"])
+            || self.at_words(&["countered", "source"])
             || (self.at_words(&["the", "chosen", "target"])
                 && matches!(self.peek_at(3), Some(Tok::Num(_))))
             || self.at_words(&["the", "full", "target"])
@@ -20819,6 +20820,23 @@ impl P {
             "control",
         ]) {
             return Ok(Recipient::OpponentsStack);
+        }
+        // "If an ability of an artifact, creature, or planeswalker is
+        // countered this way, that permanent ..." (Tishana's Tidebinder).
+        if self.eat_words(&["countered", "source"]) {
+            let f = self.filter()?;
+            let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                i
+            } else {
+                self.groups.push(f);
+                self.groups.len() - 1
+            };
+            return Ok(Recipient::CounteredSources(u16::try_from(i).map_err(
+                |_| ParseError {
+                    line: self.line(),
+                    message: "too many groups".to_string(),
+                },
+            )?));
         }
         if self.at_word("each")
             && matches!(self.word_at(1).as_deref(), Some("opponent" | "player"))
