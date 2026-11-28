@@ -1734,7 +1734,7 @@ fn activated_of_phrase(
     let all = match word {
         GroupWord::All => "all ",
         GroupWord::Each => "each ",
-        GroupWord::Bare | GroupWord::The => "",
+        GroupWord::Bare | GroupWord::The | GroupWord::Crafted => "",
     };
     format!("{have} all activated abilities of {all}{group}")
 }
@@ -2688,7 +2688,10 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringObject
                 if matches!(
                     self.trigger,
-                    Some(Trigger::ThisAttachment { attached: false })
+                    Some(
+                        Trigger::ThisAttachment { attached: false }
+                            | Trigger::AuraAttachedTo { .. }
+                    )
                 ) =>
             {
                 "that permanent".to_string()
@@ -4716,6 +4719,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
+    }
+    if f.status.has_activated {
+        s.push_str(if plural_form {
+            " with activated abilities"
+        } else {
+            " with an activated ability"
+        });
     }
     if f.status.x_in_cost {
         s.push_str(" with {X} in its mana cost");
@@ -21428,6 +21438,7 @@ fn lasting_text(l: mtg_core::card::Lasting, ctx: &Ctx) -> String {
                 with_article(k.name())
             )
         }
+        Lasting::WhileAttached => "for as long as that Aura is attached to it".to_string(),
     }
 }
 
@@ -22783,6 +22794,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever {} becomes attached to {}",
             trigger_filter_a(f, ctx.card),
             this_ref(ctx.card)
+        ),
+        Trigger::AuraAttachedTo {
+            aura,
+            to,
+            mv_at_most_aura,
+        } => format!(
+            "whenever {} becomes attached to {}{}",
+            trigger_filter_a(aura, ctx.card),
+            trigger_filter_a(to, ctx.card),
+            if *mv_at_most_aura {
+                " with mana value less than or equal to that Aura's mana value"
+            } else {
+                ""
+            }
         ),
         // "Whenever you tap a land for mana" (a permanent you control);
         // "Whenever you tap a land for {C}".
@@ -25341,6 +25366,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             from,
             word,
             while_here: true,
+            ..
         },
     ] = mods
         && filter.relation == Relation::This
@@ -25711,6 +25737,24 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 } else {
                     format!("{has} base power and toughness X/X, where X is {n}")
                 };
+            }
+            if let Mod::ActivatedOf {
+                word: crate::ast::GroupWord::Crafted,
+                once,
+                ..
+            } = m
+            {
+                // "... You may activate each of those abilities only once
+                // each turn." (the sentence's period follows).
+                return format!(
+                    "{} each activated ability of the exiled cards used to craft it{}",
+                    if plural_form { "have" } else { "has" },
+                    if *once {
+                        ". You may activate each of those abilities only once each turn"
+                    } else {
+                        ""
+                    }
+                );
             }
             if let Mod::ActivatedOf { from, word, .. } = m {
                 return activated_of_phrase(
@@ -29471,7 +29515,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
             // reduce generic costs.)" (Aang, Master of Elements).
-            if !less_colors.is_colorless() {
+            if !less_colors.is_colorless() && !*first {
                 let amount = crate::format::colored_amount(generic.unsigned_abs(), *less_colors);
                 let whose = match whose {
                     Who::You => " you cast",
@@ -29561,9 +29605,29 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } else {
                     ""
                 };
+                // "costs {U} (or {1}) less" (Eluge, the Shoreless Sea; CR
+                // 118.7b: generic mana where the cost has no {U}).
+                let amount = if less_colors.is_colorless() {
+                    format!("{{{}}}", generic.unsigned_abs())
+                } else if *generic == 0 && less_colors.iter().count() == 1 {
+                    format!(
+                        "{} (or {{1}})",
+                        crate::format::colored_amount(0, *less_colors)
+                    )
+                } else {
+                    crate::format::colored_amount(generic.unsigned_abs(), *less_colors)
+                };
+                // "... for each land you control with a flood counter on it".
+                let per = per
+                    .and_then(|n| match n {
+                        Num::Count(i) => card.counts.get(usize::from(i)),
+                        _ => None,
+                    })
+                    .map_or_else(String::new, |c| {
+                        format!(" {}", count_phrase(&c.expr, card, true))
+                    });
                 return format!(
-                    "The first {subject}{whose}{when} costs {{{}}} {more} to cast{flash}.",
-                    generic.unsigned_abs()
+                    "The first {subject}{whose}{when} costs {amount} {more} to cast{per}{flash}."
                 );
             }
             // "... cost {1} less to cast for each creature you control with
@@ -30241,6 +30305,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         }
                     }
                 };
+                // "Craft with four or more nonlands with activated
+                // abilities" (materials may be cards in a graveyard).
+                let what = what.replacen("nonland permanents", "nonlands", 1);
                 format!("Craft with {what} {c}")
             }
             crate::ast::Mechanic::Eternalize(c) => format!("Eternalize {c}"),

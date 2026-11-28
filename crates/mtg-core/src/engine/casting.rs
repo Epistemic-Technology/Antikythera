@@ -5392,7 +5392,7 @@ impl GameState {
 
     /// The colored mana the cost changers in play take off `def`'s cost
     /// (`CostChange::less_colors`), by color: one of each of a changer's
-    /// colors for each applying changer.
+    /// colors for each applying changer (that many times with a count).
     pub(super) fn changer_less_colors(
         &self,
         p: PlayerId,
@@ -5408,8 +5408,14 @@ impl GameState {
                     && !cc.less_colors.is_colorless()
                     && self.cost_change_applies(cc, p, def, id, *src)
                 {
+                    // "costs {U} (or {1}) less to cast for each land you
+                    // control with a flood counter on it" (Eluge, the
+                    // Shoreless Sea): that many of each color.
+                    let times = cc
+                        .per
+                        .map_or(1, |per| self.eval_num_of(per, *src, o.controller));
                     for c in cc.less_colors.iter() {
-                        out[c as usize] += 1;
+                        out[c as usize] = out[c as usize].saturating_add(times);
                     }
                 }
             }
@@ -7521,6 +7527,7 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
+            let granted_once = self.flags_of(o).has_granted_once();
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
@@ -7557,6 +7564,9 @@ impl GameState {
                             .filter(|x| **x == (id, *a))
                             .count()
                             >= usize::from(ab.per_turn))
+                    || (granted_once
+                        && self.once_granted(id, *a)
+                        && self.activated_once.contains(&(id, *a)))
                 {
                     continue;
                 }
@@ -8399,7 +8409,11 @@ impl GameState {
             if a.is_loyalty() {
                 self.loyalty_activated.push(source);
             }
-            if a.per_turn > 0 || a.keyword == Some(ActivatedKeyword::Boast) || a.counted {
+            if a.per_turn > 0
+                || a.keyword == Some(ActivatedKeyword::Boast)
+                || a.counted
+                || self.once_granted(source, ability)
+            {
                 self.activated_once.push((source, ability));
             }
             if a.once_ever || a.keyword.is_some_and(ActivatedKeyword::once_ever) {
@@ -16331,11 +16345,54 @@ impl GameState {
                 Duration::UntilEndOfYourNextTurn(ctx.controller, self.turn_number)
             }
             crate::card::Lasting::WhileCounter(k) => Duration::WhileCounter(id, k),
+            crate::card::Lasting::WhileAttached => {
+                Duration::WhileAttached(self.trigger_aura(ctx).unwrap_or_default(), id)
+            }
         };
         if d.linked() {
             self.linked_durations += 1;
         }
         d
+    }
+
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment, `CardDef::granted_once`): whether `ability`
+    /// of the permanent `id` is one it has from a card exiled with it (its
+    /// craft materials, CR 702.167c), not one of its own.
+    pub(super) fn once_granted(&self, id: ObjId, ability: AbilityId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        if !self.flags_of(o).has_granted_once() {
+            return false;
+        }
+        self.exiled_with(id).any(|e| {
+            self.base_characteristics(&self.objects[e])
+                .abilities
+                .contains(&ability)
+        })
+    }
+
+    /// "that Aura" of a `TriggerSpec::AuraAttachedTo` trigger: the newest
+    /// Aura its controller controls attached to the triggering permanent
+    /// (an Aura becoming attached gets a new timestamp, CR 613.7e).
+    fn trigger_aura(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        let host = ctx.trigger_obj?;
+        self.objects
+            .get(host)
+            .filter(|o| o.zone == Zone::Battlefield)?;
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|a| {
+                let o = &self.objects[*a];
+                o.attached_to == Some(host)
+                    && o.controller == ctx.controller
+                    && self
+                        .characteristics(*a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            })
+            .max_by_key(|a| self.objects[*a].timestamp)
     }
 
     /// The card an ability activated from the hand exiled as its cost
@@ -16434,6 +16491,10 @@ impl GameState {
             }
             // Already cast (or otherwise gone): the duration is over.
             crate::card::Lasting::UntilCastFromExile if self.source_in_exile(ctx).is_none() => {
+                return;
+            }
+            // The Aura no longer attached to that permanent: over.
+            crate::card::Lasting::WhileAttached if self.trigger_aura(ctx).is_none() => {
                 return;
             }
             _ => {}

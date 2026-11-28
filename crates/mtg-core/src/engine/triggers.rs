@@ -1918,6 +1918,28 @@ impl GameState {
                     && self.tallied(crate::card::TurnEvent::LifeLost, *player) == delta.unsigned_abs())
                 .then_some((None, Some(*player)))
             }
+            // "Whenever an Aura you control becomes attached to a nonland
+            // permanent an opponent controls with mana value less than or
+            // equal to that Aura's mana value" (CR 701.3a): that
+            // permanent is the triggering object.
+            (
+                TriggerSpec::AuraAttachedTo {
+                    aura,
+                    to: f,
+                    mv_at_most_aura,
+                },
+                Event::Attached { obj, to },
+            ) => {
+                filter_on_battlefield(aura, *obj)?;
+                let p = filter_on_battlefield(f, *to)?;
+                if *mv_at_most_aura {
+                    let mv = |id: ObjId| self.objects.get(id).map(|o| self.mana_value(o));
+                    if mv(*to)? > mv(*obj)? {
+                        return None;
+                    }
+                }
+                Some((Some(*to), Some(p)))
+            }
             (TriggerSpec::BecomesAttachedTo(f), Event::Attached { obj, to }) => {
                 if *to != w.source {
                     return None;

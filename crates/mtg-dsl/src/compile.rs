@@ -770,6 +770,13 @@ impl Compiler<'_> {
             }
             n
         };
+        // "You may activate each of those abilities only once each turn."
+        if card.abilities.iter().any(|a| {
+            matches!(unlabeled(a), Ability::Static { mods, .. }
+                if mods.iter().any(|m| matches!(m, crate::ast::Mod::ActivatedOf { once: true, .. })))
+        }) {
+            b = b.granted_once();
+        }
         for a in &card.abilities {
             match unlabeled(a) {
                 Ability::SelfCost { per, times, colors } => {
@@ -8137,6 +8144,15 @@ impl Compiler<'_> {
             Trigger::BecomesTapped(o) => TriggerSpec::BecomesTapped(self.trigger_obj(o)),
             Trigger::TappedForTeamwork(o) => TriggerSpec::TappedForTeamwork(self.trigger_obj(o)),
             Trigger::BecomesAttachedTo(f) => TriggerSpec::BecomesAttachedTo(self.filter(f)),
+            Trigger::AuraAttachedTo {
+                aura,
+                to,
+                mv_at_most_aura,
+            } => TriggerSpec::AuraAttachedTo {
+                aura: self.filter(aura),
+                to: self.filter(to),
+                mv_at_most_aura: *mv_at_most_aura,
+            },
             // Compiled as `AbilityDef::ManaTrigger` by `ability`.
             Trigger::TappedForMana(..) => unreachable!("a triggered mana ability"),
             Trigger::TapsForMana { what, whose } => TriggerSpec::TapsForMana {

@@ -1683,6 +1683,12 @@ pub struct StatusQuals {
     /// or another graveyard cast). Judged on the card.
     #[serde(default)]
     pub has_flashback: bool,
+    /// "nonlands with activated abilities" (The Enigma Jewel's craft):
+    /// it has an activated ability, a mana ability included (CR 602.1,
+    /// 605.1a): a permanent's as it has them, a card's elsewhere as
+    /// printed.
+    #[serde(default)]
+    pub has_activated: bool,
     /// "a card with a kicker ability" (CR 702.33; multikicker too):
     /// judged on the card.
     #[serde(default)]
@@ -1811,6 +1817,7 @@ impl StatusQuals {
             || self.aura_yours
             || self.has_warp
             || self.has_flashback
+            || self.has_activated
             || self.warped
             || self.underpaid
             || self.controller_combat_damaged
@@ -3462,6 +3469,10 @@ pub enum Lasting {
     /// affected permanent, while it has a counter of that kind (Ultima,
     /// Origin of Oblivion).
     WhileCounter(CounterKind),
+    /// "for as long as that Aura is attached to it" (Eriette, the
+    /// Beguiler): after an `TriggerSpec::AuraAttachedTo` trigger, while the
+    /// Aura stays attached to the triggering permanent.
+    WhileAttached,
 }
 
 /// How long cards exiled by an impulse effect stay playable.
@@ -10493,6 +10504,18 @@ pub enum TriggerSpec {
     /// 303.4): the object attached, which must match, is the triggering
     /// object.
     BecomesAttachedTo(ObjFilter),
+    /// "Whenever an Aura you control becomes attached to a nonland
+    /// permanent an opponent controls with mana value less than or equal
+    /// to that Aura's mana value" (Eriette, the Beguiler; CR 701.3a,
+    /// 303.4): `aura` the object attached, `to` the permanent it becomes
+    /// attached to, which is the triggering object; with
+    /// `mv_at_most_aura`, that permanent's mana value is at most the
+    /// Aura's.
+    AuraAttachedTo {
+        aura: ObjFilter,
+        to: ObjFilter,
+        mv_at_most_aura: bool,
+    },
     /// "Whenever this creature becomes tapped".
     BecomesTapped(TriggerObj),
     /// "Whenever Agent Maria Hill becomes tapped to pay a teamwork cost".
@@ -11300,9 +11323,9 @@ impl TriggerSpec {
             | TriggerSpec::TargetedByYouFirstTime
             | TriggerSpec::YouOrYoursTargeted { .. }
             | TriggerSpec::CommitsCrime { .. } => WATCH_TARGETED,
-            TriggerSpec::BecomesAttachedTo(_) | TriggerSpec::ThisAttachment { attached: true } => {
-                WATCH_ATTACH
-            }
+            TriggerSpec::BecomesAttachedTo(_)
+            | TriggerSpec::AuraAttachedTo { .. }
+            | TriggerSpec::ThisAttachment { attached: true } => WATCH_ATTACH,
             TriggerSpec::ThisAttachment { attached: false } => WATCH_ATTACH | WATCH_ZONE_CHANGE,
             TriggerSpec::Discards { .. }
             | TriggerSpec::DiscardsThis
@@ -13356,6 +13379,12 @@ pub struct CardDef {
     /// a color, generic mana instead (CR 601.2f).
     #[serde(default)]
     pub less_colors: [u8; 5],
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment): each activated ability it has from the
+    /// cards exiled with it (its craft materials, `AddActivatedOf`) may be
+    /// activated once each turn (`GameState::once_granted`).
+    #[serde(default)]
+    pub granted_once: bool,
     /// "This spell can't be countered." (CR 101.2: a spell or ability
     /// that would counter it does nothing to it).
     #[serde(default)]
@@ -14045,6 +14074,9 @@ impl DefFlags {
     /// whose definition isn't its card's may be melded (CR 712.8g; see
     /// `GameState::mana_value`).
     const MELDS: u64 = 1 << 57;
+    /// `CardDef::granted_once`: activations then check
+    /// `GameState::once_granted`.
+    const GRANTED_ONCE: u64 = 1 << 54;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -14209,6 +14241,10 @@ impl DefFlags {
 
     pub const fn has_renames(self) -> bool {
         self.has(DefFlags::RENAMES)
+    }
+
+    pub const fn has_granted_once(self) -> bool {
+        self.has(DefFlags::GRANTED_ONCE)
     }
 
     pub const fn has_token_copies(self) -> bool {
@@ -16233,6 +16269,7 @@ impl CardPool {
             flags.set(DefFlags::REPLACEMENTS, true);
         }
         flags.set(DefFlags::MARKS, !def.marks.is_empty());
+        flags.set(DefFlags::GRANTED_ONCE, def.granted_once);
         flags.set(DefFlags::BANDING, def.keywords.contains(Keyword::Banding));
         // CR 714.2d: the final chapter number is the greatest among its
         // chapter abilities.
@@ -16731,6 +16768,7 @@ impl Builder {
             cond_cost: None,
             cond_cost2: None,
             less_colors: [0; 5],
+            granted_once: false,
             madness: None,
             foretell: None,
             as_transforms: None,
@@ -17307,6 +17345,14 @@ impl Builder {
     #[must_use]
     pub fn less_colors(mut self, n: [u8; 5]) -> Self {
         self.0.less_colors = n;
+        self
+    }
+
+    /// Its granted craft-material abilities once each turn (see
+    /// `CardDef::granted_once`).
+    #[must_use]
+    pub fn granted_once(mut self) -> Self {
+        self.0.granted_once = true;
         self
     }
 

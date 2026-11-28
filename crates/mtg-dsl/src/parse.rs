@@ -8474,6 +8474,22 @@ impl P {
         // remains` (CR 611.2b).
         if lasting.is_none() {
             lasting = self.lasting_suffix();
+            // "It's an Island in addition to its other types for as long
+            // as it has a flood counter on it." (Eluge, the Shoreless Sea):
+            // `is ... in addition` lasts the sentence's duration, not
+            // indefinitely.
+            if matches!(lasting, Some(mtg_core::card::Lasting::WhileCounter(_))) {
+                for c in &mut clauses {
+                    if let Effect::Animate {
+                        indefinite,
+                        is_word: true,
+                        ..
+                    } = c
+                    {
+                        *indefinite = false;
+                    }
+                }
+            }
         }
         // "Until end of turn, whenever ..., <effects>": a delayed trigger
         // that lasts the turn (CR 603.7c), as `whenever ... this turn`;
@@ -8930,6 +8946,11 @@ impl P {
         }
         if self.eat_words(&["for", "as", "long", "as", "you", "control", "this"]) {
             return Some(Lasting::YouControlSource);
+        }
+        // "for as long as that Aura is attached to it" (after an
+        // `AuraAttachedTo` trigger).
+        if self.eat_words(&["for", "as", "long", "as", "aura", "attached"]) {
+            return Some(Lasting::WhileAttached);
         }
         if self.eat_words(&["until", "this", "is", "cast", "from", "exile"]) {
             return Some(Lasting::UntilCastFromExile);
@@ -23612,6 +23633,14 @@ impl P {
                     f.status.cost_symbol = self.word_at(1).as_deref().and_then(color);
                     self.pos += 3;
                 }
+                // "nonlands with activated abilities" (The Enigma Jewel).
+                "with"
+                    if self.at_words(&["with", "activated", "abilities"])
+                        && !f.status.has_activated =>
+                {
+                    f.status.has_activated = true;
+                    self.pos += 3;
+                }
                 "with" if self.at_words(&["with", "kicker"]) && !f.status.has_kicker => {
                     f.status.has_kicker = true;
                     self.pos += 2;
@@ -26528,6 +26557,22 @@ impl P {
                 };
                 Ok(Trigger::BecomesAttachedTo(f))
             }
+            // `whenever Aura you control becomes attached to nonland
+            // permanent an opponent controls at most its mana value`
+            // (Eriette, the Beguiler).
+            "becomes" if self.at_words(&["attached", "to"]) => {
+                self.pos += 2;
+                let TriggerObj::Filter(aura) = obj else {
+                    return self.fail("expected what becomes attached (`Aura`)");
+                };
+                let to = self.filter()?;
+                let mv_at_most_aura = self.eat_words(&["at", "most", "its", "mana", "value"]);
+                Ok(Trigger::AuraAttachedTo {
+                    aura: Box::new(aura),
+                    to: Box::new(to),
+                    mv_at_most_aura,
+                })
+            }
             "becomes" if self.at_word("untapped") => {
                 self.pos += 1;
                 Ok(Trigger::BecomesUntapped(obj))
@@ -28283,6 +28328,32 @@ impl P {
                     from: crate::ast::CountExpr::LastChosen,
                     word: crate::ast::GroupWord::The,
                     while_here: false,
+                    once: false,
+                })
+            }
+            // "has each activated ability of the exiled cards used to craft
+            // it. You may activate each of those abilities only once each
+            // turn." (Locus of Enlightenment).
+            "has"
+                if self.at_words(&[
+                    "each",
+                    "activated",
+                    "ability",
+                    "of",
+                    "exiled",
+                    "cards",
+                    "used",
+                    "to",
+                    "craft",
+                ]) =>
+            {
+                self.pos += 9;
+                let once = self.eat_words(&["once", "each", "turn"]);
+                Ok(Mod::ActivatedOf {
+                    from: crate::ast::CountExpr::ExiledWith(None),
+                    word: crate::ast::GroupWord::Crafted,
+                    while_here: false,
+                    once,
                 })
             }
             "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
@@ -28295,6 +28366,7 @@ impl P {
                         from: CountExpr::ExiledWith(None),
                         word: GroupWord::The,
                         while_here,
+                        once: false,
                     });
                 }
                 // "... of that card": the top card of your library.
@@ -28303,6 +28375,7 @@ impl P {
                         from: CountExpr::LibraryTop,
                         word: GroupWord::The,
                         while_here,
+                        once: false,
                     });
                 }
                 let word = if self.at_word("all") && !self.at_words(&["all", "graveyards"]) {
@@ -28331,6 +28404,7 @@ impl P {
                     from,
                     word,
                     while_here,
+                    once: false,
                 })
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {
