@@ -1145,7 +1145,9 @@ impl GameState {
                         .get(t)
                         .or_else(|| self.lki.get(&t).map(|l| &l.object))
                 })
-                .map_or(0, |o| self.pool.get(o.def).mana_cost.devotion(*colors) as usize),
+                .map_or(0, |o| {
+                    self.pool.get(o.def).mana_cost.devotion(*colors) as usize
+                }),
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),

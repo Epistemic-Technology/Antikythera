@@ -5934,10 +5934,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::ModesChosen => "modes of that spell".to_string(),
-        CountExpr::ThatSpellSymbols(c) => format!(
-            "{} symbols of that spell",
-            format!("{c:?}").to_lowercase()
-        ),
+        CountExpr::ThatSpellSymbols(c) => {
+            format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
+        }
         CountExpr::TimesKicked => "times kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),

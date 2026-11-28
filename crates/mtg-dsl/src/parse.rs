@@ -14429,7 +14429,8 @@ impl P {
         let front_up = !transformed && self.eat_words(&["front", "face", "up"]);
         self.eat_words(&["under", "its", "owner's", "control"]);
         let under_you = self.eat_words(&["under", "your", "control"]);
-        let under_opponent = !under_you && self.eat_words(&["under", "an", "opponent's", "control"]);
+        let under_opponent =
+            !under_you && self.eat_words(&["under", "an", "opponent's", "control"]);
         // "onto the battlefield under your control tapped and attacking".
         if !tapped && self.eat_words(&["tapped", "and", "attacking"]) {
             tapped = true;

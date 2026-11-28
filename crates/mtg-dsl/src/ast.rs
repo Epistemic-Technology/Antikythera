@@ -4505,7 +4505,11 @@ pub enum ModeHead {
     /// `and you lose 2 life` (`lose`): "choose one that hasn't been chosen
     /// and you lose 2 life —" (Zuko, Conflicted): each mode also loses
     /// that much life.
-    Unchosen { this_turn: bool, stop: bool, lose: u8 },
+    Unchosen {
+        this_turn: bool,
+        stop: bool,
+        lose: u8,
+    },
     /// `choose up to X`, `choose up to count where graveyard Lesson cards`:
     /// "choose up to X —" (", where X is ..."), no mode or up to X
     /// different modes, X judged as the modes are chosen.

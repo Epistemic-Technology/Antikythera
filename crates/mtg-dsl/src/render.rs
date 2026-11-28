@@ -20319,9 +20319,7 @@ fn target_in_life_amount(out: &str) -> Option<String> {
 fn copies_later(s: &Sentence) -> bool {
     fn later(e: &Effect) -> bool {
         match e {
-            Effect::CopySpells { targets_at, .. } => {
-                *targets_at == crate::ast::NewTargetsAt::Later
-            }
+            Effect::CopySpells { targets_at, .. } => *targets_at == crate::ast::NewTargetsAt::Later,
             Effect::YouMay(inner) => inner.iter().any(|s| s.effects.iter().any(later)),
             _ => false,
         }
