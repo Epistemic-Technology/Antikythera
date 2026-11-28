@@ -359,6 +359,39 @@ impl GameState {
     /// ability of a permanent `p` controls applies once. Of the orders the
     /// player may choose (CR 616.1), the added tokens come first, so a
     /// doubling effect doubles them too.
+    /// Count a coin-flipping instruction of `p`'s (`TurnEvent::CoinFlips`)
+    /// and say whether its coins come up heads and are won: "The first
+    /// time you flip one or more coins each turn, those coins come up
+    /// heads and you win those flips." (Edgar, King of Figaro; CR 705,
+    /// 614.1a), only `p`'s first such instruction of the turn, even one
+    /// before the replacement's source arrived.
+    pub(super) fn first_flips_won(&mut self, p: PlayerId) -> bool {
+        let first =
+            self.turn_log.tally[crate::card::TurnEvent::CoinFlips as usize][p.index().min(3)] == 0;
+        self.log_event(crate::card::TurnEvent::CoinFlips, p, 1);
+        if !first || self.replacement_sources == 0 {
+            return false;
+        }
+        let granted = self.grant_sources > 0;
+        self.battlefield.iter().any(|id| {
+            let o = &self.objects[*id];
+            o.controller == p
+                && (granted || self.flags_of(o).has_replacements())
+                && self.characteristics(*id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(
+                            self.pool.ability(*a),
+                            AbilityDef::Replacement(ReplacementAbility {
+                                replaces: Replaces::FlipCoins,
+                                replacement: Replacement::WinFirstFlips,
+                                ..
+                            })
+                        )
+                    })
+                })
+        })
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per kind of replacement
     pub(super) fn tokens_to_create(
         &mut self,
@@ -1249,11 +1282,20 @@ impl GameState {
         // The damaged permanent, "that creature" in what follows ("Put a
         // +1/+1 counter on that creature for each 1 damage prevented this
         // way", Vigor).
+        // Damage to a player: the source instead, "that source's
+        // controller" in what follows ("When damage is prevented this way,
+        // New Way Forward deals that much damage to that source's
+        // controller").
         let damaged = match &ev {
             Proposed::Damage {
                 target: Target::Object(id),
                 ..
             } => Some(*id),
+            Proposed::Damage {
+                source,
+                target: Target::Player(_),
+                ..
+            } => Some(*source),
             _ => None,
         };
         // CR 122.1c: "If this permanent would be destroyed as the result

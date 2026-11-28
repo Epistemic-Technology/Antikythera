@@ -17437,27 +17437,35 @@ impl GameState {
             // CR 705.2: a flip with no call; each coin comes up heads
             // half the time.
             Effect::FlipCoins(n) => {
+                // "those coins come up heads" (Edgar, King of Figaro).
                 let mut heads = 0u8;
-                for _ in 0..*n {
-                    if rand::Rng::random_bool(&mut self.rng, 0.5) {
-                        heads += 1;
+                if self.first_flips_won(ctx.controller) {
+                    heads = *n;
+                } else {
+                    for _ in 0..*n {
+                        if rand::Rng::random_bool(&mut self.rng, 0.5) {
+                            heads += 1;
+                        }
                     }
                 }
                 self.coins_heads = heads;
             }
-            Effect::FlipCoin { won } => {
+            Effect::FlipCoin { won, lost } => {
                 // CR 705.2: the flipper calls heads or tails; the call
                 // matches the result half the time.
-                let win = rand::Rng::random_bool(&mut self.rng, 0.5);
+                let win = self.first_flips_won(ctx.controller)
+                    || rand::Rng::random_bool(&mut self.rng, 0.5);
                 self.emit(Event::FlippedCoin {
                     player: ctx.controller,
                     won: win,
                 });
-                if win {
-                    for e in won {
-                        self.apply_effect(ctx, e);
-                    }
+                // "When you win the flip, ..." / "When you lose the flip,
+                // ...": the branch's reflexive ability triggers (CR 603.12).
+                ctx.did = true;
+                for e in if win { won } else { lost } {
+                    self.apply_effect(ctx, e);
                 }
+                ctx.did = win;
             }
             Effect::Clash { won } => {
                 // "Otherwise, ..." follows whether the clash was won.

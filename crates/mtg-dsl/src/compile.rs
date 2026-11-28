@@ -5301,7 +5301,10 @@ impl Compiler<'_> {
             // Wording: the target is the ability's, chosen as it is put on
             // the stack.
             Effect::ChooseTarget(r) => self.chose_target = Some(*r),
-            Effect::FlipCoin => out.push(CoreEffect::FlipCoin { won: Vec::new() }),
+            Effect::FlipCoin => out.push(CoreEffect::FlipCoin {
+                won: Vec::new(),
+                lost: Vec::new(),
+            }),
             Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins(*n)),
             Effect::Clash => out.push(CoreEffect::Clash { won: Vec::new() }),
             // What winning the clash just before does.
@@ -5325,11 +5328,31 @@ impl Compiler<'_> {
             Effect::VoteReturn(f) => out.push(CoreEffect::VoteReturn {
                 filter: self.filter(f),
             }),
+            // "When you win the flip, ..." / "When you lose the flip, ...":
+            // the reflexive ability goes in the flip's branch (CR 603.12),
+            // the flip being the last effect so far or the last of an "if
+            // you do" just before.
+            Effect::WhenFlip { won, reflexive } => {
+                let mut tmp = Vec::new();
+                self.effect(reflexive, &mut tmp)?;
+                let mut last = out.last_mut();
+                if let Some(CoreEffect::IfYouDo(inner)) = last {
+                    last = inner.last_mut();
+                }
+                match last {
+                    Some(CoreEffect::FlipCoin { won: w, lost }) => {
+                        if *won { w } else { lost }.extend(tmp);
+                    }
+                    _ => {
+                        return self.err("`when you win the flip` needs a `flip coin` before it");
+                    }
+                }
+            }
             // What winning the flip just before does.
             Effect::IfWonFlip(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {
-                    Some(CoreEffect::FlipCoin { won }) if won.is_empty() => *won = then,
+                    Some(CoreEffect::FlipCoin { won, .. }) if won.is_empty() => *won = then,
                     _ => return self.err("`if you win the flip` needs a `flip coin` before it"),
                 }
             }
@@ -7969,6 +7992,7 @@ impl Compiler<'_> {
                 not_yours: *not_yours,
             },
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
+            Replaces::FlipCoins => CoreReplaces::FlipCoins,
             Replaces::FilteredToGraveyard(f) => CoreReplaces::FilteredToGraveyard {
                 filter: self.filter(f),
             },

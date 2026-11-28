@@ -965,6 +965,7 @@ impl Fmt {
                 s
             }
             Replaces::ThisToGraveyard => "this put into a graveyard".to_string(),
+            Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::TappedForMana { what } => format!("tapped for mana {}", filter(what)),
             Replaces::CreateTokens {
                 creature,
@@ -3415,6 +3416,14 @@ impl Fmt {
             Effect::Vote(words) => format!("vote {}", words.join(" or ")),
             Effect::VoteReturn(f) => format!("vote return {} card", filter(f)),
             Effect::IfWonFlip(inner) => format!("if you win the flip, {}", self.line(inner, t)),
+            Effect::WhenFlip { won, reflexive } => {
+                let body = self.effect(reflexive, t);
+                let body = body.strip_prefix("when you do").unwrap_or(&body);
+                format!(
+                    "when you {} the flip{body}",
+                    if *won { "win" } else { "lose" }
+                )
+            }
             // "Choose target creature you control and target creature you
             // don't control."
             // `choose 2 target creature controlled by different players`.
@@ -5300,6 +5309,7 @@ impl Fmt {
                     crate::ast::ThenWording::Sentence => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::ForEachFirst => " for each",
+                    crate::ast::ThenWording::When => " when",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
             }
@@ -6192,6 +6202,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventNext(n) => format!("prevent next {}", num(*n)),
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
+        Outcome::WinFirstFlips => "first each turn win".to_string(),
         Outcome::CopiesOfAttached { creature } => format!(
             "first each turn may copies of attached{}",
             if *creature { " creature" } else { "" }
@@ -10493,6 +10504,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::Sentence => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
+                    crate::ast::ThenWording::When => format!("{head} when"),
                 };
                 let _ = writeln!(out, "{indent}{head} {{");
                 let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));

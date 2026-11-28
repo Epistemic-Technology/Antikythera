@@ -133,6 +133,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Equipped, ..) => unreachable!("only the first equip ability"),
         (TurnEvent::AssassinDamage, ..) => unreachable!("only freerunning's alternative cost"),
         (TurnEvent::TokenEvents, ..) => unreachable!("only a token replacement's \"first time\""),
+        (TurnEvent::CoinFlips, ..) => unreachable!("only a coin-flip replacement's \"first time\""),
         (TurnEvent::CombatAttacked, ..) => unreachable!("only a filtered count"),
         (TurnEvent::ExhaustActivated, ..) => unreachable!("only Elvish Refueler's permission"),
         (TurnEvent::Entered, ..) => unreachable!("only with a filter"),
@@ -1238,7 +1239,22 @@ impl Decompiler<'_> {
                 }]));
                 continue;
             }
-            if let CoreEffect::FlipCoin { won } = e
+            // "When you win the flip, ..." / "When you lose the flip, ...".
+            if let CoreEffect::FlipCoin { won, lost } = e
+                && (matches!(won.as_slice(), [CoreEffect::Reflexive(_)]) || !lost.is_empty())
+            {
+                out.push(Sentence::new(vec![Effect::FlipCoin]));
+                for (w, branch) in [(true, won), (false, lost)] {
+                    if let [r @ CoreEffect::Reflexive(_)] = branch.as_slice() {
+                        out.push(Sentence::new(vec![Effect::WhenFlip {
+                            won: w,
+                            reflexive: Box::new(self.effect(r)),
+                        }]));
+                    }
+                }
+                continue;
+            }
+            if let CoreEffect::FlipCoin { won, .. } = e
                 && !won.is_empty()
             {
                 out.push(Sentence::new(vec![Effect::FlipCoin]));
@@ -3530,6 +3546,7 @@ impl Decompiler<'_> {
                     not_yours: *not_yours,
                 },
                 CoreReplaces::ThisToGraveyard => Replaces::ThisToGraveyard,
+                CoreReplaces::FlipCoins => Replaces::FlipCoins,
                 CoreReplaces::FilteredToGraveyard { filter } => {
                     Replaces::FilteredToGraveyard(self.filter(filter))
                 }

@@ -2458,7 +2458,12 @@ creature this turn is dealt to target creature you control instead."),
 this` ("The next time a source of your choice would deal damage this
 turn, that damage is dealt to Opal-Eye instead.": all of one damage
 event, then it is used up; `this turn, replace damage from chosen source:
-redirect next time to this`), `redirect to equipped`
+redirect next time to this`), `prevent next time when { ... }` ("...,
+prevent that damage. When damage is prevented this way, New Way Forward
+deals that much damage to that source's controller and you draw that many
+cards.": the effects happen as the damage is prevented, `that much` the
+damage prevented, `controller of that source` the prevented source's
+controller), `redirect to equipped`
 (an Equipment's `redirect to attached`: "... is dealt to equipped
 creature instead.", Pariah's Shield), and `redirect to chosen creature or
 planeswalker you control` ("Choose a creature or planeswalker you control.
@@ -5917,6 +5922,21 @@ before the roll; it is the ability's target, chosen as usual.
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
 you win the flip, return Molten Birth to its owner's hand.").
+`when you win the flip, <sentences>` and `when you lose the flip,
+<sentences>` after it are reflexive abilities on the result (CR 603.12,
+705.2), each with targets of its own, chosen as it triggers; the first
+ends before `; when you lose the flip`: `you may sacrifice 1 artifact
+chosen; if you do, flip coin; when you win the flip, copy that spell new
+targets; when you lose the flip, this deals damage equal mana value of
+that spell to any target` (Breeches, the Blastmaker) prints "If you do,
+flip a coin. When you win the flip, copy that spell. You may choose new
+targets for the copy. When you lose the flip, Breeches deals damage equal
+to that spell's mana value to any target." `replace you flip coins: first
+each turn win` prints "The first time you flip one or more coins each
+turn, those coins come up heads and you win those flips." (Edgar, King of
+Figaro; CR 614.1a): only its controller's first coin-flipping instruction
+of each turn (`flip coin` or `flip 5 coins`), counted even before the
+permanent arrived.
 
 `clash` is "clash with an opponent" (CR 701.23): the controller and an
 opponent each reveal the top card of their library, then each (the active

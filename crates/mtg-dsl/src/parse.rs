@@ -49,6 +49,8 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         delayed_it: false,
         delayed_player: None,
         delayed_dies: false,
+        in_prevented: false,
+        won_flip_body: false,
         in_trigger: false,
         per_opponent: false,
         per_player: false,
@@ -924,6 +926,13 @@ struct P {
     /// Inside "When that creature dies (leaves the battlefield) this
     /// turn": "its controller" is the controller that object had.
     delayed_dies: bool,
+    /// Inside the effects of a created damage prevention (`prevent next
+    /// time when { ... }`): `controller of that source` is the controller
+    /// of the source whose damage was prevented (New Way Forward).
+    in_prevented: bool,
+    /// Inside `when you win the flip, ...`: its sentences end before a
+    /// `; when you lose the flip, ...` (Breeches, the Blastmaker).
+    won_flip_body: bool,
     /// Inside a triggered ability: "that creature" is the triggering
     /// object there, the last target elsewhere.
     in_trigger: bool,
@@ -7958,6 +7967,15 @@ impl P {
         loop {
             out.push(self.sentence()?);
             if self.peek() == Some(&Tok::Semi) {
+                if self.won_flip_body {
+                    let at = self.pos;
+                    self.pos += 1;
+                    let lose = self.at_words(&["when", "you", "lose", "the", "flip"]);
+                    self.pos = at;
+                    if lose {
+                        break;
+                    }
+                }
                 self.pos += 1;
                 continue;
             }
@@ -10643,6 +10661,22 @@ impl P {
                 });
             }
             self.pos = at;
+        }
+        // "When you win the flip, ..." / "When you lose the flip, ..."
+        // after "flip a coin": a reflexive trigger on the flip's result
+        // (CR 603.12, 705.2; Breeches, the Blastmaker).
+        if self.at_words(&["when", "you", "win", "the", "flip"])
+            || self.at_words(&["when", "you", "lose", "the", "flip"])
+        {
+            let won = self.word_at(2).as_deref() == Some("win");
+            self.pos += 5;
+            let was = std::mem::replace(&mut self.won_flip_body, won);
+            let e = self.reflexive_body();
+            self.won_flip_body = was;
+            return Ok(Effect::WhenFlip {
+                won,
+                reflexive: Box::new(e?),
+            });
         }
         // "when you do, ...": a reflexive trigger (CR 603.12) after an
         // optional action, with targets of its own.
@@ -19552,6 +19586,8 @@ impl P {
             delayed_it: false,
             delayed_player: self.delayed_player,
             delayed_dies: self.delayed_dies,
+            in_prevented: self.in_prevented,
+            won_flip_body: self.won_flip_body,
             in_trigger: self.in_trigger,
             per_opponent: self.per_opponent,
             per_player: self.per_player,
@@ -20242,6 +20278,12 @@ impl P {
         {
             return Ok(Recipient::TriggeringController { that: false });
         }
+        // "When damage is prevented this way, New Way Forward deals that
+        // much damage to that source's controller": the prevented
+        // damage's source (CR 615.5).
+        if self.in_prevented && self.eat_words(&["controller", "of", "that", "source"]) {
+            return Ok(Recipient::TriggeringController { that: true });
+        }
         if self.in_trigger
             && (self.eat_words(&["controller", "of", "that", "creature"])
                 || self.eat_words(&["controller", "of", "that", "artifact"])
@@ -20925,6 +20967,8 @@ impl P {
                         delayed_it: false,
                         delayed_player: None,
                         delayed_dies: false,
+                        in_prevented: false,
+                        won_flip_body: false,
                         in_trigger: false,
                         per_opponent: false,
                         per_player: false,
@@ -25909,7 +25953,10 @@ impl P {
             return Ok(Vec::new());
         }
         self.pos += 1;
-        let s = self.sentences_inline()?;
+        let was = std::mem::replace(&mut self.in_prevented, true);
+        let s = self.sentences_inline();
+        self.in_prevented = was;
+        let s = s?;
         self.expect(&Tok::RBrace)?;
         Ok(s)
     }
@@ -25923,6 +25970,9 @@ impl P {
         } else if self.at_words(&["for", "each"]) && self.peek_at(2) == Some(&Tok::LBrace) {
             self.pos += 2;
             crate::ast::ThenWording::ForEachFirst
+        } else if self.at_word("when") && self.peek_at(1) == Some(&Tok::LBrace) {
+            self.pos += 1;
+            crate::ast::ThenWording::When
         } else {
             crate::ast::ThenWording::Sentence
         }
@@ -26046,6 +26096,10 @@ impl P {
                 artifact,
                 you: true,
             });
+        }
+        // `you flip coins` (CR 705; Edgar, King of Figaro).
+        if self.eat_words(&["you", "flip", "coins"]) {
+            return Ok(Replaces::FlipCoins);
         }
         // `this put into a graveyard` (CR 113.6b: from anywhere).
         if self.eat_words(&["this", "put", "into", "a", "graveyard"]) {
@@ -26402,6 +26456,13 @@ impl P {
             // first time you would create one or more tokens each turn,
             // you may instead create that many tokens that are copies of
             // enchanted permanent" (Moonlit Meditation).
+            // `first each turn win`: "the first time you flip one or more
+            // coins each turn, those coins come up heads and you win those
+            // flips" (Edgar, King of Figaro).
+            "first" if self.at_words(&["each", "turn", "win"]) => {
+                self.pos += 3;
+                Outcome::WinFirstFlips
+            }
             "first" => {
                 self.expect_words(&["each", "turn", "may", "copies", "of", "attached"])?;
                 Outcome::CopiesOfAttached {

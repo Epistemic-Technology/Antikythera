@@ -4798,6 +4798,10 @@ pub enum ThenWording {
     /// prevented this way, put a +1/+1 counter on that creature." (Test of
     /// Faith).
     ForEachFirst,
+    /// `when { ... }` after a created prevention: a reflexive "When damage
+    /// is prevented this way, ..." (New Way Forward; CR 603.12, the
+    /// effects happen as the damage is prevented).
+    When,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -4880,6 +4884,9 @@ pub enum Replaces {
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
     ThisToGraveyard,
+    /// `you flip coins`: "the first time you flip one or more coins each
+    /// turn" with `first each turn win` (Edgar, King of Figaro; CR 705).
+    FlipCoins,
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
     TappedForMana {
@@ -6888,6 +6895,14 @@ pub enum Effect {
     FlipCoins(u8),
     /// `if you win the flip, <sentence>`, after `flip coin`.
     IfWonFlip(Vec<Sentence>),
+    /// `when you win the flip, <sentences>`, `when you lose the flip,
+    /// <sentences>` after `flip coin` (Breeches, the Blastmaker): a
+    /// reflexive trigger (CR 603.12) on the flip's result, with targets of
+    /// its own; `reflexive` is its `WhenYouDo`.
+    WhenFlip {
+        won: bool,
+        reflexive: Box<Effect>,
+    },
     /// `clash`: "clash with an opponent" (CR 701.23); what happens if the
     /// clash is won is the next sentence, `if you win, <sentence>`.
     Clash,

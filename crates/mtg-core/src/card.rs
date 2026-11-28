@@ -3694,11 +3694,15 @@ pub enum TurnEvent {
     /// special action, or by an effect the player controlled ("you turned
     /// a permanent face up this turn", Oblivious Bookworm).
     TurnedFaceUp,
+    /// Coin-flipping instructions the player followed (CR 705; one per
+    /// "flip a coin" or "flip five coins"): "The first time you flip one
+    /// or more coins each turn" (`Replacement::WinFirstFlips`).
+    CoinFlips,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 45;
+    pub const COUNT: usize = 46;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3732,6 +3736,7 @@ impl TurnEvent {
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp => true,
             TurnEvent::TokenEvents
+            | TurnEvent::CoinFlips
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered
@@ -5753,6 +5758,11 @@ pub enum Effect {
     /// random number generator; `won` happens if they win.
     FlipCoin {
         won: Vec<Effect>,
+        /// "When you lose the flip, ..." (Breeches, the Blastmaker): what
+        /// losing it does. Either branch's effects run with the
+        /// resolution's `did` set, so a reflexive ability there (CR
+        /// 603.12) triggers; afterwards `did` is whether the flip was won.
+        lost: Vec<Effect>,
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
@@ -9331,6 +9341,9 @@ pub enum Replaces {
     /// The ability's own card would be put into a graveyard from anywhere
     /// (Progenitus): the ability functions in every zone (CR 113.6b).
     ThisToGraveyard,
+    /// The ability's controller would flip one or more coins (CR 705):
+    /// one instruction's flips (`Replacement::WinFirstFlips`).
+    FlipCoins,
     /// +1/+1 counters would be put on a permanent matching `on`, including
     /// as it enters (CR 122.6).
     PlusCounters {
@@ -9464,6 +9477,11 @@ pub enum Replacement {
     PreventNext(Num),
     /// Double the damage or life.
     Double,
+    /// "The first time you flip one or more coins each turn, those coins
+    /// come up heads and you win those flips." (Edgar, King of Figaro; CR
+    /// 705, 614.1a): only the controller's first coin-flipping
+    /// instruction of the turn (`TurnEvent::CoinFlips`).
+    WinFirstFlips,
     /// "three times that many of those tokens are created instead" (Ojer
     /// Taq, CR 614.1a): token creation only.
     Triple,
@@ -12480,7 +12498,12 @@ impl AbilityDef {
                     walk(i, out);
                 }
             }
-            if let Effect::FlipCoin { won } | Effect::Clash { won } = e {
+            if let Effect::FlipCoin { won, lost } = e {
+                for i in won.iter().chain(lost) {
+                    walk(i, out);
+                }
+            }
+            if let Effect::Clash { won } = e {
                 for i in won {
                     walk(i, out);
                 }

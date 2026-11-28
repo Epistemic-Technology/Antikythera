@@ -13577,6 +13577,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "starting with you, each player votes for {} in your graveyard. Return each card with the most votes or tied for most votes to your hand",
             card_filter_a(f, ctx.card)
         )),
+        // "When you win the flip, copy that spell. ... When you lose the
+        // flip, Breeches deals ..." (CR 603.12).
+        Effect::WhenFlip { won, reflexive } => {
+            let mut c = clause(reflexive, ctx);
+            let head = if *won {
+                "when you win the flip"
+            } else {
+                "when you lose the flip"
+            };
+            if let Some(rest) = c.text.strip_prefix("when you do") {
+                c.text = format!("{head}{rest}");
+            }
+            c
+        }
         Effect::IfWonFlip(inner) => {
             // A spell names itself again: "If you win the flip, return
             // Molten Birth to its owner's hand."
@@ -23401,6 +23415,8 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             }
             format!("If {who} would die{when}, {instead} instead.")
         }
+        // CR 705, 614.1a (Edgar, King of Figaro).
+        (Replaces::FlipCoins, Outcome::WinFirstFlips) => "The first time you flip one or more coins each turn, those coins come up heads and you win those flips.".to_string(),
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
         // "If damage would be dealt to Wolverine, instead that damage is
@@ -23429,6 +23445,20 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         ctx.source_mentioned = false;
         out.push(' ');
         let then = sentences(&r.then, ctx);
+        // CR 603.12: "When damage is prevented this way, New Way Forward
+        // deals that much damage to that source's controller and you draw
+        // that many cards."
+        if r.wording == crate::ast::ThenWording::When {
+            // `controller of that source`: the prevented damage's source.
+            let then = then.replace("that creature's controller", "that source's controller");
+            out.push_str("When damage is prevented this way, ");
+            if then.starts_with(short_name(ctx.card)) {
+                out.push_str(&then);
+            } else {
+                out.push_str(&lowercase_first(&then));
+            }
+            return out;
+        }
         // CR 615.5: after a prevention, `that much` is "the damage
         // prevented this way".
         if matches!(
