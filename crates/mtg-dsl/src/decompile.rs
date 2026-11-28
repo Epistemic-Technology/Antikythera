@@ -3370,6 +3370,15 @@ impl Decompiler<'_> {
                 whose: *whose,
             },
             TriggerSpec::BecomesAttachedTo(f) => Trigger::BecomesAttachedTo(self.filter(f)),
+            TriggerSpec::AuraAttachedTo {
+                aura,
+                to,
+                mv_at_most_aura,
+            } => Trigger::AuraAttachedTo {
+                aura: self.filter(aura),
+                to: self.filter(to),
+                mv_at_most_aura: *mv_at_most_aura,
+            },
             TriggerSpec::BecomesUntapped(o) => Trigger::BecomesUntapped(self.trigger_obj(o)),
             TriggerSpec::CountersPut { what, kind } => Trigger::CountersPut {
                 obj: self.trigger_obj(what),

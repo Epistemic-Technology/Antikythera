@@ -3462,6 +3462,10 @@ pub enum Lasting {
     /// affected permanent, while it has a counter of that kind (Ultima,
     /// Origin of Oblivion).
     WhileCounter(CounterKind),
+    /// "for as long as that Aura is attached to it" (Eriette, the
+    /// Beguiler): after an `TriggerSpec::AuraAttachedTo` trigger, while the
+    /// Aura stays attached to the triggering permanent.
+    WhileAttached,
 }
 
 /// How long cards exiled by an impulse effect stay playable.
@@ -10457,6 +10461,18 @@ pub enum TriggerSpec {
     /// 303.4): the object attached, which must match, is the triggering
     /// object.
     BecomesAttachedTo(ObjFilter),
+    /// "Whenever an Aura you control becomes attached to a nonland
+    /// permanent an opponent controls with mana value less than or equal
+    /// to that Aura's mana value" (Eriette, the Beguiler; CR 701.3a,
+    /// 303.4): `aura` the object attached, `to` the permanent it becomes
+    /// attached to, which is the triggering object; with
+    /// `mv_at_most_aura`, that permanent's mana value is at most the
+    /// Aura's.
+    AuraAttachedTo {
+        aura: ObjFilter,
+        to: ObjFilter,
+        mv_at_most_aura: bool,
+    },
     /// "Whenever this creature becomes tapped".
     BecomesTapped(TriggerObj),
     /// "Whenever Agent Maria Hill becomes tapped to pay a teamwork cost".
@@ -11264,9 +11280,9 @@ impl TriggerSpec {
             | TriggerSpec::TargetedByYouFirstTime
             | TriggerSpec::YouOrYoursTargeted { .. }
             | TriggerSpec::CommitsCrime { .. } => WATCH_TARGETED,
-            TriggerSpec::BecomesAttachedTo(_) | TriggerSpec::ThisAttachment { attached: true } => {
-                WATCH_ATTACH
-            }
+            TriggerSpec::BecomesAttachedTo(_)
+            | TriggerSpec::AuraAttachedTo { .. }
+            | TriggerSpec::ThisAttachment { attached: true } => WATCH_ATTACH,
             TriggerSpec::ThisAttachment { attached: false } => WATCH_ATTACH | WATCH_ZONE_CHANGE,
             TriggerSpec::Discards { .. }
             | TriggerSpec::DiscardsThis

@@ -1280,6 +1280,10 @@ pub enum Duration {
     /// "For as long as it has a blight counter on it" (CR 611.2b): while
     /// that object is a permanent with a counter of that kind.
     WhileCounter(ObjId, crate::card::CounterKind),
+    /// "For as long as that Aura is attached to it" (CR 611.2b): while
+    /// the first object, an Aura on the battlefield, is attached to the
+    /// second.
+    WhileAttached(ObjId, ObjId),
     /// "Until the end of your next turn" (CR 611.2b, 514.2): ends in the
     /// cleanup step of that player's next turn, a turn after the given
     /// one (the turn the effect began).
@@ -1315,6 +1319,7 @@ impl Duration {
                 | Duration::WhileControlled(..)
                 | Duration::WhileInExile(_)
                 | Duration::WhileCounter(..)
+                | Duration::WhileAttached(..)
         )
     }
 }

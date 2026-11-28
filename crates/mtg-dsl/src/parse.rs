@@ -8938,6 +8938,11 @@ impl P {
         if self.eat_words(&["for", "as", "long", "as", "you", "control", "this"]) {
             return Some(Lasting::YouControlSource);
         }
+        // "for as long as that Aura is attached to it" (after an
+        // `AuraAttachedTo` trigger).
+        if self.eat_words(&["for", "as", "long", "as", "aura", "attached"]) {
+            return Some(Lasting::WhileAttached);
+        }
         if self.eat_words(&["until", "this", "is", "cast", "from", "exile"]) {
             return Some(Lasting::UntilCastFromExile);
         }
@@ -26475,6 +26480,22 @@ impl P {
                     return self.fail("expected what becomes attached (`Aura`)");
                 };
                 Ok(Trigger::BecomesAttachedTo(f))
+            }
+            // `whenever Aura you control becomes attached to nonland
+            // permanent an opponent controls at most its mana value`
+            // (Eriette, the Beguiler).
+            "becomes" if self.at_words(&["attached", "to"]) => {
+                self.pos += 2;
+                let TriggerObj::Filter(aura) = obj else {
+                    return self.fail("expected what becomes attached (`Aura`)");
+                };
+                let to = self.filter()?;
+                let mv_at_most_aura = self.eat_words(&["at", "most", "its", "mana", "value"]);
+                Ok(Trigger::AuraAttachedTo {
+                    aura,
+                    to,
+                    mv_at_most_aura,
+                })
             }
             "becomes" if self.at_word("untapped") => {
                 self.pos += 1;

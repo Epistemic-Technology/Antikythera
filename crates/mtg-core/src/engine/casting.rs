@@ -16276,11 +16276,34 @@ impl GameState {
                 Duration::UntilEndOfYourNextTurn(ctx.controller, self.turn_number)
             }
             crate::card::Lasting::WhileCounter(k) => Duration::WhileCounter(id, k),
+            crate::card::Lasting::WhileAttached => {
+                Duration::WhileAttached(self.trigger_aura(ctx).unwrap_or_default(), id)
+            }
         };
         if d.linked() {
             self.linked_durations += 1;
         }
         d
+    }
+
+    /// "that Aura" of a `TriggerSpec::AuraAttachedTo` trigger: the newest
+    /// Aura its controller controls attached to the triggering permanent
+    /// (an Aura becoming attached gets a new timestamp, CR 613.7e).
+    fn trigger_aura(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        let host = ctx.trigger_obj?;
+        self.objects.get(host).filter(|o| o.zone == Zone::Battlefield)?;
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|a| {
+                let o = &self.objects[*a];
+                o.attached_to == Some(host)
+                    && o.controller == ctx.controller
+                    && self
+                        .characteristics(*a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+            })
+            .max_by_key(|a| self.objects[*a].timestamp)
     }
 
     /// The card an ability activated from the hand exiled as its cost
@@ -16379,6 +16402,10 @@ impl GameState {
             }
             // Already cast (or otherwise gone): the duration is over.
             crate::card::Lasting::UntilCastFromExile if self.source_in_exile(ctx).is_none() => {
+                return;
+            }
+            // The Aura no longer attached to that permanent: over.
+            crate::card::Lasting::WhileAttached if self.trigger_aura(ctx).is_none() => {
                 return;
             }
             _ => {}

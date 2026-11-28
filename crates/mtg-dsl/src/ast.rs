@@ -5497,6 +5497,16 @@ pub enum Trigger {
     /// `whenever Aura becomes attached to this`: "Whenever an Aura becomes
     /// attached to this creature".
     BecomesAttachedTo(Filter),
+    /// `whenever Aura you control becomes attached to nonland permanent an
+    /// opponent controls at most its mana value`: "Whenever an Aura you
+    /// control becomes attached to a nonland permanent an opponent
+    /// controls with mana value less than or equal to that Aura's mana
+    /// value" (`TriggerSpec::AuraAttachedTo`).
+    AuraAttachedTo {
+        aura: Filter,
+        to: Filter,
+        mv_at_most_aura: bool,
+    },
     /// `whenever enchanted land is tapped for mana: add {G}`: "Whenever
     /// enchanted land is tapped for mana, its controller adds an
     /// additional {G}." A triggered mana ability (CR 605.1b); its effects

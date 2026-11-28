@@ -1157,6 +1157,7 @@ impl Fmt {
                 mtg_core::card::Lasting::EndOfCombat => " until end of combat",
                 mtg_core::card::Lasting::EndOfYourNextTurn => " until the end of your next turn",
                 mtg_core::card::Lasting::WhileCounter(_) => unreachable!("printed above"),
+                mtg_core::card::Lasting::WhileAttached => " for as long as aura attached",
             });
         }
         out
@@ -8651,6 +8652,20 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::BecomesAttachedTo(f) => {
             format!("whenever {} becomes attached to this", filter(f))
         }
+        Trigger::AuraAttachedTo {
+            aura,
+            to,
+            mv_at_most_aura,
+        } => format!(
+            "whenever {} becomes attached to {}{}",
+            filter(aura),
+            filter(to),
+            if *mv_at_most_aura {
+                " at most its mana value"
+            } else {
+                ""
+            }
+        ),
         Trigger::TappedForMana(o, form) => format!(
             "whenever {} is tapped for {}{}{}",
             trigger_obj(o),

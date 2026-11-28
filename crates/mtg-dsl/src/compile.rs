@@ -8123,6 +8123,15 @@ impl Compiler<'_> {
             Trigger::BecomesTapped(o) => TriggerSpec::BecomesTapped(self.trigger_obj(o)),
             Trigger::TappedForTeamwork(o) => TriggerSpec::TappedForTeamwork(self.trigger_obj(o)),
             Trigger::BecomesAttachedTo(f) => TriggerSpec::BecomesAttachedTo(self.filter(f)),
+            Trigger::AuraAttachedTo {
+                aura,
+                to,
+                mv_at_most_aura,
+            } => TriggerSpec::AuraAttachedTo {
+                aura: self.filter(aura),
+                to: self.filter(to),
+                mv_at_most_aura: *mv_at_most_aura,
+            },
             // Compiled as `AbilityDef::ManaTrigger` by `ability`.
             Trigger::TappedForMana(..) => unreachable!("a triggered mana ability"),
             Trigger::TapsForMana { what, whose } => TriggerSpec::TapsForMana {

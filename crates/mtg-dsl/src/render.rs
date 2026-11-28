@@ -2678,7 +2678,10 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringObject
                 if matches!(
                     self.trigger,
-                    Some(Trigger::ThisAttachment { attached: false })
+                    Some(
+                        Trigger::ThisAttachment { attached: false }
+                            | Trigger::AuraAttachedTo { .. }
+                    )
                 ) =>
             {
                 "that permanent".to_string()
@@ -21351,6 +21354,7 @@ fn lasting_text(l: mtg_core::card::Lasting, ctx: &Ctx) -> String {
                 with_article(k.name())
             )
         }
+        Lasting::WhileAttached => "for as long as that Aura is attached to it".to_string(),
     }
 }
 
@@ -22706,6 +22710,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever {} becomes attached to {}",
             trigger_filter_a(f, ctx.card),
             this_ref(ctx.card)
+        ),
+        Trigger::AuraAttachedTo {
+            aura,
+            to,
+            mv_at_most_aura,
+        } => format!(
+            "whenever {} becomes attached to {}{}",
+            trigger_filter_a(aura, ctx.card),
+            trigger_filter_a(to, ctx.card),
+            if *mv_at_most_aura {
+                " with mana value less than or equal to that Aura's mana value"
+            } else {
+                ""
+            }
         ),
         // "Whenever you tap a land for mana" (a permanent you control);
         // "Whenever you tap a land for {C}".
