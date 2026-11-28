@@ -656,6 +656,33 @@ impl Decompiler<'_> {
         }
     }
 
+    /// A cost's graveyard exile: `exile 2 cards from graveyard`, or
+    /// `exile any number black cards from graveyard with 15 symbols`
+    /// (`Cost::exile_pips`).
+    fn exile_cards(&self, c: &CoreCost) -> Option<Box<crate::ast::ExileCards>> {
+        if let Some((color, k)) = c.exile_pips {
+            return Some(Box::new(crate::ast::ExileCards {
+                n: 0,
+                x: false,
+                filter: Some(crate::ast::Filter {
+                    colors: Some(vec![color]),
+                    ..crate::ast::Filter::default()
+                }),
+                top: false,
+                pips: Some(k),
+            }));
+        }
+        c.exile_cards.as_ref().map(|g| {
+            Box::new(crate::ast::ExileCards {
+                n: g.n,
+                x: g.x,
+                filter: g.filter.as_ref().map(|f| self.filter(f)),
+                top: g.top,
+                pips: None,
+            })
+        })
+    }
+
     fn cost(&self, c: &CoreCost) -> Cost {
         Cost {
             mana: c.mana.clone(),
@@ -711,32 +738,7 @@ impl Decompiler<'_> {
             untap: c.untap,
             chosen: c.chosen,
             count: c.count,
-            exile_cards: c
-                .exile_cards
-                .as_ref()
-                .map(|g| {
-                    Box::new(crate::ast::ExileCards {
-                        n: g.n,
-                        x: g.x,
-                        filter: g.filter.as_ref().map(|f| self.filter(f)),
-                        top: g.top,
-                        pips: None,
-                    })
-                })
-                .or_else(|| {
-                    c.exile_pips.map(|(color, k)| {
-                        Box::new(crate::ast::ExileCards {
-                            n: 0,
-                            x: false,
-                            filter: Some(crate::ast::Filter {
-                                colors: Some(vec![color]),
-                                ..crate::ast::Filter::default()
-                            }),
-                            top: false,
-                            pips: Some(k),
-                        })
-                    })
-                }),
+            exile_cards: self.exile_cards(c),
             order: Vec::new(),
             conditions: Vec::new(),
             once_ever: false,

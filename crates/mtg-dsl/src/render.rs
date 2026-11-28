@@ -5294,9 +5294,9 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     let p = if plural_form && f.and_or && p.matches(" or ").count() == 2 && !p.contains(',') {
         // "instant, sorcery, and/or Tamiyo planeswalker cards" (The Tale
         // of Tamiyo): three alternatives as a list.
-        let (a, rest) = p.split_once(" or ").expect("counted");
-        let (b, c) = rest.split_once(" or ").expect("counted");
-        format!("{a}, {b}, and/or {c}")
+        let (first, rest) = p.split_once(" or ").expect("counted");
+        let (second, third) = rest.split_once(" or ").expect("counted");
+        format!("{first}, {second}, and/or {third}")
     } else if plural_form && f.and_or {
         p.replacen(" or ", " and/or ", 1)
     } else if plural_form && f.and_list {
