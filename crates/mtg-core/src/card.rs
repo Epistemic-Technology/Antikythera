@@ -4151,6 +4151,15 @@ pub enum StaticCondition {
     /// "a player controls no creatures": some player in the game, you
     /// included, controls none matching (Sothera, the Supervoid).
     PlayerControlsNone(ObjFilter),
+    /// "If you control a Villain with greater mana value than that
+    /// creature" (Evil's Thrall): you control a permanent matching the
+    /// filter whose mana value is greater than the resolution's target
+    /// `target`'s (as it is, or last existed). Judged only as an effect
+    /// resolves.
+    YouControlGreaterMv {
+        filter: ObjFilter,
+        target: u8,
+    },
     /// "you control two or fewer other lands" (the fast lands): at most
     /// `n` permanents matching the filter.
     YouControlAtMost {

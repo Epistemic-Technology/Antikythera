@@ -765,6 +765,12 @@ impl Decompiler<'_> {
             StaticCondition::NotYourTurn => StaticCond::NotYourTurn,
             StaticCondition::NotTheirTurn => StaticCond::NotTheirTurn,
             StaticCondition::ThatLostLife => StaticCond::TheyLostLife,
+            StaticCondition::YouControlGreaterMv { filter, target } => {
+                StaticCond::YouControlGreaterMv {
+                    filter: unowned(filter),
+                    target: usize::from(*target),
+                }
+            }
             StaticCondition::DefenderMostLife => {
                 unreachable!("only a trigger's condition (`TrigCond::DefenderMostLife`)")
             }

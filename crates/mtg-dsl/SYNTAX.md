@@ -3623,7 +3623,16 @@ the permanent leaves). `<what> loses all land types` (layer 4, CR
 types and supertypes stay; `loses all land types` in a static's
 modification list too), with `and abilities` (layer 6) and `and has
 ability { ... }` (granted after the loss, so it stays), until end of
-turn or the sentence's duration. `gain control of target
+turn or the sentence's duration. `gain control of that target 1 until
+the end of your next turn` ("gain control of that creature until the end
+of your next turn", Evil's Thrall): the control lasts through the cleanup
+step of the controller's next turn (CR 514.2; control only takes this
+duration after the clauses). The condition `you control greater mana
+value than that target 1 Villain` prints "you control a Villain with
+greater mana value than that creature": a permanent you control matching
+the filter has a mana value greater than the target's, as it is or last
+existed; judged only as an effect resolves (`if <it>, <sentence>
+instead`, CR 608.2c), refused in a static ability. `gain control of target
 creature for as long as you control this`, `that target 1 can't attack or
 block for as long as you control this` ("That creature can't attack or
 block for as long as ..."), `prevent all damage from up to 1 target

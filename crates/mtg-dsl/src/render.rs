@@ -26261,6 +26261,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        // The target named as Evil's Thrall's is (a creature).
+        StaticCond::YouControlGreaterMv { filter, .. } => format!(
+            "you control {} with greater mana value than that creature",
+            with_article(&filter_phrase(filter, card, false))
+        ),
         StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player has {}",

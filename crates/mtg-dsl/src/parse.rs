@@ -7849,6 +7849,16 @@ impl P {
         if self.eat_words(&["they", "lost", "life", "this", "turn"]) {
             return Ok(StaticCond::TheyLostLife);
         }
+        if self.eat_words(&[
+            "you", "control", "greater", "mana", "value", "than", "that", "target",
+        ]) {
+            let n = self.number()?;
+            let Some(target) = (n as usize).checked_sub(1) else {
+                return self.fail("targets are numbered from 1");
+            };
+            let filter = self.filter()?;
+            return Ok(StaticCond::YouControlGreaterMv { filter, target });
+        }
         if self.eat_words(&["most", "life"]) {
             return Ok(StaticCond::MostLife);
         }
@@ -8831,6 +8841,11 @@ impl P {
         }
         if self.eat_words(&["until", "end", "of", "combat"]) {
             return Some(Lasting::EndOfCombat);
+        }
+        // `gain control of that target 1 until the end of your next turn`
+        // (Evil's Thrall; the compiler takes it on control only).
+        if self.eat_words(&["until", "the", "end", "of", "your", "next", "turn"]) {
+            return Some(Lasting::EndOfYourNextTurn);
         }
         // `that token gains haste indefinitely`: no duration ("That token
         // gains haste.").

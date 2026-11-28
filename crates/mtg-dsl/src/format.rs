@@ -9672,6 +9672,11 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::YouControlGreaterMv { filter: fl, target } => format!(
+            "you control greater mana value than that target {} {}",
+            target + 1,
+            filter(fl)
+        ),
         StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player life {}",

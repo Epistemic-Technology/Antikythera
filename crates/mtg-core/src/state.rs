@@ -1280,6 +1280,10 @@ pub enum Duration {
     /// "For as long as it has a blight counter on it" (CR 611.2b): while
     /// that object is a permanent with a counter of that kind.
     WhileCounter(ObjId, crate::card::CounterKind),
+    /// "Until the end of your next turn" (CR 611.2b, 514.2): ends in the
+    /// cleanup step of that player's next turn, a turn after the given
+    /// one (the turn the effect began).
+    UntilEndOfYourNextTurn(PlayerId, u32),
 }
 
 impl Duration {
@@ -1288,6 +1292,17 @@ impl Duration {
     #[inline]
     pub fn ends_with_turn(self) -> bool {
         matches!(self, Duration::UntilEndOfTurn | Duration::UntilEndOfCombat)
+    }
+
+    /// Over by this turn's cleanup step, `active` the active player and
+    /// `turn` the turn number: the turn's durations, and "until the end of
+    /// your next turn" in that player's next turn.
+    #[inline]
+    pub fn ends_at_cleanup(self, active: PlayerId, turn: u32) -> bool {
+        match self {
+            Duration::UntilEndOfYourNextTurn(p, from) => p == active && turn > from,
+            d => d.ends_with_turn(),
+        }
     }
 
     /// Durations that end when an object leaves, untaps, or changes
@@ -6462,6 +6477,7 @@ impl GameState {
             | C::NotTheirTurn
             | C::ThatLife { .. }
             | C::ThatLostLife
+            | C::YouControlGreaterMv { .. }
             | C::DefenderMostLife
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,

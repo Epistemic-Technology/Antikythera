@@ -3901,6 +3901,13 @@ pub enum StaticCond {
     /// `they lost life this turn` (after `if`, with a target player
     /// declared): "they lost life this turn" (Thought-Stalker Warlock).
     TheyLostLife,
+    /// `you control greater mana value than that target 1 Villain`: "you
+    /// control a Villain with greater mana value than that creature"
+    /// (Evil's Thrall), judged as the effect resolves (`target` from 0).
+    YouControlGreaterMv {
+        filter: Filter,
+        target: usize,
+    },
     /// `most life`: "you have the most life or are tied for most life"
     /// (no opponent has more life than you).
     MostLife,

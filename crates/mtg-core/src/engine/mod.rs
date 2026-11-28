@@ -3767,16 +3767,18 @@ impl GameState {
             o.damage = 0;
             o.deathtouch_damage = false;
         }
+        let (active, turn) = (self.active_player, self.turn_number);
         let ended: Vec<ObjId> = self
             .effects
             .iter()
-            .filter(|e| e.duration.ends_with_turn())
+            .filter(|e| e.duration.ends_at_cleanup(active, turn))
             .flat_map(|e| match &e.affected {
                 crate::state::Affected::Objects(set) => set.to_vec(),
                 crate::state::Affected::Filter { .. } => Vec::new(),
             })
             .collect();
-        self.effects.retain(|e| !e.duration.ends_with_turn());
+        self.effects
+            .retain(|e| !e.duration.ends_at_cleanup(active, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         self.player_rules.clear();
