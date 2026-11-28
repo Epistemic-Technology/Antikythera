@@ -3457,6 +3457,22 @@ impl GameState {
         }
     }
 
+    /// A permanent the resolution dealt damage matches a "dealt damage
+    /// this way" check's filter, as it is or last existed (CR 608.2h).
+    fn damaged_matches(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond, id: ObjId) -> bool {
+        cond.filter.as_ref().is_none_or(|f| {
+            let controller = self
+                .objects
+                .get(id)
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&id).map(|l| l.object.controller));
+            controller.is_some_and(|c| {
+                self.characteristics_or_lki(id)
+                    .is_some_and(|ch| f.matches(id, c, &ch, Some(ctx.source), Some(ctx.controller)))
+            })
+        })
+    }
+
     pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
         // "If you didn't put a card into your hand this way" (no filter,
         // negated): nothing moved so.
@@ -3484,20 +3500,7 @@ impl GameState {
                 } else {
                     &log.excess_to
                 };
-                let any = ids.iter().any(|id| {
-                    cond.filter.as_ref().is_none_or(|f| {
-                        let controller = self
-                            .objects
-                            .get(*id)
-                            .map(|o| o.controller)
-                            .or_else(|| self.lki.get(id).map(|l| l.object.controller));
-                        controller.is_some_and(|c| {
-                            self.characteristics_or_lki(*id).is_some_and(|ch| {
-                                f.matches(*id, c, &ch, Some(ctx.source), Some(ctx.controller))
-                            })
-                        })
-                    })
-                });
+                let any = ids.iter().any(|id| self.damaged_matches(ctx, cond, *id));
                 return any != cond.negated;
             }
             _ => {}
@@ -18528,6 +18531,21 @@ impl GameState {
                     // Cryomancer): the reflexive ability's amount is the
                     // number of matching cards discarded.
                     let outer = ctx.trigger_amount;
+                    // "If the creature the opponent controls is dealt
+                    // excess damage this way, add that much {R}." (The Last
+                    // Agni Kai, CR 120.4a): the excess dealt to the
+                    // matching permanents.
+                    if cond.verb == crate::card::ThisWay::ExcessDamaged
+                        && let Some(log) = self.this_way.as_ref()
+                    {
+                        ctx.trigger_amount = log
+                            .excess_to
+                            .iter()
+                            .zip(&log.excess_each)
+                            .filter(|(id, _)| self.damaged_matches(ctx, cond, **id))
+                            .map(|(_, n)| *n)
+                            .sum();
+                    }
                     if let [Effect::Reflexive(_)] = then.as_slice()
                         && cond.verb == crate::card::ThisWay::Discarded
                         && let Some(log) = self.this_way.as_ref()

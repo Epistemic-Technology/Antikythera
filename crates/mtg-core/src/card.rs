@@ -13100,6 +13100,12 @@ pub struct CardDef {
     /// permanent it becomes sacrifices it at the beginning of the next
     /// cleanup step." (Spider Climb).
     pub flash_cleanup: bool,
+    /// "If a spell or ability an opponent controls causes you to discard
+    /// this card, put it onto the battlefield instead of putting it into
+    /// your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): a discard
+    /// made by a resolving spell or ability another player controls.
+    #[serde(default)]
+    pub opponent_discard_enters: bool,
     /// "You may cast this spell as though it had flash if you behold a
     /// Dragon as an additional cost to cast it." (Molten Exhale): cast any
     /// time a sorcery couldn't have been, it takes the first of its two
@@ -16102,6 +16108,7 @@ impl Builder {
             additional_or: None,
             flash_if: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
             flash_with_additional: false,
             unkicked_targets: None,
             kicked_drops: None,
@@ -16315,6 +16322,13 @@ impl Builder {
     #[must_use]
     pub fn flash_cleanup(mut self) -> Self {
         self.0.flash_cleanup = true;
+        self
+    }
+
+    /// "If a spell or ability an opponent controls causes you to discard
+    /// this card, put it onto the battlefield instead ...".
+    pub fn opponent_discard_enters(mut self) -> Self {
+        self.0.opponent_discard_enters = true;
         self
     }
 

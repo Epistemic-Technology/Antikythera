@@ -1421,6 +1421,7 @@ impl P {
             flash_if_named: false,
             flash_label: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1746,6 +1747,11 @@ impl P {
                     return self.fail("expected `flash` after its label");
                 }
                 self.card_statement(card)
+            }
+            "discarded" if self.at_words(&["discarded", "by", "opponent", "enters"]) => {
+                self.pos += 4;
+                card.opponent_discard_enters = true;
+                self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
                 self.pos += 4;
@@ -10149,6 +10155,17 @@ impl P {
             self.expect_word("was")?;
             ThisWayWording::AtLeastOne
         } else if self.eat_word("is") {
+            // `creature an opponent controls is excess damaged this way`
+            // (The Last Agni Kai).
+            if self.eat_words(&["excess", "damaged", "this", "way"]) {
+                return Ok(ThisWayCond {
+                    verb: mtg_core::card::ThisWay::ExcessDamaged,
+                    filter,
+                    card,
+                    negated: false,
+                    wording: ThisWayWording::IsDealtExcess,
+                });
+            }
             ThisWayWording::Is
         } else {
             self.expect_word("was")?;

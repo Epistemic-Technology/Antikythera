@@ -2154,8 +2154,14 @@ impl GameState {
                     && let Some(log) = &mut self.this_way
                 {
                     log.excess = log.excess.saturating_add(amount.saturating_sub(lethal));
-                    if amount > lethal && !log.excess_to.contains(&id) {
-                        log.excess_to.push(id);
+                    if amount > lethal {
+                        let more = amount - lethal;
+                        if let Some(i) = log.excess_to.iter().position(|x| *x == id) {
+                            log.excess_each[i] = log.excess_each[i].saturating_add(more);
+                        } else {
+                            log.excess_to.push(id);
+                            log.excess_each.push(more);
+                        }
                     }
                     if !log.damaged.contains(&id) {
                         log.damaged.push(id);
@@ -2406,6 +2412,22 @@ impl GameState {
             .may_watch(&Event::Discard { player: p, card })
         {
             self.discard_this_triggers(p, card, def);
+        }
+        // "If a spell or ability an opponent controls causes you to
+        // discard this card, put it onto the battlefield instead of putting
+        // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
+        // discard is made by the resolving spell or ability, the top of
+        // the stack, of another player's. It is still discarded.
+        if self.this_way.is_some()
+            && self.pool.get(def).opponent_discard_enters
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|o| o.controller != p)
+        {
+            self.put_onto_battlefield(card, p);
+            return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its
         // trigger lets its owner cast it for the madness cost.

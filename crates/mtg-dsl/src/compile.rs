@@ -1357,6 +1357,9 @@ impl Compiler<'_> {
         if card.flash_cleanup {
             b = b.flash_cleanup();
         }
+        if card.opponent_discard_enters {
+            b = b.opponent_discard_enters();
+        }
         if let Some(n) = card.unkicked_targets {
             b = b.unkicked_targets(u8::try_from(n).unwrap_or(u8::MAX));
         }

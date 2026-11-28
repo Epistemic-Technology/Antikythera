@@ -19502,6 +19502,18 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     };
     // "When excess damage is dealt to the creature an opponent controls
     // this way" (Rhino's Rampage): the fought target, by its filter.
+    // "If the creature the opponent controls is dealt excess damage this
+    // way" (The Last Agni Kai): the fought target, by its filter.
+    if c.wording == ThisWayWording::IsDealtExcess {
+        let what = c.filter.as_ref().map_or_else(
+            || "a permanent".to_string(),
+            |f| {
+                format!("the {}", filter_phrase(f, card, false))
+                    .replace(" an opponent controls", " the opponent controls")
+            },
+        );
+        return format!("{what} is dealt excess damage this way");
+    }
     if c.verb == mtg_core::card::ThisWay::ExcessDamaged {
         let what = c.filter.as_ref().map_or_else(
             || "a permanent".to_string(),
@@ -19531,7 +19543,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             what.replace(" you controlled", " you control")
                 .replace(" you control", " you controlled")
         ),
-        ThisWayWording::Is | ThisWayWording::IsLate => format!("{what} is {verb} this way"),
+        ThisWayWording::Is | ThisWayWording::IsLate | ThisWayWording::IsDealtExcess => {
+            format!("{what} is {verb} this way")
+        }
         // "If at least one creature card was exiled this way".
         ThisWayWording::AtLeastOne => {
             let what = match (&c.filter, c.card) {
@@ -31114,6 +31128,13 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             _ => lines.push(text),
         }
         i += 1;
+    }
+    if card.opponent_discard_enters {
+        lines.push(
+            "If a spell or ability an opponent controls causes you to discard this card, put it \
+             onto the battlefield instead of putting it into your graveyard."
+                .to_string(),
+        );
     }
     if let Some(fb) = &card.flashback {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3

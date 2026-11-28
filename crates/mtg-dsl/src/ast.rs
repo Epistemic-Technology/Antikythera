@@ -368,6 +368,10 @@ pub struct Card {
     /// cast, the controller of the permanent it becomes sacrifices it at
     /// the beginning of the next cleanup step."
     pub flash_cleanup: bool,
+    /// `discarded by opponent enters`: "If a spell or ability an opponent
+    /// controls causes you to discard this card, put it onto the
+    /// battlefield instead of putting it into your graveyard."
+    pub opponent_discard_enters: bool,
     /// `pronoun he`: how the text refers to the card after naming it.
     pub pronoun: Option<Pronoun>,
     /// `noun permanent`: the noun the card's text calls itself by ("When
@@ -462,6 +466,7 @@ impl Card {
             flash_if_named: false,
             flash_label: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -9117,6 +9122,11 @@ pub enum ThisWayWording {
     /// `it put is Equipment`: "If it's an Equipment" (The Invincible Iron
     /// Man), the same check printed with "it".
     ItIs,
+    /// `creature an opponent controls is excess damaged this way`: "If
+    /// the creature the opponent controls is dealt excess damage this
+    /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
+    /// excess dealt to the matching permanents.
+    IsDealtExcess,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

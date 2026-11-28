@@ -142,6 +142,9 @@ fn format_inner(card: &Card) -> String {
     if card.flash_cleanup {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
     }
+    if card.opponent_discard_enters {
+        let _ = writeln!(out, "  discarded by opponent enters");
+    }
     if let Some(n) = &card.short_name {
         let _ = writeln!(out, "  short_name {n:?}");
     }
@@ -5750,6 +5753,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             };
             format!("the {verb} {noun} is mana value {n}{tail}")
         }
+        ThisWayWording::IsDealtExcess => format!("{what} is excess damaged this way"),
         _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }

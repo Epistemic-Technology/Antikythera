@@ -1751,6 +1751,10 @@ pub struct ThisWayLog {
     /// The permanents dealt excess damage (CR 120.4a), for "When excess
     /// damage is dealt to the creature an opponent controls this way".
     pub excess_to: Vec<ObjId>,
+    /// The excess each of `excess_to` was dealt, by index ("add that
+    /// much {R}" after "If the creature the opponent controls is dealt
+    /// excess damage this way").
+    pub excess_each: Vec<u32>,
     /// The objects the most recent group recipient denoted ("Untap
     /// them", `Recipient::ThoseObjects`).
     pub group: Vec<ObjId>,
