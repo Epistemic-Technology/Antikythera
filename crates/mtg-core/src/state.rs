@@ -2483,6 +2483,10 @@ pub struct GameState {
     /// (`Effect::GrantFlashback`), castable for their mana cost while
     /// they stay there.
     pub granted_flashback: Vec<ObjId>,
+    /// Of `granted_flashback`, the cards whose flashback cost is {0}
+    /// ("gains flashback {0} until end of turn"): cast without paying
+    /// their mana costs (`AltCast::Free`, with flashback).
+    pub granted_flashback_free: Vec<ObjId>,
     /// Graveyard cards given "You may cast this card from your graveyard"
     /// until end of turn (`Effect::GrantGraveyardCast`), castable for their
     /// costs while they stay there and not exiled as they leave the stack.

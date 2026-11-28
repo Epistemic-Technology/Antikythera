@@ -107,6 +107,10 @@ pub struct TargetCheck {
     /// Sentinel) for `if target 1 was`'s "If that creature was". Wording
     /// only; the check is `Was` on the last object target.
     pub it: bool,
+    /// `... if target 1 is artifact creature card`: "if it's an artifact
+    /// creature card" (Brilliance Unleashed, a card in a graveyard).
+    /// Wording only.
+    pub card: bool,
 }
 
 /// `Effect::IfTarget`'s index for a check of the triggering object, not a
@@ -223,6 +227,9 @@ pub enum AmongWords {
     ThatCard,
     /// `exiled card`: "the exiled card".
     ExiledCard,
+    /// `discarded card`: "the discarded card" (the card the resolution
+    /// discarded, in the graveyard).
+    DiscardedCard,
     /// `from among them`: "from among them" (the cards exiled).
     Them,
     /// `from among those cards`: "from among those cards".
@@ -363,6 +370,10 @@ pub struct Card {
     /// instant and/or sorcery cards in your graveyard, you may cast this
     /// spell as though it had flash.", Swift Reckoning; wording only).
     pub flash_label: Option<String>,
+    /// `label "From the Future" cast only not early turn`: the ability
+    /// word before the casting restriction ("From the Future — You can't
+    /// cast Spider-Man 2099 during ...", wording only).
+    pub cast_only_label: Option<String>,
     /// `flash with cleanup sacrifice`: "You may cast this spell as though
     /// it had flash. If you cast it any time a sorcery couldn't have been
     /// cast, the controller of the permanent it becomes sacrifices it at
@@ -461,6 +472,7 @@ impl Card {
             flash_if_may: false,
             flash_if_named: false,
             flash_label: None,
+            cast_only_label: None,
             flash_cleanup: false,
             pronoun: None,
             self_noun: None,
@@ -758,6 +770,14 @@ pub enum CountExpr {
     /// `greatest mana value discarded this way`: "the greatest mana value
     /// among cards discarded this way" (Ill-Timed Explosion).
     GreatestThisWay {
+        verb: mtg_core::card::ThisWay,
+        stat: mtg_core::card::Stat,
+    },
+    /// `total power sacrificed this way`: "their total power" (Kylox,
+    /// Visionary Inventor, after "sacrifice any number of other
+    /// creatures"): the sum over the objects moved this way, as they last
+    /// existed.
+    TotalThisWay {
         verb: mtg_core::card::ThisWay,
         stat: mtg_core::card::Stat,
     },
@@ -3929,9 +3949,14 @@ pub enum StaticCond {
         n: u32,
         exact: bool,
     },
+    /// `there are 3 or more brick counters on this`: "there are three
+    /// or more brick counters on this artifact" ("on it" once the effect
+    /// has named the source; `on this named` names it again: "on
+    /// Malcolm", Malcolm, Alluring Scoundrel).
     SourceCountersThere {
         kind: CounterKind,
         n: u32,
+        named: bool,
     },
     /// `this has one or more +1/+1 counters`: "this creature has one or
     /// more +1/+1 counters on it" (Ingenious Prodigy; `1 or more` prints
@@ -4245,6 +4270,10 @@ pub enum StaticCond {
     },
     /// `descended this turn`: "you descended this turn".
     DescendedThisTurn,
+    /// `played or cast not from hand this turn`: "you've played a land or
+    /// cast a spell this turn from anywhere other than your hand"
+    /// (`TurnEvent::PlayedNotFromHand`).
+    PlayedNotFromHandThisTurn,
     /// `3 cards left your graveyard this turn`, `1 cards exiled this
     /// turn`: a turn-log count (`Tally`) of `n` or more.
     Tally {
@@ -5936,6 +5965,10 @@ pub enum Those {
     Creatures,
     /// `those permanents`.
     Permanents,
+    /// `controlled this way`, a count after "target opponent gains
+    /// control of ...": "for each one they gained control of this way"
+    /// (Coveted Falcon).
+    Controlled,
 }
 
 /// Where `Effect::CopySpells` prints "You may choose new targets for the
@@ -7514,6 +7547,12 @@ pub enum Effect {
         /// `base 4/4 and gains vigilance`: "with base power and toughness
         /// 4/4 and gains vigilance" (Tenth District Hero); wording only.
         gains: bool,
+        /// `target 1 is 3/3 Robot artifact creature with flying` (with
+        /// `is_word`, neither `in addition` nor `and loses other card
+        /// types`): "it's a 3/3 Robot artifact creature with flying"
+        /// (Brilliance Unleashed), its card types set as `in_addition`
+        /// false; wording only.
+        bare: bool,
     },
     /// `this becomes blue`, `becomes colorless` (until end of turn).
     BecomeColor {
@@ -8877,6 +8916,9 @@ pub enum Effect {
         /// `gains harmonize`: "... gains harmonize until end of turn. Its
         /// harmonize cost is equal to its mana cost."
         harmonize: bool,
+        /// `gains flashback {0}`: "... gains flashback {0} until end of
+        /// turn" (Archmage's Newt).
+        free: bool,
     },
     /// `grant graveyard cast to creature cards`: "Creature cards in your
     /// graveyard gain \"You may cast this card from your graveyard\" until

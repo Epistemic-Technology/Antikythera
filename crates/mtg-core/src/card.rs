@@ -2655,6 +2655,11 @@ pub enum CountExpr {
         stat: Stat,
         #[serde(default)]
         greatest: bool,
+        /// The sum over all of them ("where X is their total power",
+        /// Kylox, Visionary Inventor; negative values count as 0, CR
+        /// 107.1b).
+        #[serde(default)]
+        total: bool,
     },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
@@ -3775,11 +3780,16 @@ pub enum TurnEvent {
     /// that were put into graveyards from the battlefield this turn",
     /// Anzrag's Rampage).
     ArtifactToGraveyard,
+    /// Lands the player played (CR 305.1) and spells the player cast (CR
+    /// 601.2a) from anywhere other than their hand ("if you've played a
+    /// land or cast a spell this turn from anywhere other than your
+    /// hand", Spider-Man 2099).
+    PlayedNotFromHand,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 47;
+    pub const COUNT: usize = 48;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3814,6 +3824,7 @@ impl TurnEvent {
             | TurnEvent::TurnedFaceUp => true,
             TurnEvent::TokenEvents
             | TurnEvent::CoinFlips
+            | TurnEvent::PlayedNotFromHand
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered
@@ -6926,9 +6937,14 @@ pub enum Effect {
     /// ("that card": `EffectCtx::created`) wherever it is (exile, or the
     /// top of a library after "look at the top card"). `mv` bounds the
     /// spell's mana value (at most, or with `below` less than). Sets "if
-    /// you do" to whether one will be cast.
+    /// you do" to whether one will be cast. With `discarded`, the card
+    /// the resolution discarded (`ThisWay::Discarded`), still in the
+    /// graveyard ("you may cast the discarded card without paying its mana
+    /// cost", Malcolm, Alluring Scoundrel).
     CastAmong {
         exiled: bool,
+        #[serde(default)]
+        discarded: bool,
         count: Option<u8>,
         filter: Option<ObjFilter>,
         mv: Option<Num>,
@@ -7844,6 +7860,10 @@ pub enum Effect {
         /// "... gains harmonize until end of turn. Its harmonize cost is
         /// equal to its mana cost." (CR 702.180a) instead.
         harmonize: bool,
+        /// "That card gains flashback {0} until end of turn" (Archmage's
+        /// Newt): the flashback cost is {0}, not the mana cost.
+        #[serde(default)]
+        free: bool,
     },
     /// "Creature cards in your graveyard gain \"You may cast this card from
     /// your graveyard\" until end of turn." (Case of the Uneaten Feast):

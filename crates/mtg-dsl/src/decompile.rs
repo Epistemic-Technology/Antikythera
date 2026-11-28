@@ -117,6 +117,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Drew, _, _, n) => StaticCond::CardsDrawnThisTurn(n),
         (TurnEvent::Discarded, ..) => StaticCond::DiscardedThisTurn,
         (TurnEvent::Descended, ..) => StaticCond::DescendedThisTurn,
+        (TurnEvent::PlayedNotFromHand, ..) => StaticCond::PlayedNotFromHandThisTurn,
         (TurnEvent::LeftGraveyard, ..) => StaticCond::LeftGraveyardThisTurn,
         (TurnEvent::CardToGraveyard, ..) => {
             StaticCond::CardToGraveyardThisTurn(card_types(count.types))
@@ -217,6 +218,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         flash_if_may: false,
         flash_if_named: false,
         flash_label: None,
+        cast_only_label: None,
         flash_cleanup: def.flash_cleanup,
         pronoun: None,
         self_noun: None,
@@ -2078,6 +2080,7 @@ impl Decompiler<'_> {
                 supertype: *supertype,
                 name: name.map(|n| self.pool.name_text(n).to_string()),
                 gains: false,
+                bare: false,
             },
             CoreEffect::BecomeColor {
                 to,
@@ -2682,6 +2685,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::CastAmong {
                 exiled,
+                discarded,
                 count,
                 filter,
                 mv,
@@ -2690,6 +2694,8 @@ impl Decompiler<'_> {
             } => Effect::CastAmong {
                 words: if *exiled {
                     crate::ast::AmongWords::TheExiled
+                } else if *discarded {
+                    crate::ast::AmongWords::DiscardedCard
                 } else {
                     crate::ast::AmongWords::ThatCard
                 },
@@ -2969,10 +2975,15 @@ impl Decompiler<'_> {
                 blocker: Self::recipient(*blocker),
                 attacker: Self::recipient(*attacker),
             },
-            CoreEffect::GrantFlashback { to, harmonize } => Effect::GrantFlashback {
+            CoreEffect::GrantFlashback {
+                to,
+                harmonize,
+                free,
+            } => Effect::GrantFlashback {
                 to: Self::recipient(*to),
                 that_card: false,
                 harmonize: *harmonize,
+                free: *free,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {

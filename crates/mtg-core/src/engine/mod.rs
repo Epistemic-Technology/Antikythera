@@ -632,6 +632,7 @@ impl GameState {
             enter_notes: Vec::new(),
             mayhem_discarded: Vec::new(),
             granted_flashback: Vec::new(),
+            granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
             granted_harmonize: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
@@ -2286,12 +2287,7 @@ impl GameState {
                         ..replace::Enter::default()
                     },
                 );
-                self.player_mut(player).lands_played_this_turn += 1;
-                self.emit(Event::LandPlayed {
-                    player,
-                    land: new,
-                    from,
-                });
+                self.land_played(player, new, from);
             }
             (Flow::Priority, Choice::Unlock { obj, door }) => {
                 // CR 709.5e: a special action; the player keeps priority.
@@ -2339,12 +2335,7 @@ impl GameState {
                 }
                 let from = self.objects[card].zone;
                 let new = self.move_object(card, Zone::Battlefield, true);
-                self.player_mut(player).lands_played_this_turn += 1;
-                self.emit(Event::LandPlayed {
-                    player,
-                    land: new,
-                    from,
-                });
+                self.land_played(player, new, from);
             }
             // Every way to cast a card from priority (`cast_way`): one
             // description of it, one way to begin the cast.
@@ -3789,6 +3780,7 @@ impl GameState {
             self.player_grants.retain(|g| !g.duration.ends_with_turn());
         }
         self.granted_flashback.clear();
+        self.granted_flashback_free.clear();
         self.granted_graveyard_cast.clear();
         self.top_grants.clear();
         self.loyalty_any_time.clear();

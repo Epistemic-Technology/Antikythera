@@ -163,14 +163,18 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.cast_only {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
         let c = static_cond(c);
+        let pre = card
+            .cast_only_label
+            .as_ref()
+            .map_or_else(String::new, |l| format!("label {l:?} "));
         if early {
-            let _ = writeln!(out, "  cast only not early turn");
+            let _ = writeln!(out, "  {pre}cast only not early turn");
         } else if card.cast_only_cant {
-            let _ = writeln!(out, "  cast only unless {c}");
+            let _ = writeln!(out, "  {pre}cast only unless {c}");
         } else if c.starts_with("during") || c.starts_with("before") {
-            let _ = writeln!(out, "  cast only {c}");
+            let _ = writeln!(out, "  {pre}cast only {c}");
         } else {
-            let _ = writeln!(out, "  cast only if {c}");
+            let _ = writeln!(out, "  {pre}cast only if {c}");
         }
     }
     if let Some(k) = &card.kicker {
@@ -1616,6 +1620,7 @@ impl Fmt {
                         s.push_str("just exiled card");
                     }
                     AmongWords::ExiledCard => s.push_str("exiled card"),
+                    AmongWords::DiscardedCard => s.push_str("discarded card"),
                     AmongWords::Them
                     | AmongWords::Those
                     | AmongWords::TheExiled
@@ -2266,10 +2271,12 @@ impl Fmt {
                 to,
                 that_card,
                 harmonize,
+                free,
             } => format!(
-                "{} gains {}{}",
+                "{} gains {}{}{}",
                 self.recipient(*to, t),
                 if *harmonize { "harmonize" } else { "flashback" },
+                if *free { " {0}" } else { "" },
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
@@ -4365,6 +4372,7 @@ impl Fmt {
                 supertype,
                 name,
                 gains,
+                bare,
             } => {
                 // `target 1 is Spirit in addition and has no abilities`.
                 if *is_word {
@@ -4389,13 +4397,15 @@ impl Fmt {
                         format!(" with {}{with}", keywords(ks))
                     };
                     return format!(
-                        "{} is {}{with} {}{}",
+                        "{} is {}{with}{}{}",
                         self.recipient(*to, t),
                         what.join(" "),
                         if *in_addition {
-                            "in addition"
+                            " in addition"
+                        } else if *bare {
+                            ""
                         } else {
-                            "and loses other card types"
+                            " and loses other card types"
                         },
                         if *loses_abilities {
                             " and has no abilities"
@@ -4745,7 +4755,7 @@ impl Fmt {
                 )
             }
             Effect::IfTarget(n, f, inner, check) if check.after => format!(
-                "{} if {}target {} {}is {}",
+                "{} if {}target {} {}is {}{}",
                 self.line(inner, t),
                 if check.tense == crate::ast::TargetTense::ThatIs {
                     "that "
@@ -4754,7 +4764,8 @@ impl Fmt {
                 },
                 n + 1,
                 if check.last { "last " } else { "" },
-                filter(f)
+                filter(f),
+                if check.card { " card" } else { "" }
             ),
             Effect::IfTarget(n, f, inner, check) => {
                 use crate::ast::TargetTense;
@@ -6141,6 +6152,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         ),
         CountExpr::GreatestThisWay { verb, stat } => format!(
             "greatest {} {} this way",
+            stat_word(*stat),
+            crate::ast::this_way_word(*verb)
+        ),
+        CountExpr::TotalThisWay { verb, stat } => format!(
+            "total {} {} this way",
             stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),
@@ -9531,9 +9547,11 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::SourceLacksCounter(kind) => {
             format!("this doesn't have {} counter", kind.name())
         }
-        StaticCond::SourceCountersThere { kind, n } => {
-            format!("there are {n} or more {} counters on this", kind.name())
-        }
+        StaticCond::SourceCountersThere { kind, n, named } => format!(
+            "there are {n} or more {} counters on this{}",
+            kind.name(),
+            if *named { " named" } else { "" }
+        ),
         StaticCond::SourceCountersBound { kind, n, exact } => format!(
             "this has {} {n} {} counters",
             if *exact { "exactly" } else { "fewer than" },
@@ -9911,6 +9929,9 @@ fn static_cond(c: &StaticCond) -> String {
             "gained and lost life this turn".to_string()
         }
         StaticCond::DescendedThisTurn => "descended this turn".to_string(),
+        StaticCond::PlayedNotFromHandThisTurn => {
+            "played or cast not from hand this turn".to_string()
+        }
         StaticCond::Tally { what, n } => format!("{n} {}", what.words().join(" ")),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;
@@ -12327,6 +12348,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
         crate::ast::Those::Exiled => "exiled them",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
+        crate::ast::Those::Controlled => "controlled this way",
     }
 }
 

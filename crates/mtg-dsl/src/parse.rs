@@ -1420,6 +1420,7 @@ impl P {
             flash_if_may: false,
             flash_if_named: false,
             flash_label: None,
+            cast_only_label: None,
             flash_cleanup: false,
             pronoun: None,
             self_noun: None,
@@ -1745,6 +1746,17 @@ impl P {
                 if !self.at_word("flash") {
                     return self.fail("expected `flash` after its label");
                 }
+                self.card_statement(card)
+            }
+            // `label "From the Future" cast only not early turn`
+            // (Spider-Man 2099).
+            "label"
+                if matches!(self.peek_at(1), Some(Tok::Str(_)))
+                    && self.word_at(2).as_deref() == Some("cast")
+                    && self.word_at(3).as_deref() == Some("only") =>
+            {
+                self.pos += 1;
+                card.cast_only_label = Some(self.string()?);
                 self.card_statement(card)
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -7175,6 +7187,11 @@ impl P {
         if self.eat_words(&["descended", "this", "turn"]) {
             return Ok(StaticCond::DescendedThisTurn);
         }
+        if self.eat_words(&[
+            "played", "or", "cast", "not", "from", "hand", "this", "turn",
+        ]) {
+            return Ok(StaticCond::PlayedNotFromHandThisTurn);
+        }
         if self.eat_words(&["spell", "number"]) {
             let n = self.number()?;
             self.expect_words(&["this", "turn"])?;
@@ -7615,7 +7632,8 @@ impl P {
             self.expect_words(&["or", "more"])?;
             let kind = self.counter_kind()?;
             self.expect_words(&["on", "this"])?;
-            return Ok(StaticCond::SourceCountersThere { kind, n });
+            let named = self.eat_word("named");
+            return Ok(StaticCond::SourceCountersThere { kind, n, named });
         }
         if self.eat_words(&["opponent", "poison"]) {
             let n = self.number()?;
@@ -8376,6 +8394,8 @@ impl P {
         } else if self.eat_words(&["exiled", "card"]) || self.eat_words(&["just", "exiled", "card"])
         {
             (AmongWords::ExiledCard, None, None)
+        } else if self.eat_words(&["discarded", "card"]) {
+            (AmongWords::DiscardedCard, None, None)
         } else {
             let count = if self.eat_words(&["up", "to"]) {
                 let Some(Tok::Num(n)) = self.peek().cloned() else {
@@ -8792,6 +8812,7 @@ impl P {
             let last = self.eat_word("last");
             self.expect_word("is")?;
             let filter = self.filter()?;
+            let card = self.eat_word("card");
             let check = crate::ast::TargetCheck {
                 tense: if that {
                     crate::ast::TargetTense::ThatIs
@@ -8800,6 +8821,7 @@ impl P {
                 },
                 after: true,
                 last,
+                card,
                 ..crate::ast::TargetCheck::default()
             };
             // `mill 2 cards then destroy the chosen target 1 if target 1
@@ -10636,6 +10658,8 @@ impl P {
             // without paying its mana cost", the card this resolution
             // exiled (Etrata; `cast free exiled card` is hideaway's).
             || self.at_words(&["cast", "free", "just", "exiled", "card"])
+            // `cast free discarded card` (Malcolm, Alluring Scoundrel).
+            || self.at_words(&["cast", "free", "discarded", "card"])
         {
             return self.cast_among();
         }
@@ -11785,12 +11809,17 @@ impl P {
             "gain" | "gains" if self.at_word("flashback") || self.at_word("harmonize") => {
                 let harmonize = self.at_word("harmonize");
                 self.pos += 1;
-                let that_card = self.eat_words(&["that", "card"]);
+                let free = !harmonize && matches!(self.peek(), Some(Tok::Sym(s)) if s == "0");
+                if free {
+                    self.pos += 1;
+                }
+                let that_card = !free && self.eat_words(&["that", "card"]);
                 self.until_end_of_turn();
                 Ok(Effect::GrantFlashback {
                     to: subject,
                     that_card,
                     harmonize,
+                    free,
                 })
             }
             "gain" | "gains" => {
@@ -11969,10 +11998,15 @@ impl P {
                         }
                     }
                 }
+                let mut bare = false;
                 let in_addition = if self.eat_words(&["and", "loses", "other", "card", "types"]) {
                     if types.is_empty() {
                         return self.fail("`and loses other card types` needs a card type");
                     }
+                    false
+                } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
+                    // `target 1 is 3/3 Robot artifact creature with flying`.
+                    bare = true;
                     false
                 } else {
                     self.expect_words(&["in", "addition"])?;
@@ -11998,6 +12032,7 @@ impl P {
                     supertype: None,
                     name: None,
                     gains: false,
+                    bare,
                 })
             }
             // "It's an enchantment." (indefinitely, layer 4).
@@ -12372,6 +12407,7 @@ impl P {
                         supertype: None,
                         name: None,
                         gains: false,
+                        bare: false,
                     });
                 }
                 if !(self.at_word("becomes") || self.at_word("become")) {
@@ -12409,6 +12445,7 @@ impl P {
                         supertype,
                         name,
                         gains,
+                        bare: false,
                     }),
                     _ => self.fail("`loses all abilities and becomes` takes what it becomes"),
                 }
@@ -13729,6 +13766,7 @@ impl P {
                     supertype,
                     name: name.clone(),
                     gains,
+                    bare: false,
                 };
                 if let Some(n) = base_var {
                     if indefinite
@@ -13760,6 +13798,7 @@ impl P {
                     supertype,
                     name,
                     gains,
+                    bare: false,
                 })
             }
             // "and you create a 1/1 ... token", "Its controller creates a
@@ -18784,6 +18823,18 @@ impl P {
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(crate::ast::CountExpr::BatchPower);
         }
+        // `total power sacrificed this way`: "their total power".
+        if self.at_words(&["total", "power"])
+            && self.word_at(3).as_deref() == Some("this")
+            && self.word_at(4).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(2).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 5;
+            return Ok(crate::ast::CountExpr::TotalThisWay {
+                verb,
+                stat: mtg_core::card::Stat::Power,
+            });
+        }
         // `greatest mana value discarded this way`: "the greatest mana
         // value among cards discarded this way".
         if self.at_words(&["greatest", "mana", "value"])
@@ -19356,6 +19407,11 @@ impl P {
             self.pos = back;
         }
         self.pos = at;
+        // `controlled this way`: "for each one they gained control of this
+        // way" (Coveted Falcon).
+        if self.eat_words(&["controlled", "this", "way"]) {
+            return Ok(CountExpr::Those(crate::ast::Those::Controlled));
+        }
         // "for each of those creatures": a group named before.
         if self.group_named
             && let Some((t, n)) = self.at_those()

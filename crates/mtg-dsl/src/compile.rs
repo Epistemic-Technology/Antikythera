@@ -1135,6 +1135,7 @@ impl Compiler<'_> {
                         verb: mtg_core::card::ThisWay::Tapped,
                         stat: mtg_core::card::Stat::Power,
                         greatest: false,
+                        total: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -2961,7 +2962,7 @@ impl Compiler<'_> {
                     at_least: false,
                 }),
             ),
-            StaticCond::SourceCountersThere { kind, n } => StaticCondition::SourceCounters {
+            StaticCond::SourceCountersThere { kind, n, .. } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: *n,
                 at_least: true,
@@ -3284,6 +3285,9 @@ impl Compiler<'_> {
             StaticCond::DescendedThisTurn => {
                 StaticCondition::happened(TurnEvent::Descended, TurnWho::You)
             }
+            StaticCond::PlayedNotFromHandThisTurn => {
+                StaticCondition::happened(TurnEvent::PlayedNotFromHand, TurnWho::You)
+            }
             // The Nth: exactly N - 1 cast before it.
             StaticCond::SpellNumber(n) => StaticCondition::Happened {
                 count: TurnCount::of(TurnEvent::Cast, TurnWho::You),
@@ -3556,11 +3560,19 @@ impl Compiler<'_> {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
+                total: false,
             },
             A::GreatestThisWay { verb, stat } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: true,
+                total: false,
+            },
+            A::TotalThisWay { verb, stat } => C::MovedStat {
+                verb: *verb,
+                stat: *stat,
+                greatest: false,
+                total: true,
             },
             A::TargetHand(n) | A::TargetHandDeclared { n, .. } => {
                 C::TargetHand(target_index(self.tmap, *n))
@@ -6953,6 +6965,7 @@ impl Compiler<'_> {
                 let filter = filter.as_ref().map(|f| self.filter(f));
                 out.push(CoreEffect::CastAmong {
                     exiled: words.many(),
+                    discarded: *words == crate::ast::AmongWords::DiscardedCard,
                     count: *count,
                     filter,
                     mv: *mv,
@@ -7294,10 +7307,16 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
-            Effect::GrantFlashback { to, harmonize, .. } => {
+            Effect::GrantFlashback {
+                to,
+                harmonize,
+                free,
+                ..
+            } => {
                 out.push(CoreEffect::GrantFlashback {
                     to: r(*to),
                     harmonize: *harmonize,
+                    free: *free,
                 });
             }
             Effect::LoyaltyAnyTime(f) => {
@@ -11211,6 +11230,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                     supertype: None,
                     name: None,
                     gains: false,
+                    bare: false,
                 }),
                 equip: false,
                 cycling: false,
