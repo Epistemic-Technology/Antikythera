@@ -8106,7 +8106,10 @@ pub fn acts_words(action: mtg_core::card::KeywordAction, oracle: bool) -> String
         A::Earthbend => "whenever you earthbend".to_string(),
         A::Firebend => "whenever you firebend".to_string(),
         A::Airbend => "whenever you airbend".to_string(),
-        A::AnyBend => "whenever you waterbend, earthbend, firebend, or airbend".to_string(),
+        A::AnyBend if oracle => {
+            "whenever you waterbend, earthbend, firebend, or airbend".to_string()
+        }
+        A::AnyBend => "whenever you waterbend earthbend firebend or airbend".to_string(),
     }
 }
 
