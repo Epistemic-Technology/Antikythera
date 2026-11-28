@@ -5952,6 +5952,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             format!("the {verb} {noun} is mana value {n}{tail}")
         }
         ThisWayWording::IsDealtExcess => format!("{what} is excess damaged this way"),
+        ThisWayWording::BecomeAttached => format!("{what} attached this way"),
         _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }

@@ -9217,6 +9217,7 @@ pub fn this_way_word(v: mtg_core::card::ThisWay) -> &'static str {
         ThisWay::ExcessDamaged => "excess damaged",
         ThisWay::Drawn => "drawn",
         ThisWay::PutOnTop => "topped",
+        ThisWay::Attached => "attached",
     }
 }
 
@@ -9293,6 +9294,10 @@ pub enum ThisWayWording {
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
     /// excess dealt to the matching permanents.
     IsDealtExcess,
+    /// `when many Equipment attached this way, ...`: "When one or more
+    /// Equipment become attached to that creature this way, ..." (Thorin,
+    /// Mountain-king), after `attach ... to target creature`.
+    BecomeAttached,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

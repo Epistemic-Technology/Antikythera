@@ -19942,6 +19942,15 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         );
         return format!("{what} is dealt excess damage this way");
     }
+    // "When one or more Equipment become attached to that creature this
+    // way" (Thorin, Mountain-king).
+    if c.wording == ThisWayWording::BecomeAttached {
+        let what = c
+            .filter
+            .as_ref()
+            .map_or_else(|| "permanents".to_string(), |f| filter_phrase(f, card, true));
+        return format!("one or more {what} become attached to that creature this way");
+    }
     if c.verb == mtg_core::card::ThisWay::ExcessDamaged {
         let what = c.filter.as_ref().map_or_else(
             || "a permanent".to_string(),
@@ -19950,6 +19959,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         return format!("excess damage is dealt to {what} this way");
     }
     match &c.wording {
+        ThisWayWording::BecomeAttached => unreachable!("returned above"),
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
             let (cmp, n) = c

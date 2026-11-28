@@ -6339,7 +6339,22 @@ impl Compiler<'_> {
                 {
                     self.many = Some(m);
                 }
+                // Its own targets aren't the enclosing ability's: a group
+                // the enclosing ability moved last ("attach any number of
+                // target Equipment you control to target creature you
+                // control. When one or more Equipment become attached ...,
+                // ... to up to one target creature", Thorin) doesn't move
+                // them.
+                let outer_tmap = self.tmap;
+                if self.tmap.group.is_some() {
+                    self.tmap.group = None;
+                    self.tmap.ups = 0;
+                    if !targets.iter().any(|t| matches!(t, Target::Many { .. })) {
+                        self.many = None;
+                    }
+                }
                 let effects = self.sentences(effects);
+                self.tmap = outer_tmap;
                 self.many = outer_many;
                 let effects = effects?;
                 // "When you do, Hankyu deals ...": the granter carries over

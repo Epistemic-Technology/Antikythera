@@ -8454,6 +8454,11 @@ pub enum ThisWay {
     /// put on top of your library", Starving Revenant, CR 701.22a,
     /// 701.25a): recorded where it stays, in the library.
     PutOnTop,
+    /// Became attached to a permanent (CR 701.3: "When one or more
+    /// Equipment become attached to that creature this way", Thorin,
+    /// Mountain-king): an Aura or Equipment in `ThisWayLog::attached`, not
+    /// a zone change; in a condition only.
+    Attached,
 }
 
 /// "If a creature card was exiled this way", "If you discarded a card this
