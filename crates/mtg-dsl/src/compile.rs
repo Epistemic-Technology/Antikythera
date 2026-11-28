@@ -8680,6 +8680,7 @@ impl Compiler<'_> {
                 KeywordSet::NONE.with(mtg_core::card::Keyword::MustAttack),
             ),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
+            Mod::OffBattlefieldToo => Modification::OffBattlefieldToo,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
             Mod::NoLandTypes => Modification::NoLandTypes,
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),

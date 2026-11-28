@@ -3848,6 +3848,7 @@ impl Decompiler<'_> {
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
+            Modification::OffBattlefieldToo => Mod::OffBattlefieldToo,
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,
             Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),

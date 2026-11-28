@@ -658,9 +658,14 @@ impl GameState {
         let keywords = self.spell_keywords(p, def, b.id).0;
         let bend = Self::bend_cap(def, b.cast, b.x, b.alt);
         let helped = Keyword::helps_pay(keywords) || bend > 0;
-        let restricted = match (self.restricted_mana_possible(), &def.printed) {
+        let restricted = match (self.restricted_mana_possible(), def.printed) {
             (false, _) | (_, None) => None,
-            (true, Some(c)) => self.with_restricted(p, sources, Spend::Spell(c, b.id)),
+            // "Spend this mana only to cast Dragon spells" with Leyline of
+            // Transformation: the type the spell has.
+            (true, Some(mut c)) => {
+                self.add_zone_types_for(p, &mut c);
+                self.with_restricted(p, sources, Spend::Spell(&c, b.id))
+            }
         };
         if !helped && restricted.is_none() {
             return None;

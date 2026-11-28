@@ -2759,6 +2759,12 @@ pub struct GameState {
     /// top card of a library (`DefFlags::TOP_STATIC`): the characteristics
     /// cache then keys on the library tops (`top_key`).
     pub top_static_sources: u32,
+    /// Permanents on the battlefield with a static ability that gives
+    /// spells and cards off the battlefield types
+    /// (`Modification::OffBattlefieldToo`, `DefFlags::ZONE_TYPES`): 0 in
+    /// almost every game, and then `base_characteristics` stays a plain
+    /// copy of the printed values.
+    pub zone_type_sources: u32,
     /// Permanents on the battlefield with a static ability reading the
     /// cards their controller owns in exile (`DefFlags::EXILE_STATIC`):
     /// moves into and out of exile then bump the characteristics cache.
@@ -4693,6 +4699,11 @@ impl GameState {
             _ => false,
         };
         land_play
+            // A card begun on the battlefield from the opening hand (CR
+            // 103.6a) enters like any permanent: "As this enchantment
+            // enters, choose a creature type" (Leyline of Transformation,
+            // CR 614.12) asks then. Once per such card a game.
+            || matches!(self.flow, Flow::OpeningHand { .. })
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
@@ -4996,8 +5007,8 @@ impl GameState {
 
     /// Current characteristics of an object, computed through the layers
     /// (CR 613). Cached per `cversion`. Objects off the battlefield have
-    /// their copiable values (no effect in the engine yet applies
-    /// elsewhere).
+    /// their copiable values and the types statics give them there
+    /// (`add_zone_types`), the only effect the engine applies elsewhere.
     pub fn characteristics(&self, id: ObjId) -> Option<Characteristics> {
         let obj = self.objects.get(id)?;
         if obj.zone != Zone::Battlefield {
@@ -5156,7 +5167,12 @@ impl GameState {
         // does not weigh on every rules query (measured at 13% of an
         // effect-free game when it was inline).
         match o.except {
-            None if o.sized == 0 && o.marks & OBJ_FACE_DOWN_EXILE == 0 => self.printed(o.def),
+            None if o.sized == 0
+                && o.marks & OBJ_FACE_DOWN_EXILE == 0
+                && self.zone_type_sources == 0 =>
+            {
+                self.printed(o.def)
+            }
             _ => self.base_characteristics_cold(o),
         }
     }
@@ -5175,7 +5191,81 @@ impl GameState {
             c.toughness = 0;
             return c;
         }
-        self.printed_with_except(o.def, o.except, o.sized)
+        let mut c = self.printed_with_except(o.def, o.except, o.sized);
+        if self.zone_type_sources > 0 {
+            self.add_zone_types(o, &mut c);
+        }
+        c
+    }
+
+    /// "Creatures you control are the chosen type in addition to their
+    /// other types. The same is true for creature spells you control and
+    /// creature cards you own that aren't on the battlefield." (Leyline of
+    /// Transformation, `Modification::OffBattlefieldToo`): the types such
+    /// statics give `o` off the battlefield, a spell by its controller, a
+    /// card elsewhere by its owner (CR 108.3, 110.2). Not a copiable value
+    /// (CR 707.2): a copy is made from the definition, not from this. A
+    /// token off the battlefield is not a card, an ability not a spell.
+    #[cold]
+    #[inline(never)]
+    fn add_zone_types(&self, o: &GameObject, c: &mut Characteristics) {
+        let who = match (o.zone, o.kind) {
+            (Zone::Battlefield, _) | (_, ObjKind::Ability | ObjKind::Emblem) => return,
+            (Zone::Stack, _) => o.controller,
+            (_, ObjKind::Card) => o.owner,
+            _ => return,
+        };
+        self.add_zone_types_for(who, c);
+    }
+
+    /// `add_zone_types` for a spell or card of `who`'s with
+    /// characteristics `c`: a spell about to be cast, judged before it is
+    /// on the stack ("Zombie spells you cast cost {1} less", CR 601.2f).
+    pub fn add_zone_types_for(&self, who: PlayerId, c: &mut Characteristics) {
+        if self.zone_type_sources == 0 {
+            return;
+        }
+        let base = *c;
+        for id in &self.battlefield {
+            let src = &self.objects[*id];
+            if src.controller != who {
+                continue;
+            }
+            let def = self.pool.get(src.def);
+            if !def.flags().has_zone_types() {
+                continue;
+            }
+            for a in &def.abilities {
+                let crate::card::AbilityDef::Static(sa) = a else {
+                    continue;
+                };
+                if !sa
+                    .parts
+                    .iter()
+                    .any(|m| matches!(m, Modification::OffBattlefieldToo))
+                    || !sa.affected.matches_characteristics(&base)
+                {
+                    continue;
+                }
+                for m in &sa.parts {
+                    let add = match m {
+                        Modification::AddSubtype(t) => *t,
+                        Modification::AddChosenType => match src.chosen {
+                            Chosen::Subtype(t) => t,
+                            _ => continue,
+                        },
+                        Modification::AllCreatureTypes => {
+                            c.subtypes.retain(|x| !x.is_creature_type());
+                            crate::card::Subtype::ALL_CREATURE_TYPES
+                        }
+                        _ => continue,
+                    };
+                    if !c.subtypes.contains(&add) {
+                        c.subtypes.push(add);
+                    }
+                }
+            }
+        }
     }
 
     /// The characteristics of the card itself, face down in exile or not:
@@ -5183,10 +5273,14 @@ impl GameState {
     /// as ("if it's an instant spell with mana value 2 or less", CR
     /// 406.3b, judged on the spell it would be).
     pub fn card_characteristics(&self, o: &GameObject) -> Characteristics {
-        match o.except {
+        let mut c = match o.except {
             None if o.sized == 0 => self.printed(o.def),
             x => self.printed_with_except(o.def, x, o.sized),
+        };
+        if self.zone_type_sources > 0 {
+            self.add_zone_types(o, &mut c);
         }
+        c
     }
 
     #[cold]

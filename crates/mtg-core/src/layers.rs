@@ -2368,7 +2368,9 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ChosenColor
         | Modification::ProtectionFromChosen
         | Modification::ChosenLandType
-        | Modification::AddChosenType => {}
+        | Modification::AddChosenType
+        // Off the battlefield only (`GameState::add_zone_types`).
+        | Modification::OffBattlefieldToo => {}
         Modification::AddColors(cs) => c.colors = c.colors.union(*cs),
         Modification::SetColors(cs) | Modification::CdaColors(cs) => c.colors = *cs,
         Modification::AddKeywords(k) => c.keywords = c.keywords.union(*k),

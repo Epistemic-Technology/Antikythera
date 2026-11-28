@@ -3005,7 +3005,15 @@ chosen creature type` prints "Vehicle creatures you control are the
 chosen creature type in addition to their other types", the static
 finding what it applies to after the crew effect it depends on, CR
 613.8) (the color or type the source chose as it
-entered), `switch pt`,
+entered), `same off battlefield` (last: "The same is true for creature
+spells you control and creature cards you own that aren't on the
+battlefield." after the static's sentence; `static plural creature you
+control: add chosen type, same off battlefield`, Leyline of
+Transformation: the static's creature-type parts, `add chosen type`,
+`add subtype Zombie`, `add subtype every`, also give the type to the
+matching spells its controller controls and the cards they own in every
+other zone, the stack, hand, library, graveyard, exile and command
+zone; not a copiable value, CR 707.2), `switch pt`,
 `cda color all`, `cda color colorless` ("Ghostfire is colorless.": a
 color-defining ability, CR 604.3, so the card is colorless in every zone,
 the stack included), `cda pt card types in graveyards +1`,

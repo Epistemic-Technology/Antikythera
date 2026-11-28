@@ -25211,7 +25211,8 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                 )
             }
         }
-        Mod::CdaPt { .. } | Mod::BaseCount { .. } => String::new(),
+        // `OffBattlefieldToo`: a sentence of its own (`static_text`).
+        Mod::CdaPt { .. } | Mod::BaseCount { .. } | Mod::OffBattlefieldToo => String::new(),
         Mod::ChosenColor => format!("{} the chosen color", v("is", "are")),
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
@@ -25260,6 +25261,20 @@ pub(crate) fn also_subtypes(filter: &Filter, mods: &[Mod]) -> Option<Vec<String>
 
 #[allow(clippy::too_many_lines)] // one case per kind of static
 fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) -> String {
+    // "Creatures you control are the chosen type in addition to their
+    // other types. The same is true for creature spells you control and
+    // creature cards you own that aren't on the battlefield."
+    if let [rest @ .., Mod::OffBattlefieldToo] = mods
+        && !rest.is_empty()
+    {
+        let mut f = filter.clone();
+        f.who = None;
+        let noun = filter_phrase(&f, card, false);
+        return format!(
+            "{} The same is true for {noun} spells you control and {noun} cards you own that aren't on the battlefield.",
+            static_text(filter, rest, card, lookup)
+        );
+    }
     // "you and other Heroes you control have hexproof", "Yuna and
     // enchantment creatures you control have trample, lifelink, and ward
     // {2}": the group's sentence, with the extra subject first.

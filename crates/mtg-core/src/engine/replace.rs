@@ -948,8 +948,12 @@ impl GameState {
                         // A mana value ("if its mana value is 4 or less",
                         // Thunderous Velocipede) isn't a characteristic
                         // `matches` reads: each side checks its own, by
-                        // the card's mana cost.
-                        let c = self.printed(o.def);
+                        // the card's mana cost. Leyline of Transformation's
+                        // type counts: the permanent it would be (CR
+                        // 614.12; its ruling, a Warrior entering beside
+                        // Bramblewood Paragon).
+                        let mut c = self.printed(o.def);
+                        self.add_zone_types_for(*ctl, &mut c);
                         let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
@@ -2729,7 +2733,9 @@ impl GameState {
         let Some(o) = self.objects.get(obj) else {
             return false;
         };
-        let printed = self.printed(o.def);
+        let mut printed = self.printed(o.def);
+        // Leyline of Transformation (CR 614.12).
+        self.add_zone_types_for(controller, &mut printed);
         !self
             .event_replacements(|_, r, src, ctl| {
                 r.replacement == Replacement::EnterUntapped

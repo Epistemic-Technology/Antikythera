@@ -6045,6 +6045,12 @@ pub enum Mod {
     AllCreatureTypes {
         every: bool,
     },
+    /// `same off battlefield`, last: "The same is true for creature spells
+    /// you control and creature cards you own that aren't on the
+    /// battlefield." (Leyline of Transformation): the static's creature
+    /// type parts also apply off the battlefield
+    /// (`Modification::OffBattlefieldToo`).
+    OffBattlefieldToo,
     /// `loses all creature types` (layer 4).
     NoCreatureTypes,
     /// `loses all land types` (layer 4, CR 205.3i).
