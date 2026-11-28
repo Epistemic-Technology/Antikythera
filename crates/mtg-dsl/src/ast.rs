@@ -2473,8 +2473,11 @@ pub enum Ability {
         /// spells." (`true`: that wording). `spells you cast have spend
         /// any color and abilities`: "You may spend mana as though it were
         /// mana of any color." (spells and activated abilities alike; the
-        /// third field).
-        spend: Option<(mtg_core::card::SpendAs, bool, bool)>,
+        /// third field). `spells creature you cast have spend any color
+        /// abilities only`: "You may spend mana as though it were mana of
+        /// any color to activate abilities of creatures you control."
+        /// (Agatha's Soul Cauldron: abilities only, the fourth field).
+        spend: Option<(mtg_core::card::SpendAs, bool, bool, bool)>,
         /// `spells instant or sorcery you control have lifelink`: written
         /// and printed "you control" rather than "you cast" (the spells on
         /// the stack: lifelink, deathtouch, wither, split second).
@@ -3282,6 +3285,12 @@ pub enum Mechanic {
     /// permanent is exiled at the next end step, and may be cast from
     /// exile on a later turn.
     Warp(ManaCost),
+    /// `warp {B}, pay 2 life`: "Warp—{B}, Pay 2 life." (Timeline Culler;
+    /// CR 119.4): the warp cost with life paid too.
+    WarpLife(ManaCost, u32),
+    /// `warp from graveyard`: "You may cast this card from your graveyard
+    /// using its warp ability." (Timeline Culler; CR 601.3).
+    WarpGraveyard,
     /// CR 702.103: `bestow {3}{W}`: an alternative cost; the spell is an
     /// Aura with enchant creature, a creature again once unattached.
     Bestow(ManaCost),
@@ -3580,6 +3589,12 @@ pub struct PlayExiledMore {
     pub remove: u8,
     /// `the card`: "you may cast the exiled card" (spells only).
     pub the_card: bool,
+    /// `once free this turn`: "Once each turn, you may cast a spell ...
+    /// from among cards exiled with Maralen this turn without paying its
+    /// mana cost." (Maralen, Fae Ascendant; each optional).
+    pub once: bool,
+    pub free: bool,
+    pub this_turn: bool,
     /// `if <condition>` last: "As long as <condition>, you may ...".
     pub condition: Option<Box<StaticCond>>,
 }

@@ -237,6 +237,15 @@ impl GameState {
             {
                 AltCast::PayLife
             }
+            // "... from among cards exiled with Maralen this turn without
+            // paying its mana cost" (CR 118.9).
+            (Zone::Exile, _)
+                if !self.linked_exiles.is_empty()
+                    && self.linked_exiles.iter().any(|l| l.card == id)
+                    && self.linked_permission(player, id).free =>
+            {
+                AltCast::Free
+            }
             // CR 701.65a: for {2}.
             (Zone::Exile, AltCast::Airbent) => AltCast::Airbend,
             _ => AltCast::None,
@@ -270,6 +279,7 @@ impl GameState {
     /// Cast `choice`'s card the way it names: what the choice uses up (a
     /// once-each-turn permission, the creature tapped for harmonize), then
     /// `begin_way`.
+    #[allow(clippy::too_many_lines)] // one arm per permission used up
     pub(super) fn cast_choice(&mut self, player: PlayerId, choice: &Choice) {
         let Some(way) = self.way_of(player, choice) else {
             return;
@@ -302,6 +312,15 @@ impl GameState {
                 // enters with an additional +1/+1 counter on it."
                 top_counter = perms.iter().any(|t| t.counter)
                     && self.pool.get(self.objects[id].def).is_creature();
+            }
+            // "Once each turn, you may cast a spell ... from among cards
+            // exiled with Maralen this turn": that permission is used.
+            Choice::Cast(id)
+                if self.objects[id].zone == Zone::Exile && !self.linked_exiles.is_empty() =>
+            {
+                if let Some(used) = self.linked_once_use(player, id) {
+                    self.activated_once.push(used);
+                }
             }
             // "Once each turn, you may pay {0} rather than pay the mana
             // cost ...": that permanent's grant is used.

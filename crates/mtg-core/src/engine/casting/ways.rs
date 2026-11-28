@@ -156,11 +156,42 @@ impl GameState {
                     out.finality |= more.finality;
                     out.flash |= more.flash;
                     out.life |= more.life;
+                    out.free |= more.free;
+                    out.once |= more.once;
                     out.remove = out.remove.max(more.remove);
                 }
             }
         }
         out
+    }
+
+    /// The once-each-turn permission (its source and ability) that casting
+    /// the exiled card `id` uses up, if only such a permission lets `p`
+    /// cast it ("Once each turn, you may cast a spell ... from among cards
+    /// exiled with Maralen this turn").
+    pub(in crate::engine) fn linked_once_use(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+    ) -> Option<(ObjId, crate::card::AbilityId)> {
+        let mut once = None;
+        for l in self.linked_exiles.iter().filter(|l| l.card == id) {
+            let Some(s) = self.objects.get(l.source) else {
+                continue;
+            };
+            if s.zone != crate::state::Zone::Battlefield || s.controller != p {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
+                    if !more.once {
+                        return None;
+                    }
+                    once = once.or(Some((l.source, *a)));
+                }
+            }
+        }
+        once
     }
 
     /// CR 609.4b: how a static ability lets `b`'s caster spend mana on
@@ -175,6 +206,7 @@ impl GameState {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && let Some(g) = &cc.grant
                     && g.spend != crate::card::SpendAs::Normal
+                    && !g.abilities_only
                     && self.cost_change_applies(cc, b.p, b.def, b.id, *src)
                 {
                     spend = spend.or(g.spend);

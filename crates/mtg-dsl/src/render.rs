@@ -9169,6 +9169,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ExileHandOrTarget { who, filter, or: _ } => {
             let s = ctx.subj(*who);
             let verb = ctx.verb(*who, "reveals", "reveal");
+            // "Choose target opponent and up to one target creature they
+            // control. They reveal their hand.": the player chosen.
+            let (s, verb) = if s == "it" {
+                ("they".to_string(), "reveal")
+            } else {
+                (s, verb)
+            };
             let f = filter.clone().unwrap_or_default();
             let what = with_article(&cards_phrase(&f, ctx.card, false));
             let leave = if ctx.card.pronoun == Some(crate::ast::Pronoun::They) {
@@ -9880,7 +9887,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
-                    | PlayUntil::WhileYouControlSource => "Until your next end step",
+                    | PlayUntil::WhileYouControlSource
+                    | PlayUntil::UntilAnotherExiled => "Until your next end step",
                 };
                 let when = if by.is_some() {
                     when.replace("your", "their")
@@ -9898,7 +9906,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::UntilYourNextTurn => "until your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
-                    | PlayUntil::WhileYouControlSource => "until your next end step",
+                    | PlayUntil::WhileYouControlSource
+                    | PlayUntil::UntilAnotherExiled => "until your next end step",
                 };
                 format!("{you_cap} may {play} {what} {when}")
             };
@@ -10071,7 +10080,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::ThisTurn => " this turn",
                 PlayUntil::EndOfYourNextTurn => " until the end of their next turn",
                 PlayUntil::UntilYourNextTurn => " until your next turn",
-                PlayUntil::YourNextEndStep | PlayUntil::WhileYouControlSource => {
+                PlayUntil::YourNextEndStep
+                | PlayUntil::WhileYouControlSource
+                | PlayUntil::UntilAnotherExiled => {
                     " until their next end step"
                 }
             };
@@ -10113,7 +10124,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => {
                     format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
                 }
-                PlayUntil::YourNextEndStep => {
+                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
                 }
                 PlayUntil::UntilYourNextTurn => {
@@ -10293,6 +10304,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 ""
             };
+            // "You may play that card until you exile another card with
+            // this creature." (Superior Foes of Spider-Man).
+            if *until == PlayUntil::UntilAnotherExiled {
+                return Clause::imperative(format!(
+                    "{you} may {verb} {what}{free} until you exile another card with this {}{tail}",
+                    self_noun(ctx.card)
+                ));
+            }
             if *first {
                 let when = match until {
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
@@ -10300,7 +10319,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
-                    | PlayUntil::WhileYouControlSource => "Until your next end step",
+                    | PlayUntil::WhileYouControlSource
+                    | PlayUntil::UntilAnotherExiled => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
@@ -10310,7 +10330,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
-                    PlayUntil::Forever => "",
+                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled => "",
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
@@ -10348,7 +10368,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of their next turn",
                     PlayUntil::YourNextEndStep => " until their next end step",
-                    PlayUntil::Forever | PlayUntil::WhileYouControlSource => "",
+                    PlayUntil::Forever
+                    | PlayUntil::WhileYouControlSource
+                    | PlayUntil::UntilAnotherExiled => "",
                 };
                 return Clause::imperative(format!(
                     "for each of those cards, its owner may {verb} it{when}{tail}"
@@ -10374,7 +10396,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                 PlayUntil::YourNextEndStep => " until your next end step",
                 PlayUntil::Forever if *remains => " for as long as it remains exiled",
-                PlayUntil::Forever | PlayUntil::WhileYouControlSource => "",
+                PlayUntil::Forever
+                | PlayUntil::WhileYouControlSource
+                | PlayUntil::UntilAnotherExiled => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
@@ -16260,6 +16284,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "They are 5/5 Elemental creatures in addition to their
                 // other types" (Relive the Past).
                 let plural = ctx.verb(*to, "becomes", "become") == "become";
+                // "Each of them is a 1/1 Spirit in addition to its other
+                // types." (Ghost Vacuum): a group given a P/T and creature
+                // types.
+                if plural
+                    && *in_addition
+                    && colors.is_empty()
+                    && types.is_empty()
+                    && ability.is_none()
+                    && !*loses_abilities
+                    && let Some((p, q)) = pt
+                {
+                    let with = if keywords.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" with {}", keywords_list(keywords))
+                    };
+                    return Clause::imperative(format!(
+                        "each of them is a {p}/{q} {}{with} in addition to its other types",
+                        subtypes.join(" ")
+                    ));
+                }
                 let mut words: Vec<String> = Vec::new();
                 if let Some((p, q)) = pt {
                     words.push(format!("{p}/{q}"));
@@ -28139,12 +28184,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // CR 609.4b: "You may spend mana as though it were mana of any
             // color to cast planeswalker spells.", "You can spend mana of
             // any type to cast creature spells."
-            if let Some((kind, can, abilities)) = spend {
+            if let Some((kind, can, abilities, only)) = spend {
                 let k = if *kind == mtg_core::card::SpendAs::AnyType {
                     "any type"
                 } else {
                     "any color"
                 };
+                // "You may spend mana as though it were mana of any color to
+                // activate abilities of creatures you control." (Agatha's
+                // Soul Cauldron).
+                if *only {
+                    let mut f = filter.clone();
+                    f.who = None;
+                    return format!(
+                        "You may spend mana as though it were mana of {k} to activate abilities of {} you control.",
+                        filter_phrase(&f, card, true)
+                    );
+                }
                 // "You may spend mana as though it were mana of any color."
                 // (Chromatic Orrery: for everything).
                 if *abilities
@@ -28590,6 +28646,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Scavenge(c) => format!("Scavenge {c}"),
             crate::ast::Mechanic::Dash(c) => format!("Dash {c}"),
             crate::ast::Mechanic::Warp(c) => format!("Warp {c}"),
+            // CR 702.185a, 119.4: a cost with life prints after a dash.
+            crate::ast::Mechanic::WarpLife(c, n) => {
+                format!("Warp\u{2014}{c}, Pay {n} life.")
+            }
+            crate::ast::Mechanic::WarpGraveyard => {
+                "You may cast this card from your graveyard using its warp ability.".to_string()
+            }
             crate::ast::Mechanic::Bestow(c) => format!("Bestow {c}"),
             crate::ast::Mechanic::Overload(c) => format!("Overload {c}"),
             crate::ast::Mechanic::Splice(c) => format!("Splice onto Arcane {c}"),
@@ -28999,6 +29062,39 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 s.push('.');
                 return s;
+            }
+            // "Once each turn, you may cast a spell with mana value less
+            // than or equal to the number of Elves and Faeries you control
+            // from among cards exiled with Maralen this turn without paying
+            // its mana cost." (Maralen, Fae Ascendant).
+            if more.once
+                && !*lands
+                && let Some(f) = spells
+            {
+                let one = top_spells(f, card);
+                let one = match one.strip_prefix("spells ") {
+                    Some(r) => format!("a spell {r}"),
+                    None => with_article(one.strip_suffix(" spells").map_or(&*one, |h| h)),
+                };
+                let one = if one.starts_with("a spell") || one.ends_with(" spell") {
+                    one
+                } else {
+                    format!("{one} spell")
+                };
+                let turn = if more.this_turn { " this turn" } else { "" };
+                let free = if more.free {
+                    " without paying its mana cost"
+                } else {
+                    ""
+                };
+                let lead = if *your_turn {
+                    "Once during each of your turns, you"
+                } else {
+                    "Once each turn, you"
+                };
+                return format!(
+                    "{lead} may cast {one} from among {whose} exiled with {with}{turn}{free}."
+                );
             }
             // "During your turn, you may cast cards exiled with Azula and you
             // may cast them as though they had flash. Mana of any type can be

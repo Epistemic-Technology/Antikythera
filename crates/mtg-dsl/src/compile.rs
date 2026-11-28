@@ -1007,6 +1007,14 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Warp(cost)) => {
                     b = b.warp(cost.clone());
                 }
+                Ability::Mechanic(Mechanic::WarpLife(cost, life)) => {
+                    b = b
+                        .warp(cost.clone())
+                        .warp_life(u8::try_from(*life).unwrap_or(u8::MAX));
+                }
+                Ability::Mechanic(Mechanic::WarpGraveyard) => {
+                    b = b.warp_graveyard();
+                }
                 Ability::Mechanic(Mechanic::Overload(cost)) => {
                     b = b.overload(cost.clone());
                 }
@@ -1881,6 +1889,8 @@ impl Compiler<'_> {
                             | Mechanic::DisguiseLess(..)
                             | Mechanic::Dash(_)
                             | Mechanic::Warp(_)
+                            | Mechanic::WarpLife(..)
+                            | Mechanic::WarpGraveyard
                             | Mechanic::Bestow(_)
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
@@ -8977,6 +8987,7 @@ impl Compiler<'_> {
                             uncounterable: false,
                             spend: mtg_core::card::SpendAs::Normal,
                             spend_abilities: false,
+                            abilities_only: false,
                             conspire: false,
                             casualty: 0,
                             alt: None,
@@ -9015,6 +9026,7 @@ impl Compiler<'_> {
                     uncounterable: *uncounterable,
                     spend: spend.map_or(mtg_core::card::SpendAs::Normal, |s| s.0),
                     spend_abilities: spend.is_some_and(|s| s.2),
+                    abilities_only: spend.is_some_and(|s| s.3),
                     conspire: *conspire,
                     casualty: *casualty,
                     alt: None,
@@ -9280,6 +9292,8 @@ impl Compiler<'_> {
                 | Mechanic::DisguiseLess(..)
                 | Mechanic::Dash(_)
                 | Mechanic::Warp(_)
+                | Mechanic::WarpLife(..)
+                | Mechanic::WarpGraveyard
                 | Mechanic::Bestow(_)
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
@@ -10057,6 +10071,9 @@ impl Compiler<'_> {
                     finality: more.finality,
                     life: more.life,
                     remove: more.remove,
+                    once: more.once,
+                    free: more.free,
+                    this_turn: more.this_turn,
                 },
             },
             Ability::TopRevealed { players, hands } => AbilityDef::TopRevealed {
@@ -11055,6 +11072,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Scavenge(_)
         | Mechanic::Dash(_)
         | Mechanic::Warp(_)
+        | Mechanic::WarpLife(..)
+        | Mechanic::WarpGraveyard
         | Mechanic::Bestow(_)
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)
