@@ -5797,8 +5797,8 @@ pub enum Trigger {
     /// or more creature you control andor creature cards in your graveyard
     /// are put into exile` (`TriggerSpec::PutIntoExile`, batched).
     PutIntoExile {
-        battlefield: Option<Filter>,
-        graveyard: Option<Filter>,
+        battlefield: Option<Box<Filter>>,
+        graveyard: Option<Box<Filter>>,
         cards: bool,
     },
     /// `whenever you or permanent you control becomes targeted by

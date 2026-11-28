@@ -8221,7 +8221,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: true,
-            } if *b == Filter::default() && *g == Filter::default() => {
+            } if **b == Filter::default() && **g == Filter::default() => {
                 "whenever one or more cards are put into exile from graveyards andor the battlefield"
                     .to_string()
             }
@@ -8230,7 +8230,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 graveyard: Some(g),
                 cards: false,
             } => {
-                let mut g = g.clone();
+                let mut g = (**g).clone();
                 g.who = None;
                 format!(
                     "whenever one or more {} andor {} cards in your graveyard are put into exile",

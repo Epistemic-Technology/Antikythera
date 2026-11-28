@@ -3509,8 +3509,8 @@ impl Decompiler<'_> {
                 graveyard,
                 cards,
             } => Trigger::PutIntoExile {
-                battlefield: battlefield.as_ref().map(|f| self.filter(f)),
-                graveyard: graveyard.as_ref().map(|f| self.filter(f)),
+                battlefield: battlefield.as_ref().map(|f| Box::new(self.filter(f))),
+                graveyard: graveyard.as_ref().map(|f| Box::new(self.filter(f))),
                 cards: *cards,
             },
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {

@@ -2723,7 +2723,6 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
                 "that card".to_string()
             }
-            Recipient::CreatedIt => "it".to_string(),
             Recipient::TriggeringController { that: true } => {
                 let noun = if self.trigger_is_enchanted() {
                     enchanted_noun(self.card)
@@ -2811,10 +2810,11 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
-            Recipient::CreatedThem | Recipient::SameThem | Recipient::TriggeringThey => {
-                "them".to_string()
-            }
-            Recipient::Those(crate::ast::Those::Exiled) => "them".to_string(),
+            Recipient::CreatedThem
+            | Recipient::SameThem
+            | Recipient::TriggeringThey
+            | Recipient::Those(crate::ast::Those::Exiled)
+            | Recipient::BatchKept => "them".to_string(),
             Recipient::Those(crate::ast::Those::ExiledAll) => {
                 "all cards exiled this way".to_string()
             }
@@ -2932,11 +2932,10 @@ impl<'a> Ctx<'a> {
             // (`quoted_as`): "Sacrifice Blazing Torch: Blazing Torch
             // deals 2 damage to any target."
             Recipient::Granter => self.card.name.clone(),
-            Recipient::GranterIt => "it".to_string(),
+            Recipient::GranterIt | Recipient::CreatedIt => "it".to_string(),
             Recipient::GranterController => format!("{}'s controller", self.card.name),
             // "for each of them" (Kambal, Profiteering Mayor).
             Recipient::Batch(_) => "each of them".to_string(),
-            Recipient::BatchKept => "them".to_string(),
             Recipient::ExiledWith(i) => {
                 // CR 607.2a: "all cards exiled with this artifact", "each
                 // creature card exiled with this land".
@@ -21454,7 +21453,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 battlefield: Some(b),
                 graveyard: Some(g),
                 cards: true,
-            } if *b == Filter::default() && *g == Filter::default() => {
+            } if **b == Filter::default() && **g == Filter::default() => {
                 "whenever one or more cards are put into exile from graveyards and/or the battlefield"
                     .to_string()
             }
@@ -21463,7 +21462,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 graveyard: Some(g),
                 cards: false,
             } => {
-                let mut g = g.clone();
+                let mut g = (**g).clone();
                 g.who = None;
                 format!(
                     "whenever one or more {} and/or {} cards in your graveyard are put into exile",

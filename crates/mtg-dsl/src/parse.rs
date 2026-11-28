@@ -25678,8 +25678,8 @@ impl P {
         ];
         if self.eat_words(&words) {
             return Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
-                battlefield: Some(Filter::default()),
-                graveyard: Some(Filter::default()),
+                battlefield: Some(Box::default()),
+                graveyard: Some(Box::default()),
                 cards: true,
             }))));
         }
@@ -25709,8 +25709,8 @@ impl P {
         ])?;
         graveyard.who = Some(Who::You);
         Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
-            battlefield: Some(battlefield),
-            graveyard: Some(graveyard),
+            battlefield: Some(Box::new(battlefield)),
+            graveyard: Some(Box::new(graveyard)),
             cards: false,
         }))))
     }
