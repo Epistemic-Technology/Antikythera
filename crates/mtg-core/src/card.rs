@@ -10667,6 +10667,13 @@ pub enum SpellOrdinal {
     /// "a spell from anywhere other than your hand": any spell not cast
     /// from its caster's hand (checked by the trigger, not by `holds`).
     NotFromHand,
+    /// "a spell, if it's the first instant spell, the first sorcery
+    /// spell, or the first Otter spell other than Alania you've cast this
+    /// turn" (Alania, Divergent Storm): the first of its caster's instant
+    /// spells this turn, or of their sorcery spells, or of their Otter
+    /// spells not named like the source (counted by the trigger, not by
+    /// `holds`).
+    FirstInstantSorceryOrOtter,
 }
 
 impl SpellOrdinal {
@@ -10687,7 +10694,8 @@ impl SpellOrdinal {
             SpellOrdinal::FromExile
             | SpellOrdinal::FromGraveyard
             | SpellOrdinal::FromYourGraveyard
-            | SpellOrdinal::NotFromHand => true,
+            | SpellOrdinal::NotFromHand
+            | SpellOrdinal::FirstInstantSorceryOrOtter => true,
         }
     }
 }

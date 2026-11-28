@@ -145,3 +145,60 @@ scenario "Fabrication Foundry: no total above 0, no activation; its mana casts a
   assert tapped "Fabrication Foundry"
   assert hand A contains "Savannah Lions"
 }
+
+# Alania, Divergent Storm: "Whenever you cast a spell, if it's the first
+# instant spell, the first sorcery spell, or the first Otter spell other
+# than Alania you've cast this turn, you may have target opponent draw a
+# card. If you do, copy that spell. You may choose new targets for the
+# copy."
+scenario "Alania: the first instant is copied and the opponent draws; the second isn't" {
+  battlefield A: "Alania, Divergent Storm", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  library B: "Island", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 11
+  assert hand B count 1
+}
+
+scenario "Alania: declined, no draw and no copy" {
+  battlefield A: "Alania, Divergent Storm", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Alania, Divergent Storm"
+  run_to turn 1 end
+  assert life B 17
+  assert hand B count 0
+}
+
+scenario "Alania: the first sorcery after an instant, and the first other Otter" {
+  battlefield A: "Alania, Divergent Storm", 4 "Mountain", 2 "Island"
+  hand A: "Lightning Bolt", "Lava Spike", "Coruscation Mage", "Otter-Penguin"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Coruscation Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Otter-Penguin"
+  run_to turn 1 end
+  # Bolt and its copy 6, Lava Spike and its copy 6, the Mage's
+  # noncreature triggers none (it entered after the spells).
+  assert life B 8
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert battlefield A contains 1 "Otter-Penguin"
+  assert hand B count 3
+}
+
+scenario "Alania: Alania cast this turn isn't the first Otter" {
+  battlefield A: 5 "Mountain", 2 "Island"
+  hand A: "Alania, Divergent Storm", "Coruscation Mage"
+  turn 1 A: cast "Alania, Divergent Storm"
+  turn 1 A: wait
+  turn 1 A: cast "Coruscation Mage"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Coruscation Mage"
+  assert hand B count 1
+}

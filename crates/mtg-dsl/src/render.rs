@@ -21170,6 +21170,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             format!("when you cast or cycle {}", ctx.card.name)
         }
+        // "Whenever you cast a spell, if it's the first instant spell, the
+        // first sorcery spell, or the first Otter spell other than Alania
+        // you've cast this turn" (the source named).
+        Trigger::CastsNth {
+            nth: mtg_core::card::SpellOrdinal::FirstInstantSorceryOrOtter,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!(
+                "whenever you cast a spell, if it's the first instant spell, the first sorcery \
+                 spell, or the first Otter spell other than {} you've cast this turn",
+                short_name(ctx.card)
+            )
+        }
         Trigger::CastsNth { whose, nth } => {
             format!("whenever {}", crate::format::spell_ordinal(*nth, *whose))
         }

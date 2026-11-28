@@ -2530,6 +2530,36 @@ impl GameState {
                 };
                 (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
             }
+            // "if it's the first instant spell, the first sorcery spell,
+            // or the first Otter spell other than Alania you've cast this
+            // turn": the spells cast this turn include this one.
+            (
+                TriggerSpec::CastsNth {
+                    whose,
+                    nth: crate::card::SpellOrdinal::FirstInstantSorceryOrOtter,
+                },
+                Event::Cast {
+                    player, spell, def, ..
+                },
+            ) => {
+                let name = self.objects.get(w.source).map(|o| self.pool.get(o.def).name.as_str());
+                let first = |kind: &dyn Fn(&crate::card::CardDef) -> bool| {
+                    kind(self.pool.get(*def))
+                        && self
+                            .cast_this_turn
+                            .iter()
+                            .filter(|(p, d)| p == player && kind(self.pool.get(*d)))
+                            .count()
+                            == 1
+                };
+                let ok = first(&|d| d.is_instant())
+                    || first(&|d| d.is_sorcery())
+                    || first(&|d| {
+                        d.subtypes.iter().any(|s| s == "Otter")
+                            && Some(d.name.as_str()) != name
+                    });
+                (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
+            }
             (TriggerSpec::CastsNth { whose, nth }, Event::Cast { player, spell, .. }) => {
                 let n = u8::try_from(self.tallied(crate::card::TurnEvent::Cast, *player))
                     .unwrap_or(u8::MAX);

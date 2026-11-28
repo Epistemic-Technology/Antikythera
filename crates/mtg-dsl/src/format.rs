@@ -7931,6 +7931,9 @@ pub fn spell_ordinal(nth: mtg_core::card::SpellOrdinal, whose: Who) -> String {
         SpellOrdinal::FromGraveyard => format!("{who} a spell from a graveyard"),
         SpellOrdinal::FromYourGraveyard => format!("{who} a spell from your graveyard"),
         SpellOrdinal::NotFromHand => format!("{who} a spell from anywhere other than your hand"),
+        SpellOrdinal::FirstInstantSorceryOrOtter => {
+            format!("{who} a spell if first instant sorcery or other Otter this turn")
+        }
     }
 }
 

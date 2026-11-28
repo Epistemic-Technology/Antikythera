@@ -23728,6 +23728,13 @@ impl P {
         if self.eat_words(&["a", "spell", "from", "exile"]) {
             return Ok(Some(SpellOrdinal::FromExile));
         }
+        // `a spell if first instant sorcery or other Otter this turn`
+        // (Alania, Divergent Storm).
+        if self.eat_words(&[
+            "a", "spell", "if", "first", "instant", "sorcery", "or", "other", "Otter", "this", "turn",
+        ]) {
+            return Ok(Some(SpellOrdinal::FirstInstantSorceryOrOtter));
+        }
         if self.eat_words(&["a", "spell", "from", "a", "graveyard"]) {
             return Ok(Some(SpellOrdinal::FromGraveyard));
         }
