@@ -11297,6 +11297,11 @@ pub struct Cost {
     /// `ChosenCost::Tap` they are tapped ("tap any number of untapped
     /// creatures you control"). On an activated ability X is the
     /// ability's (CR 602.2b) and the player chooses each as it is paid.
+    /// 4: "Sacrifice one or more artifacts" (Radiant Lotus), 3 with X at
+    /// least 1. 5: "Exile one or more other artifacts you control with
+    /// total mana value X" (Fabrication Foundry; `chosen` is
+    /// `ChosenCost::Exile`): X is their total mana value, only a total
+    /// some of them make, and the player chooses each.
     #[serde(default)]
     pub sacrifice_any: u8,
     /// "Remove X ki counters from this creature" (CR 107.3, 602.2b): the

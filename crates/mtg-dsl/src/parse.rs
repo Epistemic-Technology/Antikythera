@@ -26048,6 +26048,18 @@ impl P {
                         cost.exile_this = true;
                         cost.order.push(CostItem::Exile);
                     }
+                    // `exile one or more other artifact you control with
+                    // total mana value x`: "Exile one or more other
+                    // artifacts you control with total mana value X"
+                    // (Fabrication Foundry): X is their total.
+                    "exile" if self.at_words(&["exile", "one", "or", "more"]) => {
+                        self.pos += 4;
+                        cost.chosen = mtg_core::card::ChosenCost::Exile;
+                        cost.sacrifice_any = 5;
+                        cost.sacrifice = Some(SacCost::Filter(self.filter()?));
+                        self.expect_words(&["with", "total", "mana", "value", "x"])?;
+                        cost.order.push(CostItem::Sacrifice);
+                    }
                     // `exile creature you control`: "Exile a creature you
                     // control" (The Soul Stone), a permanent chosen.
                     "exile"

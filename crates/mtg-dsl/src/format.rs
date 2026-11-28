@@ -8766,6 +8766,10 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Sacrifice => match &c.sacrifice {
+                Some(SacCost::Filter(f)) if c.sacrifice_any == 5 => parts.push(format!(
+                    "exile one or more {} with total mana value x",
+                    filter(f)
+                )),
                 Some(SacCost::Filter(f)) if c.sacrifice_any > 0 => parts.push(format!(
                     "{}{} {} {}",
                     if c.sacrifice_any == 2 { "may " } else { "" },

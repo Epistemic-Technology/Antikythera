@@ -94,3 +94,54 @@ scenario "Radiant Lotus: the target player gets the mana, of the color its contr
   assert life A 17
   assert graveyard A contains "Radiant Lotus"
 }
+
+# Fabrication Foundry: "{T}: Add {W}. Spend this mana only to cast an
+# artifact spell or activate an ability of an artifact source. / {2}{W},
+# {T}, Exile one or more other artifacts you control with total mana value
+# X: Return target artifact card with mana value X or less from your
+# graveyard to the battlefield. Activate only as a sorcery."
+scenario "Fabrication Foundry: artifacts with total mana value 3 return one of 2" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Sol Ring", "Wayfarer's Bauble"
+  graveyard A: "Millstone", "Icy Manipulator"
+  turn 1 A: activate "Fabrication Foundry" x 3 targeting "Millstone"
+  turn 1 A: choose "Mind Stone"
+  turn 1 A: choose "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert exile A contains "Mind Stone"
+  assert exile A contains "Sol Ring"
+  assert battlefield A contains "Wayfarer's Bauble"
+  assert graveyard A contains "Icy Manipulator"
+}
+
+scenario "Fabrication Foundry: a target above X is refused" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Sol Ring"
+  graveyard A: "Icy Manipulator"
+  illegal turn 1 A: activate "Fabrication Foundry" x 3 targeting "Icy Manipulator"
+  run_to turn 1 end
+  assert graveyard A contains "Icy Manipulator"
+}
+
+scenario "Fabrication Foundry: X is only a total the artifacts make" {
+  battlefield A: "Fabrication Foundry", 3 "Plains", "Mind Stone", "Ornithopter"
+  graveyard A: "Millstone"
+  # Totals 2 only (Ornithopter adds nothing): unscripted, X is 2.
+  turn 1 A: activate "Fabrication Foundry" targeting "Millstone"
+  run_to turn 1 end
+  assert battlefield A contains "Millstone"
+  assert exile A contains "Mind Stone"
+  assert battlefield A contains "Ornithopter"
+}
+
+scenario "Fabrication Foundry: no total above 0, no activation; its mana casts artifacts only" {
+  battlefield A: "Fabrication Foundry", "Ornithopter"
+  graveyard A: "Darksteel Relic"
+  hand A: "Sol Ring", "Savannah Lions"
+  illegal turn 1 A: activate "Fabrication Foundry" targeting "Darksteel Relic"
+  illegal turn 1 A: cast "Savannah Lions"
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 end
+  assert battlefield A contains "Sol Ring"
+  assert tapped "Fabrication Foundry"
+  assert hand A contains "Savannah Lions"
+}

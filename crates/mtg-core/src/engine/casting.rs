@@ -7212,6 +7212,14 @@ impl GameState {
                     // "Sacrifice X Goats", "Tap X untapped artifacts you
                     // control": X is announced after, and the engine
                     // picks them as the cost is paid (CR 602.2b).
+                    // "Exile one or more ... with total mana value X": not
+                    // without one.
+                    Some(SacCost::Filter(f)) if ab.cost.sacrifice_any == 5 => {
+                        if self.cost_mv_totals(p, f, id) & !1 == 0 {
+                            continue;
+                        }
+                        vec![None]
+                    }
                     Some(SacCost::Filter(_)) if ab.cost.sacrifice_any > 0 => vec![None],
                     Some(SacCost::Filter(_)) if ab.cost.taps_chosen() => {
                         self.tap_cost_options(p, ab, id, sources)
@@ -8023,6 +8031,79 @@ impl GameState {
 
     /// Permanents `p` could sacrifice for a "sacrifice a ..." cost of
     /// `source`.
+    /// The totals of mana values (below 64, as bits) some nonempty set of
+    /// `p`'s permanents matching `f` has: "Exile one or more other
+    /// artifacts you control with total mana value X".
+    fn cost_mv_totals(&self, p: PlayerId, f: &crate::card::ObjFilter, source: ObjId) -> u64 {
+        let mut sums: u64 = 0;
+        for c in self.sacrifice_candidates(p, f, source) {
+            let mv = self.pool.get(self.objects[c].def).mana_cost.mana_value();
+            if mv < 64 {
+                sums |= (sums << mv) | (1u64 << mv);
+            }
+        }
+        sums
+    }
+
+    /// For "Exile one or more ... with total mana value X": `p` chooses
+    /// the permanents one at a time, each pick leaving a total the rest
+    /// can still make exactly (CR 602.2b); once the total is made, no
+    /// more (a mana value 0 one isn't offered after).
+    fn choose_mv_total_picks(
+        &mut self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        total: u32,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mv = |s: &Self, c: ObjId| s.pool.get(s.objects[c].def).mana_cost.mana_value();
+        // Whether `left` is a sum of some (possibly empty) subset of `cands`.
+        let makes = |s: &Self, cands: &[ObjId], left: u32| -> bool {
+            if left >= 64 {
+                return false;
+            }
+            let mut sums: u64 = 1;
+            for c in cands {
+                let m = mv(s, *c);
+                if m < 64 {
+                    sums |= sums << m;
+                }
+            }
+            sums & (1u64 << left) != 0
+        };
+        let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+        let mut left = total;
+        let mut cands = self.sacrifice_candidates(p, f, source);
+        loop {
+            // Each candidate that keeps the rest makeable.
+            let ok: Vec<ObjId> = cands
+                .iter()
+                .copied()
+                .filter(|c| {
+                    let m = mv(self, *c);
+                    m <= left && {
+                        let rest: Vec<ObjId> = cands.iter().copied().filter(|d| d != c).collect();
+                        makes(self, &rest, left - m)
+                    }
+                })
+                .collect();
+            if ok.is_empty() || (left == 0 && !picks.is_empty()) {
+                break;
+            }
+            let pick = if ok.len() == 1 {
+                ok[0]
+            } else {
+                let options: Vec<Choice> = ok.iter().map(|c| cost_pick_choice(*c, false)).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                ok[k.min(ok.len() - 1)]
+            };
+            left -= mv(self, pick);
+            picks.push(pick);
+            cands.retain(|c| *c != pick);
+        }
+        picks
+    }
+
     pub(super) fn sacrifice_candidates(
         &self,
         p: PlayerId,
@@ -8184,7 +8265,17 @@ impl GameState {
         // more than there are, the source not among those tapped when its
         // own {T} is paid (a tapped source may still be sacrificed:
         // "{T}, Sacrifice one or more artifacts", Radiant Lotus).
+        // "Exile one or more other artifacts you control with total mana
+        // value X" (Fabrication Foundry): only a total some of them make.
+        let totals = match ability {
+            Some((source, a)) if a.cost.sacrifice_any == 5 => match &a.cost.sacrifice {
+                Some(SacCost::Filter(f)) => Some(self.cost_mv_totals(caster, f, source) & !1),
+                _ => Some(0),
+            },
+            _ => None,
+        };
         let max_x = match ability {
+            Some(_) if totals.is_some() => max_x.min(63),
             Some((source, a)) if a.cost.sacrifice_any > 0 => match &a.cost.sacrifice {
                 Some(SacCost::Filter(f)) => {
                     let mut c = self.sacrifice_candidates(caster, f, source);
@@ -8299,6 +8390,7 @@ impl GameState {
                 ok
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
+            .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
                 *x > 0
@@ -10616,6 +10708,14 @@ impl GameState {
                             }
                         }
                     }
+                }
+            }
+            // "Exile one or more other artifacts you control with total
+            // mana value X": `count` is the X.
+            Some(SacCost::Filter(ref f)) if cost.sacrifice_any == 5 => {
+                let picks = self.choose_mv_total_picks(p, f, this, cost.count);
+                for s in picks {
+                    self.move_object(s, Zone::Exile, false);
                 }
             }
             // "Sacrifice X Goats" (an activated ability's, `sacrifice_any`):

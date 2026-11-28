@@ -5758,6 +5758,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 // "Sacrifice X Goats", "Tap X untapped artifacts you
                 // control", "tap any number of untapped creatures you
                 // control".
+                // "Exile one or more other artifacts you control with total
+                // mana value X" (Fabrication Foundry).
+                Some(SacCost::Filter(f)) if cost.sacrifice_any == 5 => parts.push(format!(
+                    "Exile one or more {} with total mana value X",
+                    filter_phrase(f, ctx.card, true)
+                )),
                 Some(SacCost::Filter(f)) if cost.sacrifice_any > 0 => {
                     let tap = cost.chosen == mtg_core::card::ChosenCost::Tap;
                     let lead = match (tap, cost.sacrifice_any == 2) {

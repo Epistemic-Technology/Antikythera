@@ -467,7 +467,12 @@ tapped when its own {T} is paid; a tapped source may be sacrificed), the
 engine picking them, CR 602.2b; `sacrifice one or more artifact` prints
 "Sacrifice one or more artifacts", the same with X at least 1, and
 `count each 3 artifact sacrificed this way` then counts them, Radiant
-Lotus), `exert this` ("Exert this creature", "Exert
+Lotus; `exile one or more other artifact you control with total mana
+value x` prints "Exile one or more other artifacts you control with
+total mana value X": X is their total, announced as the ability is
+activated, only a total above 0 some of them make (with none, the
+ability can't be activated), and the player chooses each, every pick
+leaving a total the rest can still make; Fabrication Foundry), `exert this` ("Exert this creature", "Exert
 Basri": it won't untap during its controller's next untap step, CR
 701.43a), `discard hand` ("Discard your hand"; payable with no cards in
 hand), `sorcery` (printed "Activate only as a sorcery."), `once` (activate
