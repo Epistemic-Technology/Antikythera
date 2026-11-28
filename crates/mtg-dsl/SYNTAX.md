@@ -4813,7 +4813,7 @@ second "gains" is dropped: "gains deathtouch and \"When this creature
 dies, ...\""; so after a keyword grant is a granted `toxic 1`:
 `until end of turn, target creature gets +1/+3 and target 1 gains flying
 and target 1 gains toxic 1` prints "Until end of turn, target creature
-gets +1/+3 and gains flying and toxic 1.", Aspirant's Ascent), `proliferate` (CR
+gets +1/+3 and gains flying and toxic 1.", Aspirant's Ascent; three in a list, `that permanent gains haste, gains ability { ... } and gains ability { ... } indefinitely`, print "That permanent gains haste, \"When this permanent leaves the battlefield, ...,\" and \"At the beginning of your end step, sacrifice this permanent.\"", Terminal Velocity: after `put artifact or creature card from hand onto battlefield`, a card of more than one type, `that permanent` is the permanent put there and its granted abilities say "this permanent"; the comma goes inside the quotation marks), `proliferate` (CR
 701.27; the engine makes the usual choices: your permanents' +1/+1 and
 loyalty counters, opponents' -1/-1 counters and poison; `proliferate X
 times`: "Proliferate X times.", that many separate proliferates), `<what>

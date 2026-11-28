@@ -11865,7 +11865,12 @@ impl P {
                 if let Some(k) = self.keyword() {
                     let mut keywords = vec![k];
                     loop {
-                        if self.peek() == Some(&Tok::Comma) {
+                        // `gains haste, gains ability { ... } and ...`: a
+                        // comma before another clause is the sentence's
+                        // (Terminal Velocity).
+                        if self.peek() == Some(&Tok::Comma)
+                            && !matches!(self.word_at(1).as_deref(), Some("gain" | "gains"))
+                        {
                             self.pos += 1;
                         }
                         // "gains vigilance and gets +X/+X": the `and` joins

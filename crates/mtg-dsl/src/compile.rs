@@ -5888,7 +5888,7 @@ impl Compiler<'_> {
                 // "becomes a 2/4 Wizard creature with \"...\"": the
                 // ability for as long as the animation lasts (layer 6).
                 if let Some(a) = ability {
-                    let def = self.ability(a)?;
+                    let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     let grant = CoreEffect::GrantAbility {
                         ability: id,
@@ -7435,7 +7435,7 @@ impl Compiler<'_> {
                 count: *count,
             }),
             Effect::GrantAbility { ability, to } => {
-                let def = self.ability(ability)?;
+                let def = self.granted_ability(ability)?;
                 let id = self.pool.register_ability(def);
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
@@ -7464,7 +7464,7 @@ impl Compiler<'_> {
                 }];
                 let mut grants = Vec::new();
                 for a in abilities {
-                    let def = self.ability(a)?;
+                    let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
@@ -8452,6 +8452,18 @@ impl Compiler<'_> {
             reduction: None,
             text: render::ability_text(self.card, a, self.lookup),
         })
+    }
+
+    /// An ability granted by an effect ("That permanent gains haste,
+    /// \"When ...,\" and \"At ...\""): compiled without disturbing the
+    /// enclosing ability's target map, so the effects after it still name
+    /// what the ones before it did (Terminal Velocity's third clause lost
+    /// its recipient).
+    fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        let saved = (self.tmap, self.many, self.created_tokens);
+        let def = self.ability(a);
+        (self.tmap, self.many, self.created_tokens) = saved;
+        def
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {

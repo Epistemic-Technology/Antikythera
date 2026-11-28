@@ -1962,6 +1962,12 @@ struct Ctx<'a> {
     /// Elemental creature with haste. It's still a land.", Cosmium
     /// Confluence).
     chosen_land: bool,
+    /// The card last put onto the battlefield from the hand may be a
+    /// noncreature permanent ("You may put an artifact or creature card
+    /// from your hand onto the battlefield. That permanent gains ...",
+    /// Terminal Velocity): "that permanent", "this permanent" in what it
+    /// is given.
+    put_permanent: bool,
     /// The target last named "the chosen creature": its controller is
     /// "its controller" after it (Expel the Unworthy).
     chosen_said: Option<usize>,
@@ -2117,6 +2123,7 @@ impl<'a> Ctx<'a> {
             attached_by_type: false,
             chose_targets: false,
             chosen_land: false,
+            put_permanent: false,
             chosen_said: None,
             delayed_that: false,
             eot_first: false,
@@ -2633,6 +2640,9 @@ impl<'a> Ctx<'a> {
                 }) =>
             {
                 "that spell".to_string()
+            }
+            Recipient::TriggeringObject if self.put_permanent && self.trigger.is_none() => {
+                "that permanent".to_string()
             }
             Recipient::TriggeringObject | Recipient::SameThat | Recipient::Manifested => {
                 "that creature".to_string()
@@ -11730,6 +11740,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             );
                     }
                     format!("\"{text}\"")
+                } else if ctx.put_permanent && *to == Recipient::TriggeringObject {
+                    // "That permanent gains \"When this permanent leaves the
+                    // battlefield, ...\"" (Terminal Velocity).
+                    quoted_as(ability, ctx.card, &[], ctx.lookup)
                 } else {
                     quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
                 }
@@ -12146,6 +12160,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some(g) => format!("{} and/or {}", one(filter), one(g)),
                 None => one(filter),
             };
+            // "an artifact or creature card": "that permanent".
+            ctx.put_permanent = also.is_none()
+                && [&filter.types, &filter.any_types]
+                    .iter()
+                    .any(|t| t.len() > 1 && t.contains(&CardType::Creature));
             // "a creature card with mana value X or less from your hand
             // onto the battlefield ..., where X is ...": the X last.
             let (what, where_x) = match what.split_once(", where X is ") {
@@ -20365,7 +20384,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             {
                 out = format!("{head}, shuffle");
             }
-            out.push_str(match s.joins.get(i - 1) {
+            let sep = match s.joins.get(i - 1) {
                 Some(Join::Then | Join::ThenRepeat) => ", then ",
                 Some(Join::Comma) => ", ",
                 // "discards two cards, mills a card, and loses 1 life".
@@ -20406,7 +20425,17 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                     ", and "
                 }
                 _ => " and ",
-            });
+            };
+            // "gains haste, \"When ...,\" and \"At ...\"" (Terminal
+            // Velocity): a comma after a quotation goes inside it.
+            match sep.strip_prefix(',') {
+                Some(rest) if out.ends_with('"') && !out.ends_with(".\"") => {
+                    out.pop();
+                    out.push_str(",\"");
+                    out.push_str(rest);
+                }
+                _ => out.push_str(sep),
+            }
             // "Target player mills three cards, then you return a land
             // card from your graveyard to your hand." (Witherbloom
             // Command): after another player's clause, "you" is said.
