@@ -6834,6 +6834,17 @@ impl Compiler<'_> {
             Effect::PlotOnResolve { what } => {
                 out.push(CoreEffect::PlotOnResolve { what: r(*what) });
             }
+            Effect::ExileWithCounter {
+                what,
+                kind,
+                on_resolve,
+            } => {
+                out.push(CoreEffect::ExileWithCounter {
+                    what: r(*what),
+                    kind: *kind,
+                    on_resolve: *on_resolve,
+                });
+            }
             Effect::BecomePrepared { what, on } => {
                 out.push(CoreEffect::BecomePrepared {
                     what: r(*what),
@@ -10216,6 +10227,8 @@ impl Compiler<'_> {
                     once: more.once,
                     free: more.free,
                     this_turn: more.this_turn,
+                    counter: more.counter,
+                    not_owned: more.not_owned,
                 },
             },
             Ability::TopRevealed { players, hands } => AbilityDef::TopRevealed {
@@ -11338,7 +11351,7 @@ fn link_exiles(def: &mut mtg_core::card::CardDef) {
     if def
         .abilities
         .iter()
-        .any(|a| matches!(a, AbilityDef::PlayExiled { .. }))
+        .any(|a| matches!(a, AbilityDef::PlayExiled { more, .. } if more.counter.is_none()))
     {
         def.links_exile = true;
     }

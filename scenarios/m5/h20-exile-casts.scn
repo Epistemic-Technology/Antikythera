@@ -104,3 +104,117 @@ scenario "Hama: not once Hama is gone" {
   assert life B 20
   assert exile B contains "Lightning Bolt"
 }
+
+# Tinybones, Bauble Burglar: "Whenever an opponent discards a card, exile
+# it from their graveyard with a stash counter on it. / During your turn,
+# you may play cards you don't own with stash counters on them from
+# exile, and mana of any type can be spent to cast those spells."
+
+scenario "Tinybones: the discarded card is exiled with a stash counter and cast with any mana" {
+  battlefield A: "Tinybones, Bauble Burglar", 5 "Swamp"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Tinybones, Bauble Burglar"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert exile B lacks "Lightning Bolt"
+}
+
+scenario "Tinybones: a land discarded is played from exile" {
+  battlefield A: "Tinybones, Bauble Burglar", 4 "Swamp"
+  hand B: "Mountain"
+  turn 1 A: activate "Tinybones, Bauble Burglar"
+  turn 1 postcombat_main A: play "Mountain"
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Tinybones: only during your turn" {
+  battlefield A: "Tinybones, Bauble Burglar", 5 "Swamp"
+  hand B: "Lightning Bolt"
+  turn 1 A: activate "Tinybones, Bauble Burglar"
+  illegal turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  turn 3 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 17
+}
+
+scenario "Tinybones: an exiled card without a stash counter is not playable" {
+  battlefield A: "Tinybones, Bauble Burglar", 5 "Swamp"
+  exile B: "Lightning Bolt"
+  illegal turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Tinybones: not once Tinybones is gone" {
+  battlefield A: "Tinybones, Bauble Burglar", 5 "Swamp"
+  battlefield B: 3 "Swamp"
+  hand B: "Lightning Bolt", "Murder"
+  turn 1 A: activate "Tinybones, Bauble Burglar"
+  turn 1 precombat_main B: discard "Lightning Bolt"
+  turn 2 B: cast "Murder" targeting "Tinybones, Bauble Burglar"
+  illegal turn 3 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 draw
+  assert life B 20
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Tinybones: your own discard is not exiled" {
+  battlefield A: "Tinybones, Bauble Burglar"
+  hand A: "Lightning Bolt", 8 "Plains"
+  turn 1 cleanup A: discard "Lightning Bolt"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Goliath Daydreamer: "Whenever you cast an instant or sorcery spell from
+# your hand, exile that card with a dream counter on it instead of putting
+# it into your graveyard as it resolves. / Whenever this creature attacks,
+# you may cast a spell from among cards you own in exile with dream
+# counters on them without paying its mana cost."
+
+scenario "Goliath: a spell cast from the hand is exiled as it resolves, then cast free on attack" {
+  battlefield A: "Goliath Daydreamer", 3 "Island"
+  hand A: "Divination"
+  turn 1 A: cast "Divination"
+  turn 1 A: attack "Goliath Daydreamer"
+  turn 1 declare_attackers A: choose "Divination"
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 4
+  assert graveyard A contains "Divination"
+  assert exile A lacks "Divination"
+}
+
+scenario "Goliath: the dream card stays exiled until cast" {
+  battlefield A: "Goliath Daydreamer", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
+
+scenario "Goliath: a countered spell goes to the graveyard" {
+  battlefield A: "Goliath Daydreamer", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 1 end
+  assert graveyard A contains "Lightning Bolt"
+  assert life B 20
+}
+
+scenario "Goliath: an exiled card without a dream counter is not cast" {
+  battlefield A: "Goliath Daydreamer"
+  exile A: "Lightning Bolt"
+  turn 1 A: attack "Goliath Daydreamer"
+  run_to turn 1 end
+  assert life B 16
+  assert exile A contains "Lightning Bolt"
+}

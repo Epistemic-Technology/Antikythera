@@ -1348,6 +1348,18 @@ impl Fmt {
                 },
                 self.recipient(*what, t)
             ),
+            Effect::ExileWithCounter {
+                kind, on_resolve, ..
+            } => {
+                if *on_resolve {
+                    format!(
+                        "exile that card with {} as it resolves",
+                        counter(*kind, Num::N(1))
+                    )
+                } else {
+                    format!("exile it from graveyard with {}", counter(*kind, Num::N(1)))
+                }
+            }
             Effect::PlotOnResolve { what } => {
                 if *what == Recipient::TriggeringObject {
                     "plot that spell as it resolves".to_string()
@@ -3417,17 +3429,41 @@ impl Fmt {
                         let _ = write!(s, " with mana value up to {}", num(*n));
                     }
                 } else {
+                    // `spell from exile owned with dream counter`.
+                    let counted = match (more.from, f) {
+                        (mtg_core::card::CastFreeFrom::Exile, Some(g)) => {
+                            let mut g = g.clone();
+                            let k = match g.status.counter.take() {
+                                Some(mtg_core::card::CounterQual::Kind(k)) => k,
+                                _ => mtg_core::card::CounterKind::Any,
+                            };
+                            Some((g, k))
+                        }
+                        _ => None,
+                    };
+                    let f = match &counted {
+                        Some((g, _)) if *g == Filter::default() => None,
+                        Some((g, _)) => Some(g),
+                        None => f.as_ref(),
+                    };
                     if let Some(f) = f {
                         s.push_str(&filter(f));
                         s.push(' ');
                     }
                     s.push_str(match more.from {
+                        mtg_core::card::CastFreeFrom::Exile => "spell from exile",
                         mtg_core::card::CastFreeFrom::Hand => "spell from hand",
                         mtg_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
                         mtg_core::card::CastFreeFrom::OpponentGraveyards => {
                             "spell from graveyard of each opponent"
                         }
                     });
+                    if let Some((_, k)) = counted {
+                        if more.owned {
+                            s.push_str(" owned");
+                        }
+                        let _ = write!(s, " with {} counter", k.name());
+                    }
                     if let Some(n) = max {
                         let _ = write!(s, " with mana value up to {}", num(*n));
                     }
@@ -11588,6 +11624,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *owned {
                 s.push_str(" owned");
+            }
+            if more.not_owned {
+                s.push_str(" not owned");
+            }
+            if let Some(k) = more.counter {
+                let _ = write!(s, " with {} counter", k.name());
             }
             if more.once {
                 s.push_str(" once");

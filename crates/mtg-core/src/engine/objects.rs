@@ -1148,6 +1148,12 @@ impl GameState {
             self.top_play_sources += d(flags.has_top_play());
             self.top_static_sources += d(flags.has_top_static());
             self.exile_static_sources += d(flags.has_exile_static());
+            self.counter_play_sources += d(flags.has_counter_play());
+            // "... and mana of any type can be spent to cast those
+            // spells": offers and payment look for permission riders.
+            if flags.has_counter_play() {
+                self.exile_casts.get_or_insert_with(Box::default).riders = true;
+            }
             self.foreign_activated_sources += d(flags.has_foreign_activated());
             self.mana_from_watchers += d(flags.watches_mana_from());
         } else {
@@ -1181,6 +1187,7 @@ impl GameState {
             self.top_play_sources -= d(flags.has_top_play());
             self.top_static_sources -= d(flags.has_top_static());
             self.exile_static_sources -= d(flags.has_exile_static());
+            self.counter_play_sources -= d(flags.has_counter_play());
             self.foreign_activated_sources -= d(flags.has_foreign_activated());
             self.mana_from_watchers -= d(flags.watches_mana_from());
             // Whatever it controlled goes back (CR 611.2c does not apply to

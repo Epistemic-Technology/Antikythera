@@ -485,6 +485,9 @@ pub enum CastFreeFrom {
     Graveyard,
     /// "a spell from each opponent's graveyard" (Jetsam): one from each.
     OpponentGraveyards,
+    /// "from among cards you own in exile with dream counters on them"
+    /// (Goliath Daydreamer): every exiled card, held to the filter.
+    Exile,
 }
 
 /// The rest of `Effect::CastFree`: "you may cast target instant card from
@@ -3454,6 +3457,15 @@ pub struct PlayExiledMore {
     /// the source exiled this turn (`LinkedExile::turn`).
     #[serde(default)]
     pub this_turn: bool,
+    /// "you may play cards you don't own with stash counters on them from
+    /// exile" (Tinybones, Bauble Burglar): every exiled card with a counter
+    /// of this kind, in any player's exile, rather than the cards linked
+    /// to the source (`DefFlags::COUNTER_PLAY`).
+    #[serde(default)]
+    pub counter: Option<CounterKind>,
+    /// "cards you don't own": only cards another player owns.
+    #[serde(default)]
+    pub not_owned: bool,
 }
 
 /// How a player may spend mana on a spell or an ability (CR 609.4b).
@@ -7609,6 +7621,19 @@ pub enum Effect {
     /// graveyard (CR 608.2n).
     PlotOnResolve {
         what: Recipient,
+    },
+    /// "exile it from their graveyard with a stash counter on it"
+    /// (Tinybones, Bauble Burglar): the recipient card, from a graveyard,
+    /// is exiled face up and a counter of `kind` is put on it there. With
+    /// `on_resolve`, "exile that card with a dream counter on it instead
+    /// of putting it into your graveyard as it resolves" (Goliath
+    /// Daydreamer, CR 608.2n): the recipient spell is marked
+    /// (`GameState::exile_on_resolve`), and as it resolves it is exiled
+    /// with the counter instead of going to its owner's graveyard.
+    ExileWithCounter {
+        what: Recipient,
+        kind: CounterKind,
+        on_resolve: bool,
     },
     /// A Room's doors as an effect (CR 709.5): "unlock a locked door of
     /// up to one target Room you control", "unlock a locked door of a Room
@@ -13513,6 +13538,10 @@ impl DefFlags {
     /// owns in exile (`StaticCondition::OwnInExile`): a card entering or
     /// leaving exile then bumps the characteristics cache.
     const EXILE_STATIC: u64 = 1 << 38;
+    /// A permission to play exiled cards by a counter on them rather than
+    /// by a link (`PlayExiledMore::counter`, Tinybones, Bauble Burglar):
+    /// offers then walk the exile zones (`GameState::counter_play_sources`).
+    const COUNTER_PLAY: u64 = 1 << 40;
     /// A cast trigger "using mana produced by this" (`SpellFrom::
     /// ManaFromThis`): payment then records the permanents it taps
     /// (`GameState::cast_sources`), and casts record what was spent.
@@ -13704,6 +13733,10 @@ impl DefFlags {
         self.has(DefFlags::EXILE_STATIC)
     }
 
+    pub const fn has_counter_play(self) -> bool {
+        self.has(DefFlags::COUNTER_PLAY)
+    }
+
     pub const fn has_renames(self) -> bool {
         self.has(DefFlags::RENAMES)
     }
@@ -13871,6 +13904,12 @@ impl DefFlags {
                     AbilityDef::PlayFromTop { .. } | AbilityDef::TopRevealed { .. }
                 )
             }),
+        );
+        flags.set(
+            DefFlags::COUNTER_PLAY,
+            abilities.iter().any(
+                |a| matches!(a, AbilityDef::PlayExiled { more, .. } if more.counter.is_some()),
+            ),
         );
         flags.set(
             DefFlags::EXILE_STATIC,

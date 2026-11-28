@@ -312,6 +312,10 @@ impl Engine {
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
                 state.exile_static_sources += u32::from(def.flags().has_exile_static());
+                state.counter_play_sources += u32::from(def.flags().has_counter_play());
+                if def.flags().has_counter_play() {
+                    state.exile_casts.get_or_insert_with(Box::default).riders = true;
+                }
                 state.foreign_activated_sources += u32::from(def.flags().has_foreign_activated());
                 state.mana_from_watchers += u32::from(def.flags().watches_mana_from());
                 state.renamed |= def.flags().has_renames();
@@ -738,6 +742,8 @@ impl GameState {
             top_play_sources: 0,
             top_static_sources: 0,
             exile_static_sources: 0,
+            counter_play_sources: 0,
+            exile_on_resolve: Vec::new(),
             top_grants: Vec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),

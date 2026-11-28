@@ -459,7 +459,7 @@ impl GameState {
         // CR 607.2a, 601.3: cards exiled with a permanent whose ability
         // lets its controller play them ("You may cast spells from among
         // cards exiled with this creature").
-        if !self.linked_exiles.is_empty() {
+        if !self.linked_exiles.is_empty() || self.counter_play_sources > 0 {
             for (card, land_ok, spell_ok, flash) in self.exiled_permissions(p) {
                 let def = self.pool.get(self.objects[card].def);
                 if def.is_land() {
@@ -4877,7 +4877,109 @@ impl GameState {
                 out.push((l.card, land_ok, spell_ok, flash));
             }
         }
+        if self.counter_play_sources > 0 {
+            self.counter_permissions(p, &mut out);
+        }
         out
+    }
+
+    /// "During your turn, you may play cards you don't own with stash
+    /// counters on them from exile" (Tinybones, Bauble Burglar; CR 601.3):
+    /// the exiled cards, in any player's exile, with a counter of the
+    /// permission's kind, that the permanents `p` controls let `p` play
+    /// (`PlayExiledMore::counter`), added to `out` as `exiled_permissions`
+    /// lists them.
+    #[cold]
+    #[inline(never)]
+    fn counter_permissions(&self, p: PlayerId, out: &mut SmallVec<[(ObjId, bool, bool, bool); 2]>) {
+        for s in self.permanents_of(p) {
+            let sdef = self.pool.get(self.objects[s].def);
+            if !sdef.flags().has_counter_play() {
+                continue;
+            }
+            for a in &sdef.ability_ids {
+                let AbilityDef::PlayExiled {
+                    lands,
+                    spells,
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let Some(kind) = more.counter else {
+                    continue;
+                };
+                if *your_turn && self.active_player != p {
+                    continue;
+                }
+                for q in self.players_in_game() {
+                    for &card in &self.player(q).exile {
+                        let o = &self.objects[card];
+                        if o.counters(kind) == 0
+                            || (*owned && o.owner != p)
+                            || (more.not_owned && o.owner == p)
+                        {
+                            continue;
+                        }
+                        let def = self.pool.get(o.def);
+                        let chars = self.card_characteristics(o);
+                        let spell = spells.as_ref().is_some_and(|f| {
+                            f.mana_value.is_none_or(|(cmp, n)| {
+                                cmp.holds(def.mana_cost.mana_value(), u32::from(n))
+                            }) && f.matches(card, p, &chars, Some(s), Some(p))
+                        });
+                        if let Some(e) = out.iter_mut().find(|(c, ..)| *c == card) {
+                            e.1 |= *lands;
+                            e.2 |= spell;
+                            e.3 |= spell && more.flash;
+                        } else if *lands || spell {
+                            out.push((card, *lands, spell, spell && more.flash));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The riders of the permissions by a counter (`counter_permissions`)
+    /// that let `p` play the exiled card `id`, merged into `out`.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn counter_permission_more(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        out: &mut crate::card::PlayExiledMore,
+    ) {
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Exile) else {
+            return;
+        };
+        for s in self.permanents_of(p) {
+            let sdef = self.pool.get(self.objects[s].def);
+            if !sdef.flags().has_counter_play() {
+                continue;
+            }
+            for a in &sdef.ability_ids {
+                if let AbilityDef::PlayExiled {
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                    && let Some(kind) = more.counter
+                    && o.counters(kind) > 0
+                    && !(*your_turn && self.active_player != p)
+                    && !(*owned && o.owner != p)
+                    && !(more.not_owned && o.owner == p)
+                {
+                    out.spend = out.spend.or(more.spend);
+                    out.flash |= more.flash;
+                }
+            }
+        }
     }
 
     /// Whether the spell's own conditional cost change (the pool's
@@ -12525,6 +12627,22 @@ impl GameState {
             } else if obj.cast.bought_back() && !obj.cast.flashback() {
                 // CR 702.27a: to its owner's hand as it resolves.
                 self.move_object(spell, Zone::Hand, false);
+            } else if let Some(kind) = self
+                .exile_on_resolve
+                .iter()
+                .find(|(s, _)| *s == spell)
+                .map(|e| e.1)
+            {
+                // "exile that card with a dream counter on it instead of
+                // putting it into your graveyard as it resolves" (CR
+                // 608.2n).
+                self.exile_on_resolve.retain(|(s, _)| *s != spell);
+                let new = self.move_object(spell, Zone::Exile, true);
+                if let Some(o) = self.objects.get_mut(new)
+                    && o.zone == Zone::Exile
+                {
+                    o.add_counters(kind, 1);
+                }
             } else if obj.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0 {
                 // "exile that spell instead of putting it into your
                 // graveyard as it resolves. If you do, it becomes plotted."
@@ -14633,6 +14751,10 @@ impl GameState {
                 if !(mv_fits(f, mv) && f.matches(id, p, &chars, Some(source), Some(p))) {
                     return false;
                 }
+                // "with dream counters on them".
+                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                    return false;
+                }
             }
             st.exile_castable(p, id, alt)
         };
@@ -14651,6 +14773,12 @@ impl GameState {
                 CastFreeFrom::Hand => self.player(p).hand.clone(),
                 CastFreeFrom::Graveyard => self.player(p).graveyard.clone(),
                 CastFreeFrom::OpponentGraveyards => Vec::new(),
+                // "from among cards you own in exile with dream counters
+                // on them": every exile, held to the filter.
+                CastFreeFrom::Exile => self
+                    .players_in_game()
+                    .flat_map(|q| self.player(q).exile.iter().copied())
+                    .collect(),
             },
         };
         // "a spell from each opponent's graveyard": one from each, chosen
@@ -21262,6 +21390,41 @@ impl GameState {
                 }
             }
             Effect::Door { what, own, lock } => self.door_effect(ctx, *what, *own, *lock),
+            Effect::ExileWithCounter {
+                what,
+                kind,
+                on_resolve,
+            } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if *on_resolve {
+                        // A spell, not a copy (CR 707.10a) or an ability.
+                        if o.zone == Zone::Stack && o.ability.is_none() && !o.cast.copy() {
+                            let objects = &self.objects;
+                            self.exile_on_resolve.retain(|(s, _)| {
+                                objects.get(*s).is_some_and(|o| o.zone == Zone::Stack)
+                            });
+                            self.exile_on_resolve.push((id, *kind));
+                        }
+                        continue;
+                    }
+                    if o.zone != Zone::Graveyard {
+                        continue;
+                    }
+                    let new = self.move_object(id, Zone::Exile, true);
+                    if let Some(n) = self.objects.get_mut(new)
+                        && n.zone == Zone::Exile
+                    {
+                        n.add_counters(*kind, 1);
+                        ctx.created = Some(new);
+                    }
+                }
+            }
             Effect::PlotOnResolve { what } => {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t

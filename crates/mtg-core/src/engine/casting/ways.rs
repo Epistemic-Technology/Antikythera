@@ -164,6 +164,9 @@ impl GameState {
                 }
             }
         }
+        if self.counter_play_sources > 0 {
+            self.counter_permission_more(p, id, &mut out);
+        }
         out
     }
 

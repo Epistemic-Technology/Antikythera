@@ -2721,6 +2721,14 @@ pub struct GameState {
     /// (`AbilityDef::PlayerStatic`): land plays, player targeting, and
     /// casting look for them only when there are any.
     pub player_static_sources: u32,
+    /// Battlefield permanents with a permission to play exiled cards by a
+    /// counter on them (`DefFlags::COUNTER_PLAY`): offers walk the exile
+    /// zones for such cards only while there are any.
+    pub counter_play_sources: u32,
+    /// Spells on the stack to be exiled with a counter as they resolve,
+    /// instead of going to the graveyard (`Effect::ExileWithCounter` with
+    /// `on_resolve`, CR 608.2n).
+    pub exile_on_resolve: Vec<(ObjId, crate::card::CounterKind)>,
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,

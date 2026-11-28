@@ -9790,6 +9790,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             ))
         }
+        // "exile it from their graveyard with a stash counter on it",
+        // "exile that card with a dream counter on it instead of putting
+        // it into your graveyard as it resolves".
+        Effect::ExileWithCounter {
+            kind, on_resolve, ..
+        } => {
+            let c = counters(Num::N(1), *kind);
+            Clause::imperative(if *on_resolve {
+                format!(
+                    "exile that card with {c} on it instead of putting it into your graveyard as it resolves"
+                )
+            } else {
+                format!("exile it from their graveyard with {c} on it")
+            })
+        }
         Effect::PlotOnResolve { what } => {
             let s = if *what == Recipient::TriggeringObject {
                 "that spell".to_string()
@@ -14662,7 +14677,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // CR 608.2g: "You may cast a noncreature spell from your hand
             // without paying its mana cost."
             let what_r = what;
+            // "a spell from among cards you own in exile with dream
+            // counters on them" (Goliath Daydreamer): the counter is the
+            // place's, not the spell's.
+            let in_exile;
+            let stripped;
+            let filter = match (more.from, filter) {
+                (mtg_core::card::CastFreeFrom::Exile, Some(f)) => {
+                    let mut g = f.clone();
+                    let k = match g.status.counter.take() {
+                        Some(mtg_core::card::CounterQual::Kind(k)) => k.name(),
+                        _ => "",
+                    };
+                    in_exile = format!(
+                        "from among cards {}in exile with {k} counters on them",
+                        if more.owned { "you own " } else { "" }
+                    );
+                    stripped = (g != Filter::default()).then_some(g);
+                    &stripped
+                }
+                _ => {
+                    in_exile = String::new();
+                    filter
+                }
+            };
             let from_words = match more.from {
+                mtg_core::card::CastFreeFrom::Exile => in_exile.as_str(),
                 mtg_core::card::CastFreeFrom::Hand => "from your hand",
                 mtg_core::card::CastFreeFrom::Graveyard => "from your graveyard",
                 mtg_core::card::CastFreeFrom::OpponentGraveyards => {
@@ -29653,6 +29693,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 "You"
             };
+            // "During your turn, you may play cards you don't own with
+            // stash counters on them from exile, and mana of any type can
+            // be spent to cast those spells." (Tinybones, Bauble Burglar).
+            if let Some(k) = more.counter {
+                let whose = if more.not_owned {
+                    "cards you don't own"
+                } else {
+                    whose
+                };
+                let verb = if *lands && all { "play" } else { "cast" };
+                let mut s = format!(
+                    "{lead} may {verb} {whose} with {} counters on them from exile",
+                    k.name()
+                );
+                if more.any_type {
+                    s.push_str(", and mana of any type can be spent to cast those spells");
+                }
+                s.push('.');
+                return s;
+            }
             // "As long as there are seven or more cards in your graveyard,
             // you may cast the exiled card, and mana of any type can be
             // spent to cast that spell." (Null Summoner).

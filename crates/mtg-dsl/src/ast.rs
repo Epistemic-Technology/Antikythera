@@ -3662,6 +3662,11 @@ pub struct PlayExiledMore {
     pub this_turn: bool,
     /// `if <condition>` last: "As long as <condition>, you may ...".
     pub condition: Option<Box<StaticCond>>,
+    /// `with stash counter`: "... cards with stash counters on them from
+    /// exile" rather than the cards exiled with the source
+    /// (`PlayExiledMore::counter`); `not owned`: "cards you don't own".
+    pub counter: Option<mtg_core::card::CounterKind>,
+    pub not_owned: bool,
 }
 
 /// A turn-log count (`TurnEvent`) the card language words by its own
@@ -8187,6 +8192,17 @@ pub enum Effect {
     /// becomes plotted." (Lilah, Undefeated Slickshot).
     PlotOnResolve {
         what: Recipient,
+    },
+    /// `exile it from graveyard with stash counter`: "exile it from their
+    /// graveyard with a stash counter on it" (Tinybones, Bauble Burglar);
+    /// `exile that card with dream counter as it resolves` (`on_resolve`):
+    /// "exile that card with a dream counter on it instead of putting it
+    /// into your graveyard as it resolves" (Goliath Daydreamer). The
+    /// triggering card or spell only.
+    ExileWithCounter {
+        what: Recipient,
+        kind: mtg_core::card::CounterKind,
+        on_resolve: bool,
     },
     /// `unlock a locked door of <recipient>`, `unlock a locked door of a
     /// Room you control` (`own`), `lock or unlock a door of <recipient>`
