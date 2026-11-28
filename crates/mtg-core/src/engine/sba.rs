@@ -501,7 +501,7 @@ impl GameState {
                                 c.supertypes.contains(crate::card::Supertype::Legendary)
                             }))
                 };
-                if legendary {
+                if legendary && !self.legend_rule_exempt(id) {
                     // "except his name is Chameleon, Master of Disguise":
                     // the copy's own name (CR 707.9b).
                     by_name.entry(self.name_of(id)).or_default().push(id);

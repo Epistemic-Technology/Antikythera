@@ -2609,7 +2609,9 @@ impl Compiler<'_> {
         let mut singles = self.modes(modes, false, false)?;
         let n = singles.len();
         let most = match head {
-            ModeHead::Unchosen { this_turn, .. } => {
+            ModeHead::Unchosen {
+                this_turn, lose, ..
+            } => {
                 let once = if this_turn {
                     mtg_core::card::ModeOnce::ThisTurn
                 } else {
@@ -2617,6 +2619,14 @@ impl Compiler<'_> {
                 };
                 for m in &mut singles {
                     m.once = once;
+                    // "choose one that hasn't been chosen and you lose 2
+                    // life —": every mode with the life loss.
+                    if lose > 0 {
+                        m.effects.push(CoreEffect::LoseLife {
+                            amount: mtg_core::card::Num::N(u32::from(lose)),
+                            who: CoreRecipient::You,
+                        });
+                    }
                 }
                 return Ok(singles);
             }
@@ -3510,6 +3520,8 @@ impl Compiler<'_> {
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
             A::ThatSpellX => C::ThatSpellX,
+            A::ModesChosen => C::ModesChosen,
+            A::ThatSpellSymbols(c) => C::ThatSpellSymbols(mtg_core::mana::ColorSet::of([*c])),
             A::SpentColors(_) => C::SpentColors,
             A::ManaSpent { that: false } | A::ManaSpentThis => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
@@ -4032,6 +4044,8 @@ impl Compiler<'_> {
             Recipient::ExiledCardOwner => CoreRecipient::ExiledCardOwner,
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
+            Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
+            Recipient::Those(crate::ast::Those::Exiled) => CoreRecipient::ExiledThisWay,
             Recipient::Those(_) => CoreRecipient::ThoseObjects,
         }
     }
@@ -4257,9 +4271,10 @@ impl Compiler<'_> {
                 min: *min,
                 max: *max,
             },
-            ChoiceKind::CardType { except, look } => CoreChoiceKind::CardType {
+            ChoiceKind::CardType { except, look, only } => CoreChoiceKind::CardType {
                 except: *except,
                 look: *look,
+                only: mtg_core::card::TypeSet::of(only.iter().copied()),
             },
         }
     }
@@ -4269,6 +4284,13 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // the rewrites around one effect
     fn effect(&mut self, e: &Effect, out: &mut Vec<CoreEffect>) -> Result<(), CompileError> {
         self.implied_used.set(None);
+        // "Then repeat this process X more times.": everything before it
+        // in the ability (CR 608.2c).
+        if let Effect::Repeat(n) = e {
+            let effects = std::mem::take(out);
+            out.push(CoreEffect::Repeat { extra: *n, effects });
+            return Ok(());
+        }
         // "Return a creature card exiled with this land to the
         // battlefield": the card is chosen from the pile first (CR 607.2a,
         // 608.2d), then the effect acts on it.
@@ -4626,6 +4648,7 @@ impl Compiler<'_> {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 put: _,
                 attacking,
@@ -4668,6 +4691,7 @@ impl Compiler<'_> {
                         counters: *counters,
                         tapped: *tapped,
                         under_you: *under_you,
+                        under_opponent: *under_opponent,
                         attached: attached.map(r),
                         more: *more,
                         if_creature: *if_creature,
@@ -6661,6 +6685,7 @@ impl Compiler<'_> {
                 to: r(*to),
             }),
             Effect::Populate => out.push(CoreEffect::Populate),
+            Effect::Repeat(_) => unreachable!("a repeat, by `effect`"),
             Effect::Harness => out.push(CoreEffect::Harness),
             Effect::TurnFaceUpExiled => {
                 out.push(CoreEffect::TurnFaceUp {
@@ -9156,6 +9181,15 @@ impl Compiler<'_> {
                     condition,
                 }
             }
+            Ability::NoLegendRuleFor { filter } => {
+                let f = self.filter(filter);
+                AbilityDef::PlayerStatic {
+                    kind: mtg_core::card::PlayerStaticKind::NoLegendRuleFor {
+                        filter: self.pool.intern_filter(f),
+                    },
+                    condition: None,
+                }
+            }
             Ability::CantAttackYou {
                 filter,
                 planeswalkers,
@@ -10957,6 +10991,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         counters: None,
                         tapped: false,
                         under_you: false,
+                        under_opponent: false,
                         attached: None,
                         put: false,
                         attacking: false,

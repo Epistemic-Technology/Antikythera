@@ -507,12 +507,25 @@ pub fn records(data: &DataDir, names: &[String]) -> Result<HashMap<String, ScryC
             && card.layout != "token"
             && card.set_type != "token"
             && wanted.contains(card.name.as_str())
-            && !out.contains_key(&card.name)
+            && out
+                .get(&card.name)
+                .is_none_or(|old| printing_rank(&card) > printing_rank(old))
         {
             out.insert(card.name.clone(), card);
         }
     }
     Ok(out)
+}
+
+/// How much a record is the game card meant by its name, when the snapshot
+/// holds more than one card of that name (a theme card "Spider-Verse",
+/// type "Card", beside the Standard enchantment): a card legal in some
+/// format first, then one of normal layout.
+fn printing_rank(card: &ScryCard) -> (bool, bool) {
+    (
+        card.legalities.values().any(|l| l == "legal"),
+        card.layout == "normal",
+    )
 }
 
 /// Rulings for a set of oracle ids, in one pass over the snapshot.
@@ -541,13 +554,19 @@ pub fn rulings_for(data: &DataDir, ids: &HashSet<String>) -> Result<HashMap<Stri
 /// The Scryfall record for a card name.
 pub fn record(data: &DataDir, name: &str) -> Result<ScryCard> {
     let path = data.scryfall_bulk("oracle_cards");
+    let mut best: Option<ScryCard> = None;
     for card in scryfall::read_cards(&path)? {
         let card = card?;
-        if card.name == name && card.layout != "art_series" {
-            return Ok(card);
+        if card.name == name
+            && card.layout != "art_series"
+            && best
+                .as_ref()
+                .is_none_or(|old| printing_rank(&card) > printing_rank(old))
+        {
+            best = Some(card);
         }
     }
-    bail!("{name} is not in the Scryfall snapshot")
+    best.ok_or_else(|| anyhow::anyhow!("{name} is not in the Scryfall snapshot"))
 }
 
 /// Author one card with the model; returns the verdict of the last

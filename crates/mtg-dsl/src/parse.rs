@@ -1243,9 +1243,25 @@ impl P {
             } else {
                 None
             };
+            // `card type artifact or enchantment`: only these (Season of
+            // Gathering).
+            let mut only = Vec::new();
+            if except.is_none()
+                && let Some(t) = self.word_at(0).as_deref().and_then(card_type)
+            {
+                self.pos += 1;
+                only.push(t);
+                while self.at_word("or")
+                    && let Some(t) = self.word_at(1).as_deref().and_then(card_type)
+                {
+                    self.pos += 2;
+                    only.push(t);
+                }
+            }
             return Ok(ChoiceKind::CardType {
                 except,
                 look: false,
+                only,
             });
         }
         if self.eat_words(&["creature", "type", "among"]) {
@@ -3466,6 +3482,12 @@ impl P {
             "legend" if self.at_words(&["legend", "rule", "doesn't", "apply"]) => {
                 self.pos += 4;
                 let yours = self.eat_words(&["to", "permanents", "you", "control"]);
+                // `to Spider you control` (Spider-Verse).
+                if !yours && self.eat_word("to") {
+                    let filter = self.filter()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::NoLegendRuleFor { filter });
+                }
                 self.player_static(mtg_core::card::PlayerStaticKind::NoLegendRule { yours })
             }
             // "As long as enchanted creature is face down, it can't be
@@ -6281,10 +6303,25 @@ impl P {
             )
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
-            let n = if this_turn { 5 } else { 3 };
+            let mut n = if this_turn { 5 } else { 3 };
+            // `and you lose 2 life` (Zuko, Conflicted).
+            let mut lose = 0;
+            if w(n, "and")
+                && w(n + 1, "you")
+                && w(n + 2, "lose")
+                && w(n + 4, "life")
+                && let Some(Tok::Num(k)) = self.peek_at(n + 3)
+            {
+                lose = u8::try_from(*k).ok()?;
+                n += 5;
+            }
             let stop = w(n, "stop");
             (
-                ModeHead::Unchosen { this_turn, stop },
+                ModeHead::Unchosen {
+                    this_turn,
+                    stop,
+                    lose,
+                },
                 n + usize::from(stop),
             )
         } else {
@@ -10464,6 +10501,7 @@ impl P {
         }
         // "That spell gains deathtouch and lifelink." (`verb_first`).
         if self.at_words(&["that", "spell", "gains"])
+            || self.at_words(&["those", "spells", "gain"])
             || self.at_words(&["that", "spell", "enters", "with"])
         {
             return self.verb_first();
@@ -14566,6 +14604,8 @@ impl P {
         let front_up = !transformed && self.eat_words(&["front", "face", "up"]);
         self.eat_words(&["under", "its", "owner's", "control"]);
         let under_you = self.eat_words(&["under", "your", "control"]);
+        let under_opponent =
+            !under_you && self.eat_words(&["under", "an", "opponent's", "control"]);
         // "onto the battlefield under your control tapped and attacking".
         if !tapped && self.eat_words(&["tapped", "and", "attacking"]) {
             tapped = true;
@@ -14655,6 +14695,7 @@ impl P {
             counters,
             tapped,
             under_you,
+            under_opponent,
             attached,
             put,
             attacking,
@@ -14996,6 +15037,7 @@ impl P {
                 ) && !self.at_words(&["creature", "card", "exiled", "with"]))
                     || self.at_words(&["odd", "or", "even"])
                     || self.at_words(&["card", "name"])
+                    || self.at_words(&["card", "type"])
                     || self.at_word("number")
                     || self.at_words(&["nonland", "card", "name"]) =>
             {
@@ -16305,6 +16347,12 @@ impl P {
                 },
             }),
             "populate" => Ok(Effect::Populate),
+            // `repeat x more times`: "Repeat this process X more times."
+            "repeat" => {
+                let n = self.num()?;
+                self.expect_words(&["more", "times"])?;
+                Ok(Effect::Repeat(n))
+            }
             "harness" => {
                 self.expect_word("this")?;
                 Ok(Effect::Harness)
@@ -16989,7 +17037,14 @@ impl P {
                     next: false,
                 })
             }
-            "that" if self.at_words(&["spell", "gains"]) => {
+            "that" | "those"
+                if self.at_words(&["spell", "gains"]) || self.at_words(&["spells", "gain"]) =>
+            {
+                let what = if self.at_word("spells") {
+                    Recipient::Those(crate::ast::Those::Spells)
+                } else {
+                    Recipient::TriggeringObject
+                };
                 self.pos += 2;
                 let mut keywords = Vec::new();
                 loop {
@@ -17001,10 +17056,7 @@ impl P {
                         break;
                     }
                 }
-                Ok(Effect::SpellGains {
-                    what: Recipient::TriggeringObject,
-                    keywords,
-                })
+                Ok(Effect::SpellGains { what, keywords })
             }
             // "that creature enters with X additional +1/+1 counters on
             // it" (a cast trigger's spell).
@@ -17657,6 +17709,15 @@ impl P {
                 };
                 let and_may = self.eat_words(&["and", "new", "targets"]);
                 let new_targets = and_may || self.eat_words(&["new", "targets"]);
+                let targets_at = if !new_targets || and_may {
+                    crate::ast::NewTargetsAt::Copy
+                } else if self.eat_words(&["if", "you", "do"]) {
+                    crate::ast::NewTargetsAt::IfYouDo
+                } else if self.eat_word("later") {
+                    crate::ast::NewTargetsAt::Later
+                } else {
+                    crate::ast::NewTargetsAt::Copy
+                };
                 let except = self.except_clause();
                 Ok(Effect::CopySpells {
                     what,
@@ -17664,6 +17725,7 @@ impl P {
                     new_targets,
                     except,
                     and_may,
+                    targets_at,
                 })
             }
             // "Change the target of target spell or ability with a single
@@ -18834,6 +18896,22 @@ impl P {
         // The triggering spell's X (Geometer's Arthropod).
         if self.eat_words(&["x", "of", "that", "spell"]) {
             return Ok(CountExpr::ThatSpellX);
+        }
+        // "the number of times you chose a mode for that spell" (Riku of
+        // Many Paths).
+        if self.eat_words(&["modes", "of", "that", "spell"]) {
+            return Ok(CountExpr::ModesChosen);
+        }
+        // "that many" blue mana symbols of the triggering spell (Namor the
+        // Sub-Mariner).
+        if let Some(c) = self.word_at(0).as_deref().and_then(color)
+            && self.word_at(1).as_deref() == Some("symbols")
+            && self.word_at(2).as_deref() == Some("of")
+            && self.word_at(3).as_deref() == Some("that")
+            && self.word_at(4).as_deref() == Some("spell")
+        {
+            self.pos += 5;
+            return Ok(CountExpr::ThatSpellSymbols(c));
         }
         if self.at_word("x") || self.at_word("X") {
             self.pos += 1;
@@ -20009,6 +20087,15 @@ impl P {
     }
 
     fn recipient(&mut self) -> R<Recipient> {
+        // `those spells`: the spell copied and its copies (Spinerock
+        // Tyrant).
+        if self.eat_words(&["those", "spells"]) {
+            return Ok(Recipient::Those(crate::ast::Those::Spells));
+        }
+        // `exiled them`: the cards exiled this way (Another Round).
+        if self.eat_words(&["exiled", "them"]) {
+            return Ok(Recipient::Those(crate::ast::Those::Exiled));
+        }
         // `1 creature card exiled with this`: one of the cards this
         // permanent's abilities exiled, chosen as it resolves (CR 607.2a).
         if let Some(r) = self.one_exiled_with()? {
@@ -21055,6 +21142,15 @@ impl P {
     fn spell_suffix(&mut self, f: &mut Filter) {
         if self.eat_words(&["with", "x", "cost"]) {
             f.status.x_in_cost = true;
+        }
+        // `with blue symbols`: "with one or more blue mana symbols in its
+        // mana cost" (Namor the Sub-Mariner).
+        if self.at_word("with")
+            && self.word_at(2).as_deref() == Some("symbols")
+            && let Some(c) = self.word_at(1).as_deref().and_then(color)
+        {
+            self.pos += 3;
+            f.status.cost_symbol = Some(c);
         }
         if self.eat_words(&["that", "has", "adventure"]) {
             f.status.adventure = true;
@@ -22480,6 +22576,15 @@ impl P {
                     f.status.x_in_cost = true;
                     self.pos += 3;
                 }
+                // "with one or more blue mana symbols in its mana cost".
+                "with"
+                    if f.status.cost_symbol.is_none()
+                        && self.word_at(2).as_deref() == Some("symbols")
+                        && self.word_at(1).as_deref().and_then(color).is_some() =>
+                {
+                    f.status.cost_symbol = self.word_at(1).as_deref().and_then(color);
+                    self.pos += 3;
+                }
                 "with" if self.at_words(&["with", "kicker"]) && !f.status.has_kicker => {
                     f.status.has_kicker = true;
                     self.pos += 2;
@@ -22619,6 +22724,11 @@ impl P {
                 // "Whenever you cast a prepared spell" (CR 722.3c).
                 "prepared" if !f.status.prepared_spell => {
                     f.status.prepared_spell = true;
+                    self.pos += 1;
+                }
+                // "Whenever you cast a modal spell" (CR 700.2).
+                "modal" if !f.status.modal => {
+                    f.status.modal = true;
                     self.pos += 1;
                 }
                 // CR 903.3: "commander creatures you own", "a commander".
@@ -24633,7 +24743,8 @@ impl P {
             let suffix_after = |p: &Self, n: usize| {
                 targets_after(p, n)
                     || (p.word_at(n).as_deref() == Some("with")
-                        && matches!(p.word_at(n + 1).as_deref(), Some("x" | "a")))
+                        && (matches!(p.word_at(n + 1).as_deref(), Some("x" | "a"))
+                            || p.word_at(n + 2).as_deref() == Some("symbols")))
                     || (p.word_at(n).as_deref() == Some("that")
                         && p.word_at(n + 1).as_deref() == Some("has"))
                     || p.word_at(n).as_deref() == Some("or")

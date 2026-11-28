@@ -1957,6 +1957,11 @@ struct Ctx<'a> {
     /// A "Choose ... target ..." sentence was printed: "Double the number
     /// of +1/+1 counters on each of them." (Solidarity of Heroes).
     chose_targets: bool,
+    /// The permanent last put counters on by `AddCountersChosen` is a land
+    /// ("Put three +1/+1 counters on a Cave you control. It becomes a 0/0
+    /// Elemental creature with haste. It's still a land.", Cosmium
+    /// Confluence).
+    chosen_land: bool,
     /// The target last named "the chosen creature": its controller is
     /// "its controller" after it (Expel the Unworthy).
     chosen_said: Option<usize>,
@@ -2111,6 +2116,7 @@ impl<'a> Ctx<'a> {
             it_target: None,
             attached_by_type: false,
             chose_targets: false,
+            chosen_land: false,
             chosen_said: None,
             delayed_that: false,
             eot_first: false,
@@ -2746,6 +2752,7 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedThem | Recipient::SameThem | Recipient::TriggeringThey => {
                 "them".to_string()
             }
+            Recipient::Those(crate::ast::Those::Exiled) => "them".to_string(),
             Recipient::Those(t) => crate::format::those_word(t).to_string(),
             Recipient::SameObject | Recipient::CreatedObject | Recipient::TriggeringIt => {
                 "it".to_string()
@@ -4342,6 +4349,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.prepared_spell {
         words.push("prepared".to_string());
     }
+    if f.status.modal {
+        words.push("modal".to_string());
+    }
     // "Whenever you cast a kicked spell" (CR 702.33d).
     if f.status.kicked {
         words.push("kicked".to_string());
@@ -4570,6 +4580,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.x_in_cost {
         s.push_str(" with {X} in its mana cost");
+    }
+    if let Some(c) = f.status.cost_symbol {
+        let _ = write!(
+            s,
+            " with one or more {} mana symbols in its mana cost",
+            format!("{c:?}").to_lowercase()
+        );
     }
     if f.status.has_disturb && f.status.has_flashback {
         s.push_str(" with flashback or disturb");
@@ -5283,6 +5300,11 @@ fn choice_noun(k: &ChoiceKind) -> String {
         } => "a number".to_string(),
         ChoiceKind::Number { min, max } => format!("a number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
+        // "Choose artifact or enchantment." (Season of Gathering).
+        ChoiceKind::CardType { only, .. } if !only.is_empty() => {
+            let nouns: Vec<String> = only.iter().map(|t| type_noun(*t).to_string()).collect();
+            or_list(&nouns)
+        }
         ChoiceKind::CardType { except, .. } => match except {
             Some(t) => format!("a card type other than {}", type_noun(*t)),
             None => "a card type".to_string(),
@@ -7317,6 +7339,17 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             )
         }
         CountExpr::ThatSpellX => ("X".to_string(), "X".to_string()),
+        CountExpr::ThatSpellSymbols(c) => {
+            let c = format!("{c:?}").to_lowercase();
+            (
+                format!("{c} mana symbol in that spell's mana cost"),
+                format!("{c} mana symbols in that spell's mana cost"),
+            )
+        }
+        CountExpr::ModesChosen => (
+            "time you chose a mode for that spell".to_string(),
+            "times you chose a mode for that spell".to_string(),
+        ),
         // "where X is the amount of mana spent to cast this creature"
         // (Astelli Reclaimer).
         CountExpr::ManaSpentThis => {
@@ -8733,7 +8766,13 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
     }
     // CR 707.10c: "You may choose new targets for the copy."
-    if let Effect::CopySpells { and_may: true, .. } = e {
+    if let Effect::CopySpells {
+        targets_at: crate::ast::NewTargetsAt::IfYouDo | crate::ast::NewTargetsAt::Later,
+        ..
+    } = e
+    {
+        // Printed by the copy's own wording, or after the next sentence.
+    } else if let Effect::CopySpells { and_may: true, .. } = e {
         // "copy it and you may choose new targets for the copy".
         c.tail
             .push_str(" and you may choose new targets for the copy");
@@ -9385,6 +9424,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
         Effect::Populate => Clause::imperative("populate".to_string()),
+        Effect::Repeat(n) => Clause::imperative(format!(
+            "repeat this process {} more times",
+            count_words(*n, "one")
+        )),
         Effect::Harness => Clause::imperative(format!("harness {}", this_ref(ctx.card))),
         Effect::TurnFaceUpExiled => Clause::imperative(
             "turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control"
@@ -12210,6 +12253,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
         } => {
             let c = counters(*count, *kind);
+            ctx.chosen_land = filter.types.contains(&CardType::Land)
+                || filter.subtypes.iter().any(|s| {
+                    matches!(
+                        s.as_str(),
+                        "Plains" | "Island" | "Swamp" | "Mountain" | "Forest" | "Cave" | "Desert"
+                            | "Gate" | "Lair" | "Locus" | "Sphere" | "Town"
+                    )
+                });
             Clause::imperative(format!(
                 "put {c} on {}",
                 with_article(&filter_phrase(filter, ctx.card, false))
@@ -12496,6 +12547,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             counters: c,
             tapped,
             under_you,
+            under_opponent,
             attached,
             put,
             attacking,
@@ -12697,6 +12749,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield under your control{tapped}")
             } else if *under_you {
                 format!("return {o} to the battlefield{tapped} under your control")
+            } else if *what == Recipient::Those(crate::ast::Those::Exiled) {
+                // "Exile any number of creatures you control, then return
+                // them to the battlefield under their owner's control."
+                // (Another Round).
+                format!("return {o} to the battlefield{tapped} under their owner's control")
+            } else if *under_opponent {
+                // "return him to the battlefield under an opponent's
+                // control" (Zuko, Conflicted).
+                format!("return {o} to the battlefield{tapped} under an opponent's control")
             } else if yours
                 || (*what == Recipient::Source
                     && ctx.card.pronoun == Some(crate::ast::Pronoun::They))
@@ -12968,6 +13029,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 count_words(*n, "a")
             ),
         }),
+        // "If you do, those spells gain wither." (Spinerock Tyrant).
+        Effect::SpellGains {
+            what: Recipient::Those(crate::ast::Those::Spells),
+            keywords,
+        } => Clause::imperative(format!(
+            "those spells gain {}",
+            list(
+                &keywords
+                    .iter()
+                    .map(|k| keyword_name(*k).to_string())
+                    .collect::<Vec<_>>()
+            )
+        )),
         // "That spell gains deathtouch and lifelink."
         Effect::SpellGains { keywords, .. } => Clause::imperative(format!(
             "that spell gains {}",
@@ -13903,6 +13977,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             times,
             except,
+            targets_at,
             ..
         } => {
             let o = match what {
@@ -13936,6 +14011,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             }
             let x = except_text(ctx.card, ctx.current);
+            // "you may copy it. If you do, you may choose new targets for
+            // the copy. If the copy is a permanent spell, it gains haste."
+            // (Spider-Verse).
+            if *targets_at == crate::ast::NewTargetsAt::IfYouDo {
+                text.push_str(". If you do, you may choose new targets for the copy");
+                if *except && let Some(rest) = x.strip_prefix("it has ") {
+                    let _ = write!(text, ". If the copy is a permanent spell, it gains {rest}");
+                }
+                return Clause::imperative(text);
+            }
             // "Copy target creature spell you control. The copy gains
             // haste and \"At the beginning of the end step, sacrifice this
             // token.\"" (Choreographed Sparks): what it only has more.
@@ -16766,7 +16851,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "still a land" sentence.
             let land_source = ctx.card.types.contains(&CardType::Land)
                 && !matches!(*to, Recipient::Target(_));
-            if (land_source || land_target || attached_land)
+            let chosen_land = *to == Recipient::CreatedObject && ctx.chosen_land;
+            if (land_source || land_target || attached_land || chosen_land)
                 && !types.contains(&CardType::Land)
                 && !creature_target
             {
@@ -20442,6 +20528,19 @@ fn target_in_life_amount(out: &str) -> Option<String> {
     Some(if lower { lowercase_first(&text) } else { text })
 }
 
+/// A sentence whose copy prints "You may choose new targets for the copy."
+/// after the next sentence (`new targets later`).
+fn copies_later(s: &Sentence) -> bool {
+    fn later(e: &Effect) -> bool {
+        match e {
+            Effect::CopySpells { targets_at, .. } => *targets_at == crate::ast::NewTargetsAt::Later,
+            Effect::YouMay(inner) => inner.iter().any(|s| s.effects.iter().any(later)),
+            _ => false,
+        }
+    }
+    s.effects.iter().any(later)
+}
+
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
     let mut skip = false;
@@ -20523,6 +20622,11 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         ctx.round_each = round_each.is_some();
         out.push_str(&sentence(&sentence_text(s, ctx)));
         ctx.round_each = false;
+        // "you may copy it. If you do, those spells gain wither. You may
+        // choose new targets for the copy." (Spinerock Tyrant).
+        if i > 0 && copies_later(&ss[i - 1]) {
+            out.push_str(" You may choose new targets for the copy.");
+        }
         if let Some(up) = round_each {
             out.push_str(if up {
                 " Round up each time."
@@ -29717,6 +29821,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         // "Creatures with flying can't attack you [or planeswalkers you
         // control]." (CR 508.1c).
+        // 'The "legend rule" doesn't apply to Spiders you control.'
+        Ability::NoLegendRuleFor { filter } => format!(
+            "The \"legend rule\" doesn't apply to {}.",
+            filter_phrase(filter, card, true)
+        ),
         Ability::CantAttackYou {
             filter,
             planeswalkers,
@@ -30051,6 +30160,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         .to_string()
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
+                K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::Silence {
                     players,
                     during,
@@ -31135,9 +31245,16 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::UpTo(n) => {
             format!("choose up to {}", count_words(Num::N(u32::from(n)), "one"))
         }
-        crate::ast::ModeHead::Unchosen { this_turn, .. } => format!(
-            "choose one that hasn't been chosen{}",
-            if this_turn { " this turn" } else { "" }
+        crate::ast::ModeHead::Unchosen {
+            this_turn, lose, ..
+        } => format!(
+            "choose one that hasn't been chosen{}{}",
+            if this_turn { " this turn" } else { "" },
+            if lose > 0 {
+                format!(" and you lose {lose} life")
+            } else {
+                String::new()
+            }
         ),
         // The ", where X is ..." is added where the card's counts are at
         // hand (`mode_head_full`).

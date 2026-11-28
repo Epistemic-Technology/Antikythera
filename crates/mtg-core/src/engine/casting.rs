@@ -964,13 +964,26 @@ impl GameState {
         source: ObjId,
         controller: PlayerId,
     ) -> u32 {
+        self.eval_num_triggered(n, source, controller, None)
+    }
+
+    /// `eval_num_of` for a triggered ability about `trigger_obj` ("choose
+    /// up to X, where X is the number of times you chose a mode for that
+    /// spell", judged as the ability goes on the stack).
+    pub(crate) fn eval_num_triggered(
+        &self,
+        n: crate::card::Num,
+        source: ObjId,
+        controller: PlayerId,
+        trigger_obj: Option<ObjId>,
+    ) -> u32 {
         let ctx = EffectCtx {
             source,
             controller,
             targets: Vec::new(),
             division: Vec::new(),
             legal: Vec::new(),
-            trigger_obj: None,
+            trigger_obj,
             trigger_player: None,
             trigger_amount: 0,
             created: None,
@@ -1137,6 +1150,17 @@ impl GameState {
                 .trigger_obj
                 .map_or(0, |t| self.spent_on(t).colors() as usize),
             CountExpr::ThatSpellX => ctx.trigger_obj.map_or(0, |t| self.x_of(t) as usize),
+            CountExpr::ModesChosen => ctx.trigger_obj.map_or(0, |t| self.modes_chosen_of(t)),
+            CountExpr::ThatSpellSymbols(colors) => ctx
+                .trigger_obj
+                .and_then(|t| {
+                    self.objects
+                        .get(t)
+                        .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                })
+                .map_or(0, |o| {
+                    self.pool.get(o.def).mana_cost.devotion(*colors) as usize
+                }),
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
@@ -8966,9 +8990,12 @@ impl GameState {
                 // as they are chosen.
                 m.up_to.is_none_or(|(n, parts)| {
                     let x = match n {
-                        crate::card::Num::Count(_) => {
-                            self.eval_num_of(n, o.ability.map_or(spell, |a| a.source), o.controller)
-                        }
+                        crate::card::Num::Count(_) => self.eval_num_triggered(
+                            n,
+                            o.ability.map_or(spell, |a| a.source),
+                            o.controller,
+                            o.ability.and_then(|a| a.trigger_obj),
+                        ),
                         // "When you do, choose up to that many —": the
                         // reflexive ability's amount.
                         crate::card::Num::ThatMuch => o.ability.map_or(0, |a| a.trigger_amount),
@@ -12586,6 +12613,9 @@ impl GameState {
                 .collect(),
         };
         let x = except.then(|| self.resolving_def(ctx));
+        // "If you do, those spells gain wither." (Spinerock Tyrant): the
+        // spells copied and their copies (`Recipient::ThoseSpells`).
+        let mut those: Vec<ObjId> = spells.to_vec();
         for spell in spells {
             // "Copy it X times": the copied spell's X.
             let n = if times == crate::card::Num::X {
@@ -12594,14 +12624,16 @@ impl GameState {
                 self.eval_num(times, ctx)
             };
             for _ in 0..n {
-                if self
-                    .copy_spell_object(spell, ctx.controller, new_targets, x)
-                    .is_none()
-                {
+                let Some(copy) = self.copy_spell_object(spell, ctx.controller, new_targets, x)
+                else {
                     ctx.did = false;
                     break;
-                }
+                };
+                those.push(copy);
             }
+        }
+        if let Some(log) = &mut self.this_way {
+            log.group = those;
         }
     }
 
@@ -13042,7 +13074,7 @@ impl GameState {
             // "look at an opponent's hand, then choose a card type other
             // than creature": `choose "N"`, the card types in CR 205.2a's
             // order, the excepted one left out.
-            ChoiceKind::CardType { except, look } => {
+            ChoiceKind::CardType { except, look, only } => {
                 use crate::card::CardType as T;
                 if look {
                     self.look_at_opponents_hand(p);
@@ -13059,7 +13091,7 @@ impl GameState {
                     T::Sorcery,
                 ]
                 .into_iter()
-                .filter(|t| Some(*t) != except)
+                .filter(|t| Some(*t) != except && (only.is_empty() || only.contains(*t)))
                 .collect();
                 let options: Vec<Choice> = (0..types.len()).map(Choice::Mode).collect();
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
@@ -13639,6 +13671,20 @@ impl GameState {
                 }
             }
             // "Untap them": what the last group denoted (CR 608.2c).
+            Recipient::ThoseSpells => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.group
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Stack)
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
             Recipient::ThoseObjects => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -15280,6 +15326,27 @@ impl GameState {
     /// CR 611.2b: the effects of `Effect::Lasting`. A duration linked to
     /// the source does nothing if the source has already left the
     /// battlefield (or its controller no longer controls it).
+    /// `Effect::Repeat`: "Then repeat this process X more times." Each pass
+    /// after the first starts a fresh this-way log, so "them" is what that
+    /// pass exiled (CR 608.2c).
+    #[cold]
+    #[inline(never)]
+    fn apply_repeat(&mut self, ctx: &mut EffectCtx, extra: crate::card::Num, effects: &[Effect]) {
+        let n = self.eval_num(extra, ctx);
+        for pass in 0..=n {
+            if pass > 0
+                && let Some(log) = &mut self.this_way
+            {
+                let granter = log.granter;
+                *log = crate::state::ThisWayLog::default();
+                log.granter = granter;
+            }
+            for e in effects {
+                self.apply_effect(ctx, e);
+            }
+        }
+    }
+
     fn apply_lasting(
         &mut self,
         ctx: &mut EffectCtx,
@@ -19593,6 +19660,7 @@ impl GameState {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 more,
                 if_creature,
@@ -19679,7 +19747,13 @@ impl GameState {
                     if hostless && self.pool.get(o.def).enchant().is_some() {
                         continue;
                     }
-                    let controller = if *under_you { ctx.controller } else { o.owner };
+                    let controller = if *under_you {
+                        ctx.controller
+                    } else if *under_opponent {
+                        self.next_player(ctx.controller)
+                    } else {
+                        o.owner
+                    };
                     // CR 712.14a: "return it to the battlefield
                     // transformed": a transforming double-faced card enters
                     // back face up; any other card stays where it is.
@@ -19922,6 +19996,7 @@ impl GameState {
                 }
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
+            Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
             Effect::CopySpell => self.copy_spell(ctx),
             Effect::CopySpells {
                 what,

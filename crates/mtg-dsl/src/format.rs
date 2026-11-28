@@ -1295,6 +1295,7 @@ impl Fmt {
             Effect::Earthbend { count, .. } => format!("earthbend {}", num(*count)),
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
+            Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
             Effect::Harness => "harness this".to_string(),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
@@ -2648,6 +2649,7 @@ impl Fmt {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 put,
                 attacking,
@@ -2690,6 +2692,9 @@ impl Fmt {
                 }
                 if *under_you {
                     s.push_str(" under your control");
+                }
+                if *under_opponent {
+                    s.push_str(" under an opponent's control");
                 }
                 if let Some((kind, mtg_core::card::RETURN_ONE_FEWER)) = counters {
                     let _ = write!(s, " with one fewer {}", counter(*kind, Num::N(1)));
@@ -2893,8 +2898,13 @@ impl Fmt {
                 "that spell enters with {} additional +1/+1 counters",
                 num(*count)
             ),
-            Effect::SpellGains { keywords: ks, .. } => format!(
-                "that spell gains {}",
+            Effect::SpellGains { keywords: ks, what } => format!(
+                "{} {}",
+                if *what == Recipient::Those(crate::ast::Those::Spells) {
+                    "those spells gain"
+                } else {
+                    "that spell gains"
+                },
                 ks.iter()
                     .map(|k| keyword_name(*k))
                     .collect::<Vec<_>>()
@@ -3131,6 +3141,7 @@ impl Fmt {
                 new_targets,
                 except,
                 and_may,
+                targets_at,
             } => {
                 let what = match what {
                     Recipient::TriggeringObject => "that spell".to_string(),
@@ -3144,6 +3155,11 @@ impl Fmt {
                     s.push_str(" and new targets");
                 } else if *new_targets {
                     s.push_str(" new targets");
+                    s.push_str(match targets_at {
+                        crate::ast::NewTargetsAt::Copy => "",
+                        crate::ast::NewTargetsAt::IfYouDo => " if you do",
+                        crate::ast::NewTargetsAt::Later => " later",
+                    });
                 }
                 if *except {
                     s.push_str(" with exceptions");
@@ -5967,6 +5983,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ManaSpentThis => "mana spent this".to_string(),
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
+        CountExpr::ModesChosen => "modes of that spell".to_string(),
+        CountExpr::ThatSpellSymbols(c) => {
+            format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
+        }
         CountExpr::TimesKicked => "times kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),
@@ -6795,6 +6815,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.prepared_spell {
         words.push("prepared".to_string());
     }
+    if f.status.modal {
+        words.push("modal".to_string());
+    }
     if let Some(cc) = f.color_count {
         words.push(if cc == mtg_core::card::ColorCount::Colored {
             "colored".to_string()
@@ -6952,6 +6975,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.x_in_cost {
         words.push("with X cost".to_string());
+    }
+    if let Some(c) = f.status.cost_symbol {
+        words.push(format!("with {} symbols", format!("{c:?}").to_lowercase()));
     }
     if f.status.has_disturb && f.status.has_flashback {
         words.push("with flashback or disturb".to_string());
@@ -11685,6 +11711,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 filter(f)
             );
         }
+        Ability::NoLegendRuleFor { filter: f } => {
+            let _ = writeln!(out, "{indent}legend rule doesn't apply to {}", filter(f));
+        }
         Ability::CantAttackYou {
             filter: f,
             planeswalkers,
@@ -11902,6 +11931,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "opponents permanents can't be turned face up during your turn".to_string()
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
+                K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::Silence {
                     players,
                     during,
@@ -12013,6 +12043,13 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { only, .. } if !only.is_empty() => format!(
+            "card type {}",
+            only.iter()
+                .map(|t| crate::render::type_noun(*t))
+                .collect::<Vec<_>>()
+                .join(" or ")
+        ),
         ChoiceKind::CardType { except, .. } => match except {
             Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
             None => "card type".to_string(),
@@ -12158,6 +12195,8 @@ pub fn player_rule_words(kind: mtg_core::card::PlayerRuleKind) -> &'static str {
 pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
     match t {
         crate::ast::Those::Them => "them",
+        crate::ast::Those::Spells => "those spells",
+        crate::ast::Those::Exiled => "exiled them",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
     }
@@ -12170,9 +12209,18 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::OneOrMore => "choose one or more".to_string(),
         crate::ast::ModeHead::OneOrBoth => "choose one or both".to_string(),
         crate::ast::ModeHead::UpTo(n) => format!("choose up to {n}"),
-        crate::ast::ModeHead::Unchosen { this_turn, stop } => format!(
-            "choose one unchosen{}{}",
+        crate::ast::ModeHead::Unchosen {
+            this_turn,
+            stop,
+            lose,
+        } => format!(
+            "choose one unchosen{}{}{}",
             if this_turn { " this turn" } else { "" },
+            if lose > 0 {
+                format!(" and you lose {lose} life")
+            } else {
+                String::new()
+            },
             if stop { " stop" } else { "" }
         ),
         crate::ast::ModeHead::UpToNum(n) => format!("choose up to {}", num(n)),

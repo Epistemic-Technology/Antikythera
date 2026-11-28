@@ -692,6 +692,12 @@ pub enum CountExpr {
     /// `x of that spell`: the triggering spell's X, printed "X" ("look at
     /// the top X cards", Geometer's Arthropod).
     ThatSpellX,
+    /// `modes of that spell`: "the number of times you chose a mode for
+    /// that spell" (Riku of Many Paths).
+    ModesChosen,
+    /// `blue symbols of that spell`: the triggering spell's blue mana
+    /// symbols, printed "that many" (Namor the Sub-Mariner).
+    ThatSpellSymbols(mtg_core::mana::Color),
     /// `mana spent this`: "the amount of mana spent to cast this
     /// creature" (Astelli Reclaimer), the same count as `mana spent`.
     ManaSpentThis,
@@ -2177,6 +2183,9 @@ pub enum ChoiceKind {
     CardType {
         except: Option<mtg_core::card::CardType>,
         look: bool,
+        /// `card type artifact or enchantment`: "Choose artifact or
+        /// enchantment." (Season of Gathering): only these.
+        only: Vec<mtg_core::card::CardType>,
     },
     /// `colors of choice`: "the color or colors of your choice".
     Colors,
@@ -2599,6 +2608,12 @@ pub enum Ability {
     CantAttackYou {
         filter: Filter,
         planeswalkers: bool,
+    },
+    /// `legend rule doesn't apply to Spider you control`: 'The "legend
+    /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
+    /// `PlayerStaticKind::NoLegendRuleFor`).
+    NoLegendRuleFor {
+        filter: Filter,
     },
     /// `activated abilities of artifact you control cost {1} less min
     /// one`, `power-up abilities of other creature you control cost {3}
@@ -4525,7 +4540,14 @@ pub enum ModeHead {
     /// `choose one unchosen this turn stop`: the head ends with a period
     /// rather than a dash ("... hasn't been chosen this turn." before the
     /// bullets, Lita, Little Orphan Amphibian; wording only).
-    Unchosen { this_turn: bool, stop: bool },
+    /// `and you lose 2 life` (`lose`): "choose one that hasn't been chosen
+    /// and you lose 2 life —" (Zuko, Conflicted): each mode also loses
+    /// that much life.
+    Unchosen {
+        this_turn: bool,
+        stop: bool,
+        lose: u8,
+    },
     /// `choose up to X`, `choose up to count where graveyard Lesson cards`:
     /// "choose up to X —" (", where X is ..."), no mode or up to X
     /// different modes, X judged as the modes are chosen.
@@ -5845,10 +5867,35 @@ pub enum Mod {
 pub enum Those {
     /// `them`: "them" as an object, "they" as a subject.
     Them,
+    /// `exiled them`: the cards this resolution exiled, still in exile,
+    /// printed "them" ("Exile any number of creatures you control, then
+    /// return them to the battlefield ...", Another Round).
+    Exiled,
+    /// `those spells`: the spell copied and its copies, after `copy that
+    /// spell` ("If you do, those spells gain wither.", Spinerock Tyrant).
+    Spells,
     /// `those creatures`.
     Creatures,
     /// `those permanents`.
     Permanents,
+}
+
+/// Where `Effect::CopySpells` prints "You may choose new targets for the
+/// copy." (wording only).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+pub enum NewTargetsAt {
+    /// Right after the copy ("Copy it. You may choose new targets for the
+    /// copy.").
+    #[default]
+    Copy,
+    /// `new targets if you do`: "you may copy it. If you do, you may choose
+    /// new targets for the copy." and a keyword the copy gains after it:
+    /// "If the copy is a permanent spell, it gains haste." (Spider-Verse).
+    IfYouDo,
+    /// `new targets later`: after the sentence that follows ("you may copy
+    /// it. If you do, those spells gain wither. You may choose new targets
+    /// for the copy.", Spinerock Tyrant).
+    Later,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
@@ -6370,6 +6417,9 @@ pub enum Effect {
         counters: Option<(CounterKind, u32)>,
         tapped: bool,
         under_you: bool,
+        /// `under an opponent's control`: "return him to the battlefield
+        /// under an opponent's control" (Zuko, Conflicted).
+        under_opponent: bool,
         attached: Option<Recipient>,
         /// `put that target 1 onto battlefield`: "put that card onto the
         /// battlefield" (wording only).
@@ -6729,6 +6779,9 @@ pub enum Effect {
         /// `copy it and new targets`: "copy it and you may choose new
         /// targets for the copy" (one sentence). Wording only.
         and_may: bool,
+        /// Where "You may choose new targets for the copy." is printed
+        /// (`new targets if you do`, `new targets later`). Wording only.
+        targets_at: NewTargetsAt,
     },
     /// `copy target 1 may cast [free]`: "Copy it. You may cast the copy
     /// [without paying its mana cost]." (CR 707.12); `then`: "Copy it,
@@ -7427,6 +7480,10 @@ pub enum Effect {
         in_addition: bool,
     },
     YouMay(Vec<Sentence>),
+    /// `then repeat x more times`: "Then repeat this process X more times."
+    /// (Another Round): everything before it in the ability, then that
+    /// many more times (`Effect::Repeat`).
+    Repeat(Num),
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player
     /// does".

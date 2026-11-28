@@ -3401,6 +3401,26 @@ impl GameState {
                 .any(|e| e.0 == source && e.1 == ability && usize::from(e.2) == i)
     }
 
+    /// How many modes were chosen for stack object `id` (CR 700.2: "the
+    /// number of times you chose a mode for that spell"): the parts of its
+    /// chosen set, a mode chosen more than once counted each time; 0 for an
+    /// object with no modes, or with the empty set ("choose up to ...").
+    pub fn modes_chosen_of(&self, id: ObjId) -> usize {
+        let Some(o) = self.objects.get(id) else {
+            return 0;
+        };
+        let Some(m) = self
+            .modes_of(id)
+            .and_then(|ms| ms.get(usize::from(o.cast.mode())))
+        else {
+            return 0;
+        };
+        if m.effects.is_empty() && m.targets.is_empty() {
+            return 0;
+        }
+        1 + usize::from(m.split.is_some()) + usize::from(m.split2.is_some()) + m.more.len()
+    }
+
     /// For the chosen "both" mode (CR 700.2): from which effect, and
     /// which target, the second mode's part starts.
     pub fn mode_split_of(&self, id: ObjId) -> Option<(usize, usize)> {
@@ -3580,6 +3600,26 @@ impl GameState {
                 c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
             })
             .map_or(p, |c| c.controller)
+    }
+
+    /// 'The "legend rule" doesn't apply to Spiders you control.' (CR
+    /// 704.5j): permanent `id` matches such an ability's filter.
+    pub fn legend_rule_exempt(&self, id: ObjId) -> bool {
+        self.player_static_sources > 0 && {
+            let Some(o) = self.objects.get(id) else {
+                return false;
+            };
+            self.player_statics_of().any(|(who, kind, src)| {
+                let crate::card::PlayerStaticKind::NoLegendRuleFor { filter } = kind else {
+                    return false;
+                };
+                self.characteristics(id).is_some_and(|c| {
+                    self.pool
+                        .filter(filter)
+                        .matches(id, o.controller, &c, Some(src), Some(who))
+                })
+            })
+        }
     }
 
     pub fn legend_rule_off(&self, p: PlayerId) -> bool {
@@ -5159,6 +5199,11 @@ impl GameState {
     /// the Adventure's own).
     pub fn card_quals_ok(q: &crate::card::StatusQuals, def: &crate::card::CardDef) -> bool {
         (!q.x_in_cost || def.mana_cost.has_x())
+            && q.cost_symbol.is_none_or(|c| {
+                def.mana_cost
+                    .devotion(crate::mana::ColorSet::of([c]))
+                    > 0
+            })
             && (!q.adventure || def.layout == crate::card::Layout::Adventure)
             && (!q.has_warp || def.warp.is_some())
             && (!q.has_kicker
@@ -5212,6 +5257,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one check per qualifier
     fn status_quals_ok(&self, q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
         if (q.x_in_cost
+            || q.cost_symbol.is_some()
             || q.adventure
             || q.has_warp
             || q.has_flashback
@@ -5321,6 +5367,11 @@ impl GameState {
         // CR 722.3c: the copy cast from a prepared permanent remembers it
         // in `attached_to` (unused on the stack otherwise).
         if q.prepared_spell && !(o.zone == Zone::Stack && o.cast.copy() && o.attached_to.is_some())
+        {
+            return false;
+        }
+        // "a modal spell" (CR 700.2).
+        if q.modal && !(o.zone == Zone::Stack && o.ability.is_none() && self.modes_of(id).is_some())
         {
             return false;
         }

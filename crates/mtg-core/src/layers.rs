@@ -2049,6 +2049,8 @@ fn per_count(
         | CountExpr::ThatSpellSpent
         | CountExpr::ThatSpellSpentColors
         | CountExpr::ThatSpellX
+        | CountExpr::ModesChosen
+        | CountExpr::ThatSpellSymbols(_)
         | CountExpr::TriggerStat(_)
         | CountExpr::AttachedStat(_)
         | CountExpr::MovedStat { .. }

@@ -1545,6 +1545,11 @@ pub struct StatusQuals {
     /// a prepare spell cast from a prepared permanent.
     #[serde(default)]
     pub prepared_spell: bool,
+    /// "Whenever you cast a modal spell" (Riku of Many Paths, CR 700.2): a
+    /// spell on the stack whose card has modes (a mode chosen as it was
+    /// cast, spree's too).
+    #[serde(default)]
+    pub modal: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -1607,6 +1612,12 @@ pub struct StatusQuals {
     /// cost has an {X}. Judged on the card (`GameState::card_quals_ok`).
     #[serde(default)]
     pub x_in_cost: bool,
+    /// "a noncreature spell with one or more blue mana symbols in its mana
+    /// cost" (Namor the Sub-Mariner): the card's mana cost has a symbol of
+    /// this color (a hybrid or Phyrexian one counts). Judged on the card
+    /// (`GameState::card_quals_ok`).
+    #[serde(default)]
+    pub cost_symbol: Option<crate::mana::Color>,
     /// "that has an Adventure" (CR 715.2a):
     /// the card or permanent has an Adventure, used or not; an Adventure
     /// spell on the stack doesn't (its ruling). Judged on the card.
@@ -1767,6 +1778,8 @@ impl StatusQuals {
             || self.underpaid
             || self.controller_combat_damaged
             || self.prepared_spell
+            || self.modal
+            || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
             || self.has_disturb
@@ -2601,6 +2614,16 @@ pub enum CountExpr {
     /// spell with {X} in its mana cost, look at the top X cards", CR
     /// 107.3m); 0 once it has left the stack.
     ThatSpellX,
+    /// "the number of times you chose a mode for that spell" (Riku of Many
+    /// Paths, CR 700.2): how many modes the triggering spell's chosen set
+    /// is made of, a mode chosen twice counted twice; 0 for a spell with
+    /// no modes or no mode chosen.
+    ModesChosen,
+    /// "create that many ..." after "a spell with one or more blue mana
+    /// symbols in its mana cost" (Namor the Sub-Mariner): the symbols of
+    /// these colors in the triggering spell's mana cost (CR 107.4, a hybrid
+    /// or Phyrexian symbol counted once).
+    ThatSpellSymbols(crate::mana::ColorSet),
     /// The votes the resolution's vote (`Effect::Vote`) gave its `n`th
     /// choice ("for each sprout vote").
     Votes(u8),
@@ -3110,6 +3133,8 @@ impl CountExpr {
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellSpentColors
             | CountExpr::ThatSpellX
+            | CountExpr::ModesChosen
+            | CountExpr::ThatSpellSymbols(_)
             | CountExpr::TriggerStat(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
@@ -5324,6 +5349,11 @@ pub enum Recipient {
     /// control. They gain trample". The same objects even if they no
     /// longer match the group's filter (CR 608.2c).
     ThoseObjects,
+    /// "those spells" after "copy that spell" (Spinerock Tyrant: "If you
+    /// do, those spells gain wither."): the spells `Effect::CopySpells`
+    /// copied and the copies it made (`ThisWayLog::group`), those still on
+    /// the stack.
+    ThoseSpells,
     /// The cards this resolution exiled, still in exile ("Until end of
     /// turn, you may cast cards exiled this way without paying their mana
     /// costs.", "those cards"; `ThisWay::Exiled`).
@@ -6644,6 +6674,11 @@ pub enum Effect {
         counters: Option<(CounterKind, u32)>,
         tapped: bool,
         under_you: bool,
+        /// "return him to the battlefield under an opponent's control"
+        /// (Zuko, Conflicted): an opponent of the ability's controller
+        /// (the next in turn order) controls it.
+        #[serde(default)]
+        under_opponent: bool,
         #[serde(default)]
         attached: Option<Recipient>,
         /// "with a hexproof counter and an indestructible counter on it":
@@ -6756,6 +6791,13 @@ pub enum Effect {
     /// nothing if the source has already left (CR 611.2b).
     Lasting {
         lasting: Lasting,
+        effects: Vec<Effect>,
+    },
+    /// "Then repeat this process X more times." (Another Round): the
+    /// effects, then `extra` more times, each pass with a fresh this-way
+    /// log (what that pass exiled and chose, CR 608.2c).
+    Repeat {
+        extra: Num,
         effects: Vec<Effect>,
     },
     /// Copy the source spell (CR 707.10), as it is on the stack or as it
@@ -8536,6 +8578,10 @@ pub enum ChoiceKind {
     CardType {
         except: Option<CardType>,
         look: bool,
+        /// "Choose artifact or enchantment." (Season of Gathering): only
+        /// these card types are offered (empty: every one).
+        #[serde(default)]
+        only: TypeSet,
     },
 }
 
@@ -8751,6 +8797,10 @@ pub enum PlayerStaticKind {
     /// permanents, or with `yours` to its controller's ("... doesn't apply
     /// to permanents you control.").
     NoLegendRule { yours: bool },
+    /// 'The "legend rule" doesn't apply to Spiders you control.'
+    /// (Spider-Verse, CR 704.5j): permanents matching the pooled filter
+    /// (judged for the source) are left out of the legend rule.
+    NoLegendRuleFor { filter: u16 },
     /// "Creatures with flying can't attack you" (CR 508.1c): creatures
     /// matching the pooled filter `attackers` can't attack its controller,
     /// nor with `planeswalkers` the planeswalkers they control ("... you or
@@ -12542,6 +12592,7 @@ impl AbilityDef {
             | Effect::IfAny { then: inner, .. }
             | Effect::OneOf(inner)
             | Effect::Lasting { effects: inner, .. }
+            | Effect::Repeat { effects: inner, .. }
             | Effect::UnlessPays { effects: inner, .. }
             | Effect::UnlessPaysCost { effects: inner, .. }
             | Effect::UnlessSacrifices { effects: inner, .. }
@@ -14545,6 +14596,7 @@ impl CardPool {
                     counters: None,
                     tapped: true,
                     under_you: true,
+                    under_opponent: false,
                     attached: None,
                     more: None,
                     if_creature: false,
@@ -14641,6 +14693,7 @@ impl CardPool {
                     counters: Some((kind, 1)),
                     tapped: false,
                     under_you: false,
+                    under_opponent: false,
                     attached: None,
                     more: None,
                     if_creature: false,

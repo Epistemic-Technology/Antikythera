@@ -364,6 +364,10 @@ impl Decompiler<'_> {
             C::Happened(t) if *t == TurnCount::of(TurnEvent::Drew, TurnWho::You) => {
                 A::CardsDrawnThisTurn
             }
+            C::ModesChosen => A::ModesChosen,
+            C::ThatSpellSymbols(cs) if cs.iter().count() == 1 => {
+                A::ThatSpellSymbols(cs.iter().next().expect("one color"))
+            }
             _ => A::Domain,
         }
     }
@@ -1138,6 +1142,7 @@ impl Decompiler<'_> {
             // Only `Effect::MayCastExiled` names the cards exiled this way,
             // decompiled whole below; elsewhere "them" is the nearest
             // wording.
+            CoreRecipient::ThoseSpells => Recipient::Those(crate::ast::Those::Spells),
             CoreRecipient::ThoseObjects | CoreRecipient::ExiledThisWay => {
                 Recipient::Those(crate::ast::Those::Them)
             }
@@ -1153,6 +1158,14 @@ impl Decompiler<'_> {
             if let CoreEffect::Lasting { lasting, effects } = e {
                 let mut s = Sentence::new(effects.iter().map(|e| self.effect(e)).collect());
                 s.lasting = Some(*lasting);
+                out.push(s);
+                continue;
+            }
+            // "Then repeat this process X more times."
+            if let CoreEffect::Repeat { extra, effects } = e {
+                out.extend(self.sentences(effects));
+                let mut s = Sentence::new(vec![Effect::Repeat(*extra)]);
+                s.then_first = true;
                 out.push(s);
                 continue;
             }
@@ -1411,6 +1424,7 @@ impl Decompiler<'_> {
                 counters,
                 tapped,
                 under_you,
+                under_opponent,
                 attached,
                 more,
                 if_creature,
@@ -1420,6 +1434,7 @@ impl Decompiler<'_> {
                 counters: *counters,
                 tapped: *tapped,
                 under_you: *under_you,
+                under_opponent: *under_opponent,
                 attached: attached.map(r),
                 put: false,
                 attacking: false,
@@ -1604,6 +1619,7 @@ impl Decompiler<'_> {
                 new_targets: *new_targets,
                 except: *except,
                 and_may: false,
+                targets_at: crate::ast::NewTargetsAt::Copy,
             },
             CoreEffect::BecomeCopy {
                 of,
@@ -2345,6 +2361,7 @@ impl Decompiler<'_> {
             CoreEffect::ExileHaunting => unreachable!("haunt is decompiled as a keyword line"),
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
+            CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
                 twice: false,
@@ -3788,6 +3805,12 @@ impl Decompiler<'_> {
                 filter: self.filter(self.pool.filter(*spells)),
             },
             AbilityDef::PlayerStatic {
+                kind: mtg_core::card::PlayerStaticKind::NoLegendRuleFor { filter },
+                ..
+            } => Ability::NoLegendRuleFor {
+                filter: self.filter(self.pool.filter(*filter)),
+            },
+            AbilityDef::PlayerStatic {
                 kind:
                     mtg_core::card::PlayerStaticKind::CantAttackYou {
                         attackers,
@@ -4276,7 +4299,11 @@ impl Decompiler<'_> {
                     .collect(),
             ),
             CoreChoiceKind::Number { min, max } => ChoiceKind::Number { min, max },
-            CoreChoiceKind::CardType { except, look } => ChoiceKind::CardType { except, look },
+            CoreChoiceKind::CardType { except, look, only } => ChoiceKind::CardType {
+                except,
+                look,
+                only: only.iter().collect(),
+            },
         }
     }
 }
