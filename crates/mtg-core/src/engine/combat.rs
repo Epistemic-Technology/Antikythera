@@ -652,8 +652,15 @@ impl GameState {
     /// An attacker that can't be blocked by more than one creature has
     /// more (no later block can fix it).
     fn too_many_blockers(&self, blocks: &[(ObjId, ObjId)]) -> bool {
-        blocks.iter().any(|(_, a)| {
-            blocks.iter().filter(|(_, x)| x == a).count() > 1 && self.at_most_one_blocker(*a)
+        // Sorted, an attacker blocked twice is a run of equal ids: one
+        // pass, and one ask per such attacker. (Counting each block's
+        // attacker among all the blocks was quadratic, and the incremental
+        // declaration asks this for every possible next block: hundreds
+        // of tokens blocking took seconds.)
+        let mut attackers: SmallVec<[ObjId; 8]> = blocks.iter().map(|(_, a)| *a).collect();
+        attackers.sort_unstable();
+        attackers.windows(2).enumerate().any(|(i, w)| {
+            w[0] == w[1] && (i == 0 || attackers[i - 1] != w[0]) && self.at_most_one_blocker(w[0])
         })
     }
 

@@ -2761,31 +2761,6 @@ named the feature; a card may need more than one.
   and c19 both built `put that card from graveyard into hand`; the two
   were joined at merge, keeping `PutMilledThatCardToHand`. No form was
   built twice in the twentieth wave, nor in the twenty-first.
-- **A replacement choice asked without a snapshot (found by the
-  twenty-first wave's sweep, not caused by it).** At 5d0e6368, debug
-  build, `mtg sim --deck1 random:324 --deck2 random:1324 --games 1
-  --seed 331` panics at `engine/mod.rs:504`: "mid-event decision
-  without a snapshot", a `ChooseReplacement` between two replacement
-  effects for player 0 after 538 decisions. Neither deck has a card
-  from the wave and the twentieth wave's debug binary panics the same
-  way on the same two deck lists, so `may_need_mid_decision` misses a
-  path that older cards reach. Replacement cards in the decks:
-  Flycatcher Giraffid, Kitchen, Rivendell, Titan's Grave, Voice of the
-  Vermin; Gratuitous Violence, Guadosalam, Farplane Gateway, Sanctum
-  Prelate, The Monumental Facade. Not traced.
-- **A game that takes seconds (found by the nineteenth wave's sweep,
-  not caused by it).** At 7f20e651, `mtg sim --deck1 random:315 --deck2
-  random:1315 --games 1 --seed 330` takes 4.4 s in release (a normal
-  game is about a millisecond) and more than the sweep's 300 s in
-  debug; 40 turns, 2,200 decisions, no panic. A profile puts 65% in
-  `GameState::run` itself. Neither deck has a card from the wave, and
-  the same two deck lists in the same order run as slowly on the binary
-  from before the wave, so it is older; earlier sweeps missed it because
-  a random deck's contents change when the pool grows. Not traced.
-  Suspects in the second deck: Kalonian Hydra (doubling counters, if
-  something walks them one at a time) and Nexus of Becoming. To
-  reproduce later, check out that commit: the seeds give other decks on
-  another pool.
 - **Throughput after the eighteenth wave.** Measured merge by merge as
   before (game-only instructions, `perf stat -e instructions:u` of
   `--games N+1` less `--games 1`; mono-red mirror, 2,000 games, seed 11;
