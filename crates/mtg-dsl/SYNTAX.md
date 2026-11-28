@@ -2259,7 +2259,17 @@ Behold (CR 701.69a) is a cost: `additional cost behold Kithkin` with
 spell, behold a Kithkin or pay {2}."; `behold and exile Elf` "behold an
 Elf and exile it"; `behold 3 Elemental` "Behold three Elementals"; `may
 behold Dragon` (a spell's additional cost) "you may behold a Dragon", an
-optional additional cost (scenarios decline it with `other_cost`). The
+optional additional cost (scenarios decline it with `other_cost`);
+`may behold 2 creature of chosen type` prints "you may choose a creature
+type and behold two creatures of that type" (Celestial Reunion): the
+type is chosen as the cost is paid, among the creature types with two
+matching permanents and hand cards (`choose Elf` in a scenario), and
+kept on the spell for `of chosen type` (none if the cost wasn't paid),
+read by a search's `to battlefield if creature of chosen type else hand`
+after `reveal`, printed "..., reveal it, put it into your hand, then
+shuffle. If this spell's additional cost was paid and the revealed card
+is the chosen type, put that card onto the battlefield instead of
+putting it into your hand." The
 payer chooses a matching permanent they control or reveals a matching
 card from their hand, never the spell itself; the engine picks, a
 permanent first, or with `and exile` a card in hand first. What a spell's

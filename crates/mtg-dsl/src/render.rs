@@ -6163,6 +6163,22 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     } else {
                         "Behold"
                     };
+                    // `may behold 2 creature of chosen type`: "you may
+                    // choose a creature type and behold two creatures of
+                    // that type" (Celestial Reunion), the type chosen as
+                    // the cost is paid.
+                    let (may, what) = if b.filter.chosen.is_some() {
+                        (
+                            if b.optional {
+                                "you may choose a creature type and behold"
+                            } else {
+                                "Choose a creature type and behold"
+                            },
+                            what.replace(" of the chosen type", " of that type"),
+                        )
+                    } else {
+                        (may, what)
+                    };
                     let exile = if b.exile { " and exile it" } else { "" };
                     parts.push(format!("{may} {what}{exile}"));
                 }
@@ -32301,6 +32317,22 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         format!(
             "{body}. Then repeat this process for {} with mana values {values}. Then shuffle",
             cards_phrase(&base, ctx.card, true)
+        )
+    } else if let Some((f, alt)) = &m.split
+        && f.chosen.is_some()
+        && *reveal
+    {
+        // `to battlefield if card of chosen type else hand` after a behold
+        // of a chosen type: "..., reveal it, put it into your hand, then
+        // shuffle. If this spell's additional cost was paid and the
+        // revealed card is the chosen type, put that card onto the
+        // battlefield instead of putting it into your hand." (Celestial
+        // Reunion): no type is chosen unless the cost was paid.
+        format!(
+            "{head}, reveal it, put it {}, then shuffle. If this spell's additional cost was paid and the revealed card is the chosen type, put that card {} instead of putting it {}",
+            place(*to),
+            place(*alt),
+            place(*to)
         )
     } else if let Some((f, alt)) = &m.split {
         // "Put it onto the battlefield if its mana value is 2 or less.

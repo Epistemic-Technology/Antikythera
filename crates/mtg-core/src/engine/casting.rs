@@ -5796,6 +5796,24 @@ impl GameState {
         b: &crate::card::Behold,
         this: ObjId,
     ) -> SmallVec<[ObjId; 4]> {
+        // "you may choose a creature type and behold two creatures of that
+        // type" (Celestial Reunion): the type chosen as the cost is paid
+        // (`pay_behold`); before then, the most numerous type's.
+        if b.filter.chosen {
+            let chosen = self.objects.get(this).map(|o| o.chosen).unwrap_or_default();
+            let chosen = match chosen {
+                crate::state::Chosen::None => match self.behold_types(p, b, this).first() {
+                    Some((t, _)) => crate::state::Chosen::Subtype(*t),
+                    None => return SmallVec::new(),
+                },
+                c => c,
+            };
+            let filled = crate::card::Behold {
+                filter: b.filter.with_chosen(chosen),
+                ..b.clone()
+            };
+            return self.behold_candidates(p, &filled, this);
+        }
         let mut board: SmallVec<[ObjId; 4]> = self
             .permanents_of(p)
             .filter(|s| {
@@ -5846,11 +5864,69 @@ impl GameState {
         }
     }
 
+    /// The creature types `p` could choose for a behold of a chosen type
+    /// (`b.filter.chosen`): each with at least `b.n` matching permanents
+    /// and hand cards, most first, with how many. Only the types the
+    /// candidates list are offered; a changeling counts toward each.
+    fn behold_types(
+        &self,
+        p: PlayerId,
+        b: &crate::card::Behold,
+        this: ObjId,
+    ) -> SmallVec<[(Subtype, usize); 4]> {
+        let mut base = b.clone();
+        base.filter.chosen = false;
+        let cands = self.behold_candidates(p, &base, this);
+        let chars: SmallVec<[crate::state::Characteristics; 4]> = cands
+            .iter()
+            .filter_map(|c| self.characteristics(*c))
+            .collect();
+        let mut out: SmallVec<[(Subtype, usize); 4]> = SmallVec::new();
+        for c in &chars {
+            for &t in c.subtypes.iter() {
+                if !t.is_creature_type()
+                    || t == Subtype::ALL_CREATURE_TYPES
+                    || out.iter().any(|(s, _)| *s == t)
+                {
+                    continue;
+                }
+                let n = chars.iter().filter(|d| d.has_subtype(t)).count();
+                if n >= b.n as usize {
+                    out.push((t, n));
+                }
+            }
+        }
+        out.sort_by_key(|(t, n)| (std::cmp::Reverse(*n), t.0));
+        out
+    }
+
     /// Pay a behold cost (CR 701.69a): choose the permanents or reveal
     /// the cards; "and exile it" exiles them, linked to `this` (CR
     /// 607.2a).
     #[cold]
     fn pay_behold(&mut self, p: PlayerId, b: &crate::card::Behold, this: ObjId) {
+        // "you may choose a creature type and behold two creatures of that
+        // type": the type is chosen as the cost is paid, among those it
+        // could be paid with, and kept on the spell ("the chosen type").
+        if b.filter.chosen
+            && self
+                .objects
+                .get(this)
+                .is_some_and(|o| o.chosen == crate::state::Chosen::None)
+        {
+            let types = self.behold_types(p, b, this);
+            if types.is_empty() {
+                return;
+            }
+            let options: Vec<Choice> = types.iter().map(|(t, _)| Choice::Subtype(*t)).collect();
+            let k = if options.len() == 1 {
+                0
+            } else {
+                self.choose_mid(p, DecisionKind::ChooseType, options)
+            };
+            let t = types[k.min(types.len() - 1)].0;
+            self.objects[this].chosen = crate::state::Chosen::Subtype(t);
+        }
         let mut cands = self.behold_candidates(p, b, this);
         // "choose a creature you control or reveal a creature card from
         // your hand": the greatest power, what its amount reads.
@@ -15619,6 +15695,11 @@ impl GameState {
                         if {
                             let o = &self.objects[id];
                             let c = self.base_characteristics(o);
+                            // "If this spell's additional cost was paid and
+                            // the revealed card is the chosen type"
+                            // (Celestial Reunion): the type the behold chose,
+                            // none without it.
+                            let f = &*self.with_source_chosen(f, ctx.source);
                             f.matches(id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(f, id)
                         } =>
                     {
