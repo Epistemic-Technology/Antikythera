@@ -198,8 +198,9 @@ pub enum Action {
         /// few as can be.
         life: Option<u32>,
     },
-    /// `unmorph "X"`: turn the face-down permanent that is card X face up.
-    TurnFaceUp(String),
+    /// `unmorph "X"`: turn the face-down permanent that is card X face up;
+    /// `unmorph "X" x 3` chooses 3 for the X in its cost.
+    TurnFaceUp(String, Option<u32>),
     /// `suspend "X"`: suspend card X from the hand (a special action).
     Suspend(String),
     /// `foretell "X"`: foretell card X from the hand (a special action).
@@ -310,7 +311,7 @@ impl Action {
             Action::Down { surveil: true, .. } => "surveil",
             Action::Down { surveil: false, .. } => "scry",
             Action::Wait => "wait",
-            Action::TurnFaceUp(_) => "unmorph",
+            Action::TurnFaceUp(..) => "unmorph",
             Action::Suspend(_) => "suspend",
             Action::Foretell(_) => "foretell",
             Action::Plot(_) => "plot",

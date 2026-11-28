@@ -2301,9 +2301,19 @@ impl<'a> Ctx<'a> {
             max,
             total,
             different,
+            each_type,
             ..
         } = &self.targets[i]
         {
+            // "up to one target nonland card of each card type from your
+            // graveyard" (Uldaros Theorix).
+            if *each_type {
+                let phrase = self.target_phrase_of(i);
+                return match phrase.split_once(" from ") {
+                    Some((a, b)) => format!("up to one {a} of each card type from {b}"),
+                    None => format!("up to one {phrase} of each card type"),
+                };
+            }
             let count = match max {
                 None => "any number of".to_string(),
                 Some(m) if m == min => count_words(*m, "one"),
@@ -3538,11 +3548,24 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            // "creatures from the battlefield and/or creature cards from
+            // graveyards" (Aurelia's Vindicator, Angel of Serenity: the
+            // printed plural is an exile's, "from"); "other" (the group's
+            // `another`) is printed once, before "target".
             Target::PermanentOrGraveyard(f) => {
-                let p = filter_phrase(f, self.card, false);
+                let other = if f.relation == Relation::Other {
+                    "other "
+                } else {
+                    ""
+                };
+                let f = Filter {
+                    relation: Relation::Any,
+                    ..f.clone()
+                };
+                let p = filter_phrase(&f, self.card, false);
                 format!(
-                    "{} on the battlefield and/or {p} cards in graveyards",
-                    filter_phrase(f, self.card, true)
+                    "{other}{} from the battlefield and/or {p} cards from graveyards",
+                    filter_phrase(&f, self.card, true)
                 )
             }
             Target::GraveyardOrExile { grave, .. } => cards_phrase(grave, self.card, true),

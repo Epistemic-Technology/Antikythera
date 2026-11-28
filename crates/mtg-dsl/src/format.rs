@@ -330,10 +330,16 @@ impl Fmt {
                         max,
                         total,
                         different,
+                        each_type,
                         ..
                     } = &targets[i]
                     {
-                        let prefix = many_prefix(*min, *max);
+                        // `up to 1 target ... per card type`.
+                        let prefix = if *each_type {
+                            "up to 1".to_string()
+                        } else {
+                            many_prefix(*min, *max)
+                        };
                         if let Target::Spec(mtg_core::card::TargetSpec::Any) = targets[i].base() {
                             return format!("{prefix} targets");
                         }
@@ -349,6 +355,9 @@ impl Fmt {
                         });
                         if *different {
                             total.push_str(" with different names");
+                        }
+                        if *each_type {
+                            total.push_str(" per card type");
                         }
                         return format!(
                             "{prefix} {}{total}",
@@ -378,6 +387,11 @@ impl Fmt {
                             format!("another target {} or spell", filter(&g))
                         }
                         Target::OrSpell(f) => format!("target {} or spell", filter(f)),
+                        Target::PermanentOrGraveyard(f) if f.relation == Relation::Other => {
+                            let mut g = f.clone();
+                            crate::format::relation_any(&mut g);
+                            format!("another target battlefield or graveyard {}", filter(&g))
+                        }
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }

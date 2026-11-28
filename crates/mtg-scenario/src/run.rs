@@ -1285,7 +1285,7 @@ impl Runner {
         let special = self.matching(d.player, pos, true, |a| {
             matches!(
                 a,
-                Action::TurnFaceUp(_)
+                Action::TurnFaceUp(..)
                     | Action::Suspend(_)
                     | Action::Foretell(_)
                     | Action::Plot(_)
@@ -1293,7 +1293,7 @@ impl Runner {
             )
         });
         for i in special {
-            let (Action::TurnFaceUp(name)
+            let (Action::TurnFaceUp(name, _)
             | Action::Suspend(name)
             | Action::Foretell(name)
             | Action::Plot(name)
@@ -1303,7 +1303,7 @@ impl Runner {
             };
             let action = &self.actions[i].action;
             let found = d.options.iter().position(|c| match (c, action) {
-                (Choice::TurnFaceUp(id), Action::TurnFaceUp(_))
+                (Choice::TurnFaceUp(id), Action::TurnFaceUp(..))
                 | (Choice::Suspend(id), Action::Suspend(_))
                 | (Choice::Foretell(id), Action::Foretell(_))
                 | (Choice::Plot(id), Action::Plot(_)) => {
@@ -1336,6 +1336,10 @@ impl Runner {
             }
             if let Some(k) = found {
                 self.fired[i] = true;
+                // `unmorph "X" x 3`: the X asked next (`choose_x`).
+                if let Action::TurnFaceUp(_, x) = &self.actions[i].action {
+                    self.pending_x = *x;
+                }
                 return Ok(idx_u32(k));
             }
         }

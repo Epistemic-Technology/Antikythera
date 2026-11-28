@@ -2258,6 +2258,10 @@ pub enum Target {
         /// `... with different names`: "up to six target creature cards
         /// with different names" (CR 201.2).
         different: bool,
+        /// `up to 1 target nonland card from your graveyard per card
+        /// type`: "up to one target nonland card of each card type from
+        /// your graveyard" (Uldaros Theorix), `max` 1 for each type.
+        each_type: bool,
     },
 }
 

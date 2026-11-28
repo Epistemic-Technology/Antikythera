@@ -1036,7 +1036,13 @@ impl GameState {
                         continue;
                     };
                     let player = self.objects[obj].controller;
-                    let (kind, options): (DecisionKind, Vec<Choice>) = if cost.discard > 0 {
+                    let (kind, options): (DecisionKind, Vec<Choice>) = if cost.mana.has_x() {
+                        // X in the cost (CR 107.3): no other choice joins it.
+                        (
+                            DecisionKind::ChooseX { spell: obj },
+                            self.face_up_x_options(player, &cost),
+                        )
+                    } else if cost.discard > 0 {
                         (
                             DecisionKind::ChooseDiscardCost { spell: obj },
                             self.discard_candidates(player, cost.discard_filter.as_ref(), obj)
@@ -1613,6 +1619,44 @@ impl GameState {
                                 self.objects.get(*id).is_none_or(|o| {
                                     !names.contains(&self.pool.get(o.def).name.as_str())
                                 })
+                            }
+                            _ => true,
+                        });
+                    }
+                    // "up to one target nonland card of each card type
+                    // from your graveyard" (Uldaros Theorix): only a card
+                    // that, with those already chosen, leaves each a card
+                    // type of its own.
+                    if let TargetSpec::Many(i) = spec
+                        && self.pool.many(i).each_card_type
+                    {
+                        let types_of = |id: ObjId| {
+                            self.characteristics(id).map_or_else(
+                                || {
+                                    self.objects
+                                        .get(id)
+                                        .map_or(crate::card::TypeSet::EMPTY, |o| {
+                                            self.pool.get(o.def).types
+                                        })
+                                },
+                                |c| c.types,
+                            )
+                        };
+                        let mut sets: Vec<crate::card::TypeSet> = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .filter_map(|t| match t {
+                                Target::Object(id) => Some(types_of(*id)),
+                                Target::Player(_) => None,
+                            })
+                            .collect();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                sets.push(types_of(*id));
+                                let ok = crate::card::types_distinct(&sets);
+                                sets.pop();
+                                ok
                             }
                             _ => true,
                         });
@@ -2348,11 +2392,15 @@ impl GameState {
                 if let Some(cost) = self.face_up_cost(id) {
                     // "Morph—Discard a card.", "Morph—Return a Bird you
                     // control to its owner's hand.": the player chooses.
-                    if cost.discard > 0 || matches!(cost.sacrifice, Some(SacCost::Filter(_))) {
+                    // "Disguise {X}{3}{W}": the player chooses X.
+                    if cost.discard > 0
+                        || matches!(cost.sacrifice, Some(SacCost::Filter(_)))
+                        || cost.mana.has_x()
+                    {
                         self.flow = Flow::TurningFaceUp { obj: id };
                         return;
                     }
-                    self.pay_face_up(player, id, &cost, None);
+                    self.pay_face_up(player, id, &cost, None, 0);
                 }
                 self.give_priority(player);
             }
@@ -2815,7 +2863,14 @@ impl GameState {
             ) => {
                 self.flow = Flow::Priority;
                 if let Some(cost) = self.face_up_cost(obj) {
-                    self.pay_face_up(player, obj, &cost, Some(pick));
+                    self.pay_face_up(player, obj, &cost, Some(pick), 0);
+                }
+                self.give_priority(player);
+            }
+            (Flow::TurningFaceUp { obj }, Choice::X(x)) => {
+                self.flow = Flow::Priority;
+                if let Some(cost) = self.face_up_cost(obj) {
+                    self.pay_face_up(player, obj, &cost, None, x);
                 }
                 self.give_priority(player);
             }
