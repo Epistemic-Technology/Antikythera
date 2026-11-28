@@ -695,9 +695,8 @@ impl GameState {
                     emblems,
                     ..
                 } = self.pool.ability(a)
-                    && condition.is_none_or(|i| {
-                        self.condition_now(self.pool.condition(i), controller, id)
-                    })
+                    && condition
+                        .is_none_or(|i| self.condition_now(self.pool.condition(i), controller, id))
                     && e.as_ref().is_none_or(|e| {
                         cause.as_ref().is_some_and(|(kind, obj, ctl, c)| {
                             k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))

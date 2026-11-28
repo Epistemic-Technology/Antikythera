@@ -8808,9 +8808,11 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     c.text = c.text.replacen("X mana", "one mana", 1);
                 }
                 if matches!(e, Effect::AddManaResolvedColor { .. }) {
-                    c.text = c
-                        .text
-                        .replacen("X mana", &format!("{} mana", count_words(Num::N(per), "one")), 1);
+                    c.text = c.text.replacen(
+                        "X mana",
+                        &format!("{} mana", count_words(Num::N(per), "one")),
+                        1,
+                    );
                 }
                 // "that creature enters with an additional +1/+1 counter on
                 // it for each Dog and/or Wolf you control" (Torgal).
