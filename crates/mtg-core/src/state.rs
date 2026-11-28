@@ -120,6 +120,11 @@ pub struct DelayedTrigger {
     pub turn: u32,
     /// How long a `this_turn` one lasts past this turn's cleanup step.
     pub until: DelayedUntil,
+    /// What the ability that created it chose as it resolved ("Choose a
+    /// card name. Whenever a creature with the chosen name deals combat
+    /// damage to a player this turn, ...", The Clone Saga): its filters'
+    /// "chosen" when the source chose nothing of its own.
+    pub chosen: Chosen,
 }
 
 /// How long a delayed trigger that triggers on every matching event lasts
@@ -2811,6 +2816,10 @@ pub struct GameState {
     /// was attached to (CR 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
+    /// While a delayed trigger is matched against an event: its source and
+    /// what its creator chose (`DelayedTrigger::chosen`), read by
+    /// `with_source_chosen`.
+    pub watch_chosen: Option<(ObjId, Chosen)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
     /// this turn", `Condition::FirstTime`).

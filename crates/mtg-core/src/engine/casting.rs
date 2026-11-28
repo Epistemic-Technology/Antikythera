@@ -13184,6 +13184,7 @@ impl GameState {
             forever: false,
             turn: self.turn_number,
             until: crate::state::DelayedUntil::ThisTurn,
+            chosen: crate::state::Chosen::None,
         });
     }
 
@@ -13219,6 +13220,7 @@ impl GameState {
             forever: true,
             turn: self.turn_number,
             until: crate::state::DelayedUntil::ThisTurn,
+            chosen: crate::state::Chosen::None,
         });
     }
 
@@ -19727,6 +19729,7 @@ impl GameState {
                         forever: false,
                         turn: self.turn_number,
                         until: crate::state::DelayedUntil::ThisTurn,
+                        chosen: crate::state::Chosen::None,
                     });
                 }
             }
@@ -19808,6 +19811,7 @@ impl GameState {
                                 forever: false,
                                 turn: self.turn_number,
                                 until,
+                                chosen: ctx.chosen,
                             });
                             continue;
                         }
@@ -19835,6 +19839,7 @@ impl GameState {
                         forever: false,
                         turn: self.turn_number,
                         until,
+                        chosen: ctx.chosen,
                     });
                     self.emit(Event::DelayedTriggerCreated {
                         source: ctx.source,

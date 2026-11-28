@@ -710,6 +710,7 @@ impl GameState {
                 forever: false,
                 turn: self.turn_number,
                 until: crate::state::DelayedUntil::ThisTurn,
+                chosen: crate::state::Chosen::None,
             });
         }
         if old.zone == Zone::Battlefield {

@@ -445,7 +445,14 @@ impl GameState {
                 chars,
                 in_graveyard: false,
             };
-            let Some((trigger_obj, trigger_player)) = self.fires(spec, event, &w) else {
+            // "Whenever a creature with the chosen name deals combat damage
+            // to a player this turn": what the creating ability chose.
+            if dt.chosen != crate::state::Chosen::None {
+                self.watch_chosen = Some((source, dt.chosen));
+            }
+            let fired_on = self.fires(spec, event, &w);
+            self.watch_chosen = None;
+            let Some((trigger_obj, trigger_player)) = fired_on else {
                 continue;
             };
             // "... deals combat damage to that player this turn": the

@@ -2741,7 +2741,13 @@ you cast cost {1} less` prints "Spells you cast of the chosen type cost
 chosen type cost {1} more to cast."), and `if it is of chosen type card`
 after a look at the top card "If it's a card of the chosen type". With nothing chosen, nothing matches; a delayed trigger
 doesn't keep what its ability chose, so `of that color` there is an error
-(Zombie Boa). `named this` is
+(Zombie Boa), but `with chosen name` (and the other `chosen` filters) in a
+delayed trigger reads what its ability chose as it resolved when the
+source chose nothing as it entered: `choose card name; delayed this:
+whenever creature with chosen name deals combat damage to a player this
+turn, draw 1 card` (The Clone Saga's chapter III, "Choose a card name.
+Whenever a creature with the chosen name deals combat damage to a player
+this turn, draw a card."). `named this` is
 "named ~", the card's own name (CR 201.4b), printed after the controller
 (`creature you control named this`: "creature you control named Timberpack
 Wolf") unless written before it (`creature named this you control`); `not

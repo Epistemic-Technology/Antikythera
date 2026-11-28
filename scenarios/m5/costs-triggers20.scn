@@ -259,3 +259,29 @@ scenario "The Masamune: another creature's death trigger isn't doubled" {
   run_to turn 2 postcombat_main
   assert life B 19
 }
+
+# The Clone Saga: "I — Surveil 3. / II — When you next cast a creature
+# spell this turn, copy it, except the copy isn't legendary. / III —
+# Choose a card name. Whenever a creature with the chosen name deals
+# combat damage to a player this turn, draw a card."
+scenario "The Clone Saga: chapter II copies a legendary creature spell, the copy not legendary" {
+  battlefield A: "The Clone Saga" with 1 lore, "Plains"
+  hand A: "Isamaru, Hound of Konda"
+  start turn 3 A
+  turn 3 A: cast "Isamaru, Hound of Konda"
+  run_to turn 3 end
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}
+
+scenario "The Clone Saga: chapter III draws for the chosen name's combat damage only" {
+  battlefield A: "The Clone Saga" with 2 lore, "Grizzly Bears", "Savannah Lions"
+  library A: "Island", "Forest", "Swamp", "Mountain"
+  start turn 3 A
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears", "Savannah Lions"
+  run_to turn 3 end
+  assert life B 16
+  # The draw step's card, then one for the Bears.
+  assert hand A count 2
+  assert graveyard A contains "The Clone Saga"
+}
