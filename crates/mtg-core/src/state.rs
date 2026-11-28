@@ -1775,6 +1775,14 @@ pub struct ThisWayLog {
     /// Those it could have chosen and didn't ("the rest",
     /// `Recipient::Rest`).
     pub unchosen: Vec<ObjId>,
+    /// The mana value of the card a discover of this resolution found
+    /// (CR 701.57a), for "the discovered card's mana value"
+    /// (`CountExpr::DiscoveredMv`).
+    pub discovered: Option<u32>,
+    /// The spells and abilities the resolution countered (CR 701.5),
+    /// for "each spell and ability countered this way"
+    /// (`CountExpr::CounteredThisWay`).
+    pub countered: u32,
 }
 
 /// A copy effect that ends (`GameState::temp_copies`).
@@ -6094,6 +6102,10 @@ impl GameState {
                     self.characteristics(**id).is_some_and(|c| {
                         filter.matches(**id, o.controller, &c, Some(source), Some(whose))
                     }) && self.status_ok(filter, **id)
+                        // "if two or more of those creatures are attacking
+                        // you and/or planeswalkers you control" (Tomik).
+                        && (!filter.status.player_quals()
+                            || self.player_quals_ok(&filter.status, **id, whose))
                 })
                 .count()
         };

@@ -523,6 +523,7 @@ impl Fmt {
             Recipient::SameExiledCards => "the exiled cards".to_string(),
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
+            Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
             Recipient::EachCreatureYouControl => "each creature you control".to_string(),
@@ -591,6 +592,9 @@ impl Fmt {
                 None => "each player".to_string(),
             },
             Recipient::WithoutMaxSpeed => "each player who doesn't have max speed".to_string(),
+            Recipient::OpponentsStack => {
+                "all spells and abilities your opponents control".to_string()
+            }
             Recipient::OpponentsWithout(i) => match self.groups.get(usize::from(i)) {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
@@ -4722,6 +4726,7 @@ impl Fmt {
             }
             Effect::EntersTappedAttacking => "it enters tapped and attacking".to_string(),
             Effect::PutDiscardedIt => "put it from graveyard onto battlefield tapped".to_string(),
+            Effect::PutMilledThatCardToHand => "put that card from graveyard into hand".to_string(),
             // `either if A, if B, <sentence>`: written nested, A's sentence
             // being B.
             Effect::Either { conds, then, same } => {
@@ -4956,6 +4961,9 @@ impl Fmt {
                             counter(k, Num::N(1))
                         ))
                     ),
+                    ChooseAct::ThisWayHandToBattlefield => format!(
+                        "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
+                    ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },
@@ -4963,6 +4971,12 @@ impl Fmt {
                     ),
                     ChooseAct::Destroy => format!("destroy {n} {f} chosen"),
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
+                    ChooseAct::AttachThisWayTo(g) => format!(
+                        "attach {n} {f} put onto battlefield this way to {} chosen",
+                        self.groups
+                            .get(usize::from(*g))
+                            .map_or_else(String::new, filter)
+                    ),
                     ChooseAct::AttachToTarget(i) => {
                         let host = self.recipient(Recipient::Target(usize::from(*i)), t);
                         format!("attach {n} {f} to {host} chosen")
@@ -5042,7 +5056,11 @@ impl Fmt {
                         if *many { "one or more " } else { "" },
                         filter(f)
                     ),
-                    (None, Some(c)) => format!("when {}, {body}", this_way_cond(c)),
+                    (None, Some(c)) => format!(
+                        "when {}{}, {body}",
+                        if *many { "many " } else { "" },
+                        this_way_cond(c)
+                    ),
                     (None, None) => format!("when you do, {body}"),
                 }
             }
@@ -6001,6 +6019,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
+        CountExpr::DiscoveredMv => "discovered mana value".to_string(),
+        CountExpr::CounteredThisWay => "spell and ability countered this way".to_string(),
         CountExpr::DamageThisWay {
             excess: true,
             to_that: true,

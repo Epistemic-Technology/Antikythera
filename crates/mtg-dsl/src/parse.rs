@@ -10390,6 +10390,9 @@ impl P {
         ]) {
             return Ok(Effect::PutDiscardedIt);
         }
+        if self.eat_words(&["put", "that", "card", "from", "graveyard", "into", "hand"]) {
+            return Ok(Effect::PutMilledThatCardToHand);
+        }
         // `either [same] if <check>, if <check>, <sentence>`: either check
         // ("If you do or if you control another Dinosaur, ...").
         if self.at_word("either") && matches!(self.word_at(1).as_deref(), Some("if" | "same")) {
@@ -10686,6 +10689,10 @@ impl P {
         // "When you search your library this way, ..." (Prishe's
         // Wanderings), "When you put an Equipment onto the battlefield
         // this way, ...": only if the check holds.
+        // `when many you put Equipment onto battlefield this way`: "When
+        // you put one or more Equipment onto the battlefield this way"
+        // (Gilgamesh; wording only).
+        let many_put = self.at_words(&["when", "many", "you", "put"]) && self.this_way_ahead();
         if self.at_words(&["when", "you", "search", "library", "this", "way"])
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
@@ -10699,12 +10706,14 @@ impl P {
                         && self.word_at(k + 2).as_deref() == Some("this")
                         && self.word_at(k + 3).as_deref() == Some("way")
                 }))
+            || many_put
         {
-            self.pos += 1;
+            self.pos += if many_put { 2 } else { 1 };
             let c = self.this_way_cond()?;
             let mut e = self.reflexive_body()?;
-            if let Effect::WhenYouDo { when, .. } = &mut e {
+            if let Effect::WhenYouDo { when, many, .. } = &mut e {
                 *when = Some(c);
+                *many = many_put;
             }
             return Ok(e);
         }
@@ -11455,6 +11464,10 @@ impl P {
                         // the damage's source (CR 120.3).
                         | Recipient::Target(_)
                         | Recipient::ThatTarget(_)
+                        // "Each creature you control deals 1 damage to
+                        // that creature" (Case of the Gateway Express):
+                        // each one a source (CR 120.3).
+                        | Recipient::EachCreatureYouControl
                 ) =>
             {
                 self.pos -= 1;
@@ -13686,6 +13699,10 @@ impl P {
                 // ...`: a description, not a verb.
                 Some("put")
                     if verb == "return" && self.word_at(k + 1).as_deref() == Some("into") => {}
+                // `attach up to 1 Equipment put onto battlefield this way
+                // to ...` (Gilgamesh).
+                Some("put")
+                    if verb == "attach" && self.word_at(k + 1).as_deref() == Some("onto") => {}
                 Some(w) if VERBS.contains(&w) && !(destroy && k == 0) => return false,
                 _ => {}
             }
@@ -13809,6 +13826,34 @@ impl P {
             // `attach 1 Equipment you control to target 1 chosen`.
             "attach" => {
                 let f = self.filter()?;
+                // `attach up to 1 Equipment put onto battlefield this way
+                // to Samurai you control chosen` (Gilgamesh): a host of the
+                // group chosen as it happens.
+                if self.eat_words(&["put", "onto", "battlefield", "this", "way", "to"]) {
+                    let host = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == host) {
+                        i
+                    } else {
+                        self.groups.push(host);
+                        self.groups.len() - 1
+                    };
+                    let g = u16::try_from(i).map_err(|_| ParseError {
+                        line: self.line(),
+                        message: "too many groups".to_string(),
+                    })?;
+                    self.expect_word("chosen")?;
+                    return Ok(Effect::ChooseAct {
+                        act: ChooseAct::AttachThisWayTo(g),
+                        count,
+                        up_to,
+                        filter: f,
+                        among_them,
+                        among_those,
+                        this_way,
+                        returns,
+                        by: None,
+                    });
+                }
                 // `attach 1 Equipment you control to it chosen`: to what
                 // the resolution just returned (Winter Soldier).
                 if self.eat_words(&["to", "it"]) {
@@ -14081,6 +14126,30 @@ impl P {
                 self.pos += 7;
                 f.who = Some(mtg_core::card::Who::Opponents);
                 (ChooseAct::ExileToGraveyard, f)
+            }
+            // `put up to 1 card with mana value 4 or less returned this way
+            // onto battlefield instead of hand chosen` (Back for Seconds).
+            "put"
+                if {
+                    let at = self.pos;
+                    let d = card_filter(self).is_ok()
+                        && self.at_words(&["returned", "this", "way", "onto"]);
+                    self.pos = at;
+                    d
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.expect_words(&[
+                    "returned",
+                    "this",
+                    "way",
+                    "onto",
+                    "battlefield",
+                    "instead",
+                    "of",
+                    "hand",
+                ])?;
+                (ChooseAct::ThisWayHandToBattlefield, f)
             }
             // `put up to 1 land card discarded this way onto battlefield
             // tapped chosen`.
@@ -18706,6 +18775,12 @@ impl P {
             }
             return Ok(CountExpr::TargetLoyalty(n - 1));
         }
+        if self.eat_words(&["discovered", "mana", "value"]) {
+            return Ok(CountExpr::DiscoveredMv);
+        }
+        if self.eat_words(&["spell", "and", "ability", "countered", "this", "way"]) {
+            return Ok(CountExpr::CounteredThisWay);
+        }
         if self.eat_words(&["damage", "dealt", "this", "way"]) {
             return Ok(CountExpr::DamageThisWay {
                 excess: false,
@@ -20023,6 +20098,17 @@ impl P {
         if self.eat_words(&["each", "player", "who", "doesn't", "have", "max", "speed"]) {
             return Ok(Recipient::WithoutMaxSpeed);
         }
+        if self.eat_words(&[
+            "all",
+            "spells",
+            "and",
+            "abilities",
+            "your",
+            "opponents",
+            "control",
+        ]) {
+            return Ok(Recipient::OpponentsStack);
+        }
         if self.at_word("each")
             && matches!(self.word_at(1).as_deref(), Some("opponent" | "player"))
             && self.word_at(2).as_deref() == Some("who")
@@ -20368,6 +20454,26 @@ impl P {
                 return self.fail("`those targets` needs targets declared before it");
             }
             self.those_targets = Some((0, self.targets.len()));
+            // "each of those creatures you don't control" (Lost in the
+            // Maze): those targets an opponent controls.
+            if self.eat_words(&["you", "don't", "control"]) {
+                let f = Filter {
+                    who: Some(Who::Opponents),
+                    dont_control: true,
+                    ..Filter::default()
+                };
+                let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                    i
+                } else {
+                    self.groups.push(f);
+                    self.groups.len() - 1
+                };
+                let g = u16::try_from(i).map_err(|_| ParseError {
+                    line: self.line(),
+                    message: "too many groups".to_string(),
+                })?;
+                return Ok(Recipient::ThoseTargetsWhere(0, g));
+            }
             return Ok(Recipient::ThoseTargets(0, self.targets.len()));
         }
         if self.eat_words(&["exiled", "card", "owner"]) {

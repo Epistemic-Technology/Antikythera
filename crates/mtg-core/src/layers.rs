@@ -2076,7 +2076,9 @@ fn per_count(
         | CountExpr::TargetPlayerCards { .. }
         // Power and toughness are what the layers are computing.
         | CountExpr::Total(..)
-        | CountExpr::DamageThisWay { .. } => 0,
+        | CountExpr::DamageThisWay { .. }
+        | CountExpr::DiscoveredMv
+        | CountExpr::CounteredThisWay => 0,
     };
     i32::try_from(n).unwrap_or(i32::MAX)
 }

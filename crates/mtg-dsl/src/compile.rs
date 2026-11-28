@@ -3561,6 +3561,8 @@ impl Compiler<'_> {
             A::LifeLostThisTurn => C::Happened(TurnCount::of(TurnEvent::LifeLost, TurnWho::You)),
             A::DamageThisWay { excess, .. } => C::DamageThisWay { excess: *excess },
             A::CardTypesInGraveyards => C::CardTypesInAllGraveyards,
+            A::DiscoveredMv => C::DiscoveredMv,
+            A::CounteredThisWay => C::CounteredThisWay,
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(mtg_core::card::CounterKind::Loyalty),
@@ -3895,6 +3897,10 @@ impl Compiler<'_> {
         let ti = |i: usize| target_index(tmap, i);
         match r {
             Recipient::Group(i) => CoreRecipient::Group(groups[usize::from(i)]),
+            Recipient::ThoseTargetsWhere(a, i) => CoreRecipient::TargetsWhere(
+                u8::try_from(ti(a)).unwrap_or(u8::MAX),
+                groups[usize::from(i)],
+            ),
             Recipient::GroupExceptTarget(t, i) => CoreRecipient::GroupExceptTarget(
                 u8::try_from(ti(t)).unwrap_or(u8::MAX),
                 groups[usize::from(i)],
@@ -3912,6 +3918,7 @@ impl Compiler<'_> {
             Recipient::Declined(_) => CoreRecipient::Declined,
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
+            Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
             Recipient::OpponentsWithout(i) => {
                 CoreRecipient::OpponentsWithout(groups[usize::from(i)])
             }
@@ -4437,7 +4444,8 @@ impl Compiler<'_> {
                     | Recipient::Granter
                     | Recipient::GranterIt
                     | Recipient::Target(_)
-                    | Recipient::ThatTarget(_)),
+                    | Recipient::ThatTarget(_)
+                    | Recipient::EachCreatureYouControl),
                 ..
             } => {
                 for t in to {
@@ -7368,6 +7376,12 @@ impl Compiler<'_> {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfExcessDamage(then));
             }
+            Effect::PutMilledThatCardToHand => out.push(CoreEffect::ChooseAct {
+                act: mtg_core::card::ChooseAct::MilledToHand,
+                filter: mtg_core::card::ObjFilter::default(),
+                count: mtg_core::card::Num::N(1),
+                up_to: false,
+            }),
             Effect::PutDiscardedIt => out.push(CoreEffect::ChooseAct {
                 act: mtg_core::card::ChooseAct::DiscardedToBattlefield,
                 filter: mtg_core::card::ObjFilter::default(),
@@ -7417,7 +7431,13 @@ impl Compiler<'_> {
                 filter,
                 ..
             } => out.push(CoreEffect::ChooseAct {
-                act: *act,
+                // The host's group, by its pool filter (Gilgamesh).
+                act: match *act {
+                    mtg_core::card::ChooseAct::AttachThisWayTo(g) => {
+                        mtg_core::card::ChooseAct::AttachThisWayTo(self.groups[usize::from(g)])
+                    }
+                    a => a,
+                },
                 filter: self.filter(filter),
                 count: if *count == Num::N(crate::ast::ONE_OR_MORE) {
                     Num::N(crate::ast::ANY_NUMBER)
