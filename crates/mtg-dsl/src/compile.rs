@@ -6315,7 +6315,7 @@ impl Compiler<'_> {
                     return self
                         .err("`granter` only in a quoted ability of `static enchanted: ...`");
                 }
-                let targets = self.targets(targets, &[]);
+                let targets = self.nested(|c| c.targets(targets, &[]));
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
@@ -6611,7 +6611,7 @@ impl Compiler<'_> {
                     self.tmap.shift = at;
                     self.tmap.group = None;
                 }
-                let effects = self.sentences(effects);
+                let effects = self.nested(|c| c.sentences(effects));
                 self.tmap = outer;
                 let own_targets = std::mem::replace(&mut self.delayed_targets, outer_targets);
                 let effects = effects?;
@@ -7393,16 +7393,16 @@ impl Compiler<'_> {
                 }
             }
             Effect::Modes(modes) => {
-                let modes = self.modes(modes, false, false)?;
+                let modes = self.nested(|c| c.modes(modes, false, false))?;
                 out.push(CoreEffect::Modes(modes));
             }
             // "Choose two —": the pairs of modes are the modes.
             Effect::ModesTwo(modes) => {
-                let modes = self.modes(modes, false, true)?;
+                let modes = self.nested(|c| c.modes(modes, false, true))?;
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::ModesOf(head, modes) => {
-                let modes = self.head_modes(*head, modes)?;
+                let modes = self.nested(|c| c.head_modes(*head, modes))?;
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
@@ -8510,7 +8510,7 @@ impl Compiler<'_> {
             match x {
                 Ability::Keyword(k) => keywords = keywords.with(*k),
                 other => {
-                    let def = self.ability(other)?;
+                    let def = self.granted_ability(other)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
@@ -8591,10 +8591,20 @@ impl Compiler<'_> {
     /// what the ones before it did (Terminal Velocity's third clause lost
     /// its recipient).
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        self.nested(|c| c.ability(a))
+    }
+
+    /// Something compiled inside an ability (a granted ability, a backup
+    /// grant, a reflexive ability's targets, a delayed ability's effects,
+    /// a mode list among other effects) that sets the target map, the
+    /// variable group, or the created-token flag for itself: the enclosing
+    /// ability's are put back after it, so the effects after it still name
+    /// what the ones before it did.
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let saved = (self.tmap, self.many, self.created_tokens);
-        let def = self.ability(a);
+        let out = f(self);
         (self.tmap, self.many, self.created_tokens) = saved;
-        def
+        out
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
