@@ -3323,6 +3323,13 @@ impl P {
             }
             // "If you would lose unspent mana, that mana becomes red
             // instead." (Ozai, the Phoenix King).
+            // "If you would pay life while your library has at least that
+            // many cards in it, exile that many cards from the top of your
+            // library instead." (Ashiok, Wicked Manipulator).
+            "paid" if self.at_words(&["paid", "life", "exiles", "from", "library"]) => {
+                self.pos += 5;
+                self.player_static(mtg_core::card::PlayerStaticKind::PayLifeExiles)
+            }
             "lost" if self.at_words(&["lost", "mana", "becomes", "red"]) => {
                 self.pos += 4;
                 self.player_static(mtg_core::card::PlayerStaticKind::LostManaBecomesRed)
@@ -6059,6 +6066,7 @@ impl P {
                 from,
                 floor: 0,
                 off_turn: false,
+                less_colors: mtg_core::mana::ColorSet::default(),
             });
         }
         self.expect_word("cost")?;
@@ -6077,14 +6085,36 @@ impl P {
                 from,
                 floor,
                 off_turn: false,
+                less_colors: mtg_core::mana::ColorSet::default(),
             });
         }
-        let n = i32::try_from(self.mana_cost()?.mana_value()).unwrap_or(0);
+        let cost = self.mana_cost()?;
+        let req = cost.requirements(0);
+        // `cost {W}{U}{B}{R}{G} less` (Aang, Master of Elements): one of
+        // each color, generic mana where the cost has none (CR 118.7b).
+        let colored = req.colored.iter().all(|n| *n <= 1) && req.colored.iter().any(|n| *n > 0);
+        let n = if colored {
+            i32::try_from(req.generic).unwrap_or(0)
+        } else {
+            i32::try_from(cost.mana_value()).unwrap_or(0)
+        };
         let generic = if self.eat_word("less") {
             -n
         } else {
+            if colored {
+                return self.fail("a cost increase may not have colored mana");
+            }
             self.expect_word("more")?;
             n
+        };
+        let less_colors = if colored {
+            mtg_core::mana::ColorSet::of(
+                mtg_core::mana::Color::ALL
+                    .into_iter()
+                    .filter(|c| req.colored[*c as usize] > 0),
+            )
+        } else {
+            mtg_core::mana::ColorSet::default()
         };
         let per = if self.at_word("count") {
             Some(self.num()?)
@@ -6106,6 +6136,7 @@ impl P {
             from,
             floor: 0,
             off_turn,
+            less_colors,
         })
     }
 
@@ -6777,6 +6808,12 @@ impl P {
                 self.pos += k + ws.len();
                 return Ok(StaticCond::SourceHistory { what: *what, not });
             }
+        }
+        if self.eat_words(&["all", "four", "bent", "this", "turn"]) {
+            return Ok(StaticCond::AllFourBent);
+        }
+        if self.eat_words(&["a", "card", "exiled", "this", "turn"]) {
+            return Ok(StaticCond::ACardExiledThisTurn);
         }
         // `3 cards left your graveyard this turn` (`Tally`).
         if let Some(Tok::Num(_)) = self.peek()
@@ -19649,6 +19686,16 @@ impl P {
                 self.expect_words(&["mana", "value"])?;
                 Stat::ManaValue
             };
+            // `total mana value exile`: "the total mana value of cards you
+            // own in exile" (Ashiok, Wicked Manipulator).
+            if stat == Stat::ManaValue && self.at_word("exile") {
+                self.pos += 1;
+                return Ok(CountExpr::CardsInExile {
+                    filter: None,
+                    graveyard: false,
+                    mana_value: true,
+                });
+            }
             return Ok(CountExpr::Total(stat, self.filter()?));
         }
         // `+1/+1 counters on this`, `age counters on it`.
@@ -20142,6 +20189,7 @@ impl P {
                 CountExpr::CardsInExile {
                     filter: f,
                     graveyard,
+                    mana_value: false,
                 }
             });
         }
@@ -24446,6 +24494,14 @@ impl P {
         }
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
+        }
+        // "Whenever you waterbend, earthbend, firebend, or airbend" (CR
+        // 701.65b, 701.66b, 701.67c, 702.189b).
+        if self.eat_words(&["you", "waterbend", "earthbend", "firebend", "or", "airbend"]) {
+            return Ok(Trigger::Acts {
+                action: mtg_core::card::KeywordAction::AnyBend,
+                whose: Who::You,
+            });
         }
         if self.eat_words(&["you", "scry"]) {
             return Ok(Trigger::Scries);

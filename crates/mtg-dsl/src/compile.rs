@@ -3294,6 +3294,12 @@ impl Compiler<'_> {
                 Box::new(at_least(TurnEvent::LifeLost, TurnWho::Opponent, *n)),
             ),
             StaticCond::LifeLostAtLeast { who, n } => at_least(TurnEvent::LifeLost, *who, *n),
+            StaticCond::AllFourBent => all_four_bent(),
+            StaticCond::ACardExiledThisTurn => StaticCondition::Happened {
+                count: crate::ast::Tally::Exiled.count(),
+                cmp: mtg_core::card::Cmp::AtLeast,
+                n: 1,
+            },
             StaticCond::Tally { what, n } => StaticCondition::Happened {
                 count: what.count(),
                 cmp: mtg_core::card::Cmp::AtLeast,
@@ -3556,9 +3562,14 @@ impl Compiler<'_> {
             }
             A::ExiledWith(f) => C::ExiledWith(f.as_ref().map(|f| self.filter(f))),
             A::LastChosen => C::LastChosen,
-            A::CardsInExile { filter, graveyard } => C::CardsInExile {
+            A::CardsInExile {
+                filter,
+                graveyard,
+                mana_value,
+            } => C::CardsInExile {
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 graveyard: *graveyard,
+                mana_value: *mana_value,
             },
             A::OpponentsAttacked => C::OpponentsAttacked,
             // Only the active player declares attackers (CR 508.1).
@@ -9292,6 +9303,7 @@ impl Compiler<'_> {
                 from,
                 floor,
                 off_turn,
+                less_colors,
             } => {
                 let cond = cond.as_ref().map(|c| {
                     let c = self.static_cond(c);
@@ -9324,6 +9336,7 @@ impl Compiler<'_> {
                     from: *from,
                     floor: *floor,
                     off_turn: *off_turn,
+                    less_colors: *less_colors,
                 })
             }
             Ability::SpellsHave {
@@ -9362,6 +9375,7 @@ impl Compiler<'_> {
                 from: *from,
                 floor: 0,
                 off_turn: false,
+                less_colors: ColorSet::default(),
             }),
             Ability::SpellsAlt {
                 filter,
@@ -9383,6 +9397,7 @@ impl Compiler<'_> {
                 from: *from,
                 floor: 0,
                 off_turn: false,
+                less_colors: ColorSet::default(),
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);
@@ -12086,4 +12101,16 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> mtg_core::card::CastRider {
             your_turn: r.your_turn,
         }
     })
+}
+
+/// "you've done all four this turn" (Avatar Aang): waterbent, earthbent,
+/// firebent, and airbent this turn (`StaticCond::AllFourBent`).
+#[must_use]
+pub fn all_four_bent() -> StaticCondition {
+    use mtg_core::card::{TurnEvent as E, TurnWho as W};
+    let one = |k| Box::new(StaticCondition::happened(k, W::You));
+    StaticCondition::And(
+        Box::new(StaticCondition::And(one(E::Waterbent), one(E::Earthbent))),
+        Box::new(StaticCondition::And(one(E::Firebent), one(E::Airbent))),
+    )
 }

@@ -7417,7 +7417,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("{} exiled with {with}", cards_phrase(&f, card, true)),
             )
         }
-        CountExpr::CardsInExile { filter, graveyard } => {
+        CountExpr::CardsInExile {
+            mana_value: true, ..
+        } => return "the total mana value of cards you own in exile".to_string(),
+        CountExpr::CardsInExile {
+            filter, graveyard, ..
+        } => {
             let f = filter.clone().unwrap_or_default();
             let tail = if *graveyard {
                 " and in your graveyard"
@@ -11187,6 +11192,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Put one back and the rest into that player's graveyard."
                 ([SplitDest::Top], Some(r), false) => {
                     format!("{head}. Put one back and the rest {}", dest(*r))
+                }
+                // "Exile one of them and put the other into your hand."
+                // (Ashiok, Wicked Manipulator).
+                ([SplitDest::Exile], Some(r), false) => {
+                    let left = match *count {
+                        Num::N(2) => "the other",
+                        _ => "the rest",
+                    };
+                    format!("{head}. Exile one of them and put {left} {}", dest(*r))
                 }
                 ([d], None, false) if *then => format!("{head}, then {}", one(*d, "them")),
                 ([d], None, false) => {
@@ -27336,6 +27350,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 .to_string()
         }
         StaticCond::Tally { what, n } => tally_cond(*what, *n),
+        StaticCond::ACardExiledThisTurn => "a card was put into exile this turn".to_string(),
+        StaticCond::AllFourBent => "you've done all four this turn".to_string(),
         StaticCond::SourceHistory { what, not } => {
             use mtg_core::card::SourceHistory as H;
             let this = this_ref(card);
@@ -29012,7 +29028,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from,
             floor,
             off_turn,
+            less_colors,
         } => {
+            // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
+            // reduce generic costs.)" (Aang, Master of Elements).
+            if !less_colors.is_colorless() {
+                let amount = crate::format::colored_amount(generic.unsigned_abs(), *less_colors);
+                let whose = match whose {
+                    Who::You => " you cast",
+                    Who::Opponents => " your opponents cast",
+                    Who::Any => "",
+                };
+                return format!(
+                    "{}{whose}{} cost {amount} less to cast. (This can reduce generic costs.)",
+                    cost_spells_subject(filter, card),
+                    spell_from_text(*from)
+                );
+            }
             // "As long as this artifact is untapped, each spell that would
             // cost less than three mana to cast costs three mana to cast."
             if *floor > 0 {
@@ -30877,6 +30909,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::KeepRedMana => {
                     "you don't lose unspent red mana as steps and phases end".to_string()
                 }
+                K::PayLifeExiles => "if you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead".to_string(),
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }

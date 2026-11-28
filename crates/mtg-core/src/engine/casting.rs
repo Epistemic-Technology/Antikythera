@@ -1121,10 +1121,22 @@ impl GameState {
             // Only a grant's source (`Modification::AddActivatedOf`); and
             // one judged per recipient (`Effect::AddCounters`).
             CountExpr::LastChosen | CountExpr::PowerOverBase => return 0,
-            CountExpr::CardsInExile { filter, graveyard } => {
+            CountExpr::CardsInExile {
+                filter,
+                graveyard,
+                mana_value,
+            } => {
                 // "or are named Slime Against Humanity": the name filled
                 // in from the source.
                 let f = filter.as_ref().map(|f| self.chosen_filter_chain(f, ctx));
+                if *mana_value {
+                    return self.owned_in_exile_mana_value(
+                        you,
+                        f.as_ref(),
+                        *graveyard,
+                        Some(ctx.source),
+                    );
+                }
                 self.owned_in_exile(you, f.as_ref(), *graveyard, Some(ctx.source))
             }
             CountExpr::Divided { by, up, inner } => {
@@ -3343,8 +3355,12 @@ impl GameState {
         let life = life_of(self, a);
         let sources = sources_of(self, a);
         self.pay_from(p, &c.mana.requirements(0), &sources, None);
+        // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
+        if c.waterbend {
+            self.note_bend(p, crate::card::KeywordAction::Waterbend);
+        }
         if life > 0 {
-            self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+            self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
         }
         self.add_poison_by(p, a.poison, Some(p));
         // CR 701.9: the payer chooses what to discard, or it is chosen at
@@ -5223,6 +5239,33 @@ impl GameState {
         d
     }
 
+    /// The colored mana the cost changers in play take off `def`'s cost
+    /// (`CostChange::less_colors`), by color: one of each of a changer's
+    /// colors for each applying changer.
+    pub(super) fn changer_less_colors(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+    ) -> [u32; 5] {
+        let mut out = [0u32; 5];
+        for src in changers {
+            let o = &self.objects[*src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && !cc.less_colors.is_colorless()
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    for c in cc.less_colors.iter() {
+                        out[c as usize] += 1;
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
     /// to `def`, the card or spell `id` that `p` casts.
     fn turn_change_applies(
@@ -5883,7 +5926,7 @@ impl GameState {
             .collect();
         let mut out: SmallVec<[(Subtype, usize); 4]> = SmallVec::new();
         for c in &chars {
-            for &t in c.subtypes.iter() {
+            for &t in &c.subtypes {
                 if !t.is_creature_type()
                     || t == Subtype::ALL_CREATURE_TYPES
                     || out.iter().any(|(s, _)| *s == t)
@@ -8191,6 +8234,10 @@ impl GameState {
             AbilityDef::Activated(a) if a.keyword == Some(ActivatedKeyword::Exhaust))
         {
             self.log_event(crate::card::TurnEvent::ExhaustActivated, player, 1);
+        }
+        // CR 701.67c: an ability with a waterbend cost.
+        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.waterbend) {
+            self.note_bend(player, crate::card::KeywordAction::Waterbend);
         }
         if let AbilityDef::Activated(a) = self.pool.ability(ability) {
             if a.is_loyalty() {
@@ -10873,17 +10920,17 @@ impl GameState {
         discard: Option<ObjId>,
     ) {
         if cost.life > 0 {
-            self.change_life(p, -i32::try_from(cost.life).unwrap_or(i32::MAX));
+            self.pay_life(p, i32::try_from(cost.life).unwrap_or(i32::MAX));
         }
         // "Pay half your life, rounded up" (CR 107.1a).
         if cost.half_life {
             let life = self.player(p).life.max(0);
-            self.change_life(p, -(life - life / 2));
+            self.pay_life(p, life - life / 2);
         }
         // CR 107.3: "pay X life", X announced as the spell was cast.
         if cost.life_x {
             let x = self.x_of(this);
-            self.change_life(p, -i32::try_from(x).unwrap_or(i32::MAX));
+            self.pay_life(p, i32::try_from(x).unwrap_or(i32::MAX));
         }
         if let Some((k, n)) = cost.remove_counters {
             // "Remove a +1/+1 counter from a creature you control".
@@ -11784,7 +11831,7 @@ impl GameState {
                 self.tap(act.id);
             }
             if act.life > 0 {
-                self.change_life(p, -i32::try_from(act.life).unwrap_or(i32::MAX));
+                self.pay_life(p, i32::try_from(act.life).unwrap_or(i32::MAX));
             }
             if act.exile {
                 self.exile_for_cost(p, act.id, act.ability);
@@ -11838,7 +11885,7 @@ impl GameState {
         self.player_mut(p).mana_pool = left;
         // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.
         if life > 0 {
-            self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+            self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
         }
         self.bump();
     }
@@ -12186,7 +12233,7 @@ impl GameState {
                 s.note_tapped_for_cost(c);
             }
             if life_cost > 0 {
-                s.change_life(caster, -i32::try_from(life_cost).unwrap_or(i32::MAX));
+                s.pay_life(caster, i32::try_from(life_cost).unwrap_or(i32::MAX));
             }
             let chosen = match &def.additional_or {
                 Some(c) if other => c,
@@ -12384,6 +12431,18 @@ impl GameState {
         }
         self.cast_this_turn.push((caster, def_ref));
         self.log_event(crate::card::TurnEvent::Cast, caster, 1);
+        // CR 701.67c: a waterbend cost in the spell's total cost was paid.
+        {
+            let o = &self.objects[spell];
+            let d = self.pool.get(o.def);
+            if o.alt == AltCast::Waterbend
+                || d.additional.waterbend
+                || (o.cast.optional_paid()
+                    && d.optional_cost.as_deref().is_some_and(|c| c.waterbend))
+            {
+                self.note_bend(caster, crate::card::KeywordAction::Waterbend);
+            }
+        }
         if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
@@ -19664,6 +19723,7 @@ impl GameState {
                     let mut sources = self.mana_sources(p);
                     sources.extend(self.waterbend_sources(p, req.generic, None));
                     self.pay_from(p, &req, &sources, None);
+                    self.note_bend(p, crate::card::KeywordAction::Waterbend);
                 } else {
                     ctx.did = false;
                 }
@@ -19721,7 +19781,7 @@ impl GameState {
                 let life = self.eval_num(*n, ctx);
                 if self.player(p).life >= i32::try_from(life).unwrap_or(i32::MAX) {
                     if life > 0 {
-                        self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+                        self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
                     }
                     ctx.trigger_amount = life;
                 } else {
@@ -19756,7 +19816,7 @@ impl GameState {
                 if life_ok && self.can_pay(p, &req) {
                     self.pay(p, &req);
                     if *life > 0 {
-                        self.change_life(p, -i32::try_from(*life).unwrap_or(i32::MAX));
+                        self.pay_life(p, i32::try_from(*life).unwrap_or(i32::MAX));
                     }
                 } else {
                     ctx.did = false;
@@ -19940,11 +20000,11 @@ impl GameState {
                     let i = self.choose_mid(p, DecisionKind::PayOrCounter { def }, options.clone());
                     match options.get(i) {
                         Some(Choice::Mode(0)) => self.pay(p, &req),
-                        Some(Choice::Mode(_)) => self.change_life(p, -life_n),
+                        Some(Choice::Mode(_)) => self.pay_life(p, life_n),
                         Some(Choice::Accept) => {
                             self.pay(p, &req);
                             if *life > 0 {
-                                self.change_life(p, -life_n);
+                                self.pay_life(p, life_n);
                             }
                             // CR 701.9: the payer chooses what to discard,
                             // or it is chosen at random (CR 701.9b).
@@ -20054,7 +20114,7 @@ impl GameState {
                         }
                         Choice::Mode(1) => self.discard_n(p, 1),
                         Choice::Mode(3) => {
-                            self.change_life(p, -i32::try_from(*or_life).unwrap_or(i32::MAX));
+                            self.pay_life(p, i32::try_from(*or_life).unwrap_or(i32::MAX));
                         }
                         _ => {
                             for e in effects {
@@ -22227,6 +22287,8 @@ impl GameState {
                 ps.mana_pool.colored[crate::mana::Color::Red as usize] += n;
                 ps.combat_mana += n;
                 self.bump();
+                // CR 702.189b: a firebending ability resolved.
+                self.note_bend(ctx.controller, crate::card::KeywordAction::Firebend);
             }
             Effect::GraveyardToHand { filter } => {
                 // "Return all instant and sorcery cards from your graveyard
@@ -22365,6 +22427,7 @@ impl GameState {
                 // than its mana cost for as long as it remains exiled. A
                 // token or a copy of a spell ceases to exist (CR 111.7,
                 // 707.10a).
+                let mut bent = false;
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else { continue };
                     let Some(o) = self.objects.get(id) else {
@@ -22377,6 +22440,7 @@ impl GameState {
                         && !(o.zone == Zone::Stack && o.cast.copy());
                     let new = self.move_object(id, Zone::Exile, true);
                     ctx.created = Some(new);
+                    bent = true;
                     if card
                         && let Some(n) = self.objects.get_mut(new)
                         && n.zone == Zone::Exile
@@ -22385,6 +22449,10 @@ impl GameState {
                         let owner = n.owner;
                         self.player_mut(owner).adventures_in_exile += 1;
                     }
+                }
+                // CR 701.65b: one or more objects exiled to airbend.
+                if bent {
+                    self.note_bend(ctx.controller, crate::card::KeywordAction::Airbend);
                 }
             }
             Effect::Recruit { token } => {
@@ -22453,6 +22521,15 @@ impl GameState {
                 ];
                 for e in &effects {
                     self.apply_effect(ctx, e);
+                }
+                // CR 701.66b: the delayed trigger was created, for a land
+                // still there to be its subject.
+                if self
+                    .recipients(ctx, *to)
+                    .iter()
+                    .any(|t| matches!(t, Target::Object(id) if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield)))
+                {
+                    self.note_bend(ctx.controller, crate::card::KeywordAction::Earthbend);
                 }
             }
             Effect::Monstrosity(n) => {

@@ -305,6 +305,16 @@ impl GameState {
                     req.generic = req.generic.saturating_sub(n - off);
                 }
             }
+            // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
+            // Master of Elements): a static's colored part likewise.
+            if !changers.is_empty() {
+                let less = self.changer_less_colors(b.p, def, b.id, changers);
+                for (c, n) in less.into_iter().enumerate() {
+                    let off = n.min(req.colored[c]);
+                    req.colored[c] -= off;
+                    req.generic = req.generic.saturating_sub(n - off);
+                }
+            }
         }
         if let Some(tc) = &def.target_cost {
             if b.stack {

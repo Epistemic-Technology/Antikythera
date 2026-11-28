@@ -1918,7 +1918,7 @@ impl GameState {
                         vec![Choice::Accept, Choice::Decline],
                     ) == 0;
                 if paid {
-                    self.change_life(controller, -i32::try_from(life).unwrap_or(i32::MAX));
+                    self.pay_life(controller, i32::try_from(life).unwrap_or(i32::MAX));
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

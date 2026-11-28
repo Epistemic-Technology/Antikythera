@@ -2760,6 +2760,11 @@ pub enum CountExpr {
     CardsInExile {
         filter: Option<ObjFilter>,
         graveyard: bool,
+        /// "the total mana value of cards you own in exile" (Ashiok,
+        /// Wicked Manipulator): their mana values summed, a face-down
+        /// card's 0 (CR 708.2), rather than the cards counted.
+        #[serde(default)]
+        mana_value: bool,
     },
     /// `n` minus the count, at least 0: "if you have fewer than ten cards
     /// in hand, draw cards equal to the difference".
@@ -3833,11 +3838,19 @@ pub enum TurnEvent {
     /// ("Activate only if red sources you controlled dealt 4 or more
     /// noncombat damage this turn", Temple of Power).
     RedNoncombatDamage,
+    /// Times the player waterbent (paid a waterbend cost, CR 701.67c),
+    /// earthbent (CR 701.66b), firebent (a firebending ability of theirs
+    /// resolved, CR 702.189b), and airbent (exiled objects to airbend, CR
+    /// 701.65b): "if you've done all four this turn" (Avatar Aang).
+    Waterbent,
+    Earthbent,
+    Firebent,
+    Airbent,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 50;
+    pub const COUNT: usize = 54;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3873,6 +3886,10 @@ impl TurnEvent {
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp => true,
             TurnEvent::TokenEvents
+            | TurnEvent::Waterbent
+            | TurnEvent::Earthbent
+            | TurnEvent::Firebent
+            | TurnEvent::Airbent
             | TurnEvent::CoinFlips
             | TurnEvent::PlayedNotFromHand
             | TurnEvent::ExhaustActivated
@@ -8906,6 +8923,11 @@ pub enum PlayerStaticKind {
     /// ends, the controller's mana stays in their pool as red mana, any
     /// restriction or rider kept (the card's ruling).
     LostManaBecomesRed,
+    /// "If you would pay life while your library has at least that many
+    /// cards in it, exile that many cards from the top of your library
+    /// instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every
+    /// payment of life by the controller (`GameState::pay_life`).
+    PayLifeExiles,
     /// "Unlock costs you pay cost {1} less." (CR 709.5e, 601.2f): the
     /// generic mana of the controller's unlock costs is reduced by `by`.
     UnlockCost { by: u8 },
@@ -10714,6 +10736,15 @@ pub enum KeywordAction {
     /// Becoming monstrous (CR 701.37b): the source's monstrosity resolves
     /// while it isn't monstrous.
     Monstrous,
+    /// The four bending actions, as a player performs them (CR 701.67c,
+    /// 701.66b, 702.189b, 701.65b; `TurnEvent::Waterbent` and the rest).
+    Waterbend,
+    Earthbend,
+    Firebend,
+    Airbend,
+    /// "Whenever you waterbend, earthbend, firebend, or airbend" (Avatar
+    /// Aang): any of the four; never an event's own action.
+    AnyBend,
 }
 
 impl KeywordAction {
@@ -10721,6 +10752,20 @@ impl KeywordAction {
     /// not a player's.
     pub fn of_object(self) -> bool {
         matches!(self, KeywordAction::Monstrous)
+    }
+
+    /// Whether a trigger on `self` sees an event of `action`: the same
+    /// action, or any bending action for `AnyBend`.
+    pub fn covers(self, action: KeywordAction) -> bool {
+        self == action
+            || (self == KeywordAction::AnyBend
+                && matches!(
+                    action,
+                    KeywordAction::Waterbend
+                        | KeywordAction::Earthbend
+                        | KeywordAction::Firebend
+                        | KeywordAction::Airbend
+                ))
     }
 }
 
@@ -12182,6 +12227,12 @@ pub struct CostChange {
     /// turn." (Defense Grid): not while its caster is the active player.
     #[serde(default)]
     pub off_turn: bool,
+    /// "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
+    /// reduce generic costs.)" (Aang, Master of Elements; CR 601.2f,
+    /// 118.7b): one mana of each of these colors less, generic mana where
+    /// the cost has none of that color.
+    #[serde(default)]
+    pub less_colors: crate::mana::ColorSet,
 }
 
 /// Where the spells a `CostChange` applies to are cast from.
