@@ -7605,6 +7605,14 @@ impl P {
             self.expect_words(&["damage", "this", "turn"])?;
             return Ok(StaticCond::OpponentDamageThisTurn(n));
         }
+        if self.at_words(&["player", "was", "dealt"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let n = self.number()?;
+            self.expect_words(&["combat", "damage", "this", "turn"])?;
+            return Ok(StaticCond::PlayerCombatDamageThisTurn(n));
+        }
         if self.eat_words(&["no", "cards", "in", "any", "hand"]) {
             return Ok(StaticCond::EachHandEmpty);
         }
@@ -11472,6 +11480,37 @@ impl P {
             let inner = vec![self.sentence()?];
             return Ok(Effect::RepeatEach { times, inner });
         }
+        // `for each color put 1 +1/+1 counter on chosen Dragon you control
+        // of that color win 5` (Call the Spirit Dragons).
+        if self.at_words(&["for", "each", "color", "put"]) {
+            self.pos += 4;
+            let count = self.num()?;
+            let kind = self.counter_kind()?;
+            self.expect_words(&["on", "chosen"])?;
+            let mut filter = self.filter()?;
+            // The filter reads `of that color` as its own words: here it
+            // is each color in turn.
+            if filter.chosen == Some(crate::ast::OfChosen::ThatColor) {
+                filter.chosen = None;
+            } else {
+                self.expect_words(&["of", "that", "color"])?;
+            }
+            let win_at = if self.eat_word("win") {
+                let n = self.number()?;
+                match u8::try_from(n) {
+                    Ok(n) if n > 0 => n,
+                    _ => return self.fail("expected a number from 1 to 255 after `win`"),
+                }
+            } else {
+                0
+            };
+            return Ok(Effect::CountersEachColor {
+                kind,
+                count,
+                filter,
+                win_at,
+            });
+        }
         // "For each opponent who can't, you draw a card."
         if self.at_words(&["for", "each"])
             && matches!(self.word_at(2).as_deref(), Some("opponent" | "player"))
@@ -11970,7 +12009,20 @@ impl P {
                 if let Some(k) = self.keyword() {
                     let mut keywords = vec![k];
                     loop {
+                        // `gains haste, gains ability { ... } and ...`: a
+                        // comma before another clause is the sentence's
+                        // (Terminal Velocity).
                         if self.peek() == Some(&Tok::Comma) {
+                            // `gains haste, gains ability { ... } and ...`,
+                            // `that creature gains haste, that creature
+                            // gains ...`: a comma before another clause is
+                            // the sentence's (Terminal Velocity).
+                            if matches!(
+                                self.word_at(1).as_deref(),
+                                Some("gain" | "gains" | "that" | "this" | "it" | "target")
+                            ) {
+                                break;
+                            }
                             self.pos += 1;
                         }
                         // "gains vigilance and gets +X/+X": the `and` joins
@@ -12076,19 +12128,27 @@ impl P {
                     }
                 }
                 let mut bare = false;
-                let in_addition = if self.eat_words(&["and", "loses", "other", "card", "types"]) {
-                    if types.is_empty() {
-                        return self.fail("`and loses other card types` needs a card type");
-                    }
-                    false
-                } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
-                    // `target 1 is 3/3 Robot artifact creature with flying`.
-                    bare = true;
-                    false
-                } else {
-                    self.expect_words(&["in", "addition"])?;
-                    true
-                };
+                // `and loses other types`: "(They lose all other types and
+                // subtypes.)", reminder text (Supper for Spiders): the same
+                // change, printed with nothing after the quoted ability.
+                let reminder = self.at_words(&["and", "loses", "other", "types"]);
+                let in_addition =
+                    if reminder || self.eat_words(&["and", "loses", "other", "card", "types"]) {
+                        if reminder {
+                            self.pos += 4;
+                        }
+                        if types.is_empty() {
+                            return self.fail("`and loses other card types` needs a card type");
+                        }
+                        false
+                    } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
+                        // `target 1 is 3/3 Robot artifact creature with flying`.
+                        bare = true;
+                        false
+                    } else {
+                        self.expect_words(&["in", "addition"])?;
+                        true
+                    };
                 let loses_abilities = self.eat_words(&["and", "has", "no", "abilities"]);
                 if !colors.is_empty() && (!in_addition || pt.is_some() || !types.is_empty()) {
                     return self.fail("`is <color> <type> in addition` takes creature types only");
@@ -12108,7 +12168,7 @@ impl P {
                     ability,
                     supertype: None,
                     name: None,
-                    gains: false,
+                    gains: reminder,
                     bare,
                 })
             }
@@ -15805,13 +15865,37 @@ impl P {
                     && (1..24).any(|k| {
                         self.word_at(k).as_deref() == Some("card")
                             && self.word_at(k + 1).as_deref() == Some("from")
-                            && self.word_at(k + 2).as_deref() == Some("all")
+                            && matches!(self.word_at(k + 2).as_deref(), Some("all" | "opponents"))
                             && self.word_at(k + 3).as_deref() == Some("graveyards")
                     }) =>
             {
                 self.pos += 1;
-                let filter = self.filter()?;
-                self.expect_words(&["card", "from", "all", "graveyards", "onto", "battlefield"])?;
+                let mut filter = self.filter()?;
+                // `put all creature card from opponents graveyards put there
+                // from battlefield this turn onto battlefield under your
+                // control`: "Put onto the battlefield under your control all
+                // creature cards in your opponents' graveyards that were put
+                // there from the battlefield this turn." (Supper for
+                // Spiders): the cards' owners are the opponents.
+                if self.eat_words(&["card", "from", "opponents", "graveyards"]) {
+                    filter.who = Some(Who::Opponents);
+                    if self.eat_words(&["put", "there"]) {
+                        filter.status.put_there_this_turn = true;
+                        filter.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
+                        filter.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
+                        self.expect_words(&["this", "turn"])?;
+                    }
+                    self.expect_words(&["onto", "battlefield"])?;
+                } else {
+                    self.expect_words(&[
+                        "card",
+                        "from",
+                        "all",
+                        "graveyards",
+                        "onto",
+                        "battlefield",
+                    ])?;
+                }
                 let tapped = self.eat_word("tapped");
                 self.expect_words(&["under", "your", "control"])?;
                 self.group_named = true;
@@ -18300,7 +18384,24 @@ impl P {
                     self.expect_word("to")?;
                     what
                 };
-                let to = self.recipient()?;
+                // `attach this to chosen creature you control`: "attach it
+                // to a creature you control", not targeted, chosen as it
+                // resolves (CR 608.2d; Sidequest: Play Blitzball).
+                let to = if self.eat_word("chosen") {
+                    let f = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                        i
+                    } else {
+                        self.groups.push(f);
+                        self.groups.len() - 1
+                    };
+                    Recipient::ChosenOf(u16::try_from(i).map_err(|_| ParseError {
+                        line: self.line(),
+                        message: "too many groups".to_string(),
+                    })?)
+                } else {
+                    self.recipient()?
+                };
                 Ok(Effect::Attach { what, to })
             }
             "unattach" => Ok(Effect::Unattach {
@@ -24127,9 +24228,16 @@ impl P {
             // CR 511.2: "at end of combat" triggers as the end of combat
             // step begins.
             if self.eat_words(&["end", "of", "combat"]) {
+                // "At end of combat on your turn" (Sidequest: Play
+                // Blitzball): only the controller's end of combat step.
+                let whose = if self.eat_words(&["on", "your", "turn"]) {
+                    Who::You
+                } else {
+                    Who::Any
+                };
                 return Ok(Trigger::BeginningOfStep {
                     step: Step::EndOfCombat,
-                    whose: Who::Any,
+                    whose,
                 });
             }
             self.eat_word("the");

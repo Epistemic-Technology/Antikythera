@@ -2605,6 +2605,24 @@ impl Fmt {
                 counter(*kind, *count),
                 filter(f)
             ),
+            Effect::CountersEachColor {
+                kind,
+                count,
+                filter: f,
+                win_at,
+            } => {
+                let win = if *win_at > 0 {
+                    format!(" win {win_at}")
+                } else {
+                    String::new()
+                };
+                format!(
+                    "for each color put {} {} on chosen {} of that color{win}",
+                    num(*count),
+                    counter(*kind, *count),
+                    filter(f)
+                )
+            }
             Effect::AddCountersOneOf { kind, count, .. } => format!(
                 "put {} {} on one of them",
                 num(*count),
@@ -2847,6 +2865,38 @@ impl Fmt {
                 filter(f),
                 if *tapped { " tapped" } else { "" }
             ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
+                tapped,
+                all_graveyards: true,
+                ..
+            } if f.who == Some(Who::Opponents) => {
+                let mut g = f.clone();
+                g.who = None;
+                g.status.put_there_this_turn = false;
+                g.status.from_battlefield = false;
+                g.put_there_anywhere = false;
+                let put = if f.status.put_there_this_turn {
+                    if f.status.from_battlefield {
+                        " put there from battlefield this turn"
+                    } else if f.put_there_anywhere {
+                        " put there from anywhere this turn"
+                    } else {
+                        " put there this turn"
+                    }
+                } else {
+                    ""
+                };
+                let what = if g == Filter::default() {
+                    "card".to_string()
+                } else {
+                    format!("{} card", filter(&g))
+                };
+                format!(
+                    "put all {what} from opponents graveyards{put} onto battlefield{} under your control",
+                    if *tapped { " tapped" } else { "" }
+                )
+            }
             Effect::GraveyardToBattlefield {
                 filter: f,
                 tapped,
@@ -4455,6 +4505,8 @@ impl Fmt {
                             " in addition"
                         } else if *bare {
                             ""
+                        } else if *gains {
+                            " and loses other types"
                         } else {
                             " and loses other card types"
                         },
@@ -8215,6 +8267,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::BeginningOfStep {
             step: Step::EndOfCombat,
+            whose: Who::You,
+        } => "at end of combat on your turn".to_string(),
+        Trigger::BeginningOfStep {
+            step: Step::EndOfCombat,
             ..
         } => "at end of combat".to_string(),
         Trigger::NextUpkeep => "at beginning of next upkeep".to_string(),
@@ -9759,6 +9815,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "opponent damaged this turn".to_string(),
         StaticCond::OpponentDamageThisTurn(n) => format!("opponent was dealt {n} damage this turn"),
+        StaticCond::PlayerCombatDamageThisTurn(n) => {
+            format!("player was dealt {n} combat damage this turn")
+        }
         StaticCond::EachHandEmpty => "no cards in any hand".to_string(),
         StaticCond::LibraryAtMost(n) => format!("library {n} or less"),
         StaticCond::OpponentLostLifeThisTurn => "opponent lost life this turn".to_string(),

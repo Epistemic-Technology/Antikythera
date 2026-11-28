@@ -3122,6 +3122,14 @@ impl Compiler<'_> {
             StaticCond::NoCardInHand(f) => StaticCondition::NoCardInHand(self.filter(f)),
             StaticCond::EachHandEmpty => StaticCondition::EachHandEmpty,
             StaticCond::LibraryAtMost(n) => StaticCondition::LibraryAtMost(*n),
+            StaticCond::PlayerCombatDamageThisTurn(n) => StaticCondition::Or(
+                Box::new(at_least(TurnEvent::CombatDamageTaken, TurnWho::You, *n)),
+                Box::new(at_least(
+                    TurnEvent::CombatDamageTaken,
+                    TurnWho::Opponent,
+                    *n,
+                )),
+            ),
             StaticCond::OpponentDamageThisTurn(n) => StaticCondition::Happened {
                 count: mtg_core::card::TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponent),
                 cmp: mtg_core::card::Cmp::AtLeast,
@@ -5000,6 +5008,17 @@ impl Compiler<'_> {
             // "Otherwise, put a +1/+1 counter on a Snail you control." (Wick,
             // the Whorled Mind): chosen as it resolves (CR 608.2d), then
             // the counters on it.
+            Effect::CountersEachColor {
+                kind,
+                count,
+                filter,
+                win_at,
+            } => out.push(CoreEffect::CountersEachColor {
+                kind: *kind,
+                count: *count,
+                filter: self.filter(filter),
+                win_at: *win_at,
+            }),
             Effect::AddCountersChosen {
                 kind,
                 count,
@@ -5073,6 +5092,27 @@ impl Compiler<'_> {
                 of: r(*of),
                 forever: *forever,
             }),
+            Effect::Attach {
+                what,
+                to: to @ Recipient::ChosenOf(i),
+            } => {
+                // "attach it to a creature you control": chosen as it
+                // resolves (CR 608.2d), then attached.
+                let Some(f) = self.card.groups.get(usize::from(*i)) else {
+                    return self.err("`chosen` names no filter");
+                };
+                let filter = self.filter(f);
+                out.push(CoreEffect::ChooseAct {
+                    act: mtg_core::card::ChooseAct::Choose,
+                    filter,
+                    count: mtg_core::card::Num::N(1),
+                    up_to: false,
+                });
+                out.push(CoreEffect::Attach {
+                    what: r(*what),
+                    to: r(*to),
+                });
+            }
             Effect::Attach { what, to } => out.push(CoreEffect::Attach {
                 what: r(*what),
                 to: r(*to),
@@ -5904,7 +5944,7 @@ impl Compiler<'_> {
                 // "becomes a 2/4 Wizard creature with \"...\"": the
                 // ability for as long as the animation lasts (layer 6).
                 if let Some(a) = ability {
-                    let def = self.ability(a)?;
+                    let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     let grant = CoreEffect::GrantAbility {
                         ability: id,
@@ -7516,7 +7556,7 @@ impl Compiler<'_> {
                 count: *count,
             }),
             Effect::GrantAbility { ability, to } => {
-                let def = self.ability(ability)?;
+                let def = self.granted_ability(ability)?;
                 let id = self.pool.register_ability(def);
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
@@ -7545,7 +7585,7 @@ impl Compiler<'_> {
                 }];
                 let mut grants = Vec::new();
                 for a in abilities {
-                    let def = self.ability(a)?;
+                    let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
                         ability: id,
@@ -8543,6 +8583,18 @@ impl Compiler<'_> {
             reduction: None,
             text: render::ability_text(self.card, a, self.lookup),
         })
+    }
+
+    /// An ability granted by an effect ("That permanent gains haste,
+    /// \"When ...,\" and \"At ...\""): compiled without disturbing the
+    /// enclosing ability's target map, so the effects after it still name
+    /// what the ones before it did (Terminal Velocity's third clause lost
+    /// its recipient).
+    fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        let saved = (self.tmap, self.many, self.created_tokens);
+        let def = self.ability(a);
+        (self.tmap, self.many, self.created_tokens) = saved;
+        def
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {

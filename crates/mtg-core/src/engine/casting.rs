@@ -16255,6 +16255,52 @@ impl GameState {
                     None => ctx.did = false,
                 }
             }
+            Effect::CountersEachColor {
+                kind,
+                count,
+                filter,
+                win_at,
+            } => {
+                let n = self.eval_num(*count, ctx);
+                let p = ctx.controller;
+                let mut put: SmallVec<[ObjId; 5]> = SmallVec::new();
+                for color in crate::mana::Color::ALL {
+                    let cands: Vec<ObjId> = self
+                        .permanents_of(p)
+                        .filter(|id| {
+                            self.characteristics(*id).is_some_and(|c| {
+                                c.colors.contains(color)
+                                    && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                            }) && self.status_ok(filter, *id)
+                        })
+                        .collect();
+                    let id = match cands.as_slice() {
+                        [] => continue,
+                        [only] => *only,
+                        _ => {
+                            let options = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                            cands[k.min(cands.len() - 1)]
+                        }
+                    };
+                    let before = self.objects[id].counters(*kind);
+                    self.add_counters(id, *kind, n);
+                    // "If you put +1/+1 counters on five Dragons": only
+                    // where counters were put (CR 122.6).
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.counters(*kind) > before)
+                        && !put.contains(&id)
+                    {
+                        put.push(id);
+                    }
+                }
+                if *win_at > 0 && put.len() >= usize::from(*win_at) && self.player(p).lost.is_none()
+                {
+                    self.win_game(p);
+                }
+            }
             Effect::AddCountersCapped {
                 kind,
                 count,

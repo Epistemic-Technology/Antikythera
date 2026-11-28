@@ -667,7 +667,7 @@ onto the battlefield if it is still there.
 | `whenever this attacks and isn't blocked` | as blockers are declared, for an attacking creature no creature blocks (CR 509.1h) |
 | `whenever this becomes blocked`, `whenever this blocks or becomes blocked` | |
 | `whenever this blocks a creature with flying`, `whenever this becomes blocked by a creature`, `whenever this blocks or becomes blocked by a nonblack creature` | once for each attacker it blocks (CR 509.3b) or each creature blocking it (CR 509.3d); the other creature, which must match the filter, is "that creature"; `a creature with Equipment` prints "an equipped creature", `a creature that was dealt damage this turn` "... that has been dealt damage this turn". `... by one or more blue or black creature` ("by one or more blue and/or black creatures", CR 509.3c, 509.3e) triggers once, on the first matching pair, and "it" is the blocking or blocked creature itself (`whenever equipped creature becomes blocked by one or more colorless creature: it gains deathtouch until end of turn`) |
-| `at end of combat` | as the end of combat step begins (CR 511.2); also a delayed trigger: `delayed that creature: destroy that creature at end of combat` |
+| `at end of combat` | as the end of combat step begins (CR 511.2); also a delayed trigger: `delayed that creature: destroy that creature at end of combat`. `at end of combat on your turn` prints "At the end of combat on your turn" (only the controller's end of combat step; Sidequest: Play Blitzball) |
 | `whenever you cast a spell`, `... a noncreature spell`, `... an instant or sorcery spell`, `whenever a player casts a spell` | `whenever you cast noncreature or Dragon spell` prints "a noncreature or Dragon spell"; with the alternative's own article, `noncreature or a Dragon spell`, "a noncreature spell or a Dragon spell" (the same spells) |
 | `label "Magecraft" triggered whenever you cast or copy instant or sorcery spell: ...` | "Magecraft — Whenever you cast or copy an instant or sorcery spell, ..." (a copy triggers it too, CR 707.10) |
 | `label "Heroic" triggered whenever you cast a spell that targets this: ...` | "Heroic — Whenever you cast a spell that targets this creature, ..." (any spell filter: `whenever you cast red spell that targets this`): the spell's targets as it is cast (CR 601.2c), so copies and abilities don't trigger it. The spell is the triggering object, but `it` in the effects is this creature, as Oracle has it ("put a +1/+1 counter on it"). |
@@ -919,7 +919,10 @@ battlefield under their control this turn"), `counter put this turn` ("a +1/+1 c
 under your control this turn"), `opponent dealt noncombat damage this turn` ("an opponent has been dealt
 noncombat damage this turn"; `opponent was dealt ...`: "an opponent was
 dealt ..."), `opponent was dealt 7 damage this turn` ("an opponent was dealt 7 or more
-damage this turn", any one opponent's total), `no cards in any hand` ("each
+damage this turn", any one opponent's total), `player was dealt 6 combat damage this turn` ("a
+player was dealt 6 or more combat damage this turn": any one player's
+combat damage this turn, the controller's included, CR 510.2; noncombat
+damage doesn't count), `no cards in any hand` ("each
 player has no cards in hand"), `library 20 or less` ("a library has twenty
 or fewer cards in it": any player's), `resolution 2` ("this is the second time
 this ability has resolved this turn": the resolving ability's source has
@@ -2115,6 +2118,16 @@ to battlefield` ("Then each player returns all creature cards from their
 graveyard that weren't put there this way to the battlefield.", Bringer
 of the Last Gift): every graveyard's, under their owners' control, except
 the cards the resolution put into a graveyard (CR 608.2c).
+`put all creature card from opponents graveyards put there from
+battlefield this turn onto battlefield under your control` ("Put onto the
+battlefield under your control all creature cards in your opponents'
+graveyards that were put there from the battlefield this turn.", Supper
+for Spiders): the matching cards the opponents own, under the
+controller's control; `they` after it is those permanents (`they is Food
+artifact with ability { ... } and loses other types`: "They are Food
+artifacts with \"...\"", their other card types and subtypes lost, as
+`and loses other card types` does, the reminder "(They lose all other
+types and subtypes.)" not printed).
 After either, `them` is the permanents that entered (`delayed them:
 sacrifice them at beginning of the next end step`: "Sacrifice them at the
 beginning of the next end step.", one delayed trigger about each, Push
@@ -3922,6 +3935,9 @@ after this step.").
 untap <what>` after another subject: "that player discards a card and you
 untap all lands you control", Sword of Feast and Famine),
 `gain control of <what>`, `attach to <what>` (this: "attach this Equipment to ..."),
+`attach this to chosen creature you control` ("attach it to a creature
+you control", after `transform this then`: Sidequest: Play Blitzball; the
+controller chooses the creature as it resolves, not targeted, CR 608.2d),
 `attach it to <what>` (in a trigger about another object, that object:
 "Whenever an Equipment you control enters, you may attach it to target
 creature you control"), `attach <what> to <what>` ("Attach target Equipment you control to target
@@ -4865,7 +4881,7 @@ second "gains" is dropped: "gains deathtouch and \"When this creature
 dies, ...\""; so after a keyword grant is a granted `toxic 1`:
 `until end of turn, target creature gets +1/+3 and target 1 gains flying
 and target 1 gains toxic 1` prints "Until end of turn, target creature
-gets +1/+3 and gains flying and toxic 1.", Aspirant's Ascent), `proliferate` (CR
+gets +1/+3 and gains flying and toxic 1.", Aspirant's Ascent; three in a list, `that permanent gains haste, gains ability { ... } and gains ability { ... } indefinitely`, print "That permanent gains haste, \"When this permanent leaves the battlefield, ...,\" and \"At the beginning of your end step, sacrifice this permanent.\"", Terminal Velocity: after `put artifact or creature card from hand onto battlefield`, a card of more than one type, `that permanent` is the permanent put there and its granted abilities say "this permanent"; the comma goes inside the quotation marks), `proliferate` (CR
 701.27; the engine makes the usual choices: your permanents' +1/+1 and
 loyalty counters, opponents' -1/-1 counters and poison; `proliferate X
 times`: "Proliferate X times.", that many separate proliferates), `<what>
@@ -5721,6 +5737,15 @@ under your control chosen` prints "return it to the battlefield under
 your control" (Come Back Wrong; `delayed that card: sacrifice it at
 beginning of your next end step` after it is that card). `if x 4 or
 greater, ...` is `if x 4 or more` printed "If X is 4 or greater".
+`for each color put 1 +1/+1 counter on chosen Dragon you control of that
+color win 5` ("For each color, put a +1/+1 counter on a Dragon you control
+of that color. If you put +1/+1 counters on five Dragons this way, you win
+the game.", Call the Spirit Dragons): for white, blue, black, red, and
+green in turn, the controller chooses one of their permanents matching the
+filter that has that color (not targeted, CR 608.2d; scenarios `choose
+"X"` where several could be chosen), the same one allowed for several
+colors, and puts the counters on it; with `win N`, the controller wins the
+game (CR 104.2b) if counters were put on N or more different permanents.
 `put 1 +1/+1 counter on 1 chosen Snail you control` ("put a +1/+1
 counter on a Snail you control", Wick, the Whorled Mind): the controller
 chooses one of their permanents matching the filter as it resolves (not
