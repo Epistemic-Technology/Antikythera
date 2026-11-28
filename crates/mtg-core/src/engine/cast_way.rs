@@ -126,6 +126,12 @@ impl GameState {
         })
     }
 
+    /// A graveyard card given flashback {0} until end of turn, without
+    /// flashback of its own: cast without paying its mana cost.
+    fn free_flashback(&self, id: ObjId, def: &crate::card::CardDef) -> bool {
+        def.flashback.is_none() && self.granted_flashback_free.contains(&id)
+    }
+
     /// The way `Choice::Cast` casts `id`, from where it is.
     fn cast_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
         let o = &self.objects[id];
@@ -203,12 +209,7 @@ impl GameState {
             (Zone::Hand, _) => AltCast::Hand,
             (Zone::Graveyard, _) if mayhem => AltCast::Mayhem,
             (Zone::Graveyard, _) if escape => AltCast::Escape,
-            // "gains flashback {0} until end of turn".
-            (Zone::Graveyard, _)
-                if gdef.flashback.is_none() && self.granted_flashback_free.contains(&id) =>
-            {
-                AltCast::Free
-            }
+            (Zone::Graveyard, _) if self.free_flashback(id, gdef) => AltCast::Free,
             (Zone::Exile, AltCast::Foretold) => AltCast::Foretell,
             // CR 702.170d: without paying its mana cost.
             (Zone::Exile, AltCast::Plotted) => AltCast::Free,
