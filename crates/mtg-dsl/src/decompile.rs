@@ -791,6 +791,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceMonstrous => StaticCond::Monstrous,
             StaticCondition::SourceSuspected(b) => StaticCond::Suspected(*b),
             StaticCondition::OpponentLifeAtMost(n) => StaticCond::OpponentLifeAtMost(*n),
+            StaticCondition::UnspentMana(n) => StaticCond::UnspentMana(*n),
             StaticCondition::MoreLifeThanOpponent => StaticCond::MoreLifeThanOpponent,
             StaticCondition::BasicLandTypes(n) => StaticCond::BasicLandTypes(*n),
             StaticCondition::LifeVsStarting { at_least, below } => StaticCond::LifeVsStarting {

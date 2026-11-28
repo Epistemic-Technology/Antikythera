@@ -3943,6 +3943,9 @@ pub enum StaticCond {
     Suspected(bool),
     /// `opponent life 10 or less`: "an opponent has 10 or less life".
     OpponentLifeAtMost(i32),
+    /// `6 unspent mana`: "you have six or more unspent mana" (Ozai, the
+    /// Phoenix King; CR 106.4).
+    UnspentMana(u32),
     /// `your life 30 or more`: "you have 30 or more life"; `your life
     /// total 5 or less`: "your life total is 5 or less" (The End; wording
     /// only).

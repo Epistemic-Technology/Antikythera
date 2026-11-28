@@ -9668,6 +9668,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Suspected(true) => "suspected".to_string(),
         StaticCond::Suspected(false) => "not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("opponent life {n} or less"),
+        StaticCond::UnspentMana(n) => format!("{n} unspent mana"),
         StaticCond::MoreLifeThanOpponent => "your life more than opponent".to_string(),
         StaticCond::BasicLandTypes(n) => format!("{n} basic land types"),
         StaticCond::YouDontControl(fl) => format!("you don't control {}", filter(fl)),
@@ -12164,6 +12165,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
+                K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     mtg_core::card::NameBan::Cast => "spells with chosen name can't be cast",

@@ -866,7 +866,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             n >= *at_least as usize
         }
         StaticCondition::YourTurn => state.active_player == you,
-        StaticCondition::TopCard(_) => state.condition_now(cond, you, source),
+        StaticCondition::TopCard(_) | StaticCondition::UnspentMana(_) => {
+            state.condition_now(cond, you, source)
+        }
         StaticCondition::CountAtLeast(c, n) => {
             per_count(work, Some(source), None, c) >= i32::try_from(*n).unwrap_or(i32::MAX)
         }

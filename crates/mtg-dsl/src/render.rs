@@ -26953,6 +26953,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Suspected(true) => "it's suspected".to_string(),
         StaticCond::Suspected(false) => "it's not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("an opponent has {n} or less life"),
+        StaticCond::UnspentMana(n) => format!("you have {} or more unspent mana", number_word(*n)),
         StaticCond::MoreLifeThanOpponent => "you have more life than an opponent".to_string(),
         StaticCond::BasicLandTypes(n) => format!(
             "there are {} basic land types among lands you control",
@@ -30875,6 +30876,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::KeepRedMana => {
                     "you don't lose unspent red mana as steps and phases end".to_string()
+                }
+                K::LostManaBecomesRed => {
+                    "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {

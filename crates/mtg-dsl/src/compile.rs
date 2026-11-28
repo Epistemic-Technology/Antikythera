@@ -2902,6 +2902,7 @@ impl Compiler<'_> {
             StaticCond::Monstrous => StaticCondition::SourceMonstrous,
             StaticCond::Suspected(b) => StaticCondition::SourceSuspected(*b),
             StaticCond::OpponentLifeAtMost(n) => StaticCondition::OpponentLifeAtMost(*n),
+            StaticCond::UnspentMana(n) => StaticCondition::UnspentMana(*n),
             StaticCond::MoreLifeThanOpponent => StaticCondition::MoreLifeThanOpponent,
             StaticCond::BasicLandTypes(n) => StaticCondition::BasicLandTypes(*n),
             StaticCond::LifeVsStarting {

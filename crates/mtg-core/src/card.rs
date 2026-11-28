@@ -4435,6 +4435,12 @@ pub enum StaticCondition {
     /// printed characteristics. A static ability with it bumps the
     /// characteristics cache as that card changes (`DefFlags::TOP_STATIC`).
     TopCard(ObjFilter),
+    /// "as long as you have six or more unspent mana" (Ozai, the Phoenix
+    /// King; CR 106.4): the mana in the controller's pool, restricted
+    /// mana included. A static ability with it keys the characteristics
+    /// cache on the mana pools too (`DefFlags::TOP_STATIC`,
+    /// `GameState::top_key`).
+    UnspentMana(u32),
     /// What the source did or had done to it (`SourceHistory`).
     SourceHistory(SourceHistory),
     /// "it's your first, second, or third turn of the game": it's your
@@ -8895,6 +8901,11 @@ pub enum PlayerStaticKind {
     /// 500.4, 106.4): the controller's red mana stays in their pool as
     /// each step and phase ends, cleanup included.
     KeepRedMana,
+    /// "If you would lose unspent mana, that mana becomes red instead."
+    /// (Ozai, the Phoenix King; CR 500.4, 106.4): as each step and phase
+    /// ends, the controller's mana stays in their pool as red mana, any
+    /// restriction or rider kept (the card's ruling).
+    LostManaBecomesRed,
     /// "Unlock costs you pay cost {1} less." (CR 709.5e, 601.2f): the
     /// generic mana of the controller's unlock costs is reduced by `by`.
     UnlockCost { by: u8 },
@@ -14081,7 +14092,7 @@ impl DefFlags {
             DefFlags::TOP_STATIC,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(sa)
-                    if matches!(sa.condition, Some(StaticCondition::TopCard(_)))
+                    if matches!(sa.condition, Some(StaticCondition::TopCard(_) | StaticCondition::UnspentMana(_)))
                         || sa.parts.iter().any(|m| matches!(m,
                             Modification::AddActivatedOf(f) if matches!(**f, CountExpr::LibraryTop))))
             }),

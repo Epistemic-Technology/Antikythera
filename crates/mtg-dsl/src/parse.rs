@@ -3321,6 +3321,12 @@ impl P {
                 self.pos += 6;
                 self.player_static(mtg_core::card::PlayerStaticKind::NoZeroLifeLoss)
             }
+            // "If you would lose unspent mana, that mana becomes red
+            // instead." (Ozai, the Phoenix King).
+            "lost" if self.at_words(&["lost", "mana", "becomes", "red"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::LostManaBecomesRed)
+            }
             "you" if self.at_words(&["you", "don't", "lose", "unspent", "red", "mana"]) => {
                 self.pos += 6;
                 self.player_static(mtg_core::card::PlayerStaticKind::KeepRedMana)
@@ -7867,6 +7873,15 @@ impl P {
                 life,
                 cmp,
             });
+        }
+        // `6 unspent mana`: "you have six or more unspent mana".
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && self.word_at(1).as_deref() == Some("unspent")
+            && self.word_at(2).as_deref() == Some("mana")
+        {
+            let n = self.number()?;
+            self.pos += 2;
+            return Ok(StaticCond::UnspentMana(n));
         }
         if self.eat_words(&["opponent", "life"]) {
             let n = i32::try_from(self.number()?).unwrap_or(0);

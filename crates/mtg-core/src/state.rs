@@ -4965,14 +4965,35 @@ impl GameState {
     /// a card put on top). Exact for two players.
     pub fn top_key(&self) -> u64 {
         let mut k = 0u64;
-        for p in &self.players {
+        for (i, p) in self.players.iter().enumerate() {
             let top = p
                 .library
                 .last()
                 .map_or(0, |t| u64::from(self.objects[*t].def.0) + 1);
-            k = k.rotate_left(32) ^ top;
+            // "as long as you have six or more unspent mana"
+            // (`StaticCondition::UnspentMana`): the pools change with no
+            // `cbump`, so their sizes are mixed in too.
+            let mana = u64::from(self.unspent_mana(PlayerId(u8::try_from(i).unwrap_or(0))));
+            k = k.rotate_left(32) ^ top ^ (mana << 20);
         }
         k
+    }
+
+    /// The mana in `p`'s pool (CR 106.4), restricted mana included:
+    /// "you have six or more unspent mana".
+    pub fn unspent_mana(&self, p: PlayerId) -> u32 {
+        let pool = &self.player(p).mana_pool;
+        let mut n = pool.colored.iter().sum::<u32>() + pool.colorless;
+        if !self.restricted_pool.is_empty() {
+            n += u32::try_from(
+                self.restricted_pool
+                    .iter()
+                    .filter(|u| u.player == p)
+                    .count(),
+            )
+            .unwrap_or(u32::MAX);
+        }
+        n
     }
 
     /// Printed characteristics of a card, before any effect.
@@ -6792,6 +6813,7 @@ impl GameState {
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
             // "the top card of your library is a Goblin card": by its
             // printed characteristics.
+            C::UnspentMana(n) => self.unspent_mana(you) >= *n,
             C::TopCard(f) => self.player(you).library.last().is_some_and(|t| {
                 let o = &self.objects[*t];
                 f.matches(
