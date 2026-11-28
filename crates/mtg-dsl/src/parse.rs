@@ -3987,10 +3987,18 @@ impl P {
                 let look = self.eat_word("look");
                 let your_turn = self.eat_words(&["your", "turn"]);
                 let owned = self.eat_word("owned");
+                let not_owned = !owned && self.eat_words(&["not", "owned"]);
+                let counter = if self.eat_word("with") {
+                    Some(self.counter_kind()?)
+                } else {
+                    None
+                };
                 let once = self.eat_word("once");
                 let free = self.eat_word("free");
                 let this_turn = self.eat_words(&["this", "turn"]);
                 let mut more = crate::ast::PlayExiledMore {
+                    counter,
+                    not_owned,
                     once,
                     free,
                     this_turn,
@@ -8532,9 +8540,22 @@ impl P {
                 Some(self.filter()?)
             };
             self.expect_words(&["spell", "from"])?;
+            let mut filter = filter;
+            // `from exile owned with dream counter` (Goliath Daydreamer):
+            // "from among cards you own in exile with dream counters on
+            // them".
+            if self.eat_word("exile") {
+                more.from = CastFreeFrom::Exile;
+                more.owned = self.eat_word("owned");
+                self.expect_word("with")?;
+                let kind = self.counter_kind()?;
+                self.eat_word("counter");
+                let mut f = filter.unwrap_or_default();
+                f.status.counter = Some(mtg_core::card::CounterQual::Kind(kind));
+                filter = Some(f);
             // `from graveyard` (Bilbo), `from graveyard of each opponent`
             // (Jetsam: one from each).
-            if self.eat_word("graveyard") {
+            } else if self.eat_word("graveyard") {
                 more.from = if self.eat_words(&["of", "each", "opponent"]) {
                     CastFreeFrom::OpponentGraveyards
                 } else {
@@ -14225,6 +14246,30 @@ impl P {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "a", "graveyard"])?;
                     (ChooseAct::ExileFromAnyGraveyard, f)
+                } else if !graveyard && !top && !with_spell && {
+                    let ok = card_filter(self).is_ok()
+                        && self.at_words(&["from", "that", "player's", "graveyard"]);
+                    self.pos = at;
+                    ok
+                } {
+                    // `exile up to 1 noncreature, nonland card from that
+                    // player's graveyard chosen` (Hama, the Bloodbender):
+                    // the graveyard of the last player target.
+                    let mut f = card_filter(self)?;
+                    self.expect_words(&["from", "that", "player's", "graveyard"])?;
+                    let Some(i) = self.targets.iter().rposition(|t| {
+                        matches!(
+                            t.base(),
+                            Target::Spec(TargetSpec::Player | TargetSpec::Opponent)
+                        )
+                    }) else {
+                        return self
+                            .fail("`that player's graveyard` needs a player target before it");
+                    };
+                    f.that_player = Some(mtg_core::card::ThatPlayer::Target(
+                        u8::try_from(i).unwrap_or(u8::MAX),
+                    ));
+                    (ChooseAct::ExileFromAnyGraveyard, f)
                 } else if graveyard || top || with_spell {
                     let f = card_filter(self)?;
                     self.expect_words(&["from", "your", "graveyard"])?;
@@ -14583,6 +14628,9 @@ impl P {
             mtg_core::card::PlayUntil::UntilYourNextTurn
         } else if self.eat_words(&["until", "another", "exiled"]) {
             mtg_core::card::PlayUntil::UntilAnotherExiled
+        } else if self.eat_words(&["lore", "turns"]) {
+            // "During any turn you put a lore counter on this Saga".
+            mtg_core::card::PlayUntil::LoreCounterTurns
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })
@@ -15165,7 +15213,11 @@ impl P {
     fn cast_rider(&mut self) -> R<Option<crate::ast::Rider>> {
         use crate::ast::SpendWording;
         use mtg_core::card::SpendAs;
-        let mut rider = crate::ast::Rider::default();
+        let mut rider = crate::ast::Rider {
+            your_turn: self.eat_words(&["during", "your", "turn"]),
+            ..crate::ast::Rider::default()
+        };
+        rider.waterbend = self.eat_word("waterbend");
         let kind = |p: &mut Self| {
             if p.eat_words(&["any", "type"]) {
                 Some(SpendAs::AnyType)
@@ -16305,6 +16357,28 @@ impl P {
             "exile" => {
                 if self.eat_words(&["all", "graveyards"]) {
                     return Ok(Effect::ExileAllGraveyards);
+                }
+                // `exile it from graveyard with stash counter`, `exile that
+                // card with dream counter as it resolves` (the triggering
+                // card or spell).
+                if self.in_trigger
+                    && (self.at_words(&["it", "from", "graveyard", "with"])
+                        || self.at_words(&["that", "card", "with"]))
+                {
+                    let on_resolve = self.eat_words(&["that", "card", "with"]);
+                    if !on_resolve {
+                        self.pos += 4;
+                    }
+                    let kind = self.counter_kind()?;
+                    self.eat_word("counter");
+                    if on_resolve {
+                        self.expect_words(&["as", "it", "resolves"])?;
+                    }
+                    return Ok(Effect::ExileWithCounter {
+                        what: Recipient::TriggeringObject,
+                        kind,
+                        on_resolve,
+                    });
                 }
                 // `exile that spell suspended 4` (Taigam, Master
                 // Opportunist).
@@ -18818,6 +18892,11 @@ impl P {
     /// N`, `life`, or a filter (`creature you control`, `Elf on
     /// battlefield`).
     fn count_expr(&mut self) -> R<crate::ast::CountExpr> {
+        // `those cards still exiled`: "of those cards that are still
+        // exiled", in a delayed trigger.
+        if self.in_delayed && self.eat_words(&["those", "cards", "still", "exiled"]) {
+            return Ok(crate::ast::CountExpr::ThoseStillExiled);
+        }
         // `total power those creatures` (a batch trigger's): before the
         // filter counts' `total power <filter>`.
         if self.eat_words(&["total", "power", "those", "creatures"]) {
@@ -25068,6 +25147,11 @@ impl P {
                     || (p.word_at(n).as_deref() == Some("that")
                         && p.word_at(n + 1).as_deref() == Some("has"))
                     || p.word_at(n).as_deref() == Some("or")
+                    // "an instant or sorcery spell from your hand" (Goliath
+                    // Daydreamer).
+                    || (p.word_at(n).as_deref() == Some("from")
+                        && p.word_at(n + 1).as_deref() == Some("your")
+                        && p.word_at(n + 2).as_deref() == Some("hand"))
             };
             let simple = (self.at_word("spell") && !suffix_after(self, 1))
                 || (self.at_words(&["noncreature", "spell"]) && !suffix_after(self, 2))

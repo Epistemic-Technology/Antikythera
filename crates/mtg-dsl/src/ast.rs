@@ -47,6 +47,11 @@ pub struct Rider {
     pub each: bool,
     /// `lands tapped`: ". Each land played this way enters tapped".
     pub land_tapped: bool,
+    /// `waterbend`: " by waterbending {X} rather than paying its mana
+    /// cost, where X is its mana value" (`CastRider::waterbend`).
+    pub waterbend: bool,
+    /// `during your turn`: " during your turn" (`CastRider::your_turn`).
+    pub your_turn: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -573,6 +578,11 @@ pub enum CountExpr {
     /// `count each 2 creature you control`: "2 life for each creature
     /// you control".
     Times(u32, Box<CountExpr>),
+    /// `those cards still exiled`: "of those cards that are still exiled"
+    /// ("for each of those cards that are still exiled", in a delayed
+    /// trigger: the cards the resolution that created it exiled,
+    /// Dragonhawk, Fate's Tempest).
+    ThoseStillExiled,
     /// `half down <count>`, `half up <count>`: "half the number of
     /// artifacts you control, rounded down"; `every 7 <count>`: "for every
     /// seven cards in your graveyard" (rounded down).
@@ -3691,6 +3701,11 @@ pub struct PlayExiledMore {
     pub this_turn: bool,
     /// `if <condition>` last: "As long as <condition>, you may ...".
     pub condition: Option<Box<StaticCond>>,
+    /// `with stash counter`: "... cards with stash counters on them from
+    /// exile" rather than the cards exiled with the source
+    /// (`PlayExiledMore::counter`); `not owned`: "cards you don't own".
+    pub counter: Option<mtg_core::card::CounterKind>,
+    pub not_owned: bool,
 }
 
 /// A turn-log count (`TurnEvent`) the card language words by its own
@@ -8269,6 +8284,17 @@ pub enum Effect {
     /// becomes plotted." (Lilah, Undefeated Slickshot).
     PlotOnResolve {
         what: Recipient,
+    },
+    /// `exile it from graveyard with stash counter`: "exile it from their
+    /// graveyard with a stash counter on it" (Tinybones, Bauble Burglar);
+    /// `exile that card with dream counter as it resolves` (`on_resolve`):
+    /// "exile that card with a dream counter on it instead of putting it
+    /// into your graveyard as it resolves" (Goliath Daydreamer). The
+    /// triggering card or spell only.
+    ExileWithCounter {
+        what: Recipient,
+        kind: mtg_core::card::CounterKind,
+        on_resolve: bool,
     },
     /// `unlock a locked door of <recipient>`, `unlock a locked door of a
     /// Room you control` (`own`), `lock or unlock a door of <recipient>`

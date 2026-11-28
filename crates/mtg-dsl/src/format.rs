@@ -1364,6 +1364,18 @@ impl Fmt {
                 },
                 self.recipient(*what, t)
             ),
+            Effect::ExileWithCounter {
+                kind, on_resolve, ..
+            } => {
+                if *on_resolve {
+                    format!(
+                        "exile that card with {} as it resolves",
+                        counter(*kind, Num::N(1))
+                    )
+                } else {
+                    format!("exile it from graveyard with {}", counter(*kind, Num::N(1)))
+                }
+            }
             Effect::PlotOnResolve { what } => {
                 if *what == Recipient::TriggeringObject {
                     "plot that spell as it resolves".to_string()
@@ -1689,6 +1701,7 @@ impl Fmt {
                     mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
                     mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                    mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                 },
                 rider_text(rider.as_ref()),
             ),
@@ -1733,6 +1746,7 @@ impl Fmt {
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     }
                 );
                 if *first {
@@ -1964,6 +1978,7 @@ impl Fmt {
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+                        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     }
                 );
                 if *this_creature {
@@ -3456,17 +3471,41 @@ impl Fmt {
                         let _ = write!(s, " with mana value up to {}", num(*n));
                     }
                 } else {
+                    // `spell from exile owned with dream counter`.
+                    let counted = match (more.from, f) {
+                        (mtg_core::card::CastFreeFrom::Exile, Some(spells)) => {
+                            let mut spells = spells.clone();
+                            let kind = match spells.status.counter.take() {
+                                Some(mtg_core::card::CounterQual::Kind(kind)) => kind,
+                                _ => mtg_core::card::CounterKind::Any,
+                            };
+                            Some((spells, kind))
+                        }
+                        _ => None,
+                    };
+                    let f = match &counted {
+                        Some((spells, _)) if *spells == Filter::default() => None,
+                        Some((spells, _)) => Some(spells),
+                        None => f.as_ref(),
+                    };
                     if let Some(f) = f {
                         s.push_str(&filter(f));
                         s.push(' ');
                     }
                     s.push_str(match more.from {
+                        mtg_core::card::CastFreeFrom::Exile => "spell from exile",
                         mtg_core::card::CastFreeFrom::Hand => "spell from hand",
                         mtg_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
                         mtg_core::card::CastFreeFrom::OpponentGraveyards => {
                             "spell from graveyard of each opponent"
                         }
                     });
+                    if let Some((_, k)) = counted {
+                        if more.owned {
+                            s.push_str(" owned");
+                        }
+                        let _ = write!(s, " with {} counter", k.name());
+                    }
                     if let Some(n) = max {
                         let _ = write!(s, " with mana value up to {}", num(*n));
                     }
@@ -4938,6 +4977,22 @@ impl Fmt {
                     ChooseAct::ExileFromHand => {
                         format!("exile {n} {f} {cs} from your hand chosen")
                     }
+                    // `exile up to 1 noncreature, nonland card from that
+                    // player's graveyard chosen`.
+                    ChooseAct::ExileFromAnyGraveyard if filter_ref.that_player.is_some() => {
+                        let g = Filter {
+                            that_player: None,
+                            ..filter_ref.clone()
+                        };
+                        if g == Filter::default() {
+                            format!("exile {n} {cs} from that player's graveyard chosen")
+                        } else {
+                            format!(
+                                "exile {n} {} {cs} from that player's graveyard chosen",
+                                filter(&g)
+                            )
+                        }
+                    }
                     ChooseAct::ExileFromAnyGraveyard if unfiltered => {
                         format!("exile {n} {cs} from a graveyard chosen")
                     }
@@ -5597,6 +5652,7 @@ fn play_until_text(until: mtg_core::card::PlayUntil) -> &'static str {
         mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
         mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
+        mtg_core::card::PlayUntil::LoreCounterTurns => "lore turns",
     }
 }
 
@@ -5612,8 +5668,14 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
         SpendAs::AnyType => "any type",
     };
     let mut s = String::new();
+    if r.your_turn {
+        s.push_str(" during your turn");
+    }
+    if r.waterbend {
+        s.push_str(" waterbend");
+    }
     if !kind.is_empty() {
-        s = match r.wording {
+        let spend = match r.wording {
             SpendWording::CanBeSpent => format!(" {kind}"),
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
@@ -5623,6 +5685,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::SpellsThisWay => format!(" {kind} spells this way"),
             SpendWording::ASpellThisWay => format!(" {kind} a spell this way"),
         };
+        s.push_str(&spend);
     }
     if r.more > 0 {
         let _ = write!(s, " costs {{{}}} more", r.more);
@@ -6023,6 +6086,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         ),
         CountExpr::Life => "life".to_string(),
         CountExpr::Speed => "speed".to_string(),
+        CountExpr::ThoseStillExiled => "those cards still exiled".to_string(),
         CountExpr::BlockingIt { beyond: 0 } => "creature blocking it".to_string(),
         CountExpr::BlockingIt { beyond } => format!("creature blocking it beyond {beyond}"),
         CountExpr::GreatestPower(f) => format!("greatest power {}", filter(f)),
@@ -11647,6 +11711,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *owned {
                 s.push_str(" owned");
+            }
+            if more.not_owned {
+                s.push_str(" not owned");
+            }
+            if let Some(k) = more.counter {
+                let _ = write!(s, " with {} counter", k.name());
             }
             if more.once {
                 s.push_str(" once");

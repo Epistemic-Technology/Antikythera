@@ -1714,7 +1714,7 @@ fn per_count(
         CountExpr::ExiledWith(f) => {
             source.map_or(0, |s| state.count_exiled_with(s, f.as_ref(), you))
         }
-        CountExpr::LastChosen => return 0,
+        CountExpr::LastChosen | CountExpr::ThoseStillExiled => return 0,
         CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
             return source.map_or(0, |s| {
                 i32::try_from(state.exiled_with_count(s, count)).unwrap_or(i32::MAX)

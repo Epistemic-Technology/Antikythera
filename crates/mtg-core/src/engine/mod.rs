@@ -312,6 +312,10 @@ impl Engine {
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
                 state.exile_static_sources += u32::from(def.flags().has_exile_static());
+                state.counter_play_sources += u32::from(def.flags().has_counter_play());
+                if def.flags().has_counter_play() {
+                    state.exile_casts.get_or_insert_with(Box::default).riders = true;
+                }
                 state.foreign_activated_sources += u32::from(def.flags().has_foreign_activated());
                 state.mana_from_watchers += u32::from(def.flags().watches_mana_from());
                 state.renamed |= def.flags().has_renames();
@@ -588,6 +592,8 @@ impl GameState {
             damaged_players_this_turn: Vec::new(),
             combat_damaged_players_this_turn: Vec::new(),
             counters_put_this_turn: Vec::new(),
+            lore_put_this_turn: Vec::new(),
+            remembered_exiles: Vec::new(),
             dealt_damage_ever: Vec::new(),
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,
@@ -739,6 +745,8 @@ impl GameState {
             top_play_sources: 0,
             top_static_sources: 0,
             exile_static_sources: 0,
+            counter_play_sources: 0,
+            exile_on_resolve: Vec::new(),
             top_grants: Vec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
@@ -3028,7 +3036,7 @@ impl GameState {
         let def = self.pool.get(o.def);
         let mut sources = self.mana_sources(o.controller);
         let keywords = self.spell_keywords(o.controller, def, spell).0;
-        let bend = Self::bend_cap(def, cast, 0);
+        let bend = Self::bend_cap(def, cast, 0, o.alt);
         if Keyword::helps_pay(keywords) || bend > 0 {
             sources.extend(self.helper_sources(o.controller, keywords, bend));
         }
@@ -4099,6 +4107,7 @@ impl GameState {
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();
+            self.lore_put_this_turn.clear();
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.damaged_by_this_turn.clear();
@@ -4213,6 +4222,11 @@ impl GameState {
                                     s.zone == Zone::Battlefield && s.controller == pe.player
                                 })
                             }
+                            // No lore counter goes on a Saga gone from the
+                            // battlefield (CR 400.7).
+                            crate::card::PlayUntil::LoreCounterTurns => objects
+                                .get(pe.source)
+                                .is_some_and(|s| s.zone == Zone::Battlefield),
                         }
                     });
                 }

@@ -1582,7 +1582,18 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         SpendAs::AnyType => Some("any type"),
     };
     let spell = if plural { "them" } else { "that spell" };
-    let mut s = match (kind, r.wording) {
+    // "... during your turn by waterbending {X} rather than paying its
+    // mana cost, where X is its mana value" (Hama, the Bloodbender).
+    let mut s = String::new();
+    if r.your_turn {
+        s.push_str(" during your turn");
+    }
+    if r.waterbend {
+        s.push_str(
+            " by waterbending {X} rather than paying its mana cost, where X is its mana value",
+        );
+    }
+    let spend = match (kind, r.wording) {
         (None, _) => String::new(),
         (Some(k), SpendWording::CanBeSpent) => {
             format!(", and mana of {k} can be spent to cast {spell}")
@@ -1609,6 +1620,7 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             format!(". Mana of {k} can be spent to cast a spell this way")
         }
     };
+    s.push_str(&spend);
     if r.more > 0 {
         let (each, by) = if r.more_opponents {
             ("A", " by an opponent")
@@ -7171,6 +7183,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::Life => return "your life total".to_string(),
         CountExpr::Speed => return "your speed".to_string(),
+        CountExpr::ThoseStillExiled => {
+            return if each {
+                "for each of those cards that are still exiled".to_string()
+            } else {
+                "the number of those cards that are still exiled".to_string()
+            };
+        }
         CountExpr::BlockingIt { beyond } => {
             let rest = match beyond {
                 0 => String::new(),
@@ -9852,6 +9871,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             ))
         }
+        // "exile it from their graveyard with a stash counter on it",
+        // "exile that card with a dream counter on it instead of putting
+        // it into your graveyard as it resolves".
+        Effect::ExileWithCounter {
+            kind, on_resolve, ..
+        } => {
+            let c = counters(Num::N(1), *kind);
+            Clause::imperative(if *on_resolve {
+                format!(
+                    "exile that card with {c} on it instead of putting it into your graveyard as it resolves"
+                )
+            } else {
+                format!("exile it from their graveyard with {c} on it")
+            })
+        }
         Effect::PlotOnResolve { what } => {
             let s = if *what == Recipient::TriggeringObject {
                 "that spell".to_string()
@@ -10158,6 +10192,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => "Until end of turn",
                     PlayUntil::EndOfYourNextTurn => "Until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
+                    PlayUntil::LoreCounterTurns => "During any turn you put a lore counter on this Saga",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -10177,6 +10212,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                     PlayUntil::EndOfYourNextTurn => "until the end of your next turn",
                     PlayUntil::UntilYourNextTurn => "until your next turn",
+                    PlayUntil::LoreCounterTurns => "during any turn you put a lore counter on this Saga",
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
@@ -10355,7 +10391,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::YourNextEndStep
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled => {
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
                     " until their next end step"
                 }
             };
@@ -10397,7 +10433,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::EndOfYourNextTurn => {
                     format!("until the end of your next turn, you may {verb} {what}{free}{tail}")
                 }
-                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled => {
+                PlayUntil::YourNextEndStep | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => {
                     format!("until your next end step, you may {verb} {what}{free}{tail}")
                 }
                 PlayUntil::UntilYourNextTurn => {
@@ -10586,6 +10622,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     self_noun(ctx.card)
                 ));
             }
+            // "For as long as you control Hama, you may cast the exiled
+            // card ...".
+            if *first && *until == PlayUntil::WhileYouControlSource {
+                let who = if *eot {
+                    "this creature".to_string()
+                } else {
+                    ctx.source_name()
+                };
+                return Clause::imperative(format!(
+                    "For as long as you control {who}, {you} may {verb} {what}{free}{tail}"
+                ));
+            }
             if *first {
                 let when = match until {
                     PlayUntil::UntilYourNextTurn => "Until your next turn",
@@ -10594,7 +10642,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled => "Until your next end step",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
             } else {
@@ -10604,7 +10652,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::ThisTurn => " this turn",
                     PlayUntil::EndOfYourNextTurn => " until the end of your next turn",
                     PlayUntil::YourNextEndStep => " until your next end step",
-                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled => "",
+                    PlayUntil::Forever | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
                     PlayUntil::WhileYouControlSource => {
                         return Clause::imperative(format!(
                             "{you} may {verb} {what}{free} for as long as you control {}{tail}",
@@ -10644,7 +10692,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep => " until their next end step",
                     PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
-                    | PlayUntil::UntilAnotherExiled => "",
+                    | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
                 };
                 return Clause::imperative(format!(
                     "for each of those cards, its owner may {verb} it{when}{tail}"
@@ -10672,7 +10720,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever if *remains => " for as long as it remains exiled",
                 PlayUntil::Forever
                 | PlayUntil::WhileYouControlSource
-                | PlayUntil::UntilAnotherExiled => "",
+                | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
@@ -14736,7 +14784,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // CR 608.2g: "You may cast a noncreature spell from your hand
             // without paying its mana cost."
             let what_r = what;
+            // "a spell from among cards you own in exile with dream
+            // counters on them" (Goliath Daydreamer): the counter is the
+            // place's, not the spell's.
+            let in_exile;
+            let stripped;
+            let filter = if let (mtg_core::card::CastFreeFrom::Exile, Some(f)) = (more.from, filter)
+            {
+                let mut g = f.clone();
+                let k = match g.status.counter.take() {
+                    Some(mtg_core::card::CounterQual::Kind(k)) => k.name(),
+                    _ => "",
+                };
+                in_exile = format!(
+                    "from among cards {}in exile with {k} counters on them",
+                    if more.owned { "you own " } else { "" }
+                );
+                stripped = (g != Filter::default()).then_some(g);
+                &stripped
+            } else {
+                in_exile = String::new();
+                filter
+            };
             let from_words = match more.from {
+                mtg_core::card::CastFreeFrom::Exile => in_exile.as_str(),
                 mtg_core::card::CastFreeFrom::Hand => "from your hand",
                 mtg_core::card::CastFreeFrom::Graveyard => "from your graveyard",
                 mtg_core::card::CastFreeFrom::OpponentGraveyards => {
@@ -15513,6 +15584,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     cards_phrase(filter, ctx.card, false)
                 ));
             }
+            // "from that player's graveyard": the graveyard, not the
+            // card, says whose.
+            let that_graveyard =
+                *act == ChooseAct::ExileFromAnyGraveyard && filter.that_player.is_some();
+            let unrelated;
+            let filter = if that_graveyard {
+                unrelated = Filter {
+                    that_player: None,
+                    ..filter.clone()
+                };
+                &unrelated
+            } else {
+                filter
+            };
             let one = *count == Num::N(1) && !*up_to;
             let n = if *count == Num::N(crate::ast::ANY_NUMBER) && !*up_to {
                 "all".to_string()
@@ -15652,6 +15737,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("{n} cards")
                     };
                     format!("exile {n} from an opponent's graveyard")
+                }
+                // "Exile up to one noncreature, nonland card from that
+                // player's graveyard." (Hama, the Bloodbender).
+                ChooseAct::ExileFromAnyGraveyard if that_graveyard => {
+                    format!("exile {} from that player's graveyard", cards())
                 }
                 ChooseAct::ExileFromAnyGraveyard => {
                     format!("exile {} from a graveyard", cards())
@@ -29818,6 +29908,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 "You"
             };
+            // "During your turn, you may play cards you don't own with
+            // stash counters on them from exile, and mana of any type can
+            // be spent to cast those spells." (Tinybones, Bauble Burglar).
+            if let Some(k) = more.counter {
+                let whose = if more.not_owned {
+                    "cards you don't own"
+                } else {
+                    whose
+                };
+                let verb = if *lands && all { "play" } else { "cast" };
+                let mut s = format!(
+                    "{lead} may {verb} {whose} with {} counters on them from exile",
+                    k.name()
+                );
+                if more.any_type {
+                    s.push_str(", and mana of any type can be spent to cast those spells");
+                }
+                s.push('.');
+                return s;
+            }
             // "As long as there are seven or more cards in your graveyard,
             // you may cast the exiled card, and mana of any type can be
             // spent to cast that spell." (Null Summoner).

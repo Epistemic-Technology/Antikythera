@@ -539,6 +539,11 @@ pub enum AltCast {
     /// {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
     /// cast."): X is 0.
     Granted,
+    /// Cast from exile "by waterbending {X} rather than paying its mana
+    /// cost, where X is its mana value" (Hama, the Bloodbender; CR 118.9,
+    /// 701.67a): that much generic mana, which the caster's untapped
+    /// artifacts and creatures may each pay {1} of; the spell's X is 0.
+    Waterbend,
 }
 
 /// The mana spent to cast a spell (CR 601.2h), as much as cards ask
@@ -2319,6 +2324,16 @@ pub struct GameState {
     /// more +1/+1 counters on this creature this turn"), each once; kept
     /// only with such a card in the pool (`CardPool::HISTORY_COUNTERS`).
     pub counters_put_this_turn: Vec<(ObjId, PlayerId, bool)>,
+    /// The Sagas their controller put a lore counter on this turn (as one
+    /// entered, as their first main phase began, or by an effect):
+    /// "During any turn you put a lore counter on this Saga"
+    /// (`PlayUntil::LoreCounterTurns`). Cleared as each turn begins.
+    pub lore_put_this_turn: Vec<ObjId>,
+    /// The groups of cards resolutions exiled that a delayed trigger they
+    /// created counts ("for each of those cards that are still exiled",
+    /// `CountExpr::ThoseStillExiled`): the delayed ability's
+    /// `trigger_amount` is its group's index plus one.
+    pub remembered_exiles: Vec<SmallVec<[ObjId; 4]>>,
     /// Sources that have dealt damage, and whether combat damage, since
     /// they became the objects they are ("as long as it hasn't dealt
     /// damage yet"), each once; kept only with such a card in the pool
@@ -2728,6 +2743,14 @@ pub struct GameState {
     /// (`AbilityDef::PlayerStatic`): land plays, player targeting, and
     /// casting look for them only when there are any.
     pub player_static_sources: u32,
+    /// Battlefield permanents with a permission to play exiled cards by a
+    /// counter on them (`DefFlags::COUNTER_PLAY`): offers walk the exile
+    /// zones for such cards only while there are any.
+    pub counter_play_sources: u32,
+    /// Spells on the stack to be exiled with a counter as they resolve,
+    /// instead of going to the graveyard (`Effect::ExileWithCounter` with
+    /// `on_resolve`, CR 608.2n).
+    pub exile_on_resolve: Vec<(ObjId, crate::card::CounterKind)>,
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,

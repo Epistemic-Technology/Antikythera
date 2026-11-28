@@ -628,6 +628,11 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // CR 714.3a: its controller put a lore counter on the Saga as it
+        // entered ("During any turn you put a lore counter on this Saga").
+        if to == Zone::Battlefield && self.objects[new].counters(CounterKind::Lore) > 0 {
+            self.lore_put_this_turn.push(new);
+        }
         // CR 607.2a: a card the resolving ability of a permanent that
         // refers to "cards exiled with" it exiles is linked to it.
         if let Some(src) = self.linking
@@ -1152,6 +1157,12 @@ impl GameState {
             self.top_play_sources += d(flags.has_top_play());
             self.top_static_sources += d(flags.has_top_static());
             self.exile_static_sources += d(flags.has_exile_static());
+            self.counter_play_sources += d(flags.has_counter_play());
+            // "... and mana of any type can be spent to cast those
+            // spells": offers and payment look for permission riders.
+            if flags.has_counter_play() {
+                self.exile_casts.get_or_insert_with(Box::default).riders = true;
+            }
             self.foreign_activated_sources += d(flags.has_foreign_activated());
             self.mana_from_watchers += d(flags.watches_mana_from());
         } else {
@@ -1185,6 +1196,7 @@ impl GameState {
             self.top_play_sources -= d(flags.has_top_play());
             self.top_static_sources -= d(flags.has_top_static());
             self.exile_static_sources -= d(flags.has_exile_static());
+            self.counter_play_sources -= d(flags.has_counter_play());
             self.foreign_activated_sources -= d(flags.has_foreign_activated());
             self.mana_from_watchers -= d(flags.watches_mana_from());
             // Whatever it controlled goes back (CR 611.2c does not apply to
@@ -2338,6 +2350,10 @@ impl GameState {
         o.add_counters(kind, n);
         let by = self.effect_controller.unwrap_or(o.controller);
         let on = o.controller;
+        // "During any turn you put a lore counter on this Saga".
+        if kind == CounterKind::Lore && by == on && !self.lore_put_this_turn.contains(&id) {
+            self.lore_put_this_turn.push(id);
+        }
         if kind == CounterKind::PlusOnePlusOne {
             self.log_event(TurnEvent::PlusCountersOn, on, 1);
             self.log_event(TurnEvent::PlusCountersBy, by, 1);

@@ -328,6 +328,7 @@ impl Decompiler<'_> {
             C::Permanents(f) => A::Permanents(self.filter(f)),
             C::Life => A::Life,
             C::Speed => A::Speed,
+            C::ThoseStillExiled => A::ThoseStillExiled,
             C::CardsInHand => A::CardsInHand,
             C::CardsInGraveyard(f) => A::CardsInGraveyard(f.as_ref().map(|f| self.filter(f))),
             C::CardsInAllGraveyards(f) => A::CardsInGraveyards {
@@ -2592,6 +2593,15 @@ impl Decompiler<'_> {
             },
             CoreEffect::BecomePlotted { what } => Effect::BecomePlotted { what: r(*what) },
             CoreEffect::PlotOnResolve { what } => Effect::PlotOnResolve { what: r(*what) },
+            CoreEffect::ExileWithCounter {
+                what,
+                kind,
+                on_resolve,
+            } => Effect::ExileWithCounter {
+                what: r(*what),
+                kind: *kind,
+                on_resolve: *on_resolve,
+            },
             CoreEffect::Door { what, own, lock } => Effect::Door {
                 what: r(*what),
                 own: *own,
@@ -4010,6 +4020,8 @@ impl Decompiler<'_> {
                     once: more.once,
                     free: more.free,
                     this_turn: more.this_turn,
+                    counter: more.counter,
+                    not_owned: more.not_owned,
                     the_card: false,
                     condition: more
                         .condition
@@ -4381,5 +4393,7 @@ fn ast_rider(r: mtg_core::card::CastRider, more_opponents: bool) -> Option<crate
         life: r.life,
         each: false,
         land_tapped: r.land_tapped,
+        waterbend: r.waterbend,
+        your_turn: r.your_turn,
     })
 }

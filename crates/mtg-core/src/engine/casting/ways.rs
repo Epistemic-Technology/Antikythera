@@ -123,6 +123,8 @@ impl GameState {
                 life: a.life && b.life,
                 bottom: a.bottom && b.bottom,
                 land_tapped: a.land_tapped && b.land_tapped,
+                waterbend: a.waterbend && b.waterbend,
+                your_turn: a.your_turn && b.your_turn,
             })
             .unwrap_or_default();
         // "Mana of any type can be spent to cast those spells." (a
@@ -161,6 +163,9 @@ impl GameState {
                     out.remove = out.remove.max(more.remove);
                 }
             }
+        }
+        if self.counter_play_sources > 0 {
+            self.counter_permission_more(p, id, &mut out);
         }
         out
     }
@@ -564,6 +569,12 @@ impl GameState {
             (_, false) if alt == AltCast::Warp && def.warp.is_some() => {
                 reqs(def.warp.as_ref().expect("checked"))
             }
+            // CR 118.9, 701.67a: "waterbending {X} rather than paying its
+            // mana cost, where X is its mana value" (X is 0).
+            (_, false) if alt == AltCast::Waterbend => ManaRequirement {
+                generic: def.mana_cost.mana_value(),
+                ..ManaRequirement::default()
+            },
             // CR 701.65a: {2} rather than its mana cost (X is 0).
             (_, false) if alt == AltCast::Airbend => ManaRequirement {
                 generic: 2,
@@ -635,7 +646,7 @@ impl GameState {
     ) -> Option<Sources> {
         let (p, def) = (b.p, b.def);
         let keywords = self.spell_keywords(p, def, b.id).0;
-        let bend = Self::bend_cap(def, b.cast, b.x);
+        let bend = Self::bend_cap(def, b.cast, b.x, b.alt);
         let helped = Keyword::helps_pay(keywords) || bend > 0;
         let restricted = match (self.restricted_mana_possible(), &def.printed) {
             (false, _) | (_, None) => None,
