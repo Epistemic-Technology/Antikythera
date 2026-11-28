@@ -1652,6 +1652,7 @@ impl Fmt {
                     mtg_core::card::PlayUntil::Forever => "forever",
                     mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
                     mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
+                    mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                 },
                 rider_text(rider.as_ref()),
             ),
@@ -1695,6 +1696,7 @@ impl Fmt {
                         mtg_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
+                        mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                     }
                 );
                 if *first {
@@ -1912,6 +1914,7 @@ impl Fmt {
                         mtg_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
                         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
+                        mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                     }
                 );
                 if *this_creature {
@@ -5440,6 +5443,7 @@ fn play_until_text(until: mtg_core::card::PlayUntil) -> &'static str {
         mtg_core::card::PlayUntil::Forever => "remains",
         mtg_core::card::PlayUntil::WhileYouControlSource => "while you control this",
         mtg_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
+        mtg_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
     }
 }
 
@@ -6938,6 +6942,12 @@ fn filter_one(f: &Filter) -> String {
         words.push("late".to_string());
     }
     match f.that_player {
+        Some(mtg_core::card::ThatPlayer::TargetOrController {
+            n,
+            planeswalker: false,
+        }) if f.they_control && f.who.is_none() => {
+            words.push(format!("they {} control", n + 1));
+        }
         Some(_) if f.they_control => words.push("they control".to_string()),
         Some(mtg_core::card::ThatPlayer::Acting) => words.push("they control".to_string()),
         Some(mtg_core::card::ThatPlayer::Triggering) => {
@@ -10795,7 +10805,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             } else {
                 format!(" {}", filter(f))
             };
-            if let Some((kind, can, abilities)) = spend {
+            if let Some((kind, can, abilities, only)) = spend {
                 let from = spell_from(*from);
                 let kind = if *kind == mtg_core::card::SpendAs::AnyType {
                     "any type"
@@ -10803,7 +10813,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "any color"
                 };
                 let can = if *can { " can" } else { "" };
-                let abilities = if *abilities { " and abilities" } else { "" };
+                let abilities = if *only {
+                    " abilities only"
+                } else if *abilities {
+                    " and abilities"
+                } else {
+                    ""
+                };
                 let _ = writeln!(
                     out,
                     "{indent}spells{subject} you cast{from} have spend {kind}{can}{abilities}"
@@ -11007,6 +11023,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Scavenge(c) => format!("scavenge {c}"),
                 crate::ast::Mechanic::Dash(c) => format!("dash {c}"),
                 crate::ast::Mechanic::Warp(c) => format!("warp {c}"),
+                crate::ast::Mechanic::WarpLife(c, n) => format!("warp {c}, pay {n} life"),
+                crate::ast::Mechanic::WarpGraveyard => "warp from graveyard".to_string(),
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),
@@ -11404,6 +11422,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if *owned {
                 s.push_str(" owned");
+            }
+            if more.once {
+                s.push_str(" once");
+            }
+            if more.free {
+                s.push_str(" free");
+            }
+            if more.this_turn {
+                s.push_str(" this turn");
             }
             if more.the_card {
                 s.push_str(" the card");

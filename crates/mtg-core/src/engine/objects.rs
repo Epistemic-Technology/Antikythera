@@ -937,6 +937,23 @@ impl GameState {
                 until,
                 to_hand: false,
                 chosen: false,
+                turn: self.turn_number,
+            });
+        }
+        // "You may play that card until you exile another card with this
+        // creature." (CR 607.2a): a new card linked to the source ends
+        // the permission for the ones before it.
+        if let Some(e) = &mut self.exile_casts
+            && e.playable.iter().any(|pe| {
+                pe.until == crate::card::PlayUntil::UntilAnotherExiled
+                    && pe.source == source
+                    && pe.card != card
+            })
+        {
+            e.playable.retain(|pe| {
+                pe.until != crate::card::PlayUntil::UntilAnotherExiled
+                    || pe.source != source
+                    || pe.card == card
             });
         }
         // A permission to cast the linked cards with a rider ("Mana of any

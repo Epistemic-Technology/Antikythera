@@ -4178,7 +4178,8 @@ impl GameState {
                                 true
                             }
                             crate::card::PlayUntil::YourNextEndStep
-                            | crate::card::PlayUntil::UntilYourNextTurn => true,
+                            | crate::card::PlayUntil::UntilYourNextTurn
+                            | crate::card::PlayUntil::UntilAnotherExiled => true,
                             // Ends when its source leaves or changes
                             // control (CR 400.7).
                             crate::card::PlayUntil::WhileYouControlSource => {

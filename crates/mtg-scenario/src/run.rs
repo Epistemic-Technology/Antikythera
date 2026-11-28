@@ -1455,6 +1455,10 @@ impl Runner {
                         Choice::CastEvoke(self.in_hand(a.line, d.player, name)?)
                     } else if *dashed {
                         Choice::CastDash(self.in_hand(a.line, d.player, name)?)
+                    } else if *warped && *from_graveyard {
+                        // "You may cast this card from your graveyard using
+                        // its warp ability." (Timeline Culler).
+                        Choice::CastWarp(self.in_graveyard(a.line, d.player, name)?)
                     } else if *warped {
                         Choice::CastWarp(self.in_hand(a.line, d.player, name)?)
                     } else if *free {

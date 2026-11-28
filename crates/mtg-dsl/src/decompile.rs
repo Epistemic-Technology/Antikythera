@@ -3919,6 +3919,9 @@ impl Decompiler<'_> {
                     finality: more.finality,
                     life: more.life,
                     remove: more.remove,
+                    once: more.once,
+                    free: more.free,
+                    this_turn: more.this_turn,
                     the_card: false,
                     condition: more
                         .condition
@@ -3972,6 +3975,7 @@ impl Decompiler<'_> {
                         g.spend,
                         false,
                         g.spend_abilities,
+                        g.abilities_only,
                     )),
                     // "you control": the stack keywords.
                     control: g.keywords.contains(mtg_core::card::Keyword::Lifelink)

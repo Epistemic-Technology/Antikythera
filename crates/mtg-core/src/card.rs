@@ -3354,11 +3354,18 @@ pub enum PlayUntil {
     /// begins (CR 611.2b; `PlayableExile::own_ends` holds that player's
     /// index).
     UntilYourNextTurn,
+    /// "You may play that card until you exile another card with this
+    /// creature." (Superior Foes of Spider-Man; CR 607.2a): the card is
+    /// linked to the source, and the permission ends when the source's
+    /// abilities exile another card (`link_exile`). It doesn't end when
+    /// the source leaves the battlefield.
+    UntilAnotherExiled,
 }
 
 /// The rest of a permission to play the cards exiled with a permanent
 /// (`AbilityDef::PlayExiled`, CR 601.3, 607.2a).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed rider
 pub struct PlayExiledMore {
     /// "Mana of any type can be spent to cast those spells." (CR 609.4b).
     pub spend: SpendAs,
@@ -3382,6 +3389,19 @@ pub struct PlayExiledMore {
     /// is cast (`GameState::exile_cast_costs`); 0 for none.
     #[serde(default)]
     pub remove: u8,
+    /// "Once each turn, you may cast ..." (Maralen, Fae Ascendant): one
+    /// spell each turn by this permission (`activated_once`, keyed by the
+    /// source and the ability), recorded as the cast begins.
+    #[serde(default)]
+    pub once: bool,
+    /// "... without paying its mana cost" (CR 118.9): cast
+    /// `AltCast::Free`.
+    #[serde(default)]
+    pub free: bool,
+    /// "from among cards exiled with Maralen this turn": only the cards
+    /// the source exiled this turn (`LinkedExile::turn`).
+    #[serde(default)]
+    pub this_turn: bool,
 }
 
 /// How a player may spend mana on a spell or an ability (CR 609.4b).
@@ -8030,6 +8050,9 @@ impl Effect {
                 }
                 | Effect::ExileFromHand { .. }
                 | Effect::ExileFromGraveyardOrHand { .. }
+                // "You may exile a nonland card from their hand or the
+                // chosen creature" (Cloak and Dagger, Entwined).
+                | Effect::ExileHandOrTarget { .. }
                 | Effect::DrawDiscardDrawn { .. }
                 | Effect::DiscardRandom { .. }
                 | Effect::DiscardChosen { .. }
@@ -11889,6 +11912,12 @@ pub struct SpellGrant {
     /// were mana of any color.").
     #[serde(default)]
     pub spend_abilities: bool,
+    /// With `spend_abilities`: only to activate abilities, not to cast
+    /// spells ("You may spend mana as though it were mana of any color to
+    /// activate abilities of creatures you control.", Agatha's Soul
+    /// Cauldron).
+    #[serde(default)]
+    pub abilities_only: bool,
     /// "Each noncreature spell you cast has conspire." (CR 702.78).
     #[serde(default)]
     pub conspire: bool,
@@ -12698,6 +12727,15 @@ pub struct CardDef {
     /// be cast from exile on a later turn.
     #[serde(default)]
     pub warp: Option<Box<ManaCost>>,
+    /// "Warp—{B}, Pay 2 life." (Timeline Culler; CR 702.185a, 119.4): life
+    /// paid with the warp cost's mana.
+    #[serde(default)]
+    pub warp_life: u8,
+    /// "You may cast this card from your graveyard using its warp
+    /// ability." (Timeline Culler; CR 601.3): the warp cost may be paid to
+    /// cast it from its owner's graveyard too, with its usual timing.
+    #[serde(default)]
+    pub warp_graveyard: bool,
     /// Sneak (CR 702.190): during its controller's declare blockers step,
     /// cast for this cost, returning an unblocked attacker they control to
     /// its owner's hand, instead of its mana cost; the permanent enters
@@ -13824,6 +13862,7 @@ impl CardDef {
     /// otherwise.
     pub fn graveyard_active(&self) -> bool {
         self.flashback.is_some()
+            || self.warp_graveyard
             || self.keywords.contains(Keyword::Aftermath)
             || self.harmonize.is_some()
             || self.disturb.is_some()
@@ -15834,6 +15873,8 @@ impl Builder {
             evoke: None,
             dash: None,
             warp: None,
+            warp_life: 0,
+            warp_graveyard: false,
             sneak: None,
             web_slinging: None,
             impending: None,
@@ -16150,6 +16191,21 @@ impl Builder {
     #[must_use]
     pub fn warp(mut self, cost: ManaCost) -> Self {
         self.0.warp = Some(Box::new(cost));
+        self
+    }
+
+    /// "Warp—{B}, Pay 2 life.": life paid with the warp cost.
+    #[must_use]
+    pub fn warp_life(mut self, life: u8) -> Self {
+        self.0.warp_life = life;
+        self
+    }
+
+    /// "You may cast this card from your graveyard using its warp
+    /// ability."
+    #[must_use]
+    pub fn warp_graveyard(mut self) -> Self {
+        self.0.warp_graveyard = true;
         self
     }
 

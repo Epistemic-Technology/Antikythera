@@ -1827,6 +1827,9 @@ pub struct LinkedExile {
     /// exiled with Koh" (`Effect::ChooseLinked`), whose abilities "the
     /// last chosen card" names (`CountExpr::LastChosen`).
     pub chosen: bool,
+    /// The turn it was exiled with the source ("cards exiled with Maralen
+    /// this turn", `PlayExiledMore::this_turn`).
+    pub turn: u32,
 }
 
 impl Moved {

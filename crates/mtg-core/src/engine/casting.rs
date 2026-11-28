@@ -190,9 +190,7 @@ impl GameState {
             }
             // CR 702.185a: cast for the warp cost instead.
             if def.warp.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
-                && self.alt_payable(p, *id, def, AltCast::Warp, &sources, &changers)
-                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
+                && self.warp_castable(p, def, *id, sorcery_timing, &sources, &changers)
             {
                 options.push(Choice::CastWarp(*id));
             }
@@ -481,7 +479,14 @@ impl GameState {
                             )
                             .is_some();
                     let ok = counters_ok
-                        && if more.life {
+                        && if more.free {
+                            // "... without paying its mana cost" (CR 118.9).
+                            (sorcery_timing
+                                || flash
+                                || def.is_instant()
+                                || self.has_flash(p, def, card))
+                                && self.exile_castable(p, card, AltCast::Free)
+                        } else if more.life {
                             let mv = def.mana_cost.mana_value();
                             (sorcery_timing
                                 || flash
@@ -650,6 +655,14 @@ impl GameState {
                         &changers,
                         &mut options,
                     );
+                }
+                // "You may cast this card from your graveyard using its
+                // warp ability." (CR 702.185a, 601.3).
+                if def.warp_graveyard
+                    && def.warp.is_some()
+                    && self.warp_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastWarp(*id));
                 }
                 // CR 702.127a: a split card's aftermath half, for its mana
                 // cost (`Choice::Cast` of the card in the graveyard).
@@ -4662,6 +4675,13 @@ impl GameState {
                 if (*your_turn && self.active_player != p) || (*owned && o.owner != p) {
                     continue;
                 }
+                // "Once each turn, you may cast a spell ... from among cards
+                // exiled with Maralen this turn".
+                if (more.this_turn && l.turn != self.turn_number)
+                    || (more.once && self.activated_once.contains(&(l.source, *a)))
+                {
+                    continue;
+                }
                 // "As long as there are seven or more cards in your
                 // graveyard, you may cast the exiled card" (CR 611.3a).
                 if let Some(c) = more.condition
@@ -4670,6 +4690,21 @@ impl GameState {
                     continue;
                 }
                 land_ok |= *lands;
+                // "a spell with mana value less than or equal to the number
+                // of Elves and Faeries you control": the source's count now.
+                let bounded;
+                let spells = match spells {
+                    Some(filter) if filter.status.bound.is_some() => {
+                        let mut filled = filter.clone();
+                        if let Some(bound) = filled.status.bound {
+                            let count = self.eval_num_of(bound.n, l.source, p);
+                            GameState::fill_bound(&mut filled, count);
+                        }
+                        bounded = Some(filled);
+                        &bounded
+                    }
+                    _ => spells,
+                };
                 // The mana value isn't a characteristic `matches` sees.
                 let spell = spells.as_ref().is_some_and(|f| {
                     f.mana_value
@@ -5181,6 +5216,23 @@ impl GameState {
         })
     }
 
+    /// CR 702.185a: whether `p` may cast `id` for its warp cost now (its
+    /// timing, the cost's mana and life, CR 119.4, and its targets).
+    fn warp_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        (sorcery_timing || self.has_flash(p, def, id))
+            && (def.warp_life == 0 || self.player(p).life >= i32::from(def.warp_life))
+            && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
+            && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+    }
+
     #[inline(never)]
     fn alt_castable(
         &self,
@@ -5468,6 +5520,7 @@ impl GameState {
                         until: false,
                         to_hand: false,
                         chosen: false,
+                        turn: self.turn_number,
                     });
                 }
             }
@@ -11472,6 +11525,9 @@ impl GameState {
         // its mana cost" (X is 0).
         let mut life_cost = if self.objects[spell].alt == AltCast::PayLife {
             def.mana_cost.mana_value()
+        } else if self.objects[spell].alt == AltCast::Warp {
+            // "Warp—{B}, Pay 2 life." (CR 119.4).
+            u32::from(self.pool.get(self.objects[spell].def).warp_life)
         } else {
             0
         };
@@ -20185,6 +20241,14 @@ impl GameState {
                     // "A spell cast by an opponent this way costs {2} more".
                     if *more_opponents && p == you {
                         rider.more = 0;
+                    }
+                    // "until you exile another card with this creature":
+                    // the card is exiled with the source, ending the
+                    // permission for the card before it.
+                    if *until == crate::card::PlayUntil::UntilAnotherExiled
+                        && self.objects[id].zone == Zone::Exile
+                    {
+                        self.link_exile(ctx.source, id, false);
                     }
                     let e = self.exile_casts.get_or_insert_with(Box::default);
                     e.riders |= !rider.is_none();

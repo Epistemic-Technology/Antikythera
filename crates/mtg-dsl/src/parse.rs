@@ -3908,7 +3908,13 @@ impl P {
                 let look = self.eat_word("look");
                 let your_turn = self.eat_words(&["your", "turn"]);
                 let owned = self.eat_word("owned");
+                let once = self.eat_word("once");
+                let free = self.eat_word("free");
+                let this_turn = self.eat_words(&["this", "turn"]);
                 let mut more = crate::ast::PlayExiledMore {
+                    once,
+                    free,
+                    this_turn,
                     the_card: self.eat_words(&["the", "card"]),
                     flash: self.eat_word("flash"),
                     any_type: self.eat_words(&["any", "type"]),
@@ -4450,6 +4456,16 @@ impl P {
                     mtg_core::mana::ManaCost::default(),
                 )))
             }
+            // "You may cast this card from your graveyard using its warp
+            // ability." (Timeline Culler).
+            "warp"
+                if self.word_at(1).as_deref() == Some("from")
+                    && self.word_at(2).as_deref() == Some("graveyard") =>
+            {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::WarpGraveyard))
+            }
             "ward" | "echo" | "unearth" | "buyback" | "outlast" | "morph" | "megamorph"
             | "disguise" | "evoke" | "madness" | "mayhem" | "foretell" | "plot" | "sneak"
             | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
@@ -4473,6 +4489,17 @@ impl P {
                     }
                 }
                 let c = self.mana_cost()?;
+                // `warp {B}, pay 2 life`: "Warp—{B}, Pay 2 life."
+                if w == "warp"
+                    && self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("pay")
+                {
+                    self.pos += 2;
+                    let n = self.number()?;
+                    self.expect_word("life")?;
+                    self.end_stmt()?;
+                    return Ok(Ability::Mechanic(Mechanic::WarpLife(c, n)));
+                }
                 if w == "strive" && self.eat_word("unlabeled") {
                     self.end_stmt()?;
                     return Ok(Ability::Mechanic(Mechanic::StriveUnlabeled(c)));
@@ -8456,6 +8483,7 @@ impl P {
             };
             let can = self.eat_word("can");
             let abilities = self.eat_words(&["and", "abilities"]);
+            let only = !abilities && self.eat_words(&["abilities", "only"]);
             self.end_stmt()?;
             return Ok(Ability::SpellsHave {
                 filter,
@@ -8465,7 +8493,7 @@ impl P {
                 storm: false,
                 affinity: None,
                 uncounterable: false,
-                spend: Some((kind, can, abilities)),
+                spend: Some((kind, can, abilities || only, only)),
                 control: false,
                 conspire: false,
                 casualty: 0,
@@ -10662,6 +10690,15 @@ impl P {
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
+            // "When a creature card is exiled this way, ..." (Agatha's Soul
+            // Cauldron).
+            || (self.at_word("when")
+                && (1..6).any(|k| {
+                    self.word_at(k).as_deref() == Some("is")
+                        && self.word_at(k + 1).as_deref() == Some("exiled")
+                        && self.word_at(k + 2).as_deref() == Some("this")
+                        && self.word_at(k + 3).as_deref() == Some("way")
+                }))
         {
             self.pos += 1;
             let c = self.this_way_cond()?;
@@ -14149,6 +14186,8 @@ impl P {
             mtg_core::card::PlayUntil::WhileYouControlSource
         } else if self.eat_words(&["before", "next", "turn"]) {
             mtg_core::card::PlayUntil::UntilYourNextTurn
+        } else if self.eat_words(&["until", "another", "exiled"]) {
+            mtg_core::card::PlayUntil::UntilAnotherExiled
         } else {
             return self.unexpected("`this turn`, `next turn`, `next end step`, or `forever`");
         })
@@ -14898,8 +14937,10 @@ impl P {
                 let first = self.recipient()?;
                 // "Choose target creature you control and target creature
                 // you don't control.": two targets named at once.
+                // "Choose target opponent and up to one target creature
+                // they control." (Cloak and Dagger, Entwined).
                 if let Recipient::Target(i) = first
-                    && self.at_words(&["and", "target"])
+                    && (self.at_words(&["and", "target"]) || self.at_words(&["and", "up", "to"]))
                 {
                     self.pos += 1;
                     let second = self.recipient()?;
@@ -20997,6 +21038,9 @@ impl P {
                             Some("ability" | "abilities" | "player" | "players")
                         ))
                     || keyword_after
+                    // `creature they 1 control`.
+                    || (next.as_deref() == Some("they")
+                        && matches!(self.peek_at(ws.len() + 1), Some(Tok::Num(_))))
                     // "target artifact token".
                     || matches!(next.as_deref(), Some("token" | "tokens"))
                     || (matches!(next.as_deref(), Some("with"))
@@ -21739,6 +21783,23 @@ impl P {
                     f.dont_control = true;
                     self.pos += 3;
                     f.control_late |= self.eat_word("late");
+                }
+                // `they 1 control`: the 1st target, a player, worded "they
+                // control" ("choose target opponent and up to one target
+                // creature they control", Cloak and Dagger, Entwined).
+                "they"
+                    if f.that_player.is_none()
+                        && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                        && self.word_at(2).as_deref() == Some("control") =>
+                {
+                    self.pos += 1;
+                    let n = self.declared_target()?;
+                    self.expect_word("control")?;
+                    f.that_player = Some(mtg_core::card::ThatPlayer::TargetOrController {
+                        n: u8::try_from(n).unwrap_or(u8::MAX),
+                        planeswalker: false,
+                    });
+                    f.they_control = true;
                 }
                 "they" if self.at_words(&["they", "control"]) => {
                     f.who = Some(Who::Opponents);
