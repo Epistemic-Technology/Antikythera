@@ -403,6 +403,10 @@ pub enum Keyword {
     /// "can't become suspected" (Airtight Alibi; CR 701.60): suspecting it
     /// does nothing. A restriction kept with the keywords.
     CantBeSuspected,
+    /// "can't be attacked" (The Aetherspark, CR 508.1b): a planeswalker
+    /// or battle no creature may attack. A restriction kept with the
+    /// keywords.
+    CantBeAttacked,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -682,7 +686,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 83] = [
+    pub const ALL: [Keyword; 84] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -766,6 +770,7 @@ impl Keyword {
         Keyword::AssignsNegativePower,
         Keyword::StationsToughness,
         Keyword::CantBeSuspected,
+        Keyword::CantBeAttacked,
     ];
 
     /// The keyword as Oracle prints it.
@@ -853,6 +858,7 @@ impl Keyword {
             Keyword::MayNotUntap => "may choose not to untap",
             Keyword::CantBeEquipped => "can't be equipped",
             Keyword::CantBeSuspected => "can't become suspected",
+            Keyword::CantBeAttacked => "can't be attacked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -3250,6 +3256,10 @@ pub enum CardSet {
     /// way ("Put the exiled card into your hand if it wasn't cast this
     /// way.": no cast of it is waiting, `ExileCasts::pending`).
     ItUnlessCast,
+    /// The cards the resolution exiled still in exile, but those chosen to
+    /// be cast as it finishes ("Then put the rest of the exiled cards into
+    /// your hand.", Portent of Calamity).
+    RestOfExiled,
 }
 
 /// Where an `Effect::PutCard` moves cards.
@@ -3279,6 +3289,20 @@ pub struct DigField {
     pub max_mv: Option<u8>,
     /// "and it gains haste until end of turn".
     pub haste: bool,
+}
+
+/// `Effect::Dig::per`: the take is at most one card for each card type or
+/// color, the player saying which one a card of several stands for.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DigPer {
+    /// "For each card type, you may exile a card of that type from among
+    /// them." (Portent of Calamity; CR 205.2a: the nine card types).
+    CardType,
+    /// "For each of those colors, you may exile a card of that color from
+    /// among the revealed cards." after "X is the number of colors among
+    /// permanents you control" (Sanar, Innovative First-Year): the colors
+    /// among the controller's permanents as the dig happens.
+    YourPermanentsColor,
 }
 
 /// Where `Effect::DigSplit` puts one of the cards looked at: its owner's
@@ -5487,6 +5511,12 @@ pub enum Recipient {
     /// turn, you may cast cards exiled this way without paying their mana
     /// costs.", "those cards"; `ThisWay::Exiled`).
     ExiledThisWay,
+    /// "the card you own exiled this way and each other card exiled this
+    /// way with lesser mana value than it" (Triple Triad): of the cards
+    /// this resolution exiled, still in exile, the controller's own (the
+    /// first) and those with lesser mana value; none without one of the
+    /// controller's own.
+    ExiledThisWayYoursAndLesser,
     /// Every spell and ability on the stack an opponent of the effect's
     /// controller controls ("Counter all spells your opponents control
     /// and all abilities your opponents control", Glen Elendra's Answer).
@@ -7253,6 +7283,12 @@ pub enum Effect {
         /// 701.58a).
         #[serde(default)]
         cloak: bool,
+        /// "For each card type, you may exile a card of that type from
+        /// among them.": the take is one card for each card type (or
+        /// color) at most, in place of `take` (`DigPer`); with `until`,
+        /// `filter` is only the cards counted.
+        #[serde(default)]
+        per: Option<DigPer>,
     },
     /// "Look at the top three cards of your library. Put one of those cards
     /// into your hand, one on top of your library, and one on the bottom of
@@ -8490,6 +8526,10 @@ pub struct ThisWayCond {
     pub filter: Option<Box<ObjFilter>>,
     pub negated: bool,
     pub by_you: bool,
+    /// "If you exiled four or more cards this way" (Portent of Calamity):
+    /// at least this many objects so (0 or 1: any).
+    #[serde(default)]
+    pub at_least: u8,
 }
 
 /// What `Effect::SkipNext` skips (CR 500.11).

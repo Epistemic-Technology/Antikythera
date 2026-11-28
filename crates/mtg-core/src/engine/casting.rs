@@ -3622,7 +3622,7 @@ impl GameState {
                 .iter()
                 .any(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller));
         }
-        log.moved.iter().any(|m| {
+        let fits = |m: &crate::state::Moved| {
             m.is(cond.verb)
                 && (!by_you || m.owner == ctx.controller)
                 && cond
@@ -3634,7 +3634,13 @@ impl GameState {
                     .is_none_or(|f| {
                         self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)) != cond.negated
                     })
-        })
+        };
+        // "If you exiled four or more cards this way" (Portent of
+        // Calamity): that many at least.
+        if cond.at_least > 1 {
+            return log.moved.iter().filter(|m| fits(m)).count() >= usize::from(cond.at_least);
+        }
+        log.moved.iter().any(fits)
     }
 
     /// Cards in `players`' graveyards matching `f` (all with none), judged
@@ -6614,8 +6620,10 @@ impl GameState {
         if o.zone != Zone::Battlefield || o.owner != you || o.controller != you {
             return None;
         }
+        // "you may pay {3}{B}{G}. If you do, exile them, then meld them
+        // ..." (Vanille, Cheerful l'Cie): the meld nested in "If you do".
         let partner = self.pool.get(o.def).abilities.iter().find_map(|a| {
-            a.effects().iter().find_map(|e| match e {
+            a.all_effects().into_iter().find_map(|e| match e {
                 Effect::Meld { partner, .. } => Some(partner.clone()),
                 _ => None,
             })
@@ -14277,6 +14285,32 @@ impl GameState {
                     );
                 }
             }
+            Recipient::ExiledThisWayYoursAndLesser => {
+                if let Some(log) = &self.this_way {
+                    let exiled: Vec<(ObjId, PlayerId)> = log
+                        .moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                        .filter(|m| {
+                            self.objects
+                                .get(m.new)
+                                .is_some_and(|o| o.zone == Zone::Exile)
+                        })
+                        .map(|m| (m.new, m.owner))
+                        .collect();
+                    let mv = |id: ObjId| self.pool.get(self.objects[id].def).mana_cost.mana_value();
+                    if let Some(&(mine, _)) = exiled.iter().find(|(_, o)| *o == ctx.controller) {
+                        let bound = mv(mine);
+                        out.push(Target::Object(mine));
+                        out.extend(
+                            exiled
+                                .iter()
+                                .filter(|(id, _)| *id != mine && mv(*id) < bound)
+                                .map(|(id, _)| Target::Object(*id)),
+                        );
+                    }
+                }
+            }
             // "Untap them": what the last group denoted (CR 608.2c).
             Recipient::ThoseSpells => {
                 if let Some(log) = &self.this_way {
@@ -15348,6 +15382,116 @@ impl GameState {
         for card in chosen.into_iter().rev() {
             e.pending.push((p, card, alt));
         }
+    }
+
+    /// `Effect::Dig::per`: from `cards`, the controller takes at most one
+    /// card for each card type (or each color among the permanents they
+    /// control), one at a time; a card of several open kinds stands for
+    /// the one they choose (Portent of Calamity's ruling: an artifact
+    /// creature card may be the artifact, leaving the creature open).
+    #[cold]
+    #[inline(never)]
+    fn dig_per(&mut self, p: PlayerId, cards: &[ObjId], per: crate::card::DigPer) -> Vec<ObjId> {
+        use crate::card::{CardType, DigPer};
+        use crate::mana::Color;
+        // The kinds as bits: card types by `CardType`, colors by `Color`.
+        const TYPES: [CardType; 9] = [
+            CardType::Artifact,
+            CardType::Battle,
+            CardType::Creature,
+            CardType::Enchantment,
+            CardType::Instant,
+            CardType::Kindred,
+            CardType::Land,
+            CardType::Planeswalker,
+            CardType::Sorcery,
+        ];
+        const COLORS: [Color; 5] = [
+            Color::White,
+            Color::Blue,
+            Color::Black,
+            Color::Red,
+            Color::Green,
+        ];
+        let allowed: u16 = match per {
+            DigPer::CardType => (1 << TYPES.len()) - 1,
+            DigPer::YourPermanentsColor => {
+                let mut bits = 0u16;
+                for id in self.permanents_of(p) {
+                    if let Some(c) = self.characteristics(id) {
+                        for (i, col) in COLORS.iter().enumerate() {
+                            if c.colors.contains(*col) {
+                                bits |= 1 << i;
+                            }
+                        }
+                    }
+                }
+                bits
+            }
+        };
+        let kinds = |s: &Self, id: ObjId| -> u16 {
+            let c = s.base_characteristics(&s.objects[id]);
+            let mut bits = 0u16;
+            match per {
+                DigPer::CardType => {
+                    for (i, t) in TYPES.iter().enumerate() {
+                        if c.types.contains(*t) {
+                            bits |= 1 << i;
+                        }
+                    }
+                }
+                DigPer::YourPermanentsColor => {
+                    for (i, col) in COLORS.iter().enumerate() {
+                        if c.colors.contains(*col) {
+                            bits |= 1 << i;
+                        }
+                    }
+                }
+            }
+            bits
+        };
+        let mut used = 0u16;
+        let mut taken: Vec<ObjId> = Vec::new();
+        loop {
+            let open = allowed & !used;
+            let mut options: Vec<Choice> = cards
+                .iter()
+                .copied()
+                .filter(|id| !taken.contains(id) && kinds(self, *id) & open != 0)
+                .map(|id| Choice::Target(Target::Object(id)))
+                .collect();
+            if options.is_empty() {
+                break;
+            }
+            options.push(Choice::Done);
+            let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+            let Choice::Target(Target::Object(id)) = options[k] else {
+                break;
+            };
+            let mine = kinds(self, id) & open;
+            let bits: Vec<u16> = (0..16).filter(|i| mine & (1 << i) != 0).collect();
+            let pick = if bits.len() == 1 {
+                bits[0]
+            } else {
+                match per {
+                    DigPer::CardType => {
+                        let def = self.objects[id].def;
+                        let opts: Vec<Choice> = (0..bits.len()).map(Choice::Mode).collect();
+                        bits[self.choose_mid(p, DecisionKind::ChooseOption { def }, opts)]
+                    }
+                    DigPer::YourPermanentsColor => {
+                        let opts: Vec<Choice> = bits
+                            .iter()
+                            .map(|i| Choice::Color(COLORS[usize::from(*i)]))
+                            .collect();
+                        bits[self.choose_mid(p, DecisionKind::ChooseColor, opts)]
+                    }
+                }
+            };
+            used |= 1 << pick;
+            taken.push(id);
+        }
+        taken
     }
 
     /// `Effect::ExileUntilTotal`: each player exiles from the top of
@@ -22476,6 +22620,7 @@ impl GameState {
                             })),
                             negated: false,
                             by_you: true,
+                            at_least: 0,
                         },
                         then: vec![Effect::CreateToken {
                             token: *token,
@@ -22609,6 +22754,7 @@ impl GameState {
                 exile,
                 cast,
                 cloak,
+                per,
             } => {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx) as usize;
@@ -22680,7 +22826,18 @@ impl GameState {
                     lib.iter().rev().take(n).copied().collect()
                 };
                 let mut taken: Vec<ObjId> = Vec::new();
-                if *all {
+                if let Some(per) = per {
+                    // "For each card type, you may exile a card of that
+                    // type from among them." (with `until`, the filter
+                    // only counted the cards revealed).
+                    let f = if *until { None } else { filter.as_ref() };
+                    let ok: Vec<ObjId> = top
+                        .iter()
+                        .copied()
+                        .filter(|id| matches(self, f, *id))
+                        .collect();
+                    taken = self.dig_per(p, &ok, *per);
+                } else if *all {
                     taken = top
                         .iter()
                         .copied()
@@ -24261,6 +24418,25 @@ impl GameState {
         self.emit(Event::Revealed { obj: id, def });
     }
 
+    /// The cards the resolution exiled still in exile, but those chosen to
+    /// be cast as it finishes (`CardSet::RestOfExiled`).
+    fn rest_of_exiled(&self) -> Vec<ObjId> {
+        self.this_way.as_ref().map_or_else(Vec::new, |log| {
+            log.moved
+                .iter()
+                .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                .map(|m| m.new)
+                .filter(|id| {
+                    self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile)
+                        && self
+                            .exile_casts
+                            .as_ref()
+                            .is_none_or(|e| !e.pending.iter().any(|(_, c, _)| c == id))
+                })
+                .collect()
+        })
+    }
+
     /// `Effect::PutCard`: move the resolution's card, or its revealed
     /// cards still in their library, to `to`.
     fn put_card(&mut self, ctx: &mut EffectCtx, what: CardSet, to: CardDest, random: bool) {
@@ -24282,6 +24458,10 @@ impl GameState {
                 })
                 .into_iter()
                 .collect(),
+            // "Then put the rest of the exiled cards into your hand."
+            // (Portent of Calamity): those still in exile and not chosen
+            // to be cast as the resolution finishes (CR 608.2g).
+            CardSet::RestOfExiled => self.rest_of_exiled(),
         };
         let mut cards = cards;
         if random {
@@ -24295,7 +24475,11 @@ impl GameState {
             // "it" may be a card the previous effect moved elsewhere
             // ("Draw a card and reveal it"); revealed cards move only from
             // their library.
-            if !matches!(what, CardSet::It | CardSet::ItUnlessCast) && o.zone != Zone::Library {
+            if !matches!(
+                what,
+                CardSet::It | CardSet::ItUnlessCast | CardSet::RestOfExiled
+            ) && o.zone != Zone::Library
+            {
                 continue;
             }
             let (from, owner, seen) = (o.zone, o.owner, o.revealed);
