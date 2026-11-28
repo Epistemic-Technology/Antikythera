@@ -3538,11 +3538,24 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            // "creatures from the battlefield and/or creature cards from
+            // graveyards" (Aurelia's Vindicator, Angel of Serenity: the
+            // printed plural is an exile's, "from"); "other" (the group's
+            // `another`) is printed once, before "target".
             Target::PermanentOrGraveyard(f) => {
-                let p = filter_phrase(f, self.card, false);
+                let other = if f.relation == Relation::Other {
+                    "other "
+                } else {
+                    ""
+                };
+                let f = Filter {
+                    relation: Relation::Any,
+                    ..f.clone()
+                };
+                let p = filter_phrase(&f, self.card, false);
                 format!(
-                    "{} on the battlefield and/or {p} cards in graveyards",
-                    filter_phrase(f, self.card, true)
+                    "{other}{} from the battlefield and/or {p} cards from graveyards",
+                    filter_phrase(&f, self.card, true)
                 )
             }
             Target::GraveyardOrExile { grave, .. } => cards_phrase(grave, self.card, true),

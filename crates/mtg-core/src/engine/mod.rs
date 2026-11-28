@@ -1036,7 +1036,13 @@ impl GameState {
                         continue;
                     };
                     let player = self.objects[obj].controller;
-                    let (kind, options): (DecisionKind, Vec<Choice>) = if cost.discard > 0 {
+                    let (kind, options): (DecisionKind, Vec<Choice>) = if cost.mana.has_x() {
+                        // X in the cost (CR 107.3): no other choice joins it.
+                        (
+                            DecisionKind::ChooseX { spell: obj },
+                            self.face_up_x_options(player, &cost),
+                        )
+                    } else if cost.discard > 0 {
                         (
                             DecisionKind::ChooseDiscardCost { spell: obj },
                             self.discard_candidates(player, cost.discard_filter.as_ref(), obj)
@@ -2348,11 +2354,15 @@ impl GameState {
                 if let Some(cost) = self.face_up_cost(id) {
                     // "Morph—Discard a card.", "Morph—Return a Bird you
                     // control to its owner's hand.": the player chooses.
-                    if cost.discard > 0 || matches!(cost.sacrifice, Some(SacCost::Filter(_))) {
+                    // "Disguise {X}{3}{W}": the player chooses X.
+                    if cost.discard > 0
+                        || matches!(cost.sacrifice, Some(SacCost::Filter(_)))
+                        || cost.mana.has_x()
+                    {
                         self.flow = Flow::TurningFaceUp { obj: id };
                         return;
                     }
-                    self.pay_face_up(player, id, &cost, None);
+                    self.pay_face_up(player, id, &cost, None, 0);
                 }
                 self.give_priority(player);
             }
@@ -2815,7 +2825,14 @@ impl GameState {
             ) => {
                 self.flow = Flow::Priority;
                 if let Some(cost) = self.face_up_cost(obj) {
-                    self.pay_face_up(player, obj, &cost, Some(pick));
+                    self.pay_face_up(player, obj, &cost, Some(pick), 0);
+                }
+                self.give_priority(player);
+            }
+            (Flow::TurningFaceUp { obj }, Choice::X(x)) => {
+                self.flow = Flow::Priority;
+                if let Some(cost) = self.face_up_cost(obj) {
+                    self.pay_face_up(player, obj, &cost, None, x);
                 }
                 self.give_priority(player);
             }

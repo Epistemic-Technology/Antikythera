@@ -886,7 +886,17 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             )
         }
         "apply" => (Action::Apply(line.string()?), None),
-        "unmorph" => (Action::TurnFaceUp(line.string()?), None),
+        "unmorph" => {
+            let name = line.string()?;
+            // `unmorph "X" x 3`: X in its disguise cost (CR 107.3).
+            let x = if line.peek_ident("x") {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
+            (Action::TurnFaceUp(name, x), None)
+        }
         "suspend" => (Action::Suspend(line.string()?), None),
         "foretell" => (Action::Foretell(line.string()?), None),
         "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),

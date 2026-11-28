@@ -378,6 +378,11 @@ impl Fmt {
                             format!("another target {} or spell", filter(&g))
                         }
                         Target::OrSpell(f) => format!("target {} or spell", filter(f)),
+                        Target::PermanentOrGraveyard(f) if f.relation == Relation::Other => {
+                            let mut g = f.clone();
+                            crate::format::relation_any(&mut g);
+                            format!("another target battlefield or graveyard {}", filter(&g))
+                        }
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }

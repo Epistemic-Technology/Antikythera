@@ -4526,12 +4526,42 @@ impl GameState {
         }
     }
 
-    /// Turn the face-down permanent `id` face up (CR 702.37e), paying its
-    /// morph cost: mana, life, and the card discarded or permanent
-    /// returned for it (`pick`, chosen by the player).
-    pub(super) fn pay_face_up(&mut self, p: PlayerId, id: ObjId, cost: &Cost, pick: Option<ObjId>) {
+    /// The values of X `p` can pay in the morph or disguise cost of a
+    /// face-down permanent ("Disguise {X}{3}{W}", Aurelia's Vindicator;
+    /// CR 107.3, 702.168): 0 up to the most the mana pays.
+    pub(super) fn face_up_x_options(&self, p: PlayerId, cost: &Cost) -> Vec<Choice> {
+        const MAX_X: u32 = 30;
         let sources = self.special_sources(p, &cost.mana, false);
-        self.pay_from(p, &cost.mana.requirements(0), &sources, None);
+        let spend = Spend::Special(
+            crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
+        );
+        (0..=MAX_X)
+            .take_while(|&x| self.payable_for(p, &sources, &cost.mana.requirements(x), spend))
+            .map(Choice::X)
+            .collect()
+    }
+
+    /// Turn the face-down permanent `id` face up (CR 702.37e), paying its
+    /// morph cost: mana (with `x` for an {X} in it), life, and the card
+    /// discarded or permanent returned for it (`pick`, chosen by the
+    /// player).
+    pub(super) fn pay_face_up(
+        &mut self,
+        p: PlayerId,
+        id: ObjId,
+        cost: &Cost,
+        pick: Option<ObjId>,
+        x: u32,
+    ) {
+        let sources = self.special_sources(p, &cost.mana, false);
+        self.pay_from(p, &cost.mana.requirements(x), &sources, None);
+        // "When this creature is turned face up, exile up to X ...": the
+        // X paid in the disguise cost, for that trigger (CR 107.3m), as
+        // an enters trigger reads the spell's X.
+        if x > 0 {
+            self.entered_x.retain(|(o, _)| *o != id);
+            self.entered_x.push((id, x));
+        }
         let (sac, discard) = if cost.discard > 0 {
             (None, pick)
         } else {

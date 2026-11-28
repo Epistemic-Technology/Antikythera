@@ -20753,7 +20753,8 @@ impl P {
     fn at_many(&self) -> bool {
         let target = |k: usize| matches!(self.word_at(k).as_deref(), Some("target" | "targets"));
         (self.at_word("x") && target(1))
-            || (self.at_words(&["up", "to", "x"]) && target(3))
+            || (self.at_words(&["up", "to", "x"])
+                && (target(3) || (self.word_at(3).as_deref() == Some("another") && target(4))))
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["any", "number", "of"])
@@ -28648,6 +28649,13 @@ fn other_target(spec: Target) -> Option<Target> {
         Target::OrSpell(mut f) if f.relation == Relation::Any => {
             f.relation = Relation::Other;
             Target::OrSpell(f)
+        }
+        // "up to X other target creatures from the battlefield and/or
+        // creature cards from graveyards" (Aurelia's Vindicator): not the
+        // source on the battlefield.
+        Target::PermanentOrGraveyard(mut f) if f.relation == Relation::Any => {
+            f.relation = Relation::Other;
+            Target::PermanentOrGraveyard(f)
         }
         Target::GraveyardCard {
             mut filter,
