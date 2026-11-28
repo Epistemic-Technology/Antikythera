@@ -5978,6 +5978,10 @@ pub enum GroupWord {
     Each,
     /// "of the exiled card" (one card exiled with this, Territory Forge).
     The,
+    /// "each activated ability of the exiled cards used to craft it"
+    /// (Locus of Enlightenment): the cards exiled with this, which craft
+    /// links to it (CR 702.167c).
+    Crafted,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -6078,6 +6082,9 @@ pub enum Mod {
         from: CountExpr,
         word: GroupWord,
         while_here: bool,
+        /// `once each turn`: "You may activate each of those abilities
+        /// only once each turn." (`CardDef::granted_once`).
+        once: bool,
     },
     /// `base X <count>`, `base each <count>`: "has base power and
     /// toughness X/X, where X is your life total" (Aettir and Priwen),

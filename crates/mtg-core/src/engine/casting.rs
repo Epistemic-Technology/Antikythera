@@ -7462,6 +7462,7 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
+            let granted_once = self.flags_of(o).has_granted_once();
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
@@ -7498,6 +7499,9 @@ impl GameState {
                             .filter(|x| **x == (id, *a))
                             .count()
                             >= usize::from(ab.per_turn))
+                    || (granted_once
+                        && self.once_granted(id, *a)
+                        && self.activated_once.contains(&(id, *a)))
                 {
                     continue;
                 }
@@ -8338,7 +8342,11 @@ impl GameState {
             if a.is_loyalty() {
                 self.loyalty_activated.push(source);
             }
-            if a.per_turn > 0 || a.keyword == Some(ActivatedKeyword::Boast) || a.counted {
+            if a.per_turn > 0
+                || a.keyword == Some(ActivatedKeyword::Boast)
+                || a.counted
+                || self.once_granted(source, ability)
+            {
                 self.activated_once.push((source, ability));
             }
             if a.once_ever || a.keyword.is_some_and(ActivatedKeyword::once_ever) {
@@ -16286,12 +16294,32 @@ impl GameState {
         d
     }
 
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment, `CardDef::granted_once`): whether `ability`
+    /// of the permanent `id` is one it has from a card exiled with it (its
+    /// craft materials, CR 702.167c), not one of its own.
+    pub(super) fn once_granted(&self, id: ObjId, ability: AbilityId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        if !self.flags_of(o).has_granted_once() {
+            return false;
+        }
+        self.exiled_with(id).any(|e| {
+            self.base_characteristics(&self.objects[e])
+                .abilities
+                .contains(&ability)
+        })
+    }
+
     /// "that Aura" of a `TriggerSpec::AuraAttachedTo` trigger: the newest
     /// Aura its controller controls attached to the triggering permanent
     /// (an Aura becoming attached gets a new timestamp, CR 613.7e).
     fn trigger_aura(&self, ctx: &EffectCtx) -> Option<ObjId> {
         let host = ctx.trigger_obj?;
-        self.objects.get(host).filter(|o| o.zone == Zone::Battlefield)?;
+        self.objects
+            .get(host)
+            .filter(|o| o.zone == Zone::Battlefield)?;
         self.battlefield
             .iter()
             .copied()

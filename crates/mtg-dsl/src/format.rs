@@ -7334,6 +7334,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }
+    if f.status.has_activated {
+        words.push("with activated abilities".to_string());
+    }
     if f.status.x_in_cost {
         words.push("with X cost".to_string());
     }
@@ -9609,6 +9612,7 @@ fn modification(m: &Mod) -> String {
             from,
             word,
             while_here,
+            once,
         } => {
             use crate::ast::GroupWord;
             let here = if *while_here {
@@ -9626,6 +9630,12 @@ fn modification(m: &Mod) -> String {
                 }
                 GroupWord::The => {
                     return format!("has all activated abilities{here} of the exiled card");
+                }
+                GroupWord::Crafted => {
+                    return format!(
+                        "has each activated ability of exiled cards used to craft{}",
+                        if *once { " once each turn" } else { "" }
+                    );
                 }
                 GroupWord::Bare => "",
                 GroupWord::All => "all ",

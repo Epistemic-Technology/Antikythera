@@ -3864,6 +3864,7 @@ impl Decompiler<'_> {
                 },
                 word: crate::ast::GroupWord::All,
                 while_here: false,
+                once: false,
             },
             Modification::CdaColors(c) => Mod::CdaColors(colors(*c)),
             Modification::CdaPt {

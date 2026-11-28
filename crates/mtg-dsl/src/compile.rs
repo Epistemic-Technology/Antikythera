@@ -770,6 +770,13 @@ impl Compiler<'_> {
             }
             n
         };
+        // "You may activate each of those abilities only once each turn."
+        if card.abilities.iter().any(|a| {
+            matches!(unlabeled(a), Ability::Static { mods, .. }
+                if mods.iter().any(|m| matches!(m, crate::ast::Mod::ActivatedOf { once: true, .. })))
+        }) {
+            b = b.granted_once();
+        }
         for a in &card.abilities {
             match unlabeled(a) {
                 Ability::SelfCost { per, times, colors } => {

@@ -23565,6 +23565,14 @@ impl P {
                     f.status.cost_symbol = self.word_at(1).as_deref().and_then(color);
                     self.pos += 3;
                 }
+                // "nonlands with activated abilities" (The Enigma Jewel).
+                "with"
+                    if self.at_words(&["with", "activated", "abilities"])
+                        && !f.status.has_activated =>
+                {
+                    f.status.has_activated = true;
+                    self.pos += 3;
+                }
                 "with" if self.at_words(&["with", "kicker"]) && !f.status.has_kicker => {
                     f.status.has_kicker = true;
                     self.pos += 2;
@@ -28252,6 +28260,32 @@ impl P {
                     from: crate::ast::CountExpr::LastChosen,
                     word: crate::ast::GroupWord::The,
                     while_here: false,
+                    once: false,
+                })
+            }
+            // "has each activated ability of the exiled cards used to craft
+            // it. You may activate each of those abilities only once each
+            // turn." (Locus of Enlightenment).
+            "has"
+                if self.at_words(&[
+                    "each",
+                    "activated",
+                    "ability",
+                    "of",
+                    "exiled",
+                    "cards",
+                    "used",
+                    "to",
+                    "craft",
+                ]) =>
+            {
+                self.pos += 9;
+                let once = self.eat_words(&["once", "each", "turn"]);
+                Ok(Mod::ActivatedOf {
+                    from: crate::ast::CountExpr::ExiledWith(None),
+                    word: crate::ast::GroupWord::Crafted,
+                    while_here: false,
+                    once,
                 })
             }
             "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
@@ -28264,6 +28298,7 @@ impl P {
                         from: CountExpr::ExiledWith(None),
                         word: GroupWord::The,
                         while_here,
+                        once: false,
                     });
                 }
                 // "... of that card": the top card of your library.
@@ -28272,6 +28307,7 @@ impl P {
                         from: CountExpr::LibraryTop,
                         word: GroupWord::The,
                         while_here,
+                        once: false,
                     });
                 }
                 let word = if self.at_word("all") && !self.at_words(&["all", "graveyards"]) {
@@ -28300,6 +28336,7 @@ impl P {
                     from,
                     word,
                     while_here,
+                    once: false,
                 })
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {

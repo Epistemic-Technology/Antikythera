@@ -1683,6 +1683,12 @@ pub struct StatusQuals {
     /// or another graveyard cast). Judged on the card.
     #[serde(default)]
     pub has_flashback: bool,
+    /// "nonlands with activated abilities" (The Enigma Jewel's craft):
+    /// it has an activated ability, a mana ability included (CR 602.1,
+    /// 605.1a): a permanent's as it has them, a card's elsewhere as
+    /// printed.
+    #[serde(default)]
+    pub has_activated: bool,
     /// "a card with a kicker ability" (CR 702.33; multikicker too):
     /// judged on the card.
     #[serde(default)]
@@ -1811,6 +1817,7 @@ impl StatusQuals {
             || self.aura_yours
             || self.has_warp
             || self.has_flashback
+            || self.has_activated
             || self.warped
             || self.underpaid
             || self.controller_combat_damaged
@@ -13321,6 +13328,12 @@ pub struct CardDef {
     /// a color, generic mana instead (CR 601.2f).
     #[serde(default)]
     pub less_colors: [u8; 5],
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment): each activated ability it has from the
+    /// cards exiled with it (its craft materials, `AddActivatedOf`) may be
+    /// activated once each turn (`GameState::once_granted`).
+    #[serde(default)]
+    pub granted_once: bool,
     /// "This spell can't be countered." (CR 101.2: a spell or ability
     /// that would counter it does nothing to it).
     #[serde(default)]
@@ -14006,6 +14019,9 @@ impl DefFlags {
     /// "can't be sacrificed", had or granted (`AbilityDef::CantBeSacrificed`):
     /// sacrifices then check it (`GameState::cant_sac_sources`).
     const CANT_SAC: u64 = 1 << 52;
+    /// `CardDef::granted_once`: activations then check
+    /// `GameState::once_granted`.
+    const GRANTED_ONCE: u64 = 1 << 54;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -14170,6 +14186,10 @@ impl DefFlags {
 
     pub const fn has_renames(self) -> bool {
         self.has(DefFlags::RENAMES)
+    }
+
+    pub const fn has_granted_once(self) -> bool {
+        self.has(DefFlags::GRANTED_ONCE)
     }
 
     pub const fn has_token_copies(self) -> bool {
@@ -16120,6 +16140,7 @@ impl CardPool {
             flags.set(DefFlags::REPLACEMENTS, true);
         }
         flags.set(DefFlags::MARKS, !def.marks.is_empty());
+        flags.set(DefFlags::GRANTED_ONCE, def.granted_once);
         flags.set(DefFlags::BANDING, def.keywords.contains(Keyword::Banding));
         // CR 714.2d: the final chapter number is the greatest among its
         // chapter abilities.
@@ -16618,6 +16639,7 @@ impl Builder {
             cond_cost: None,
             cond_cost2: None,
             less_colors: [0; 5],
+            granted_once: false,
             madness: None,
             foretell: None,
             as_transforms: None,
@@ -17194,6 +17216,14 @@ impl Builder {
     #[must_use]
     pub fn less_colors(mut self, n: [u8; 5]) -> Self {
         self.0.less_colors = n;
+        self
+    }
+
+    /// Its granted craft-material abilities once each turn (see
+    /// `CardDef::granted_once`).
+    #[must_use]
+    pub fn granted_once(mut self) -> Self {
+        self.0.granted_once = true;
         self
     }
 

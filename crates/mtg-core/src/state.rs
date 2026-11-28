@@ -5495,6 +5495,32 @@ impl GameState {
             && (!q.damaged_you || self.damaged_players_this_turn.contains(&(id, you)))
     }
 
+    /// Whether `id` has an activated ability, mana abilities included (CR
+    /// 602.1, 605.1a; `StatusQuals::has_activated`): a permanent's as it
+    /// has them now, a card's elsewhere as printed, a land the mana
+    /// ability of each basic land type it has (CR 305.6).
+    #[cold]
+    #[inline(never)]
+    fn has_activated_ability(&self, id: ObjId, o: &GameObject) -> bool {
+        let c = if o.zone == Zone::Battlefield {
+            self.characteristics(id)
+        } else {
+            Some(self.base_characteristics(o))
+        };
+        c.is_some_and(|c| {
+            (c.is_land() && c.subtypes.iter().any(|s| s.basic_color().is_some()))
+                || c.abilities.iter().any(|a| {
+                    matches!(
+                        self.pool.ability(*a),
+                        crate::card::AbilityDef::Activated(_)
+                            | crate::card::AbilityDef::TapForMana(_)
+                            | crate::card::AbilityDef::SacForMana(_)
+                            | crate::card::AbilityDef::RestrictedMana { .. }
+                    )
+                })
+        })
+    }
+
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
     #[allow(clippy::too_many_lines)] // one check per qualifier
     fn status_quals_ok(&self, q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
@@ -5508,6 +5534,9 @@ impl GameState {
             || q.has_disturb)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
         {
+            return false;
+        }
+        if q.has_activated && !self.has_activated_ability(id, o) {
             return false;
         }
         if let Some(b) = q.blocked {
@@ -6137,7 +6166,7 @@ impl GameState {
             .filter(|id| {
                 let o = &self.objects[*id];
                 let c = self.base_characteristics(o);
-                f.matches(*id, o.owner, &c, Some(except), Some(p))
+                f.matches(*id, o.owner, &c, Some(except), Some(p)) && self.status_ok(f, *id)
             })
             .collect();
         out.extend(self.battlefield.iter().copied().filter(|id| {
@@ -6146,6 +6175,7 @@ impl GameState {
                 && self
                     .characteristics(*id)
                     .is_some_and(|c| f.matches(*id, p, &c, Some(except), Some(p)))
+                && self.status_ok(f, *id)
         }));
         out
     }

@@ -1734,7 +1734,7 @@ fn activated_of_phrase(
     let all = match word {
         GroupWord::All => "all ",
         GroupWord::Each => "each ",
-        GroupWord::Bare | GroupWord::The => "",
+        GroupWord::Bare | GroupWord::The | GroupWord::Crafted => "",
     };
     format!("{have} all activated abilities of {all}{group}")
 }
@@ -4696,6 +4696,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
+    }
+    if f.status.has_activated {
+        s.push_str(if plural_form {
+            " with activated abilities"
+        } else {
+            " with an activated ability"
+        });
     }
     if f.status.x_in_cost {
         s.push_str(" with {X} in its mana cost");
@@ -25282,6 +25289,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             from,
             word,
             while_here: true,
+            ..
         },
     ] = mods
         && filter.relation == Relation::This
@@ -25652,6 +25660,24 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 } else {
                     format!("{has} base power and toughness X/X, where X is {n}")
                 };
+            }
+            if let Mod::ActivatedOf {
+                word: crate::ast::GroupWord::Crafted,
+                once,
+                ..
+            } = m
+            {
+                // "... You may activate each of those abilities only once
+                // each turn." (the sentence's period follows).
+                return format!(
+                    "{} each activated ability of the exiled cards used to craft it{}",
+                    if plural_form { "have" } else { "has" },
+                    if *once {
+                        ". You may activate each of those abilities only once each turn"
+                    } else {
+                        ""
+                    }
+                );
             }
             if let Mod::ActivatedOf { from, word, .. } = m {
                 return activated_of_phrase(
@@ -30202,6 +30228,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         }
                     }
                 };
+                // "Craft with four or more nonlands with activated
+                // abilities" (materials may be cards in a graveyard).
+                let what = what.replacen("nonland permanents", "nonlands", 1);
                 format!("Craft with {what} {c}")
             }
             crate::ast::Mechanic::Eternalize(c) => format!("Eternalize {c}"),
