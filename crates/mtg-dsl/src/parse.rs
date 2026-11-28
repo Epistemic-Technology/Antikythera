@@ -3120,11 +3120,13 @@ impl P {
                 self.pos += 2;
                 let filter = self.filter()?;
                 let (mut entering, mut battlefield) = (None, false);
+                let mut emblems = false;
                 let mut cause = mtg_core::card::TriggerCause::Enters;
                 if self.eat_word("when") {
                     entering = Some(self.filter()?);
                     if self.eat_word("dies") {
                         cause = mtg_core::card::TriggerCause::Dies;
+                        emblems = !suppress && self.eat_words(&["and", "emblems", "you", "own"]);
                     } else if self.eat_word("attacks") {
                         cause = mtg_core::card::TriggerCause::Attacks;
                     } else {
@@ -3156,6 +3158,7 @@ impl P {
                     cause,
                     suppress,
                     condition,
+                    emblems,
                 })
             }
             // "Activated abilities of artifacts you control cost {1} less

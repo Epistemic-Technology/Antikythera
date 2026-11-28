@@ -12384,6 +12384,11 @@ pub enum AbilityDef {
         /// causes ...").
         #[serde(default)]
         condition: Option<u16>,
+        /// "... of this creature or an emblem you own" (The Masamune's
+        /// granted ability): a triggered ability of an emblem the
+        /// source's controller owns (CR 114.4) counts too.
+        #[serde(default)]
+        emblems: bool,
     },
     /// "If this card is in your opening hand, you may begin the game with
     /// it on the battlefield." (CR 103.6a; the Leylines).

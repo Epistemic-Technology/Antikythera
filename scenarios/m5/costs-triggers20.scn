@@ -202,3 +202,60 @@ scenario "Alania: Alania cast this turn isn't the first Otter" {
   assert battlefield A contains 2 "Coruscation Mage"
   assert hand B count 1
 }
+
+# The Masamune: "As long as equipped creature is attacking, it has first
+# strike and must be blocked if able. / Equipped creature has "If a
+# creature dying causes a triggered ability of this creature or an emblem
+# you own to trigger, that ability triggers an additional time." / Equip
+# {2}"
+scenario "The Masamune: attacking, first strike kills the blocker first" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  battlefield B: "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Savannah Lions"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "The Masamune: not attacking, no first strike" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  start turn 2 A precombat_main
+  run_to turn 2 precombat_main
+  assert has not "Grizzly Bears" first_strike
+}
+
+scenario "The Masamune: the attacker must be blocked" {
+  battlefield A: "Grizzly Bears", "The Masamune" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  # B declares no block unscripted; a block is required.
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert damage "Hill Giant" 2
+}
+
+scenario "The Masamune: a death triggers the equipped creature's ability twice" {
+  battlefield A: "Blood Artist", "The Masamune" on "Blood Artist", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Ornithopter"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 18
+  assert life A 22
+}
+
+scenario "The Masamune: another creature's death trigger isn't doubled" {
+  battlefield A: "Blood Artist", "The Masamune", "Ornithopter", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Ornithopter"
+  turn 2 A: trigger "Blood Artist" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 19
+}

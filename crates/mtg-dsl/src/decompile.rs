@@ -3760,7 +3760,9 @@ impl Decompiler<'_> {
                 cause,
                 suppress,
                 condition,
+                emblems,
             } => Ability::TriggerAgain {
+                emblems: *emblems,
                 filter: self.filter(filter),
                 entering: entering.as_ref().map(|f| self.filter(f)),
                 battlefield: *battlefield,

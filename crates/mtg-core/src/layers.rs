@@ -176,6 +176,16 @@ impl Work<'_> {
                 .and_then(|s| self.state.objects.get(s))
                 .and_then(|o| o.attached_to)
                 .filter(|t| self.on_battlefield(*t))
+                // "As long as equipped creature is attacking, it has first
+                // strike ..." (The Masamune).
+                .filter(|t| {
+                    !filter.attacking
+                        || self
+                            .state
+                            .combat
+                            .as_ref()
+                            .is_some_and(|cb| cb.attackers.iter().any(|a| a.id == *t))
+                })
                 .into_iter()
                 .collect();
         }

@@ -30037,6 +30037,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ""
             },
         ),
+        // 'Equipped creature has "If a creature dying causes a triggered
+        // ability of this creature or an emblem you own to trigger, that
+        // ability triggers an additional time."' (The Masamune: the
+        // Equipment's, granted as the creature's in the text).
+        Ability::TriggerAgain {
+            filter: f,
+            entering: Some(e),
+            cause,
+            emblems: true,
+            ..
+        } if f.enchanted => format!(
+            "{} has \"If {} {} causes a triggered ability of this creature or an emblem you own to trigger, that ability triggers an additional time.\"",
+            capitalize(&controller_first(f, filter_phrase(f, card, false))),
+            with_article(&controller_first(e, filter_phrase(e, card, false))),
+            match cause {
+                mtg_core::card::TriggerCause::Enters => "entering",
+                mtg_core::card::TriggerCause::Dies => "dying",
+                mtg_core::card::TriggerCause::Attacks => "attacking",
+                mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
+            },
+        ),
         // CR 603.2d.
         Ability::TriggerAgain {
             filter: f,

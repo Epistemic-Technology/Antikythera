@@ -11747,6 +11747,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             cause,
             suppress,
             condition,
+            emblems,
         } => {
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
@@ -11761,9 +11762,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     ""
                 };
                 format!(
-                    " when {} {verb}{}{or_dies}",
+                    " when {} {verb}{}{or_dies}{}",
                     filter(e),
-                    if *battlefield { " the battlefield" } else { "" }
+                    if *battlefield { " the battlefield" } else { "" },
+                    if *emblems { " and emblems you own" } else { "" }
                 )
             });
             let cond = condition

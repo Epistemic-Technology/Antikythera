@@ -685,6 +685,7 @@ impl GameState {
                     cause: k,
                     suppress,
                     condition,
+                    emblems,
                     ..
                 } = self.pool.ability(a)
                     && condition.is_none_or(|i| {
@@ -695,17 +696,23 @@ impl GameState {
                             k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
                         })
                     })
-                    // "another creature you control of the chosen type"
-                    // (Roaming Throne): what this permanent chose.
-                    && self.with_source_chosen(filter, id).matches(
-                        w.source,
-                        w.controller,
-                        &w.chars,
-                        Some(id),
-                        Some(controller),
-                    )
-                    // "equipped creature" (Wizard's Staff).
-                    && (!filter.enchanted || attached_to == Some(w.source))
+                    && ((
+                        // "another creature you control of the chosen type"
+                        // (Roaming Throne): what this permanent chose.
+                        self.with_source_chosen(filter, id).matches(
+                            w.source,
+                            w.controller,
+                            &w.chars,
+                            Some(id),
+                            Some(controller),
+                        )
+                        // "equipped creature" (Wizard's Staff).
+                        && (!filter.enchanted || attached_to == Some(w.source)))
+                        // "or an emblem you own" (The Masamune).
+                        || (*emblems
+                            && self.objects.get(w.source).is_some_and(|o| {
+                                o.kind == crate::state::ObjKind::Emblem && o.owner == controller
+                            })))
                 {
                     if *suppress {
                         // An enters trigger on an entering permanent; on
