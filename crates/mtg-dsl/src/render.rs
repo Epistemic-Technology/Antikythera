@@ -19945,10 +19945,10 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     // "When one or more Equipment become attached to that creature this
     // way" (Thorin, Mountain-king).
     if c.wording == ThisWayWording::BecomeAttached {
-        let what = c
-            .filter
-            .as_ref()
-            .map_or_else(|| "permanents".to_string(), |f| filter_phrase(f, card, true));
+        let what = c.filter.as_ref().map_or_else(
+            || "permanents".to_string(),
+            |f| filter_phrase(f, card, true),
+        );
         return format!("one or more {what} become attached to that creature this way");
     }
     if c.verb == mtg_core::card::ThisWay::ExcessDamaged {

@@ -3864,9 +3864,7 @@ impl Compiler<'_> {
                 .iter()
                 .take_while(|t| matches!(t, Target::UpTo(_)))
                 .count();
-            if u > 0
-                && format!("{effects:?}").contains(&format!("Targets({m}, {})", u + 1))
-            {
+            if u > 0 && format!("{effects:?}").contains(&format!("Targets({m}, {})", u + 1)) {
                 self.tmap.group = Some((m, ts.len()));
                 self.tmap.ups = u;
             }

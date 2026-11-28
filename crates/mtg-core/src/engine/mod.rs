@@ -1522,10 +1522,9 @@ impl GameState {
                                 && !chosen.iter().enumerate().any(|(i, c)| {
                                     i >= seg
                                         && c == t
-                                        && crate::card::spec_for(&specs, i)
-                                            .is_some_and(|s| {
-                                                s == spec || another || other_before(s)
-                                            })
+                                        && crate::card::spec_for(&specs, i).is_some_and(|s| {
+                                            s == spec || another || other_before(s)
+                                        })
                                 })
                         })
                         .map(Choice::Target)
