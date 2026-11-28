@@ -20572,7 +20572,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
             .replacen("whenever you cast", "when you next cast", 1)
-            .replacen("whenever you attack", "when you next attack", 1),
+            .replacen("whenever you attack", "when you next attack", 1)
+            .replacen("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
             Trigger::PutIntoGraveyard(f) => format!(

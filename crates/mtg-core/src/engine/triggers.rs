@@ -2984,6 +2984,13 @@ impl GameState {
                         });
                         return targets.then_some((Some(*obj), Some(activator)));
                     }
+                    // "When you next activate an exhaust ability that isn't
+                    // a mana ability this turn, copy it.": the ability.
+                    crate::card::ActivationKind::ExhaustNonMana => {
+                        let ok = ab.keyword == Some(crate::card::ActivatedKeyword::Exhaust)
+                            && !ab.is_mana_ability();
+                        return ok.then_some((Some(*obj), Some(activator)));
+                    }
                 };
                 ok.then_some((Some(*source), Some(activator)))
             }

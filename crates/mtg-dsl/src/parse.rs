@@ -23478,7 +23478,8 @@ impl P {
         // Assault).
         if !whenever
             && (self.at_words(&["next", "you", "cast"])
-                || self.at_words(&["next", "you", "attack"]))
+                || self.at_words(&["next", "you", "attack"])
+                || self.at_words(&["next", "you", "activate"]))
         {
             // Read the rest as `whenever you cast ...`.
             self.toks[self.pos].tok = Tok::Word("whenever".to_string());
@@ -23491,6 +23492,7 @@ impl P {
                         this: false,
                         min: 1
                     }
+                    | Trigger::Activates { .. }
             ) {
                 return self.fail("`when next` takes a `you cast` or `you attack` trigger");
             }
@@ -23625,6 +23627,10 @@ impl P {
             };
             let kind = if self.eat_words(&["an", "ability", "of", "a", "creature"]) {
                 ActivationKind::OfCreature
+            } else if self.eat_words(&[
+                "an", "exhaust", "ability", "that", "isn't", "a", "mana", "ability",
+            ]) {
+                ActivationKind::ExhaustNonMana
             } else if self.eat_words(&["an", "exhaust", "ability"]) {
                 ActivationKind::Exhaust
             } else if self.eat_words(&["a", "loyalty", "ability"]) {

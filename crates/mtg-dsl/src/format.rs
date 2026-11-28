@@ -7795,6 +7795,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
         K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
         K::Ninjutsu => "a ninjutsu ability",
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
+        K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
     };
     format!("{who} {what}")
 }

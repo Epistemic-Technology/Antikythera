@@ -10446,6 +10446,10 @@ pub enum ActivationKind {
     /// battlefield or a player. The ability itself, not its source, is the
     /// triggering object ("copy that ability").
     TargetsCreatureOrPlayer,
+    /// "an exhaust ability that isn't a mana ability" (Pit Automaton's
+    /// "When you next activate ..., copy it."): the ability itself is the
+    /// triggering object.
+    ExhaustNonMana,
 }
 
 /// Which of a player's spells this turn a cast trigger wants.

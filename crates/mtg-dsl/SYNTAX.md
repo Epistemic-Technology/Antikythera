@@ -4949,7 +4949,12 @@ instant or sorcery with mana value 4 or less spell`), and so may `you
 attack`: `delayed this: when next you attack this turn, untap each
 creature you control` ("When you next attack this turn, untap each
 creature you control.", All-Out Assault) triggers the next time its
-controller declares attackers.
+controller declares attackers; so may `you activate`: `delayed this: when
+next you activate an exhaust ability that isn't a mana ability this turn,
+copy it new targets` ("When you next activate an exhaust ability that
+isn't a mana ability this turn, copy it. You may choose new targets for
+the copy.", Pit Automaton: the ability activated is the triggering
+object, so `copy it` copies it, CR 707.10).
 
 Who and what (`<who>`, `<what>`): `you`, `each opponent` (`each of your
 opponents` is the same players, printed "Each of your opponents"), `each player`,
