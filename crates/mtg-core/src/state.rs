@@ -3052,7 +3052,12 @@ impl GameState {
     /// control re-chooses it the same way (CR 310.11), so it is derived.
     pub fn protector(&self, id: ObjId) -> Option<PlayerId> {
         let o = self.objects.get(id)?;
-        let c = self.characteristics(id)?;
+        // Copiable values, not finished characteristics: a static
+        // ability's condition asks this from inside the layer pass ("as
+        // long as defending player controls ...", attacking a
+        // planeswalker), and no effect makes a permanent a battle or a
+        // Siege.
+        let c = self.base_characteristics(o);
         if !c.is_battle() {
             return None;
         }
