@@ -1079,6 +1079,9 @@ impl Fmt {
                 Some(mtg_core::card::Lasting::WhileCounter(k)) => {
                     format!("for as long as it has {} counter, ", k.name())
                 }
+                Some(mtg_core::card::Lasting::SourceOnBattlefield) => {
+                    "for as long as this remains, ".to_string()
+                }
                 _ => "until end of turn, ".to_string(),
             };
             out.push_str(&lead);
@@ -3725,10 +3728,10 @@ impl Fmt {
                 total_power,
             } => {
                 use crate::ast::ChooseBy;
-                let owner = if *by == ChooseBy::Each {
-                    "they control"
-                } else {
-                    "that player controls"
+                let owner = match by {
+                    ChooseBy::Each => "they control",
+                    ChooseBy::StartingWithYou => "",
+                    _ => "that player controls",
                 };
                 let mut what = String::new();
                 let any = *up_to && *count == Num::N(crate::ast::ANY_NUMBER);
@@ -3755,17 +3758,22 @@ impl Fmt {
                             .join(", "),
                     );
                 }
-                let among = among
-                    .as_ref()
-                    .map(|a| format!("from among {} {owner}", filter(a)));
+                let among = among.as_ref().map(|a| {
+                    format!("from among {} {owner}", filter(a))
+                        .trim_end()
+                        .to_string()
+                });
                 let mut out = match by {
                     ChooseBy::Each => format!("{} chooses ", self.recipient(*who, t)),
+                    ChooseBy::StartingWithYou => {
+                        "starting with you, each player chooses ".to_string()
+                    }
                     ChooseBy::You => "for each player, you choose ".to_string(),
                     ChooseBy::Bare => "for each player, choose ".to_string(),
                     ChooseBy::Destroy => "for each player, destroy ".to_string(),
                 };
                 match among {
-                    Some(a) if *by != ChooseBy::Each => {
+                    Some(a) if !matches!(by, ChooseBy::Each | ChooseBy::StartingWithYou) => {
                         out.push_str(&a);
                         out.push(' ');
                         out.push_str(&what);
@@ -4646,6 +4654,12 @@ impl Fmt {
                         nested(a, &self.groups)
                     ));
                 }
+                // `becomes Treasure artifact with ability { ... } and loses
+                // all other abilities` (Kitesail Larcenist).
+                let loses_other = *loses_abilities && ability.is_some();
+                if loses_other {
+                    words.push("and loses all other abilities".to_string());
+                }
                 if every {
                     words.push(
                         if ks.is_empty() {
@@ -4665,7 +4679,7 @@ impl Fmt {
                 format!(
                     "{} {}becomes {}",
                     self.recipient(*to, t),
-                    if *loses_abilities {
+                    if *loses_abilities && !loses_other {
                         "loses all abilities and "
                     } else {
                         ""

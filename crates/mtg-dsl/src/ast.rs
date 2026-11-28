@@ -4960,6 +4960,12 @@ pub enum ChooseBy {
     You,
     /// `for each player, choose ...`: the controller, no "you".
     Bare,
+    /// `starting with you, each player chooses up to 1 permanent with mana
+    /// value 3 or greater from among permanent your opponents control`
+    /// (The Legend of Yangchen): each player in turn order from the
+    /// controller chooses among the permanents the filter names for the
+    /// controller (`mtg_core::card::ChooseFor::starting_with_you`).
+    StartingWithYou,
     /// `for each player, destroy up to 1 nonbasic land that player
     /// controls`: "For each player, destroy up to one nonbasic land that
     /// player controls." (Krenko's Buzzcrusher; not targeted, the

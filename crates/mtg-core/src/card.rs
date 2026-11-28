@@ -8706,6 +8706,13 @@ pub struct ChooseFor {
     /// ruling).
     #[serde(default)]
     pub total_power: Option<i32>,
+    /// "Starting with you, each player chooses up to one permanent ...
+    /// from among permanents your opponents control" (The Legend of
+    /// Yangchen): the players in turn order from the controller, each
+    /// choosing among every permanent on the battlefield that matches,
+    /// the filters judged for the controller ("your opponents").
+    #[serde(default)]
+    pub starting_with_you: bool,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.

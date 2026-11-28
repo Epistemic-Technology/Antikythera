@@ -9173,10 +9173,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             total_power,
         } => {
             use crate::ast::ChooseBy;
-            let owner = if *by == ChooseBy::Each {
-                "they control"
-            } else {
-                "that player controls"
+            let owner = match by {
+                ChooseBy::Each => "they control",
+                ChooseBy::StartingWithYou => "",
+                _ => "that player controls",
             };
             let what = if types.is_empty() {
                 let one = matches!(count, Num::N(1));
@@ -9200,14 +9200,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     [] => String::new(),
                 }
             };
+            // "from among permanents your opponents control" (The Legend
+            // of Yangchen): no article, the filter's own controller.
             let among = among.as_ref().map(|a| {
-                format!(
-                    "from among the {} {owner}",
-                    filter_phrase(a, ctx.card, true)
-                )
+                if *by == ChooseBy::StartingWithYou {
+                    format!("from among {}", filter_phrase(a, ctx.card, true))
+                } else {
+                    format!(
+                        "from among the {} {owner}",
+                        filter_phrase(a, ctx.card, true)
+                    )
+                }
             });
             let mut text = match among {
-                Some(a) if *by != ChooseBy::Each => format!("{a} {what}"),
+                Some(a) if !matches!(by, ChooseBy::Each | ChooseBy::StartingWithYou) => {
+                    format!("{a} {what}")
+                }
                 Some(a) => format!("{what} {a}"),
                 None if types.is_empty() => format!("{what} {owner}"),
                 None => what,
@@ -9227,6 +9235,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("{} {text}", ctx.verb(*who, "chooses", "choose")),
                     )
                 }
+                ChooseBy::StartingWithYou => Clause::imperative(format!(
+                    "starting with you, each player chooses {text}"
+                )),
                 ChooseBy::You => Clause::imperative(format!("for each player, you choose {text}")),
                 ChooseBy::Bare => Clause::imperative(format!("for each player, choose {text}")),
                 ChooseBy::Destroy => {
@@ -17434,7 +17445,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .is_some_and(|f| f.types == [CardType::Land] && f.subtypes.is_empty()))
                 && !types.contains(&CardType::Land)
                 && ctx.eot_first;
-            let mut text = if plural && (*in_addition || group || land_targets || many_lands || land_group) {
+            // "the chosen permanents become Treasure artifacts with \"...\"
+            // and lose all other abilities" (Kitesail Larcenist).
+            let loses_other = *loses_abilities && ability.is_some() && pt.is_none();
+            let chosen = matches!(to, Recipient::ChosenTargets(..));
+            let mut text = if plural
+                && (*in_addition || group || land_targets || many_lands || land_group || chosen)
+            {
                 if let Some(last) = words.pop() {
                     words.push(pluralize(&last));
                 }
@@ -17454,7 +17471,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // 4/4, loses all abilities, and gains flying" (Dance of the
             // Skywise): the loss between the two.
             let loses_between = *loses_abilities && *gains && *base && pt.is_some();
-            if *loses_abilities && !loses_between {
+            if *loses_abilities && !loses_between && !loses_other {
                 text = format!(
                     "{} all abilities and {text}",
                     ctx.verb(*to, "loses", "lose")
@@ -17514,9 +17531,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 };
                 let _ = write!(text, "{join} {p}");
             } else if let Some(a) = ability {
-                let q = quoted(a, ctx.card, CardType::Creature, ctx.lookup);
+                // "Sacrifice this artifact": the holder a noncreature
+                // artifact.
+                let holder =
+                    if types.contains(&CardType::Artifact) && !types.contains(&CardType::Creature) {
+                        CardType::Artifact
+                    } else {
+                        CardType::Creature
+                    };
+                let mut q = quoted(a, ctx.card, holder, ctx.lookup);
+                // "with \"... any color\" and lose all other abilities": the
+                // sentence goes on, the quote takes no period.
+                if loses_other && let Some(h) = q.strip_suffix(".\"") {
+                    q = format!("{h}\"");
+                }
                 let join = if keywords.is_empty() { " with" } else { " and" };
                 let _ = write!(text, "{join} {q}");
+                if loses_other {
+                    let _ = write!(
+                        text,
+                        " and {} all other abilities",
+                        ctx.verb(*to, "loses", "lose")
+                    );
+                }
             }
             // "a 3/3 creature with vigilance and all creature types".
             if every {
