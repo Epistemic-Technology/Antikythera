@@ -2161,6 +2161,7 @@ impl Compiler<'_> {
                 legendary: x.legendary,
                 exactly: x.exactly,
                 own_name: x.own_name,
+                no_mana_cost: false,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {

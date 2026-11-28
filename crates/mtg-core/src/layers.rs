@@ -1888,13 +1888,7 @@ fn per_count(
             let f = same_filled(work, f, source);
             work.matching(&f, source, Some(you))
                 .iter()
-                .map(|id| {
-                    state
-                        .pool
-                        .get(work.chars[work.index[id]].def)
-                        .mana_cost
-                        .mana_value() as usize
-                })
+                .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .sum()
         }
         CountExpr::CardTypesInGraveyard => state
@@ -1994,13 +1988,7 @@ fn per_count(
             let f = same_filled(work, f, source);
             work.matching(&f, source, Some(you))
                 .iter()
-                .map(|id| {
-                    state
-                        .pool
-                        .get(work.chars[work.index[id]].def)
-                        .mana_cost
-                        .mana_value() as usize
-                })
+                .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .max()
                 .unwrap_or(0)
         }
@@ -2014,13 +2002,7 @@ fn per_count(
             .filter(|id| {
                 state.objects[**id].zone == Zone::Battlefield && work.controller_of(**id) == you
             })
-            .map(|id| {
-                state
-                    .pool
-                    .get(work.chars[work.index[id]].def)
-                    .mana_cost
-                    .mana_value() as usize
-            })
+            .map(|id| state.mana_value(&state.objects[*id]) as usize)
             .max()
             .unwrap_or(0),
         CountExpr::Devotion(colors) => work
@@ -2029,13 +2011,7 @@ fn per_count(
             .filter(|id| {
                 state.objects[**id].zone == Zone::Battlefield && work.controller_of(**id) == you
             })
-            .map(|id| {
-                state
-                    .pool
-                    .get(work.chars[work.index[id]].def)
-                    .mana_cost
-                    .devotion(*colors) as usize
-            })
+            .map(|id| state.mana_cost_of(&state.objects[*id]).devotion(*colors) as usize)
             .sum(),
         // From the characteristics worked out so far (colors, types and
         // creature types are set before power and toughness, CR 613.4).
@@ -2424,7 +2400,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.abilities.clear();
         }
         Modification::SetPt { power, toughness } => {
-            let mv = i32::try_from(state.pool.get(c.def).mana_cost.mana_value()).unwrap_or(0);
+            let mv = i32::try_from(state.mana_value(&state.objects[id])).unwrap_or(0);
             let v = |p: &PtValue, cur: i32| match p {
                 PtValue::Fixed(n) => *n,
                 PtValue::ManaValue => mv,

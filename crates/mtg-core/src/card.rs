@@ -12618,6 +12618,10 @@ pub struct CopyExcept {
     /// name of the card whose copy effect this is.
     #[serde(default)]
     pub own_name: bool,
+    /// "and has no mana cost" (embalm, eternalize; CR 707.9b): the copy
+    /// has no mana cost, so its mana value is 0 (`GameState::mana_value`).
+    #[serde(default)]
+    pub no_mana_cost: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -13990,6 +13994,10 @@ impl DefFlags {
     /// "can't be sacrificed", had or granted (`AbilityDef::CantBeSacrificed`):
     /// sacrifices then check it (`GameState::cant_sac_sources`).
     const CANT_SAC: u64 = 1 << 52;
+    /// An `Effect::Meld` (Graf Rats): a permanent whose card has one and
+    /// whose definition isn't its card's may be melded (CR 712.8g; see
+    /// `GameState::mana_value`).
+    const MELDS: u64 = 1 << 57;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -14160,6 +14168,10 @@ impl DefFlags {
         self.has(DefFlags::TOKEN_COPIES)
     }
 
+    pub const fn has_meld(self) -> bool {
+        self.has(DefFlags::MELDS)
+    }
+
     pub const fn has_cant_sac(self) -> bool {
         self.has(DefFlags::CANT_SAC)
     }
@@ -14254,6 +14266,14 @@ impl DefFlags {
                         ..
                     })
                 )
+            }),
+        );
+        flags.set(
+            DefFlags::MELDS,
+            abilities.iter().any(|a| {
+                a.all_effects()
+                    .iter()
+                    .any(|e| matches!(e, Effect::Meld { .. }))
             }),
         );
         flags.set(

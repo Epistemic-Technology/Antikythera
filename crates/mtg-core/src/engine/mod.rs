@@ -1624,11 +1624,7 @@ impl GameState {
                         && let Some(total) = self.pool.many(i).total_mv
                     {
                         let total = total.eval(self.x_of(spell));
-                        let mv = |id: ObjId| {
-                            self.objects
-                                .get(id)
-                                .map_or(0, |o| self.pool.get(o.def).mana_cost.mana_value())
-                        };
+                        let mv = |id: ObjId| self.objects.get(id).map_or(0, |o| self.mana_value(o));
                         let used: u32 = self.objects[spell]
                             .targets
                             .iter()

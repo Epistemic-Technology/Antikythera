@@ -1057,7 +1057,7 @@ impl GameState {
                 {
                     0
                 } else {
-                    self.pool.get(o.def).mana_cost.mana_value()
+                    self.mana_value(o)
                 }
             })
             .sum()
@@ -1091,7 +1091,7 @@ impl GameState {
                 CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
                 CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),
                 CountExpr::ExiledStat(Stat::ManaValue) => {
-                    sum += i64::from(self.pool.get(c.def).mana_cost.mana_value());
+                    sum += i64::from(self.mana_value(o));
                 }
                 _ => {
                     for col in c.colors.iter() {

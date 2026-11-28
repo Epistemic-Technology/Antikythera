@@ -950,7 +950,7 @@ impl GameState {
                         // `matches` reads: each side checks its own, by
                         // the card's mana cost.
                         let c = self.printed(o.def);
-                        let mv = self.pool.get(o.def).mana_cost.mana_value();
+                        let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
                             let mut one = g.clone();
