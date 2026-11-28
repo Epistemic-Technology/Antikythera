@@ -10416,6 +10416,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::MayCastExiled {
             those,
+            the_exiled,
+            lesser,
             free,
             play,
             until,
@@ -10464,11 +10466,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             let what = if *those {
                 "those cards"
+            } else if *the_exiled {
+                "the exiled cards"
+            } else if *lesser {
+                "the card you own exiled this way and each other card exiled this way with \
+                 lesser mana value than it"
             } else {
                 "cards exiled this way"
             };
             let tail = rider_words(rider.as_ref(), true);
             Clause::imperative(match until {
+                // "You may cast the exiled cards this turn." (Sanar,
+                // Innovative First-Year).
+                PlayUntil::ThisTurn if *the_exiled => {
+                    format!("you may {verb} {what}{free} this turn{tail}")
+                }
                 PlayUntil::Forever => {
                     format!("you may {verb} {what}{free} for as long as they remain exiled{tail}")
                 }
@@ -10528,6 +10540,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 AmongWords::ThatCard => "that card".to_string(),
                 AmongWords::ExiledCard => "the exiled card".to_string(),
                 AmongWords::DiscardedCard => "the discarded card".to_string(),
+                AmongWords::AExiled => "a spell from among the exiled cards".to_string(),
                 AmongWords::Them
                 | AmongWords::Those
                 | AmongWords::TheExiled
@@ -10562,7 +10575,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{many} {kind}spells{x} from among {among}")
                 }
             };
-            let free = match (cost, words.many()) {
+            let free = match (cost, words.many() && *words != AmongWords::AExiled) {
                 (AmongCost::Free, true) => " without paying their mana costs",
                 (AmongCost::Free, false) => " without paying its mana cost",
                 (AmongCost::Discard, _) => " by discarding a card rather than paying its mana cost",
@@ -10960,6 +10973,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "if you don't cast that card this way, put it into your hand".to_string(),
                     );
                 }
+                CardWords::RestOfExiled => {
+                    return Clause::imperative(
+                        "put the rest of the exiled cards into your hand".to_string(),
+                    );
+                }
             };
             let whose = match who {
                 Some(player) if *player != Recipient::You => "their",
@@ -11273,7 +11291,53 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             cast,
             cloak,
             transform,
+            per,
         } => {
+            // "Reveal the top X cards of your library. For each card type,
+            // you may exile a card of that type from among them. Put the
+            // rest into your graveyard." (Portent of Calamity); "reveal
+            // cards from the top of your library until you reveal X nonland
+            // cards, where X is .... For each of those colors, you may
+            // exile a card of that color from among the revealed cards.
+            // Then shuffle." (Sanar, Innovative First-Year).
+            if let Some(per) = per {
+                let n = count_words(*count, "one");
+                let head = if *until {
+                    let f = filter.clone().unwrap_or_default();
+                    format!(
+                        "reveal cards from the top of your library until you reveal {n} {}",
+                        cards_phrase(&f, ctx.card, true)
+                    )
+                } else if *reveal_top {
+                    format!("reveal the top {n} cards of your library")
+                } else {
+                    format!("look at the top {n} cards of your library")
+                };
+                let among = if *until {
+                    "the revealed cards"
+                } else {
+                    "them"
+                };
+                let each = match per {
+                    mtg_core::card::DigPer::CardType => format!(
+                        "For each card type, you may exile a card of that type from among {among}"
+                    ),
+                    mtg_core::card::DigPer::YourPermanentsColor => format!(
+                        "For each of those colors, you may exile a card of that color from among \
+                         {among}"
+                    ),
+                };
+                let rest = if *shuffle {
+                    "Then shuffle".to_string()
+                } else if *rest_graveyard {
+                    "Put the rest into your graveyard".to_string()
+                } else if *random {
+                    "Put the rest on the bottom of your library in a random order".to_string()
+                } else {
+                    "Put the rest on the bottom of your library in any order".to_string()
+                };
+                return Clause::imperative(format!("{head}. {each}. {rest}"));
+            }
             // "Reveal cards from the top of your library until you reveal
             // two land cards. Put those land cards onto the battlefield
             // tapped and the rest on the bottom of your library in a random
@@ -15617,7 +15681,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if cond.wording == crate::ast::ThisWayWording::YouNow {
                 ctx.source_mentioned = false;
             }
-            let late = cond.wording == crate::ast::ThisWayWording::IsLate;
+            let late = matches!(
+                cond.wording,
+                crate::ast::ThisWayWording::IsLate
+                    | crate::ast::ThisWayWording::YouAtLeast { late: true, .. }
+            );
             let cond = this_way_text(cond, ctx.card);
             // "You gain 2 life if a Lesson card is milled this way."
             if late {
@@ -16280,8 +16348,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj_flagged_all(*what);
             Clause::imperative(format!("transform {o}"))
         }
-        Effect::Meld { partner, into } => Clause::imperative(format!(
+        Effect::Meld {
+            partner,
+            into,
+            pay: None,
+        } => Clause::imperative(format!(
             "if you both own and control {} and a creature named {partner}, exile them, then meld them into {into}",
+            this_ref(ctx.card)
+        )),
+        // "if you both own and control Vanille and a creature named Fang,
+        // Fearless l'Cie, you may pay {3}{B}{G}. If you do, exile them,
+        // then meld them into Ragnarok, Divine Deliverance."
+        Effect::Meld {
+            partner,
+            into,
+            pay: Some(m),
+        } => Clause::imperative(format!(
+            "if you both own and control {} and a creature named {partner}, you may pay {m}. If you do, exile them, then meld them into {into}",
             this_ref(ctx.card)
         )),
         Effect::Flip { what } => {
@@ -19965,6 +20048,14 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         }
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to your hand this way"),
+        // "if you exiled four or more cards this way" (Portent of
+        // Calamity).
+        ThisWayWording::YouAtLeast { n, .. } => {
+            format!(
+                "you {verb} {} or more cards this way",
+                number_word(u32::from(*n))
+            )
+        }
         ThisWayWording::Drew => "you draw one or more cards this way".to_string(),
         // "If that card is an enchantment card" (Summoner's Grimoire).
         ThisWayWording::ThatCardIs => format!("that card is {what}"),

@@ -210,6 +210,10 @@ pub enum CardWords {
     /// cast that card this way, put it into your hand." (Solstice
     /// Revelations), the same.
     ExiledIfNotCastThisWay,
+    /// `put rest of exiled cards into hand`: "put the rest of the exiled
+    /// cards into your hand" (Portent of Calamity): the cards the
+    /// resolution exiled, still there, but those chosen to be cast.
+    RestOfExiled,
 }
 
 /// How `Effect::CastFree`'s "exile it instead" is worded (wording only).
@@ -248,6 +252,9 @@ pub enum AmongWords {
     /// `from among cards exiled this way`: "from among cards exiled this
     /// way" (Hellcarver Demon).
     ThisWay,
+    /// `a spell from among exiled cards`: "a spell from among the exiled
+    /// cards" (Portent of Calamity): one of the cards exiled.
+    AExiled,
 }
 
 impl AmongWords {
@@ -255,7 +262,7 @@ impl AmongWords {
     pub const fn many(self) -> bool {
         matches!(
             self,
-            Self::Them | Self::Those | Self::TheExiled | Self::ThisWay
+            Self::Them | Self::Those | Self::TheExiled | Self::ThisWay | Self::AExiled
         )
     }
 }
@@ -7332,6 +7339,11 @@ pub enum Effect {
     Meld {
         partner: String,
         into: String,
+        /// `... paying {3}{B}{G}`: "if you both own and control Vanille and
+        /// a creature named Fang, Fearless l'Cie, you may pay {3}{B}{G}. If
+        /// you do, exile them, then meld them into Ragnarok, Divine
+        /// Deliverance." (the payment first, then the meld).
+        pay: Option<ManaCost>,
     },
     /// `flip this`: "flip this creature", "flip it" (CR 710).
     Flip {
@@ -8469,6 +8481,11 @@ pub enum Effect {
         /// may transform it." after the card is put onto the battlefield
         /// (Nick Fury, Agent of S.H.I.E.L.D.; CR 701.27c).
         transform: bool,
+        /// `take each type card may exile ...`: "For each card type, you
+        /// may exile a card of that type from among them." (`each color`:
+        /// "For each of those colors, ... a card of that color from among
+        /// the revealed cards", the colors among permanents you control).
+        per: Option<mtg_core::card::DigPer>,
     },
     /// `look at top 3`: "look at the top three cards of your library, then
     /// put them back in any order"; `look at top 3 of target player`:
@@ -8572,6 +8589,14 @@ pub enum Effect {
     /// long as it remains exiled"; a rider (`Rider`) last.
     MayCastExiled {
         those: bool,
+        /// `may cast exiled cards this turn`: "You may cast the exiled
+        /// cards this turn." (the cards exiled this way).
+        the_exiled: bool,
+        /// `may play own and lesser cards exiled this way this turn free`:
+        /// "Until end of turn, you may play the card you own exiled this
+        /// way and each other card exiled this way with lesser mana value
+        /// than it without paying their mana costs." (Triple Triad).
+        lesser: bool,
         free: bool,
         play: bool,
         until: mtg_core::card::PlayUntil,
@@ -9284,6 +9309,10 @@ pub enum ThisWayWording {
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
     /// excess dealt to the matching permanents.
     IsDealtExcess,
+    /// `you exiled 4 or more cards this way [late]`: "if you exiled four
+    /// or more cards this way" (Portent of Calamity): at least that many
+    /// (no filter); `late` prints it after the sentence it governs.
+    YouAtLeast { n: u8, late: bool },
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

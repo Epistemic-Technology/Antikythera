@@ -1177,7 +1177,9 @@ impl Decompiler<'_> {
             // decompiled whole below; elsewhere "them" is the nearest
             // wording.
             CoreRecipient::ThoseSpells => Recipient::Those(crate::ast::Those::Spells),
-            CoreRecipient::ThoseObjects | CoreRecipient::ExiledThisWay => {
+            CoreRecipient::ThoseObjects
+            | CoreRecipient::ExiledThisWay
+            | CoreRecipient::ExiledThisWayYoursAndLesser => {
                 Recipient::Those(crate::ast::Those::Them)
             }
         }
@@ -1951,6 +1953,7 @@ impl Decompiler<'_> {
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
             CoreEffect::Meld { partner, into } => Effect::Meld {
+                pay: None,
                 partner: partner.to_string(),
                 into: into.to_string(),
             },
@@ -2763,6 +2766,8 @@ impl Decompiler<'_> {
                 ..
             } => Effect::MayCastExiled {
                 those: false,
+                the_exiled: false,
+                lesser: false,
                 free: *free,
                 play: false,
                 until: mtg_core::card::PlayUntil::ThisTurn,
@@ -2849,6 +2854,7 @@ impl Decompiler<'_> {
                     mtg_core::card::CardSet::ItUnlessCast => {
                         crate::ast::CardWords::ExiledUnlessCast
                     }
+                    mtg_core::card::CardSet::RestOfExiled => crate::ast::CardWords::RestOfExiled,
                 },
                 to: *to,
                 who: None,
@@ -2913,7 +2919,9 @@ impl Decompiler<'_> {
                 exile,
                 cast,
                 cloak,
+                per,
             } => Effect::Dig {
+                per: *per,
                 exile_plot: *exile_plot,
                 rest_hand: *rest_hand,
                 exile: *exile,
@@ -3162,7 +3170,12 @@ impl Decompiler<'_> {
                 ThisWay::Discarded | ThisWay::Milled | ThisWay::PutInHand
             ),
             negated: c.negated,
-            wording: if c.by_you {
+            wording: if c.at_least > 1 {
+                crate::ast::ThisWayWording::YouAtLeast {
+                    n: c.at_least,
+                    late: false,
+                }
+            } else if c.by_you {
                 crate::ast::ThisWayWording::You
             } else {
                 crate::ast::ThisWayWording::Was

@@ -1577,6 +1577,8 @@ impl Fmt {
             },
             Effect::MayCastExiled {
                 those,
+                the_exiled,
+                lesser,
                 free,
                 play,
                 until,
@@ -1596,6 +1598,10 @@ impl Fmt {
                 if *play { "play" } else { "cast" },
                 if *those {
                     "those cards"
+                } else if *the_exiled {
+                    "exiled cards"
+                } else if *lesser {
+                    "own and lesser cards exiled this way"
                 } else {
                     "cards exiled this way"
                 },
@@ -1636,6 +1642,7 @@ impl Fmt {
                     }
                     AmongWords::ExiledCard => s.push_str("exiled card"),
                     AmongWords::DiscardedCard => s.push_str("discarded card"),
+                    AmongWords::AExiled => s.push_str("a spell from among exiled cards"),
                     AmongWords::Them
                     | AmongWords::Those
                     | AmongWords::TheExiled
@@ -1910,6 +1917,9 @@ impl Fmt {
                     CardWords::ExiledIfNotCastThisWay => {
                         return "put exiled card into hand if not cast this way".to_string();
                     }
+                    CardWords::RestOfExiled => {
+                        return "put rest of exiled cards into hand".to_string();
+                    }
                 };
                 let d = match to {
                     CardDest::Hand => "into hand",
@@ -2092,6 +2102,7 @@ impl Fmt {
                 cast,
                 cloak,
                 transform,
+                per,
             } => {
                 let mut s = format!("dig {}", num(*count));
                 if *until {
@@ -2104,6 +2115,13 @@ impl Fmt {
                     s.push_str(" reveal");
                 }
                 s.push_str(" take");
+                match per {
+                    Some(mtg_core::card::DigPer::CardType) => s.push_str(" each type"),
+                    Some(mtg_core::card::DigPer::YourPermanentsColor) => {
+                        s.push_str(" each color");
+                    }
+                    None => {}
+                }
                 if *all {
                     s.push_str(" all");
                 }
@@ -3952,7 +3970,11 @@ impl Fmt {
             }
             Effect::Transform { what } => format!("transform {}", self.recipient(*what, t)),
             Effect::Flip { what } => format!("flip {}", self.recipient(*what, t)),
-            Effect::Meld { partner, into } => format!("meld with {partner:?} into {into:?}"),
+            Effect::Meld { partner, into, pay } => format!(
+                "meld with {partner:?} into {into:?}{}",
+                pay.as_ref()
+                    .map_or(String::new(), |m| format!(" paying {m}"))
+            ),
             Effect::AddMana(m) if m == &[Mana::Chosen] => "add chosen".to_string(),
             Effect::AddMana(m) => format!("add {}", crate::render::mana_symbols(m, "any")),
             Effect::AddManaCommander { rider } => match rider {
@@ -5954,6 +5976,10 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
         ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
+        ThisWayWording::YouAtLeast { n, late } => format!(
+            "you {verb} {n} or more cards this way{}",
+            if *late { " late" } else { "" }
+        ),
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInHand && c.negated => {
             "you put no cards into hand this way".to_string()
         }

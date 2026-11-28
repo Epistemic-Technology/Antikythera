@@ -103,7 +103,11 @@ into "Chittering Host"` prints "if you both own and control this
 creature and a creature named Midnight Scavengers, exile them, then meld
 them into Chittering Host" (capitalized first in an activated ability,
 Hanweir Battlements); in a triggered ability it is an intervening "if"
-too (CR 603.4). Both are exiled; if both are still the pair's cards in
+too (CR 603.4). `paying {3}{B}{G}` after it prints "if you both own and
+control Vanille and a creature named Fang, Fearless l'Cie, you may pay
+{3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine
+Deliverance." (the payment asked as it resolves, `accept`/`decline` in
+scenarios; unpaid, nothing happens). Both are exiled; if both are still the pair's cards in
 exile (not tokens, CR 701.42b-c), the source's card enters as one
 permanent with the back face's characteristics (its "When this creature
 enters" triggers), and the other card waits in exile; when the permanent
@@ -3537,7 +3541,13 @@ each opponent.": a land can't be cast, so it counts as not cast).
 you may cast cards exiled this way without paying their mana costs."
 (`may cast those cards this turn free`: "... cast those cards ..."): every
 card the resolution exiled, still in exile, may be cast by the
-controller this turn with its usual timing (Dream Harvest). `play` for
+controller this turn with its usual timing (Dream Harvest). `may play own and lesser cards exiled this way this turn free` is
+"Until end of turn, you may play the card you own exiled this way and
+each other card exiled this way with lesser mana value than it without
+paying their mana costs." (Triple Triad, after `each player exiles top 1
+card`): of the cards the resolution exiled, the controller's own and
+those with lesser mana value than it (none without one of their own),
+played with their usual timing (a land with a land play). `play` for
 `cast` takes lands too, and the durations are impulse's: `exile hand,
 then draw count that many exiled this way cards; may play cards exiled
 this way next turn` is "Exile all the cards from your hand, then draw
@@ -4739,6 +4749,33 @@ are revealed; `take any ... may` "Put any number of those permanent cards
 onto the battlefield, then put the rest ...", `revealed` "the rest of the
 revealed cards"; a counted `dig count where colors among permanents until
 ...` prints "until you reveal X permanent cards, where X is ...").
+`take each type card may exile` takes at most one card for each card
+type (CR 205.2a), and `take each color <filter> card may exile` one for
+each color among the permanents the controller controls as the dig
+happens; the controller picks a card at a time (scenarios: `choose
+"Ornithopter"`, `choose done` to stop), and a card of several open
+types or colors stands for the one they choose (`choose "1"`, the open
+types in the order artifact, battle, creature, enchantment, instant,
+kindred, land, planeswalker, sorcery; `choose blue` for a color), which
+is then closed: `dig X reveal take each type card may exile rest
+graveyard` "Reveal the top X cards of your library. For each card type,
+you may exile a card of that type from among them. Put the rest into
+your graveyard." (Portent of Calamity); `dig count where colors among
+permanents until take each color nonland card may exile rest shuffle`
+"reveal cards from the top of your library until you reveal X nonland
+cards, where X is the number of colors among permanents you control. For
+each of those colors, you may exile a card of that color from among the
+revealed cards. Then shuffle." (Sanar, Innovative First-Year: with
+`until` the filter only counts the cards revealed). The cards exiled are
+the resolution's, for `if you exiled 4 or more cards this way late, cast
+free a spell from among exiled cards` ("You may cast a spell from among
+the exiled cards without paying its mana cost if you exiled four or more
+cards this way.": one at most, offered in the order exiled, `decline
+"X"` passing one), `then put rest of exiled cards into hand` ("Then put
+the rest of the exiled cards into your hand.": those still in exile but
+the one chosen to be cast as the resolution finishes, CR 608.2g) and
+`may cast exiled cards this turn` ("You may cast the exiled cards this
+turn.", as `may cast cards exiled this way this turn`).
 A dig ending `instead [lead|after] [end] [rest] <change> if <condition>`
 is changed by a later sentence when the condition holds as it resolves
 (CR 608.2c; compiled to the dig and its changed copy, exactly one
@@ -5689,7 +5726,7 @@ put onto the battlefield from another zone, judged as it was before),
 way": the resolution searched its controller's library, CR 701.19; a
 declined `you may search` didn't, finding nothing did), `if creature card
 is graveyarded this way, ...` ("If a creature card is put into a
-graveyard this way", Come Back Wrong: any graveyard), and `if the exiled
+graveyard this way", Come Back Wrong: any graveyard), `if you exiled 4 or more cards this way, ...` ("If you exiled four or more cards this way, ...": at least that many cards the resolution exiled; `late` after `this way` prints it after the sentence it governs, Portent of Calamity), and `if the exiled
 card is mana value 1 or less, ...` ("If the card's mana value is 1 or
 less", Soul Search: the card the resolution moved so; `or greater`, or
 neither for exactly). The same checks start a reflexive ability (CR

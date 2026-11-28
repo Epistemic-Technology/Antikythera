@@ -4295,7 +4295,12 @@ impl Compiler<'_> {
                     | crate::ast::ThisWayWording::YouNow
                     | crate::ast::ThisWayWording::Returned
                     | crate::ast::ThisWayWording::Drew
+                    | crate::ast::ThisWayWording::YouAtLeast { .. }
             ),
+            at_least: match c.wording {
+                crate::ast::ThisWayWording::YouAtLeast { n, .. } => n,
+                _ => 0,
+            },
         }
     }
 
@@ -5686,10 +5691,26 @@ impl Compiler<'_> {
             }
             Effect::Transform { what } => out.push(CoreEffect::Transform { what: r(*what) }),
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
-            Effect::Meld { partner, into } => out.push(CoreEffect::Meld {
-                partner: partner.as_str().into(),
-                into: into.as_str().into(),
-            }),
+            Effect::Meld { partner, into, pay } => {
+                let meld = CoreEffect::Meld {
+                    partner: partner.as_str().into(),
+                    into: into.as_str().into(),
+                };
+                // "you may pay {3}{B}{G}. If you do, exile them, then meld
+                // them into ...": the payment, then the meld.
+                if let Some(mana) = pay {
+                    out.push(CoreEffect::YouMay(vec![CoreEffect::Pay {
+                        mana: mana.clone(),
+                        life: 0,
+                        any_times: false,
+                        life_count: None,
+                        max_times: 0,
+                    }]));
+                    out.push(CoreEffect::IfYouDo(vec![meld]));
+                } else {
+                    out.push(meld);
+                }
+            }
             Effect::Search {
                 count,
                 up_to,
@@ -6335,6 +6356,7 @@ impl Compiler<'_> {
                             filter: Some(Box::new(self.filter(f))),
                             negated: false,
                             by_you: true,
+                            at_least: 0,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -7100,12 +7122,17 @@ impl Compiler<'_> {
                 until,
                 owner,
                 rider,
+                lesser,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
                 cast: !*play,
                 free: *free,
-                what: Some(CoreRecipient::ExiledThisWay),
+                what: Some(if *lesser {
+                    CoreRecipient::ExiledThisWayYoursAndLesser
+                } else {
+                    CoreRecipient::ExiledThisWay
+                }),
                 adventure: false,
                 rider: core_rider(rider.as_ref()),
                 owner: *owner,
@@ -7167,6 +7194,7 @@ impl Compiler<'_> {
                         filter: None,
                         negated: true,
                         by_you: true,
+                        at_least: 0,
                     },
                     then,
                 });
@@ -7214,6 +7242,7 @@ impl Compiler<'_> {
                         | CardWords::ExiledIfNotCast
                         | CardWords::ExiledOtherwise
                         | CardWords::ExiledIfNotCastThisWay => CardSet::ItUnlessCast,
+                        CardWords::RestOfExiled => CardSet::RestOfExiled,
                     },
                     to: *to,
                     random: *random,
@@ -7317,6 +7346,7 @@ impl Compiler<'_> {
                 cast,
                 cloak,
                 transform,
+                per,
                 ..
             } => {
                 let field = field.as_ref().map(|fd| mtg_core::card::DigField {
@@ -7328,6 +7358,7 @@ impl Compiler<'_> {
                     haste: fd.haste,
                 });
                 let base = CoreEffect::Dig {
+                    per: *per,
                     exile_plot: *exile_plot,
                     rest_hand: *rest_hand,
                     exile: *exile,

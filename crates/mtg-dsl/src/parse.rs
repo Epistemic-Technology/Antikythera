@@ -8429,6 +8429,8 @@ impl P {
             (AmongWords::ExiledCard, None, None)
         } else if self.eat_words(&["discarded", "card"]) {
             (AmongWords::DiscardedCard, None, None)
+        } else if self.eat_words(&["a", "spell", "from", "among", "exiled", "cards"]) {
+            (AmongWords::AExiled, Some(1), None)
         } else {
             let count = if self.eat_words(&["up", "to"]) {
                 let Some(Tok::Num(n)) = self.peek().cloned() else {
@@ -10169,6 +10171,29 @@ impl P {
                 wording: ThisWayWording::You,
             });
         }
+        // `you exiled 4 or more cards this way [late]`: "if you exiled four
+        // or more cards this way" (Portent of Calamity).
+        if self.at_word("you")
+            && self.word_at(1).and_then(|w| this_way_verb(&w)).is_some()
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && self.word_at(3).as_deref() == Some("or")
+        {
+            let verb = self
+                .word_at(1)
+                .and_then(|w| this_way_verb(&w))
+                .unwrap_or(mtg_core::card::ThisWay::Exiled);
+            self.pos += 2;
+            let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_words(&["or", "more", "cards", "this", "way"])?;
+            let late = self.eat_word("late");
+            return Ok(ThisWayCond {
+                verb,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::YouAtLeast { n, late },
+            });
+        }
         if self.eat_word("you") {
             let verb = if self.eat_word("put") {
                 mtg_core::card::ThisWay::PutInHand
@@ -10694,6 +10719,8 @@ impl P {
             || self.at_words(&["may", "play", "cards", "exiled", "this", "way"])
             || self.at_words(&["may", "cast", "those", "cards"])
             || self.at_words(&["may", "play", "those", "cards"])
+            || self.at_words(&["may", "cast", "exiled", "cards"])
+            || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
         {
             self.pos += 1;
             return self.may_play(false);
@@ -10717,6 +10744,9 @@ impl P {
             || self.at_words(&["cast", "free", "just", "exiled", "card"])
             // `cast free discarded card` (Malcolm, Alluring Scoundrel).
             || self.at_words(&["cast", "free", "discarded", "card"])
+            // `cast free a spell from among exiled cards` (Portent of
+            // Calamity).
+            || self.at_words(&["cast", "free", "a", "spell", "from", "among"])
         {
             return self.cast_among();
         }
@@ -10786,6 +10816,20 @@ impl P {
                 owner_hand: false,
                 your_hand: false,
                 put: true,
+            });
+        }
+        // `put rest of exiled cards into hand`: "put the rest of the exiled
+        // cards into your hand" (Portent of Calamity).
+        if self.eat_words(&["put", "rest", "of", "exiled", "cards", "into", "hand"]) {
+            return Ok(Effect::PutCard {
+                what: crate::ast::CardWords::RestOfExiled,
+                to: mtg_core::card::CardDest::Hand,
+                who: None,
+                that_player: false,
+                their: false,
+                random: false,
+                rest: None,
+                attacking: false,
             });
         }
         if self.eat_words(&["play", "free"]) {
@@ -15239,10 +15283,20 @@ impl P {
         // `may play cards exiled this way next turn`, `owner may play cards
         // exiled this way joined remains`, `may cast those cards this turn
         // free` (CR 601.3).
-        if self.at_words(&["cards", "exiled", "this", "way"]) || self.at_words(&["those", "cards"])
+        if self.at_words(&["cards", "exiled", "this", "way"])
+            || self.at_words(&["those", "cards"])
+            || self.at_words(&["exiled", "cards"])
+            || self.at_words(&["own", "and", "lesser", "cards", "exiled", "this", "way"])
         {
             let those = self.eat_words(&["those", "cards"]);
-            if !those {
+            // `exiled cards`: "the exiled cards" (Sanar, Innovative
+            // First-Year).
+            let the_exiled = !those && self.eat_words(&["exiled", "cards"]);
+            // `own and lesser cards exiled this way`: "the card you own
+            // exiled this way and each other card exiled this way with
+            // lesser mana value than it" (Triple Triad).
+            let lesser = !those && !the_exiled && self.eat_words(&["own", "and", "lesser"]);
+            if !those && !the_exiled {
                 self.pos += 4;
             }
             let joined = self.eat_word("joined");
@@ -15256,6 +15310,8 @@ impl P {
             let rider = self.cast_rider()?;
             return Ok(Effect::MayCastExiled {
                 those,
+                the_exiled,
+                lesser,
                 free,
                 play: !cast,
                 until,
@@ -16988,6 +17044,15 @@ impl P {
                 let then = self.eat_word("then");
                 let reveal_top = self.eat_word("reveal");
                 self.expect_word("take")?;
+                // `take each type card`, `take each color nonland card`:
+                // one card per card type or per color (`DigPer`).
+                let per = if self.eat_words(&["each", "type"]) {
+                    Some(mtg_core::card::DigPer::CardType)
+                } else if self.eat_words(&["each", "color"]) {
+                    Some(mtg_core::card::DigPer::YourPermanentsColor)
+                } else {
+                    None
+                };
                 let all = self.eat_word("all");
                 // `take X card`: "Put X cards from among them" (Stargaze).
                 let take_num = if !all
@@ -17212,6 +17277,7 @@ impl P {
                     cast,
                     cloak,
                     transform,
+                    per,
                 })
             }
             "look" if self.at_words(&["at", "top", "card"]) => {
@@ -17800,7 +17866,12 @@ impl P {
                 let partner = self.string()?;
                 self.expect_word("into")?;
                 let into = self.string()?;
-                Ok(Effect::Meld { partner, into })
+                let pay = if self.eat_word("paying") {
+                    Some(self.mana_cost()?)
+                } else {
+                    None
+                };
+                Ok(Effect::Meld { partner, into, pay })
             }
             "flip" if self.eat_word("it") => Ok(Effect::Flip {
                 what: Recipient::SourceIt,
