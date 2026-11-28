@@ -2783,6 +2783,7 @@ impl<'a> Ctx<'a> {
             Recipient::DamagedThisWay => "a creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::MostControl(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
@@ -2944,7 +2945,9 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
-            Recipient::SameCreatures | Recipient::CreatedCreatures => "those creatures".to_string(),
+            Recipient::SameCreatures
+            | Recipient::CreatedCreatures
+            | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -3554,6 +3557,8 @@ impl<'a> Ctx<'a> {
                 | Recipient::SameThem
                 | Recipient::SameCreatures
                 | Recipient::Those(_)
+                | Recipient::TriggerSpellCreatures
+                | Recipient::TheChosenCreatures
         )
     }
 
@@ -4529,6 +4534,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.toughness_over_power {
         let its = if plural_form { "their" } else { "its" };
         let _ = write!(s, " with toughness greater than {its} power");
+    }
+    // "creatures you control each with power greater than its base
+    // power" (Kutzil, Malamet Exemplar).
+    if f.status.power_over_base {
+        let each = if plural_form { " each" } else { "" };
+        let _ = write!(s, "{each} with power greater than its base power");
     }
     for (name, v) in [("power", f.power), ("toughness", f.toughness)] {
         if let Some((cmp, n)) = v
@@ -7057,7 +7068,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::Difference { .. }
         | CountExpr::Minus {
             difference: true, ..
-        } => return "the difference".to_string(),
+        }
+        | CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::BatchPower => return "the total power of those creatures".to_string(),
         CountExpr::SourcePower => {
             return if each {
@@ -7912,6 +7924,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::TriggerPtDifference => {
             return "the difference between its power and toughness".to_string();
         }
+        CountExpr::ChosenPowerDifference => {
+            return "the difference between the chosen creatures' powers".to_string();
+        }
         CountExpr::CoinsHeads => {
             return "the number of coins that came up heads".to_string();
         }
@@ -8165,6 +8180,30 @@ fn half_text(n: Num, ctx: &Ctx) -> Option<String> {
 #[allow(clippy::too_many_lines)] // one arm per count style
 fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     use crate::ast::CountStyle;
+    // "for each creature you control with power greater than that
+    // creature's base power, put a number of +1/+1 counters on that
+    // creature equal to the difference" (Sovereign Okinec Ahau).
+    if let Effect::AddCounters {
+        kind,
+        count: Num::Count(i),
+        to,
+    } = e
+        && ctx
+            .card
+            .counts
+            .get(usize::from(*i))
+            .is_some_and(|c| c.expr == crate::ast::CountExpr::PowerOverBase)
+    {
+        let o = ctx
+            .obj(*to)
+            .replace("its base power", "that creature's base power");
+        let o = o.strip_prefix("each ").unwrap_or(&o);
+        let kinds = counters(Num::N(2), *kind);
+        let kinds = kinds.split_once(' ').map_or(kinds.as_str(), |(_, k)| k);
+        return Clause::imperative(format!(
+            "for each {o}, put a number of {kinds} on that creature equal to the difference"
+        ));
+    }
     let mut c = clause_inner(e, ctx);
     // "search their library for up to X creature cards, reveal those
     // cards, put them into their hand" (Weird Harvest): `those` with the
@@ -13761,6 +13800,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "starting with you, each player votes for {} in your graveyard. Return each card with the most votes or tied for most votes to your hand",
             card_filter_a(f, ctx.card)
         )),
+        // "When you win the flip, copy that spell. ... When you lose the
+        // flip, Breeches deals ..." (CR 603.12).
+        Effect::WhenFlip { won, reflexive } => {
+            let mut c = clause(reflexive, ctx);
+            let head = if *won {
+                "when you win the flip"
+            } else {
+                "when you lose the flip"
+            };
+            if let Some(rest) = c.text.strip_prefix("when you do") {
+                c.text = format!("{head}{rest}");
+            }
+            c
+        }
         Effect::IfWonFlip(inner) => {
             // A spell names itself again: "If you win the flip, return
             // Molten Birth to its owner's hand."
@@ -15371,6 +15424,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(match act {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
+                ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 ChooseAct::Choose => format!("choose {}", permanents()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
@@ -15560,7 +15614,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 }
                 ChooseAct::AttachToTarget(i) => {
-                    let host = ctx.obj(Recipient::Target(usize::from(*i)));
+                    let host = if *returns {
+                        ctx.obj(Recipient::ThatTarget(usize::from(*i)))
+                    } else {
+                        ctx.obj(Recipient::Target(usize::from(*i)))
+                    };
                     format!("attach {} to {host}", permanents())
                 }
                 ChooseAct::ExileRandomFromGraveyard => {
@@ -20388,6 +20446,13 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             deferred_where = Some(c.tail.clone());
             continue;
         }
+        // "the chosen creatures get +X/+X and gain trample until end of
+        // turn, where X is ..." (Spry and Mighty): after the clause that
+        // shares its duration.
+        if c.tail.starts_with(", where X is ") && !shared_where && next_shares {
+            deferred_where = Some(c.tail.clone());
+            continue;
+        }
         // "gains menace and gets +X/+0 until end of turn, where X is ...":
         // the shared duration before the last clause's X.
         if shared_suffix
@@ -21081,9 +21146,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
         }
+        // "Whenever one or more creatures you control each with power
+        // greater than its base power deals combat damage to a player"
+        // (Kutzil, Malamet Exemplar).
         Trigger::CreaturesDealCombatDamage(f) => format!(
-            "whenever one or more {} deal combat damage to a player",
-            controller_first(f, filter_phrase(f, ctx.card, true))
+            "whenever one or more {} deal{} combat damage to a player",
+            controller_first(f, filter_phrase(f, ctx.card, true)),
+            if f.status.power_over_base { "s" } else { "" }
         ),
         Trigger::CreaturesDealDamage(f) => format!(
             "whenever one or more {} deal damage to a player",
@@ -23730,6 +23799,8 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             }
             format!("If {who} would die{when}, {instead} instead.")
         }
+        // CR 705, 614.1a (Edgar, King of Figaro).
+        (Replaces::FlipCoins, Outcome::WinFirstFlips) => "The first time you flip one or more coins each turn, those coins come up heads and you win those flips.".to_string(),
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
         // "If damage would be dealt to Wolverine, instead that damage is
@@ -23758,6 +23829,20 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         ctx.source_mentioned = false;
         out.push(' ');
         let then = sentences(&r.then, ctx);
+        // CR 603.12: "When damage is prevented this way, New Way Forward
+        // deals that much damage to that source's controller and you draw
+        // that many cards."
+        if r.wording == crate::ast::ThenWording::When {
+            // `controller of that source`: the prevented damage's source.
+            let then = then.replace("that creature's controller", "that source's controller");
+            out.push_str("When damage is prevented this way, ");
+            if then.starts_with(short_name(ctx.card)) {
+                out.push_str(&then);
+            } else {
+                out.push_str(&lowercase_first(&then));
+            }
+            return out;
+        }
         // CR 615.5: after a prevention, `that much` is "the damage
         // prevented this way".
         if matches!(
@@ -25500,6 +25585,30 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YouControl { filter, at_least } => {
             let mut f = filter.clone();
             f.who = None;
+            // "if you control the creature with the greatest power or tied
+            // for the greatest power" (Summon: Fenrir).
+            if *at_least == 1
+                && f.status.greatest_all
+                && f.status
+                    == (mtg_core::card::StatusQuals {
+                        greatest: f.status.greatest,
+                        greatest_all: true,
+                        ..mtg_core::card::StatusQuals::default()
+                    })
+                && f.types == [mtg_core::card::CardType::Creature]
+                && (Filter {
+                    status: mtg_core::card::StatusQuals::default(),
+                    types: Vec::new(),
+                    ..f.clone()
+                }) == Filter::default()
+                && let Some(stat) = f.status.greatest
+            {
+                let stat = format!("{stat:?}").to_lowercase();
+                let stat = stat.replace("manavalue", "mana value");
+                return format!(
+                    "you control the creature with the greatest {stat} or tied for the greatest {stat}"
+                );
+            }
             let what = if *at_least == 1
                 && f.relation == Relation::Other
                 && f.or.as_ref().is_some_and(|a| a.relation != f.relation)
@@ -29829,8 +29938,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::CantAttackYou {
             filter,
             planeswalkers,
+            block_yours,
         } => format!(
-            "{} can't attack you{}.",
+            "{} can't attack you{}{}.",
             // "Each creature that's enchanted by an Aura you control can't
             // attack you ..." (Eriette of the Charmed Apple).
             if filter.each {
@@ -29842,6 +29952,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             },
             if *planeswalkers {
                 " or planeswalkers you control"
+            } else {
+                ""
+            },
+            if *block_yours {
+                " or block creatures you control"
             } else {
                 ""
             }
@@ -30098,6 +30213,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
                         .to_string()
                 }
+                K::OneAttackerPerPlaneswalker => "planeswalkers you control have \"No more than one creature can attack this planeswalker each combat.\"".to_string(),
                 K::KeepZeroLoyalty => {
                     "planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty"
                         .to_string()
@@ -30201,6 +30317,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             };
             match cond {
                 Some(c) => format!("As long as {}, {s}.", static_cond_text(c, card)),
+                // A quoted ability ends the sentence inside its quotes.
+                None if s.ends_with(".\"") => capitalize(&s),
                 None => format!("{}.", capitalize(&s)),
             }
         }

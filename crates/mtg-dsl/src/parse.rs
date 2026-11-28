@@ -49,6 +49,8 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         delayed_it: false,
         delayed_player: None,
         delayed_dies: false,
+        in_prevented: false,
+        won_flip_body: false,
         in_trigger: false,
         per_opponent: false,
         per_player: false,
@@ -925,6 +927,13 @@ struct P {
     /// Inside "When that creature dies (leaves the battlefield) this
     /// turn": "its controller" is the controller that object had.
     delayed_dies: bool,
+    /// Inside the effects of a created damage prevention (`prevent next
+    /// time when { ... }`): `controller of that source` is the controller
+    /// of the source whose damage was prevented (New Way Forward).
+    in_prevented: bool,
+    /// Inside `when you win the flip, ...`: its sentences end before a
+    /// `; when you lose the flip, ...` (Breeches, the Blastmaker).
+    won_flip_body: bool,
     /// Inside a triggered ability: "that creature" is the triggering
     /// object there, the last target elsewhere.
     in_trigger: bool,
@@ -3264,6 +3273,23 @@ impl P {
                 self.pos += 7;
                 self.player_static(mtg_core::card::PlayerStaticKind::KeepZeroLoyalty)
             }
+            // 'Planeswalkers you control have "No more than one creature
+            // can attack this planeswalker each combat."' (Tomik, Orzhov
+            // Lawmage).
+            "planeswalkers"
+                if self.at_words(&[
+                    "planeswalkers",
+                    "you",
+                    "control",
+                    "one",
+                    "attacker",
+                    "each",
+                    "combat",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(mtg_core::card::PlayerStaticKind::OneAttackerPerPlaneswalker)
+            }
             "you" if self.at_words(&["you", "don't", "lose", "for", "zero", "life"]) => {
                 self.pos += 6;
                 self.player_static(mtg_core::card::PlayerStaticKind::NoZeroLifeLoss)
@@ -3556,6 +3582,7 @@ impl P {
             "ban" if self.at_words(&["ban", "attacking", "you"]) => {
                 self.pos += 3;
                 let planeswalkers = self.eat_words(&["or", "planeswalkers"]);
+                let block_yours = self.eat_words(&["or", "blocking", "yours"]);
                 // `each creature ...`: "Each creature that's ... can't
                 // attack you" (wording).
                 let each = self.eat_word("each");
@@ -3565,6 +3592,7 @@ impl P {
                 Ok(Ability::CantAttackYou {
                     filter,
                     planeswalkers,
+                    block_yours,
                 })
             }
             "players" if self.at_words(&["players", "can't", "gain", "life"]) => {
@@ -8076,6 +8104,15 @@ impl P {
         loop {
             out.push(self.sentence()?);
             if self.peek() == Some(&Tok::Semi) {
+                if self.won_flip_body {
+                    let at = self.pos;
+                    self.pos += 1;
+                    let lose = self.at_words(&["when", "you", "lose", "the", "flip"]);
+                    self.pos = at;
+                    if lose {
+                        break;
+                    }
+                }
                 self.pos += 1;
                 continue;
             }
@@ -9213,6 +9250,11 @@ impl P {
             return true;
         }
         if w == "that" && matches!(self.word_at(1).as_deref(), Some("card" | "target")) {
+            return true;
+        }
+        if self.at_words(&["those", "targeted", "creatures"])
+            || self.at_words(&["the", "chosen", "creatures"])
+        {
             return true;
         }
         if w == "each" || w == "all" || w == "every" {
@@ -10774,6 +10816,22 @@ impl P {
                 });
             }
             self.pos = at;
+        }
+        // "When you win the flip, ..." / "When you lose the flip, ..."
+        // after "flip a coin": a reflexive trigger on the flip's result
+        // (CR 603.12, 705.2; Breeches, the Blastmaker).
+        if self.at_words(&["when", "you", "win", "the", "flip"])
+            || self.at_words(&["when", "you", "lose", "the", "flip"])
+        {
+            let won = self.word_at(2).as_deref() == Some("win");
+            self.pos += 5;
+            let was = std::mem::replace(&mut self.won_flip_body, won);
+            let e = self.reflexive_body();
+            self.won_flip_body = was;
+            return Ok(Effect::WhenFlip {
+                won,
+                reflexive: Box::new(e?),
+            });
         }
         // "when you do, ...": a reflexive trigger (CR 603.12) after an
         // optional action, with targets of its own.
@@ -13867,6 +13925,9 @@ impl P {
         // `exile this spell and 4 card named this from your graveyard
         // chosen`.
         let with_spell = verb == "exile" && !top && self.eat_words(&["this", "spell", "and"]);
+        // `choose exactly 2 creature you control chosen`: "Choose exactly
+        // two creatures you control." (Spry and Mighty; wording only).
+        let exactly = verb == "choose" && self.eat_word("exactly");
         // `discard any number cards chosen`: "discard any number of
         // cards".
         let (up_to, count) = if self.eat_words(&["any", "number"]) {
@@ -13913,6 +13974,7 @@ impl P {
             // the chosen permanent).
             "choose" => {
                 self.created_at = Some(self.targets.len());
+                this_way = exactly;
                 (ChooseAct::Choose, self.filter()?)
             }
             "tap" => (ChooseAct::Tap, self.filter()?),
@@ -13976,6 +14038,10 @@ impl P {
                     });
                 }
                 self.expect_word("to")?;
+                // `attach 1 Equipment you control to that target 1
+                // chosen`: "... to that creature" (Unexpected Request;
+                // wording only).
+                returns = self.eat_word("that");
                 // `attach any number Equipment you control to target
                 // creature you control chosen`: the target declared here
                 // ("... to target creature you control", Beatrix).
@@ -18890,6 +18956,12 @@ impl P {
         if self.eat_words(&["difference", "of", "power", "and", "toughness"]) {
             return Ok(CountExpr::TriggerPtDifference);
         }
+        if self.eat_words(&["power", "over", "base"]) {
+            return Ok(CountExpr::PowerOverBase);
+        }
+        if self.eat_words(&["chosen", "power", "difference"]) {
+            return Ok(CountExpr::ChosenPowerDifference);
+        }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
         }
@@ -19821,6 +19893,8 @@ impl P {
             delayed_it: false,
             delayed_player: self.delayed_player,
             delayed_dies: self.delayed_dies,
+            in_prevented: self.in_prevented,
+            won_flip_body: self.won_flip_body,
             in_trigger: self.in_trigger,
             per_opponent: self.per_opponent,
             per_player: self.per_player,
@@ -20249,6 +20323,12 @@ impl P {
         if self.eat_words(&["creatures", "dealt", "damage", "this", "way"]) {
             return Ok(Recipient::DamagedThisWayPlural);
         }
+        if self.eat_words(&["the", "chosen", "creatures"]) {
+            return Ok(Recipient::TheChosenCreatures);
+        }
+        if self.in_trigger && self.eat_words(&["those", "targeted", "creatures"]) {
+            return Ok(Recipient::TriggerSpellCreatures);
+        }
         // "Destroy the rest.": what the last choice didn't choose.
         if self.eat_words(&["the", "rest"]) {
             return Ok(Recipient::Rest);
@@ -20530,6 +20610,16 @@ impl P {
             && self.eat_words(&["its", "controller"])
         {
             return Ok(Recipient::TriggeringController { that: false });
+        }
+        // "When damage is prevented this way, New Way Forward deals that
+        // much damage to that source's controller": the prevented
+        // damage's source (CR 615.5).
+        // (The formatter writes it `controller of that creature`.)
+        if self.in_prevented
+            && (self.eat_words(&["controller", "of", "that", "source"])
+                || self.eat_words(&["controller", "of", "that", "creature"]))
+        {
+            return Ok(Recipient::TriggeringController { that: true });
         }
         if self.in_trigger
             && (self.eat_words(&["controller", "of", "that", "creature"])
@@ -21251,6 +21341,8 @@ impl P {
                         delayed_it: false,
                         delayed_player: None,
                         delayed_dies: false,
+                        in_prevented: false,
+                        won_flip_body: false,
                         in_trigger: false,
                         per_opponent: false,
                         per_player: false,
@@ -22625,6 +22717,12 @@ impl P {
                 "with" if self.at_words(&["with", "different", "powers"]) => {
                     f.status.different_powers = true;
                     self.pos += 3;
+                }
+                // "with power greater than its base power" (Kutzil,
+                // Malamet Exemplar).
+                "with" if self.at_words(&["with", "power", "over", "base"]) => {
+                    f.status.power_over_base = true;
+                    self.pos += 4;
                 }
                 // "with toughness greater than its power".
                 "with" if self.at_words(&["with", "toughness", "greater", "than", "power"]) => {
@@ -26276,7 +26374,10 @@ impl P {
             return Ok(Vec::new());
         }
         self.pos += 1;
-        let s = self.sentences_inline()?;
+        let was = std::mem::replace(&mut self.in_prevented, true);
+        let s = self.sentences_inline();
+        self.in_prevented = was;
+        let s = s?;
         self.expect(&Tok::RBrace)?;
         Ok(s)
     }
@@ -26290,6 +26391,9 @@ impl P {
         } else if self.at_words(&["for", "each"]) && self.peek_at(2) == Some(&Tok::LBrace) {
             self.pos += 2;
             crate::ast::ThenWording::ForEachFirst
+        } else if self.at_word("when") && self.peek_at(1) == Some(&Tok::LBrace) {
+            self.pos += 1;
+            crate::ast::ThenWording::When
         } else {
             crate::ast::ThenWording::Sentence
         }
@@ -26413,6 +26517,10 @@ impl P {
                 artifact,
                 you: true,
             });
+        }
+        // `you flip coins` (CR 705; Edgar, King of Figaro).
+        if self.eat_words(&["you", "flip", "coins"]) {
+            return Ok(Replaces::FlipCoins);
         }
         // `this put into a graveyard` (CR 113.6b: from anywhere).
         if self.eat_words(&["this", "put", "into", "a", "graveyard"]) {
@@ -26769,6 +26877,13 @@ impl P {
             // first time you would create one or more tokens each turn,
             // you may instead create that many tokens that are copies of
             // enchanted permanent" (Moonlit Meditation).
+            // `first each turn win`: "the first time you flip one or more
+            // coins each turn, those coins come up heads and you win those
+            // flips" (Edgar, King of Figaro).
+            "first" if self.at_words(&["each", "turn", "win"]) => {
+                self.pos += 3;
+                Outcome::WinFirstFlips
+            }
             "first" => {
                 self.expect_words(&["each", "turn", "may", "copies", "of", "attached"])?;
                 Outcome::CopiesOfAttached {

@@ -323,7 +323,7 @@ like the card; either half may still be cast alone.
 | `players can't draw cards`, `players can't draw cards or gain life` | "Players can't draw cards." (CR 121.1), "Players can't draw cards or gain life.": no draw happens (the draw step's included, and no draw is replaced, dredge included), and with `or gain life` no life is gained. The effects `players can't draw cards this turn` and `players can't draw cards or gain life this turn` do the same until end of turn. |
 | `opponents can't gain life`, `enchanted player can't gain life` | "Your opponents can't gain life.", "Enchanted player can't gain life." (CR 119.7): life those players would gain isn't gained. The effect `<who> can't gain life this turn` (`opponents can't gain life this turn`: "Your opponents can't gain life this turn.") does the same until end of turn. |
 | `legend rule doesn't apply`, `legend rule doesn't apply to permanents you control`, `legend rule doesn't apply to Spider you control` | 'The "legend rule" doesn't apply.' ('... to permanents you control.'; CR 704.5j): no player (only its controller) keeps just one of their legendary permanents of a name. With a filter ('... to Spiders you control.', Spider-Verse) the permanents matching it (judged for the source) are left out of the rule; the others of a name still go. The effect `you ignore legend rule this turn` prints 'The "legend rule" doesn't apply to permanents you control this turn.' (Hall of Echoes). |
-| `ban attacking you <filter>`, `ban attacking you or planeswalkers <filter>` | "Creatures with flying can't attack you." (`ban attacking you creature with flying`), "Creatures can't attack you or planeswalkers you control." (CR 508.1c): a creature matching the filter can't attack its controller (nor their planeswalkers); one that can attack nothing else isn't offered as an attacker. |
+| `ban attacking you <filter>`, `ban attacking you or planeswalkers <filter>` | "Creatures with flying can't attack you." (`ban attacking you creature with flying`), "Creatures can't attack you or planeswalkers you control." (CR 508.1c): a creature matching the filter can't attack its controller (nor their planeswalkers); one that can attack nothing else isn't offered as an attacker. `ban attacking you or blocking yours creature with flying` prints "Creatures with flying can't attack you or block creatures you control." (Storm, Windrider; CR 509.1b): nor can they block a creature its controller controls. After `whenever you cast spell that targets one or more creature`, `those targeted creatures` ("those creatures") are the triggering spell's creature targets still on the battlefield. |
 | `enchanted can't be turned face up`, `opponents permanents can't be turned face up during your turn` | "As long as enchanted creature is face down, it can't be turned face up." (CR 702.37e, 708.7: the permanent this Aura enchants), "Permanents your opponents control can't be turned face up during your turn.": neither the special action nor an effect turns it face up. |
 | `graveyard cards can't be targeted` | "Cards in graveyards can't be the targets of spells or abilities." (CR 115.4): while the source is on the battlefield, no card in a graveyard is a legal target (an untargeted choice still finds them). |
 | `you don't lose unspent red mana` | "You don't lose unspent red mana as steps and phases end." (CR 500.4): its controller's red mana stays in their pool as each step and phase ends, the cleanup step included, while the source is on the battlefield. |
@@ -343,6 +343,7 @@ like the card; either half may still be cast alone.
 | `tax blocking {1}`, `tax blocking {1} as long as this is attacking` | "Creatures can't block unless their controller pays {1} for each of those creatures." (CR 509.1d, Archangel of Tithes): each creature declared as a blocker, whoever controls it, once however many it blocks; with `as long as`, "As long as this creature is attacking, ...". |
 | `static creature your opponents control: base toughness 1`, `base power 0` | "Creatures your opponents control have base toughness 1." (Maha, Its Feathers Night; CR 613.4b): only the toughness (or the power) is set in layer 7b; the other is left as it is. |
 | `static equipped: base X your life`, `static plural creature you control: base each count creature you control` | "Equipped creature has base power and toughness X/X, where X is your life total." (Aettir and Priwen), "Creatures you control have base power and toughness each equal to the number of creatures you control." (Porcelain Gallery): base power and toughness set from a count in layer 7b (CR 613.4b), counted for the static ability's controller as the layer applies (the counts of `cda pt`); `X` and `each` are wording only. |
+| `planeswalkers you control one attacker each combat` | 'Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."' (Tomik, Orzhov Lawmage; CR 508.1c): once one attacker is declared attacking one of them, no other attacker of that declaration is offered it. |
 | `planeswalkers you control stay at zero loyalty` | "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that state-based action doesn't apply to the controller's planeswalkers. |
 | `creatures your opponents control exposed` | "Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger." (Nowhere to Run): a creature controlled by an opponent of the controller is targeted as though it had neither hexproof nor hexproof from a quality (CR 702.11b, 702.11d; shroud still applies), and its ward abilities (CR 702.21a: "becomes the target of a spell or ability an opponent controls, counter it unless ...") don't trigger. |
 | `each land you control gains all basic land types` | "Lands you control gain all basic land types until end of turn." (Energybending): each is every basic land type in addition to its other types (layer 4), with each type's mana ability (CR 305.6), until end of turn. |
@@ -2473,7 +2474,12 @@ creature this turn is dealt to target creature you control instead."),
 this` ("The next time a source of your choice would deal damage this
 turn, that damage is dealt to Opal-Eye instead.": all of one damage
 event, then it is used up; `this turn, replace damage from chosen source:
-redirect next time to this`), `redirect to equipped`
+redirect next time to this`), `prevent next time when { ... }` ("...,
+prevent that damage. When damage is prevented this way, New Way Forward
+deals that much damage to that source's controller and you draw that many
+cards.": the effects happen as the damage is prevented, `that much` the
+damage prevented, `controller of that source` the prevented source's
+controller), `redirect to equipped`
 (an Equipment's `redirect to attached`: "... is dealt to equipped
 creature instead.", Pariah's Shield), and `redirect to chosen creature or
 planeswalker you control` ("Choose a creature or planeswalker you control.
@@ -2579,7 +2585,17 @@ power and toughness, printed before the noun: "Target 1/1 creature gets
 +1/+2"), `with toughness greater
 than power` ("with toughness greater than its power", "their power" in
 the plural; `attached is with toughness greater than power` prints
-"equipped creature's toughness is greater than its power"), `with mana value at most
+"equipped creature's toughness is greater than its power"), `with power
+over base` ("with power greater than its base power", "each with power
+greater than its base power" in the plural, Kutzil, Malamet Exemplar,
+whose batched combat-damage trigger then prints "deals": base power is
+the power after layers 7a and 7b, before modifications and counters, CR
+613.4; the count `power over base` is each recipient's difference, only
+in `put count equal power over base +1/+1 counters on each creature you
+control with power over base`, printed "for each creature you control
+with power greater than that creature's base power, put a number of
++1/+1 counters on that creature equal to the difference", Sovereign
+Okinec Ahau), `with mana value at most
 this power` ("with mana value less than or equal to this creature's
 power", "... to Alesha's power": the source's power as it is, or as it
 last existed once it has left the battlefield, CR 608.2h; after `card`
@@ -2677,7 +2693,13 @@ Gerrard); `with greatest power of all` compares with every controller's
 matching permanents, as a target check `destroy target creature if target
 1 is creature with greatest power of all` printing "Destroy target
 creature if no other creature has greater power." (Getaway Glamer: ties
-match); `with different powers` on a dig's take constrains the set taken,
+match), and as a condition `if you control creature with greatest power
+of all` "if you control the creature with the greatest power or tied for
+the greatest power" (Summon: Fenrir); in a dies trigger, `whenever
+creature an opponent controls with greatest power dies` ("... with the
+greatest power among creatures that player controls dies", Kraven the
+Hunter) compares the creature's last known power with the creatures its
+controller still controls; `with different powers` on a dig's take constrains the set taken,
 no two cards sharing a printed power (`dig count where power reveal take
 any andor creature or Vehicle card with different powers rest bottom
 random`: "... Put any number of creature and/or Vehicle cards with
@@ -5425,7 +5447,21 @@ do` then sees:
   creature card from among them onto the battlefield"; `from among milled
   cards`: "from among the milled cards"), as `into hand` below
 - `attach 1 Equipment you control to target 1 chosen` ("attach an Equipment
-  you control to it": permanents you control, attached to that target);
+  you control to it": permanents you control, attached to that target;
+  `to that target 1` prints "to that creature", and the Equipment
+  attached is then `that token` for a `delayed`: `you may attach 1
+  Equipment you control to that target 1 chosen; if you do, delayed that
+  token: unattach it at beginning of the next end step`, "If you do,
+  unattach it at the beginning of the next end step.", Unexpected
+  Request);
+- `choose exactly 2 creature you control chosen` ("Choose exactly two
+  creatures you control."): as `choose 2`; then `the chosen creatures`
+  are those it chose and the count `chosen power difference` "the
+  difference between the chosen creatures' powers" (Spry and Mighty:
+  `you draw count where chosen power difference cards and the chosen
+  creatures get +1/+1 count where chosen power difference and gain
+  trample until end of turn` puts the one "where X is" after the shared
+  duration);
   `attach 1 Equipment you control to it chosen` (after `return this to
   battlefield ...`: "Then you may attach an Equipment you control to
   him", by the card's pronoun; what the resolution last returned, Winter
@@ -5967,6 +6003,21 @@ before the roll; it is the ability's target, chosen as usual.
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
 you win the flip, return Molten Birth to its owner's hand.").
+`when you win the flip, <sentences>` and `when you lose the flip,
+<sentences>` after it are reflexive abilities on the result (CR 603.12,
+705.2), each with targets of its own, chosen as it triggers; the first
+ends before `; when you lose the flip`: `you may sacrifice 1 artifact
+chosen; if you do, flip coin; when you win the flip, copy that spell new
+targets; when you lose the flip, this deals damage equal mana value of
+that spell to any target` (Breeches, the Blastmaker) prints "If you do,
+flip a coin. When you win the flip, copy that spell. You may choose new
+targets for the copy. When you lose the flip, Breeches deals damage equal
+to that spell's mana value to any target." `replace you flip coins: first
+each turn win` prints "The first time you flip one or more coins each
+turn, those coins come up heads and you win those flips." (Edgar, King of
+Figaro; CR 614.1a): only its controller's first coin-flipping instruction
+of each turn (`flip coin` or `flip 5 coins`), counted even before the
+permanent arrived.
 
 `clash` is "clash with an opponent" (CR 701.23): the controller and an
 opponent each reveal the top card of their library, then each (the active

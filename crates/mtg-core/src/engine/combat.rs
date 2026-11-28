@@ -359,6 +359,10 @@ impl GameState {
         if !self.block_bans.is_empty() && self.block_bans.contains(&(blocker, attacker)) {
             return false;
         }
+        // "Creatures with flying can't ... block creatures you control."
+        if self.block_banned(blocker, attacker) {
+            return false;
+        }
         // CR 702.16e: can't be blocked by creatures with the quality.
         if a.protected_from(
             &b,

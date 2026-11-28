@@ -3724,6 +3724,7 @@ impl GameState {
                 let crate::card::PlayerStaticKind::CantAttackYou {
                     attackers,
                     planeswalkers,
+                    ..
                 } = kind
                 else {
                     return false;
@@ -3744,6 +3745,49 @@ impl GameState {
                     && self.attack_ban_status_ok(f, attacker, who)
             })
         }
+    }
+
+    /// Whether `blocker` can't block `attacker` by a player's static
+    /// ability: "Creatures with flying can't attack you or block creatures
+    /// you control." (Storm, Windrider; CR 509.1b).
+    pub fn block_banned(&self, blocker: ObjId, attacker: ObjId) -> bool {
+        self.player_static_sources > 0 && {
+            let (Some(b), Some(a)) = (self.objects.get(blocker), self.objects.get(attacker)) else {
+                return false;
+            };
+            let Some(c) = self.characteristics(blocker) else {
+                return false;
+            };
+            self.player_statics_of().any(|(who, kind, src)| {
+                let crate::card::PlayerStaticKind::CantAttackYou {
+                    attackers,
+                    block_yours: true,
+                    ..
+                } = kind
+                else {
+                    return false;
+                };
+                let f = self.pool.filter(attackers);
+                a.controller == who
+                    && f.matches(blocker, b.controller, &c, Some(src), Some(who))
+                    && self.attack_ban_status_ok(f, blocker, who)
+            })
+        }
+    }
+
+    /// Whether no more than one creature can attack the planeswalker `pw`
+    /// each combat (`PlayerStaticKind::OneAttackerPerPlaneswalker`, Tomik,
+    /// Orzhov Lawmage).
+    pub fn one_attacker_limit(&self, pw: ObjId) -> bool {
+        self.player_static_sources > 0
+            && self.objects.get(pw).is_some_and(|o| {
+                self.characteristics(pw)
+                    .is_some_and(|c| c.is_planeswalker())
+                    && self.player_statics().any(|(who, kind)| {
+                        who == o.controller
+                            && kind == crate::card::PlayerStaticKind::OneAttackerPerPlaneswalker
+                    })
+            })
     }
 
     /// Whether a "can't" effect of this kind applies to `p` this turn.
@@ -5050,6 +5094,15 @@ impl GameState {
                 .combat
                 .as_ref()
                 .is_none_or(|cb| cb.blocked_by(id).is_none())
+        {
+            return false;
+        }
+        // "with power greater than its base power" (Kutzil, Malamet
+        // Exemplar).
+        if f.status.power_over_base
+            && self
+                .characteristics(id)
+                .is_none_or(|c| crate::layers::base_power(self, id).is_none_or(|b| c.power <= b))
         {
             return false;
         }
@@ -6825,6 +6878,39 @@ impl GameState {
         }
         if quals.counter.is_some_and(|c| !obj.counters_match(c)) {
             return false;
+        }
+        // "Whenever a creature an opponent controls with the greatest
+        // power among creatures that player controls dies" (Kraven the
+        // Hunter): its last known power against the creatures its
+        // controller still controls (those leaving with it aren't
+        // compared).
+        if let Some(stat) = quals.greatest {
+            let mut g = f.clone();
+            g.status.greatest = None;
+            g.who = None;
+            g.relation = crate::card::Relation::Any;
+            let value = |c: &Characteristics, def: crate::card::CardRef| -> i64 {
+                match stat {
+                    crate::card::Stat::Power => i64::from(c.power),
+                    crate::card::Stat::Toughness => i64::from(c.toughness),
+                    crate::card::Stat::ManaValue => {
+                        i64::from(self.pool.get(def).mana_cost.mana_value())
+                    }
+                }
+            };
+            let mine = value(&last.characteristics, obj.def);
+            let beaten = self.battlefield.iter().any(|&x| {
+                let o = &self.objects[x];
+                (quals.greatest_all || o.controller == obj.controller)
+                    && self.characteristics(x).is_some_and(|c| {
+                        g.matches(x, obj.controller, &c, None, None)
+                            && self.status_ok(&g, x)
+                            && value(&c, o.def) > mine
+                    })
+            });
+            if beaten {
+                return false;
+            }
         }
         if quals.modified && !obj.counters.iter().any(|(_, n)| *n > 0) {
             let has = |a: ObjId, s: crate::card::Subtype| {

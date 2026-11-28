@@ -587,6 +587,8 @@ impl Fmt {
             Recipient::DamagedThisWay => "creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
+            Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(
                 "each {} who {}",
@@ -979,6 +981,7 @@ impl Fmt {
                 s
             }
             Replaces::ThisToGraveyard => "this put into a graveyard".to_string(),
+            Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::TappedForMana { what } => format!("tapped for mana {}", filter(what)),
             Replaces::CreateTokens {
                 creature,
@@ -3465,6 +3468,14 @@ impl Fmt {
             Effect::Vote(words) => format!("vote {}", words.join(" or ")),
             Effect::VoteReturn(f) => format!("vote return {} card", filter(f)),
             Effect::IfWonFlip(inner) => format!("if you win the flip, {}", self.line(inner, t)),
+            Effect::WhenFlip { won, reflexive } => {
+                let body = self.effect(reflexive, t);
+                let body = body.strip_prefix("when you do").unwrap_or(&body);
+                format!(
+                    "when you {} the flip{body}",
+                    if *won { "win" } else { "lose" }
+                )
+            }
             // "Choose target creature you control and target creature you
             // don't control."
             // `choose 2 target creature controlled by different players`.
@@ -4828,6 +4839,7 @@ impl Fmt {
                 let cs = cards(*count);
                 match act {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
+                    ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
                     // Written as its recipient (`1 card exiled with this`).
                     ChooseAct::ExiledWith => format!("choose {n} {f} card exiled with this chosen"),
@@ -5022,7 +5034,8 @@ impl Fmt {
                     ),
                     ChooseAct::AttachToTarget(i) => {
                         let host = self.recipient(Recipient::Target(usize::from(*i)), t);
-                        format!("attach {n} {f} to {host} chosen")
+                        let that = if *returns { "that " } else { "" };
+                        format!("attach {n} {f} to {that}{host} chosen")
                     }
                 }
             }
@@ -5364,6 +5377,7 @@ impl Fmt {
                     crate::ast::ThenWording::Sentence => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::ForEachFirst => " for each",
+                    crate::ast::ThenWording::When => " when",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
             }
@@ -6159,6 +6173,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::DifferentPowers(f) => format!("different powers among {}", filter(f)),
         CountExpr::SharingCreatureType(f) => format!("most sharing type {}", filter(f)),
         CountExpr::TriggerPtDifference => "difference of power and toughness".to_string(),
+        CountExpr::PowerOverBase => "power over base".to_string(),
+        CountExpr::ChosenPowerDifference => "chosen power difference".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared { opponent, .. } => format!(
@@ -6264,6 +6280,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventNext(n) => format!("prevent next {}", num(*n)),
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
+        Outcome::WinFirstFlips => "first each turn win".to_string(),
         Outcome::CopiesOfAttached { creature } => format!(
             "first each turn may copies of attached{}",
             if *creature { " creature" } else { "" }
@@ -6868,6 +6885,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.toughness_over_power {
         words.push("with toughness greater than power".to_string());
+    }
+    if f.status.power_over_base {
+        words.push("with power over base".to_string());
     }
     for (name, v) in [("power", f.power), ("toughness", f.toughness)] {
         if let Some((cmp, n)) = v
@@ -10583,6 +10603,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::Sentence => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
+                    crate::ast::ThenWording::When => format!("{head} when"),
                 };
                 let _ = writeln!(out, "{indent}{head} {{");
                 let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
@@ -11717,12 +11738,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::CantAttackYou {
             filter: f,
             planeswalkers,
+            block_yours,
         } => {
             let _ = writeln!(
                 out,
-                "{indent}ban attacking you{} {}",
+                "{indent}ban attacking you{}{} {}",
                 if *planeswalkers {
                     " or planeswalkers"
+                } else {
+                    ""
+                },
+                if *block_yours {
+                    " or blocking yours"
                 } else {
                     ""
                 },
@@ -11880,6 +11907,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 } => "opponents can't cast spells during your turn".to_string(),
                 K::NoZeroLifeLoss => "you don't lose for zero life".to_string(),
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
+                K::OneAttackerPerPlaneswalker => {
+                    "planeswalkers you control one attacker each combat".to_string()
+                }
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",

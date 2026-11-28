@@ -967,6 +967,13 @@ pub enum CountExpr {
     /// `difference of power and toughness`: "the difference between its
     /// power and toughness" (the triggering object's).
     TriggerPtDifference,
+    /// `power over base`: each recipient's power minus its base power, "a
+    /// number of +1/+1 counters on that creature equal to the difference"
+    /// (Sovereign Okinec Ahau; only in `put ... counters on each ...`).
+    PowerOverBase,
+    /// `chosen power difference`: "the difference between the chosen
+    /// creatures' powers" (Spry and Mighty).
+    ChosenPowerDifference,
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
@@ -2608,6 +2615,10 @@ pub enum Ability {
     CantAttackYou {
         filter: Filter,
         planeswalkers: bool,
+        /// `ban attacking you or blocking yours creature with flying`:
+        /// "Creatures with flying can't attack you or block creatures you
+        /// control." (Storm, Windrider).
+        block_yours: bool,
     },
     /// `legend rule doesn't apply to Spider you control`: 'The "legend
     /// rule" doesn't apply to Spiders you control.' (CR 704.5j;
@@ -4858,6 +4869,10 @@ pub enum ThenWording {
     /// prevented this way, put a +1/+1 counter on that creature." (Test of
     /// Faith).
     ForEachFirst,
+    /// `when { ... }` after a created prevention: a reflexive "When damage
+    /// is prevented this way, ..." (New Way Forward; CR 603.12, the
+    /// effects happen as the damage is prevented).
+    When,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -4940,6 +4955,9 @@ pub enum Replaces {
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
     ThisToGraveyard,
+    /// `you flip coins`: "the first time you flip one or more coins each
+    /// turn" with `first each turn win` (Edgar, King of Figaro; CR 705).
+    FlipCoins,
     /// `tapped for mana permanent you control`: "If you tap a permanent for
     /// mana, it produces ... instead" (CR 106.12; `double`, `triple`).
     TappedForMana {
@@ -5981,6 +5999,14 @@ pub enum Recipient {
     /// Warrior Poet; a plural subject).
     DamagedThisWayEach,
     DamagedThisWayPlural,
+    /// `those targeted creatures`: "those creatures" after "Whenever you
+    /// cast a spell that targets one or more creatures" (Storm,
+    /// Windrider): the triggering spell's creature targets.
+    TriggerSpellCreatures,
+    /// `the chosen creatures`: "the chosen creatures" after `choose ...
+    /// chosen` (Spry and Mighty): what it chose, still on the battlefield
+    /// (`ThoseObjects`).
+    TheChosenCreatures,
     /// `the rest`: after a choice, what wasn't chosen ("Destroy the
     /// rest.", "then sacrifices the rest").
     Rest,
@@ -6994,6 +7020,14 @@ pub enum Effect {
     FlipCoins(u8),
     /// `if you win the flip, <sentence>`, after `flip coin`.
     IfWonFlip(Vec<Sentence>),
+    /// `when you win the flip, <sentences>`, `when you lose the flip,
+    /// <sentences>` after `flip coin` (Breeches, the Blastmaker): a
+    /// reflexive trigger (CR 603.12) on the flip's result, with targets of
+    /// its own; `reflexive` is its `WhenYouDo`.
+    WhenFlip {
+        won: bool,
+        reflexive: Box<Effect>,
+    },
     /// `clash`: "clash with an opponent" (CR 701.23); what happens if the
     /// clash is won is the next sentence, `if you win, <sentence>`.
     Clash,
@@ -8888,10 +8922,12 @@ pub enum Effect {
         /// those cards" (Rick Jones).
         among_those: bool,
         /// `MilledToHand` only: `from among milled this way cards`, "from
-        /// among the cards milled this way".
+        /// among the cards milled this way". With `Choose`: `choose
+        /// exactly 2 ...`, "choose exactly two ..." (wording only).
         this_way: bool,
         /// `MilledToHand` only: written `return ... from among them to
-        /// hand`, "return ... from among them to your hand".
+        /// hand`, "return ... from among them to your hand". With
+        /// `AttachToTarget`: `to that target 1`, "to that creature".
         returns: bool,
         /// `target 1 puts all Goblin card from among milled this way cards
         /// into hand chosen`, wording only: "then puts each Goblin card

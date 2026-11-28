@@ -345,9 +345,30 @@ impl Drop for PassGuard {
 fn compute(state: &GameState, entering: Option<(ObjId, PlayerId)>) -> Derived {
     #[cfg(debug_assertions)]
     let _guard = PassGuard::enter();
-    match pass(state, entering, None) {
-        (Derived::Battlefield(first), true) => pass(state, entering, Some(first)).0,
+    match pass(state, entering, None, Layer::L7dSwitchPt) {
+        (Derived::Battlefield(first), true) => {
+            pass(state, entering, Some(first), Layer::L7dSwitchPt).0
+        }
         (d, _) => d,
+    }
+}
+
+/// A battlefield object's base power (Kutzil, Malamet Exemplar's rulings,
+/// CR 613.4a-b): its power after the characteristic-defining and setting
+/// effects of layers 7a and 7b, before modifications and counters. A
+/// layer pass of its own each call, so only the rare filter and count
+/// that read it (`StatusQuals::power_over_base`,
+/// `CountExpr::PowerOverBase`) ask.
+pub fn base_power(state: &GameState, id: ObjId) -> Option<i16> {
+    let obj = state.objects.get(id)?;
+    if obj.zone != Zone::Battlefield {
+        return Some(state.base_characteristics(obj).power);
+    }
+    #[cfg(debug_assertions)]
+    let _guard = PassGuard::enter();
+    match pass(state, None, None, Layer::L7bSetPt).0 {
+        Derived::Printed => Some(state.base_characteristics(obj).power),
+        Derived::Battlefield(map) => map.get(&id).map(|c| c.power),
     }
 }
 
@@ -358,6 +379,7 @@ fn pass(
     state: &GameState,
     entering: Option<(ObjId, PlayerId)>,
     settled: Option<crate::state::CharMap>,
+    through: Layer,
 ) -> (Derived, bool) {
     // Fast path: nothing can modify anything.
     let plain = |id: &ObjId| {
@@ -470,6 +492,9 @@ fn pass(
             }
         }
         apply_counters(&mut work, layer);
+        if layer == through {
+            break;
+        }
     }
 
     let again = work.needs_settled.get() && work.settled.is_none();
@@ -2073,6 +2098,8 @@ fn per_count(
         | CountExpr::HappenedTo { .. }
         | CountExpr::DifferentManaValues { .. }
         | CountExpr::TriggerPtDifference
+        | CountExpr::PowerOverBase
+        | CountExpr::ChosenPowerDifference
         | CountExpr::CoinsHeads
         | CountExpr::X
         | CountExpr::TargetPlayerCards { .. }

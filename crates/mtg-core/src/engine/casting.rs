@@ -1052,6 +1052,21 @@ impl GameState {
         self.eval_count(expr, ctx)
     }
 
+    /// Whether `n` is the per-recipient `CountExpr::PowerOverBase`.
+    fn is_power_over_base(&self, n: crate::card::Num, ctx: &EffectCtx) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        });
+        def.and_then(|d| self.pool.get(d).counts.get(i as usize))
+            .is_some_and(|e| matches!(e, crate::card::CountExpr::PowerOverBase))
+    }
+
     /// A count's value as an effect happens, judged from its controller.
     #[allow(clippy::too_many_lines)] // one arm per count
     fn eval_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> u32 {
@@ -1063,8 +1078,9 @@ impl GameState {
             CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
                 return self.exiled_with_count(ctx.source, expr);
             }
-            // Only a grant's source (`Modification::AddActivatedOf`).
-            CountExpr::LastChosen => return 0,
+            // Only a grant's source (`Modification::AddActivatedOf`); and
+            // one judged per recipient (`Effect::AddCounters`).
+            CountExpr::LastChosen | CountExpr::PowerOverBase => return 0,
             CountExpr::CardsInExile { filter, graveyard } => {
                 // "or are named Slime Against Humanity": the name filled
                 // in from the source.
@@ -1938,6 +1954,14 @@ impl GameState {
                 });
             }
             CountExpr::CoinsHeads => return u32::from(self.coins_heads),
+            CountExpr::ChosenPowerDifference => {
+                let chosen = self.this_way.as_ref().map_or(&[][..], |l| &l.chosen[..]);
+                let power = |id: ObjId| self.characteristics(id).map_or(0, |c| i32::from(c.power));
+                return match chosen {
+                    [(_, a), (_, b), ..] => (power(*a) - power(*b)).unsigned_abs(),
+                    _ => 0,
+                };
+            }
             CountExpr::X => return ctx.x,
             // CR 107.1b: an amount below 0 is 0.
             CountExpr::Minus(a, b) => {
@@ -2888,6 +2912,10 @@ impl GameState {
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                     {
                         self.attach(id, host);
+                        // "You may attach an Equipment you control to that
+                        // creature. If you do, unattach it at the beginning
+                        // of the next end step." (Unexpected Request).
+                        ctx.created = Some(id);
                     }
                 }
             }
@@ -2899,6 +2927,7 @@ impl GameState {
                 | ChooseAct::ThisWayToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
+                | ChooseAct::Choose
         ) && let Some(log) = self.this_way.as_mut()
         {
             log.group = picked.iter().map(|(_, id)| *id).collect();
@@ -13904,6 +13933,24 @@ impl GameState {
                 );
                 self.note_group(&out);
             }
+            Recipient::TriggerSpellCreatures => {
+                if let Some(spell) = ctx.trigger_obj.and_then(|s| self.objects.get(s)) {
+                    let mut seen: SmallVec<[ObjId; 4]> = SmallVec::new();
+                    for t in &spell.targets {
+                        if let Target::Object(id) = *t
+                            && !seen.contains(&id)
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.characteristics(id).is_some_and(|c| c.is_creature())
+                        {
+                            seen.push(id);
+                            out.push(Target::Object(id));
+                        }
+                    }
+                }
+            }
             Recipient::DamagedThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -15672,7 +15719,25 @@ impl GameState {
                 // counter is put ("put X +1/+1 counters on each creature
                 // you control, where X is this creature's power").
                 let n = self.eval_num(*count, ctx);
-                for t in self.recipients(ctx, *to) {
+                // "for each creature you control with power greater than
+                // that creature's base power, put a number of +1/+1
+                // counters on that creature equal to the difference"
+                // (Sovereign Okinec Ahau): each recipient's own difference,
+                // all judged before any counter is put (CR 608.2h).
+                let per: Option<Vec<u32>> = self.is_power_over_base(*count, ctx).then(|| {
+                    self.recipients(ctx, *to)
+                        .into_iter()
+                        .map(|t| {
+                            on_battlefield(self, t).map_or(0, |id| {
+                                let p = self.characteristics(id).map_or(0, |c| c.power);
+                                let b = crate::layers::base_power(self, id).unwrap_or(p);
+                                u32::try_from(p - b).unwrap_or(0)
+                            })
+                        })
+                        .collect()
+                });
+                for (i, t) in self.recipients(ctx, *to).into_iter().enumerate() {
+                    let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
                     if let Some(id) = on_battlefield(self, t) {
                         self.add_counters(id, *kind, n);
                     } else if let Some(id) = self.suspended_target(t) {
@@ -17715,27 +17780,35 @@ impl GameState {
             // CR 705.2: a flip with no call; each coin comes up heads
             // half the time.
             Effect::FlipCoins(n) => {
+                // "those coins come up heads" (Edgar, King of Figaro).
                 let mut heads = 0u8;
-                for _ in 0..*n {
-                    if rand::Rng::random_bool(&mut self.rng, 0.5) {
-                        heads += 1;
+                if self.first_flips_won(ctx.controller) {
+                    heads = *n;
+                } else {
+                    for _ in 0..*n {
+                        if rand::Rng::random_bool(&mut self.rng, 0.5) {
+                            heads += 1;
+                        }
                     }
                 }
                 self.coins_heads = heads;
             }
-            Effect::FlipCoin { won } => {
+            Effect::FlipCoin { won, lost } => {
                 // CR 705.2: the flipper calls heads or tails; the call
                 // matches the result half the time.
-                let win = rand::Rng::random_bool(&mut self.rng, 0.5);
+                let win = self.first_flips_won(ctx.controller)
+                    || rand::Rng::random_bool(&mut self.rng, 0.5);
                 self.emit(Event::FlippedCoin {
                     player: ctx.controller,
                     won: win,
                 });
-                if win {
-                    for e in won {
-                        self.apply_effect(ctx, e);
-                    }
+                // "When you win the flip, ..." / "When you lose the flip,
+                // ...": the branch's reflexive ability triggers (CR 603.12).
+                ctx.did = true;
+                for e in if win { won } else { lost } {
+                    self.apply_effect(ctx, e);
                 }
+                ctx.did = win;
             }
             Effect::Clash { won } => {
                 // "Otherwise, ..." follows whether the clash was won.

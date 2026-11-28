@@ -1868,6 +1868,18 @@ impl GameState {
                             _ => true,
                         });
                     }
+                    // "No more than one creature can attack this
+                    // planeswalker each combat." (Tomik, Orzhov Lawmage):
+                    // one already chosen to attack it leaves it out.
+                    if self.player_static_sources > 0 && !chosen.is_empty() {
+                        options.retain(|c| match c {
+                            Choice::AttackTarget(t @ Target::Object(pw)) => {
+                                !(chosen.iter().any(|(_, at)| at == t)
+                                    && self.one_attacker_limit(*pw))
+                            }
+                            _ => true,
+                        });
+                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::ChooseAttackTarget { attacker },
