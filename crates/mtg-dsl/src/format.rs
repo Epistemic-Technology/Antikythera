@@ -560,6 +560,7 @@ impl Fmt {
             Recipient::CreatedThatToken => "that created token".to_string(),
             Recipient::CreatedThatLand => "that created land".to_string(),
             Recipient::CreatedThatCard => "that created card".to_string(),
+            Recipient::CreatedIt => "that created it".to_string(),
             Recipient::CreatedExiledCard => "that exiled card".to_string(),
             Recipient::Blighted => "blighted creature".to_string(),
             Recipient::ACardExiledWith => "a card exiled with this".to_string(),
@@ -624,6 +625,7 @@ impl Fmt {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
             },
+            Recipient::BatchKept => "the batch".to_string(),
             Recipient::Batch(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 format!("each entering {}", filter(&f))
@@ -1055,10 +1057,11 @@ impl Fmt {
         if s.then_first {
             out.push_str("then ");
         }
-        if s.per_opponent {
+        if s.per_opponent && s.per_player {
+            out.push_str("for each other player, ");
+        } else if s.per_opponent {
             out.push_str("for each opponent, ");
-        }
-        if s.per_player {
+        } else if s.per_player {
             out.push_str("for each player, ");
         }
         if s.eot_first {
@@ -5044,6 +5047,12 @@ impl Fmt {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
                     ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
+                    ChooseAct::FromBatch => {
+                        format!(
+                            "choose {n} {} card from among the batch chosen",
+                            card_words(filter_ref)
+                        )
+                    }
                     // Written as its recipient (`1 card exiled with this`).
                     ChooseAct::ExiledWith => format!("choose {n} {f} card exiled with this chosen"),
                     ChooseAct::ExiledWithRandom => {
@@ -8258,6 +8267,10 @@ pub fn trigger_text(t: &Trigger, next: bool) -> String {
 fn trigger_text_one(t: &Trigger, next: bool) -> String {
     match t {
         Trigger::When(_) => unreachable!("unwrapped by trigger_text"),
+        // Only batched (`Trigger::Batch`).
+        Trigger::PutIntoExile { .. } => {
+            trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
+        }
         Trigger::Next(inner)
             if **inner
                 == Trigger::BeginningOfStep {
@@ -8280,6 +8293,27 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more players discard one or more cards".to_string()
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: true,
+            } if **b == Filter::default() && **g == Filter::default() => {
+                "whenever one or more cards are put into exile from graveyards andor the battlefield"
+                    .to_string()
+            }
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: false,
+            } => {
+                let mut g = (**g).clone();
+                g.who = None;
+                format!(
+                    "whenever one or more {} andor {} cards in your graveyard are put into exile",
+                    filter(b),
+                    card_filter_words(&g)
+                )
+            }
             Trigger::PutIntoGraveyardFrom {
                 filter: f,
                 whose,
@@ -9711,6 +9745,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CountAtLeast(c, n) => format!("count {n} {}", count_expr_text(c)),
         StaticCond::CountBelow(c, n) => format!("count below {n} {}", count_expr_text(c)),
         StaticCond::CardsInGraveyard(n) => format!("{n} cards in your graveyard"),
+        StaticCond::CardsInExile(n) => format!("{n} cards in exile"),
         StaticCond::YouHaveCardsInGraveyard(n) => {
             format!("you have {n} cards in your graveyard")
         }
@@ -12594,6 +12629,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
         crate::ast::Those::Them => "them",
         crate::ast::Those::Spells => "those spells",
         crate::ast::Those::Exiled => "exiled them",
+        crate::ast::Those::ExiledAll => "all exiled this way",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
         crate::ast::Those::Controlled => "controlled this way",

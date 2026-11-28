@@ -1773,6 +1773,9 @@ pub struct ThisWayLog {
     /// The objects the most recent group recipient denoted ("Untap
     /// them", `Recipient::ThoseObjects`).
     pub group: Vec<ObjId>,
+    /// The objects of the batch the resolving "one or more ..." ability
+    /// triggered on (`GameState::stack_batches`, `Recipient::BatchKept`).
+    pub batch: Vec<ObjId>,
     /// The Aura or Equipment that granted the resolving ability, for
     /// `Recipient::Granter` (`GameState::granters`).
     pub granter: Option<ObjId>,
@@ -2400,6 +2403,15 @@ pub struct GameState {
     /// the pending trigger's timestamp: the ability's "this way" record
     /// once it is on the stack (`paid_costs`).
     pub reflexive_moved: Vec<(Timestamp, Vec<Moved>)>,
+    /// The objects of the batch a pending "one or more ..." trigger
+    /// triggered on (CR 603.2c), by the pending trigger's timestamp, for
+    /// an ability naming them (`Recipient::BatchKept`: "put them onto the
+    /// battlefield tapped"); moved to `stack_batches` as it goes on the
+    /// stack. Empty unless such an ability triggered.
+    pub batch_kept: Vec<(Timestamp, Vec<ObjId>)>,
+    /// Those objects, by the stack object of the ability: the
+    /// resolution's `ThisWayLog::batch`.
+    pub stack_batches: Vec<(ObjId, Vec<ObjId>)>,
     /// The Aura or Equipment that granted a pending triggered ability
     /// naming it (`Recipient::Granter`), by the pending trigger's
     /// timestamp; moved to `granters` as it goes on the stack.
@@ -4707,6 +4719,16 @@ impl GameState {
 
     /// The cards in `p`'s graveyard: a token there until the next
     /// state-based check is not a card (CR 111.8, 704.5d).
+    /// Cards in every player's exile ("there are seven or more cards in
+    /// exile"); a token there is not a card (CR 111.8).
+    pub fn cards_in_exile(&self) -> usize {
+        self.players
+            .iter()
+            .flat_map(|p| p.exile.iter())
+            .filter(|id| self.objects[**id].kind != ObjKind::Token)
+            .count()
+    }
+
     pub fn cards_in_graveyard(&self, p: PlayerId) -> usize {
         self.player(p)
             .graveyard
@@ -6355,6 +6377,7 @@ impl GameState {
         };
         match cond {
             C::CardsInGraveyard(n) => self.cards_in_graveyard(you) >= *n as usize,
+            C::CardsInExile(n) => self.cards_in_exile() >= *n as usize,
             C::UnlockedDoors(n) => self.unlocked_doors(you) >= *n,
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();

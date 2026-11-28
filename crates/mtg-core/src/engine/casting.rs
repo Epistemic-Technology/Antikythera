@@ -2511,6 +2511,26 @@ impl GameState {
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                 })
                 .collect(),
+            // CR 603.2c: the batch's cards (not tokens), as printed.
+            ChooseAct::FromBatch => self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                log.batch
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        self.objects.get(*id).is_some_and(|o| {
+                            o.kind != crate::state::ObjKind::Token
+                                && !o.exiled_face_down()
+                                && filter.matches(
+                                    *id,
+                                    o.owner,
+                                    &self.base_characteristics(o),
+                                    None,
+                                    Some(p),
+                                )
+                        })
+                    })
+                    .collect()
+            }),
             // CR 607.2a: "a creature card exiled with this land", judged
             // as a card for its owner ("you own").
             ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => self
@@ -2768,7 +2788,10 @@ impl GameState {
         let mut cands = self.act_candidates(ctx, act, filter);
         // "Return a creature card exiled with this land ...": with none,
         // "it" is nothing, not an earlier object.
-        if matches!(act, ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom) {
+        if matches!(
+            act,
+            ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom | ChooseAct::FromBatch
+        ) {
             ctx.created = None;
         }
         // "put all Elf cards from among them into your hand": every
@@ -2833,6 +2856,7 @@ impl GameState {
                 *b = b.saturating_sub(self.pool.get(self.objects[id].def).mana_cost.mana_value());
             }
             match act {
+                ChooseAct::FromBatch => ctx.created = Some(id),
                 ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
                     ctx.created = Some(id);
                     picked.push((self.objects[id].controller, id));
@@ -11413,6 +11437,11 @@ impl GameState {
         {
             log.granter = Some(self.granters.swap_remove(i).1);
         }
+        if !self.stack_batches.is_empty()
+            && let Some(i) = self.stack_batches.iter().position(|(o, _)| *o == obj)
+        {
+            log.batch = self.stack_batches.swap_remove(i).1;
+        }
         self.this_way.replace(log)
     }
 
@@ -14538,6 +14567,19 @@ impl GameState {
                     );
                 }
             }
+            // CR 603.2c: the batch's objects as it triggered, those still
+            // where they were put (a zone change makes a new object, CR
+            // 400.7).
+            Recipient::BatchKept => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.batch
+                            .iter()
+                            .filter(|o| self.objects.contains_key(**o))
+                            .map(|o| Target::Object(*o)),
+                    );
+                }
+            }
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
@@ -16729,6 +16771,9 @@ impl GameState {
                                     crate::card::Recipient::ExiledCard
                                         | crate::card::Recipient::ExiledWith(_)
                                         | crate::card::Recipient::Target(_)
+                                        // "Then put all cards exiled this
+                                        // way into their owners' hands."
+                                        | crate::card::Recipient::ExiledThisWay
                                 ))
                             // "Put a card exiled with this Saga into its
                             // owner's hand": the one chosen from them.

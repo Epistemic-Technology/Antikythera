@@ -2820,10 +2820,14 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
-            Recipient::CreatedThem | Recipient::SameThem | Recipient::TriggeringThey => {
-                "them".to_string()
+            Recipient::CreatedThem
+            | Recipient::SameThem
+            | Recipient::TriggeringThey
+            | Recipient::Those(crate::ast::Those::Exiled)
+            | Recipient::BatchKept => "them".to_string(),
+            Recipient::Those(crate::ast::Those::ExiledAll) => {
+                "all cards exiled this way".to_string()
             }
-            Recipient::Those(crate::ast::Those::Exiled) => "them".to_string(),
             Recipient::Those(t) => crate::format::those_word(t).to_string(),
             Recipient::SameObject | Recipient::CreatedObject | Recipient::TriggeringIt => {
                 "it".to_string()
@@ -2938,7 +2942,7 @@ impl<'a> Ctx<'a> {
             // (`quoted_as`): "Sacrifice Blazing Torch: Blazing Torch
             // deals 2 damage to any target."
             Recipient::Granter => self.card.name.clone(),
-            Recipient::GranterIt => "it".to_string(),
+            Recipient::GranterIt | Recipient::CreatedIt => "it".to_string(),
             Recipient::GranterController => format!("{}'s controller", self.card.name),
             // "for each of them" (Kambal, Profiteering Mayor).
             Recipient::Batch(_) => "each of them".to_string(),
@@ -12862,7 +12866,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "put the exiled card into its owner's hand"; "Put all cards
             // exiled with this creature into their owners' hands."
             let all = matches!(what.as_slice(), [Recipient::ExiledWith(i)]
-                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all));
+                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all))
+                || what == &[Recipient::Those(crate::ast::Those::ExiledAll)];
             let hand = if all {
                 "their owners' hands"
             } else {
@@ -13085,6 +13090,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             | Trigger::PutIntoGraveyard(_),
                         ..
                     })
+                ),
+                // "Whenever one or more land cards are put into your
+                // graveyard from your library, put them onto the
+                // battlefield tapped." (Hedge Shredder)
+                Recipient::BatchKept => matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        trigger: Trigger::Batch(t),
+                        ..
+                    }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
                 // "When this card is put into your graveyard from your
                 // library, you may put it onto the battlefield." (Narcomoeba)
@@ -15941,6 +15956,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 ChooseAct::Choose => format!("choose {}", permanents()),
+                // "you may choose a creature card from among them" (Kaya,
+                // Spirits' Justice).
+                ChooseAct::FromBatch => format!("choose {} from among them", cards()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
                 // +1/+1 counter from each of two creatures you control".
@@ -20868,10 +20886,12 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     if s.then_first {
         out.push_str("then ");
     }
-    if s.per_opponent {
+    if s.per_opponent && s.per_player {
+        // "For each other player, ..." (`other_player` in the parser).
+        out.push_str("for each other player, ");
+    } else if s.per_opponent {
         out.push_str("for each opponent, ");
-    }
-    if s.per_player {
+    } else if s.per_player {
         out.push_str("for each player, ");
     }
     if s.eot_first {
@@ -21574,6 +21594,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
     };
     match t {
         Trigger::When(_) => unreachable!("unwrapped above"),
+        // Only batched (`Trigger::Batch`).
+        Trigger::PutIntoExile { .. } => {
+            trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
+        }
         // "When you next cast an instant or sorcery spell" (the delayed
         // trigger adds "this turn").
         // "At the beginning of the next combat phase this turn" (Feral
@@ -21606,6 +21630,27 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                     card_filter_phrase(f, ctx.card)
                 },
             ),
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: true,
+            } if **b == Filter::default() && **g == Filter::default() => {
+                "whenever one or more cards are put into exile from graveyards and/or the battlefield"
+                    .to_string()
+            }
+            Trigger::PutIntoExile {
+                battlefield: Some(b),
+                graveyard: Some(g),
+                cards: false,
+            } => {
+                let mut g = (**g).clone();
+                g.who = None;
+                format!(
+                    "whenever one or more {} and/or {} cards in your graveyard are put into exile",
+                    filter_phrase(b, ctx.card, true),
+                    card_filter_phrase(&g, ctx.card)
+                )
+            }
             Trigger::BecomesTapped(TriggerObj::Filter(f)) => format!(
                 "whenever one or more {} become tapped",
                 controller_first(f, filter_phrase(f, ctx.card, true))
@@ -26371,6 +26416,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::CardsInGraveyard(n) => {
             format!("there are {} cards in your graveyard", or_more(*n))
         }
+        StaticCond::CardsInExile(n) => format!("there are {} cards in exile", or_more(*n)),
         StaticCond::YouHaveCardsInGraveyard(n) => {
             format!("you have {} cards in your graveyard", or_more(*n))
         }

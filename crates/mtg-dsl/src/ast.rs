@@ -3917,6 +3917,9 @@ pub enum StaticCond {
     /// `7 cards in your graveyard`: "seven or more cards are in your
     /// graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// `7 cards in exile`: "there are seven or more cards in exile",
+    /// every player's (not in a static ability's layers).
+    CardsInExile(u32),
     /// `you have 7 cards in your graveyard`: `CardsInGraveyard` worded
     /// "you have seven or more cards in your graveyard" (Search for
     /// Azcanta). Wording only.
@@ -4892,7 +4895,10 @@ pub struct Sentence {
     /// `that opponent controls`).
     pub per_opponent: bool,
     /// `for each player, ...`: printed "For each player, ..."; its targets
-    /// written `that player controls` are one for each player.
+    /// written `that player controls` are one for each player. With
+    /// `per_opponent` too, `for each other player, ...`: printed "For each
+    /// other player, ...", the same as `for each opponent` with two
+    /// players.
     pub per_player: bool,
     /// How each clause after the first joins the sentence
     /// (`joins.len() == effects.len() - 1`).
@@ -5856,6 +5862,15 @@ pub enum Trigger {
         whose: Who,
         from: Option<mtg_core::state::Zone>,
     },
+    /// `whenever one or more cards are put into exile from graveyards andor
+    /// the battlefield` (`cards`, either filter the default), `whenever one
+    /// or more creature you control andor creature cards in your graveyard
+    /// are put into exile` (`TriggerSpec::PutIntoExile`, batched).
+    PutIntoExile {
+        battlefield: Option<Box<Filter>>,
+        graveyard: Option<Box<Filter>>,
+        cards: bool,
+    },
     /// `whenever you or permanent you control becomes targeted by
     /// opponent`, `whenever you andor permanent you control ...`
     /// (`TriggerSpec::YouOrYoursTargeted`).
@@ -6066,6 +6081,10 @@ pub enum Those {
     /// printed "them" ("Exile any number of creatures you control, then
     /// return them to the battlefield ...", Another Round).
     Exiled,
+    /// `all exiled this way`: `Exiled` printed "all cards exiled this
+    /// way" ("Then put all cards exiled this way into their owners'
+    /// hands.", Worlds Within Worlds).
+    ExiledAll,
     /// `those spells`: the spell copied and its copies, after `copy that
     /// spell` ("If you do, those spells gain wither.", Spinerock Tyrant).
     Spells,
@@ -6297,6 +6316,10 @@ pub enum Recipient {
     /// creature card from your graveyard. If you do, create a token that's
     /// a copy of that card", God-Pharaoh's Gift).
     CreatedThatCard,
+    /// `that created it`: `CreatedThatCard` printed "it" ("you may choose
+    /// a creature card from among them. Until end of turn, target token
+    /// you control becomes a copy of it", Kaya, Spirits' Justice).
+    CreatedIt,
     /// `that exiled card`: `CreatedThatCard` printed "the exiled card"
     /// ("Then you may exile an artifact or creature card from your hand.
     /// If you do, create a token that's a copy of the exiled card", Nexus
@@ -6424,6 +6447,10 @@ pub enum Recipient {
     /// permanents of the batch, the `n`th group's (the core `Batch`),
     /// printed "for each of them, ... it" (Kambal, Profiteering Mayor).
     Batch(u16),
+    /// `the batch` in a batched "one or more ..." trigger: the objects of
+    /// the batch, kept as it triggered (the core `BatchKept`), printed
+    /// "them" ("put them onto the battlefield tapped", Hedge Shredder).
+    BatchKept,
     /// `granter as it`: the `Granter` printed "it" ("{T}, Unattach Razor
     /// Boomerang: It deals 1 damage to any target"; "Hold for Ransom's
     /// controller sacrifices it").

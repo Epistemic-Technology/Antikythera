@@ -778,6 +778,7 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
     (&["that", "created", "token"], Recipient::CreatedThatToken),
     (&["that", "created", "land"], Recipient::CreatedThatLand),
     (&["that", "created", "card"], Recipient::CreatedThatCard),
+    (&["that", "created", "it"], Recipient::CreatedIt),
     (&["that", "exiled", "card"], Recipient::CreatedExiledCard),
     (&["blighted", "creature"], Recipient::Blighted),
     (&["exiled", "card", "owner"], Recipient::ExiledCardOwner),
@@ -8033,6 +8034,9 @@ impl P {
         if self.eat_words(&["cards", "in", "your", "graveyard"]) {
             return Ok(StaticCond::CardsInGraveyard(n));
         }
+        if self.eat_words(&["cards", "in", "exile"]) {
+            return Ok(StaticCond::CardsInExile(n));
+        }
         if self.eat_words(&["cards", "exiled", "with", "this"]) {
             return Ok(StaticCond::ExiledWith(n));
         }
@@ -8285,10 +8289,21 @@ impl P {
         let then_first = self.eat_word("then");
         // "For each opponent, tap up to one target creature that player
         // controls." (one opponent in a two-player game).
-        let per_opponent =
+        let mut per_opponent =
             self.at_words(&["for", "each", "opponent"]) && self.peek_at(3) == Some(&Tok::Comma);
         if per_opponent {
             self.pos += 4;
+        }
+        // "For each other player, exile up to one target creature that
+        // player controls." (Kaya, Spirits' Justice): with two players, the
+        // same as "for each opponent" (its targets written `that opponent
+        // controls`); the sentence keeps both flags, its wording.
+        let other_player = !per_opponent
+            && self.at_words(&["for", "each", "other", "player"])
+            && self.peek_at(4) == Some(&Tok::Comma);
+        if other_player {
+            self.pos += 5;
+            per_opponent = true;
         }
         let was_per_opponent = std::mem::replace(&mut self.per_opponent, per_opponent);
         // "For each player, destroy up to one target creature that player
@@ -8445,7 +8460,7 @@ impl P {
             lasting,
             then_first,
             per_opponent,
-            per_player,
+            per_player: per_player || other_player,
             joins,
         };
         self.condition_suffix(s)
@@ -10835,6 +10850,8 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
+            // `put all exiled this way into hand` (Worlds Within Worlds).
+            || self.at_words(&["put", "all", "exiled", "this", "way", "into", "hand"])
             || self.at_words(&[
                 "put", "each", "card", "exiled", "with", "it", "into", "hand",
             ])
@@ -14349,6 +14366,21 @@ impl P {
             // `choose 1 Giant creature you control chosen; it deals damage
             // ...`: "Choose a Giant creature you control. It ..." (`it` is
             // the chosen permanent).
+            // `choose 1 creature card from among the batch chosen`: "choose
+            // a creature card from among them" in a batched trigger.
+            "choose"
+                if self.in_trigger && {
+                    let at = self.pos;
+                    let b = card_filter(self).is_ok()
+                        && self.at_words(&["from", "among", "the", "batch"]);
+                    self.pos = at;
+                    b
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 4;
+                (ChooseAct::FromBatch, f)
+            }
             "choose" => {
                 self.created_at = Some(self.targets.len());
                 this_way = exactly;
@@ -20822,6 +20854,11 @@ impl P {
         if self.eat_words(&["exiled", "them"]) {
             return Ok(Recipient::Those(crate::ast::Those::Exiled));
         }
+        // `all exiled this way`: the same, "all cards exiled this way"
+        // (Worlds Within Worlds).
+        if self.eat_words(&["all", "exiled", "this", "way"]) {
+            return Ok(Recipient::Those(crate::ast::Those::ExiledAll));
+        }
         // `1 creature card exiled with this`: one of the cards this
         // permanent's abilities exiled, chosen as it resolves (CR 607.2a).
         if let Some(r) = self.one_exiled_with()? {
@@ -21311,6 +21348,9 @@ impl P {
         // `each entering token your opponents control`: the permanents
         // of a "one or more ... enter" trigger's batch (Kambal,
         // Profiteering Mayor).
+        if self.in_trigger && self.eat_words(&["the", "batch"]) {
+            return Ok(Recipient::BatchKept);
+        }
         if self.in_trigger && self.eat_words(&["each", "entering"]) {
             let f = self.filter()?;
             let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
@@ -25371,6 +25411,9 @@ impl P {
                 whose: Who::Any,
             })));
         }
+        if let Some(t) = self.exile_batch()? {
+            return Ok(t);
+        }
         if let Some(t) = self.graveyard_from() {
             return Ok(t);
         }
@@ -25820,6 +25863,64 @@ impl P {
     /// `PutIntoGraveyardFrom` trigger, batched with `one or more`. Not
     /// "your graveyard from anywhere" (`PutIntoGraveyard`); nothing is
     /// consumed unless it matches.
+    /// `one or more cards are put into exile from graveyards andor the
+    /// battlefield`, `one or more <filter> andor <filter> cards in your
+    /// graveyard are put into exile` (CR 603.2c).
+    fn exile_batch(&mut self) -> R<Option<Trigger>> {
+        let words = [
+            "one",
+            "or",
+            "more",
+            "cards",
+            "are",
+            "put",
+            "into",
+            "exile",
+            "from",
+            "graveyards",
+            "andor",
+            "the",
+            "battlefield",
+        ];
+        if self.eat_words(&words) {
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+                battlefield: Some(Box::default()),
+                graveyard: Some(Box::default()),
+                cards: true,
+            }))));
+        }
+        if !self.at_words(&["one", "or", "more"])
+            || !(3..12).any(|k| self.word_at(k).as_deref() == Some("andor"))
+            || !(4..24).any(|k| {
+                self.word_at(k).as_deref() == Some("put")
+                    && self.word_at(k + 1).as_deref() == Some("into")
+                    && self.word_at(k + 2).as_deref() == Some("exile")
+            })
+        {
+            return Ok(None);
+        }
+        self.pos += 3;
+        let battlefield = self.filter()?;
+        self.expect_word("andor")?;
+        let mut graveyard = self.filter()?;
+        self.expect_words(&[
+            "cards",
+            "in",
+            "your",
+            "graveyard",
+            "are",
+            "put",
+            "into",
+            "exile",
+        ])?;
+        graveyard.who = Some(Who::You);
+        Ok(Some(Trigger::Batch(Box::new(Trigger::PutIntoExile {
+            battlefield: Some(Box::new(battlefield)),
+            graveyard: Some(Box::new(graveyard)),
+            cards: false,
+        }))))
+    }
+
     fn graveyard_from(&mut self) -> Option<Trigger> {
         let at = self.pos;
         let batch = self.eat_words(&["one", "or", "more"]);

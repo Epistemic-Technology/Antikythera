@@ -4043,6 +4043,10 @@ impl TurnCount {
 pub enum StaticCondition {
     /// "seven or more cards are in your graveyard" (threshold).
     CardsInGraveyard(u32),
+    /// "there are seven or more cards in exile": every player's exile
+    /// (Ketramose, the New Dawn). Judged where it is read (an attack or
+    /// block restriction, a trigger's condition), not in the layers.
+    CardsInExile(u32),
     /// "there are two or more unlocked doors among Rooms you control"
     /// (CR 709.5j).
     UnlockedDoors(u32),
@@ -5510,6 +5514,12 @@ pub enum Recipient {
     /// `trigger_amount` such permanents on the battlefield that entered at
     /// or after the triggering object.
     Batch(u16),
+    /// The objects of the batch that triggered a "one or more ..." ability
+    /// (CR 603.2c), kept as it triggered (`GameState::stack_batches`),
+    /// those still in the zone they were put into: "Whenever one or more
+    /// land cards are put into your graveyard from your library, put them
+    /// onto the battlefield tapped." (Hedge Shredder).
+    BatchKept,
     /// The objects the most recent group of this resolution denoted
     /// (`Group`, `EachCreature`, `EachCreatureYouControl`,
     /// `EachPermanentYouControl`), those still on the battlefield: "Gain
@@ -8278,6 +8288,20 @@ impl Effect {
         }
     }
 
+    /// Whether this effect names the objects of its batched trigger's
+    /// batch (`Recipient::BatchKept`): the trigger then keeps them.
+    pub fn names_batch(&self) -> bool {
+        let b = Recipient::BatchKept;
+        match self {
+            Effect::ReturnToBattlefield { what, .. } => *what == b,
+            Effect::ChooseAct {
+                act: ChooseAct::FromBatch,
+                ..
+            } => true,
+            _ => false,
+        }
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per effect that asks
     pub const fn asks(&self) -> bool {
         // "look at the top nine cards ..., exile two of them face down"
@@ -8643,6 +8667,12 @@ pub struct ChooseSlot {
 /// What `Effect::ChooseAct` does to each object its controller chooses.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ChooseAct {
+    /// "you may choose a creature card from among them" in a batched
+    /// "one or more ..." trigger (Kaya, Spirits' Justice): a card of the
+    /// batch (`Recipient::BatchKept`), still where it was put, matching
+    /// the filter as printed; it is then "it" (`CreatedObject`). Nothing
+    /// else happens to it.
+    FromBatch,
     /// "tap another untapped Citizen you control" (permanents you control).
     Tap,
     /// "remove a counter from a creature you control", "remove a +1/+1
@@ -10772,6 +10802,20 @@ pub enum TriggerSpec {
         whose: Who,
         from: Option<crate::state::Zone>,
     },
+    /// "Whenever one or more cards are put into exile from graveyards
+    /// and/or the battlefield", "... creatures you control and/or creature
+    /// cards in your graveyard are put into exile" (`Batch` of it, CR
+    /// 603.2c): an object put into exile from the battlefield matching
+    /// `battlefield`, judged as it last existed (CR 603.10a), or from a
+    /// graveyard matching `graveyard`, judged as the card was there, its
+    /// owner standing for its controller ("in your graveyard"). With
+    /// `cards`, a token isn't one (CR 111.1). The object in exile is the
+    /// triggering object, its owner the triggering player.
+    PutIntoExile {
+        battlefield: Option<ObjFilter>,
+        graveyard: Option<ObjFilter>,
+        cards: bool,
+    },
     /// "Whenever you or a permanent you control becomes the target of a
     /// spell or ability an opponent controls" (`and_or`, wording only: "you
     /// and/or at least one permanent you control"): once per spell or
@@ -11088,6 +11132,7 @@ impl TriggerSpec {
             | TriggerSpec::ThisToGraveyard
             | TriggerSpec::ThisToGraveyardFrom { .. }
             | TriggerSpec::PutIntoGraveyardFrom { .. }
+            | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
@@ -14647,6 +14692,9 @@ pub struct CardPool {
     /// Per ability: whether it names the Aura or Equipment granting it
     /// (`AbilityDef::names_granter`).
     names_granter: Vec<bool>,
+    /// For each ability, whether it names its batch's objects
+    /// (`ability_keeps_batch`).
+    keeps_batch: Vec<bool>,
     /// Whether any ability does: until one is registered, nothing looks
     /// for granters.
     pub granter_abilities: bool,
@@ -14788,6 +14836,7 @@ impl CardPool {
             enters: Vec::new(),
             counts_owner: Vec::new(),
             names_granter: Vec::new(),
+            keeps_batch: Vec::new(),
             granter_abilities: false,
             history: 0,
             equip_discounts: false,
@@ -15231,9 +15280,17 @@ impl CardPool {
             });
         self.granter_abilities |= granter;
         self.names_granter.push(granter);
+        self.keeps_batch
+            .push(effects.iter().any(|e| e.names_batch()));
         self.abilities.push(a);
         self.counts_owner.push(None);
         id
+    }
+
+    /// Whether batched ability `id` names its batch's objects
+    /// (`Effect::names_batch`): it keeps them as it triggers.
+    pub fn ability_keeps_batch(&self, id: AbilityId) -> bool {
+        self.keeps_batch[id.0 as usize]
     }
 
     /// Whether ability `id` names the Aura or Equipment granting it

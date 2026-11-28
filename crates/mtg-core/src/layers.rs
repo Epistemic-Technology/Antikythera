@@ -792,6 +792,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         // A token waiting on the state-based check is not a card (CR
         // 111.8, 704.5d).
         StaticCondition::CardsInGraveyard(n) => state.cards_in_graveyard(you) >= *n as usize,
+        StaticCondition::CardsInExile(n) => state.cards_in_exile() >= *n as usize,
         StaticCondition::UnlockedDoors(n) => state.unlocked_doors(you) >= *n,
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,

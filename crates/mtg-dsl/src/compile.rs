@@ -2844,6 +2844,7 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // one arm per condition
     fn static_cond(&mut self, c: &StaticCond) -> StaticCondition {
         match c {
+            StaticCond::CardsInExile(n) => StaticCondition::CardsInExile(*n),
             StaticCond::CardsInGraveyard(n) | StaticCond::YouHaveCardsInGraveyard(n) => {
                 StaticCondition::CardsInGraveyard(*n)
             }
@@ -3980,6 +3981,7 @@ impl Compiler<'_> {
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
             Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
+            Recipient::BatchKept => CoreRecipient::BatchKept,
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
@@ -4098,6 +4100,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThatToken
             | Recipient::CreatedThatLand
             | Recipient::CreatedThatCard
+            | Recipient::CreatedIt
             | Recipient::CreatedExiledCard
             | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
@@ -4110,7 +4113,9 @@ impl Compiler<'_> {
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
             Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
-            Recipient::Those(crate::ast::Those::Exiled) => CoreRecipient::ExiledThisWay,
+            Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
+                CoreRecipient::ExiledThisWay
+            }
             Recipient::Those(_) | Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
         }
     }
@@ -8227,6 +8232,15 @@ impl Compiler<'_> {
                 whose: *whose,
                 from: *from,
             },
+            Trigger::PutIntoExile {
+                battlefield,
+                graveyard,
+                cards,
+            } => TriggerSpec::PutIntoExile {
+                battlefield: battlefield.as_ref().map(|f| self.filter(f)),
+                graveyard: graveyard.as_ref().map(|f| self.filter(f)),
+                cards: *cards,
+            },
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
@@ -10552,6 +10566,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
+        StaticCondition::CardsInExile(_) => Some(
+            "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",
+        ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
