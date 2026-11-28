@@ -1623,6 +1623,44 @@ impl GameState {
                             _ => true,
                         });
                     }
+                    // "up to one target nonland card of each card type
+                    // from your graveyard" (Uldaros Theorix): only a card
+                    // that, with those already chosen, leaves each a card
+                    // type of its own.
+                    if let TargetSpec::Many(i) = spec
+                        && self.pool.many(i).each_card_type
+                    {
+                        let types_of = |id: ObjId| {
+                            self.characteristics(id).map_or_else(
+                                || {
+                                    self.objects
+                                        .get(id)
+                                        .map_or(crate::card::TypeSet::EMPTY, |o| {
+                                            self.pool.get(o.def).types
+                                        })
+                                },
+                                |c| c.types,
+                            )
+                        };
+                        let mut sets: Vec<crate::card::TypeSet> = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .filter_map(|t| match t {
+                                Target::Object(id) => Some(types_of(*id)),
+                                Target::Player(_) => None,
+                            })
+                            .collect();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                sets.push(types_of(*id));
+                                let ok = crate::card::types_distinct(&sets);
+                                sets.pop();
+                                ok
+                            }
+                            _ => true,
+                        });
+                    }
                     // "up to three target creature cards with total mana
                     // value 3 or less" (CR 601.2c): only a card that keeps
                     // the group's total within the bound.

@@ -20814,6 +20814,7 @@ impl P {
             max,
             total,
             different,
+            each_type: false,
         });
         Ok(Recipient::Target(i))
     }
@@ -20905,7 +20906,10 @@ impl P {
                 None
             };
             let different = up_to && self.eat_words(&["with", "different", "names"]);
-            if total.is_some() || different {
+            // "up to one target nonland card of each card type from your
+            // graveyard" (Uldaros Theorix): one group, a card per type.
+            let each_type = up_to && count == 1 && self.eat_words(&["per", "card", "type"]);
+            if total.is_some() || different || each_type {
                 let i = self.targets.len();
                 self.targets.push(Target::Many {
                     target: Box::new(spec),
@@ -20913,6 +20917,7 @@ impl P {
                     max: Some(Num::N(count)),
                     total,
                     different,
+                    each_type,
                 });
                 return Ok(vec![Recipient::Target(i)]);
             }

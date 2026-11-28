@@ -3802,6 +3802,7 @@ impl Compiler<'_> {
                 max,
                 total,
                 different,
+                each_type,
             } => {
                 let spec = self.target(target);
                 // "up to X target creatures you control get +X/+X ..., where
@@ -3835,9 +3836,11 @@ impl Compiler<'_> {
                 self.pool.intern_many(mtg_core::card::ManyTargets {
                     spec,
                     min: bound(*min),
-                    max: max.map(bound),
+                    // One for each card type: bounded by the types.
+                    max: if *each_type { None } else { max.map(bound) },
                     total_mv: *total,
                     different_names: *different,
+                    each_card_type: *each_type,
                 })
             }
         }

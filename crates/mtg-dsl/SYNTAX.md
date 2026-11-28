@@ -4204,7 +4204,12 @@ cards may cast total mana value 6 free` ("Copy those cards. You may cast
 any number of spells with total mana value 6 or less from among the
 copies without paying their mana costs.", Uldaros Theorix: a copy is
 offered only while its mana value, X 0, fits what is left of the
-total). Copies cast for their costs are paid one after another; one the
+total; its targets are `exile up to 1 target nonland card from your
+graveyard per card type`, "exile up to one target nonland card of each
+card type from your graveyard": one variable group (CR 601.2c), each card
+chosen standing for a different card type it has, so two instants are
+one too many but an artifact creature card beside a creature card fills
+the artifact place; a card is never chosen twice, CR 115.3). Copies cast for their costs are paid one after another; one the
 mana left can no longer pay for isn't cast. In scenarios, `cast "Murder"
 targeting "Hill Giant"` gives the copy's targets and `decline "Murder"`
 leaves that copy uncast; unscripted, each is cast), `emblem "Name"`,

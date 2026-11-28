@@ -2301,9 +2301,19 @@ impl<'a> Ctx<'a> {
             max,
             total,
             different,
+            each_type,
             ..
         } = &self.targets[i]
         {
+            // "up to one target nonland card of each card type from your
+            // graveyard" (Uldaros Theorix).
+            if *each_type {
+                let phrase = self.target_phrase_of(i);
+                return match phrase.split_once(" from ") {
+                    Some((a, b)) => format!("up to one {a} of each card type from {b}"),
+                    None => format!("up to one {phrase} of each card type"),
+                };
+            }
             let count = match max {
                 None => "any number of".to_string(),
                 Some(m) if m == min => count_words(*m, "one"),

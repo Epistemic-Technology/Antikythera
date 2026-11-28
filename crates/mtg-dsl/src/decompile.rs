@@ -597,9 +597,14 @@ impl Decompiler<'_> {
                 Target::Many {
                     target: Box::new(self.target(m.spec)),
                     min: m.min,
-                    max: m.max,
+                    max: if m.each_card_type {
+                        Some(mtg_core::card::Num::N(1))
+                    } else {
+                        m.max
+                    },
                     total: m.total_mv,
                     different: m.different_names,
+                    each_type: m.each_card_type,
                 }
             }
             other => Target::Spec(other),

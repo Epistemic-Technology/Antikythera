@@ -5335,6 +5335,28 @@ pub struct ManyTargets {
     /// name.
     #[serde(default)]
     pub different_names: bool,
+    /// "up to one target nonland card of each card type from your
+    /// graveyard" (Uldaros Theorix): one object for each card type, so
+    /// the chosen objects must each stand for a different card type they
+    /// have (`types_distinct`); `max` is unbounded.
+    #[serde(default)]
+    pub each_card_type: bool,
+}
+
+/// Whether each type set can be given a different card type of its own
+/// (a matching, CR 601.2c: "up to one target ... of each card type"; an
+/// artifact creature card fills the artifact or the creature place).
+pub fn types_distinct(sets: &[TypeSet]) -> bool {
+    fn assign(sets: &[TypeSet], used: u16) -> bool {
+        let Some((first, rest)) = sets.split_first() else {
+            return true;
+        };
+        first
+            .iter()
+            .map(|t| 1u16 << (t as u16))
+            .any(|bit| used & bit == 0 && assign(rest, used | bit))
+    }
+    sets.len() <= 9 && assign(sets, 0)
 }
 
 /// The spec the `i`th chosen target answers: a variable group's spec
