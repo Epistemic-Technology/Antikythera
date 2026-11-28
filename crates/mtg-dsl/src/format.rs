@@ -142,6 +142,9 @@ fn format_inner(card: &Card) -> String {
     if card.flash_cleanup {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
     }
+    if card.opponent_discard_enters {
+        let _ = writeln!(out, "  discarded by opponent enters");
+    }
     if let Some(n) = &card.short_name {
         let _ = writeln!(out, "  short_name {n:?}");
     }
@@ -3764,7 +3767,12 @@ impl Fmt {
                     format!("{} exiles {what}{face}", self.recipient(*who, t))
                 }
             }
-            Effect::ExileLibrary { who, keep, face } => {
+            Effect::ExileLibrary {
+                who,
+                keep,
+                face,
+                of_each,
+            } => {
                 let face = match face {
                     mtg_core::card::ExileFace::Up => "",
                     mtg_core::card::ExileFace::Down => " face down",
@@ -3777,6 +3785,10 @@ impl Fmt {
                 };
                 match who {
                     None => format!("exile library{keep}{face}"),
+                    // `exile library but bottom 1 of each opponent`.
+                    Some(w) if *of_each => {
+                        format!("exile library{keep} of {}{face}", self.recipient(*w, t))
+                    }
                     Some(w) => format!("{} exiles library{keep}{face}", self.recipient(*w, t)),
                 }
             }
@@ -4583,6 +4595,7 @@ impl Fmt {
             ),
             Effect::Choose(kind) => format!("choose {}", choice_kind(kind, false)),
             Effect::ChooseKept(kind) => format!("choose {} for this", choice_kind(kind, false)),
+            Effect::ChooseSecretly(kind) => format!("secretly choose {}", choice_kind(kind, false)),
             Effect::FromOutside {
                 reveal,
                 keep,
@@ -4719,6 +4732,11 @@ impl Fmt {
             ),
             // The triggering object: `if it is Spider, ...`, `if that land
             // is Mountain, ...`, `draw 1 card if it was attacking`.
+            // `if target attacking creature token is of chosen type, ...`.
+            Effect::IfTarget(n, f, inner, check) if check.declared => {
+                let what = self.recipient(Recipient::Target(*n), t);
+                format!("if {what} is {}, {}", filter(f), self.line(inner, t))
+            }
             Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
                 use crate::ast::TargetTense;
                 let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
@@ -5876,6 +5894,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             };
             format!("the {verb} {noun} is mana value {n}{tail}")
         }
+        ThisWayWording::IsDealtExcess => format!("{what} is excess damaged this way"),
         _ if c.verb == mtg_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
         }
@@ -6140,6 +6159,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         },
         CountExpr::ManaSpent { that: false } => "mana spent".to_string(),
         CountExpr::ManaSpentThis => "mana spent this".to_string(),
+        CountExpr::ManaSpentTarget(n) => format!("mana spent target {}", n + 1),
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::ModesChosen => "modes of that spell".to_string(),
@@ -7876,6 +7896,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::When(_)
             | Trigger::BeginningOfStep { .. }
             | Trigger::NextUpkeep
+            | Trigger::NextMainPhase
             | Trigger::OnNextTurn(_)
             | Trigger::AttachedStep(_)
             | Trigger::State(_)
@@ -8197,6 +8218,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             ..
         } => "at end of combat".to_string(),
         Trigger::NextUpkeep => "at beginning of next upkeep".to_string(),
+        Trigger::NextMainPhase => "at beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             let whose = match whose {
                 Who::You if next => "your next",
@@ -9080,6 +9102,7 @@ fn cost_text(c: &Cost) -> String {
             }
             CostItem::DiscardHand => parts.push("discard hand".to_string()),
             CostItem::RevealHand => parts.push("reveal hand".to_string()),
+            CostItem::RevealChosen => parts.push("reveal chosen type".to_string()),
             CostItem::RevealThis => parts.push("reveal this".to_string()),
             CostItem::RevealThisCard => parts.push("reveal this card".to_string()),
             CostItem::Energy => parts.push(format!("pay {} energy", c.energy)),
@@ -10546,11 +10569,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 return;
             }
             if let Some(n) = cost.loyalty {
-                let head = if cost.loyalty_x {
+                let mut head = if cost.loyalty_x {
                     "loyalty -X".to_string()
                 } else {
                     format!("loyalty {n:+}")
                 };
+                // `loyalty 0, if <condition>:` (Jace, Reality Sculptor).
+                for c in &cost.conditions {
+                    let _ = write!(head, ", if {}", static_cond(c));
+                }
                 body(out, indent, &head, effects, targets, groups);
                 return;
             }

@@ -611,12 +611,49 @@ impl GameState {
             }
             self.players[i].library = library;
         }
+        self.redraw_secret_choices(viewer, &mut rng);
         // The viewer can't know what later shuffles, die rolls, or random
         // choices will come up either: the generator they draw on is
         // resampled too, so a search sees each chance outcome as a draw
         // from its distribution rather than the real game's next number.
         self.rng = rand_chacha::ChaCha8Rng::seed_from_u64(rand::Rng::random(&mut rng));
         self.bump();
+    }
+
+    /// "Then secretly choose Human, Merfolk, or Goblin." (A Killer Among
+    /// Us): another player's secret choice is unknown to `viewer`, so
+    /// `determinize` redraws it from among the options.
+    fn redraw_secret_choices(&mut self, viewer: PlayerId, rng: &mut rand_chacha::ChaCha8Rng) {
+        let secret: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                let o = &self.objects[*id];
+                o.marks & crate::state::OBJ_SECRET_CHOICE != 0 && o.controller != viewer
+            })
+            .collect();
+        for id in secret {
+            let def = self.pool.get(self.objects[id].def);
+            let options = def.ability_ids.iter().find_map(|a| {
+                self.pool
+                    .ability(*a)
+                    .all_effects()
+                    .into_iter()
+                    .find_map(|e| match e {
+                        crate::card::Effect::ChooseKept(
+                            crate::card::ChoiceKind::CreatureTypeIn { types, len },
+                        ) => Some(types[..usize::from(*len)].to_vec()),
+                        _ => None,
+                    })
+            });
+            if let Some(options) = options
+                && !options.is_empty()
+            {
+                let k = rand::Rng::random_range(rng, 0..options.len());
+                self.objects[id].chosen = crate::state::Chosen::Subtype(options[k]);
+            }
+        }
     }
 }
 

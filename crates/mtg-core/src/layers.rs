@@ -2096,6 +2096,7 @@ fn per_count(
         | CountExpr::SourceDamage
         | CountExpr::TriggerAmount
         | CountExpr::TargetColors(_)
+        | CountExpr::TargetSpent(_)
         | CountExpr::Their(_)
         | CountExpr::TheirPermanents(_)
         | CountExpr::OpponentsControlling(_)

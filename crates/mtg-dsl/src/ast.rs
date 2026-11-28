@@ -116,6 +116,10 @@ pub struct TargetCheck {
     /// creature card" (Brilliance Unleashed, a card in a graveyard).
     /// Wording only.
     pub card: bool,
+    /// `if target attacking creature token is of chosen type, ...`: the
+    /// check declares its target ("If target attacking creature token is
+    /// the chosen type, ...", A Killer Among Us).
+    pub declared: bool,
 }
 
 /// `Effect::IfTarget`'s index for a check of the triggering object, not a
@@ -384,6 +388,10 @@ pub struct Card {
     /// cast, the controller of the permanent it becomes sacrifices it at
     /// the beginning of the next cleanup step."
     pub flash_cleanup: bool,
+    /// `discarded by opponent enters`: "If a spell or ability an opponent
+    /// controls causes you to discard this card, put it onto the
+    /// battlefield instead of putting it into your graveyard."
+    pub opponent_discard_enters: bool,
     /// `pronoun he`: how the text refers to the card after naming it.
     pub pronoun: Option<Pronoun>,
     /// `noun permanent`: the noun the card's text calls itself by ("When
@@ -479,6 +487,7 @@ impl Card {
             flash_label: None,
             cast_only_label: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -723,6 +732,9 @@ pub enum CountExpr {
     /// `mana spent this`: "the amount of mana spent to cast this
     /// creature" (Astelli Reclaimer), the same count as `mana spent`.
     ManaSpentThis,
+    /// `mana spent target 1`: "the amount of mana spent to cast that
+    /// spell" about a target spell (Mana Sculpt, CR 601.2h).
+    ManaSpentTarget(usize),
     /// `opponents graveyards [<filter>]`: "cards in your opponents'
     /// graveyards".
     CardsInOpponentsGraveyards(Option<Filter>),
@@ -1491,6 +1503,9 @@ pub enum CostItem {
     DiscardHand,
     /// `put 1 card an opponent owns from exile into graveyard`.
     Process,
+    /// `reveal chosen type`: "Reveal the creature type you chose" (A
+    /// Killer Among Us): the secret choice is shown to every player.
+    RevealChosen,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -5184,6 +5199,10 @@ pub enum Trigger {
     /// of the next upkeep" (Aang, at the Crossroads), the same as `at
     /// beginning of the next turn's upkeep` printed without "turn's".
     NextUpkeep,
+    /// `at beginning of your next main phase`: a delayed trigger's "at the
+    /// beginning of your next main phase" (Mana Sculpt): the controller's
+    /// next precombat or postcombat main phase, whichever comes first.
+    NextMainPhase,
     /// `at beginning of enchanted controller's upkeep`: "At the beginning
     /// of the upkeep of enchanted creature's controller".
     AttachedStep(Step),
@@ -7240,6 +7259,10 @@ pub enum Effect {
         who: Option<Recipient>,
         keep: u32,
         face: mtg_core::card::ExileFace,
+        /// `exile library but bottom 1 of each opponent`: "Exile all but
+        /// the bottom card of each opponent's library." (Jace, Reality
+        /// Sculptor): the same, imperative (wording only).
+        of_each: bool,
     },
     /// `target opponent reveals hand exiling nonland card from graveyard
     /// or hand`: "Target opponent reveals their hand. You choose a nonland
@@ -7591,6 +7614,11 @@ pub enum Effect {
     /// the effect resolves, the choice kept as the source permanent's
     /// (`with chosen name` in its statics), as an "as this enters" one.
     ChooseKept(ChoiceKind),
+    /// `secretly choose creature type among Human, Merfolk, Goblin`:
+    /// "secretly choose Human, Merfolk, or Goblin" (A Killer Among Us):
+    /// `ChooseKept`, hidden from the other players (`CardDef::
+    /// secret_choice`).
+    ChooseSecretly(ChoiceKind),
     /// `wish` ("put a card you own from outside the game into your
     /// hand"), `wish reveal 2 keep 1` ("reveal exactly two cards you own
     /// with different names from outside the game. An opponent chooses one
@@ -9233,6 +9261,11 @@ pub enum ThisWayWording {
     /// `it put is Equipment`: "If it's an Equipment" (The Invincible Iron
     /// Man), the same check printed with "it".
     ItIs,
+    /// `creature an opponent controls is excess damaged this way`: "If
+    /// the creature the opponent controls is dealt excess damage this
+    /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
+    /// excess dealt to the matching permanents.
+    IsDealtExcess,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

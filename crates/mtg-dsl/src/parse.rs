@@ -1422,6 +1422,7 @@ impl P {
             flash_label: None,
             cast_only_label: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1551,7 +1552,7 @@ impl P {
             }
             "loyalty"
                 if matches!(self.peek_at(1), Some(Tok::Num(_)))
-                    && self.peek_at(2) != Some(&Tok::Colon) =>
+                    && !matches!(self.peek_at(2), Some(Tok::Colon | Tok::Comma)) =>
             {
                 self.pos += 1;
                 card.loyalty = Some(self.number()?);
@@ -1758,6 +1759,11 @@ impl P {
                 self.pos += 1;
                 card.cast_only_label = Some(self.string()?);
                 self.card_statement(card)
+            }
+            "discarded" if self.at_words(&["discarded", "by", "opponent", "enters"]) => {
+                self.pos += 4;
+                card.opponent_discard_enters = true;
+                self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
                 self.pos += 4;
@@ -5153,12 +5159,23 @@ impl P {
                     }
                     _ => return self.fail("expected a loyalty cost such as +1, 0, -3, or -X"),
                 };
+                // `loyalty 0, if count 25 loyalty counters on Jace you
+                // control:` ("Activate only if there are twenty-five or more
+                // loyalty counters among Jaces you control.", CR 602.5b).
+                let mut conditions = Vec::new();
+                while self.peek() == Some(&Tok::Comma) && self.word_at(1).as_deref() == Some("if") {
+                    self.pos += 2;
+                    conditions.push(self.static_cond()?);
+                }
+                let restrict = (0..conditions.len()).map(Restrict::Cond).collect();
                 let effects = self.effects_body()?;
                 Ok(Ability::Activated {
                     cost: Cost {
                         loyalty: Some(n),
                         loyalty_x: x,
                         sorcery: true,
+                        conditions,
+                        restrict,
                         ..Default::default()
                     },
                     targets: std::mem::take(&mut self.targets),
@@ -10200,6 +10217,17 @@ impl P {
             self.expect_word("was")?;
             ThisWayWording::AtLeastOne
         } else if self.eat_word("is") {
+            // `creature an opponent controls is excess damaged this way`
+            // (The Last Agni Kai).
+            if self.eat_words(&["excess", "damaged", "this", "way"]) {
+                return Ok(ThisWayCond {
+                    verb: mtg_core::card::ThisWay::ExcessDamaged,
+                    filter,
+                    card,
+                    negated: false,
+                    wording: ThisWayWording::IsDealtExcess,
+                });
+            }
             ThisWayWording::Is
         } else {
             self.expect_word("was")?;
@@ -11044,6 +11072,34 @@ impl P {
             let s = self.sentence()?;
             self.subject = saved;
             return Ok(Effect::IfWonClash(vec![s]));
+        }
+        // `if target attacking creature token is of chosen type, ...`: a
+        // check that declares its target (A Killer Among Us).
+        if self.at_words(&["if", "target"])
+            && !matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && !self.at_words(&["if", "target", "player"])
+            && !self.at_words(&["if", "target", "opponent"])
+        {
+            self.pos += 1;
+            let Recipient::Target(n) = self.recipient()? else {
+                return self.fail("expected one target");
+            };
+            self.expect_word("is")?;
+            let filter = self.filter()?;
+            self.expect(&Tok::Comma)?;
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfTarget(
+                n,
+                filter,
+                vec![s],
+                crate::ast::TargetCheck {
+                    tense: crate::ast::TargetTense::Is,
+                    declared: true,
+                    ..crate::ast::TargetCheck::default()
+                },
+            ));
         }
         if (self.at_words(&["if", "target"]) && !self.at_words(&["if", "target", "player", "life"]))
             || self.at_words(&["if", "that", "target"])
@@ -12919,6 +12975,7 @@ impl P {
                     who: Some(subject),
                     keep,
                     face,
+                    of_each: false,
                 })
             }
             // `target player exiles hand face down`.
@@ -15322,6 +15379,13 @@ impl P {
                 }
                 Ok(Effect::Choose(kind))
             }
+            // `secretly choose creature type among Human, Merfolk, Goblin`
+            // (A Killer Among Us): kept on the source, hidden.
+            "secretly" if self.at_word("choose") => {
+                self.pos += 1;
+                let kind = self.choice_kind(false)?;
+                Ok(Effect::ChooseSecretly(kind))
+            }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
             "ban" if self.at_words(&["chosen", "name", "until", "your", "next", "turn"]) => {
@@ -16391,6 +16455,22 @@ impl P {
                 }
                 // `exile library face down`, `exile hand face down`, `exile
                 // 1 card from hand face down` (CR 406.3).
+                // `exile library but bottom 1 of each opponent`: "Exile all
+                // but the bottom card of each opponent's library." (Jace,
+                // Reality Sculptor).
+                if self.at_words(&["library", "but", "bottom"]) {
+                    self.pos += 3;
+                    let keep = self.number()?;
+                    self.expect_word("of")?;
+                    let who = self.recipient()?;
+                    let face = self.exile_face();
+                    return Ok(Effect::ExileLibrary {
+                        who: Some(who),
+                        keep,
+                        face,
+                        of_each: true,
+                    });
+                }
                 if self.at_word("library") && self.word_at(1).as_deref() != Some("from") {
                     self.pos += 1;
                     let face = self.exile_face();
@@ -16398,6 +16478,7 @@ impl P {
                         who: None,
                         keep: 0,
                         face,
+                        of_each: false,
                     });
                 }
                 // `exile hand`: "Exile all the cards from your hand" (Hex
@@ -19855,6 +19936,13 @@ impl P {
         }
         if self.eat_words(&["mana", "spent", "this"]) {
             return Ok(CountExpr::ManaSpentThis);
+        }
+        if self.eat_words(&["mana", "spent", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::ManaSpentTarget(n - 1));
         }
         if self.eat_words(&["mana", "spent"]) {
             let that = self.eat_words(&["that", "spell"]);
@@ -24083,6 +24171,11 @@ impl P {
                     whose: Who::Any,
                 })));
             }
+            // `your next main phase`: "at the beginning of your next main
+            // phase" (a delayed trigger, Mana Sculpt).
+            if self.eat_words(&["your", "next", "main", "phase"]) {
+                return Ok(Trigger::NextMainPhase);
+            }
             let whose = if self.eat_word("your") {
                 // "your next upkeep" (a delayed trigger).
                 self.eat_word("next");
@@ -26593,6 +26686,13 @@ impl P {
                         cost.evidence = self.count()?;
                         cost.order.push(CostItem::Evidence);
                     }
+                    "reveal"
+                        if self.word_at(1).as_deref() == Some("chosen")
+                            && self.word_at(2).as_deref() == Some("type") =>
+                    {
+                        self.pos += 3;
+                        cost.order.push(CostItem::RevealChosen);
+                    }
                     "reveal" if self.word_at(1).as_deref() == Some("hand") => {
                         self.pos += 2;
                         cost.reveal_hand = true;
@@ -27848,6 +27948,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::EachPlayersEndStep
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
+        | Trigger::NextMainPhase
         | Trigger::CreaturesYouControlAttack
         | Trigger::OpponentCreaturesAttack(_)
         | Trigger::ThisToGraveyard

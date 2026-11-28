@@ -1650,6 +1650,12 @@ impl GameState {
                         .unwrap_or(0),
                 };
             }
+            CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
+                Some(Target::Object(id)) => {
+                    self.spent_on(*id).count(crate::card::SpentKind::Total) as usize
+                }
+                _ => 0,
+            },
             CountExpr::TargetColors(n) => match ctx.targets.get(*n) {
                 Some(Target::Object(id)) => self
                     .characteristics_or_lki(*id)
@@ -3546,6 +3552,22 @@ impl GameState {
         }
     }
 
+    /// A permanent the resolution dealt damage matches a "dealt damage
+    /// this way" check's filter, as it is or last existed (CR 608.2h).
+    fn damaged_matches(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond, id: ObjId) -> bool {
+        cond.filter.as_ref().is_none_or(|f| {
+            let controller = self
+                .objects
+                .get(id)
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&id).map(|l| l.object.controller));
+            controller.is_some_and(|c| {
+                self.characteristics_or_lki(id)
+                    .is_some_and(|ch| f.matches(id, c, &ch, Some(ctx.source), Some(ctx.controller)))
+            })
+        })
+    }
+
     pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
         // "If you didn't put a card into your hand this way" (no filter,
         // negated): nothing moved so.
@@ -3573,20 +3595,7 @@ impl GameState {
                 } else {
                     &log.excess_to
                 };
-                let any = ids.iter().any(|id| {
-                    cond.filter.as_ref().is_none_or(|f| {
-                        let controller = self
-                            .objects
-                            .get(*id)
-                            .map(|o| o.controller)
-                            .or_else(|| self.lki.get(id).map(|l| l.object.controller));
-                        controller.is_some_and(|c| {
-                            self.characteristics_or_lki(*id).is_some_and(|ch| {
-                                f.matches(*id, c, &ch, Some(ctx.source), Some(ctx.controller))
-                            })
-                        })
-                    })
-                });
+                let any = ids.iter().any(|id| self.damaged_matches(ctx, cond, *id));
                 return any != cond.negated;
             }
             _ => {}
@@ -18753,10 +18762,16 @@ impl GameState {
             Effect::ChooseKept(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+                let secret = self.pool.get(def).secret_choice;
                 if let Some(o) = self.objects.get_mut(ctx.source)
                     && o.zone == Zone::Battlefield
                 {
                     o.chosen = ctx.chosen;
+                    // "Then secretly choose ...": hidden from the other
+                    // players.
+                    if secret {
+                        o.marks |= crate::state::OBJ_SECRET_CHOICE;
+                    }
                     // Its statics read the choice (CR 607.2a).
                     self.cbump();
                 }
@@ -18947,6 +18962,21 @@ impl GameState {
                     // Cryomancer): the reflexive ability's amount is the
                     // number of matching cards discarded.
                     let outer = ctx.trigger_amount;
+                    // "If the creature the opponent controls is dealt
+                    // excess damage this way, add that much {R}." (The Last
+                    // Agni Kai, CR 120.4a): the excess dealt to the
+                    // matching permanents.
+                    if cond.verb == crate::card::ThisWay::ExcessDamaged
+                        && let Some(log) = self.this_way.as_ref()
+                    {
+                        ctx.trigger_amount = log
+                            .excess_to
+                            .iter()
+                            .zip(&log.excess_each)
+                            .filter(|(id, _)| self.damaged_matches(ctx, cond, **id))
+                            .map(|(_, n)| *n)
+                            .sum();
+                    }
                     if let [Effect::Reflexive(_)] = then.as_slice()
                         && cond.verb == crate::card::ThisWay::Discarded
                         && let Some(log) = self.this_way.as_ref()
@@ -18970,6 +19000,14 @@ impl GameState {
                     }
                     ctx.trigger_amount = outer;
                 }
+            }
+            Effect::FixAmount { n, then } => {
+                let outer = ctx.trigger_amount;
+                ctx.trigger_amount = self.eval_num(*n, ctx);
+                for e in then {
+                    self.apply_effect(ctx, e);
+                }
+                ctx.trigger_amount = outer;
             }
             Effect::IfExcessDamage(then) => {
                 if self.this_way.as_ref().is_some_and(|l| l.excess > 0) {
@@ -20131,7 +20169,7 @@ impl GameState {
                                     def,
                                     trigger_obj: None,
                                     trigger_player: Some(p),
-                                    trigger_amount: 0,
+                                    trigger_amount: ctx.trigger_amount,
                                 },
                                 this_turn: *this_turn,
                                 forever: false,
@@ -20159,7 +20197,14 @@ impl GameState {
                             def,
                             trigger_obj: Some(id),
                             trigger_player: None,
-                            trigger_amount: remembered,
+                            // The remembered exile group's index when the
+                            // ability counts it, else the creating
+                            // ability's amount.
+                            trigger_amount: if remembered != 0 {
+                                remembered
+                            } else {
+                                ctx.trigger_amount
+                            },
                         },
                         this_turn: *this_turn,
                         forever: false,
@@ -24158,6 +24203,15 @@ impl GameState {
         }
         // Converge: "if its mana value is less than or equal to the number
         // of colors of mana spent to cast this spell".
+        // "If target attacking creature token is the chosen type" (A Killer
+        // Among Us): the source's choice, as it last existed.
+        let chosen_filled;
+        let filter = if filter.chosen {
+            chosen_filled = self.chosen_filter_chain(filter, ctx);
+            &chosen_filled
+        } else {
+            filter
+        };
         let filled;
         let filter = if filter.status.spent_colors || filter.status.bound.is_some() {
             let mut g = filter.clone();

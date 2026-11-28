@@ -2792,6 +2792,11 @@ pub enum CountExpr {
     /// The colors of the `n`th target ("for each of its colors"), as it
     /// last existed once it has left (CR 608.2h).
     TargetColors(usize),
+    /// The mana spent to cast the `n`th target, a spell (CR 601.2h; "the
+    /// amount of mana spent to cast that spell" after "Counter target
+    /// spell", Mana Sculpt): 0 for a spell not cast. While a card with it
+    /// is in the game every cast records what was spent.
+    TargetSpent(usize),
     /// The turn's count of a kind of event ("the life you've lost this
     /// turn", "the amount of life you gained this turn", "for each
     /// opponent who lost life this turn"; `GameState::turn_count`).
@@ -3173,6 +3178,7 @@ impl CountExpr {
             | CountExpr::SourceDamage
             | CountExpr::TriggerAmount
             | CountExpr::TargetColors(_)
+            | CountExpr::TargetSpent(_)
             | CountExpr::Their(_)
             | CountExpr::TheirPermanents(_)
             | CountExpr::OpponentsControlling(_)
@@ -6724,6 +6730,15 @@ pub enum Effect {
         to: Recipient,
         n: Num,
     },
+    /// `n` fixed as the effect resolves and read as `Num::ThatMuch` by
+    /// `then` ("add an amount of {C} equal to the amount of mana spent to
+    /// cast that spell at the beginning of your next main phase", Mana
+    /// Sculpt): a delayed trigger created inside keeps it as its amount
+    /// (CR 608.2h).
+    FixAmount {
+        n: Num,
+        then: Vec<Effect>,
+    },
     /// Create a delayed triggered ability (CR 603.7) about the recipient:
     /// `ability` is a registered triggered ability (see
     /// `CardPool::register_ability`) whose effects see the recipient as
@@ -8293,6 +8308,7 @@ impl Effect {
                 | Effect::FromOutside { .. }
                 | Effect::IfThisWay { .. }
                 | Effect::IfExcessDamage(_)
+                | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
                 | Effect::Forage
                 | Effect::OneOf(_)
@@ -12808,6 +12824,7 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
     | Effect::IfCard { then: inner, .. }
     | Effect::IfThisWay { then: inner, .. }
     | Effect::IfExcessDamage(inner)
+    | Effect::FixAmount { then: inner, .. }
     | Effect::IfAny { then: inner, .. }
     | Effect::OneOf(inner)
     | Effect::Lasting { effects: inner, .. }
@@ -13233,6 +13250,17 @@ pub struct CardDef {
     /// permanent it becomes sacrifices it at the beginning of the next
     /// cleanup step." (Spider Climb).
     pub flash_cleanup: bool,
+    /// "If a spell or ability an opponent controls causes you to discard
+    /// this card, put it onto the battlefield instead of putting it into
+    /// your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): a discard
+    /// made by a resolving spell or ability another player controls.
+    #[serde(default)]
+    pub opponent_discard_enters: bool,
+    /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
+    /// `Effect::ChooseKept` keeps on the permanent are hidden from the
+    /// other players (`OBJ_SECRET_CHOICE`).
+    #[serde(default)]
+    pub secret_choice: bool,
     /// "You may cast this spell as though it had flash if you behold a
     /// Dragon as an additional cost to cast it." (Molten Exhale): cast any
     /// time a sorcery couldn't have been, it takes the first of its two
@@ -15739,7 +15767,13 @@ impl CardPool {
         // "If the amount of mana spent to cast that spell was less than its
         // mana value": a target check, or a trigger condition about the
         // triggering spell.
-        let underpaid = def.abilities.iter().any(|a| {
+        // "the amount of mana spent to cast that spell" about a target
+        // spell (Mana Sculpt): cast before the card that reads it.
+        let target_spent = def
+            .counts
+            .iter()
+            .any(|c| matches!(c, CountExpr::TargetSpent(_)));
+        let underpaid = target_spent || def.abilities.iter().any(|a| {
             a.all_effects().iter().any(
                 |e| matches!(e, Effect::IfTarget { filter, .. } if filter.status.underpaid),
             ) || matches!(a, AbilityDef::Triggered(t)
@@ -16249,6 +16283,8 @@ impl Builder {
             additional_or: None,
             flash_if: None,
             flash_cleanup: false,
+            opponent_discard_enters: false,
+            secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
             kicked_drops: None,
@@ -16462,6 +16498,21 @@ impl Builder {
     #[must_use]
     pub fn flash_cleanup(mut self) -> Self {
         self.0.flash_cleanup = true;
+        self
+    }
+
+    /// "If a spell or ability an opponent controls causes you to discard
+    /// this card, put it onto the battlefield instead ...".
+    #[must_use]
+    pub fn opponent_discard_enters(mut self) -> Self {
+        self.0.opponent_discard_enters = true;
+        self
+    }
+
+    /// "secretly choose": the kept choices are hidden.
+    #[must_use]
+    pub fn secret_choice(mut self) -> Self {
+        self.0.secret_choice = true;
         self
     }
 

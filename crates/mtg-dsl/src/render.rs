@@ -86,6 +86,25 @@ pub(crate) const NUMBER_WORDS: [&str; 20] = [
     "twenty",
 ];
 
+/// A number below one hundred in words, hyphenated past twenty
+/// ("twenty-five"); larger ones in digits.
+fn tens_word(n: u32) -> String {
+    const TENS: [&str; 8] = [
+        "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    ];
+    match n {
+        1..=20 => NUMBER_WORDS[n as usize - 1].to_string(),
+        21..=99 => {
+            let tens = TENS[(n / 10) as usize - 2];
+            match n % 10 {
+                0 => tens.to_string(),
+                u => format!("{tens}-{}", NUMBER_WORDS[u as usize - 1]),
+            }
+        }
+        n => grouped(n),
+    }
+}
+
 /// A count in words ("a", "two", "X").
 fn count_words(n: Num, article: &str) -> String {
     match n {
@@ -6026,6 +6045,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             CostItem::Exert => parts.push(format!("Exert {}", ctx.source())),
             CostItem::DiscardHand => parts.push("Discard your hand".to_string()),
             CostItem::RevealHand => parts.push("Reveal your hand".to_string()),
+            CostItem::RevealChosen => parts.push("Reveal the creature type you chose".to_string()),
             // CR 702.57a: "Reveal this card from your hand" ("this
             // creature" on a creature card).
             CostItem::RevealThis => parts.push(format!(
@@ -7469,6 +7489,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         // (Astelli Reclaimer).
         CountExpr::ManaSpentThis => {
             return format!("the amount of mana spent to cast {}", this_ref(card));
+        }
+        // "the amount of mana spent to cast that spell" after "Counter
+        // target spell" (Mana Sculpt).
+        CountExpr::ManaSpentTarget(_) => {
+            return "the amount of mana spent to cast that spell".to_string();
         }
         CountExpr::ManaSpent { that } => {
             let it = if *that {
@@ -15147,17 +15172,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
         }
-        Effect::ExileLibrary { who, keep, face } => {
+        Effect::ExileLibrary {
+            who,
+            keep,
+            face,
+            of_each,
+        } => {
             let face = if *face == mtg_core::card::ExileFace::Up {
                 ""
             } else {
                 " face down"
             };
-            let what = if *keep > 0 {
-                format!("all but the bottom {} cards", count_words(Num::N(*keep), "one"))
-            } else {
-                "all cards".to_string()
+            let what = match *keep {
+                0 => "all cards".to_string(),
+                1 => "all but the bottom card".to_string(),
+                k => format!("all but the bottom {} cards", count_words(Num::N(k), "one")),
             };
+            // "Exile all but the bottom card of each opponent's library."
+            // (Jace, Reality Sculptor).
+            if *of_each && let Some(w) = who {
+                let whose = match w {
+                    Recipient::EachOpponent => "each opponent's".to_string(),
+                    Recipient::EachPlayer => "each player's".to_string(),
+                    w => format!("{}'s", ctx.obj(*w)),
+                };
+                return Clause::imperative(format!("exile {what} of {whose} library{face}"));
+            }
             match who {
                 None | Some(Recipient::You) => {
                     Clause::imperative(format!("exile {what} from your library{face}"))
@@ -17399,6 +17439,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Choose(kind) | Effect::ChooseKept(kind) => {
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }
+        Effect::ChooseSecretly(kind) => {
+            Clause::imperative(format!("secretly choose {}", choice_noun(kind)))
+        }
         Effect::ProtectionFromChosen { to } => {
             let s = ctx.subj(*to);
             let verb = ctx.verb(*to, "gains", "gain");
@@ -18049,6 +18092,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "If it's a Spider, ...", "If that land is a Mountain, ...",
         // "draw a card if it was attacking": the triggering object.
+        // "If target attacking creature token is the chosen type, put
+        // three +1/+1 counters on it and it gains deathtouch until end of
+        // turn." (A Killer Among Us): the check declares its target.
+        Effect::IfTarget(n, f, inner, check) if check.declared => {
+            let what = ctx.target_first(*n);
+            let it_before = ctx.it_target;
+            ctx.it_target = Some(*n);
+            let body = sentences(inner, ctx);
+            ctx.it_target = it_before;
+            let pred = if f.chosen == Some(crate::ast::OfChosen::ChosenType)
+                && (Filter {
+                    chosen: None,
+                    ..f.clone()
+                }) == Filter::default()
+            {
+                "the chosen type".to_string()
+            } else {
+                target_predicate(f, ctx.card)
+            };
+            Clause::imperative(format!(
+                "if {what} is {pred}, {}",
+                lowercase_first(&body).trim_end_matches('.')
+            ))
+        }
         Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
             use crate::ast::TargetTense;
             let body = sentences(inner, ctx);
@@ -19753,6 +19820,18 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     };
     // "When excess damage is dealt to the creature an opponent controls
     // this way" (Rhino's Rampage): the fought target, by its filter.
+    // "If the creature the opponent controls is dealt excess damage this
+    // way" (The Last Agni Kai): the fought target, by its filter.
+    if c.wording == ThisWayWording::IsDealtExcess {
+        let what = c.filter.as_ref().map_or_else(
+            || "a permanent".to_string(),
+            |f| {
+                format!("the {}", filter_phrase(f, card, false))
+                    .replace(" an opponent controls", " the opponent controls")
+            },
+        );
+        return format!("{what} is dealt excess damage this way");
+    }
     if c.verb == mtg_core::card::ThisWay::ExcessDamaged {
         let what = c.filter.as_ref().map_or_else(
             || "a permanent".to_string(),
@@ -19782,7 +19861,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             what.replace(" you controlled", " you control")
                 .replace(" you control", " you controlled")
         ),
-        ThisWayWording::Is | ThisWayWording::IsLate => format!("{what} is {verb} this way"),
+        ThisWayWording::Is | ThisWayWording::IsLate | ThisWayWording::IsDealtExcess => {
+            format!("{what} is {verb} this way")
+        }
         // "If at least one creature card was exiled this way".
         ThisWayWording::AtLeastOne => {
             let what = match (&c.filter, c.card) {
@@ -21870,6 +21951,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             enchanted_noun(ctx.card)
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
+        Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
         Trigger::BeginningOfStep { step, whose } => {
             if next && *step == Step::Upkeep && *whose == Who::Any {
                 "at the beginning of the next turn's upkeep".to_string()
@@ -25887,6 +25969,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
                     format!("there are {} {many}", or_more(*n))
                 }
+                // "there are twenty-five or more loyalty counters among
+                // Jaces you control" (Jace, Reality Sculptor).
+                CountExpr::CountersAmong(kind, f) => format!(
+                    "there are {} or more {} counters among {}",
+                    tens_word(*n),
+                    kind.name(),
+                    filter_phrase(f, card, true)
+                ),
                 // "a non-Zombie creature died this turn" (Undead Sprinter).
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))
@@ -31461,6 +31551,13 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             _ => lines.push(text),
         }
         i += 1;
+    }
+    if card.opponent_discard_enters {
+        lines.push(
+            "If a spell or ability an opponent controls causes you to discard this card, put it \
+             onto the battlefield instead of putting it into your graveyard."
+                .to_string(),
+        );
     }
     if let Some(fb) = &card.flashback {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3

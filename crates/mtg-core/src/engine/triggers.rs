@@ -350,6 +350,12 @@ impl GameState {
                                 Who::Opponents => active != dt.controller,
                             }
                     }
+                    // "At the beginning of your next main phase" (Mana
+                    // Sculpt): either main phase, whichever comes first.
+                    TriggerSpec::Either(pair) => [&pair.0, &pair.1].into_iter().any(|t| {
+                        matches!(t, TriggerSpec::BeginningOfStep { step: s, whose: Who::You }
+                            if *s == step && active == dt.controller)
+                    }),
                     // "At the beginning of the next combat phase this turn"
                     // (Feral Encounter): once, and gone with the turn.
                     TriggerSpec::Next(inner) => {
