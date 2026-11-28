@@ -10751,6 +10751,8 @@ impl P {
         // hands." (`put all card exiled with this into hand`).
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
+            // `put all exiled this way into hand` (Worlds Within Worlds).
+            || self.at_words(&["put", "all", "exiled", "this", "way", "into", "hand"])
             || self.at_words(&[
                 "put", "each", "card", "exiled", "with", "it", "into", "hand",
             ])
@@ -20668,6 +20670,11 @@ impl P {
         // `exiled them`: the cards exiled this way (Another Round).
         if self.eat_words(&["exiled", "them"]) {
             return Ok(Recipient::Those(crate::ast::Those::Exiled));
+        }
+        // `all exiled this way`: the same, "all cards exiled this way"
+        // (Worlds Within Worlds).
+        if self.eat_words(&["all", "exiled", "this", "way"]) {
+            return Ok(Recipient::Those(crate::ast::Those::ExiledAll));
         }
         // `1 creature card exiled with this`: one of the cards this
         // permanent's abilities exiled, chosen as it resolves (CR 607.2a).

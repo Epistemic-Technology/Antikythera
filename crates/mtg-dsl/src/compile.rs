@@ -4092,7 +4092,9 @@ impl Compiler<'_> {
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
             Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
-            Recipient::Those(crate::ast::Those::Exiled) => CoreRecipient::ExiledThisWay,
+            Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
+                CoreRecipient::ExiledThisWay
+            }
             Recipient::Those(_) | Recipient::TheChosenCreatures => CoreRecipient::ThoseObjects,
         }
     }

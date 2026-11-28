@@ -16409,6 +16409,9 @@ impl GameState {
                                     crate::card::Recipient::ExiledCard
                                         | crate::card::Recipient::ExiledWith(_)
                                         | crate::card::Recipient::Target(_)
+                                        // "Then put all cards exiled this
+                                        // way into their owners' hands."
+                                        | crate::card::Recipient::ExiledThisWay
                                 ))
                             // "Put a card exiled with this Saga into its
                             // owner's hand": the one chosen from them.

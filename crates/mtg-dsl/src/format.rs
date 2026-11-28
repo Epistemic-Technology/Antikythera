@@ -12537,6 +12537,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
         crate::ast::Those::Them => "them",
         crate::ast::Those::Spells => "those spells",
         crate::ast::Those::Exiled => "exiled them",
+        crate::ast::Those::ExiledAll => "all exiled this way",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
         crate::ast::Those::Controlled => "controlled this way",

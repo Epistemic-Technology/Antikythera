@@ -2815,6 +2815,9 @@ impl<'a> Ctx<'a> {
                 "them".to_string()
             }
             Recipient::Those(crate::ast::Those::Exiled) => "them".to_string(),
+            Recipient::Those(crate::ast::Those::ExiledAll) => {
+                "all cards exiled this way".to_string()
+            }
             Recipient::Those(t) => crate::format::those_word(t).to_string(),
             Recipient::SameObject | Recipient::CreatedObject | Recipient::TriggeringIt => {
                 "it".to_string()
@@ -12732,7 +12735,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "put the exiled card into its owner's hand"; "Put all cards
             // exiled with this creature into their owners' hands."
             let all = matches!(what.as_slice(), [Recipient::ExiledWith(i)]
-                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all));
+                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all))
+                || what == &[Recipient::Those(crate::ast::Those::ExiledAll)];
             let hand = if all {
                 "their owners' hands"
             } else {

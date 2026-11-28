@@ -6011,6 +6011,10 @@ pub enum Those {
     /// printed "them" ("Exile any number of creatures you control, then
     /// return them to the battlefield ...", Another Round).
     Exiled,
+    /// `all exiled this way`: `Exiled` printed "all cards exiled this
+    /// way" ("Then put all cards exiled this way into their owners'
+    /// hands.", Worlds Within Worlds).
+    ExiledAll,
     /// `those spells`: the spell copied and its copies, after `copy that
     /// spell` ("If you do, those spells gain wither.", Spinerock Tyrant).
     Spells,
