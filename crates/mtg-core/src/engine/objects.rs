@@ -1242,6 +1242,31 @@ impl GameState {
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
+        // CR 303.4f: a token copy of an Aura enters attached to an object
+        // its controller chooses that it could enchant (Yenna, Redtooth
+        // Regent's ruling); with none, it is still created and then put
+        // into the graveyard as a state-based action (CR 704.5m).
+        let host = self.pool.get(def).enchant().and_then(|spec| {
+            let options: Vec<crate::decision::Choice> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|h| self.is_legal_attachment(spec, *h))
+                .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
+                .collect();
+            if options.is_empty() {
+                return None;
+            }
+            let k = self.choose_mid(
+                controller,
+                crate::decision::DecisionKind::ChooseCard,
+                options.clone(),
+            );
+            match options[k] {
+                crate::decision::Choice::Target(crate::state::Target::Object(h)) => Some(h),
+                _ => None,
+            }
+        });
         let id = self.new_object(def, controller, Zone::Command);
         let t = &mut self.objects[id];
         t.kind = ObjKind::Token;
@@ -1256,6 +1281,16 @@ impl GameState {
                 ..Enter::default()
             },
         );
+        if let Some(h) = host
+            && self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self.objects.contains_key(h)
+        {
+            self.objects[new].attached_to = Some(h);
+            self.cbump();
+        }
         self.emit(Event::TokenCreated {
             obj: new,
             def,

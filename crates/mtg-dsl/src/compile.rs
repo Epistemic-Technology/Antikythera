@@ -3642,6 +3642,7 @@ impl Compiler<'_> {
             A::DifferentPowers(f) => C::DifferentPowers(self.filter(f)),
             A::SharingCreatureType(f) => C::SharingCreatureType(self.filter(f)),
             A::TriggerPtDifference => C::TriggerPtDifference,
+            A::PowerOverBase => C::PowerOverBase,
             A::CoinsHeads => C::CoinsHeads,
             A::X | A::RemovedThisWay(_) => C::X,
         }
@@ -3895,6 +3896,7 @@ impl Compiler<'_> {
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
+            Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 CoreRecipient::Accepted
@@ -9142,12 +9144,14 @@ impl Compiler<'_> {
             Ability::CantAttackYou {
                 filter,
                 planeswalkers,
+                block_yours,
             } => {
                 let f = self.filter(filter);
                 AbilityDef::PlayerStatic {
                     kind: mtg_core::card::PlayerStaticKind::CantAttackYou {
                         attackers: self.pool.intern_filter(f),
                         planeswalkers: *planeswalkers,
+                        block_yours: *block_yours,
                     },
                     condition: None,
                 }

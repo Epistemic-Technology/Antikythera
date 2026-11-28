@@ -1492,6 +1492,11 @@ pub struct StatusQuals {
     /// `pt_either`.
     #[serde(default)]
     pub toughness_over_power: bool,
+    /// "with power greater than its base power" (Kutzil, Malamet
+    /// Exemplar): its power exceeds its power after layers 7a and 7b
+    /// (`layers::base_power`).
+    #[serde(default)]
+    pub power_over_base: bool,
     /// "transformed permanent": a transforming double-faced permanent with
     /// its back face up (CR 701.27g).
     #[serde(default)]
@@ -1774,6 +1779,7 @@ impl StatusQuals {
             || self.attacking_you
             || self.attacking_opponent
             || self.damaged_you
+            || self.power_over_base
     }
 
     /// Whether a qualifier judged against a player is set
@@ -2863,6 +2869,11 @@ pub enum CountExpr {
     /// ("where X is the difference between its power and toughness"), as
     /// it last existed (CR 608.2h).
     TriggerPtDifference,
+    /// "a number of +1/+1 counters on that creature equal to the
+    /// difference" between each recipient's power and its base power
+    /// (Sovereign Okinec Ahau; `layers::base_power`): judged per
+    /// recipient by `Effect::AddCounters`, 0 anywhere else.
+    PowerOverBase,
     /// "the number of coins that came up heads" after "Flip five coins."
     /// (`Effect::FlipCoins`, CR 705) in the same resolution.
     CoinsHeads,
@@ -3124,6 +3135,7 @@ impl CountExpr {
             | CountExpr::HappenedTo { .. }
             | CountExpr::DifferentManaValues { .. }
             | CountExpr::TriggerPtDifference
+            | CountExpr::PowerOverBase
             | CountExpr::CoinsHeads
             | CountExpr::X
             | CountExpr::TargetPlayerCards { .. }
@@ -5231,6 +5243,11 @@ pub enum Recipient {
     /// creature dealt damage this way can't be regenerated this turn", CR
     /// 608.2c), still on the battlefield.
     DamagedThisWay,
+    /// The creatures the triggering spell targets, still on the
+    /// battlefield: "Whenever you cast a spell that targets one or more
+    /// creatures, those creatures gain flying until end of turn." (Storm,
+    /// Windrider).
+    TriggerSpellCreatures,
     /// What the source (an Aura or Equipment) is attached to ("enchanted
     /// creature", "equipped creature").
     Attached,
@@ -8709,8 +8726,15 @@ pub enum PlayerStaticKind {
     /// "Creatures with flying can't attack you" (CR 508.1c): creatures
     /// matching the pooled filter `attackers` can't attack its controller,
     /// nor with `planeswalkers` the planeswalkers they control ("... you or
-    /// planeswalkers you control").
-    CantAttackYou { attackers: u16, planeswalkers: bool },
+    /// planeswalkers you control"). With `block_yours`, they can't block
+    /// creatures its controller controls either ("Creatures with flying
+    /// can't attack you or block creatures you control.", Storm,
+    /// Windrider; CR 509.1b).
+    CantAttackYou {
+        attackers: u16,
+        planeswalkers: bool,
+        block_yours: bool,
+    },
     /// "Noncreature spells with mana value equal to the chosen number
     /// can't be cast." (Sanctum Prelate, CR 601.2): no player may cast a
     /// spell matching the pooled filter `spells` (judged for the source,

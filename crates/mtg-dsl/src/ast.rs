@@ -955,6 +955,10 @@ pub enum CountExpr {
     /// `difference of power and toughness`: "the difference between its
     /// power and toughness" (the triggering object's).
     TriggerPtDifference,
+    /// `power over base`: each recipient's power minus its base power, "a
+    /// number of +1/+1 counters on that creature equal to the difference"
+    /// (Sovereign Okinec Ahau; only in `put ... counters on each ...`).
+    PowerOverBase,
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
@@ -2583,6 +2587,10 @@ pub enum Ability {
     CantAttackYou {
         filter: Filter,
         planeswalkers: bool,
+        /// `ban attacking you or blocking yours creature with flying`:
+        /// "Creatures with flying can't attack you or block creatures you
+        /// control." (Storm, Windrider).
+        block_yours: bool,
     },
     /// `activated abilities of artifact you control cost {1} less min
     /// one`, `power-up abilities of other creature you control cost {3}
@@ -5899,6 +5907,10 @@ pub enum Recipient {
     /// Warrior Poet; a plural subject).
     DamagedThisWayEach,
     DamagedThisWayPlural,
+    /// `those targeted creatures`: "those creatures" after "Whenever you
+    /// cast a spell that targets one or more creatures" (Storm,
+    /// Windrider): the triggering spell's creature targets.
+    TriggerSpellCreatures,
     /// `the rest`: after a choice, what wasn't chosen ("Destroy the
     /// rest.", "then sacrifices the rest").
     Rest,

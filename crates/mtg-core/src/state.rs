@@ -3673,6 +3673,7 @@ impl GameState {
                 let crate::card::PlayerStaticKind::CantAttackYou {
                     attackers,
                     planeswalkers,
+                    ..
                 } = kind
                 else {
                     return false;
@@ -3691,6 +3692,34 @@ impl GameState {
                 protected
                     && f.matches(attacker, a.controller, &c, Some(src), Some(who))
                     && self.attack_ban_status_ok(f, attacker, who)
+            })
+        }
+    }
+
+    /// Whether `blocker` can't block `attacker` by a player's static
+    /// ability: "Creatures with flying can't attack you or block creatures
+    /// you control." (Storm, Windrider; CR 509.1b).
+    pub fn block_banned(&self, blocker: ObjId, attacker: ObjId) -> bool {
+        self.player_static_sources > 0 && {
+            let (Some(b), Some(a)) = (self.objects.get(blocker), self.objects.get(attacker)) else {
+                return false;
+            };
+            let Some(c) = self.characteristics(blocker) else {
+                return false;
+            };
+            self.player_statics_of().any(|(who, kind, src)| {
+                let crate::card::PlayerStaticKind::CantAttackYou {
+                    attackers,
+                    block_yours: true,
+                    ..
+                } = kind
+                else {
+                    return false;
+                };
+                let f = self.pool.filter(attackers);
+                a.controller == who
+                    && f.matches(blocker, b.controller, &c, Some(src), Some(who))
+                    && self.attack_ban_status_ok(f, blocker, who)
             })
         }
     }
@@ -4999,6 +5028,15 @@ impl GameState {
                 .combat
                 .as_ref()
                 .is_none_or(|cb| cb.blocked_by(id).is_none())
+        {
+            return false;
+        }
+        // "with power greater than its base power" (Kutzil, Malamet
+        // Exemplar).
+        if f.status.power_over_base
+            && !self
+                .characteristics(id)
+                .is_some_and(|c| crate::layers::base_power(self, id).is_some_and(|b| c.power > b))
         {
             return false;
         }

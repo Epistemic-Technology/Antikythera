@@ -1026,6 +1026,21 @@ impl GameState {
         self.eval_count(expr, ctx)
     }
 
+    /// Whether `n` is the per-recipient `CountExpr::PowerOverBase`.
+    fn is_power_over_base(&self, n: crate::card::Num, ctx: &EffectCtx) -> bool {
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        });
+        def.and_then(|d| self.pool.get(d).counts.get(i as usize))
+            .is_some_and(|e| matches!(e, crate::card::CountExpr::PowerOverBase))
+    }
+
     /// A count's value as an effect happens, judged from its controller.
     #[allow(clippy::too_many_lines)] // one arm per count
     fn eval_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> u32 {
@@ -1889,6 +1904,8 @@ impl GameState {
                 });
             }
             CountExpr::CoinsHeads => return u32::from(self.coins_heads),
+            // Judged per recipient (`Effect::AddCounters`).
+            CountExpr::PowerOverBase => return 0,
             CountExpr::X => return ctx.x,
             // CR 107.1b: an amount below 0 is 0.
             CountExpr::Minus(a, b) => {
@@ -13677,6 +13694,24 @@ impl GameState {
                 );
                 self.note_group(&out);
             }
+            Recipient::TriggerSpellCreatures => {
+                if let Some(spell) = ctx.trigger_obj.and_then(|s| self.objects.get(s)) {
+                    let mut seen: SmallVec<[ObjId; 4]> = SmallVec::new();
+                    for t in &spell.targets {
+                        if let Target::Object(id) = *t
+                            && !seen.contains(&id)
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.characteristics(id).is_some_and(|c| c.is_creature())
+                        {
+                            seen.push(id);
+                            out.push(Target::Object(id));
+                        }
+                    }
+                }
+            }
             Recipient::DamagedThisWay => {
                 if let Some(log) = &self.this_way {
                     out.extend(
@@ -15424,7 +15459,25 @@ impl GameState {
                 // counter is put ("put X +1/+1 counters on each creature
                 // you control, where X is this creature's power").
                 let n = self.eval_num(*count, ctx);
-                for t in self.recipients(ctx, *to) {
+                // "for each creature you control with power greater than
+                // that creature's base power, put a number of +1/+1
+                // counters on that creature equal to the difference"
+                // (Sovereign Okinec Ahau): each recipient's own difference,
+                // all judged before any counter is put (CR 608.2h).
+                let per: Option<Vec<u32>> = self.is_power_over_base(*count, ctx).then(|| {
+                    self.recipients(ctx, *to)
+                        .into_iter()
+                        .map(|t| {
+                            on_battlefield(self, t).map_or(0, |id| {
+                                let p = self.characteristics(id).map_or(0, |c| c.power);
+                                let b = crate::layers::base_power(self, id).unwrap_or(p);
+                                u32::try_from(p - b).unwrap_or(0)
+                            })
+                        })
+                        .collect()
+                });
+                for (i, t) in self.recipients(ctx, *to).into_iter().enumerate() {
+                    let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
                     if let Some(id) = on_battlefield(self, t) {
                         self.add_counters(id, *kind, n);
                     } else if let Some(id) = self.suspended_target(t) {

@@ -576,6 +576,7 @@ impl Fmt {
             Recipient::DamagedThisWay => "creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(
                 "each {} who {}",
@@ -6097,6 +6098,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::DifferentPowers(f) => format!("different powers among {}", filter(f)),
         CountExpr::SharingCreatureType(f) => format!("most sharing type {}", filter(f)),
         CountExpr::TriggerPtDifference => "difference of power and toughness".to_string(),
+        CountExpr::PowerOverBase => "power over base".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared { opponent, .. } => format!(
@@ -6803,6 +6805,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.toughness_over_power {
         words.push("with toughness greater than power".to_string());
+    }
+    if f.status.power_over_base {
+        words.push("with power over base".to_string());
     }
     for (name, v) in [("power", f.power), ("toughness", f.toughness)] {
         if let Some((cmp, n)) = v
@@ -11612,12 +11617,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::CantAttackYou {
             filter: f,
             planeswalkers,
+            block_yours,
         } => {
             let _ = writeln!(
                 out,
-                "{indent}ban attacking you{} {}",
+                "{indent}ban attacking you{}{} {}",
                 if *planeswalkers {
                     " or planeswalkers"
+                } else {
+                    ""
+                },
+                if *block_yours {
+                    " or blocking yours"
                 } else {
                     ""
                 },

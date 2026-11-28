@@ -1113,6 +1113,7 @@ impl Decompiler<'_> {
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,
             CoreRecipient::DamagedThisWay => Recipient::DamagedThisWay,
+            CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
             CoreRecipient::Rest => Recipient::Rest,
             CoreRecipient::Accepted => Recipient::Declined(crate::ast::Declined {
                 player: true,
@@ -3806,11 +3807,13 @@ impl Decompiler<'_> {
                     mtg_core::card::PlayerStaticKind::CantAttackYou {
                         attackers,
                         planeswalkers,
+                        block_yours,
                     },
                 ..
             } => Ability::CantAttackYou {
                 filter: self.filter(self.pool.filter(*attackers)),
                 planeswalkers: *planeswalkers,
+                block_yours: *block_yours,
             },
             AbilityDef::PlayerStatic { kind, condition } => Ability::PlayerStatic {
                 kind: *kind,

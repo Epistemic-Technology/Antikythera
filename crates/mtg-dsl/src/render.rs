@@ -2748,6 +2748,7 @@ impl<'a> Ctx<'a> {
             Recipient::DamagedThisWay => "a creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::TriggerSpellCreatures => "those creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::MostControl(i) => match self.card.groups.get(usize::from(i)) {
                 Some(f) => format!(
@@ -3507,6 +3508,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::SameThem
                 | Recipient::SameCreatures
                 | Recipient::Those(_)
+                | Recipient::TriggerSpellCreatures
         )
     }
 
@@ -4478,6 +4480,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.toughness_over_power {
         let its = if plural_form { "their" } else { "its" };
         let _ = write!(s, " with toughness greater than {its} power");
+    }
+    // "creatures you control each with power greater than its base
+    // power" (Kutzil, Malamet Exemplar).
+    if f.status.power_over_base {
+        let each = if plural_form { " each" } else { "" };
+        let _ = write!(s, "{each} with power greater than its base power");
     }
     for (name, v) in [("power", f.power), ("toughness", f.toughness)] {
         if let Some((cmp, n)) = v
@@ -7819,6 +7827,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::TriggerPtDifference => {
             return "the difference between its power and toughness".to_string();
         }
+        CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::CoinsHeads => {
             return "the number of coins that came up heads".to_string();
         }
@@ -8072,6 +8081,30 @@ fn half_text(n: Num, ctx: &Ctx) -> Option<String> {
 #[allow(clippy::too_many_lines)] // one arm per count style
 fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     use crate::ast::CountStyle;
+    // "for each creature you control with power greater than that
+    // creature's base power, put a number of +1/+1 counters on that
+    // creature equal to the difference" (Sovereign Okinec Ahau).
+    if let Effect::AddCounters {
+        kind,
+        count: Num::Count(i),
+        to,
+    } = e
+        && ctx
+            .card
+            .counts
+            .get(usize::from(*i))
+            .is_some_and(|c| c.expr == crate::ast::CountExpr::PowerOverBase)
+    {
+        let o = ctx
+            .obj(*to)
+            .replace("its base power", "that creature's base power");
+        let o = o.strip_prefix("each ").unwrap_or(&o);
+        let kinds = counters(Num::N(2), *kind);
+        let kinds = kinds.split_once(' ').map_or(kinds.as_str(), |(_, k)| k);
+        return Clause::imperative(format!(
+            "for each {o}, put a number of {kinds} on that creature equal to the difference"
+        ));
+    }
     let mut c = clause_inner(e, ctx);
     // "search their library for up to X creature cards, reveal those
     // cards, put them into their hand" (Weird Harvest): `those` with the
@@ -20776,9 +20809,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::UntapsDuringUntapStep => {
             "whenever you untap one or more permanents during your untap step".to_string()
         }
+        // "Whenever one or more creatures you control each with power
+        // greater than its base power deals combat damage to a player"
+        // (Kutzil, Malamet Exemplar).
         Trigger::CreaturesDealCombatDamage(f) => format!(
-            "whenever one or more {} deal combat damage to a player",
-            controller_first(f, filter_phrase(f, ctx.card, true))
+            "whenever one or more {} deal{} combat damage to a player",
+            controller_first(f, filter_phrase(f, ctx.card, true)),
+            if f.status.power_over_base { "s" } else { "" }
         ),
         Trigger::CreaturesDealDamage(f) => format!(
             "whenever one or more {} deal damage to a player",
@@ -25196,6 +25233,30 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YouControl { filter, at_least } => {
             let mut f = filter.clone();
             f.who = None;
+            // "if you control the creature with the greatest power or tied
+            // for the greatest power" (Summon: Fenrir).
+            if *at_least == 1
+                && f.status.greatest_all
+                && f.status
+                    == (mtg_core::card::StatusQuals {
+                        greatest: f.status.greatest,
+                        greatest_all: true,
+                        ..mtg_core::card::StatusQuals::default()
+                    })
+                && f.types == [mtg_core::card::CardType::Creature]
+                && (Filter {
+                    status: mtg_core::card::StatusQuals::default(),
+                    types: Vec::new(),
+                    ..f.clone()
+                }) == Filter::default()
+                && let Some(stat) = f.status.greatest
+            {
+                let stat = format!("{stat:?}").to_lowercase();
+                let stat = stat.replace("manavalue", "mana value");
+                return format!(
+                    "you control the creature with the greatest {stat} or tied for the greatest {stat}"
+                );
+            }
             let what = if *at_least == 1
                 && f.relation == Relation::Other
                 && f.or.as_ref().is_some_and(|a| a.relation != f.relation)
@@ -29420,8 +29481,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::CantAttackYou {
             filter,
             planeswalkers,
+            block_yours,
         } => format!(
-            "{} can't attack you{}.",
+            "{} can't attack you{}{}.",
             // "Each creature that's enchanted by an Aura you control can't
             // attack you ..." (Eriette of the Charmed Apple).
             if filter.each {
@@ -29433,6 +29495,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             },
             if *planeswalkers {
                 " or planeswalkers you control"
+            } else {
+                ""
+            },
+            if *block_yours {
+                " or block creatures you control"
             } else {
                 ""
             }

@@ -3535,6 +3535,7 @@ impl P {
             "ban" if self.at_words(&["ban", "attacking", "you"]) => {
                 self.pos += 3;
                 let planeswalkers = self.eat_words(&["or", "planeswalkers"]);
+                let block_yours = self.eat_words(&["or", "blocking", "yours"]);
                 // `each creature ...`: "Each creature that's ... can't
                 // attack you" (wording).
                 let each = self.eat_word("each");
@@ -3544,6 +3545,7 @@ impl P {
                 Ok(Ability::CantAttackYou {
                     filter,
                     planeswalkers,
+                    block_yours,
                 })
             }
             "players" if self.at_words(&["players", "can't", "gain", "life"]) => {
@@ -9112,6 +9114,9 @@ impl P {
             return true;
         }
         if w == "that" && matches!(self.word_at(1).as_deref(), Some("card" | "target")) {
+            return true;
+        }
+        if self.at_words(&["those", "targeted", "creatures"]) {
             return true;
         }
         if w == "each" || w == "all" || w == "every" {
@@ -18677,6 +18682,9 @@ impl P {
         if self.eat_words(&["difference", "of", "power", "and", "toughness"]) {
             return Ok(CountExpr::TriggerPtDifference);
         }
+        if self.eat_words(&["power", "over", "base"]) {
+            return Ok(CountExpr::PowerOverBase);
+        }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
         }
@@ -20006,6 +20014,9 @@ impl P {
         }
         if self.eat_words(&["creatures", "dealt", "damage", "this", "way"]) {
             return Ok(Recipient::DamagedThisWayPlural);
+        }
+        if self.in_trigger && self.eat_words(&["those", "targeted", "creatures"]) {
+            return Ok(Recipient::TriggerSpellCreatures);
         }
         // "Destroy the rest.": what the last choice didn't choose.
         if self.eat_words(&["the", "rest"]) {
@@ -22314,6 +22325,12 @@ impl P {
                 "with" if self.at_words(&["with", "different", "powers"]) => {
                     f.status.different_powers = true;
                     self.pos += 3;
+                }
+                // "with power greater than its base power" (Kutzil,
+                // Malamet Exemplar).
+                "with" if self.at_words(&["with", "power", "over", "base"]) => {
+                    f.status.power_over_base = true;
+                    self.pos += 4;
                 }
                 // "with toughness greater than its power".
                 "with" if self.at_words(&["with", "toughness", "greater", "than", "power"]) => {

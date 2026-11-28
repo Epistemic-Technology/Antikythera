@@ -318,7 +318,7 @@ like the card; either half may still be cast alone.
 | `players can't draw cards`, `players can't draw cards or gain life` | "Players can't draw cards." (CR 121.1), "Players can't draw cards or gain life.": no draw happens (the draw step's included, and no draw is replaced, dredge included), and with `or gain life` no life is gained. The effects `players can't draw cards this turn` and `players can't draw cards or gain life this turn` do the same until end of turn. |
 | `opponents can't gain life`, `enchanted player can't gain life` | "Your opponents can't gain life.", "Enchanted player can't gain life." (CR 119.7): life those players would gain isn't gained. The effect `<who> can't gain life this turn` (`opponents can't gain life this turn`: "Your opponents can't gain life this turn.") does the same until end of turn. |
 | `legend rule doesn't apply`, `legend rule doesn't apply to permanents you control` | 'The "legend rule" doesn't apply.' ('... to permanents you control.'; CR 704.5j): no player (only its controller) keeps just one of their legendary permanents of a name. The effect `you ignore legend rule this turn` prints 'The "legend rule" doesn't apply to permanents you control this turn.' (Hall of Echoes). |
-| `ban attacking you <filter>`, `ban attacking you or planeswalkers <filter>` | "Creatures with flying can't attack you." (`ban attacking you creature with flying`), "Creatures can't attack you or planeswalkers you control." (CR 508.1c): a creature matching the filter can't attack its controller (nor their planeswalkers); one that can attack nothing else isn't offered as an attacker. |
+| `ban attacking you <filter>`, `ban attacking you or planeswalkers <filter>` | "Creatures with flying can't attack you." (`ban attacking you creature with flying`), "Creatures can't attack you or planeswalkers you control." (CR 508.1c): a creature matching the filter can't attack its controller (nor their planeswalkers); one that can attack nothing else isn't offered as an attacker. `ban attacking you or blocking yours creature with flying` prints "Creatures with flying can't attack you or block creatures you control." (Storm, Windrider; CR 509.1b): nor can they block a creature its controller controls. After `whenever you cast spell that targets one or more creature`, `those targeted creatures` ("those creatures") are the triggering spell's creature targets still on the battlefield. |
 | `enchanted can't be turned face up`, `opponents permanents can't be turned face up during your turn` | "As long as enchanted creature is face down, it can't be turned face up." (CR 702.37e, 708.7: the permanent this Aura enchants), "Permanents your opponents control can't be turned face up during your turn.": neither the special action nor an effect turns it face up. |
 | `graveyard cards can't be targeted` | "Cards in graveyards can't be the targets of spells or abilities." (CR 115.4): while the source is on the battlefield, no card in a graveyard is a legal target (an untargeted choice still finds them). |
 | `you don't lose unspent red mana` | "You don't lose unspent red mana as steps and phases end." (CR 500.4): its controller's red mana stays in their pool as each step and phase ends, the cleanup step included, while the source is on the battlefield. |
@@ -2569,7 +2569,17 @@ power and toughness, printed before the noun: "Target 1/1 creature gets
 +1/+2"), `with toughness greater
 than power` ("with toughness greater than its power", "their power" in
 the plural; `attached is with toughness greater than power` prints
-"equipped creature's toughness is greater than its power"), `with mana value at most
+"equipped creature's toughness is greater than its power"), `with power
+over base` ("with power greater than its base power", "each with power
+greater than its base power" in the plural, Kutzil, Malamet Exemplar,
+whose batched combat-damage trigger then prints "deals": base power is
+the power after layers 7a and 7b, before modifications and counters, CR
+613.4; the count `power over base` is each recipient's difference, only
+in `put count equal power over base +1/+1 counters on each creature you
+control with power over base`, printed "for each creature you control
+with power greater than that creature's base power, put a number of
++1/+1 counters on that creature equal to the difference", Sovereign
+Okinec Ahau), `with mana value at most
 this power` ("with mana value less than or equal to this creature's
 power", "... to Alesha's power": the source's power as it is, or as it
 last existed once it has left the battlefield, CR 608.2h; after `card`
@@ -2667,7 +2677,9 @@ Gerrard); `with greatest power of all` compares with every controller's
 matching permanents, as a target check `destroy target creature if target
 1 is creature with greatest power of all` printing "Destroy target
 creature if no other creature has greater power." (Getaway Glamer: ties
-match); `with different powers` on a dig's take constrains the set taken,
+match), and as a condition `if you control creature with greatest power
+of all` "if you control the creature with the greatest power or tied for
+the greatest power" (Summon: Fenrir); `with different powers` on a dig's take constrains the set taken,
 no two cards sharing a printed power (`dig count where power reveal take
 any andor creature or Vehicle card with different powers rest bottom
 random`: "... Put any number of creature and/or Vehicle cards with
