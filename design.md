@@ -3217,3 +3217,22 @@ needs in KNOWN-ISSUES section 3. Throughput, quiet machine, pinned,
 best of five: 3,901 games/s on the mono-red mirror (3,938 for the
 wave's starting binary in the same run); the frozen random decks 711
 games/s a core (684).
+
+Status 2026-11-27, the nineteenth wave: the 126 Standard cards left,
+split six ways by kind of rule, one Opus agent a list, six being what
+the machine holds (four build jobs each, release tests and one debug
+scenario run in the agent, everything heavier once by the lead). Each
+branch was merged as it came back. The six added 58 cards (6 to 12
+each). Two forms were built twice again (an effect named `Repeat` in
+two branches, one renamed `RepeatEach`; "put that card from graveyard
+into hand"), both found at merge; this time no card failed the round
+trip, the agents having run that test themselves. Verification:
+release and debug tests (114), 19,068 scenarios in both builds, both
+fuzzes clean, 399 of 400 sweep pairs clean; the other timed out on one
+game that takes seconds, an older fault the wave did not cause
+(KNOWN-ISSUES section 4). Coverage: 96.7% of Pauper (10,521 of
+10,881), 98.7% of Standard (5,096 of 5,164), 83.1% of Modern (18,874
+of 22,718); gate 21,642 match. The 68 Standard cards left are listed
+in KNOWN-ISSUES section 3. Throughput: 3,868 games/s on the mono-red
+mirror (3,943 for the eighteenth wave's starting binary in the same
+run); the frozen random decks 744 games/s a core (704).
