@@ -5503,8 +5503,8 @@ pub enum Trigger {
     /// controls with mana value less than or equal to that Aura's mana
     /// value" (`TriggerSpec::AuraAttachedTo`).
     AuraAttachedTo {
-        aura: Filter,
-        to: Filter,
+        aura: Box<Filter>,
+        to: Box<Filter>,
         mv_at_most_aura: bool,
     },
     /// `whenever enchanted land is tapped for mana: add {G}`: "Whenever

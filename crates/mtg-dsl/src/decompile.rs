@@ -3375,8 +3375,8 @@ impl Decompiler<'_> {
                 to,
                 mv_at_most_aura,
             } => Trigger::AuraAttachedTo {
-                aura: self.filter(aura),
-                to: self.filter(to),
+                aura: Box::new(self.filter(aura)),
+                to: Box::new(self.filter(to)),
                 mv_at_most_aura: *mv_at_most_aura,
             },
             TriggerSpec::BecomesUntapped(o) => Trigger::BecomesUntapped(self.trigger_obj(o)),

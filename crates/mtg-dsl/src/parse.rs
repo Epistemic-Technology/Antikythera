@@ -26500,8 +26500,8 @@ impl P {
                 let to = self.filter()?;
                 let mv_at_most_aura = self.eat_words(&["at", "most", "its", "mana", "value"]);
                 Ok(Trigger::AuraAttachedTo {
-                    aura,
-                    to,
+                    aura: Box::new(aura),
+                    to: Box::new(to),
                     mv_at_most_aura,
                 })
             }
