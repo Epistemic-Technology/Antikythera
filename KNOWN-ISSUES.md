@@ -93,18 +93,66 @@ wrong thing in some case.
   player's other mana is spent first (`PlayerState::turn_mana`,
   `combat_mana`): spending the kept mana in an earlier step leaves other
   mana in the pool to be kept instead.
-- **A melded permanent's mana value is 0** (Chittering Host, Hanweir, the
-  Writhing Township): its definition is the back face, which has no mana
-  cost; it should be the sum of its front faces' (CR 202.3c, 712.8g). The
-  other card that represents it waits in exile (`GameState::melded`), so
-  "cards in exile" counts it. Left open: the fix needs the front faces'
-  sum without giving the back face a mana cost. Ragnarok, Divine
-  Deliverance (Vanille, Cheerful l'Cie and Fang, twenty-first wave,
-  feature-r21) has the same gap. Mana value is read as
-  `pool.get(def).mana_cost` at about 55 places in `mtg-core`; one
-  accessor for an object's mana value (summing the fronts for an object
-  in `GameState::melded`) would close this and Cursecloth Wrappings'
-  token copy with no mana cost (section 3).
+- **Stale characteristics caches (found by the twenty-second wave's
+  sweeps, not caused by it).** Two debug-build panics at the check in
+  `GameState::characteristics` ("a change that affects characteristics
+  did not cbump"); both also happen on the twenty-first wave's debug
+  binary with the same ordered deck lists, and neither pair of decks
+  has a card from the wave. In release the value is stale until the
+  next bump. Neither is traced.
+  - Crackling Drake (power counts instant and sorcery cards its
+    controller owns in exile and their graveyard): cached power 4,
+    fresh 5, read from `crew_power` while listing actions. At ebc905d4,
+    `mtg sim --deck1 random:478 --deck2 random:1478 --games 16 --seed
+    478`, the game with seed 490. Some move of an instant or sorcery
+    card to exile or a graveyard doesn't `cbump`.
+  - Isleback Spawn ("+4/+8 as long as a library has twenty or fewer
+    cards"). At 11fc8648, `mtg sim --deck1 random:397 --deck2
+    random:1397 --games 16 --seed 397`, the game with seed 400. Some
+    change of a library's size doesn't `cbump`.
+  The seeds give other decks on another pool: check out those commits
+  to reproduce.
+- **Twenty-second wave, approximations in accepted cards:**
+  - Eriette, the Beguiler: "that Aura" is found as the ability resolves
+    (the newest Aura its controller controls attached to the triggering
+    permanent), since a stack ability carries one triggering object. If
+    the triggering Aura leaves while another Aura of that player's stays
+    attached, the control lasts while that other one is attached. A
+    second triggering object on `StackAbility` would fix it.
+  - Locus of Enlightenment: "only once each turn" limits the crafted
+    abilities offered as activations; crafted mana abilities are
+    activated while paying costs and aren't limited (they have {T} in
+    their cost, so this matters only if the Locus is untapped mid-turn).
+  - The Legend of Yangchen, chapter I: two players may choose the same
+    permanent (exiled once); no ruling found either way. Chapter I on
+    another player's turn (starting with the controller, not the active
+    player) has no scenario.
+  - A morph or disguise cost with both {X} and a discard or return part
+    asks only for X (no printed card has both). A granted embalm on a
+    card with X in its mana cost pays X as 0.
+  - Mana value (`GameState::mana_value`, feature-v22: a copy with no
+    mana cost has 0, a melded permanent the sum of its front faces, a
+    transformed permanent its front face's) is still read from the
+    definition in `mtg-agents/src/greedy.rs` and `mtg-py/src/encode.rs`
+    (heuristics and features), and by design in the spells-cast tally
+    (`TurnLog`, `cast_this_turn`), `printed_matches`, cost changes judged
+    on the face being cast, `bend_cap` and granted-cost comparisons.
+  - Leyline of Transformation (`same off battlefield`, feature-x22):
+    the off-battlefield types are read from the Leyline's definition
+    and its chosen type, not through the layers (which would recurse),
+    so a Leyline that has lost its abilities still types cards off the
+    battlefield. "The first Zombie spell you cast each turn" and other
+    readers of spells cast earlier this turn judge printed
+    characteristics: only the trigger's first-each-turn count adds the
+    type, and as of now, not as it was at the cast. An entering
+    permanent is judged with the type (CR 614.12) only through statics
+    marked `same off battlefield`; "Creatures you control are the
+    chosen type" alone (Xenograft) still isn't applied to a creature
+    about to enter.
+  - A spell that creates a stored replacement effect and then deals
+    damage in the same resolution is not seen by the snapshot gate's
+    two-replacement check (`may_need_mid_decision`; noted by
+    feature-w22, not changed; no failing game known).
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,
@@ -2596,99 +2644,9 @@ named the feature; a card may need more than one.
 - **Wording near-misses left after the seventeenth wave: 327 cards**
   (`w19/render-left.tsv`; 88 are new from this wave's batches). The
   list is regenerated from the batch reports' `RENDER:` lines each wave.
-- **Standard, left by the twenty-first wave: 9 cards** (the Standard
-  target is 100%; from the six twenty-first-wave branches' `Missing`
-  notes, feature-m21 to feature-r21, each card once; sizes are the
-  agents' guesses, S under about 50k tokens of agent work, M about
-  100k, L more. Each says the mechanism still to build and what this
-  wave built toward it. Aurelia's Vindicator, Kitesail Larcenist, The
-  Legend of Yangchen, Eriette, the Beguiler and Uldaros Theorix were
-  left for budget and not started):
-  - Per-player targets or choices (2 cards; n21 built the per-player
-    put for Worlds Within Worlds and Kaya's "for each other player"
-    targets, not these): "for each player, choose up to one other target
-    artifact or creature that player controls" (the parser's per-player
-    sentence excludes `choose`; with two players, up-to-one targets
-    under `SameRef::DifferentControllers`, as `for each player, destroy
-    up to 1 target ...`), and "For as long as this creature remains on
-    the battlefield, the chosen permanents become Treasure artifacts
-    with "{T}, Sacrifice this artifact: Add one mana of any color" and
-    lose all other abilities" (a type-setting animate replacing card
-    types and subtypes with artifact Treasure, CR 205.1a, a granted mana
-    ability and the loss of all other abilities, under
-    `Duration::WhileOnBattlefield` printed first; L) (Kitesail
-    Larcenist); chapter I's "Starting with you, each player chooses up
-    to one permanent with mana value 3 or greater from among permanents
-    your opponents control. Exile those permanents." (each player
-    choosing in turn order among other players' permanents: `each player
-    chooses ...` chooses among the chooser's own), chapter II's "You may
-    have target opponent draw three cards. If you do, draw three
-    cards.", and the back face's airbend trigger on the second spell
-    each turn (p21's bending events are in; L) (The Legend of Yangchen
-    // Avatar Yangchen).
-  - Durations (1 card; m21 built `Duration::WhileCounter`, ended in the
-    state-based pass, which this copies): a gain of control "for as long
-    as that Aura is attached to it" (`Duration::WhileAttached(aura,
-    host)` ended in the SBA pass; `Lasting` would take the Aura as the
-    triggering object) and `TriggerSpec::AuraAttached` (an Aura you
-    control becoming attached to a nonland permanent an opponent
-    controls whose mana value is at most the Aura's; L) (Eriette, the
-    Beguiler).
-  - Cost changes (1 card; likely small now): the flood-counter duration
-    is in (m21's `Duration::WhileCounter`, `for as long as it has flood
-    counter`) and p21 built a colored reduction for Avatar Aang
-    (`CostChange::less_colors`). What remains is "The first instant or
-    sorcery spell you cast each turn costs {U} (or {1}) less to cast for
-    each land you control with a flood counter on it": a colored
-    reduction that falls to generic when there is no {U} to take,
-    counted per land, on the first instant or sorcery each turn (S-M)
-    (Eluge, the Shoreless Sea).
-  - Casting copies of cards (1 card; o21 built the cast half, `copy
-    those cards may cast total mana value 6 free`, `CopyAmong::TotalMv`):
-    "exile up to one target nonland card of each card type from your
-    graveyard" (eight `UpTo` graveyard-card specs, one per nonland card
-    type; targets are already kept distinct, CR 115.3), a parse, format
-    and render form for that group, and "(Permanent spells cast this way
-    become tokens.)" as printed reminder text (M-L) (Uldaros Theorix).
-  - Granted and copied abilities (1 card; o21 built the trigger,
-    `ActivationKind::NonMana`, "Whenever you activate an ability that
-    isn't a mana ability", with `copy that spell new targets`; its
-    render of "copy it" for that trigger is still to add): craft "with
-    four or more nonlands with activated abilities" (an `ObjFilter` flag
-    for having an activated ability, on craft materials, "4 or more"),
-    the back face's "has each activated ability of the exiled cards used
-    to craft it" (`AddActivatedOf` over the craft-linked exile) and "You
-    may activate each of those abilities only once each turn" (a
-    once-each-turn limit per granted ability; L) (The Enigma Jewel //
-    Locus of Enlightenment).
-  - Token copies with no mana cost (1 card): embalm granted until end of
-    turn (`granted_embalm` beside `granted_flashback`, a sorcery-speed
-    graveyard activation for the card's mana cost plus exiling it), and
-    a token copy that is "a white Zombie in addition to its other types
-    and has no mana cost". The blocker is the last: `CopyExcept` has no
-    "no mana cost" (and `exactly` replaces colors and creature types
-    together, where embalm replaces colors only), and mana value is read
-    as `pool.get(def).mana_cost` at about 55 sites, so a runtime copy
-    can't have mana value 0 without a definition of its own. r21 hit the
-    same wall for a melded permanent's mana value (section 1): one shared
-    accessor for an object's mana value, which every site goes through,
-    would close both (M-L) (Cursecloth Wrappings).
-  - Targets (1 card): X in a disguise cost (the `TurnFaceUp` special
-    action choosing X, paid with `requirements(x)` in `pay_face_up`, the
-    X carried to the "turned face up" trigger as `x_values`, like
-    cycling's X), a scenario-runner `unmorph "..." x N` line, a `Many`
-    group of `PermanentOrGraveyard` with max X and "other", and "When
-    this creature leaves the battlefield, return the exiled cards to
-    their owners' hands" (linked exile; check it exists; L) (Aurelia's
-    Vindicator).
-  - Statics (1 card): statics applying to creature spells and creature
-    cards in every other zone. Many paths read off-battlefield cards
-    through `base_characteristics` directly (searches, behold, filters
-    in hand and library), which is also the copiable-values function,
-    so the type has to be added in a separate off-battlefield pass those
-    readers call, gated on a count of sources, with cache invalidation
-    on zone moves (L; not started for budget) (Leyline of
-    Transformation).
+- **Standard is complete** (5,164 of 5,164, twenty-second wave). Near
+  the last cards: Angel of Serenity (not Standard) needs only `until
+  this leaves` after Aurelia's Vindicator's target group.
 - **Mechanics not yet in:** harness, epic,
   offering, companion, mutate, the Everywhere land token;
   "Each Sliver card in each player's hand has slivercycling {3}" (an
@@ -2761,6 +2719,16 @@ named the feature; a card may need more than one.
   and c19 both built `put that card from graveyard into hand`; the two
   were joined at merge, keeping `PutMilledThatCardToHand`. No form was
   built twice in the twentieth wave, nor in the twenty-first.
+- **A game with thousands of tokens is still slow in debug (twenty-second
+  wave).** The nineteenth wave's slow game (`file:` decks saved then,
+  seed 330; 3,065 tokens made, 2,296 on turn 39) was slow in release
+  because `too_many_blockers` was quadratic per trial block; that is
+  fixed (feature-w22, 13.5 s of play to 0.8 s; test
+  `crates/mtg-scenario/tests/many_blockers.rs`). A debug build still
+  takes over 600 s on it: a profile puts the time in the layer pass
+  (`layers::depends`, `dependency_order`) over about 2,300 tokens, 10%
+  of the game in release. Possibly quadratic in modifications; not
+  traced. `mtg sim` takes a saved deck as `file:<path>`.
 - **Throughput after the eighteenth wave.** Measured merge by merge as
   before (game-only instructions, `perf stat -e instructions:u` of
   `--games N+1` less `--games 1`; mono-red mirror, 2,000 games, seed 11;

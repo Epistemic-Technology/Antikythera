@@ -3274,3 +3274,27 @@ are in KNOWN-ISSUES section 3. Throughput: 3,858 games/s on the
 mono-red mirror against 4,026 for the eighteenth wave's starting
 binary in the same run, 4% down and not yet attributed; the frozen
 random decks level (696 against 698 games/s a core).
+
+Status 2026-11-28, the twenty-second wave: Standard is complete, 5,164
+of 5,164. Four agents took the nine cards left by mechanism (a counted
+colored cost reduction, an Aura-attached trigger and duration, crafted
+abilities; per-player targets and a lasting change into Treasure; one
+target per card type and X in a disguise cost; one accessor for an
+object's mana value, `GameState::mana_value`, which also gave melded
+and transformed permanents their right mana values), a fifth traced
+the two faults earlier sweeps had found (a shield counter not counted
+by the snapshot gate; a quartic block declaration), and a sixth,
+afterwards, built the last card, Leyline of Transformation: a static
+ending `same off battlefield` adds its types in `base_characteristics`
+for spells and cards off the battlefield, gated on a count of sources.
+Verification on the final tree: release and debug tests (117 and 116),
+19,457 scenarios in both builds, both fuzzes clean, 398 of 400 sweep
+pairs clean. Both failures are older than the wave (the twenty-first
+wave's binary fails the same way on the same decks): a layer-pass
+re-entry from a battle's protector, fixed, and a stale characteristics
+cache, not traced (two such are in KNOWN-ISSUES section 1). Coverage:
+96.7% of Pauper, 100% of Standard, 83.4% of Modern (18,942 of 22,718);
+gate 21,710 match. Throughput: 3,931 games/s on the mono-red mirror
+against 4,036 for the eighteenth wave's starting binary in the same
+run, 2.6% down; the frozen random decks 699 games/s a core against
+683.
