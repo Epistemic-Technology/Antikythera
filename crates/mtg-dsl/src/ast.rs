@@ -3908,6 +3908,9 @@ pub enum StaticCond {
         filter: Filter,
         target: usize,
     },
+    /// `it is attached to creature you control`: "it's attached to a
+    /// creature you control" (the triggering object; Stolen Uniform).
+    ItAttachedTo(Filter),
     /// `most life`: "you have the most life or are tied for most life"
     /// (no opponent has more life than you).
     MostLife,
@@ -5686,6 +5689,10 @@ pub enum Trigger {
     },
     /// `whenever an opponent gains control of a permanent from you`.
     OpponentGainsControl,
+    /// `when you lose control of that creature` (in a delayed trigger
+    /// about a target: "When you lose control of that Equipment this
+    /// turn", Stolen Uniform).
+    LosesControl(TriggerObj),
     /// `whenever you turn a permanent face up` (CR 708.8): a permanent you
     /// control is turned face up; it is "it".
     YouTurnFaceUp,

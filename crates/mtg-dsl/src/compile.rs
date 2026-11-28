@@ -2873,6 +2873,9 @@ impl Compiler<'_> {
             StaticCond::NotYourTurn => StaticCondition::NotYourTurn,
             StaticCond::NotTheirTurn => StaticCondition::NotTheirTurn,
             StaticCond::TheyLostLife => StaticCondition::ThatLostLife,
+            StaticCond::ItAttachedTo(filter) => {
+                StaticCondition::TriggerAttachedTo(self.filter(filter))
+            }
             StaticCond::YouControlGreaterMv { filter, target } => {
                 StaticCondition::YouControlGreaterMv {
                     filter: self.filter(filter).who(Who::You),
@@ -8157,6 +8160,7 @@ impl Compiler<'_> {
                 your_turn: *your_turn,
             },
             Trigger::OpponentGainsControl => TriggerSpec::OpponentGainsControl,
+            Trigger::LosesControl(o) => TriggerSpec::YouLoseControl(self.trigger_obj(o)),
             Trigger::YouTurnFaceUp => TriggerSpec::TurnedFaceUp(self.trigger_obj(
                 &crate::ast::TriggerObj::Filter(Filter {
                     who: Some(Who::You),
@@ -10540,6 +10544,7 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::TriggerIs(_) => Some("a static ability has no triggering object"),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
+        StaticCondition::TriggerAttachedTo(_) => Some("a static ability has no triggering object"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",

@@ -7960,6 +7960,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::Dies(TriggerObj::This)
             | Trigger::DiesOrExiled(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
+            | Trigger::LosesControl(TriggerObj::This)
             | Trigger::ChosenLeaves
             | Trigger::Sacrificed {
                 obj: TriggerObj::This,
@@ -8839,6 +8840,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentGainsControl => {
             "whenever an opponent gains control of a permanent from you".to_string()
         }
+        Trigger::LosesControl(o) => format!("when you lose control of {}", trigger_obj(o)),
         Trigger::DiscardsBatch { whose } => {
             format!("whenever {} one or more cards", discards_words(*whose))
         }
@@ -9672,6 +9674,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::ItAttachedTo(fl) => format!("it is attached to {}", filter(fl)),
         StaticCond::YouControlGreaterMv { filter: fl, target } => format!(
             "you control greater mana value than that target {} {}",
             target + 1,
@@ -12410,6 +12413,7 @@ pub(crate) fn about_that_creature(t: &Trigger) -> bool {
         Trigger::Dies(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::DiesUnderYourControl
+            | Trigger::LosesControl(TriggerObj::This)
     )
 }
 
@@ -12417,6 +12421,7 @@ pub(crate) fn this_turn_trigger(t: &Trigger) -> &'static str {
     match t {
         Trigger::Leaves(_) => "when that creature leaves the battlefield this turn",
         Trigger::DiesUnderYourControl => "when that creature dies under your control this turn",
+        Trigger::LosesControl(_) => "when you lose control of that creature this turn",
         _ => "when that creature dies this turn",
     }
 }

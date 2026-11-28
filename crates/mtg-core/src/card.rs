@@ -4160,6 +4160,10 @@ pub enum StaticCondition {
         filter: ObjFilter,
         target: u8,
     },
+    /// "if it's attached to a creature you control": the triggering
+    /// object is attached to a permanent matching the filter (Stolen
+    /// Uniform's Equipment). Judged by a triggered ability only.
+    TriggerAttachedTo(ObjFilter),
     /// "you control two or fewer other lands" (the fast lands): at most
     /// `n` permanents matching the filter.
     YouControlAtMost {
@@ -10216,6 +10220,11 @@ pub enum TriggerSpec {
     /// opponent's control. It is the triggering object; the opponent is
     /// the triggering player.
     OpponentGainsControl,
+    /// "When you lose control of that Equipment this turn" (a delayed
+    /// trigger about it; Stolen Uniform): the object it is about comes
+    /// under another player's control (CR 613.1b; the control effect
+    /// ending, or another one). Triggers once.
+    YouLoseControl(TriggerObj),
     /// "Whenever you gain life".
     GainsLife { whose: Who },
     /// "Whenever an opponent loses life", "Whenever a player loses life"
@@ -11074,6 +11083,7 @@ impl TriggerSpec {
             | TriggerSpec::Forages { .. }
             | TriggerSpec::Searches { .. }
             | TriggerSpec::OpponentGainsControl
+            | TriggerSpec::YouLoseControl(_)
             | TriggerSpec::DayNight => WATCH_DESIG,
             TriggerSpec::Sacrifices(_)
             | TriggerSpec::Sacrificed { .. }

@@ -6134,6 +6134,24 @@ impl GameState {
                 })
             });
         }
+        // "if it's attached to a creature you control" (the triggering
+        // Equipment).
+        if let crate::card::StaticCondition::TriggerAttachedTo(f) = cond {
+            let host = trigger_obj
+                .and_then(|t| self.objects.get(t))
+                .filter(|o| o.zone == Zone::Battlefield)
+                .and_then(|o| o.attached_to)
+                .filter(|h| {
+                    self.objects
+                        .get(*h)
+                        .is_some_and(|x| x.zone == Zone::Battlefield)
+                });
+            return host.is_some_and(|h| {
+                let controller = self.objects[h].controller;
+                self.characteristics(h)
+                    .is_some_and(|c| f.matches(h, controller, &c, Some(source), Some(you)))
+            });
+        }
         if *cond == crate::card::StaticCondition::ThatKicked {
             return trigger_obj
                 .is_some_and(|t| self.objects.get(t).is_some_and(|o| o.cast.kicked()));
@@ -6478,6 +6496,7 @@ impl GameState {
             | C::ThatLife { .. }
             | C::ThatLostLife
             | C::YouControlGreaterMv { .. }
+            | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,

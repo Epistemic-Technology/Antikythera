@@ -3724,6 +3724,13 @@ fn target_noun(t: &Target) -> String {
                 // Replication); "target noncreature artifact. That artifact
                 // becomes ..." (Kenku Artificer).
                 "artifact".to_string()
+            } else if f.subtypes == ["Equipment"]
+                && f.or.is_none()
+                && (f.types.is_empty() || f.types == [CardType::Artifact])
+            {
+                // "Gain control of that Equipment until end of turn."
+                // (Stolen Uniform, Unforge).
+                "Equipment".to_string()
             } else {
                 "permanent".to_string()
             }
@@ -19565,7 +19572,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{t} this turn")
                 }
             } else if *this_turn {
-                crate::format::this_turn_trigger(trigger).to_string()
+                let t = crate::format::this_turn_trigger(trigger).to_string();
+                // "When you lose control of that Equipment this turn": the
+                // target it is about, by its noun.
+                match about {
+                    Recipient::Target(i) | Recipient::ThatTarget(i)
+                        if matches!(trigger, Trigger::LosesControl(_)) =>
+                    {
+                        t.replacen(
+                            "that creature",
+                            &format!("that {}", ctx.target_noun[*i]),
+                            1,
+                        )
+                    }
+                    _ => t,
+                }
             } else {
                 trigger_text(trigger, ctx, true)
             };
@@ -21741,6 +21762,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::YouTurnFaceUp => "whenever you turn a permanent face up".to_string(),
         Trigger::OpponentGainsControl => {
             "whenever an opponent gains control of a permanent from you".to_string()
+        }
+        Trigger::LosesControl(o) => {
+            format!("when you lose control of {}", trigger_subject(o, ctx))
         }
         Trigger::DiscardsBatch { whose } => format!(
             "whenever {} one or more cards",
@@ -26261,6 +26285,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::ItAttachedTo(filter) => format!(
+            "it's attached to {}",
+            with_article(&filter_phrase(filter, card, false))
+        ),
         // The target named as Evil's Thrall's is (a creature).
         StaticCond::YouControlGreaterMv { filter, .. } => format!(
             "you control {} with greater mana value than that creature",

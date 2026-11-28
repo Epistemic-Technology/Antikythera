@@ -3800,6 +3800,25 @@ impl GameState {
         // "Until your next turn, whenever ..." outlasts it, and "until the
         // end of your next turn" outlasts all but that turn's (CR 611.2b).
         if !self.delayed_triggers.is_empty() {
+            // Control effects that ended return their permanents as the
+            // "this turn" triggers end, at the same time (CR 514.2): "When
+            // you lose control of that Equipment this turn" sees it (Stolen
+            // Uniform's ruling).
+            if self.control_effects > 0 {
+                self.cbump();
+                let control_left = u32::try_from(
+                    self.effects
+                        .iter()
+                        .filter(|e| e.parts.contains(&crate::card::Modification::Control))
+                        .count(),
+                )
+                .unwrap_or(u32::MAX);
+                if control_left != self.control_effects {
+                    self.control_effects = control_left;
+                    self.control_dirty = true;
+                    self.sync_control();
+                }
+            }
             let (active, turn) = (self.active_player, self.turn_number);
             self.delayed_triggers.retain(|d| {
                 !d.this_turn

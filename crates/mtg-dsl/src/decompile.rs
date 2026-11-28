@@ -765,6 +765,7 @@ impl Decompiler<'_> {
             StaticCondition::NotYourTurn => StaticCond::NotYourTurn,
             StaticCondition::NotTheirTurn => StaticCond::NotTheirTurn,
             StaticCondition::ThatLostLife => StaticCond::TheyLostLife,
+            StaticCondition::TriggerAttachedTo(f) => StaticCond::ItAttachedTo(unowned(f)),
             StaticCondition::YouControlGreaterMv { filter, target } => {
                 StaticCond::YouControlGreaterMv {
                     filter: unowned(filter),
@@ -3443,6 +3444,7 @@ impl Decompiler<'_> {
                 }
             }
             TriggerSpec::OpponentGainsControl => Trigger::OpponentGainsControl,
+            TriggerSpec::YouLoseControl(o) => Trigger::LosesControl(self.trigger_obj(o)),
             TriggerSpec::CommitsCrime { your_turn } => Trigger::CommitsCrime {
                 your_turn: *your_turn,
             },

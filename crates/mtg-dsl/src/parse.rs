@@ -7849,6 +7849,9 @@ impl P {
         if self.eat_words(&["they", "lost", "life", "this", "turn"]) {
             return Ok(StaticCond::TheyLostLife);
         }
+        if self.eat_words(&["it", "is", "attached", "to"]) {
+            return Ok(StaticCond::ItAttachedTo(self.filter()?));
+        }
         if self.eat_words(&[
             "you", "control", "greater", "mana", "value", "than", "that", "target",
         ]) {
@@ -25048,6 +25051,9 @@ impl P {
             "you",
         ]) {
             return Ok(Trigger::OpponentGainsControl);
+        }
+        if self.eat_words(&["you", "lose", "control", "of"]) {
+            return Ok(Trigger::LosesControl(self.trigger_obj()?));
         }
         if self.eat_words(&["you", "turn", "a", "permanent", "face", "up"]) {
             return Ok(Trigger::YouTurnFaceUp);
