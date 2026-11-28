@@ -6099,6 +6099,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),
+        CountExpr::TotalThisWay { verb, stat } => format!(
+            "total {} {} this way",
+            stat_word(*stat),
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
@@ -12277,6 +12282,7 @@ pub(crate) fn those_word(t: crate::ast::Those) -> &'static str {
         crate::ast::Those::Exiled => "exiled them",
         crate::ast::Those::Creatures => "those creatures",
         crate::ast::Those::Permanents => "those permanents",
+        crate::ast::Those::Controlled => "controlled this way",
     }
 }
 

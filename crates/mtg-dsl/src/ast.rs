@@ -769,6 +769,14 @@ pub enum CountExpr {
         verb: mtg_core::card::ThisWay,
         stat: mtg_core::card::Stat,
     },
+    /// `total power sacrificed this way`: "their total power" (Kylox,
+    /// Visionary Inventor, after "sacrifice any number of other
+    /// creatures"): the sum over the objects moved this way, as they last
+    /// existed.
+    TotalThisWay {
+        verb: mtg_core::card::ThisWay,
+        stat: mtg_core::card::Stat,
+    },
     /// `hand of target 1`: "the number of cards in that player's hand".
     TargetHand(usize),
     /// `greatest toughness other creature you control`: "the greatest
@@ -5925,6 +5933,10 @@ pub enum Those {
     Creatures,
     /// `those permanents`.
     Permanents,
+    /// `controlled this way`, a count after "target opponent gains
+    /// control of ...": "for each one they gained control of this way"
+    /// (Coveted Falcon).
+    Controlled,
 }
 
 /// Where `Effect::CopySpells` prints "You may choose new targets for the

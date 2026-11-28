@@ -2655,6 +2655,11 @@ pub enum CountExpr {
         stat: Stat,
         #[serde(default)]
         greatest: bool,
+        /// The sum over all of them ("where X is their total power",
+        /// Kylox, Visionary Inventor; negative values count as 0, CR
+        /// 107.1b).
+        #[serde(default)]
+        total: bool,
     },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").

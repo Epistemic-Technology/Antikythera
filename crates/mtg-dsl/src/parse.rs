@@ -18738,6 +18738,18 @@ impl P {
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(crate::ast::CountExpr::BatchPower);
         }
+        // `total power sacrificed this way`: "their total power".
+        if self.at_words(&["total", "power"])
+            && self.word_at(3).as_deref() == Some("this")
+            && self.word_at(4).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(2).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 5;
+            return Ok(crate::ast::CountExpr::TotalThisWay {
+                verb,
+                stat: mtg_core::card::Stat::Power,
+            });
+        }
         // `greatest mana value discarded this way`: "the greatest mana
         // value among cards discarded this way".
         if self.at_words(&["greatest", "mana", "value"])
@@ -19310,6 +19322,11 @@ impl P {
             self.pos = back;
         }
         self.pos = at;
+        // `controlled this way`: "for each one they gained control of this
+        // way" (Coveted Falcon).
+        if self.eat_words(&["controlled", "this", "way"]) {
+            return Ok(CountExpr::Those(crate::ast::Those::Controlled));
+        }
         // "for each of those creatures": a group named before.
         if self.group_named
             && let Some((t, n)) = self.at_those()

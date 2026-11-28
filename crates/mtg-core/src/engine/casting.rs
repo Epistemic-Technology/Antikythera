@@ -1734,7 +1734,22 @@ impl GameState {
             CountExpr::MovedStat {
                 verb,
                 stat,
+                total: true,
+                ..
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(*verb))
+                        .map(|m| self.stat_value(m.old, *stat))
+                        .sum()
+                });
+            }
+            CountExpr::MovedStat {
+                verb,
+                stat,
                 greatest: true,
+                ..
             } => {
                 return self.this_way.as_ref().map_or(0, |log| {
                     log.moved
@@ -21180,6 +21195,7 @@ impl GameState {
                     return;
                 };
                 let mut given = false;
+                let mut gained: Vec<ObjId> = Vec::new();
                 for t in self.recipients(ctx, *of) {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
@@ -21187,6 +21203,7 @@ impl GameState {
                     if self.objects[id].controller == p {
                         continue;
                     }
+                    gained.push(id);
                     let timestamp = self.tick();
                     self.effects.push(ContinuousEffect {
                         source: Some(ctx.source),
@@ -21202,6 +21219,12 @@ impl GameState {
                 if given {
                     self.cbump();
                     self.sync_control();
+                }
+                // "Draw a card for each one they gained control of this
+                // way." (Coveted Falcon): the permanents given, as a group
+                // (`CountExpr::ThoseObjects`).
+                if let Some(log) = self.this_way.as_mut() {
+                    log.group = gained;
                 }
                 // "If they do, you draw a card.": whether it changed hands.
                 ctx.did = given;

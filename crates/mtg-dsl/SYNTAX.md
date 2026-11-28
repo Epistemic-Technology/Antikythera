@@ -2552,7 +2552,9 @@ and an effect's groups, by the caster or the effect's controller;
 elsewhere it doesn't restrict. In a count, `count each permanent you own
 your opponents control` prints "for each permanent you own that your
 opponents control" (Iroh, Tea Master).
-`unowned` is the opposite, and is also
+`target permanent you own you don't control` prints "target permanent
+you own but don't control" (Coveted Falcon: owned by the caster,
+controlled by another player). `unowned` is the opposite, and is also
 judged for a static ability's group: `static plural unowned creature you
 control: add subtype Mercenary` is "Creatures you control but don't own
 are Mercenaries in addition to their other types." (Laughing Jasper
@@ -3341,7 +3343,14 @@ its creature types max 10`, Diligent Zookeeper). Others: `card types among
 spells cast this turn` ("for each card type among spells you've cast this
 turn", from the cards you cast), `card types among discarded this way`
 ("for each card type among cards discarded this way", as they last
-existed), `permanent types in your graveyard` (artifact, battle,
+existed), `total power sacrificed this way` ("their total power", Kylox,
+Visionary Inventor: `sacrifice any number other creature chosen, then
+exile top count where total power sacrificed this way cards`, "...,
+where X is their total power"; the objects as they last existed),
+`controlled this way` ("for each one they gained control of this way",
+Coveted Falcon, after `target opponent gains control of any number of
+target permanent you control`: the permanents whose control that effect
+changed), `permanent types in your graveyard` (artifact, battle,
 creature, enchantment, land, planeswalker: "permanent types among cards
 in your graveyard"), `graveyards with 7 cards` ("for each graveyard with
 seven or more cards in it"), `difference of power and toughness` ("where X

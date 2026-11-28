@@ -1135,6 +1135,7 @@ impl Compiler<'_> {
                         verb: mtg_core::card::ThisWay::Tapped,
                         stat: mtg_core::card::Stat::Power,
                         greatest: false,
+                        total: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -3559,11 +3560,19 @@ impl Compiler<'_> {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
+                total: false,
             },
             A::GreatestThisWay { verb, stat } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: true,
+                total: false,
+            },
+            A::TotalThisWay { verb, stat } => C::MovedStat {
+                verb: *verb,
+                stat: *stat,
+                greatest: false,
+                total: true,
             },
             A::TargetHand(n) | A::TargetHandDeclared { n, .. } => {
                 C::TargetHand(target_index(self.tmap, *n))

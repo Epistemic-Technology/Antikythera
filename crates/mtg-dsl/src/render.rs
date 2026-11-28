@@ -4623,6 +4623,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     match f.who {
         Some(Who::You) if !you_first => s.push_str(" you control"),
+        // "target permanent you own but don't control" (Coveted Falcon).
+        Some(Who::Opponents) if f.dont_control && s.ends_with(" you own") => {
+            s.push_str(" but don't control");
+        }
         Some(Who::Opponents) if f.dont_control => s.push_str(" you don't control"),
         // "For each opponent, tap up to one target nonland permanent that
         // opponent controls." (Omega, Heartless Evolution).
@@ -7513,6 +7517,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             };
             return format!("{whose} {}", stat_word(*stat));
         }
+        // "their total power" (Kylox: after "sacrifice any number of other
+        // creatures").
+        CountExpr::TotalThisWay { stat, .. } => {
+            return format!("their total {}", stat_word(*stat));
+        }
         // "the greatest mana value among cards discarded this way".
         CountExpr::GreatestThisWay { verb, stat } => {
             return format!(
@@ -7565,6 +7574,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} counters on {}", counter_name(*kind), it_obj(card)),
         ),
         // "for each of those creatures".
+        CountExpr::Those(crate::ast::Those::Controlled) => {
+            return if each {
+                "for each one they gained control of this way".to_string()
+            } else {
+                "the number of permanents they gained control of this way".to_string()
+            };
+        }
         CountExpr::Those(t) => {
             let w = crate::format::those_word(*t);
             return if each {
