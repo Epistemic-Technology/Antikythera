@@ -5356,6 +5356,16 @@ fn choice_noun(k: &ChoiceKind) -> String {
 /// A filter as a kind of card, with an article: "a creature card", "a
 /// nonblack card".
 fn card_filter_a(f: &Filter, card: &Card) -> String {
+    // "a card of the chosen type" (Gathering Stone): no type, only the
+    // choice.
+    if let Some(c) = f.chosen
+        && (Filter {
+            chosen: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("a card{}", of_chosen(c));
+    }
     // "a legendary card with the same name as a legendary permanent you
     // control": the noun first.
     if let Some(g) = &f.name_like {
@@ -28700,6 +28710,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } else {
                     spell_from_text(*from)
                 };
+            // "Spells you cast of the chosen type cost {1} less to cast."
+            // (Gathering Stone): the choice after who casts them.
+            if let Some(c) = f.chosen
+                && whose == " you cast"
+                && from.is_empty()
+                && mv.is_empty()
+                && per_text.is_empty()
+                && (Filter {
+                    chosen: None,
+                    ..f.clone()
+                }) == Filter::default()
+            {
+                let body = format!(
+                    "Spells you cast{} cost {{{amount}}} {more} to cast.",
+                    of_chosen(c)
+                );
+                return if head.is_empty() {
+                    body
+                } else {
+                    format!("{head}{}", lowercase_first(&body))
+                };
+            }
             let body = format!(
                 "{} {whose}{from}{mv} cost {{{amount}}} {more} to cast{per_text}.",
                 cost_spells_subject(&f, card),

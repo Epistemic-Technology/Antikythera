@@ -2724,7 +2724,11 @@ control of that type` (chosen earlier as the effect resolved; with `late` after
 the controller the choice prints first: `count each permanent you control
 late of chosen type`, "for each permanent of the chosen type you control"), `enchantment
 of color of choice`, `creature of creature type of choice` (chosen as the
-effect resolves). With nothing chosen, nothing matches; a delayed trigger
+effect resolves). With no type, the choice alone: `spells of chosen type
+you cast cost {1} less` prints "Spells you cast of the chosen type cost
+{1} less to cast." (Gathering Stone; without `you cast`, "Spells of the
+chosen type cost {1} more to cast."), and `if it is of chosen type card`
+after a look at the top card "If it's a card of the chosen type". With nothing chosen, nothing matches; a delayed trigger
 doesn't keep what its ability chose, so `of that color` there is an error
 (Zombie Boa). `named this` is
 "named ~", the card's own name (CR 201.4b), printed after the controller

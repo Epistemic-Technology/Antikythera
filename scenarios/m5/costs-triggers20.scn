@@ -1,0 +1,52 @@
+# Gathering Stone: "As this artifact enters, choose a creature type. /
+# Spells you cast of the chosen type cost {1} less to cast. / When this
+# artifact enters and at the beginning of your upkeep, look at the top card
+# of your library. If it's a card of the chosen type, you may reveal it and
+# put it into your hand. If you don't put the card into your hand, you may
+# put it into your graveyard."
+scenario "Gathering Stone: an Elf on top goes to hand, Elf spells cost {1} less" {
+  battlefield A: 5 "Forest"
+  hand A: "Gathering Stone", "Elvish Visionary"
+  library A: "Llanowar Elves", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  # One Forest left: {1}{G} less {1}.
+  turn 1 A: cast "Elvish Visionary"
+  run_to turn 1 end
+  assert hand A contains "Llanowar Elves"
+  assert battlefield A contains "Elvish Visionary"
+  # Its enters trigger drew the next card.
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Gathering Stone: another type is not reduced and may go to the graveyard" {
+  battlefield A: 5 "Forest"
+  hand A: "Gathering Stone", "Grizzly Bears"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  turn 1 A: wait
+  illegal turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Forest"
+}
+
+scenario "Gathering Stone: at the upkeep, declining both keeps the card on top" {
+  battlefield A: 4 "Forest"
+  hand A: "Gathering Stone"
+  library A: "Forest", "Llanowar Elves", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gathering Stone"
+  turn 1 A: choose Elf
+  # The enters look: a Forest, put into the graveyard.
+  turn 3 upkeep A: decline "Gathering Stone"
+  turn 3 upkeep A: decline "Gathering Stone"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Forest"
+  # The upkeep look found the Elf; declined, it stayed on top and was drawn.
+  assert hand A contains "Llanowar Elves"
+  assert library A contains "Island"
+}
