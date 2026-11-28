@@ -6354,6 +6354,10 @@ pub enum Recipient {
     /// permanents of the batch, the `n`th group's (the core `Batch`),
     /// printed "for each of them, ... it" (Kambal, Profiteering Mayor).
     Batch(u16),
+    /// `the batch` in a batched "one or more ..." trigger: the objects of
+    /// the batch, kept as it triggered (the core `BatchKept`), printed
+    /// "them" ("put them onto the battlefield tapped", Hedge Shredder).
+    BatchKept,
     /// `granter as it`: the `Granter` printed "it" ("{T}, Unattach Razor
     /// Boomerang: It deals 1 damage to any target"; "Hold for Ransom's
     /// controller sacrifices it").

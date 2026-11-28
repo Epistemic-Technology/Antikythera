@@ -624,6 +624,7 @@ impl Fmt {
                 Some(f) => format!("each opponent who doesn't control {}", filter(f)),
                 None => "each opponent".to_string(),
             },
+            Recipient::BatchKept => "the batch".to_string(),
             Recipient::Batch(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 format!("each entering {}", filter(&f))

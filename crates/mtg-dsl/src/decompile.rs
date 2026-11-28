@@ -1146,6 +1146,7 @@ impl Decompiler<'_> {
             CoreRecipient::RandomOf(i) => Recipient::RandomOf(i),
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
             CoreRecipient::Batch(i) => Recipient::Batch(i),
+            CoreRecipient::BatchKept => Recipient::BatchKept,
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
             CoreRecipient::MostControl(i) => Recipient::MostControl(i),
             CoreRecipient::WithoutMaxSpeed => Recipient::WithoutMaxSpeed,

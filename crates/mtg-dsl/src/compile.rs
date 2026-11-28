@@ -3959,6 +3959,7 @@ impl Compiler<'_> {
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
             Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
+            Recipient::BatchKept => CoreRecipient::BatchKept,
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,

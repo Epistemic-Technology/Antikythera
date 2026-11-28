@@ -21128,6 +21128,9 @@ impl P {
         // `each entering token your opponents control`: the permanents
         // of a "one or more ... enter" trigger's batch (Kambal,
         // Profiteering Mayor).
+        if self.in_trigger && self.eat_words(&["the", "batch"]) {
+            return Ok(Recipient::BatchKept);
+        }
         if self.in_trigger && self.eat_words(&["each", "entering"]) {
             let f = self.filter()?;
             let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {

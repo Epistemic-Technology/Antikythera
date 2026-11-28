@@ -78,6 +78,9 @@ impl GameState {
         let mut fired: SmallVec<[PendingTrigger; 2]> = SmallVec::new();
         // Indexes into `fired` of abilities naming their granter, and it.
         let mut granted: SmallVec<[(usize, ObjId); 2]> = SmallVec::new();
+        // Indexes into `fired` of batched abilities keeping their batch's
+        // objects, and each object (`batch_kept`).
+        let mut kept: SmallVec<[(usize, ObjId); 2]> = SmallVec::new();
         for w in &watchers {
             let mut abilities: SmallVec<[AbilityId; 8]> =
                 w.chars.abilities.iter().copied().collect();
@@ -193,11 +196,19 @@ impl GameState {
                 {
                     continue;
                 }
-                if (batch && self.join_batch(&mut fired, ability, w.source, unit))
-                    || !self.count_trigger(limit, w.source, ability)
-                {
+                // "put them onto the battlefield tapped": the ability keeps
+                // the batch's objects (CR 603.2c).
+                let keep = batch && self.pool.ability_keeps_batch(ability);
+                if batch && self.join_batch(&mut fired, ability, w.source, unit) {
+                    if keep && let Some(o) = trigger_obj {
+                        self.keep_batch_obj(&fired, &mut kept, ability, w.source, o);
+                    }
                     continue;
                 }
+                if !self.count_trigger(limit, w.source, ability) {
+                    continue;
+                }
+                let first = fired.len();
                 let pending = PendingTrigger {
                     controller: w.controller,
                     ability: StackAbility {
@@ -224,9 +235,12 @@ impl GameState {
                             fired.push(pending);
                         }
                     }
-                    continue;
+                } else {
+                    fired.extend(std::iter::repeat_n(pending, copies));
                 }
-                fired.extend(std::iter::repeat_n(pending, copies));
+                if keep && let Some(o) = trigger_obj {
+                    kept.extend((first..fired.len()).map(|i| (i, o)));
+                }
             }
         }
         if matches!(event, Event::Cycled { .. }) {
@@ -281,6 +295,16 @@ impl GameState {
             t.timestamp = self.tick();
             if let Some((_, g)) = granted.iter().find(|(j, _)| *j == i) {
                 self.pending_granters.push((t.timestamp, *g));
+            }
+            if !kept.is_empty() {
+                let objs: Vec<ObjId> = kept
+                    .iter()
+                    .filter(|(j, _)| *j == i)
+                    .map(|(_, o)| *o)
+                    .collect();
+                if !objs.is_empty() {
+                    self.batch_kept.push((t.timestamp, objs));
+                }
             }
             if self.logging {
                 self.log.push(Event::Triggered {
@@ -803,6 +827,36 @@ impl GameState {
             joined = true;
         }
         joined
+    }
+
+    /// One more object of a batch joining waiting triggers of this ability
+    /// and source that keep their batch's objects (`join_batch`): those
+    /// already waiting get it in `batch_kept`, those of this event in
+    /// `kept`.
+    #[cold]
+    fn keep_batch_obj(
+        &mut self,
+        fired: &SmallVec<[PendingTrigger; 2]>,
+        kept: &mut SmallVec<[(usize, ObjId); 2]>,
+        ability: AbilityId,
+        source: ObjId,
+        obj: ObjId,
+    ) {
+        for (i, p) in fired.iter().enumerate() {
+            if p.ability.ability == ability && p.ability.source == source {
+                kept.push((i, obj));
+            }
+        }
+        let from = self.batch_from;
+        for p in &self.pending_triggers {
+            if p.timestamp >= from && p.ability.ability == ability && p.ability.source == source
+            {
+                match self.batch_kept.iter_mut().find(|(ts, _)| *ts == p.timestamp) {
+                    Some((_, objs)) => objs.push(obj),
+                    None => self.batch_kept.push((p.timestamp, vec![obj])),
+                }
+            }
+        }
     }
 
     /// "Whenever one or more creatures you control attack, ... that many
@@ -3252,6 +3306,15 @@ impl GameState {
         {
             let (_, moved) = self.reflexive_moved.swap_remove(i);
             self.paid_costs.push((obj, moved));
+        }
+        if !self.batch_kept.is_empty()
+            && let Some(i) = self
+                .batch_kept
+                .iter()
+                .position(|(ts, _)| *ts == t.timestamp)
+        {
+            let (_, objs) = self.batch_kept.swap_remove(i);
+            self.stack_batches.push((obj, objs));
         }
         // "Cycling {X}{G}{G}" and "When you cycle this card, destroy ...
         // with mana value X": X is the value paid for cycling (CR 107.3,

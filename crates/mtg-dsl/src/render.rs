@@ -2932,6 +2932,7 @@ impl<'a> Ctx<'a> {
             Recipient::GranterController => format!("{}'s controller", self.card.name),
             // "for each of them" (Kambal, Profiteering Mayor).
             Recipient::Batch(_) => "each of them".to_string(),
+            Recipient::BatchKept => "them".to_string(),
             Recipient::ExiledWith(i) => {
                 // CR 607.2a: "all cards exiled with this artifact", "each
                 // creature card exiled with this land".
@@ -12953,6 +12954,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             | Trigger::PutIntoGraveyard(_),
                         ..
                     })
+                ),
+                // "Whenever one or more land cards are put into your
+                // graveyard from your library, put them onto the
+                // battlefield tapped." (Hedge Shredder)
+                Recipient::BatchKept => matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        trigger: Trigger::Batch(t),
+                        ..
+                    }) if matches!(&**t, Trigger::PutIntoGraveyardFrom { whose: Who::You, .. })
                 ),
                 // "When this card is put into your graveyard from your
                 // library, you may put it onto the battlefield." (Narcomoeba)

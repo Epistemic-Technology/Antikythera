@@ -11241,6 +11241,11 @@ impl GameState {
         {
             log.granter = Some(self.granters.swap_remove(i).1);
         }
+        if !self.stack_batches.is_empty()
+            && let Some(i) = self.stack_batches.iter().position(|(o, _)| *o == obj)
+        {
+            log.batch = self.stack_batches.swap_remove(i).1;
+        }
         self.this_way.replace(log)
     }
 
@@ -14288,6 +14293,19 @@ impl GameState {
                             .into_iter()
                             .take(n)
                             .map(|(_, id)| Target::Object(id)),
+                    );
+                }
+            }
+            // CR 603.2c: the batch's objects as it triggered, those still
+            // where they were put (a zone change makes a new object, CR
+            // 400.7).
+            Recipient::BatchKept => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.batch
+                            .iter()
+                            .filter(|o| self.objects.contains_key(**o))
+                            .map(|o| Target::Object(*o)),
                     );
                 }
             }
