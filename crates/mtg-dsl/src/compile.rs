@@ -5559,7 +5559,9 @@ impl Compiler<'_> {
                 all: *all,
                 filter: filter.as_ref().map(|f| self.filter(f)),
             }),
-            Effect::ExileLibrary { who, keep, face } => out.push(CoreEffect::ExileLibrary {
+            Effect::ExileLibrary {
+                who, keep, face, ..
+            } => out.push(CoreEffect::ExileLibrary {
                 who: who.map_or(CoreRecipient::You, r),
                 keep: *keep,
                 face: *face,

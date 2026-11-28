@@ -1865,6 +1865,7 @@ impl Decompiler<'_> {
                 },
                 keep: *keep,
                 face: *face,
+                of_each: false,
             },
             CoreEffect::DrawDiscardDrawn { draw, discard } => Effect::DrawDiscardDrawn {
                 draw: *draw,

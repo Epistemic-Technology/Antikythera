@@ -3689,7 +3689,12 @@ impl Fmt {
                     format!("{} exiles {what}{face}", self.recipient(*who, t))
                 }
             }
-            Effect::ExileLibrary { who, keep, face } => {
+            Effect::ExileLibrary {
+                who,
+                keep,
+                face,
+                of_each,
+            } => {
                 let face = match face {
                     mtg_core::card::ExileFace::Up => "",
                     mtg_core::card::ExileFace::Down => " face down",
@@ -3702,6 +3707,10 @@ impl Fmt {
                 };
                 match who {
                     None => format!("exile library{keep}{face}"),
+                    // `exile library but bottom 1 of each opponent`.
+                    Some(w) if *of_each => {
+                        format!("exile library{keep} of {}{face}", self.recipient(*w, t))
+                    }
                     Some(w) => format!("{} exiles library{keep}{face}", self.recipient(*w, t)),
                 }
             }
@@ -10415,11 +10424,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 return;
             }
             if let Some(n) = cost.loyalty {
-                let head = if cost.loyalty_x {
+                let mut head = if cost.loyalty_x {
                     "loyalty -X".to_string()
                 } else {
                     format!("loyalty {n:+}")
                 };
+                // `loyalty 0, if <condition>:` (Jace, Reality Sculptor).
+                for c in &cost.conditions {
+                    let _ = write!(head, ", if {}", static_cond(c));
+                }
                 body(out, indent, &head, effects, targets, groups);
                 return;
             }

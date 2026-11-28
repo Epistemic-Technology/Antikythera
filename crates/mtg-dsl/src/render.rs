@@ -86,6 +86,25 @@ pub(crate) const NUMBER_WORDS: [&str; 20] = [
     "twenty",
 ];
 
+/// A number below one hundred in words, hyphenated past twenty
+/// ("twenty-five"); larger ones in digits.
+fn tens_word(n: u32) -> String {
+    const TENS: [&str; 8] = [
+        "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    ];
+    match n {
+        1..=20 => NUMBER_WORDS[n as usize - 1].to_string(),
+        21..=99 => {
+            let tens = TENS[(n / 10) as usize - 2];
+            match n % 10 {
+                0 => tens.to_string(),
+                u => format!("{tens}-{}", NUMBER_WORDS[u as usize - 1]),
+            }
+        }
+        n => grouped(n),
+    }
+}
+
 /// A count in words ("a", "two", "X").
 fn count_words(n: Num, article: &str) -> String {
     match n {
@@ -14985,17 +15004,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
         }
-        Effect::ExileLibrary { who, keep, face } => {
+        Effect::ExileLibrary {
+            who,
+            keep,
+            face,
+            of_each,
+        } => {
             let face = if *face == mtg_core::card::ExileFace::Up {
                 ""
             } else {
                 " face down"
             };
-            let what = if *keep > 0 {
-                format!("all but the bottom {} cards", count_words(Num::N(*keep), "one"))
-            } else {
-                "all cards".to_string()
+            let what = match *keep {
+                0 => "all cards".to_string(),
+                1 => "all but the bottom card".to_string(),
+                k => format!("all but the bottom {} cards", count_words(Num::N(k), "one")),
             };
+            // "Exile all but the bottom card of each opponent's library."
+            // (Jace, Reality Sculptor).
+            if *of_each && let Some(w) = who {
+                let whose = match w {
+                    Recipient::EachOpponent => "each opponent's".to_string(),
+                    Recipient::EachPlayer => "each player's".to_string(),
+                    w => format!("{}'s", ctx.obj(*w)),
+                };
+                return Clause::imperative(format!("exile {what} of {whose} library{face}"));
+            }
             match who {
                 None | Some(Recipient::You) => {
                     Clause::imperative(format!("exile {what} from your library{face}"))
@@ -25665,6 +25699,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
                     format!("there are {} {many}", or_more(*n))
                 }
+                // "there are twenty-five or more loyalty counters among
+                // Jaces you control" (Jace, Reality Sculptor).
+                CountExpr::CountersAmong(kind, f) => format!(
+                    "there are {} or more {} counters among {}",
+                    tens_word(*n),
+                    kind.name(),
+                    filter_phrase(f, card, true)
+                ),
                 // "a non-Zombie creature died this turn" (Undead Sprinter).
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))

@@ -7180,6 +7180,10 @@ pub enum Effect {
         who: Option<Recipient>,
         keep: u32,
         face: mtg_core::card::ExileFace,
+        /// `exile library but bottom 1 of each opponent`: "Exile all but
+        /// the bottom card of each opponent's library." (Jace, Reality
+        /// Sculptor): the same, imperative (wording only).
+        of_each: bool,
     },
     /// `target opponent reveals hand exiling nonland card from graveyard
     /// or hand`: "Target opponent reveals their hand. You choose a nonland

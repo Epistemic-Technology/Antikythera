@@ -1551,7 +1551,7 @@ impl P {
             }
             "loyalty"
                 if matches!(self.peek_at(1), Some(Tok::Num(_)))
-                    && self.peek_at(2) != Some(&Tok::Colon) =>
+                    && !matches!(self.peek_at(2), Some(Tok::Colon | Tok::Comma)) =>
             {
                 self.pos += 1;
                 card.loyalty = Some(self.number()?);
@@ -5131,12 +5131,23 @@ impl P {
                     }
                     _ => return self.fail("expected a loyalty cost such as +1, 0, -3, or -X"),
                 };
+                // `loyalty 0, if count 25 loyalty counters on Jace you
+                // control:` ("Activate only if there are twenty-five or more
+                // loyalty counters among Jaces you control.", CR 602.5b).
+                let mut conditions = Vec::new();
+                while self.peek() == Some(&Tok::Comma) && self.word_at(1).as_deref() == Some("if") {
+                    self.pos += 2;
+                    conditions.push(self.static_cond()?);
+                }
+                let restrict = (0..conditions.len()).map(Restrict::Cond).collect();
                 let effects = self.effects_body()?;
                 Ok(Ability::Activated {
                     cost: Cost {
                         loyalty: Some(n),
                         loyalty_x: x,
                         sorcery: true,
+                        conditions,
+                        restrict,
                         ..Default::default()
                     },
                     targets: std::mem::take(&mut self.targets),
@@ -12868,6 +12879,7 @@ impl P {
                     who: Some(subject),
                     keep,
                     face,
+                    of_each: false,
                 })
             }
             // `target player exiles hand face down`.
@@ -16257,6 +16269,22 @@ impl P {
                 }
                 // `exile library face down`, `exile hand face down`, `exile
                 // 1 card from hand face down` (CR 406.3).
+                // `exile library but bottom 1 of each opponent`: "Exile all
+                // but the bottom card of each opponent's library." (Jace,
+                // Reality Sculptor).
+                if self.at_words(&["library", "but", "bottom"]) {
+                    self.pos += 3;
+                    let keep = self.number()?;
+                    self.expect_word("of")?;
+                    let who = self.recipient()?;
+                    let face = self.exile_face();
+                    return Ok(Effect::ExileLibrary {
+                        who: Some(who),
+                        keep,
+                        face,
+                        of_each: true,
+                    });
+                }
                 if self.at_word("library") && self.word_at(1).as_deref() != Some("from") {
                     self.pos += 1;
                     let face = self.exile_face();
@@ -16264,6 +16292,7 @@ impl P {
                         who: None,
                         keep: 0,
                         face,
+                        of_each: false,
                     });
                 }
                 // `exile hand`: "Exile all the cards from your hand" (Hex
