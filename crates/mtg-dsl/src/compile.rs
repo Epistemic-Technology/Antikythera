@@ -3670,6 +3670,7 @@ impl Compiler<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per target form
     fn target(&mut self, t: &Target) -> TargetSpec {
         match t {
             Target::Spec(s) => *s,
