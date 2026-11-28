@@ -11,7 +11,7 @@ card "Terra, Magical Adept // Esper Terra" {
     pt 6/6
     color green red
     triggered chapter 1, 2, 3: create token copy of target nonlegendary enchantment you control; that token gains haste indefinitely; if that token is Saga, put up to 3 lore counters on it; delayed that token: sacrifice it at beginning of your next end step
-    triggered chapter 4: add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}; exile this then return this to battlefield front face up
+    triggered chapter 4: add {W}{U}{B}{R}{G}{W}{U}{B}{R}{G}; exile this then return this to battlefield front face up
     keyword flying
   }
 }

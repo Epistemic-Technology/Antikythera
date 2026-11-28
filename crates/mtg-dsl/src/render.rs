@@ -15816,8 +15816,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::AddMana(m) => {
             let syms = mana_symbols(m, "one mana of any color");
             // "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}." (Esper
-            // Terra): two of each color, printed as pairs.
-            if syms == "{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}" {
+            // Terra; written `add {W}{U}{B}{R}{G}{W}{U}{B}{R}{G}`, apart
+            // from Ramos's "{W}{W}{U}{U}..."): two of each color, as pairs.
+            if syms == "{W}{U}{B}{R}{G}{W}{U}{B}{R}{G}" {
                 return Clause::imperative(
                     "add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}".to_string(),
                 );
@@ -25639,7 +25640,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             with_article(&spell_noun(&card_filter_phrase(&both.1, card)))
         ),
         StaticCond::CreaturesDied {
-            who: mtg_core::card::TurnWho::You, ..
+            who: mtg_core::card::TurnWho::You,
+            ..
         } => "a creature died under your control this turn".to_string(),
         StaticCond::CreaturesDied {
             who: mtg_core::card::TurnWho::Opponent,

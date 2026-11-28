@@ -9533,7 +9533,8 @@ fn static_cond(c: &StaticCond) -> String {
             filter(&both.1)
         ),
         StaticCond::CreaturesDied {
-            who: mtg_core::card::TurnWho::You, ..
+            who: mtg_core::card::TurnWho::You,
+            ..
         } => "creature died under your control this turn".to_string(),
         StaticCond::CreaturesDied {
             who: mtg_core::card::TurnWho::Opponent,

@@ -6799,7 +6799,13 @@ impl P {
             });
         }
         if self.eat_words(&[
-            "creature", "died", "under", "opponent's", "control", "this", "turn",
+            "creature",
+            "died",
+            "under",
+            "opponent's",
+            "control",
+            "this",
+            "turn",
         ]) {
             return Ok(StaticCond::CreaturesDied {
                 n: 1,
