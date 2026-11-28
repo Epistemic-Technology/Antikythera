@@ -2177,6 +2177,59 @@ impl GameState {
                     },
                 })
             }
+            // "As Mimeoplasm enters, exile up to X creature cards from your
+            // graveyard. It enters with three +1/+1 counters on it for each
+            // creature card exiled this way." (CR 614.1c, 607.2a).
+            (
+                Replacement::EnterExileGraveyard { kind, n },
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                let max = self.x_of(obj) as usize;
+                let mut cands: Vec<ObjId> = self
+                    .player(controller)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        *id != obj
+                            && self
+                                .base_characteristics(&self.objects[*id])
+                                .types
+                                .contains(kind)
+                    })
+                    .collect();
+                let mut exiled = 0u32;
+                while (exiled as usize) < max && !cands.is_empty() {
+                    let mut options = vec![Choice::Done];
+                    options.extend(cands.iter().map(|id| Choice::Target(Target::Object(*id))));
+                    let k = self.choose_mid(controller, DecisionKind::ChooseCard, options.clone());
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    cands.retain(|c| *c != id);
+                    let new = self.move_object(id, Zone::Exile, false);
+                    // Linked to the entering object, then to the
+                    // permanent it becomes (`move_object_now`).
+                    self.link_exile(obj, new, false);
+                    exiled += 1;
+                }
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter: Enter {
+                        counters: plus_counters(enter.counters, n * exiled),
+                        ..enter
+                    },
+                })
+            }
             // CR 702.104a: tribute, "As this creature enters, choose an
             // opponent. That player may put an additional N +1/+1 counters
             // on it as it enters."

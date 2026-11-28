@@ -635,7 +635,9 @@ impl GameState {
         }
         // CR 607.2a: what the spell's costs exiled ("behold a Kithkin and
         // exile it") is linked to the permanent it becomes.
-        if !self.linked_exiles.is_empty() && old.zone == Zone::Stack && to == Zone::Battlefield {
+        // What it exiled as it entered (Mimeoplasm, Revered One), from
+        // wherever it entered.
+        if !self.linked_exiles.is_empty() && to == Zone::Battlefield {
             for l in &mut self.linked_exiles {
                 if l.source == id {
                     l.source = new;

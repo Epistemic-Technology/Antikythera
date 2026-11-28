@@ -4444,6 +4444,20 @@ impl P {
                     _ => Mechanic::Toxic(n),
                 }))
             }
+            // `as this enters exile up to x creature card from your
+            // graveyard 3 counters each` (Mimeoplasm, Revered One).
+            "as" if self.at_words(&["as", "this", "enters", "exile", "up", "to", "x"]) => {
+                self.pos += 7;
+                let Some(kind) = self.word_at(0).as_deref().and_then(card_type) else {
+                    return self.unexpected("a card type");
+                };
+                self.pos += 1;
+                self.expect_words(&["card", "from", "your", "graveyard"])?;
+                let n = self.number()?;
+                self.expect_words(&["counters", "each"])?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ExileEnters(kind, n)))
+            }
             // CR 702.82b: "devour artifact 1", "devour land 3".
             "devour"
                 if matches!(self.word_at(1).as_deref(), Some("artifact" | "land"))

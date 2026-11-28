@@ -9580,6 +9580,12 @@ pub enum Replacement {
     /// permanent enters with N +1/+1 counters on it for each card revealed
     /// this way."
     EnterAmplify(u32),
+    /// "As this enters, exile up to X creature cards from your graveyard.
+    /// It enters with three +1/+1 counters on it for each creature card
+    /// exiled this way." (Mimeoplasm, Revered One): X is the entering
+    /// spell's; the cards, chosen one at a time, are linked to the
+    /// permanent (CR 607.2a), `n` +1/+1 counters for each.
+    EnterExileGraveyard { kind: CardType, n: u32 },
     /// Tribute N (CR 702.104a): "As this creature enters, choose an
     /// opponent. That player may put an additional N +1/+1 counters on it
     /// as it enters." Paid, it is noted (`EnterNote::TributePaid`).
@@ -12436,6 +12442,7 @@ impl AbilityDef {
                     | Replacement::EnterWithCounterChoice { .. }
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
+                    | Replacement::EnterExileGraveyard { .. }
                     | Replacement::EnterTribute(_)
                     | Replacement::EnterReadAhead
                     | Replacement::EnterTappedUnlessPay(_)

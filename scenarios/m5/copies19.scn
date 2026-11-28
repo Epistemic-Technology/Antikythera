@@ -54,3 +54,75 @@ scenario "Esper Terra: chapter IV adds ten mana and returns her front face up" {
   assert battlefield A contains "Terra, Magical Adept"
   assert battlefield A lacks "Esper Terra"
 }
+
+scenario "Mimeoplasm: entering, it exiles up to X creature cards, three +1/+1 counters for each" {
+  battlefield A: "Swamp", "Forest", "Island", 2 "Plains"
+  hand A: "Mimeoplasm, Revered One"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Serra Angel", "Forest"
+  turn 1 A: cast "Mimeoplasm, Revered One" x 2
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Mimeoplasm, Revered One" +1/+1 6
+  assert exile A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Mimeoplasm: it may exile fewer than X" {
+  battlefield A: "Swamp", "Forest", "Island", 2 "Plains"
+  hand A: "Mimeoplasm, Revered One"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Mimeoplasm, Revered One" x 2
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Mimeoplasm, Revered One" +1/+1 3
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Mimeoplasm: {2} makes it a 0/0 copy of a card exiled with it that keeps the ability" {
+  battlefield A: "Swamp", "Forest", "Island", 6 "Plains"
+  hand A: "Mimeoplasm, Revered One"
+  graveyard A: "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Mimeoplasm, Revered One" x 2
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Mimeoplasm, Revered One" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert has "Serra Angel" flying
+  assert power "Serra Angel" 6
+  assert toughness "Serra Angel" 6
+}
+
+scenario "Mimeoplasm: as a copy, it may become another exiled card" {
+  battlefield A: "Swamp", "Forest", "Island", 6 "Plains"
+  hand A: "Mimeoplasm, Revered One"
+  graveyard A: "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Mimeoplasm, Revered One" x 2
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Mimeoplasm, Revered One" targeting "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: activate "Serra Angel" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has not "Hill Giant" flying
+  assert power "Hill Giant" 6
+}
+
+scenario "Mimeoplasm: only a card exiled with it may be copied" {
+  battlefield A: "Swamp", "Forest", "Island", 6 "Plains"
+  hand A: "Mimeoplasm, Revered One"
+  graveyard A: "Hill Giant"
+  exile A: "Serra Angel"
+  turn 1 A: cast "Mimeoplasm, Revered One" x 1
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Mimeoplasm, Revered One" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mimeoplasm, Revered One"
+}

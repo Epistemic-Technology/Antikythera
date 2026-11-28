@@ -6603,6 +6603,13 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
                 *later = format!("has {rest}");
             }
         }
+    } else if x.and_is
+        && let Some(second) = parts.get_mut(1)
+        && let Some(rest) = second.strip_prefix("it has ")
+    {
+        // "except it's 0/0 and has this ability" (Mimeoplasm, Revered
+        // One).
+        *second = format!("has {rest}");
     }
     list(&parts)
 }
@@ -13938,6 +13945,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && ctx.targets.get(*i).is_some_and(|t| target_noun(t) == "creature")
             {
                 o = "that creature".to_string();
+            }
+            // "Mimeoplasm becomes a copy of target creature card exiled
+            // with it": the source was just named.
+            if source {
+                let named = format!(" exiled with {}", this_ref(ctx.card));
+                if o.contains(&named) {
+                    o = o.replace(&named, " exiled with it");
+                }
             }
             // "Shards you control become copies of it until the next end
             // step." (Niko, Light of Hope): a plural group.
@@ -28761,6 +28776,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("Devour {} {n}", format!("{k:?}").to_lowercase())
             }
             crate::ast::Mechanic::Amplify(n) => format!("Amplify {n}"),
+            crate::ast::Mechanic::ExileEnters(k, n) => {
+                let k = format!("{k:?}").to_lowercase();
+                format!(
+                    "As {} enters, exile up to X {k} cards from your graveyard. It enters with {} +1/+1 counters on it for each {k} card exiled this way.",
+                    this_ref(card),
+                    count_words(Num::N(*n), "one")
+                )
+            }
             crate::ast::Mechanic::Tribute(n) => format!("Tribute {n}"),
             crate::ast::Mechanic::LivingWeapon => "Living weapon".to_string(),
             crate::ast::Mechanic::JobSelect => "Job select".to_string(),

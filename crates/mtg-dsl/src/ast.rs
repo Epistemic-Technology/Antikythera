@@ -3484,6 +3484,11 @@ pub enum Mechanic {
     /// from your hand that share a creature type with it; N +1/+1 counters
     /// for each.
     Amplify(u32),
+    /// `as this enters exile up to x creature card from your graveyard 3
+    /// counters each` (Mimeoplasm, Revered One): "As Mimeoplasm enters,
+    /// exile up to X creature cards from your graveyard. It enters with
+    /// three +1/+1 counters on it for each creature card exiled this way."
+    ExileEnters(mtg_core::card::CardType, u32),
     /// `tribute 2` (CR 702.104): as it enters, an opponent of your choice
     /// may put N +1/+1 counters on it; `if tribute not paid` after.
     Tribute(u32),

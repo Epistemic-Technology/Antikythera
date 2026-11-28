@@ -9434,7 +9434,10 @@ impl Compiler<'_> {
                 // with an additional +1/+1 counter on it. If you don't, it
                 // gains haste."
                 // CR 702.82a, 702.38a, 702.104a: devour, amplify, tribute.
-                Mechanic::Devour(..) | Mechanic::Amplify(_) | Mechanic::Tribute(_) => {
+                Mechanic::Devour(..)
+                | Mechanic::Amplify(_)
+                | Mechanic::Tribute(_)
+                | Mechanic::ExileEnters(..) => {
                     AbilityDef::Replacement(ReplacementAbility {
                         replaces: mtg_core::card::Replaces::Enters,
                         replacement: match m {
@@ -9443,6 +9446,9 @@ impl Compiler<'_> {
                                 n: *n,
                             },
                             Mechanic::Amplify(n) => mtg_core::card::Replacement::EnterAmplify(*n),
+                            Mechanic::ExileEnters(k, n) => {
+                                mtg_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
+                            }
                             Mechanic::Tribute(n) => mtg_core::card::Replacement::EnterTribute(*n),
                             _ => unreachable!("matched above"),
                         },
@@ -11115,6 +11121,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Reconfigure(_)
         | Mechanic::Cleave(..)
         | Mechanic::Devour(..)
+        | Mechanic::ExileEnters(..)
         | Mechanic::Amplify(_)
         | Mechanic::Tribute(_)
         | Mechanic::Station

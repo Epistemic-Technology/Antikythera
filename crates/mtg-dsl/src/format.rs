@@ -6249,6 +6249,7 @@ fn outcome(o: &Outcome) -> String {
         | Outcome::EnterWithCounterChoice { .. }
         | Outcome::EnterDevour { .. }
         | Outcome::EnterAmplify(_)
+        | Outcome::EnterExileGraveyard { .. }
         | Outcome::EnterTribute(_)
         | Outcome::EnterReadAhead => {
             unreachable!("an AST ability of its own")
@@ -11112,6 +11113,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())
                 }
                 crate::ast::Mechanic::Amplify(n) => format!("amplify {n}"),
+                crate::ast::Mechanic::ExileEnters(k, n) => format!(
+                    "as this enters exile up to x {} card from your graveyard {n} counters each",
+                    format!("{k:?}").to_lowercase()
+                ),
                 crate::ast::Mechanic::Tribute(n) => format!("tribute {n}"),
                 crate::ast::Mechanic::LivingWeapon => "living weapon".to_string(),
                 crate::ast::Mechanic::JobSelect => "job select".to_string(),
