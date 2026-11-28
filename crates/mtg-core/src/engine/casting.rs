@@ -629,6 +629,30 @@ impl GameState {
                 );
             }
         }
+        // CR 702.128a: a card given embalm, its embalm cost its mana cost,
+        // activated from the graveyard as a sorcery.
+        if !self.granted_embalm.is_empty() {
+            let a = self.pool.embalm_grant();
+            if let AbilityDef::Activated(ab) = self.pool.ability(a) {
+                for id in &self.granted_embalm {
+                    if self
+                        .objects
+                        .get(*id)
+                        .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
+                    {
+                        self.graveyard_ability_options(
+                            p,
+                            *id,
+                            a,
+                            ab,
+                            sorcery_timing,
+                            &sources,
+                            &mut options,
+                        );
+                    }
+                }
+            }
+        }
         // CR 113.6b: ways to cast and abilities a permanent gives cards in a
         // hand or graveyard ("Each instant and sorcery card in your
         // graveyard has flashback.").
@@ -7940,6 +7964,12 @@ impl GameState {
         p: PlayerId,
     ) -> ManaRequirement {
         let mut req = ab.cost.mana.requirements(x);
+        // "The embalm cost is equal to its mana cost." (CR 702.128a).
+        if ab.cost.own_mana
+            && let Some(o) = self.objects.get(source)
+        {
+            req.add(&self.pool.get(o.def).mana_cost.requirements(x));
+        }
         if x > 0
             && req.generic >= x
             && let Some(o) = self.objects.get(source)
@@ -18242,6 +18272,7 @@ impl GameState {
                 to,
                 harmonize,
                 free,
+                embalm,
             } => {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t
@@ -18250,7 +18281,9 @@ impl GameState {
                             .get(id)
                             .is_some_and(|o| o.zone == Zone::Graveyard)
                     {
-                        if *harmonize {
+                        if *embalm {
+                            self.granted_embalm.push(id);
+                        } else if *harmonize {
                             self.granted_harmonize.push(id);
                         } else {
                             self.granted_flashback.push(id);
@@ -23917,6 +23950,19 @@ impl GameState {
                     self.objects
                         .get(*id)
                         .is_none_or(|o| o.zone != Zone::Battlefield)
+                });
+                // "Exile this card from your graveyard ...: Create a token
+                // that's a copy of it" (embalm, CR 702.128a): the card in
+                // exile, its printed values (CR 707.2).
+                let left = left.filter(|id| {
+                    !(*of == Recipient::Source
+                        && self
+                            .lki
+                            .get(id)
+                            .is_some_and(|l| l.object.zone == Zone::Graveyard)
+                        && self
+                            .current_object(*id)
+                            .is_some_and(|n| self.objects[n].zone == Zone::Exile))
                 });
                 if let Some(left) = left {
                     if let Some(l) = self

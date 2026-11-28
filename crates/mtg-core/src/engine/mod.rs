@@ -643,6 +643,7 @@ impl GameState {
             granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
             granted_harmonize: Vec::new(),
+            granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -3845,6 +3846,7 @@ impl GameState {
         self.loyalty_any_time.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
+        self.granted_embalm.clear();
         // CR 603.7c: "when that creature dies this turn" ends unfired.
         // "Until your next turn, whenever ..." outlasts it, and "until the
         // end of your next turn" outlasts all but that turn's (CR 611.2b).

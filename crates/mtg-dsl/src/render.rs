@@ -12408,6 +12408,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::with_subject(*to, s, format!("{verb} all creature types")).until_eot()
         }
         Effect::GrantFlashback {
+            to, embalm: true, ..
+        } => {
+            // "Target creature card in your graveyard gains embalm until
+            // end of turn. The embalm cost is equal to its mana cost."
+            let s = ctx
+                .subj(*to)
+                .replacen(" from your graveyard", " in your graveyard", 1);
+            Clause::with_subject(
+                *to,
+                s,
+                format!(
+                    "{} embalm until end of turn. The embalm cost is equal to its mana cost",
+                    ctx.verb(*to, "gains", "gain")
+                ),
+            )
+        }
+        Effect::GrantFlashback {
             to,
             that_card,
             harmonize: true,

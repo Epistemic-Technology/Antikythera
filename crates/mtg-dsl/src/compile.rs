@@ -2162,6 +2162,7 @@ impl Compiler<'_> {
                 exactly: x.exactly,
                 own_name: x.own_name,
                 no_mana_cost: false,
+                colors_exactly: false,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -3922,6 +3923,7 @@ impl Compiler<'_> {
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             exile_self: c.exile_self,
+            own_mana: false,
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
             crew: c.crew,
@@ -7571,12 +7573,14 @@ impl Compiler<'_> {
                 to,
                 harmonize,
                 free,
+                embalm,
                 ..
             } => {
                 out.push(CoreEffect::GrantFlashback {
                     to: r(*to),
                     harmonize: *harmonize,
                     free: *free,
+                    embalm: *embalm,
                 });
             }
             Effect::LoyaltyAnyTime(f) => {

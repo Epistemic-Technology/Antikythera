@@ -2557,6 +2557,10 @@ pub struct GameState {
     /// Graveyard cards given harmonize until end of turn, castable for
     /// their mana cost (as their harmonize cost) while they stay there.
     pub granted_harmonize: Vec<ObjId>,
+    /// Graveyard cards given embalm until end of turn, its cost their
+    /// mana cost (CR 702.128a; `CardPool::embalm_grant`), while they stay
+    /// there.
+    pub granted_embalm: Vec<ObjId>,
     /// The spells cast this turn, by caster ("if you've cast a noncreature
     /// spell this turn"); inline, so copying the state rarely allocates.
     pub cast_this_turn: SmallVec<[(PlayerId, crate::card::CardRef); 4]>,
@@ -5169,6 +5173,11 @@ impl GameState {
             if ce.colors != crate::mana::ColorSet::default() {
                 c.colors = crate::mana::ColorSet::default();
             }
+        }
+        // "except it's a white Zombie in addition to its other types"
+        // (embalm): white instead of its colors.
+        if xd.copy_except.as_ref().is_some_and(|ce| ce.colors_exactly) {
+            c.colors = crate::mana::ColorSet::default();
         }
         for s in &xd.except_subtype_ids {
             if !c.subtypes.contains(s) {
