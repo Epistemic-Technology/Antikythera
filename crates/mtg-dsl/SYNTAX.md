@@ -369,7 +369,9 @@ subtypes `legendary` joins them ("he's a legendary 4/4 Human Villain
 creature in addition to his other types"); `noun creature` (wording: a
 spell's token copies' abilities say "sacrifice this creature", Face
 Yourself, not "this token"; `noun permanent`: "sacrifice this permanent",
-an artifact's copy of a creature, Minion Reflector). The template author writes the block from the
+an artifact's copy of a creature, Minion Reflector; `noun token`: "sacrifice
+this token" where a legendary card would print its name, Grub, Notorious
+Auntie). The template author writes the block from the
 sentence ("Create a token that's a copy of target creature, except it's an
 artifact in addition to its other types."). A second block, `except alt {
 ... }`, is for the copy effects written `with exceptions alt` (Ember Island
@@ -935,7 +937,8 @@ or more` ("creatures you control have total toughness 10 or greater"), `3
 different powers` ("you control three or more creatures with different
 powers", coven), `2 creatures died this turn` ("two or more creatures died
 this turn"), `creature died under your control this turn` (as they last
-existed, CR 700.4), `opponent controls more lands` ("an opponent controls
+existed, CR 700.4), `creature died under opponent's control this turn` ("a
+creature died under an opponent's control this turn"), `opponent controls more lands` ("an opponent controls
 more lands than you"), `void` ("a nonland permanent left the battlefield
 this turn or a spell was warped this turn", any player's; usually with
 `label "Void"`), `not your main phase` ("it isn't your main phase"), `cast
@@ -2148,7 +2151,10 @@ way." (Aether Spike).
 Blight (CR 701.68): `blight 2` is an effect ("blight 2": the controller
 puts two -1/-1 counters on a creature they control, chosen as it
 resolves; with none, nothing happens and `if you do` after `you may
-blight 2` fails, 701.68b) and a cost (`{T}, blight 1: ...` prints "{T},
+blight 2` fails, 701.68b; after it, `blighted creature` is that creature,
+"the blighted creature": `you may blight 1; if you do, create tapped and
+attacking token copy of blighted creature with exceptions`, Grub,
+Notorious Auntie) and a cost (`{T}, blight 1: ...` prints "{T},
 Blight 1: ..."; `additional cost blight 1` with `additional cost or {3}`
 prints "As an additional cost to cast this spell, blight 1 or pay {3}.").
 As a cost the engine puts the counters on the toughest creature its payer
@@ -2368,7 +2374,10 @@ only). A spell target may say what the spell targets:
 may be a spell or a permanent (CR 115.1): `target spell or creature`,
 `target spell or permanent with mana value 1 or greater` (the filter's
 other qualities apply to the spell too); `return target spell or
-creature to hand` returns a spell from the stack to its owner's hand. A group of
+creature to hand` returns a spell from the stack to its owner's hand;
+`target creature or spell` (`airbend up to 1 another target creature or
+spell`: "airbend up to one other target creature or spell", Aang, Swift
+Savior) is the same target printed with the permanent first. A group of
 targets can be one subject: `up to 2 target creature gets +2/+0`
 ("Up to two target creatures each get +2/+0"), later `targets 1 to 2`. A trailing
 `you control`, a leading `another`, and a type after two subtypes
@@ -5540,7 +5549,10 @@ hand", Deadly Brew).
 ("If that card is an enchantment card, it enters tapped and attacking.",
 Summoner's Grimoire, CR 508.4): after `put ... from hand onto
 battlefield`, the card put, if it matches, is tapped and attacking what
-the source attacks. `if Lesson card is milled this way late, you gain 2
+the source attacks. `if it put is Equipment, attach that token to this`
+("If it's an Equipment, attach it to The Invincible Iron Man."): the same
+check printed with "it", then the card put attached to the source (CR
+701.3; nothing happens to a card that isn't an Equipment). `if Lesson card is milled this way late, you gain 2
 life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled

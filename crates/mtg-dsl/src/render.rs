@@ -2377,6 +2377,16 @@ impl<'a> Ctx<'a> {
             ),
             Target::Spell(f) => self.spell_target_phrase(f),
             Target::SpellOr(f) => format!("target spell or {}", filter_phrase(f, self.card, false)),
+            // "another target creature or spell" (Aang, Swift Savior).
+            Target::OrSpell(f) if f.relation == Relation::Other => {
+                let mut g = f.clone();
+                crate::format::relation_any(&mut g);
+                format!(
+                    "another target {} or spell",
+                    filter_phrase(&g, self.card, false)
+                )
+            }
+            Target::OrSpell(f) => format!("target {} or spell", filter_phrase(f, self.card, false)),
             Target::PermanentOrSuspended(f) => {
                 format!(
                     "target {} or suspended card",
@@ -2822,6 +2832,7 @@ impl<'a> Ctx<'a> {
                 "the exiled card".to_string()
             }
             Recipient::ExiledCardOwner => "the exiled card's owner".to_string(),
+            Recipient::Blighted => "the blighted creature".to_string(),
             // The granting card is the quoted ability's holder's name
             // (`quoted_as`): "Sacrifice Blazing Torch: Blazing Torch
             // deals 2 damage to any target."
@@ -3392,6 +3403,7 @@ impl<'a> Ctx<'a> {
             Target::Filter(f) => filter_phrase(f, self.card, true),
             Target::Spell(f) => format!("{} spells", filter_phrase(f, self.card, false)),
             Target::SpellOr(f) => format!("spells and/or {}", filter_phrase(f, self.card, true)),
+            Target::OrSpell(f) => format!("{} and/or spells", filter_phrase(f, self.card, true)),
             Target::PermanentOrSuspended(f) => {
                 format!(
                     "{} and/or suspended cards",
@@ -3534,6 +3546,7 @@ fn target_noun(t: &Target) -> String {
         Target::Spell(_) => "spell".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
         Target::SpellOr(_) => "spell or permanent".to_string(),
+        Target::OrSpell(_) => "creature or spell".to_string(),
         Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
             "permanent or card".to_string()
         }
@@ -6544,9 +6557,14 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         t.short_name = None;
         token = t;
         &token
-    } else if is_spell(card) || card.types.contains(&CardType::Planeswalker) {
+    } else if x.token_noun || is_spell(card) || card.types.contains(&CardType::Planeswalker) {
         let mut t = card.clone();
         t.kind = Kind::Token;
+        if x.token_noun {
+            // "sacrifice this token", not the legend's name.
+            t.supertypes.clear();
+            t.short_name = None;
+        }
         t.types
             .retain(|t| !matches!(t, CardType::Instant | CardType::Sorcery));
         token = t;
@@ -19148,6 +19166,8 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::Drew => "you draw one or more cards this way".to_string(),
         // "If that card is an enchantment card" (Summoner's Grimoire).
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
+        // "If it's an Equipment" (The Invincible Iron Man).
+        ThisWayWording::ItIs => format!("it's {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => {
@@ -25570,9 +25590,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             with_article(&spell_noun(&card_filter_phrase(&both.0, card))),
             with_article(&spell_noun(&card_filter_phrase(&both.1, card)))
         ),
-        StaticCond::CreaturesDied { yours: true, .. } => {
-            "a creature died under your control this turn".to_string()
-        }
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::You, ..
+        } => "a creature died under your control this turn".to_string(),
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::Opponent,
+            ..
+        } => "a creature died under an opponent's control this turn".to_string(),
         StaticCond::CreaturesDied { n, .. } => {
             format!("{} creatures died this turn", or_more(*n))
         }
@@ -26962,6 +26986,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             Target::Filter(f)
             | Target::Spell(f)
             | Target::SpellOr(f)
+            | Target::OrSpell(f)
             | Target::PermanentOrSuspended(f)
             | Target::PermanentOrGraveyard(f)
             | Target::GraveyardCard { filter: f, .. }

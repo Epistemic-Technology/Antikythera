@@ -22076,6 +22076,8 @@ impl GameState {
                     let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
                     if let Choice::Target(Target::Object(id)) = options[k] {
                         self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
+                        // "the blighted creature" (Grub, Notorious Auntie).
+                        ctx.created = Some(id);
                     }
                 }
             }

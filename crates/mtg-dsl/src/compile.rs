@@ -3116,15 +3116,7 @@ impl Compiler<'_> {
                 let cast = |c: &mut Self, f: &Filter| cast_this_turn(c.filter(f), 1, false);
                 StaticCondition::And(Box::new(cast(self, a)), Box::new(cast(self, b)))
             }
-            StaticCond::CreaturesDied { n, yours } => at_least(
-                TurnEvent::Died,
-                if *yours {
-                    TurnWho::You
-                } else {
-                    TurnWho::Anyone
-                },
-                *n,
-            ),
+            StaticCond::CreaturesDied { n, who } => at_least(TurnEvent::Died, *who, *n),
             StaticCond::OpponentMoreLands => StaticCondition::OpponentMoreLands,
             StaticCond::OpponentHasMore(w) => StaticCondition::OpponentHasMore(*w),
             StaticCond::PlayerHand { who, n, at_most } => StaticCondition::PlayerHand {
@@ -3661,7 +3653,7 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 TargetSpec::SpellFiltered(self.pool.intern_filter(f))
             }
-            Target::SpellOr(f) => {
+            Target::SpellOr(f) | Target::OrSpell(f) => {
                 let f = self.filter(f);
                 TargetSpec::SpellOr(self.pool.intern_filter(f))
             }
@@ -4007,7 +3999,8 @@ impl Compiler<'_> {
             | Recipient::CreatedThatToken
             | Recipient::CreatedThatLand
             | Recipient::CreatedThatCard
-            | Recipient::CreatedExiledCard => CoreRecipient::CreatedObject,
+            | Recipient::CreatedExiledCard
+            | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,

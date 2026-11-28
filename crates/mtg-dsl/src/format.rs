@@ -233,6 +233,9 @@ fn format_inner(card: &Card) -> String {
         if x.permanent_noun {
             out.push_str("    noun permanent\n");
         }
+        if x.token_noun {
+            out.push_str("    noun token\n");
+        }
         if x.not_legendary && x.its_not {
             out.push_str("    its not legendary\n");
         } else if x.not_legendary {
@@ -362,6 +365,12 @@ impl Fmt {
                         Target::Filter(f) => format!("target {}", filter(f)),
                         Target::Spell(f) => spell_target(f),
                         Target::SpellOr(f) => format!("target spell or {}", filter(f)),
+                        Target::OrSpell(f) if f.relation == Relation::Other => {
+                            let mut g = f.clone();
+                            crate::format::relation_any(&mut g);
+                            format!("another target {} or spell", filter(&g))
+                        }
+                        Target::OrSpell(f) => format!("target {} or spell", filter(f)),
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }
@@ -538,6 +547,7 @@ impl Fmt {
             Recipient::CreatedThatLand => "that created land".to_string(),
             Recipient::CreatedThatCard => "that created card".to_string(),
             Recipient::CreatedExiledCard => "that exiled card".to_string(),
+            Recipient::Blighted => "blighted creature".to_string(),
             Recipient::ACardExiledWith => "a card exiled with this".to_string(),
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
@@ -5679,6 +5689,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::Returned => format!("you returned {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
+        ThisWayWording::ItIs => format!("it put is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -9502,12 +9513,14 @@ fn static_cond(c: &StaticCond) -> String {
             filter(&both.0),
             filter(&both.1)
         ),
-        StaticCond::CreaturesDied { n, yours: false } => {
-            format!("{n} creatures died this turn")
-        }
-        StaticCond::CreaturesDied { yours: true, .. } => {
-            "creature died under your control this turn".to_string()
-        }
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::You, ..
+        } => "creature died under your control this turn".to_string(),
+        StaticCond::CreaturesDied {
+            who: mtg_core::card::TurnWho::Opponent,
+            ..
+        } => "creature died under opponent's control this turn".to_string(),
+        StaticCond::CreaturesDied { n, .. } => format!("{n} creatures died this turn"),
         StaticCond::OpponentMoreLands => "opponent controls more lands".to_string(),
         StaticCond::PlayerHand { who, n, at_most } => format!(
             "{} hand {n} or {}",
@@ -10074,6 +10087,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Target::Filter(f)
                 | Target::Spell(f)
                 | Target::SpellOr(f)
+                | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
                 | Target::PermanentOrGraveyard(f)
                 | Target::GraveyardCard { filter: f, .. }

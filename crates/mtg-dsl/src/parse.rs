@@ -775,6 +775,7 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
     (&["that", "created", "land"], Recipient::CreatedThatLand),
     (&["that", "created", "card"], Recipient::CreatedThatCard),
     (&["that", "exiled", "card"], Recipient::CreatedExiledCard),
+    (&["blighted", "creature"], Recipient::Blighted),
     (&["exiled", "card", "owner"], Recipient::ExiledCardOwner),
     (
         &["a", "card", "exiled", "with", "this"],
@@ -1870,6 +1871,13 @@ impl P {
                         Some("noun") if self.word_at(1).as_deref() == Some("permanent") => {
                             self.pos += 2;
                             except.permanent_noun = true;
+                            self.end_stmt()?;
+                        }
+                        // "... sacrifice this token" in a legendary card's
+                        // copy of another creature (Grub, Notorious Auntie).
+                        Some("noun") if self.word_at(1).as_deref() == Some("token") => {
+                            self.pos += 2;
+                            except.token_noun = true;
                             self.end_stmt()?;
                         }
                         // "except his name is Absorbing Man".
@@ -6759,7 +6767,18 @@ impl P {
         if self.eat_words(&[
             "creature", "died", "under", "your", "control", "this", "turn",
         ]) {
-            return Ok(StaticCond::CreaturesDied { n: 1, yours: true });
+            return Ok(StaticCond::CreaturesDied {
+                n: 1,
+                who: mtg_core::card::TurnWho::You,
+            });
+        }
+        if self.eat_words(&[
+            "creature", "died", "under", "opponent's", "control", "this", "turn",
+        ]) {
+            return Ok(StaticCond::CreaturesDied {
+                n: 1,
+                who: mtg_core::card::TurnWho::Opponent,
+            });
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("creatures")
@@ -6767,7 +6786,10 @@ impl P {
         {
             let n = self.number()?;
             self.expect_words(&["creatures", "died", "this", "turn"])?;
-            return Ok(StaticCond::CreaturesDied { n, yours: false });
+            return Ok(StaticCond::CreaturesDied {
+                n,
+                who: mtg_core::card::TurnWho::Anyone,
+            });
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("creatures")
@@ -9871,14 +9893,22 @@ impl P {
         // `that card put is enchantment card`: "If that card is an
         // enchantment card" (Summoner's Grimoire): the card the resolution
         // just put onto the battlefield.
-        if self.eat_words(&["that", "card", "put", "is"]) {
+        let it = self.at_words(&["it", "put", "is"]);
+        if it || self.eat_words(&["that", "card", "put", "is"]) {
+            if it {
+                self.pos += 3;
+            }
             let (filter, card) = self.this_way_what()?;
             return Ok(ThisWayCond {
                 verb: mtg_core::card::ThisWay::PutOntoBattlefield,
                 filter,
                 card,
                 negated: false,
-                wording: ThisWayWording::ThatCardIs,
+                wording: if it {
+                    ThisWayWording::ItIs
+                } else {
+                    ThisWayWording::ThatCardIs
+                },
             });
         }
         // `excess damage dealt to creature an opponent controls this way`:
@@ -11020,7 +11050,9 @@ impl P {
             return Ok(Effect::IfExcessDamage(vec![s], to_that));
         }
         if self.at_word("if")
-            && (self.this_way_ahead() || self.at_words(&["if", "that", "card", "put", "is"]))
+            && (self.this_way_ahead()
+                || self.at_words(&["if", "that", "card", "put", "is"])
+                || self.at_words(&["if", "it", "put", "is"]))
         {
             self.pos += 1;
             let cond = self.this_way_cond()?;
@@ -20906,6 +20938,14 @@ impl P {
             self.pos += 2;
             return Ok(Target::SpellOr(self.filter()?));
         }
+        // "target creature or spell" (Aang, Swift Savior).
+        if self.at_words(&["creature", "or", "spell"]) {
+            self.pos += 3;
+            return Ok(Target::OrSpell(Filter {
+                types: vec![CardType::Creature],
+                ..Filter::default()
+            }));
+        }
         for (ws, spec) in TARGETS {
             if self.at_words_plural(ws) {
                 // "creature you don't control", "creature with flying",
@@ -27084,6 +27124,10 @@ fn other_target(spec: Target) -> Option<Target> {
         Target::Filter(mut f) if f.relation == Relation::Any => {
             f.relation = Relation::Other;
             Target::Filter(f)
+        }
+        Target::OrSpell(mut f) if f.relation == Relation::Any => {
+            f.relation = Relation::Other;
+            Target::OrSpell(f)
         }
         Target::GraveyardCard {
             mut filter,

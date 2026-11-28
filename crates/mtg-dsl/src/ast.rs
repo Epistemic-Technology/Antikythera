@@ -1098,6 +1098,9 @@ pub struct Except {
     /// `noun permanent`: "sacrifice this permanent" in a copy made by a
     /// noncreature permanent (Minion Reflector). Wording only.
     pub permanent_noun: bool,
+    /// `noun token`: "sacrifice this token" in a legendary card's copy of
+    /// another creature (Grub, Notorious Auntie). Wording only.
+    pub token_noun: bool,
 }
 
 /// What takes an activated ability's cost down (`reduced {1} each Town you
@@ -2087,6 +2090,10 @@ pub enum Target {
     /// `target spell or creature`, `target spell or permanent`: one target
     /// that is a spell or a permanent matching the filter (CR 115.1).
     SpellOr(Filter),
+    /// `target creature or spell`, `another target creature or spell`:
+    /// the same target as `SpellOr`, printed with the permanent first
+    /// ("up to one other target creature or spell", Aang, Swift Savior).
+    OrSpell(Filter),
     /// `target card from a graveyard`, `target instant card from your
     /// graveyard`: a card in a graveyard (whose: `Any`, `You`, `Opponents`).
     /// `graveyards`: `from graveyards` ("up to two target cards from
@@ -4386,10 +4393,11 @@ pub enum StaticCond {
     CastBoth(Box<(Filter, Filter)>),
     /// `2 creatures died this turn`: "two or more creatures died this
     /// turn"; `creature died under your control this turn`: "a creature
-    /// died under your control this turn" (`yours`, `n` 1).
+    /// died under your control this turn" (`who` you, `n` 1); `creature
+    /// died under an opponent's control this turn` (`who` opponent).
     CreaturesDied {
         n: u32,
-        yours: bool,
+        who: mtg_core::card::TurnWho,
     },
     /// `opponent controls more lands`: "an opponent controls more lands
     /// than you".
@@ -6003,6 +6011,12 @@ pub enum Recipient {
     /// If you do, create a token that's a copy of the exiled card", Nexus
     /// of Becoming); `exiled card` is a linked ability's (CR 607.2a).
     CreatedExiledCard,
+    /// `blighted creature`: the creature the blight just before it put
+    /// its counters on (the core `CreatedObject`, CR 701.68a), printed
+    /// "the blighted creature" ("you may blight 1. If you do, create a
+    /// tapped and attacking token that's a copy of the blighted
+    /// creature", Grub, Notorious Auntie).
+    Blighted,
     /// `a card exiled with this`: the card the source's linked ability
     /// exiled (the core `ExiledCard`, CR 607.2a), printed "a card exiled
     /// with this Saga" ("Create a token that's a copy of a card exiled
@@ -8922,6 +8936,9 @@ pub enum ThisWayWording {
     /// card" (Summoner's Grimoire), about the card just put onto the
     /// battlefield.
     ThatCardIs,
+    /// `it put is Equipment`: "If it's an Equipment" (The Invincible Iron
+    /// Man), the same check printed with "it".
+    ItIs,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):
