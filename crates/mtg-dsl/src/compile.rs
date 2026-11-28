@@ -4242,9 +4242,10 @@ impl Compiler<'_> {
                 min: *min,
                 max: *max,
             },
-            ChoiceKind::CardType { except, look } => CoreChoiceKind::CardType {
+            ChoiceKind::CardType { except, look, only } => CoreChoiceKind::CardType {
                 except: *except,
                 look: *look,
+                only: mtg_core::card::TypeSet::of(only.iter().copied()),
             },
         }
     }

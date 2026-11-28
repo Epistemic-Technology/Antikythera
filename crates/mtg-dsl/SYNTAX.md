@@ -5553,7 +5553,19 @@ greater, ...` is `if x 4 or more` printed "If X is 4 or greater".
 `put 1 +1/+1 counter on 1 chosen Snail you control` ("put a +1/+1
 counter on a Snail you control", Wick, the Whorled Mind): the controller
 chooses one of their permanents matching the filter as it resolves (not
-targeted, CR 608.2d); with none, nothing happens.
+targeted, CR 608.2d); with none, nothing happens. After it, `that token`
+is the permanent chosen ("It"): `put 3 +1/+1 counters on 1 chosen Cave
+you control; that token becomes 0/0 Elemental creature with haste
+indefinitely` prints "Put three +1/+1 counters on a Cave you control. It
+becomes a 0/0 Elemental creature with haste. It's still a land." (Cosmium
+Confluence: "It's still a land." when the filter is a land or a land
+type), `...; that token gains vigilance, trample until end of turn` "It
+gains vigilance and trample until end of turn." (Season of Gathering).
+`choose card type artifact or enchantment` ("Choose artifact or
+enchantment.", Season of Gathering) chooses one of those card types as the
+effect resolves (CR 608.2d; scenarios: `choose "1"` for the first), for
+`of chosen type` after it ("Destroy all permanents of the chosen type.");
+`choose card type` offers every card type.
 Two checks joined by "or": `either if that target 1 is with power 2 or
 less, if you control other Lizard, <sentence>` prints "If that creature's
 power is 2 or less or if you control another Lizard, ..." (Reptilian

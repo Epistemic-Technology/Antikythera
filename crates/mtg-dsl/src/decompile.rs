@@ -4269,7 +4269,11 @@ impl Decompiler<'_> {
                     .collect(),
             ),
             CoreChoiceKind::Number { min, max } => ChoiceKind::Number { min, max },
-            CoreChoiceKind::CardType { except, look } => ChoiceKind::CardType { except, look },
+            CoreChoiceKind::CardType { except, look, only } => ChoiceKind::CardType {
+                except,
+                look,
+                only: only.iter().collect(),
+            },
         }
     }
 }

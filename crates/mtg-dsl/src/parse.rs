@@ -1242,9 +1242,25 @@ impl P {
             } else {
                 None
             };
+            // `card type artifact or enchantment`: only these (Season of
+            // Gathering).
+            let mut only = Vec::new();
+            if except.is_none()
+                && let Some(t) = self.word_at(0).as_deref().and_then(card_type)
+            {
+                self.pos += 1;
+                only.push(t);
+                while self.at_word("or")
+                    && let Some(t) = self.word_at(1).as_deref().and_then(card_type)
+                {
+                    self.pos += 2;
+                    only.push(t);
+                }
+            }
             return Ok(ChoiceKind::CardType {
                 except,
                 look: false,
+                only,
             });
         }
         if self.eat_words(&["creature", "type", "among"]) {
@@ -14821,6 +14837,7 @@ impl P {
                 ) && !self.at_words(&["creature", "card", "exiled", "with"]))
                     || self.at_words(&["odd", "or", "even"])
                     || self.at_words(&["card", "name"])
+                    || self.at_words(&["card", "type"])
                     || self.at_word("number")
                     || self.at_words(&["nonland", "card", "name"]) =>
             {

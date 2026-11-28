@@ -2164,6 +2164,9 @@ pub enum ChoiceKind {
     CardType {
         except: Option<mtg_core::card::CardType>,
         look: bool,
+        /// `card type artifact or enchantment`: "Choose artifact or
+        /// enchantment." (Season of Gathering): only these.
+        only: Vec<mtg_core::card::CardType>,
     },
     /// `colors of choice`: "the color or colors of your choice".
     Colors,

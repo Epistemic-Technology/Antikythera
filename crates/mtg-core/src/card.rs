@@ -8481,6 +8481,10 @@ pub enum ChoiceKind {
     CardType {
         except: Option<CardType>,
         look: bool,
+        /// "Choose artifact or enchantment." (Season of Gathering): only
+        /// these card types are offered (empty: every one).
+        #[serde(default)]
+        only: TypeSet,
     },
 }
 

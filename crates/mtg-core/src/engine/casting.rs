@@ -12882,7 +12882,7 @@ impl GameState {
             // "look at an opponent's hand, then choose a card type other
             // than creature": `choose "N"`, the card types in CR 205.2a's
             // order, the excepted one left out.
-            ChoiceKind::CardType { except, look } => {
+            ChoiceKind::CardType { except, look, only } => {
                 use crate::card::CardType as T;
                 if look {
                     self.look_at_opponents_hand(p);
@@ -12899,7 +12899,7 @@ impl GameState {
                     T::Sorcery,
                 ]
                 .into_iter()
-                .filter(|t| Some(*t) != except)
+                .filter(|t| Some(*t) != except && (only.is_empty() || only.contains(*t)))
                 .collect();
                 let options: Vec<Choice> = (0..types.len()).map(Choice::Mode).collect();
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);

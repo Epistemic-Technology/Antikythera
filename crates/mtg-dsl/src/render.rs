@@ -1953,6 +1953,11 @@ struct Ctx<'a> {
     /// A "Choose ... target ..." sentence was printed: "Double the number
     /// of +1/+1 counters on each of them." (Solidarity of Heroes).
     chose_targets: bool,
+    /// The permanent last put counters on by `AddCountersChosen` is a land
+    /// ("Put three +1/+1 counters on a Cave you control. It becomes a 0/0
+    /// Elemental creature with haste. It's still a land.", Cosmium
+    /// Confluence).
+    chosen_land: bool,
     /// The target last named "the chosen creature": its controller is
     /// "its controller" after it (Expel the Unworthy).
     chosen_said: Option<usize>,
@@ -2107,6 +2112,7 @@ impl<'a> Ctx<'a> {
             it_target: None,
             attached_by_type: false,
             chose_targets: false,
+            chosen_land: false,
             chosen_said: None,
             delayed_that: false,
             eot_first: false,
@@ -5242,6 +5248,11 @@ fn choice_noun(k: &ChoiceKind) -> String {
         } => "a number".to_string(),
         ChoiceKind::Number { min, max } => format!("a number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
+        // "Choose artifact or enchantment." (Season of Gathering).
+        ChoiceKind::CardType { only, .. } if !only.is_empty() => {
+            let nouns: Vec<String> = only.iter().map(|t| type_noun(*t).to_string()).collect();
+            or_list(&nouns)
+        }
         ChoiceKind::CardType { except, .. } => match except {
             Some(t) => format!("a card type other than {}", type_noun(*t)),
             None => "a card type".to_string(),
@@ -12112,6 +12123,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
         } => {
             let c = counters(*count, *kind);
+            ctx.chosen_land = filter.types.contains(&CardType::Land)
+                || filter.subtypes.iter().any(|s| {
+                    matches!(
+                        s.as_str(),
+                        "Plains" | "Island" | "Swamp" | "Mountain" | "Forest" | "Cave" | "Desert"
+                            | "Gate" | "Lair" | "Locus" | "Sphere" | "Town"
+                    )
+                });
             Clause::imperative(format!(
                 "put {c} on {}",
                 with_article(&filter_phrase(filter, ctx.card, false))
@@ -16588,7 +16607,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "still a land" sentence.
             let land_source = ctx.card.types.contains(&CardType::Land)
                 && !matches!(*to, Recipient::Target(_));
-            if (land_source || land_target || attached_land)
+            let chosen_land = *to == Recipient::CreatedObject && ctx.chosen_land;
+            if (land_source || land_target || attached_land || chosen_land)
                 && !types.contains(&CardType::Land)
                 && !creature_target
             {

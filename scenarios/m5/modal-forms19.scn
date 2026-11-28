@@ -1,0 +1,69 @@
+# Modal forms, one-off choices and trigger forms of the nineteenth wave.
+
+scenario "Cosmium Confluence: three counters on a chosen Cave, which becomes a 0/0 Elemental with haste" {
+  battlefield A: 5 "Forest", "Secret Tunnel"
+  battlefield B: "Glorious Anthem"
+  hand A: "Cosmium Confluence"
+  turn 1 A: cast "Cosmium Confluence" mode 5 targeting "Glorious Anthem"
+  run_to turn 1 postcombat_main
+  assert counters "Secret Tunnel" +1/+1 3
+  assert is "Secret Tunnel" creature
+  assert is "Secret Tunnel" land
+  assert is "Secret Tunnel" "Elemental"
+  assert power "Secret Tunnel" 3
+  assert has "Secret Tunnel" haste
+  assert graveyard B contains "Glorious Anthem"
+}
+
+scenario "Cosmium Confluence: a Cave found, then the counters twice on one Cave" {
+  battlefield A: 5 "Forest", "Secret Tunnel"
+  hand A: "Cosmium Confluence"
+  library A: "Captivating Cave", 3 "Forest"
+  turn 1 A: cast "Cosmium Confluence" mode 4
+  turn 1 A: choose "Secret Tunnel"
+  turn 1 A: choose "Secret Tunnel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Captivating Cave"
+  assert tapped "Captivating Cave"
+  assert counters "Secret Tunnel" +1/+1 6
+  assert power "Secret Tunnel" 6
+}
+
+# Season of Gathering: "Choose artifact or enchantment. Destroy all
+# permanents of the chosen type." (`choose "1"` is artifact, `"2"`
+# enchantment).
+scenario "Season of Gathering: enchantments destroyed, then draw equal to the greatest power" {
+  battlefield A: 6 "Forest", "Hill Giant"
+  battlefield B: "Glorious Anthem", "Ornithopter"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 14
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Glorious Anthem"
+  assert battlefield B contains "Ornithopter"
+  assert hand A count 3
+}
+
+scenario "Season of Gathering: a +1/+1 counter, vigilance and trample, and artifacts destroyed" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  battlefield B: "Glorious Anthem", "Ornithopter"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 9
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" vigilance
+  assert has "Grizzly Bears" trample
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Glorious Anthem"
+}
+
+scenario "Season of Gathering: the same mode five times" {
+  battlefield A: 6 "Forest", "Grizzly Bears"
+  hand A: "Season of Gathering"
+  turn 1 A: cast "Season of Gathering" mode 5
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 5
+  assert power "Grizzly Bears" 7
+}

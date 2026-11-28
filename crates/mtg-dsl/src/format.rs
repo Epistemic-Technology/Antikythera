@@ -11925,6 +11925,13 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { only, .. } if !only.is_empty() => format!(
+            "card type {}",
+            only.iter()
+                .map(|t| crate::render::type_noun(*t))
+                .collect::<Vec<_>>()
+                .join(" or ")
+        ),
         ChoiceKind::CardType { except, .. } => match except {
             Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
             None => "card type".to_string(),
