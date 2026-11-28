@@ -3082,11 +3082,13 @@ impl Decompiler<'_> {
                 to,
                 harmonize,
                 free,
+                embalm,
             } => Effect::GrantFlashback {
                 to: Self::recipient(*to),
                 that_card: false,
                 harmonize: *harmonize,
                 free: *free,
+                embalm: *embalm,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {

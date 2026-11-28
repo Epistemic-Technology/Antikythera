@@ -8103,6 +8103,13 @@ pub enum Effect {
         /// Newt): the flashback cost is {0}, not the mana cost.
         #[serde(default)]
         free: bool,
+        /// "Target creature card in your graveyard gains embalm until end
+        /// of turn. The embalm cost is equal to its mana cost." (CR
+        /// 702.128a; Cursecloth Wrappings) instead: its owner may activate
+        /// the pool's embalm ability (`CardPool::embalm_grant`) from the
+        /// graveyard this turn.
+        #[serde(default)]
+        embalm: bool,
     },
     /// "Creature cards in your graveyard gain \"You may cast this card from
     /// your graveyard\" until end of turn." (Case of the Uneaten Feast):
@@ -11553,6 +11560,11 @@ pub struct Cost {
     /// "Exile this card from your graveyard" (an ability activated from
     /// the graveyard).
     pub exile_self: bool,
+    /// "The embalm cost is equal to its mana cost." (CR 702.128a, a
+    /// granted embalm): the source card's mana cost is paid besides
+    /// `mana`.
+    #[serde(default)]
+    pub own_mana: bool,
     /// "Exile this artifact": the permanent exiles itself from the
     /// battlefield as the cost is paid (CR 602.2b).
     #[serde(default)]
@@ -11872,6 +11884,7 @@ impl Cost {
             uncopyable: false,
             discard_self: false,
             exile_self: false,
+            own_mana: false,
             exile_this: false,
             exile_hand: false,
             crew: 0,
@@ -12647,6 +12660,15 @@ pub struct CopyExcept {
     /// name of the card whose copy effect this is.
     #[serde(default)]
     pub own_name: bool,
+    /// "and has no mana cost" (embalm, eternalize; CR 707.9b): the copy
+    /// has no mana cost, so its mana value is 0 (`GameState::mana_value`).
+    #[serde(default)]
+    pub no_mana_cost: bool,
+    /// "except it's a white Zombie in addition to its other types"
+    /// (embalm, CR 702.128a): `colors` replace its colors; its types stay
+    /// and `subtypes` are added.
+    #[serde(default)]
+    pub colors_exactly: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
@@ -14019,6 +14041,10 @@ impl DefFlags {
     /// "can't be sacrificed", had or granted (`AbilityDef::CantBeSacrificed`):
     /// sacrifices then check it (`GameState::cant_sac_sources`).
     const CANT_SAC: u64 = 1 << 52;
+    /// An `Effect::Meld` (Graf Rats): a permanent whose card has one and
+    /// whose definition isn't its card's may be melded (CR 712.8g; see
+    /// `GameState::mana_value`).
+    const MELDS: u64 = 1 << 57;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -14189,6 +14215,10 @@ impl DefFlags {
         self.has(DefFlags::TOKEN_COPIES)
     }
 
+    pub const fn has_meld(self) -> bool {
+        self.has(DefFlags::MELDS)
+    }
+
     pub const fn has_cant_sac(self) -> bool {
         self.has(DefFlags::CANT_SAC)
     }
@@ -14283,6 +14313,14 @@ impl DefFlags {
                         ..
                     })
                 )
+            }),
+        );
+        flags.set(
+            DefFlags::MELDS,
+            abilities.iter().any(|a| {
+                a.all_effects()
+                    .iter()
+                    .any(|e| matches!(e, Effect::Meld { .. }))
             }),
         );
         flags.set(
@@ -14854,6 +14892,13 @@ pub struct CardPool {
     assassin: Option<Subtype>,
     /// The creature types of the pool's prowl cards (CR 702.76a).
     prowl_types: Vec<Subtype>,
+    /// Embalm as a grant gives it (CR 702.128a; `Effect::GrantFlashback`'s
+    /// `embalm`): "Exile this card from your graveyard and pay its mana
+    /// cost: Create a token that's a copy of it, except it's a white
+    /// Zombie in addition to its other types and has no mana cost.
+    /// Activate only as a sorcery." The exceptions are `embalm_except`'s.
+    embalm_grant: AbilityId,
+    embalm_except: CardRef,
 }
 
 /// The inherent triggered abilities of the monarch (CR 725.2), the
@@ -14951,6 +14996,8 @@ impl CardPool {
             desig: DesigBuiltins::default(),
             assassin: None,
             prowl_types: Vec::new(),
+            embalm_grant: AbilityId(0),
+            embalm_except: CardRef(0),
         };
         for c in Color::ALL {
             let id = pool.subtype(c.basic_land_type());
@@ -15258,6 +15305,7 @@ impl CardPool {
                 .ability(ward)
                 .build(),
         );
+        pool.add_embalm_grant();
         for (kind, slot) in [
             (CounterKind::MinusOneMinusOne, 0),
             (CounterKind::PlusOnePlusOne, 1),
@@ -15632,6 +15680,58 @@ impl CardPool {
 
     /// The definition a face-down object has (CR 708.2a); with ward {2}
     /// for disguise.
+    /// The embalm ability a grant gives a graveyard card (CR 702.128a).
+    pub fn embalm_grant(&self) -> AbilityId {
+        self.embalm_grant
+    }
+
+    /// The built-in embalm ability (`embalm_grant`) and the definition
+    /// holding its token's exceptions (CR 702.128a, 707.9b).
+    fn add_embalm_grant(&mut self) {
+        let except = CopyExcept {
+            subtypes: vec!["Zombie".to_string()],
+            colors: crate::mana::ColorSet::default().with(Color::White),
+            colors_exactly: true,
+            no_mana_cost: true,
+            ..CopyExcept::default()
+        };
+        // Named only for logs: it is never an object of its own.
+        self.embalm_except = self.add(
+            Builder::new("embalm token exceptions", "")
+                .types([CardType::Creature])
+                .copy_except(except)
+                .build(),
+        );
+        self.embalm_grant = self.register(AbilityDef::Activated(ActivatedAbility {
+            cost: Cost {
+                exile_self: true,
+                own_mana: true,
+                ..Cost::default()
+            },
+            targets: Vec::new(),
+            effects: vec![Effect::CreateTokenCopy {
+                of: Recipient::Source,
+                except: false,
+                count: Num::N(1),
+                tapped: false,
+                who: None,
+                except_from: Some(self.embalm_except),
+            }],
+            sorcery_speed: true,
+            per_turn: 0,
+            conditions: Vec::new(),
+            once_ever: false,
+            from_hand: false,
+            cycling: false,
+            from_graveyard: true,
+            keyword: None,
+            text: "Embalm".to_string(),
+            reduction: None,
+            counted: false,
+            activators: None,
+        }));
+    }
+
     pub fn face_down(&self, ward: bool) -> CardRef {
         if ward {
             self.face_down_ward

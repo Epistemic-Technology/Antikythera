@@ -629,6 +629,30 @@ impl GameState {
                 );
             }
         }
+        // CR 702.128a: a card given embalm, its embalm cost its mana cost,
+        // activated from the graveyard as a sorcery.
+        if !self.granted_embalm.is_empty() {
+            let a = self.pool.embalm_grant();
+            if let AbilityDef::Activated(ab) = self.pool.ability(a) {
+                for id in &self.granted_embalm {
+                    if self
+                        .objects
+                        .get(*id)
+                        .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
+                    {
+                        self.graveyard_ability_options(
+                            p,
+                            *id,
+                            a,
+                            ab,
+                            sorcery_timing,
+                            &sources,
+                            &mut options,
+                        );
+                    }
+                }
+            }
+        }
         // CR 113.6b: ways to cast and abilities a permanent gives cards in a
         // hand or graveyard ("Each instant and sorcery card in your
         // graveyard has flashback.").
@@ -1226,9 +1250,7 @@ impl GameState {
                         .get(t)
                         .or_else(|| self.lki.get(&t).map(|l| &l.object))
                 })
-                .map_or(0, |o| {
-                    self.pool.get(o.def).mana_cost.devotion(*colors) as usize
-                }),
+                .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize),
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
@@ -1262,7 +1284,7 @@ impl GameState {
                                 f.matches(*id, o.owner, &c, None, Some(you))
                                     && self.status_ok(f, *id)
                             })
-                            .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                            .then(|| self.mana_value(o))
                         })
                         .collect()
                 } else {
@@ -1275,7 +1297,7 @@ impl GameState {
                                 f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                                     && self.status_ok(f, *id)
                             })
-                            .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                            .then(|| self.mana_value(o))
                         })
                         .collect()
                 };
@@ -1488,13 +1510,12 @@ impl GameState {
             // "that card's mana value": the card revealed this way, as it
             // last existed once it has moved (CR 608.2h).
             CountExpr::CardManaValue => {
-                let def = ctx.created.and_then(|id| {
+                let obj = ctx.created.and_then(|id| {
                     self.objects
                         .get(id)
-                        .map(|o| o.def)
-                        .or_else(|| self.lki.get(&id).map(|l| l.object.def))
+                        .or_else(|| self.lki.get(&id).map(|l| &l.object))
                 });
-                return def.map_or(0, |d| self.pool.get(d).mana_cost.mana_value());
+                return obj.map_or(0, |o| self.mana_value(o));
             }
             CountExpr::ExiledCardManaValue => {
                 return self
@@ -1503,27 +1524,26 @@ impl GameState {
                     .filter(|l| l.source == ctx.source)
                     .filter_map(|l| self.objects.get(l.card))
                     .filter(|o| o.zone == Zone::Exile)
-                    .map(|o| self.pool.get(o.def).mana_cost.mana_value())
+                    .map(|o| self.mana_value(o))
                     .sum();
             }
             CountExpr::TargetManaValue(n) => {
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
                     return 0;
                 };
-                let def = self
+                let obj = self
                     .objects
                     .get(*id)
-                    .map(|o| o.def)
-                    .or_else(|| self.lki.get(id).map(|l| l.object.def));
+                    .or_else(|| self.lki.get(id).map(|l| &l.object));
                 // CR 202.3e: on the stack, X is its chosen value.
-                return def.map_or(0, |d| {
-                    let cost = &self.pool.get(d).mana_cost;
+                return obj.map_or(0, |o| {
+                    let cost = &self.pool.get(o.def).mana_cost;
                     let xs = cost
                         .symbols()
                         .iter()
                         .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
                         .count();
-                    cost.mana_value() + self.x_of(*id) * u32::try_from(xs).unwrap_or(0)
+                    self.mana_value(o) + self.x_of(*id) * u32::try_from(xs).unwrap_or(0)
                 });
             }
             CountExpr::GreatestPower(f) => {
@@ -1617,8 +1637,8 @@ impl GameState {
             CountExpr::Devotion(colors) => {
                 return self
                     .permanents_of(you)
-                    .filter_map(|id| self.characteristics(id))
-                    .map(|c| self.pool.get(c.def).mana_cost.devotion(*colors))
+                    .filter(|id| self.characteristics(*id).is_some())
+                    .map(|id| self.mana_cost_of(&self.objects[id]).devotion(*colors))
                     .sum();
             }
             CountExpr::TargetLibrary(n) => match ctx.targets.get(*n) {
@@ -1635,7 +1655,7 @@ impl GameState {
                         let c = self.characteristics(*id)?;
                         (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                             && self.status_ok(f, *id))
-                        .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                        .then(|| self.mana_value(o))
                     })
                     .max()
                     .unwrap_or(0);
@@ -1677,8 +1697,8 @@ impl GameState {
             CountExpr::GreatestManaValue => {
                 return self
                     .permanents_of(you)
-                    .filter_map(|id| self.characteristics(id))
-                    .map(|c| self.pool.get(c.def).mana_cost.mana_value())
+                    .filter(|id| self.characteristics(*id).is_some())
+                    .map(|id| self.mana_value(&self.objects[id]))
                     .max()
                     .unwrap_or(0);
             }
@@ -2104,9 +2124,7 @@ impl GameState {
                         .then(|| match stat {
                             crate::card::Stat::Power => i64::from(c.power()),
                             crate::card::Stat::Toughness => i64::from(c.toughness()),
-                            crate::card::Stat::ManaValue => {
-                                i64::from(self.pool.get(c.def).mana_cost.mana_value())
-                            }
+                            crate::card::Stat::ManaValue => i64::from(self.mana_value(o)),
                         })
                     })
                     .sum();
@@ -2130,20 +2148,19 @@ impl GameState {
                 u32::try_from(v.max(0)).unwrap_or(0)
             }),
             Stat::ManaValue => {
-                let def = self
+                let obj = self
                     .objects
                     .get(id)
-                    .map(|o| o.def)
-                    .or_else(|| self.lki.get(&id).map(|l| l.object.def));
+                    .or_else(|| self.lki.get(&id).map(|l| &l.object));
                 // CR 202.3e: on the stack, X is its chosen value.
-                def.map_or(0, |d| {
-                    let cost = &self.pool.get(d).mana_cost;
+                obj.map_or(0, |o| {
+                    let cost = &self.pool.get(o.def).mana_cost;
                     let xs = cost
                         .symbols()
                         .iter()
                         .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
                         .count();
-                    cost.mana_value() + self.x_of(id) * u32::try_from(xs).unwrap_or(0)
+                    self.mana_value(o) + self.x_of(id) * u32::try_from(xs).unwrap_or(0)
                 })
             }
         }
@@ -2832,7 +2849,7 @@ impl GameState {
         };
         while done < n && !cands.is_empty() {
             if let Some(b) = budget {
-                cands.retain(|id| self.pool.get(self.objects[*id].def).mana_cost.mana_value() <= b);
+                cands.retain(|id| self.mana_value(&self.objects[*id]) <= b);
                 if cands.is_empty() {
                     break;
                 }
@@ -2869,7 +2886,7 @@ impl GameState {
             };
             cands.retain(|c| *c != id);
             if let Some(b) = budget.as_mut() {
-                *b = b.saturating_sub(self.pool.get(self.objects[id].def).mana_cost.mana_value());
+                *b = b.saturating_sub(self.mana_value(&self.objects[id]));
             }
             match act {
                 ChooseAct::FromBatch => ctx.created = Some(id),
@@ -3512,7 +3529,7 @@ impl GameState {
                     && (one.status.mana_value_x
                         || one.mana_value.is_none_or(|(cmp, n)| {
                             cmp.holds(
-                                self.pool.get(l.object.def).mana_cost.mana_value(),
+                                self.mana_value(&l.object),
                                 u32::from(n),
                             )
                         }))
@@ -3542,15 +3559,19 @@ impl GameState {
         let Some(Target::Object(t)) = ctx.targets.get(usize::from(target)).copied() else {
             return false;
         };
-        let Some(tc) = self.characteristics_or_lki(t) else {
+        let Some(tc) = self
+            .objects
+            .get(t)
+            .or_else(|| self.lki.get(&t).map(|l| &l.object))
+        else {
             return false;
         };
-        let mv = self.pool.get(tc.def).mana_cost.mana_value();
+        let mv = self.mana_value(tc);
         let you = ctx.controller;
         self.permanents_of(you).any(|id| {
             self.characteristics(id).is_some_and(|c| {
                 filter.matches(id, you, &c, Some(ctx.source), Some(you))
-                    && self.pool.get(c.def).mana_cost.mana_value() > mv
+                    && self.mana_value(&self.objects[id]) > mv
             }) && self.status_ok(filter, id)
         })
     }
@@ -3778,7 +3799,7 @@ impl GameState {
                 f.is_none_or(|f| {
                     f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
                 })
-                .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                .then(|| self.mana_value(o))
             })
             .max()
             .unwrap_or(0)
@@ -4845,7 +4866,7 @@ impl GameState {
                 // The mana value isn't a characteristic `matches` sees.
                 spells.is_some_and(|f| {
                     f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                        .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                         && f.matches(card, p, &chars, src, Some(p))
                 })
             }
@@ -4926,7 +4947,7 @@ impl GameState {
             return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
         }
         let instant_speed = def.is_instant() || self.has_flash(p, def, top);
-        let mv = def.mana_cost.mana_value();
+        let mv = self.mana_value(&self.objects[top]);
         (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
             && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
@@ -4961,9 +4982,8 @@ impl GameState {
         if o.zone != Zone::Hand || o.owner != p {
             return None;
         }
-        let def = self.pool.get(o.def);
         let chars = self.base_characteristics(o);
-        let mv = def.mana_cost.mana_value();
+        let mv = self.mana_value(o);
         for (who, f) in &self.next_spell_free {
             if *who == p
                 && f.mana_value
@@ -5064,7 +5084,6 @@ impl GameState {
             if s.zone != Zone::Battlefield || s.controller != p || o.zone != Zone::Exile {
                 continue;
             }
-            let def = self.pool.get(o.def);
             let chars = self.card_characteristics(o);
             let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
             for a in &self.pool.get(s.def).ability_ids {
@@ -5115,7 +5134,7 @@ impl GameState {
                 // The mana value isn't a characteristic `matches` sees.
                 let spell = spells.as_ref().is_some_and(|f| {
                     f.mana_value
-                        .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                        .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                         && f.matches(l.card, p, &chars, Some(l.source), Some(p))
                 });
                 spell_ok |= spell;
@@ -5173,12 +5192,11 @@ impl GameState {
                         {
                             continue;
                         }
-                        let def = self.pool.get(o.def);
                         let chars = self.card_characteristics(o);
                         let spell = spells.as_ref().is_some_and(|f| {
-                            f.mana_value.is_none_or(|(cmp, n)| {
-                                cmp.holds(def.mana_cost.mana_value(), u32::from(n))
-                            }) && f.matches(card, p, &chars, Some(s), Some(p))
+                            f.mana_value
+                                .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
+                                && f.matches(card, p, &chars, Some(s), Some(p))
                         });
                         if let Some(e) = out.iter_mut().find(|(c, ..)| *c == card) {
                             e.1 |= *lands;
@@ -7232,22 +7250,21 @@ impl GameState {
         let mv = if let Some(n) = discover {
             n + 1
         } else {
-            let def = self
+            let obj = self
                 .objects
                 .get(ctx.source)
-                .map(|o| o.def)
-                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
-            let Some(def) = def else {
+                .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object));
+            let Some(obj) = obj else {
                 return;
             };
-            self.pool.get(def).mana_cost.mana_value()
+            self.mana_value(obj)
         };
         let mut exiled: Vec<ObjId> = Vec::new();
         let mut hit = None;
         while let Some(top) = self.player(p).library.last().copied() {
             let new = self.move_object(top, Zone::Exile, true);
             let d = self.pool.get(self.objects[new].def);
-            if !d.is_land() && d.mana_cost.mana_value() < mv {
+            if !d.is_land() && self.mana_value(&self.objects[new]) < mv {
                 hit = Some(new);
                 break;
             }
@@ -7257,9 +7274,11 @@ impl GameState {
         // Mother Lode): kept before it is cast.
         if discover.is_some()
             && let Some(h) = hit
-            && let Some(log) = self.this_way.as_mut()
         {
-            log.discovered = Some(self.pool.get(self.objects[h].def).mana_cost.mana_value());
+            let mv = self.mana_value(&self.objects[h]);
+            if let Some(log) = self.this_way.as_mut() {
+                log.discovered = Some(mv);
+            }
         }
         if let Some(h) = hit
             && !self.offer_exile_cast_by(h, AltCast::Free, p)
@@ -7731,11 +7750,7 @@ impl GameState {
                         // so only one some target fits with (CR 601.2c).
                         if ab.cost.sacrifice_sets_x() {
                             c.retain(|cand| {
-                                let mv = self
-                                    .pool
-                                    .get(self.objects[*cand].def)
-                                    .mana_cost
-                                    .mana_value();
+                                let mv = self.mana_value(&self.objects[*cand]);
                                 ab.targets
                                     .iter()
                                     .all(|spec| self.x_fits_from(p, *spec, id, id, mv))
@@ -7995,6 +8010,12 @@ impl GameState {
         p: PlayerId,
     ) -> ManaRequirement {
         let mut req = ab.cost.mana.requirements(x);
+        // "The embalm cost is equal to its mana cost." (CR 702.128a).
+        if ab.cost.own_mana
+            && let Some(o) = self.objects.get(source)
+        {
+            req.add(&self.pool.get(o.def).mana_cost.requirements(x));
+        }
         if x > 0
             && req.generic >= x
             && let Some(o) = self.objects.get(source)
@@ -8425,7 +8446,7 @@ impl GameState {
             && a.cost.sacrifice_sets_x()
             && let Some(s) = sacrifice
         {
-            let x = self.pool.get(self.objects[s].def).mana_cost.mana_value();
+            let x = self.mana_value(&self.objects[s]);
             self.x_values.push((obj, x));
         }
         // The grant this instance of the ability came from (CR 113.2c),
@@ -8503,10 +8524,10 @@ impl GameState {
         self.sacrifice_candidates(p, f, spell)
             .into_iter()
             .filter(|c| {
-                let Some(ch) = self.characteristics(*c) else {
+                if self.characteristics(*c).is_none() {
                     return false;
-                };
-                let mv = self.pool.get(ch.def).mana_cost.mana_value();
+                }
+                let mv = self.mana_value(&self.objects[*c]);
                 let mut r = *req;
                 adjust_generic(&mut r, -i32::try_from(mv).unwrap_or(i32::MAX));
                 let left: Vec<(ObjId, Mana)> =
@@ -8524,7 +8545,7 @@ impl GameState {
     fn cost_mv_totals(&self, p: PlayerId, f: &crate::card::ObjFilter, source: ObjId) -> u64 {
         let mut sums: u64 = 0;
         for c in self.sacrifice_candidates(p, f, source) {
-            let mv = self.pool.get(self.objects[c].def).mana_cost.mana_value();
+            let mv = self.mana_value(&self.objects[c]);
             if mv < 64 {
                 sums |= (sums << mv) | (1u64 << mv);
             }
@@ -8543,7 +8564,7 @@ impl GameState {
         source: ObjId,
         total: u32,
     ) -> SmallVec<[ObjId; 4]> {
-        let mv = |s: &Self, c: ObjId| s.pool.get(s.objects[c].def).mana_cost.mana_value();
+        let mv = |s: &Self, c: ObjId| s.mana_value(&s.objects[c]);
         // Whether `left` is a sum of some (possibly empty) subset of `cands`.
         let makes = |s: &Self, cands: &[ObjId], left: u32| -> bool {
             if left >= 64 {
@@ -10570,7 +10591,7 @@ impl GameState {
             return false;
         };
         let cost = &self.pool.get(o.def).mana_cost;
-        let mut mv = cost.mana_value();
+        let mut mv = self.mana_value(o);
         if o.zone == Zone::Stack && cost.has_x() {
             let xs = cost
                 .symbols()
@@ -12064,9 +12085,9 @@ impl GameState {
         // creature's mana value (generic mana only, CR 601.2f).
         if self.pool.get(obj.def).emerge
             && obj.alt == AltCast::AltCost
-            && let Some(c) = sacrifice.and_then(|c| self.characteristics(c))
+            && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
         {
-            let mv = self.pool.get(c.def).mana_cost.mana_value();
+            let mv = self.mana_value(&self.objects[c]);
             adjust_generic(&mut req, -i32::try_from(mv).unwrap_or(i32::MAX));
         }
         req
@@ -12380,7 +12401,7 @@ impl GameState {
         // CR 118.9, 119.4: "pay life equal to its mana value rather than pay
         // its mana cost" (X is 0).
         let mut life_cost = if self.objects[spell].alt == AltCast::PayLife {
-            def.mana_cost.mana_value()
+            self.mana_value(&self.objects[spell])
         } else if self.objects[spell].alt == AltCast::Warp {
             // "Warp—{B}, Pay 2 life." (CR 119.4).
             u32::from(self.pool.get(self.objects[spell].def).warp_life)
@@ -12575,11 +12596,7 @@ impl GameState {
         if !self.next_spell_free.is_empty()
             && let Some(chars) = self.characteristics(spell)
         {
-            let mv = self
-                .pool
-                .get(self.objects[spell].def)
-                .mana_cost
-                .mana_value();
+            let mv = self.mana_value(&self.objects[spell]);
             self.next_spell_free.retain(|(who, f)| {
                 !(*who == caster
                     && f.mana_value
@@ -13340,7 +13357,7 @@ impl GameState {
                 continue;
             }
             // CR 202.3: its mana value, X 0 (CR 107.3) when cast free.
-            let mv = self.pool.get(o.def).mana_cost.mana_value();
+            let mv = self.mana_value(o);
             if mv > mv_left {
                 continue;
             }
@@ -14509,7 +14526,7 @@ impl GameState {
                         })
                         .map(|m| (m.new, m.owner))
                         .collect();
-                    let mv = |id: ObjId| self.pool.get(self.objects[id].def).mana_cost.mana_value();
+                    let mv = |id: ObjId| self.mana_value(&self.objects[id]);
                     if let Some(&(mine, _)) = exiled.iter().find(|(_, o)| *o == ctx.controller) {
                         let bound = mv(mine);
                         out.push(Target::Object(mine));
@@ -15358,8 +15375,7 @@ impl GameState {
             {
                 return false;
             }
-            let def = st.pool.get(o.def);
-            let mv = def.mana_cost.mana_value();
+            let mv = st.mana_value(o);
             if cap.is_some_and(|c| mv > c) {
                 return false;
             }
@@ -15553,7 +15569,7 @@ impl GameState {
             ) {
                 return false;
             }
-            let mv = st.pool.get(o.def).mana_cost.mana_value();
+            let mv = st.mana_value(o);
             if cap.is_some_and(|c| if below { mv >= c } else { mv > c }) {
                 return false;
             }
@@ -15740,7 +15756,7 @@ impl GameState {
                 if o.zone != Zone::Exile {
                     continue;
                 }
-                sum += self.pool.get(o.def).mana_cost.mana_value();
+                sum += self.mana_value(o);
                 ctx.created = Some(new);
             }
         }
@@ -15902,9 +15918,8 @@ impl GameState {
                 let mv = |x: ObjId| {
                     self.objects
                         .get(x)
-                        .map(|o| o.def)
-                        .or_else(|| self.lki.get(&x).map(|l| l.object.def))
-                        .map(|d| self.pool.get(d).mana_cost.mana_value())
+                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
+                        .map(|o| self.mana_value(o))
                 };
                 matches!((mv(id), trigger_obj.and_then(mv)), (Some(a), Some(b)) if a < b)
             }
@@ -18303,6 +18318,7 @@ impl GameState {
                 to,
                 harmonize,
                 free,
+                embalm,
             } => {
                 for t in self.recipients(ctx, *to) {
                     if let Target::Object(id) = t
@@ -18311,7 +18327,9 @@ impl GameState {
                             .get(id)
                             .is_some_and(|o| o.zone == Zone::Graveyard)
                     {
-                        if *harmonize {
+                        if *embalm {
+                            self.granted_embalm.push(id);
+                        } else if *harmonize {
                             self.granted_harmonize.push(id);
                         } else {
                             self.granted_flashback.push(id);
@@ -22216,9 +22234,8 @@ impl GameState {
                 }
                 let top = |s: &Self, p: PlayerId| s.player(p).library.last().copied();
                 let (ta, tb) = (top(self, a), top(self, b));
-                let mv = |s: &Self, c: Option<ObjId>| {
-                    c.map_or(0, |id| s.pool.get(s.objects[id].def).mana_cost.mana_value())
-                };
+                let mv =
+                    |s: &Self, c: Option<ObjId>| c.map_or(0, |id| s.mana_value(&s.objects[id]));
                 let (ma, mb) = (mv(self, ta), mv(self, tb));
                 for c in [ta, tb].into_iter().flatten() {
                     self.reveal_in_library(c);
@@ -23130,8 +23147,7 @@ impl GameState {
                     // "with total mana value 6 or less": only a card that
                     // keeps the total within the bound.
                     let bound = total_mv.map(|t| self.eval_num(t, ctx));
-                    let mv =
-                        |s: &Self, id: ObjId| s.pool.get(s.objects[id].def).mana_cost.mana_value();
+                    let mv = |s: &Self, id: ObjId| s.mana_value(&s.objects[id]);
                     // "with different powers": no power taken twice.
                     let distinct = filter.as_ref().is_some_and(|f| {
                         let mut g = Some(f);
@@ -23264,7 +23280,7 @@ impl GameState {
                     // your hand." (CR 110.2a: under the controller's
                     // control).
                     for id in &taken {
-                        let mv = self.pool.get(self.objects[*id].def).mana_cost.mana_value();
+                        let mv = self.mana_value(&self.objects[*id]);
                         let ok = fd.max_mv.is_none_or(|m| mv <= u32::from(m))
                             && fd.cond.is_none_or(|c| {
                                 let c = self.pool.condition(c).clone();
@@ -23981,6 +23997,19 @@ impl GameState {
                         .get(*id)
                         .is_none_or(|o| o.zone != Zone::Battlefield)
                 });
+                // "Exile this card from your graveyard ...: Create a token
+                // that's a copy of it" (embalm, CR 702.128a): the card in
+                // exile, its printed values (CR 707.2).
+                let left = left.filter(|id| {
+                    !(*of == Recipient::Source
+                        && self
+                            .lki
+                            .get(id)
+                            .is_some_and(|l| l.object.zone == Zone::Graveyard)
+                        && self
+                            .current_object(*id)
+                            .is_some_and(|n| self.objects[n].zone == Zone::Exile))
+                });
                 if let Some(left) = left {
                     if let Some(l) = self
                         .lki
@@ -24095,7 +24124,7 @@ impl GameState {
             if let Some(top) = self.player(who).library.last().copied() {
                 let def = self.objects[top].def;
                 self.emit(Event::Revealed { obj: top, def });
-                revealed.push((who, top, self.pool.get(def).mana_cost.mana_value()));
+                revealed.push((who, top, self.mana_value(&self.objects[top])));
             }
         }
         let mine = revealed.iter().find(|r| r.0 == p).map(|r| r.2);
@@ -24976,15 +25005,15 @@ impl GameState {
         if let Some((cmp, k)) = filter.mana_value
             && !filter.status.mana_value_x
         {
-            let def = match self.objects.get(id) {
+            let obj = match self.objects.get(id) {
                 // "Counter target spell if its mana value is ...": on the stack.
-                Some(o) if matches!(o.zone, Zone::Battlefield | Zone::Stack) => Some(o.def),
-                _ => self.lki.get(&id).map(|l| l.object.def),
+                Some(o) if matches!(o.zone, Zone::Battlefield | Zone::Stack) => Some(o),
+                _ => self.lki.get(&id).map(|l| &l.object),
             };
-            let Some(def) = def else {
+            let Some(obj) = obj else {
                 return false;
             };
-            if !cmp.holds(self.pool.get(def).mana_cost.mana_value(), u32::from(k)) {
+            if !cmp.holds(self.mana_value(obj), u32::from(k)) {
                 return false;
             }
         }

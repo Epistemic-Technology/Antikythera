@@ -9162,6 +9162,10 @@ pub enum Effect {
         /// `gains flashback {0}`: "... gains flashback {0} until end of
         /// turn" (Archmage's Newt).
         free: bool,
+        /// `gains embalm`: "Target creature card in your graveyard gains
+        /// embalm until end of turn. The embalm cost is equal to its mana
+        /// cost." (Cursecloth Wrappings; CR 702.128a).
+        embalm: bool,
     },
     /// `grant graveyard cast to creature cards`: "Creature cards in your
     /// graveyard gain \"You may cast this card from your graveyard\" until

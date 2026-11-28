@@ -643,6 +643,7 @@ impl GameState {
             granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
             granted_harmonize: Vec::new(),
+            granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
@@ -1668,11 +1669,7 @@ impl GameState {
                         && let Some(total) = self.pool.many(i).total_mv
                     {
                         let total = total.eval(self.x_of(spell));
-                        let mv = |id: ObjId| {
-                            self.objects
-                                .get(id)
-                                .map_or(0, |o| self.pool.get(o.def).mana_cost.mana_value())
-                        };
+                        let mv = |id: ObjId| self.objects.get(id).map_or(0, |o| self.mana_value(o));
                         let used: u32 = self.objects[spell]
                             .targets
                             .iter()
@@ -3904,6 +3901,7 @@ impl GameState {
         self.loyalty_any_time.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
+        self.granted_embalm.clear();
         // CR 603.7c: "when that creature dies this turn" ends unfired.
         // "Until your next turn, whenever ..." outlasts it, and "until the
         // end of your next turn" outlasts all but that turn's (CR 611.2b).

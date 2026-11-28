@@ -2557,6 +2557,10 @@ pub struct GameState {
     /// Graveyard cards given harmonize until end of turn, castable for
     /// their mana cost (as their harmonize cost) while they stay there.
     pub granted_harmonize: Vec<ObjId>,
+    /// Graveyard cards given embalm until end of turn, its cost their
+    /// mana cost (CR 702.128a; `CardPool::embalm_grant`), while they stay
+    /// there.
+    pub granted_embalm: Vec<ObjId>,
     /// The spells cast this turn, by caster ("if you've cast a noncreature
     /// spell this turn"); inline, so copying the state rarely allocates.
     pub cast_this_turn: SmallVec<[(PlayerId, crate::card::CardRef); 4]>,
@@ -5170,6 +5174,11 @@ impl GameState {
                 c.colors = crate::mana::ColorSet::default();
             }
         }
+        // "except it's a white Zombie in addition to its other types"
+        // (embalm): white instead of its colors.
+        if xd.copy_except.as_ref().is_some_and(|ce| ce.colors_exactly) {
+            c.colors = crate::mana::ColorSet::default();
+        }
         for s in &xd.except_subtype_ids {
             if !c.subtypes.contains(s) {
                 c.subtypes.push(*s);
@@ -5279,7 +5288,7 @@ impl GameState {
             && !f.status.spent_colors
         {
             let cost = &self.pool.get(o.def).mana_cost;
-            let mut mv = cost.mana_value();
+            let mut mv = self.mana_value(o);
             // CR 202.3b: on the stack, X is the value chosen for it.
             if o.zone == Zone::Stack && cost.has_x() {
                 let xs = cost
@@ -5295,7 +5304,7 @@ impl GameState {
         }
         // "with mana value 4 or 5".
         if let Some((lo, hi)) = f.status.mana_value_range {
-            let mv = self.pool.get(o.def).mana_cost.mana_value();
+            let mv = self.mana_value(o);
             if mv != u32::from(lo) && mv != u32::from(hi) {
                 return false;
             }
@@ -5407,12 +5416,7 @@ impl GameState {
             Some(match stat {
                 crate::card::Stat::Power => i64::from(c.power),
                 crate::card::Stat::Toughness => i64::from(c.toughness),
-                crate::card::Stat::ManaValue => i64::from(
-                    self.pool
-                        .get(self.objects.get(x)?.def)
-                        .mana_cost
-                        .mana_value(),
-                ),
+                crate::card::Stat::ManaValue => i64::from(self.mana_value(self.objects.get(x)?)),
             })
         };
         let Some(mine) = value(id) else {
@@ -5922,12 +5926,7 @@ impl GameState {
             .iter()
             .copied()
             .filter(|id| *id != except)
-            .map(|id| {
-                (
-                    id,
-                    self.pool.get(self.objects[id].def).mana_cost.mana_value(),
-                )
-            })
+            .map(|id| (id, self.mana_value(&self.objects[id])))
             .collect()
     }
 
@@ -5961,6 +5960,85 @@ impl GameState {
         self.forage_cards(p, except).len() >= 3 || !self.forage_foods(p).is_empty()
     }
 
+    /// An object's mana value (CR 202.3), X counted as 0 (the callers that
+    /// count X on the stack add it): every read of an object's mana value
+    /// goes through here. It is its definition's unless a copy effect or a
+    /// face applies (`GameObject::is_copy`), so the common case costs what
+    /// reading the definition does.
+    #[inline]
+    pub fn mana_value(&self, o: &GameObject) -> u32 {
+        if o.def == o.card && o.except.is_none() {
+            return self.pool.get(o.def).mana_cost.mana_value();
+        }
+        self.copied_mana_value(o)
+    }
+
+    /// `mana_value` for an object whose definition isn't its card's or
+    /// that has a copy exception: a copy "with no mana cost" (embalm,
+    /// CR 707.9b) has 0; the back face of a transforming double-faced
+    /// card has its front face's (CR 712.8c, e); a melded permanent has
+    /// the sum of its two front faces' (CR 712.8g). A copy of either has
+    /// the copied face's own (0).
+    #[cold]
+    fn copied_mana_value(&self, o: &GameObject) -> u32 {
+        if self.no_mana_cost_copy(o) {
+            return 0;
+        }
+        let d = self.pool.get(o.def);
+        if o.def != o.card {
+            if d.layout == crate::card::Layout::Transform && d.faces.first() == Some(&o.card) {
+                return self.pool.get(o.card).mana_cost.mana_value();
+            }
+            if self.pool.get(o.card).flags().has_meld()
+                && let Some(partner) = self.meld_pair_of(o)
+            {
+                return self.pool.get(o.card).mana_cost.mana_value()
+                    + self.pool.get(partner).mana_cost.mana_value();
+            }
+        }
+        d.mana_cost.mana_value()
+    }
+
+    /// An object's mana cost (CR 202.1), for what counts its symbols
+    /// (devotion, CR 700.5): its definition's, or none for a copy "with no
+    /// mana cost".
+    pub fn mana_cost_of(&self, o: &GameObject) -> &crate::mana::ManaCost {
+        static NONE: std::sync::LazyLock<crate::mana::ManaCost> =
+            std::sync::LazyLock::new(crate::mana::ManaCost::default);
+        if o.except.is_some() && self.no_mana_cost_copy(o) {
+            return &NONE;
+        }
+        &self.pool.get(o.def).mana_cost
+    }
+
+    /// Whether `o` is a copy "with no mana cost" (CR 707.9b: embalm,
+    /// eternalize, Cursecloth Wrappings): its copy exception says so.
+    pub fn no_mana_cost_copy(&self, o: &GameObject) -> bool {
+        o.except.is_some_and(|x| {
+            self.pool
+                .get(x)
+                .copy_except
+                .as_ref()
+                .is_some_and(|e| e.no_mana_cost)
+        })
+    }
+
+    /// For a melded permanent (CR 712.4a: its card has an `Effect::Meld`
+    /// into the definition it has), the other card of the pair, by name.
+    /// A copy of a melded permanent isn't one (its card has no such
+    /// ability).
+    fn meld_pair_of(&self, o: &GameObject) -> Option<crate::card::CardRef> {
+        let into = &*self.pool.get(o.def).name;
+        self.pool.get(o.card).abilities.iter().find_map(|a| {
+            a.all_effects().into_iter().find_map(|e| match e {
+                crate::card::Effect::Meld { partner, into: i } if &**i == into => {
+                    self.pool.lookup(partner)
+                }
+                _ => None,
+            })
+        })
+    }
+
     /// The total mana value of the permanents `spell` targets ("collect
     /// evidence X, where X is ...", Urgent Necropsy), with `extra` too.
     pub fn targets_mana_value(&self, spell: ObjId, extra: Option<ObjId>) -> u32 {
@@ -5979,8 +6057,8 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|x| x.zone == Zone::Battlefield)
             })
-            .filter_map(|id| self.characteristics(id))
-            .map(|c| self.pool.get(c.def).mana_cost.mana_value())
+            .filter(|id| self.characteristics(*id).is_some())
+            .map(|id| self.mana_value(&self.objects[id]))
             .sum()
     }
 
@@ -6222,7 +6300,7 @@ impl GameState {
             return false;
         };
         let cost = &self.pool.get(o.def).mana_cost;
-        let mut mv = cost.mana_value();
+        let mut mv = self.mana_value(o);
         if cost.has_x() {
             let xs = cost
                 .symbols()
@@ -6957,7 +7035,7 @@ impl GameState {
             C::ManaValuesInGraveyard(n) => {
                 let mut seen = 0u64;
                 for g in &self.player(you).graveyard {
-                    let mv = self.pool.get(self.objects[*g].def).mana_cost.mana_value();
+                    let mv = self.mana_value(&self.objects[*g]);
                     seen |= 1 << mv.min(63);
                 }
                 seen.count_ones() >= *n
@@ -7173,23 +7251,21 @@ impl GameState {
             g.status.greatest = None;
             g.who = None;
             g.relation = crate::card::Relation::Any;
-            let value = |c: &Characteristics, def: crate::card::CardRef| -> i64 {
+            let value = |c: &Characteristics, o: &GameObject| -> i64 {
                 match stat {
                     crate::card::Stat::Power => i64::from(c.power),
                     crate::card::Stat::Toughness => i64::from(c.toughness),
-                    crate::card::Stat::ManaValue => {
-                        i64::from(self.pool.get(def).mana_cost.mana_value())
-                    }
+                    crate::card::Stat::ManaValue => i64::from(self.mana_value(o)),
                 }
             };
-            let mine = value(&last.characteristics, obj.def);
+            let mine = value(&last.characteristics, obj);
             let beaten = self.battlefield.iter().any(|&x| {
                 let o = &self.objects[x];
                 (quals.greatest_all || o.controller == obj.controller)
                     && self.characteristics(x).is_some_and(|c| {
                         g.matches(x, obj.controller, &c, None, None)
                             && self.status_ok(&g, x)
-                            && value(&c, o.def) > mine
+                            && value(&c, o) > mine
                     })
             });
             if beaten {
@@ -7517,9 +7593,8 @@ impl GameState {
                 let mv = |x: ObjId| {
                     self.objects
                         .get(x)
-                        .map(|o| o.def)
-                        .or_else(|| self.lki.get(&x).map(|l| l.object.def))
-                        .map(|d| self.pool.get(d).mana_cost.mana_value())
+                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
+                        .map(|o| self.mana_value(o))
                 };
                 match (mv(id), mv(trig)) {
                     (Some(a), Some(b)) => a < b,

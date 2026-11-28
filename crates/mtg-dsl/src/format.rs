@@ -2342,10 +2342,17 @@ impl Fmt {
                 that_card,
                 harmonize,
                 free,
+                embalm,
             } => format!(
                 "{} gains {}{}{}",
                 self.recipient(*to, t),
-                if *harmonize { "harmonize" } else { "flashback" },
+                if *embalm {
+                    "embalm"
+                } else if *harmonize {
+                    "harmonize"
+                } else {
+                    "flashback"
+                },
                 if *free { " {0}" } else { "" },
                 if *that_card { " that card" } else { "" }
             ),

@@ -12179,10 +12179,16 @@ impl P {
                     to: subject,
                 })
             }
-            "gain" | "gains" if self.at_word("flashback") || self.at_word("harmonize") => {
+            "gain" | "gains"
+                if self.at_word("flashback")
+                    || self.at_word("harmonize")
+                    || self.at_word("embalm") =>
+            {
                 let harmonize = self.at_word("harmonize");
+                let embalm = self.at_word("embalm");
                 self.pos += 1;
-                let free = !harmonize && matches!(self.peek(), Some(Tok::Sym(s)) if s == "0");
+                let free =
+                    !harmonize && !embalm && matches!(self.peek(), Some(Tok::Sym(s)) if s == "0");
                 if free {
                     self.pos += 1;
                 }
@@ -12193,6 +12199,7 @@ impl P {
                     that_card,
                     harmonize,
                     free,
+                    embalm,
                 })
             }
             "gain" | "gains" => {
