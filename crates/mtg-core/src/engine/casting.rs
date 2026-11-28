@@ -24260,6 +24260,25 @@ impl GameState {
         self.emit(Event::Revealed { obj: id, def });
     }
 
+    /// The cards the resolution exiled still in exile, but those chosen to
+    /// be cast as it finishes (`CardSet::RestOfExiled`).
+    fn rest_of_exiled(&self) -> Vec<ObjId> {
+        self.this_way.as_ref().map_or_else(Vec::new, |log| {
+            log.moved
+                .iter()
+                .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                .map(|m| m.new)
+                .filter(|id| {
+                    self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile)
+                        && self
+                            .exile_casts
+                            .as_ref()
+                            .is_none_or(|e| !e.pending.iter().any(|(_, c, _)| c == id))
+                })
+                .collect()
+        })
+    }
+
     /// `Effect::PutCard`: move the resolution's card, or its revealed
     /// cards still in their library, to `to`.
     fn put_card(&mut self, ctx: &mut EffectCtx, what: CardSet, to: CardDest, random: bool) {
@@ -24284,20 +24303,7 @@ impl GameState {
             // "Then put the rest of the exiled cards into your hand."
             // (Portent of Calamity): those still in exile and not chosen
             // to be cast as the resolution finishes (CR 608.2g).
-            CardSet::RestOfExiled => self.this_way.as_ref().map_or_else(Vec::new, |log| {
-                log.moved
-                    .iter()
-                    .filter(|m| m.is(crate::card::ThisWay::Exiled))
-                    .map(|m| m.new)
-                    .filter(|id| {
-                        self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile)
-                            && self
-                                .exile_casts
-                                .as_ref()
-                                .is_none_or(|e| !e.pending.iter().any(|(_, c, _)| c == id))
-                    })
-                    .collect()
-            }),
+            CardSet::RestOfExiled => self.rest_of_exiled(),
         };
         let mut cards = cards;
         if random {

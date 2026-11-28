@@ -753,11 +753,12 @@ impl GameState {
         })
     }
 
-    /// Planeswalkers `p` controls.
+    /// Planeswalkers `p` controls that may be attacked (CR 508.1b: not
+    /// one that "can't be attacked", The Aetherspark).
     pub(super) fn planeswalkers_of(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
         self.permanents_of(p).filter(move |id| {
             self.characteristics(*id)
-                .is_some_and(|c| c.is_planeswalker())
+                .is_some_and(|c| c.is_planeswalker() && !c.has(Keyword::CantBeAttacked))
         })
     }
 

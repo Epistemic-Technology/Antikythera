@@ -495,6 +495,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::StationsToughness
             | Keyword::CantTransform
             | Keyword::CantBeSuspected
+            | Keyword::CantBeAttacked
     )
 }
 
@@ -577,6 +578,7 @@ fn restriction_phrase(ks: &[Keyword]) -> String {
                 | Keyword::AssignsToughness
                 | Keyword::StationsToughness
                 | Keyword::CantBeSuspected
+                | Keyword::CantBeAttacked
         ) || is_block_rule(*k)
         {
             parts.push(keyword_name(*k).to_string());
@@ -25370,6 +25372,23 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                         "{have} {}",
                         quoted_with(a, card, &[CardType::Artifact], &["Equipment"], lookup)
                     );
+                }
+                // "The Aetherspark ... has \"Whenever equipped creature
+                // deals combat damage during your turn, put that many
+                // loyalty counters on The Aetherspark.\"": an Equipment's
+                // grant to itself keeps its own name and attachment.
+                if filter.relation == Relation::This
+                    && card.subtypes.iter().any(|s| s == "Equipment")
+                {
+                    let have = if plural_form { "have" } else { "has" };
+                    let text = ability_text(card, a, lookup);
+                    let text = text.trim_end();
+                    let text = if text.ends_with('.') {
+                        text.to_string()
+                    } else {
+                        format!("{text}.")
+                    };
+                    return format!("{have} \"{text}\"");
                 }
                 let noun = if filter.types == [CardType::Land]
                     || (filter.enchanted && enchanted_noun(card) == "land")

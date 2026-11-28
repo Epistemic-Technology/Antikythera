@@ -403,6 +403,10 @@ pub enum Keyword {
     /// "can't become suspected" (Airtight Alibi; CR 701.60): suspecting it
     /// does nothing. A restriction kept with the keywords.
     CantBeSuspected,
+    /// "can't be attacked" (The Aetherspark, CR 508.1b): a planeswalker
+    /// or battle no creature may attack. A restriction kept with the
+    /// keywords.
+    CantBeAttacked,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -682,7 +686,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 83] = [
+    pub const ALL: [Keyword; 84] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -766,6 +770,7 @@ impl Keyword {
         Keyword::AssignsNegativePower,
         Keyword::StationsToughness,
         Keyword::CantBeSuspected,
+        Keyword::CantBeAttacked,
     ];
 
     /// The keyword as Oracle prints it.
@@ -853,6 +858,7 @@ impl Keyword {
             Keyword::MayNotUntap => "may choose not to untap",
             Keyword::CantBeEquipped => "can't be equipped",
             Keyword::CantBeSuspected => "can't become suspected",
+            Keyword::CantBeAttacked => "can't be attacked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }

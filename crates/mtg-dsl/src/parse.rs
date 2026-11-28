@@ -230,6 +230,7 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         Keyword::MayNotUntap,
     ),
     (&["can't", "be", "equipped"], Keyword::CantBeEquipped),
+    (&["can't", "be", "attacked"], Keyword::CantBeAttacked),
     (
         &[
             "assigns",
