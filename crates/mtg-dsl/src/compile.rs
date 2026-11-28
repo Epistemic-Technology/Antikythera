@@ -4079,6 +4079,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThatToken
             | Recipient::CreatedThatLand
             | Recipient::CreatedThatCard
+            | Recipient::CreatedIt
             | Recipient::CreatedExiledCard
             | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,

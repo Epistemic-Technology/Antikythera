@@ -8208,6 +8208,10 @@ impl Effect {
         let b = Recipient::BatchKept;
         match self {
             Effect::ReturnToBattlefield { what, .. } => *what == b,
+            Effect::ChooseAct {
+                act: ChooseAct::FromBatch,
+                ..
+            } => true,
             _ => false,
         }
     }
@@ -8568,6 +8572,12 @@ pub struct ChooseSlot {
 /// What `Effect::ChooseAct` does to each object its controller chooses.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ChooseAct {
+    /// "you may choose a creature card from among them" in a batched
+    /// "one or more ..." trigger (Kaya, Spirits' Justice): a card of the
+    /// batch (`Recipient::BatchKept`), still where it was put, matching
+    /// the filter as printed; it is then "it" (`CreatedObject`). Nothing
+    /// else happens to it.
+    FromBatch,
     /// "tap another untapped Citizen you control" (permanents you control).
     Tap,
     /// "remove a counter from a creature you control", "remove a +1/+1

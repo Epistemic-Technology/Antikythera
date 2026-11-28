@@ -4830,7 +4830,10 @@ pub struct Sentence {
     /// `that opponent controls`).
     pub per_opponent: bool,
     /// `for each player, ...`: printed "For each player, ..."; its targets
-    /// written `that player controls` are one for each player.
+    /// written `that player controls` are one for each player. With
+    /// `per_opponent` too, `for each other player, ...`: printed "For each
+    /// other player, ...", the same as `for each opponent` with two
+    /// players.
     pub per_player: bool,
     /// How each clause after the first joins the sentence
     /// (`joins.len() == effects.len() - 1`).
@@ -6239,6 +6242,10 @@ pub enum Recipient {
     /// creature card from your graveyard. If you do, create a token that's
     /// a copy of that card", God-Pharaoh's Gift).
     CreatedThatCard,
+    /// `that created it`: `CreatedThatCard` printed "it" ("you may choose
+    /// a creature card from among them. Until end of turn, target token
+    /// you control becomes a copy of it", Kaya, Spirits' Justice).
+    CreatedIt,
     /// `that exiled card`: `CreatedThatCard` printed "the exiled card"
     /// ("Then you may exile an artifact or creature card from your hand.
     /// If you do, create a token that's a copy of the exiled card", Nexus

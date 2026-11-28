@@ -2723,6 +2723,7 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
                 "that card".to_string()
             }
+            Recipient::CreatedIt => "it".to_string(),
             Recipient::TriggeringController { that: true } => {
                 let noun = if self.trigger_is_enchanted() {
                     enchanted_noun(self.card)
@@ -15798,6 +15799,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 ChooseAct::Choose => format!("choose {}", permanents()),
+                // "you may choose a creature card from among them" (Kaya,
+                // Spirits' Justice).
+                ChooseAct::FromBatch => format!("choose {} from among them", cards()),
                 ChooseAct::Untap => format!("untap {}", permanents()),
                 // "remove a counter from a creature you control", "remove a
                 // +1/+1 counter from each of two creatures you control".
@@ -20698,10 +20702,12 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     if s.then_first {
         out.push_str("then ");
     }
-    if s.per_opponent {
+    if s.per_opponent && s.per_player {
+        // "For each other player, ..." (`other_player` in the parser).
+        out.push_str("for each other player, ");
+    } else if s.per_opponent {
         out.push_str("for each opponent, ");
-    }
-    if s.per_player {
+    } else if s.per_player {
         out.push_str("for each player, ");
     }
     if s.eot_first {

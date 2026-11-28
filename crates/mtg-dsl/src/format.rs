@@ -560,6 +560,7 @@ impl Fmt {
             Recipient::CreatedThatToken => "that created token".to_string(),
             Recipient::CreatedThatLand => "that created land".to_string(),
             Recipient::CreatedThatCard => "that created card".to_string(),
+            Recipient::CreatedIt => "that created it".to_string(),
             Recipient::CreatedExiledCard => "that exiled card".to_string(),
             Recipient::Blighted => "blighted creature".to_string(),
             Recipient::ACardExiledWith => "a card exiled with this".to_string(),
@@ -1056,10 +1057,11 @@ impl Fmt {
         if s.then_first {
             out.push_str("then ");
         }
-        if s.per_opponent {
+        if s.per_opponent && s.per_player {
+            out.push_str("for each other player, ");
+        } else if s.per_opponent {
             out.push_str("for each opponent, ");
-        }
-        if s.per_player {
+        } else if s.per_player {
             out.push_str("for each player, ");
         }
         if s.eot_first {
@@ -5010,6 +5012,12 @@ impl Fmt {
                     ChooseAct::Tap | ChooseAct::Enlist => format!("tap {n} {f} chosen"),
                     ChooseAct::Choose if *this_way => format!("choose exactly {n} {f} chosen"),
                     ChooseAct::Choose => format!("choose {n} {f} chosen"),
+                    ChooseAct::FromBatch => {
+                        format!(
+                            "choose {n} {} card from among the batch chosen",
+                            card_words(filter_ref)
+                        )
+                    }
                     // Written as its recipient (`1 card exiled with this`).
                     ChooseAct::ExiledWith => format!("choose {n} {f} card exiled with this chosen"),
                     ChooseAct::ExiledWithRandom => {

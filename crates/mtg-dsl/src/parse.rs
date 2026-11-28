@@ -777,6 +777,7 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
     (&["that", "created", "token"], Recipient::CreatedThatToken),
     (&["that", "created", "land"], Recipient::CreatedThatLand),
     (&["that", "created", "card"], Recipient::CreatedThatCard),
+    (&["that", "created", "it"], Recipient::CreatedIt),
     (&["that", "exiled", "card"], Recipient::CreatedExiledCard),
     (&["blighted", "creature"], Recipient::Blighted),
     (&["exiled", "card", "owner"], Recipient::ExiledCardOwner),
@@ -8235,10 +8236,21 @@ impl P {
         let then_first = self.eat_word("then");
         // "For each opponent, tap up to one target creature that player
         // controls." (one opponent in a two-player game).
-        let per_opponent =
+        let mut per_opponent =
             self.at_words(&["for", "each", "opponent"]) && self.peek_at(3) == Some(&Tok::Comma);
         if per_opponent {
             self.pos += 4;
+        }
+        // "For each other player, exile up to one target creature that
+        // player controls." (Kaya, Spirits' Justice): with two players, the
+        // same as "for each opponent" (its targets written `that opponent
+        // controls`); the sentence keeps both flags, its wording.
+        let other_player = !per_opponent
+            && self.at_words(&["for", "each", "other", "player"])
+            && self.peek_at(4) == Some(&Tok::Comma);
+        if other_player {
+            self.pos += 5;
+            per_opponent = true;
         }
         let was_per_opponent = std::mem::replace(&mut self.per_opponent, per_opponent);
         // "For each player, destroy up to one target creature that player
@@ -8395,7 +8407,7 @@ impl P {
             lasting,
             then_first,
             per_opponent,
-            per_player,
+            per_player: per_player || other_player,
             joins,
         };
         self.condition_suffix(s)
@@ -14239,6 +14251,21 @@ impl P {
             // `choose 1 Giant creature you control chosen; it deals damage
             // ...`: "Choose a Giant creature you control. It ..." (`it` is
             // the chosen permanent).
+            // `choose 1 creature card from among the batch chosen`: "choose
+            // a creature card from among them" in a batched trigger.
+            "choose"
+                if self.in_trigger && {
+                    let at = self.pos;
+                    let b = card_filter(self).is_ok()
+                        && self.at_words(&["from", "among", "the", "batch"]);
+                    self.pos = at;
+                    b
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 4;
+                (ChooseAct::FromBatch, f)
+            }
             "choose" => {
                 self.created_at = Some(self.targets.len());
                 this_way = exactly;
