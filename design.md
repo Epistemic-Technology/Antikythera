@@ -3236,3 +3236,20 @@ of 22,718); gate 21,642 match. The 68 Standard cards left are listed
 in KNOWN-ISSUES section 3. Throughput: 3,868 games/s on the mono-red
 mirror (3,943 for the eighteenth wave's starting binary in the same
 run); the frozen random decks 744 games/s a core (704).
+
+Status 2026-11-28, the twentieth wave: the 68 Standard cards left,
+split six ways again, same limits, each card taken one at a time,
+cheapest first. The six added 32 cards (4 to 7 each). No form was
+built twice. Three branches each added a `TurnEvent` and each set
+`COUNT` to 47; it is 49. One branch found that an ability granting
+more than one ability lost every grant after the first, and fixed it
+for granted abilities (the other nested builders are unchecked:
+KNOWN-ISSUES section 1). Verification: release and debug tests (114),
+19,188 scenarios in both builds, both fuzzes and all 400 sweep pairs
+clean. Coverage: 96.7% of Pauper, 99.3% of Standard (5,128 of 5,164),
+83.2% of Modern; gate 21,674 match. The 36 Standard cards left are in
+KNOWN-ISSUES section 3 by the mechanism each needs: eight shared
+mechanisms cover 22, and 14 need one of their own. Throughput: 3,950
+games/s on the mono-red mirror (3,960 for the eighteenth wave's
+starting binary in the same run); the frozen random decks 711 games/s
+a core (676).

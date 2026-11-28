@@ -12132,23 +12132,24 @@ impl P {
                 // subtypes.)", reminder text (Supper for Spiders): the same
                 // change, printed with nothing after the quoted ability.
                 let reminder = self.at_words(&["and", "loses", "other", "types"]);
-                let in_addition =
-                    if reminder || self.eat_words(&["and", "loses", "other", "card", "types"]) {
-                        if reminder {
-                            self.pos += 4;
-                        }
-                        if types.is_empty() {
-                            return self.fail("`and loses other card types` needs a card type");
-                        }
-                        false
-                    } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
-                        // `target 1 is 3/3 Robot artifact creature with flying`.
-                        bare = true;
-                        false
-                    } else {
-                        self.expect_words(&["in", "addition"])?;
-                        true
-                    };
+                let in_addition = if reminder
+                    || self.eat_words(&["and", "loses", "other", "card", "types"])
+                {
+                    if reminder {
+                        self.pos += 4;
+                    }
+                    if types.is_empty() {
+                        return self.fail("`and loses other card types` needs a card type");
+                    }
+                    false
+                } else if !self.at_words(&["in", "addition"]) && pt.is_some() && !types.is_empty() {
+                    // `target 1 is 3/3 Robot artifact creature with flying`.
+                    bare = true;
+                    false
+                } else {
+                    self.expect_words(&["in", "addition"])?;
+                    true
+                };
                 let loses_abilities = self.eat_words(&["and", "has", "no", "abilities"]);
                 if !colors.is_empty() && (!in_addition || pt.is_some() || !types.is_empty()) {
                     return self.fail("`is <color> <type> in addition` takes creature types only");
