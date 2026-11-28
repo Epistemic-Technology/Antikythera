@@ -826,6 +826,7 @@ impl Decompiler<'_> {
                 }
             }
             StaticCondition::YouControlNone(f) => StaticCond::YouControlNone(unowned(f)),
+            StaticCondition::PlayerControlsNone(f) => StaticCond::PlayerControlsNone(unowned(f)),
             StaticCondition::YouControlAtMost { filter, n } => StaticCond::YouControlAtMost {
                 filter: unowned(filter),
                 n: *n,
@@ -1894,6 +1895,7 @@ impl Decompiler<'_> {
                 count: *count,
                 filter: self.filter(filter),
                 graveyard: false,
+                chooses: false,
             },
             CoreEffect::ExileFromHand {
                 count,

@@ -3002,6 +3002,9 @@ impl Compiler<'_> {
                     attacking: *attacking,
                 }
             }
+            StaticCond::PlayerControlsNone(filter) => {
+                StaticCondition::PlayerControlsNone(self.filter(filter))
+            }
             StaticCond::YouControlNone(filter) | StaticCond::YouDontControl(filter) => {
                 StaticCondition::YouControlNone(self.filter(filter).who(Who::You))
             }
@@ -5616,6 +5619,7 @@ impl Compiler<'_> {
                 count,
                 filter,
                 graveyard,
+                ..
             } => {
                 out.push(CoreEffect::ExileChosen {
                     who: r(*who),

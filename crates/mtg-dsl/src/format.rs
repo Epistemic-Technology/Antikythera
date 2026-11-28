@@ -3771,9 +3771,20 @@ impl Fmt {
             }
             Effect::ExileChosen {
                 who,
+                filter: f,
+                chooses: true,
+                ..
+            } => format!(
+                "{} chooses and exiles 1 {} they control",
+                self.recipient(*who, t),
+                filter(f),
+            ),
+            Effect::ExileChosen {
+                who,
                 count,
                 filter: f,
                 graveyard,
+                ..
             } => format!(
                 "{} exiles {} {} they control{}",
                 self.recipient(*who, t),
@@ -9727,6 +9738,7 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("defending player controls {at_least} {}", filter(fl)),
         StaticCond::YouControlNone(fl) => format!("you control no {}", filter(fl)),
+        StaticCond::PlayerControlsNone(fl) => format!("a player controls no {}", filter(fl)),
         StaticCond::YouControlOneOrMore(fl) => format!("you control 1 or more {}", filter(fl)),
         StaticCond::YouControlAtMost { filter: fl, n } => {
             format!("you control at most {n} {}", filter(fl))

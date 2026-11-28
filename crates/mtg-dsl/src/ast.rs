@@ -4050,6 +4050,9 @@ pub enum StaticCond {
     },
     /// `you control no untapped land`.
     YouControlNone(Filter),
+    /// `a player controls no creature`: "a player controls no creatures"
+    /// (any player, you included; Sothera, the Supervoid).
+    PlayerControlsNone(Filter),
     /// `entered 3 artifact this turn`: "three or more artifacts entered the
     /// battlefield under your control this turn" (judged as they are or
     /// last existed).
@@ -7186,6 +7189,10 @@ pub enum Effect {
         count: Num,
         filter: Filter,
         graveyard: bool,
+        /// `<who> chooses and exiles 1 creature they control`: "Each
+        /// opponent chooses a creature they control and exiles it."
+        /// (Sothera, the Supervoid), the same effect so worded.
+        chooses: bool,
     },
     /// `target opponent chooses creature they control`: "Target opponent
     /// chooses a creature they control." (not targeted); the chosen one is

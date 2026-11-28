@@ -6307,6 +6307,16 @@ impl GameState {
                 count(filter, you) >= *at_least as usize
             }
             C::YouControlNone(filter) => count(filter, you) == 0,
+            C::PlayerControlsNone(filter) => {
+                let filter = &*self.source_filter(filter, Some(source), None);
+                self.players_in_game().any(|p| {
+                    !self.permanents_of(p).any(|id| {
+                        self.characteristics(id)
+                            .is_some_and(|c| filter.matches(id, p, &c, Some(source), Some(p)))
+                            && self.status_ok(filter, id)
+                    })
+                })
+            }
             C::YouControlAtMost { filter, n } => count(filter, you) <= *n as usize,
             C::YouControlEach(filters) => filters.iter().all(|f| count(f, you) > 0),
             C::DefenderControls {

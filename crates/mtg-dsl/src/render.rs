@@ -15155,8 +15155,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count,
             filter,
             graveyard,
+            chooses,
         } => {
             let s = ctx.subj(*who);
+            // "Each opponent chooses a creature they control and exiles
+            // it." (Sothera, the Supervoid).
+            if *chooses {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} {} they control and {} it",
+                        ctx.verb(*who, "chooses", "choose"),
+                        with_article(&filter_phrase(filter, ctx.card, false)),
+                        ctx.verb(*who, "exiles", "exile"),
+                    ),
+                );
+            }
             // "a creature they control with the greatest power among
             // creatures they control": the comparison after the controller.
             let mut filter = filter.clone();
@@ -26490,6 +26505,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             let mut f = filter.clone();
             f.who = None;
             format!("you control no {}", filter_phrase(&f, card, true))
+        }
+        StaticCond::PlayerControlsNone(filter) => {
+            format!("a player controls no {}", filter_phrase(filter, card, true))
         }
         StaticCond::YouControlExactly { filter, n } => {
             let mut f = filter.clone();

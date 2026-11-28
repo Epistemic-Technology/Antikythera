@@ -4133,6 +4133,9 @@ pub enum StaticCondition {
     },
     /// "you control no untapped lands": fewer than one.
     YouControlNone(ObjFilter),
+    /// "a player controls no creatures": some player in the game, you
+    /// included, controls none matching (Sothera, the Supervoid).
+    PlayerControlsNone(ObjFilter),
     /// "you control two or fewer other lands" (the fast lands): at most
     /// `n` permanents matching the filter.
     YouControlAtMost {

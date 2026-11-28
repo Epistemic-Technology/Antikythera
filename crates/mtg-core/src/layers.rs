@@ -733,6 +733,7 @@ fn condition_reads_pt(cond: &StaticCondition) -> bool {
         StaticCondition::SourceIs(f)
         | StaticCondition::AttachedIs(f)
         | StaticCondition::YouControlNone(f)
+        | StaticCondition::PlayerControlsNone(f)
         | StaticCondition::YouControl { filter: f, .. }
         | StaticCondition::OpponentControls { filter: f, .. }
         | StaticCondition::OnBattlefield { filter: f, .. }
@@ -1123,6 +1124,13 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                 h >= *n as usize
             }
         }
+        StaticCondition::PlayerControlsNone(filter) => !state.players_in_game().all(|p| {
+            work.ids.iter().any(|id| {
+                work.on_battlefield(*id)
+                    && work.controller_of(*id) == p
+                    && filter.matches(*id, p, &chars[work.index[id]], Some(source), Some(p))
+            })
+        }),
         StaticCondition::OpponentControls { filter, at_least } => {
             state.players_in_game().filter(|p| *p != you).any(|p| {
                 work.ids

@@ -7808,6 +7808,9 @@ impl P {
         if self.eat_words(&["you", "control", "no"]) {
             return Ok(StaticCond::YouControlNone(self.filter()?));
         }
+        if self.eat_words(&["a", "player", "controls", "no"]) {
+            return Ok(StaticCond::PlayerControlsNone(self.filter()?));
+        }
         if self.eat_words(&["you", "control", "at", "most"]) {
             let n = self.number()?;
             let filter = self.filter()?;
@@ -12986,6 +12989,29 @@ impl P {
             // "Target opponent exiles two cards from their hand", "exiles
             // a creature they control".
             // "Target opponent chooses a creature they control."
+            // `each opponent chooses and exiles 1 creature they control`:
+            // "Each opponent chooses a creature they control and exiles
+            // it." (one creature, their choice).
+            "chooses" if self.at_words(&["and", "exiles"]) => {
+                self.pos += 2;
+                if self.number()? != 1 {
+                    return self.fail("`chooses and exiles 1 ...`: one permanent");
+                }
+                let mut filter = self.filter()?;
+                if filter.they_control {
+                    filter.they_control = false;
+                    filter.who = None;
+                } else {
+                    self.expect_words(&["they", "control"])?;
+                }
+                Ok(Effect::ExileChosen {
+                    who: subject,
+                    count: Num::N(1),
+                    filter,
+                    graveyard: false,
+                    chooses: true,
+                })
+            }
             "chooses" if !self.at_word("and") && !self.at_word("one") => {
                 self.choose_for(subject, crate::ast::ChooseBy::Each)
             }
@@ -13111,6 +13137,7 @@ impl P {
                     count,
                     filter,
                     graveyard,
+                    chooses: false,
                 })
             }
             "fights" => {

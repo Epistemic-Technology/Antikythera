@@ -804,7 +804,11 @@ starting life total"), `life below starting` ("your life total is less
 than ..."), `life at most half starting` ("your life total is less than or
 equal to half your starting life total", Cecil, Dark Knight: after it the
 card names itself again, "untap Cecil and transform it"), `player life 13 or less` ("a player has 13 or less life"), `defending
-player controls Island`, `you control no untapped land`, `you control
+player controls Island`, `you control no untapped land`, `a player
+controls no creature` ("a player controls no creatures": some player in
+the game, you included, controls none; Sothera, the Supervoid's
+intervening "if", checked as the step begins and again as the ability
+resolves, CR 603.4), `you control
 at most 2 other land` ("you control two or fewer other lands": the fast
 lands), `you control exactly 13 permanent` ("you control exactly thirteen
 permanents": at least and at most), `player discarded this turn` ("a
@@ -4167,7 +4171,11 @@ control of those creatures."; `you gain control of ... indefinitely` names
 "you", for good). `<who> exiles 1 creature they control` ("Target opponent
 exiles a creature they control", their choice; `... they control and
 their graveyard` then exiles their graveyard: "Target opponent exiles a
-creature they control and their graveyard"), `<who> reveals hand
+creature they control and their graveyard"), `<who> chooses and exiles
+1 creature they control` (the same, printed "Each opponent chooses a
+creature they control and exiles it.", Sothera, the Supervoid; exiled
+by a permanent whose card refers to "exiled with it", the card is
+linked to it, CR 607.2a), `<who> reveals hand
 exiling nonland card from graveyard or hand` ("Target opponent reveals
 their hand. You choose a nonland card from that player's graveyard or
 hand and exile it."), `transform
