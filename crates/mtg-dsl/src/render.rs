@@ -222,6 +222,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "card that was put into your graveyard from your library this turn",
             "cards that were put into your graveyard from your library this turn",
         ),
+        Tally::ArtifactsToGraveyards => (
+            "artifact that was put into a graveyard from the battlefield this turn",
+            "artifacts that were put into graveyards from the battlefield this turn",
+        ),
     }
 }
 
@@ -256,6 +260,9 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         Tally::LegendaryCombatDamaged => format!(
             "an opponent was dealt combat damage by a legendary creature {k} times this turn"
         ),
+        Tally::ArtifactsToGraveyards => {
+            format!("{k} artifacts were put into graveyards from the battlefield this turn")
+        }
         Tally::LibraryToGraveyard => {
             format!("{k} cards were put into your graveyard from your library this turn")
         }
@@ -2049,6 +2056,10 @@ struct Ctx<'a> {
     /// it prints its result "If you do, ..." ("You may choose a creature
     /// card from it. If you do, that player discards that card.").
     before_if_you_dont: bool,
+    /// The next sentence is "Otherwise, ...": an optional choice of a card
+    /// from a revealed hand prints "If you do, they discard it." (Binding
+    /// Negotiation).
+    before_otherwise: bool,
     /// Rendering the effect of "[effect] unless [player] pays".
     in_unless: bool,
     /// Rendering what winning a clash does ("If you win, that creature
@@ -2147,6 +2158,7 @@ impl<'a> Ctx<'a> {
             player_they: false,
             delayed_tail: None,
             before_if_you_dont: false,
+            before_otherwise: false,
             in_unless: false,
             x_defined: Vec::new(),
             x_pending: Vec::new(),
@@ -2410,6 +2422,13 @@ impl<'a> Ctx<'a> {
                 let p = filter_phrase(f, self.card, false);
                 format!("target {p} on the battlefield or {p} card in a graveyard")
             }
+            // "target instant or sorcery card from your graveyard or exiled
+            // card with flashback you own" (Sorceress's Schemes).
+            Target::GraveyardOrExile { grave, exile } => format!(
+                "target {} from your graveyard or {}",
+                cards_phrase(grave, self.card, false),
+                exile_card_phrase(exile, Who::You, false, self.card).replacen("target ", "", 1)
+            ),
             Target::ExileCard {
                 filter,
                 who,
@@ -3456,6 +3475,7 @@ impl<'a> Ctx<'a> {
                     filter_phrase(f, self.card, true)
                 )
             }
+            Target::GraveyardOrExile { grave, .. } => cards_phrase(grave, self.card, true),
             Target::ExileCard {
                 filter,
                 who,
@@ -3591,7 +3611,9 @@ fn target_noun(t: &Target) -> String {
         Target::PermanentOrSuspended(_) | Target::PermanentOrGraveyard(_) => {
             "permanent or card".to_string()
         }
-        Target::GraveyardCard { .. } | Target::ExileCard { .. } => "card".to_string(),
+        Target::GraveyardCard { .. }
+        | Target::ExileCard { .. }
+        | Target::GraveyardOrExile { .. } => "card".to_string(),
         Target::Spec(s) => match s {
             TargetSpec::Any
             | TargetSpec::AnyOther
@@ -3629,7 +3651,8 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::Enchantment => "enchantment".to_string(),
             TargetSpec::CreatureCardInYourGraveyard
             | TargetSpec::GraveyardCard { .. }
-            | TargetSpec::ExileCard { .. } => "card".to_string(),
+            | TargetSpec::ExileCard { .. }
+            | TargetSpec::GraveyardOrExile { .. } => "card".to_string(),
             TargetSpec::PermanentOrSuspended(_) | TargetSpec::PermanentOrGraveyard(_) => "permanent or card".to_string(),
             TargetSpec::Spell
             | TargetSpec::CreatureSpell
@@ -3756,6 +3779,9 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::ExileCard { .. } => "target card in exile",
         TargetSpec::PermanentOrSuspended(_) => "target permanent or suspended card",
         TargetSpec::PermanentOrGraveyard(_) => "target permanent or card in a graveyard",
+        TargetSpec::GraveyardOrExile { .. } => {
+            "target card from your graveyard or exiled card you own"
+        }
         TargetSpec::UpTo(_) => "up to one target permanent",
         TargetSpec::Many(_) => "any number of target permanents",
     }
@@ -9510,6 +9536,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::Support(to) => Clause::imperative(format!("support {}", to.len())),
         Effect::Populate => Clause::imperative("populate".to_string()),
+        Effect::RepeatProcess { once } => Clause::imperative(if *once {
+            "repeat this process once".to_string()
+        } else {
+            "repeat this process".to_string()
+        }),
         Effect::Repeat(n) => Clause::imperative(format!(
             "repeat this process {} more times",
             count_words(*n, "one")
@@ -10729,6 +10760,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("its {}", bound_words(b, ctx.card, " is"))
                 }
                 _ if *revealed => format!("{pred} is revealed this way"),
+                // "If the exiled card is a land card" (Sin, Spira's
+                // Punishment).
+                _ if *exiled && *that => format!("the exiled card is {pred}"),
                 // "If an instant or sorcery card is exiled this way".
                 _ if *exiled => format!("{pred} is exiled this way"),
                 _ if *shares_type => {
@@ -12517,7 +12551,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::ReturnToHand {
-            what, owner_hand, ..
+            what,
+            owner_hand,
+            your_hand,
+            ..
         } => {
             for w in what {
                 if let Recipient::Target(i) = w
@@ -12537,7 +12574,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Recipient::Target(i) if matches!(ctx.targets[*i].base(),
                         Target::Spec(TargetSpec::CreatureCardInYourGraveyard)
                         | Target::GraveyardCard { who: Who::You, .. }
-                        | Target::ExileCard { who: Who::You, .. })
+                        | Target::ExileCard { who: Who::You, .. }
+                        | Target::GraveyardOrExile { .. })
                         // "Return target creature you own to your hand."
                         // (Saving Grasp).
                         || matches!(ctx.targets[*i].base(),
@@ -12636,6 +12674,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             });
             let hand = match (yours, plural) {
                 (true, _) => "your hand",
+                // "Return it to your hand" (Anzrag's Rampage).
+                _ if *your_hand => "your hand",
                 _ if theirs => "their hand",
                 (false, false) => "its owner's hand",
                 // "Return all attacking creatures to their owner's hand."
@@ -15243,6 +15283,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "You may choose a nonland card from it. If you do, they
+            // discard it. Otherwise, ..." (Binding Negotiation).
+            if *may && ctx.before_otherwise && !*top {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand{choose} If you do, they discard it",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let then = if *may && ctx.before_if_you_dont {
                 "If you do, that player discards"
             } else if s.eq_ignore_ascii_case("that player") {
@@ -15597,6 +15649,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // owns from exile into that player's graveyard"; "two cards
                 // your opponents own from exile into their owners'
                 // graveyards".
+                // "put a face-up exiled card they own into their graveyard"
+                // (Binding Negotiation).
+                ChooseAct::ExileFaceUpToGraveyard => {
+                    let mut rest = filter.clone();
+                    rest.who = None;
+                    format!(
+                        "put {} they own into their graveyard",
+                        with_article(&format!(
+                            "face-up exiled {}",
+                            cards_phrase(&rest, ctx.card, false)
+                        ))
+                    )
+                }
                 ChooseAct::ExileToGraveyard => {
                     let mut rest = filter.clone();
                     rest.who = None;
@@ -15684,6 +15749,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     format!("attach {} to {host}", permanents())
                 }
+                // "exile a permanent card from your graveyard at random"
+                // (Sin, Spira's Punishment).
+                ChooseAct::ExileRandomFromGraveyard if *this_way => {
+                    format!("exile {} from your graveyard at random", cards())
+                }
                 ChooseAct::ExileRandomFromGraveyard => {
                     format!("exile {} at random from your graveyard", cards())
                 }
@@ -15751,6 +15821,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{}put one of those cards{tail} onto the battlefield instead of putting it into your hand",
                         if *up_to { "you may " } else { "" }
                     )
+                }
+                // "put a creature card exiled this way onto the
+                // battlefield" (Anzrag's Rampage).
+                ChooseAct::ExiledThisWayToBattlefield => {
+                    format!("put {} exiled this way onto the battlefield", cards())
                 }
                 ChooseAct::ThisWayToBattlefield { any } => format!(
                     "return {} put into {} graveyard this way to the battlefield under your control",
@@ -20754,12 +20829,16 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             out.push_str(" — ");
         }
         let saved = ctx.before_if_you_dont;
+        let saved_otherwise = ctx.before_otherwise;
         ctx.before_if_you_dont = ss.get(i + 1).is_some_and(|n| {
             matches!(
                 n.effects.first(),
                 Some(Effect::IfYouDont { cant: false, .. })
             )
         });
+        ctx.before_otherwise = ss
+            .get(i + 1)
+            .is_some_and(|n| matches!(n.effects.first(), Some(Effect::Otherwise(_))));
         // "Each player loses half their life, then discards half the
         // cards in their hand, then sacrifices half the permanents they
         // control of their choice. Round down each time." (Pox Plague).
@@ -20780,6 +20859,7 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             });
         }
         ctx.before_if_you_dont = saved;
+        ctx.before_otherwise = saved_otherwise;
     }
     out
 }
@@ -27554,6 +27634,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             | Target::OrSpell(f)
             | Target::PermanentOrSuspended(f)
             | Target::PermanentOrGraveyard(f)
+            | Target::GraveyardOrExile { grave: f, .. }
             | Target::GraveyardCard { filter: f, .. }
             | Target::ExileCard { filter: f, .. } => {
                 format!("Enchant {}", filter_phrase(f, card, false))

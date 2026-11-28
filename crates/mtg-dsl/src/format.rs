@@ -374,6 +374,11 @@ impl Fmt {
                         Target::PermanentOrGraveyard(f) => {
                             format!("target battlefield or graveyard {}", filter(f))
                         }
+                        Target::GraveyardOrExile { grave, exile } => format!(
+                            "{} or {}",
+                            graveyard_target(grave, Who::You, false),
+                            exile_target(exile, Who::You, false).replacen("target ", "", 1)
+                        ),
                         Target::PermanentOrSuspended(f) => {
                             format!("target suspended card or {}", filter(f))
                         }
@@ -1300,6 +1305,13 @@ impl Fmt {
             Effect::Support(to) => format!("support {}", to.len()),
             Effect::Populate => "populate".to_string(),
             Effect::Repeat(n) => format!("repeat {} more times", num(*n)),
+            Effect::RepeatProcess { once } => {
+                if *once {
+                    "repeat this process once".to_string()
+                } else {
+                    "repeat this process".to_string()
+                }
+            }
             Effect::Harness => "harness this".to_string(),
             Effect::TurnFaceUpExiled => {
                 "turn face up exiled card put creature onto battlefield".to_string()
@@ -1784,6 +1796,17 @@ impl Fmt {
                 then,
                 ..
             } => format!("if revealed {} card, {}", filter(f), self.line(then, t)),
+            Effect::IfCard {
+                filter: f,
+                exiled: true,
+                that: true,
+                then,
+                ..
+            } => format!(
+                "if the exiled card is {} card, {}",
+                filter(f),
+                self.line(then, t)
+            ),
             Effect::IfCard {
                 filter: f,
                 exiled: true,
@@ -2651,11 +2674,20 @@ impl Fmt {
                 what, put: true, ..
             } => format!("put {} into hand", self.recipients(what, t)),
             Effect::ReturnToHand {
-                what, owner_hand, ..
+                what,
+                owner_hand,
+                your_hand,
+                ..
             } => format!(
                 "return {} to {}",
                 self.recipients(what, t),
-                if *owner_hand { "owner's hand" } else { "hand" }
+                if *owner_hand {
+                    "owner's hand"
+                } else if *your_hand {
+                    "your hand"
+                } else {
+                    "hand"
+                }
             ),
             Effect::ReturnToBattlefield {
                 what,
@@ -4929,6 +4961,20 @@ impl Fmt {
                     ChooseAct::GraveyardToTop => {
                         format!("put {n} {f} {cs} from your graveyard on top of library chosen")
                     }
+                    ChooseAct::ExileFaceUpToGraveyard => {
+                        let mut rest = filter_ref.clone();
+                        rest.who = None;
+                        if rest == Filter::default() {
+                            format!(
+                                "put {n} face up exiled {cs} they own into their graveyard chosen"
+                            )
+                        } else {
+                            format!(
+                                "put {n} face up exiled {} {cs} they own into their graveyard chosen",
+                                filter(&rest)
+                            )
+                        }
+                    }
                     ChooseAct::ExileToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;
@@ -4960,12 +5006,14 @@ impl Fmt {
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
                     }
-                    ChooseAct::ExileRandomFromGraveyard if unfiltered => {
-                        format!("exile {n} {cs} from your graveyard at random")
-                    }
-                    ChooseAct::ExileRandomFromGraveyard => {
-                        format!("exile {n} {f} {cs} from your graveyard at random")
-                    }
+                    ChooseAct::ExileRandomFromGraveyard if unfiltered => format!(
+                        "exile {n} {cs} from your graveyard at random{}",
+                        if *this_way { " last" } else { "" }
+                    ),
+                    ChooseAct::ExileRandomFromGraveyard => format!(
+                        "exile {n} {f} {cs} from your graveyard at random{}",
+                        if *this_way { " last" } else { "" }
+                    ),
                     ChooseAct::MilledToHand if *returns => {
                         format!("return {n} {f} {cs} from among them to hand chosen")
                     }
@@ -5034,6 +5082,9 @@ impl Fmt {
                     ChooseAct::ThisWayHandToBattlefield => format!(
                         "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
                     ),
+                    ChooseAct::ExiledThisWayToBattlefield => {
+                        format!("put {n} {f} {cs} exiled this way onto battlefield chosen")
+                    }
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },
@@ -10215,6 +10266,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 | Target::OrSpell(f)
                 | Target::PermanentOrSuspended(f)
                 | Target::PermanentOrGraveyard(f)
+                | Target::GraveyardOrExile { grave: f, .. }
                 | Target::GraveyardCard { filter: f, .. }
                 | Target::ExileCard { filter: f, .. } => filter(f),
                 Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),

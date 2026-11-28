@@ -402,6 +402,9 @@ impl GameState {
                     old.controller,
                     characteristics.types,
                 );
+                if characteristics_is_artifact {
+                    self.log_event(TurnEvent::ArtifactToGraveyard, old.controller, 1);
+                }
             }
         }
         // CR 700.11: its owner descended if a permanent card went to their

@@ -72,6 +72,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LoyaltyActivated
                     | TurnEvent::LegendaryCombatDamaged
                     | TurnEvent::LibraryToGraveyard
+                    | TurnEvent::ArtifactToGraveyard
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -145,7 +146,8 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
             | TurnEvent::DamageSource
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
-            | TurnEvent::LibraryToGraveyard,
+            | TurnEvent::LibraryToGraveyard
+            | TurnEvent::ArtifactToGraveyard,
             ..,
         ) => unreachable!("worded as a tally"),
     }
@@ -556,6 +558,10 @@ impl Decompiler<'_> {
             TargetSpec::PermanentOrGraveyard(i) => {
                 Target::PermanentOrGraveyard(self.filter(self.pool.filter(i)))
             }
+            TargetSpec::GraveyardOrExile { grave, exile } => Target::GraveyardOrExile {
+                grave: self.filter(self.pool.filter(grave)),
+                exile: self.filter(self.pool.filter(exile)),
+            },
             TargetSpec::GraveyardCard {
                 filter,
                 who,
@@ -1167,6 +1173,12 @@ impl Decompiler<'_> {
                 continue;
             }
             // "Then repeat this process X more times."
+            // "If the exiled card is a land card, repeat this process.":
+            // the process's sentences in place.
+            if let CoreEffect::RepeatProcessWhile(effects) = e {
+                out.extend(self.sentences(effects));
+                continue;
+            }
             if let CoreEffect::Repeat { extra, effects } = e {
                 out.extend(self.sentences(effects));
                 let mut s = Sentence::new(vec![Effect::Repeat(*extra)]);
@@ -1437,6 +1449,7 @@ impl Decompiler<'_> {
             CoreEffect::ReturnToHand { what } => Effect::ReturnToHand {
                 what: vec![r(*what)],
                 owner_hand: false,
+                your_hand: false,
                 put: false,
             },
             CoreEffect::ReturnToBattlefield {
@@ -2386,6 +2399,8 @@ impl Decompiler<'_> {
             CoreEffect::Champion(_) => unreachable!("champion is decompiled as a keyword line"),
             CoreEffect::Lasting { .. } => unreachable!("a sentence's duration, by `sentences`"),
             CoreEffect::Repeat { .. } => unreachable!("a repeat's sentences, by `sentences`"),
+            CoreEffect::RepeatProcessAgain { once } => Effect::RepeatProcess { once: *once },
+            CoreEffect::RepeatProcessWhile(_) => unreachable!("a process's sentences, by `sentences`"),
             CoreEffect::Explore { what, times } => Effect::Explore {
                 what: Self::recipient(*what),
                 twice: false,

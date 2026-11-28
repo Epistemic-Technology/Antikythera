@@ -2151,6 +2151,14 @@ pub enum Target {
     /// the battlefield or creature card in a graveyard" (the core
     /// `PermanentOrGraveyard`).
     PermanentOrGraveyard(Filter),
+    /// `target instant or sorcery card from your graveyard or exiled card
+    /// with flashback you own` (Sorceress's Schemes): one target, a card in
+    /// your graveyard matching `grave` or a face-up card you own in exile
+    /// matching `exile` (the core `GraveyardOrExile`).
+    GraveyardOrExile {
+        grave: Filter,
+        exile: Filter,
+    },
     /// `up to 2 target creatures`: an optional target (CR 601.2c); the
     /// optional targets of an ability come last.
     UpTo(Box<Target>),
@@ -3689,10 +3697,14 @@ pub enum Tally {
     LegendaryCombatDamaged,
     /// "cards were put into your graveyard from your library this turn".
     LibraryToGraveyard,
+    /// "artifacts that were put into graveyards from the battlefield this
+    /// turn" (any player's).
+    ArtifactsToGraveyards,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 11] = [
+    pub const ALL: [Tally; 12] = [
+        Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
         Tally::LibraryToGraveyard,
         Tally::LeftGraveyard,
@@ -3725,6 +3737,15 @@ impl Tally {
             Tally::DamageSources => &["sources", "dealt", "damage", "this", "turn"],
             Tally::LoyaltyActivated => &["loyalty", "abilities", "activated", "this", "turn"],
             Tally::CreaturesAttacked => &["creatures", "attacked", "this", "turn"],
+            Tally::ArtifactsToGraveyards => &[
+                "artifacts",
+                "to",
+                "graveyards",
+                "from",
+                "battlefield",
+                "this",
+                "turn",
+            ],
             Tally::LibraryToGraveyard => &[
                 "cards",
                 "from",
@@ -3766,6 +3787,7 @@ impl Tally {
             Tally::CreaturesAttacked => TurnCount::of(E::Attacked, W::Anyone),
             Tally::LegendaryCombatDamaged => TurnCount::of(E::LegendaryCombatDamaged, W::Opponent),
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
+            Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
         }
     }
 
@@ -6454,6 +6476,9 @@ pub enum Effect {
         /// `to owner's hand`: a group returned "to their owner's hand"
         /// (Oracle's singular, River's Rebuke); wording only.
         owner_hand: bool,
+        /// `to your hand`: "Return it to your hand" (Anzrag's Rampage: a
+        /// card you own); wording only.
+        your_hand: bool,
         /// `put exiled card into hand`: "put the exiled card into its
         /// owner's hand" (Watcher for Tomorrow); `put all card exiled with
         /// this into hand`: "Put all cards exiled with this creature into
@@ -7543,6 +7568,15 @@ pub enum Effect {
     /// (Another Round): everything before it in the ability, then that
     /// many more times (`Effect::Repeat`).
     Repeat(Num),
+    /// `repeat this process`, `repeat this process once` (inside a
+    /// condition: `if it is land card, repeat this process`): "repeat
+    /// this process" (Sin, Spira's Punishment), "repeat this process
+    /// once" (Claim Jumper): everything before the sentence holding it in
+    /// the ability, done again each time it is reached
+    /// (`Effect::RepeatProcessWhile`).
+    RepeatProcess {
+        once: bool,
+    },
     /// `that player may pay {4}`: "that player may pay {4}" (the player
     /// decides and acts); a following `if they do` prints "If the player
     /// does".

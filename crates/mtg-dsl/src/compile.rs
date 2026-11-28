@@ -3670,6 +3670,7 @@ impl Compiler<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per target form
     fn target(&mut self, t: &Target) -> TargetSpec {
         match t {
             Target::Spec(s) => *s,
@@ -3695,6 +3696,14 @@ impl Compiler<'_> {
             Target::PermanentOrGraveyard(f) => {
                 let f = self.filter(f);
                 TargetSpec::PermanentOrGraveyard(self.pool.intern_filter(f))
+            }
+            Target::GraveyardOrExile { grave, exile } => {
+                let g = self.filter(grave);
+                let e = self.filter(exile);
+                TargetSpec::GraveyardOrExile {
+                    grave: self.pool.intern_filter(g),
+                    exile: self.pool.intern_filter(e),
+                }
             }
             Target::GraveyardCard {
                 filter,
@@ -4222,6 +4231,23 @@ impl Compiler<'_> {
                     .any(|e| matches!(e, Effect::PutFromHand { .. }))
             {
                 self.tmap.put_creature = true;
+            }
+            // "If the exiled card is a land card, repeat this process.":
+            // a condition holding `repeat this process` makes everything up
+            // to it in the ability the process (the marker at the top of a
+            // list is the condition's own).
+            // (A sentence may fold the one before into its own effect.)
+            if out[start.min(out.len().saturating_sub(1))..]
+                .iter()
+                .any(|e| {
+                    !matches!(e, CoreEffect::RepeatProcessAgain { .. })
+                        && e.with_nested()
+                            .iter()
+                            .any(|n| matches!(n, CoreEffect::RepeatProcessAgain { .. }))
+                })
+            {
+                let effects = std::mem::take(&mut out);
+                out.push(CoreEffect::RepeatProcessWhile(effects));
             }
             prev = Some((start, s));
         }
@@ -6290,6 +6316,13 @@ impl Compiler<'_> {
                             | CoreEffect::IfYouDo(..)
                             // "If no one does, ..." (Book Burning).
                             | CoreEffect::AnyPlayerMay { .. }
+                            // "You may choose a nonland card from it. If
+                            // you do, they discard it. Otherwise, ..."
+                            // (Binding Negotiation): none was chosen.
+                            | CoreEffect::DiscardChosen {
+                                optional: true,
+                                ..
+                            }
                     )
                 ) {
                     return self.err("`otherwise` needs a conditional sentence before it");
@@ -6756,6 +6789,10 @@ impl Compiler<'_> {
             }),
             Effect::Populate => out.push(CoreEffect::Populate),
             Effect::Repeat(_) => unreachable!("a repeat, by `effect`"),
+            // Wrapped with what comes before by `sentences`.
+            Effect::RepeatProcess { once } => {
+                out.push(CoreEffect::RepeatProcessAgain { once: *once });
+            }
             Effect::Harness => out.push(CoreEffect::Harness),
             Effect::TurnFaceUpExiled => {
                 out.push(CoreEffect::TurnFaceUp {
@@ -10923,6 +10960,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: one(E::YouMay(one(E::ReturnToHand {
                 what: vec![Recipient::Target(0)],
                 owner_hand: false,
+                your_hand: false,
                 put: false,
             }))),
         },

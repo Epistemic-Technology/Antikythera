@@ -2366,6 +2366,22 @@ impl GameState {
                         .collect()
                 })
             }
+            // "a creature card exiled this way": the resolution's cards
+            // put into exile, still there.
+            ChooseAct::ExiledThisWayToBattlefield => {
+                self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| o.zone == Zone::Exile && !o.exiled_face_down())
+                                && card_ok(*id)
+                        })
+                        .collect()
+                })
+            }
             // "exile a card from an opponent's graveyard" (Deadly
             // Cover-Up): `who` is judged by the graveyard's owner.
             ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => self
@@ -2397,12 +2413,15 @@ impl GameState {
                 .collect(),
             // "a card an opponent owns from exile": any exile, judged by
             // the card's owner.
-            ChooseAct::ExileToGraveyard => self
+            ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => self
                 .players
                 .iter()
                 .flat_map(|ps| ps.exile.iter().copied())
                 .filter(|id| {
                     let o = &self.objects[*id];
+                    if act == ChooseAct::ExileFaceUpToGraveyard && o.exiled_face_down() {
+                        return false;
+                    }
                     let c = self.base_characteristics(o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                 })
@@ -2834,7 +2853,7 @@ impl GameState {
                 ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
                     self.move_object(id, Zone::Library, true);
                 }
-                ChooseAct::ExileToGraveyard => {
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
                 }
                 ChooseAct::ExileFromGraveyard
@@ -2870,7 +2889,8 @@ impl GameState {
                 | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
-                | ChooseAct::ThisWayToBattlefield { .. } => {
+                | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield => {
                     let (tapped, counter) = match act {
                         ChooseAct::GraveyardToBattlefield {
                             tapped, counter, ..
@@ -2883,6 +2903,7 @@ impl GameState {
                     // "under your control": a card from another graveyard.
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::ExiledThisWayToBattlefield
                         | ChooseAct::AnyGraveyardToBattlefield => p,
                         _ => self.objects[id].owner,
                     };
@@ -2925,6 +2946,7 @@ impl GameState {
             act,
             ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
                 | ChooseAct::Choose
@@ -8326,7 +8348,14 @@ impl GameState {
             *id != spell
                 && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
         };
-        if self.pool.base_spec(spec).is_graveyard() {
+        if matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::GraveyardOrExile { .. }
+        ) {
+            self.players_in_game().any(|p| {
+                self.player(p).graveyard.iter().any(fits) || self.player(p).exile.iter().any(fits)
+            })
+        } else if self.pool.base_spec(spec).is_graveyard() {
             self.players_in_game()
                 .any(|p| self.player(p).graveyard.iter().any(fits))
         } else if self.pool.base_spec(spec).is_exile() {
@@ -9488,8 +9517,13 @@ impl GameState {
             return true;
         }
         // "target creature on the battlefield or creature card in a
-        // graveyard": the graveyards, then the permanents.
-        if matches!(spec, TargetSpec::PermanentOrGraveyard(_)) {
+        // graveyard": the graveyards, then the permanents; "target ...
+        // card from your graveyard or exiled card ...": the graveyards,
+        // then exile.
+        if matches!(
+            spec,
+            TargetSpec::PermanentOrGraveyard(_) | TargetSpec::GraveyardOrExile { .. }
+        ) {
             for p in self.players_in_game() {
                 for id in &self.player(p).graveyard {
                     let t = Target::Object(*id);
@@ -9502,7 +9536,12 @@ impl GameState {
                 }
             }
         }
-        if spec.is_exile() || matches!(spec, TargetSpec::PermanentOrSuspended(_)) {
+        if spec.is_exile()
+            || matches!(
+                spec,
+                TargetSpec::PermanentOrSuspended(_) | TargetSpec::GraveyardOrExile { .. }
+            )
+        {
             for p in self.players_in_game() {
                 for id in &self.player(p).exile {
                     let t = Target::Object(*id);
@@ -9512,7 +9551,7 @@ impl GameState {
                 }
             }
             // "target permanent or suspended card": the permanents too.
-            if spec.is_exile() {
+            if spec.is_exile() || matches!(spec, TargetSpec::GraveyardOrExile { .. }) {
                 return true;
             }
         }
@@ -15467,6 +15506,45 @@ impl GameState {
         }
     }
 
+    /// `Effect::RepeatProcessWhile`: "If the exiled card is a land card,
+    /// repeat this process.", "Then if ..., repeat this process once.":
+    /// another pass each time `Effect::RepeatProcessAgain` is reached,
+    /// each with a fresh this-way log (CR 608.2c) keeping whether the
+    /// library was searched, for "If you search your library this way,
+    /// shuffle." after it. A pass that changes nothing asks again only
+    /// while something is left to do (an emptied graveyard or library
+    /// stops it); the bound is a guard against a loop no card has.
+    #[cold]
+    #[inline(never)]
+    fn apply_repeat_while(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+        for pass in 0..1000 {
+            if pass > 0
+                && let Some(log) = &mut self.this_way
+            {
+                let granter = log.granter;
+                let searched = log.searched;
+                *log = crate::state::ThisWayLog::default();
+                log.granter = granter;
+                log.searched = searched;
+            }
+            // "the exiled card" is this pass's: none if it found nothing.
+            if pass > 0 {
+                ctx.created = None;
+            }
+            for e in effects {
+                self.apply_effect(ctx, e);
+            }
+            let asked = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.repeat_asked.take());
+            // "repeat this process once": no third pass.
+            if asked.is_none_or(|once| once && pass > 0) || self.result.is_some() {
+                break;
+            }
+        }
+    }
+
     fn apply_lasting(
         &mut self,
         ctx: &mut EffectCtx,
@@ -20151,6 +20229,12 @@ impl GameState {
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
             Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
+            Effect::RepeatProcessWhile(effects) => self.apply_repeat_while(ctx, effects),
+            Effect::RepeatProcessAgain { once } => {
+                if let Some(log) = &mut self.this_way {
+                    log.repeat_asked = Some(*once);
+                }
+            }
             Effect::CopySpell => self.copy_spell(ctx),
             Effect::CopySpells {
                 what,

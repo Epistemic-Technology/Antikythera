@@ -180,6 +180,7 @@ like the card; either half may still be cast alone.
 | `choose one or more { mode: ... }`, `choose up to 2 { mode: ... }`, `choose one unchosen { mode: ... }`, `choose one unchosen this turn { mode: ... }` | Other modal heads (CR 700.2). `choose one or more` ("Choose one or more —", two to four modes) offers every nonempty set of the modes, numbered as bits like spree's (`mode 3` is the first two, `mode 7` the first three); `choose up to 2` ("Choose up to two —"; `choose up to 1`: "choose up to one —") the sets of at most that many in the same order, then no mode at all, last. Each as a spell or as a triggered or activated ability's effect. `choose one or both` as a triggered or activated ability's effect (`triggered when this enters: choose one or both { ... }`, "When Flash Thompson enters, choose one or both —") takes exactly two modes and offers the first, the second, then both (`mode 1`, `mode 2`, `mode 3`); as a spell it is the `choose one or both` above. `choose one unchosen` ("choose one that hasn't been chosen —"), only as a triggered or activated ability's effect: each mode can be chosen once for that object's ability, by whoever controls it (a new object starts fresh, CR 400.7); a mode chosen for an ability that then does nothing still counts. `this turn` ("... that hasn't been chosen this turn —") makes the modes open again as the turn ends; `stop` after either (`choose one unchosen this turn stop {`) ends the head with a period instead of the dash ("choose one that hasn't been chosen this turn.", wording only). With no mode left, a triggered ability is removed and an activated one can't be activated. |
 | `choose one unchosen and you lose 2 life { mode: ... }` | "choose one that hasn't been chosen and you lose 2 life —" (Zuko, Conflicted): as `choose one unchosen`, and the chosen mode also makes its controller lose that much life (after the mode's effects). |
 | `spell: exile any number creature you control chosen, then return exiled them to battlefield under its owner's control; then repeat x more times` | "Exile any number of creatures you control, then return them to the battlefield under their owner's control. Then repeat this process X more times." (Another Round): `then repeat N more times` is everything before it in the ability done again that many more times (`Effect::Repeat`), each pass with a fresh "this way" (what that pass exiled and chose, CR 608.2c). `exiled them` is the cards this resolution (this pass) exiled, still in exile ("them"). |
+| `exile 1 permanent card from your graveyard at random last, then create tapped token copy of that created card; if the exiled card is land card, repeat this process`; `you may search Plains card to battlefield tapped unshuffled; then if opponent controls more lands, repeat this process once; if you search library this way, shuffle` | "exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process." (Sin, Spira's Punishment); "you may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once. If you search your library this way, shuffle." (Claim Jumper): `repeat this process` inside a condition makes everything before it in the ability, up to and including that sentence, the process (`Effect::RepeatProcessWhile`), done again each time the condition holds as it is reached; `once` allows one more pass at most. Each pass has a fresh this-way log ("the exiled card" is that pass's; none when it exiled nothing, so an emptied graveyard stops it), but whether the library was searched carries over to a sentence after it. `at random last` prints "from your graveyard at random" rather than "at random from your graveyard" (wording only); `if the exiled card is land card, ...` checks the card the resolution just moved, printed "If the exiled card is a land card". |
 | `exile this then return this to battlefield under an opponent's control` | "Exile Zuko, then return him to the battlefield under an opponent's control." (Zuko, Conflicted): the next opponent in turn order controls it (the game's one opponent with two players). |
 | `choose up to X { mode: ... }`, `choose up to count where graveyard Lesson { mode: ... }`; `choose 3 repeat { mode: ... }`, `choose up to 4 repeat { mode: ... }` | "choose up to X —" (The Ruinous Wrecking Crew: X of the spell the permanent was), "choose up to X, where X is the number of Lesson cards in your graveyard —" (Bumi, King of Three Trials): as `choose up to 2`, two to four modes, the sets of modes numbered as bits then no mode last, but a set of more modes than X is as the modes are chosen (CR 700.2b, a count judged as the ability goes on the stack) can't be chosen; with X 0 only no mode. As a triggered or activated ability's effect. "Choose three. You may choose the same mode more than once." / "Choose up to four. You may choose the same mode more than once." (CR 700.2d): every combination of exactly (`up to`: one to) that many of the modes, a mode repeated allowed, each instance with its own targets, in printed order; numbered in dictionary order of the modes' numbers (two modes, up to four: 1 = 1, 2 = 1+1, 3 = 1+1+1, 4 = 1+1+1+1, 5 = 1+1+1+2, 6 = 1+1+2, 7 = 1+1+2+2, 8 = 1+2, 9 = 1+2+2, 10 = 1+2+2+2, 11 = 2, ..., 14 = 2+2+2+2, then 15 = no mode); at most sixteen sets. |
 | `choose up to 2 return targets { mode: return target artifact card from your graveyard to hand ... }` | "Choose up to two. Return those cards from your graveyard to your hand." then "• Target artifact card.", "• Target creature card.": modes that are only their targets (Call Damage Control), each written as the return it means; the sets of modes are `choose up to 2`'s, each card returned by its own mode. |
@@ -1272,7 +1273,19 @@ turn` ("an opponent was dealt combat damage by a legendary creature this
 turn"), and `2 cards from library to graveyard this turn` ("two or more
 cards were put into your graveyard from your library this turn"; as a
 count, "cards that were put into your graveyard from your library this
-turn"). About the source (negated with `not` after `this`): `this plus
+turn"), and `2 artifacts to graveyards from battlefield this turn` ("two
+or more artifacts were put into graveyards from the battlefield this
+turn", any player's, as they last existed; as a count, `exile top count
+where artifacts to graveyards from battlefield this turn cards`: "exile
+the top X cards of your library, where X is the number of artifacts that
+were put into graveyards from the battlefield this turn", Anzrag's
+Rampage). After an exile, `you may put 1 creature card exiled this way
+onto battlefield chosen` is "You may put a creature card exiled this way
+onto the battlefield." (a card the resolution exiled, still in exile,
+under your control; `that card` after it is the permanent, `delayed that
+card: return it to your hand at beginning of the next end step` "Return
+it to your hand at the beginning of the next end step": `to your hand`
+prints "your hand" for a card you own, wording only). About the source (negated with `not` after `this`): `this plus
 counters put this turn` ("you've put one or more +1/+1 counters on Beast
 this turn"; "As long as ..., he has flying" with the source as subject),
 `this counters put this turn` ("you put a counter on this creature this
@@ -5778,7 +5791,7 @@ permanent card" (CR 110.4a). `discarding nonland with mana value 3 or less
 card` prints "You choose a nonland card from it with mana value 3 or less."
 (the qualifier after "from it"), and `discarding may nonland card; if you
 don't, that player discards 2 cards` "You may choose a nonland card from it.
-If you do, that player discards that card. If you don't, ..."; `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
+If you do, that player discards that card. If you don't, ..."; `discarding may nonland card; otherwise, ...` prints "You may choose a nonland card from it. If you do, they discard it. Otherwise, ..." (Binding Negotiation: the otherwise happens if no card was chosen; after it, `you may put 1 face up exiled card they own into their graveyard chosen` prints "you may put a face-up exiled card they own into their graveyard": a card the opponent owns in exile, not one exiled face down, CR 406.3, to its owner's graveyard); `look at hand of target player discarding may card; if you do, that player draws 1 card` prints "... You may choose a card from it. If you do, that player discards that card, then draws a card." (Oildeep Gearhulk: the draw only if a card was chosen). A sentence
 may start `then` ("Then discard two cards unless ..."). After `return
 target permanent to hand`, `that player` is that permanent's owner:
 `return target permanent to hand; then that player discards 1 card`
@@ -6300,6 +6313,13 @@ creature an opponent controls would die, instead exile it and you gain 2
 life." (The Darkness Crystal: the effects are part of the replacement); on
 a card that refers to "cards exiled with" it, what its static "instead
 exile it" exiles is linked to it (CR 607.2a).
+
+One target in your graveyard or in exile: `target instant or sorcery
+card from your graveyard or exiled card with flashback you own`
+("target instant or sorcery card from your graveyard or exiled card with
+flashback you own", Sorceress's Schemes): a matching card in your
+graveyard, or a face-up card you own in exile matching the second filter
+(`return ... to hand` prints "to your hand").
 
 Targets in exile (face-up cards, CR 406.3): `target creature card exiled
 with this` ("target creature card exiled with The Darkness Crystal": only

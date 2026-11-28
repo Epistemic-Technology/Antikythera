@@ -3770,11 +3770,16 @@ pub enum TurnEvent {
     /// "flip a coin" or "flip five coins"): "The first time you flip one
     /// or more coins each turn" (`Replacement::WinFirstFlips`).
     CoinFlips,
+    /// Artifacts put into a graveyard from the battlefield under the
+    /// player's control, as they last existed ("the number of artifacts
+    /// that were put into graveyards from the battlefield this turn",
+    /// Anzrag's Rampage).
+    ArtifactToGraveyard,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 46;
+    pub const COUNT: usize = 47;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3819,6 +3824,7 @@ impl TurnEvent {
             | TurnEvent::CreatureLeft
             | TurnEvent::Died
             | TurnEvent::ToGraveyard
+            | TurnEvent::ArtifactToGraveyard
             | TurnEvent::Drew
             | TurnEvent::Discarded
             | TurnEvent::Descended
@@ -5121,6 +5127,14 @@ pub enum TargetSpec {
     /// graveyard" (Taskmaster, Mercenary Mimic): a permanent matching the
     /// pool's filter, or a card in any graveyard matching it.
     PermanentOrGraveyard(u16),
+    /// "target instant or sorcery card from your graveyard or exiled card
+    /// with flashback you own" (Sorceress's Schemes): a card in the
+    /// caster's graveyard matching the pool's `grave` filter, or a face-up
+    /// card the caster owns in exile matching `exile`.
+    GraveyardOrExile {
+        grave: u16,
+        exile: u16,
+    },
 }
 
 /// `TargetSpec::OnStack::quals`: "target activated or triggered ability
@@ -6843,6 +6857,19 @@ pub enum Effect {
         extra: Num,
         effects: Vec<Effect>,
     },
+    /// "If the exiled card is a land card, repeat this process." (Sin,
+    /// Spira's Punishment), "Then if an opponent controls more lands than
+    /// you, repeat this process once." (Claim Jumper): the effects, done
+    /// again each time an `Effect::RepeatProcessAgain` among them (inside
+    /// a condition) is reached, each pass with a fresh this-way log (CR
+    /// 608.2c) that keeps whether the library was searched.
+    RepeatProcessWhile(Vec<Effect>),
+    /// "repeat this process" (`once`: "repeat this process once", at most
+    /// one more pass): asks the enclosing `Effect::RepeatProcessWhile`
+    /// for another pass.
+    RepeatProcessAgain {
+        once: bool,
+    },
     /// Copy the source spell (CR 707.10), as it is on the stack or as it
     /// last existed there; its controller may choose new targets for the
     /// copy (CR 707.10c). Conspire's trigger (`Builtin::Conspire`).
@@ -8089,6 +8116,7 @@ impl Effect {
                 | Effect::AnyPlayerMay { .. }
                 | Effect::ForEachCouldnt(_)
                 | Effect::Repeat { .. }
+                | Effect::RepeatProcessWhile(_)
                 | Effect::RepeatEach { .. }
                 | Effect::EachPutsFromGraveyard { .. }
                 | Effect::IfKicked(_)
@@ -8512,6 +8540,10 @@ pub enum ChooseAct {
     /// way"): cards this resolution put into a graveyard (CR 608.2c),
     /// still there, onto the battlefield under the controller's control.
     ThisWayToBattlefield { any: bool },
+    /// "You may put a creature card exiled this way onto the battlefield"
+    /// (Anzrag's Rampage): cards this resolution exiled (CR 608.2c), still
+    /// in exile, onto the battlefield under the controller's control.
+    ExiledThisWayToBattlefield,
     /// "you may put one of those cards with mana value 4 or less onto
     /// the battlefield instead of putting it into your hand" (Back for
     /// Seconds): cards this resolution put into a hand, still there, onto
@@ -8548,6 +8580,10 @@ pub enum ChooseAct {
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards
     /// in exile whose owner the filter's `who` names.
     ExileToGraveyard,
+    /// "you may put a face-up exiled card they own into their graveyard"
+    /// (Binding Negotiation): as `ExileToGraveyard`, only cards exiled
+    /// face up (CR 406.3).
+    ExileFaceUpToGraveyard,
     /// "Reveal any number of green cards in your hand" (CR 701.20a): cards
     /// in your hand, revealed where they are; "cards revealed this way"
     /// (`ThisWay::Revealed`) counts them.
@@ -12653,68 +12689,6 @@ impl AbilityDef {
     /// Every effect this ability can apply, across modes and "you may"
     /// clauses, for static inspection.
     pub fn all_effects(&self) -> Vec<&Effect> {
-        fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
-            out.push(e);
-            if let Effect::YouMay(inner)
-            | Effect::PlayerMay { effects: inner, .. }
-            | Effect::PlayerDoes { effects: inner, .. }
-            | Effect::AnyPlayerMay { effects: inner, .. }
-            | Effect::IfKicked(inner)
-            | Effect::IfYouDo(inner)
-            | Effect::Otherwise(inner)
-            | Effect::IfCondition(_, inner)
-            | Effect::IfTarget { then: inner, .. }
-            | Effect::IfCard { then: inner, .. }
-            | Effect::IfThisWay { then: inner, .. }
-            | Effect::IfExcessDamage(inner)
-            | Effect::IfAny { then: inner, .. }
-            | Effect::OneOf(inner)
-            | Effect::Lasting { effects: inner, .. }
-            | Effect::RepeatEach { effects: inner, .. }
-            | Effect::UnlessPays { effects: inner, .. }
-            | Effect::UnlessPaysCost { effects: inner, .. }
-            | Effect::UnlessSacrifices { effects: inner, .. }
-            | Effect::SpendOnly { effects: inner, .. }
-            | Effect::SpendRider { effects: inner, .. }
-            | Effect::Repeat { effects: inner, .. } = e
-            {
-                for i in inner {
-                    walk(i, out);
-                }
-            }
-            if let Effect::FlipCoin { won, lost } = e {
-                for i in won.iter().chain(lost) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Clash { won } = e {
-                for i in won {
-                    walk(i, out);
-                }
-            }
-            if let Effect::UnlessYou { act, effects } = e {
-                for i in act.iter().chain(effects) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::RollDie { rows, .. } = e {
-                for i in rows.iter().flat_map(|r| &r.effects) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Instead { base, alt, .. } = e {
-                for i in base.iter().chain(alt) {
-                    walk(i, out);
-                }
-            }
-            if let Effect::Modes(modes) = e {
-                for m in modes {
-                    for i in &m.effects {
-                        walk(i, out);
-                    }
-                }
-            }
-        }
         let mut out = Vec::new();
         match self {
             AbilityDef::Modal(modes) => {
@@ -12730,6 +12704,81 @@ impl AbilityDef {
                 }
             }
         }
+        out
+    }
+}
+
+/// Every effect of `e`, itself first, then those nested in it (the
+/// conditions' and choices' effects), in printed order.
+fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
+    out.push(e);
+    if let Effect::YouMay(inner)
+    | Effect::PlayerMay { effects: inner, .. }
+    | Effect::PlayerDoes { effects: inner, .. }
+    | Effect::AnyPlayerMay { effects: inner, .. }
+    | Effect::IfKicked(inner)
+    | Effect::IfYouDo(inner)
+    | Effect::Otherwise(inner)
+    | Effect::IfCondition(_, inner)
+    | Effect::IfTarget { then: inner, .. }
+    | Effect::IfCard { then: inner, .. }
+    | Effect::IfThisWay { then: inner, .. }
+    | Effect::IfExcessDamage(inner)
+    | Effect::IfAny { then: inner, .. }
+    | Effect::OneOf(inner)
+    | Effect::Lasting { effects: inner, .. }
+    | Effect::RepeatEach { effects: inner, .. }
+    | Effect::UnlessPays { effects: inner, .. }
+    | Effect::UnlessPaysCost { effects: inner, .. }
+    | Effect::UnlessSacrifices { effects: inner, .. }
+    | Effect::SpendOnly { effects: inner, .. }
+    | Effect::SpendRider { effects: inner, .. }
+    | Effect::Repeat { effects: inner, .. }
+    | Effect::RepeatProcessWhile(inner) = e
+    {
+        for i in inner {
+            walk(i, out);
+        }
+    }
+    if let Effect::FlipCoin { won, lost } = e {
+        for i in won.iter().chain(lost) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Clash { won } = e {
+        for i in won {
+            walk(i, out);
+        }
+    }
+    if let Effect::UnlessYou { act, effects } = e {
+        for i in act.iter().chain(effects) {
+            walk(i, out);
+        }
+    }
+    if let Effect::RollDie { rows, .. } = e {
+        for i in rows.iter().flat_map(|r| &r.effects) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Instead { base, alt, .. } = e {
+        for i in base.iter().chain(alt) {
+            walk(i, out);
+        }
+    }
+    if let Effect::Modes(modes) = e {
+        for m in modes {
+            for i in &m.effects {
+                walk(i, out);
+            }
+        }
+    }
+}
+
+impl Effect {
+    /// This effect and every effect nested in it (`walk`).
+    pub fn with_nested(&self) -> Vec<&Effect> {
+        let mut out = Vec::new();
+        walk(self, &mut out);
         out
     }
 }

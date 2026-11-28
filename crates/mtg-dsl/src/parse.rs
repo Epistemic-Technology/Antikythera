@@ -10695,6 +10695,7 @@ impl P {
             return Ok(Effect::ReturnToHand {
                 what,
                 owner_hand: false,
+                your_hand: false,
                 put: true,
             });
         }
@@ -11105,6 +11106,30 @@ impl P {
         if self.revealed && self.at_words(&["if", "revealed"]) {
             return self.if_revealed_card();
         }
+        // `if the exiled card is land card, ...`: "If the exiled card is
+        // a land card, ..." (Sin, Spira's Punishment; the card the
+        // resolution exiled, where it is).
+        // (`if the exiled card is mana value 1 or less, ...` is a count's
+        // check, below.)
+        if self.at_words(&["if", "the", "exiled", "card", "is"]) {
+            let at = self.pos;
+            self.pos += 3;
+            if let Ok(mut e) = self.if_revealed_card() {
+                if let Effect::IfCard {
+                    revealed,
+                    exiled,
+                    that,
+                    ..
+                } = &mut e
+                {
+                    *revealed = false;
+                    *exiled = true;
+                    *that = true;
+                }
+                return Ok(e);
+            }
+            self.pos = at;
+        }
         // `if exiled instant or sorcery card, ...` after a card is exiled.
         if self.at_words(&["if", "exiled"]) {
             let mut e = self.if_revealed_card()?;
@@ -11323,6 +11348,11 @@ impl P {
         // `repeat count each blight counters on this, <sentence>`: "for
         // each blight counter on it, ...".
         if self.eat_word("repeat") {
+            // `repeat this process [once]`.
+            if self.eat_words(&["this", "process"]) {
+                let once = self.eat_word("once");
+                return Ok(Effect::RepeatProcess { once });
+            }
             let times = self.num()?;
             // `repeat x more times`: "Repeat this process X more times."
             if self.at_word("more") {
@@ -14322,6 +14352,32 @@ impl P {
                     f,
                 )
             }
+            // `put 1 creature card exiled this way onto battlefield chosen`:
+            // "put a creature card exiled this way onto the battlefield"
+            // (Anzrag's Rampage).
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&["exiled", "this", "way", "onto", "battlefield"]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 5;
+                (ChooseAct::ExiledThisWayToBattlefield, f)
+            }
+            // `put 1 face up exiled card they own into their graveyard
+            // chosen`: "put a face-up exiled card they own into their
+            // graveyard" (Binding Negotiation; "they" the opponent).
+            "put" if self.at_words(&["face", "up", "exiled"]) => {
+                self.pos += 3;
+                let mut f = card_filter(self)?;
+                self.expect_words(&["they", "own", "into", "their", "graveyard"])?;
+                f.who = Some(mtg_core::card::Who::Opponents);
+                (ChooseAct::ExileFaceUpToGraveyard, f)
+            }
             // `put 1 card an opponent owns from exile into graveyard
             // chosen` (a processor).
             "put"
@@ -14420,7 +14476,10 @@ impl P {
         let act = if act == ChooseAct::ReturnFromGraveyard && self.eat_words(&["at", "random"]) {
             ChooseAct::ReturnRandomFromGraveyard
         } else if act == ChooseAct::ExileFromGraveyard && self.eat_words(&["at", "random"]) {
-            // `exile 1 card from your graveyard at random`.
+            // `exile 1 card from your graveyard at random`; `... at random
+            // last`: "exile a permanent card from your graveyard at
+            // random" (Sin, Spira's Punishment; wording only).
+            this_way = self.eat_word("last");
             ChooseAct::ExileRandomFromGraveyard
         } else {
             self.expect_word("chosen")?;
@@ -14433,6 +14492,7 @@ impl P {
             ChooseAct::MilledToBattlefield
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
         ) {
             self.group_named = true;
         }
@@ -16145,10 +16205,14 @@ impl P {
                 self.expect_word("to")?;
                 // `to owner's hand`: "to their owner's hand".
                 let owner_hand = self.eat_words(&["owner's", "hand"]);
+                let mut your_hand = false;
                 if owner_hand
                     || self.eat_words(&["its", "owner's", "hand"])
                     || self.eat_words(&["their", "owners'", "hands"])
-                    || self.eat_words(&["your", "hand"])
+                    || {
+                        your_hand = self.eat_words(&["your", "hand"]);
+                        your_hand
+                    }
                     || self.eat_word("hand")
                 {
                     if let [Recipient::Target(i)] = all.as_slice() {
@@ -16158,6 +16222,7 @@ impl P {
                     return Ok(Effect::ReturnToHand {
                         what: all,
                         owner_hand,
+                        your_hand,
                         put: false,
                     });
                 }
@@ -21759,6 +21824,20 @@ impl P {
                 f.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
                 f.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
                 self.expect_words(&["this", "turn"])?;
+            }
+            // `... from your graveyard or exiled card with flashback you
+            // own`: one target in either zone.
+            if who == Who::You && self.eat_words(&["or", "exiled"]) {
+                let mut g = if self.at_word("card") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_word("card")?;
+                if self.exile_card_tail(&mut g)? != Who::You {
+                    return self.fail("`or exiled card ...` after your graveyard ends `you own`");
+                }
+                return Ok(Target::GraveyardOrExile { grave: f, exile: g });
             }
             return Ok(Target::GraveyardCard {
                 filter: f,
