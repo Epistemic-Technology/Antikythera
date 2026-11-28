@@ -73,6 +73,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LegendaryCombatDamaged
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
+                    | TurnEvent::RedNoncombatDamage
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -91,6 +92,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Damaged, ..) => StaticCond::OpponentDamagedThisTurn,
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
+        (TurnEvent::RedNoncombatDamage, ..) => unreachable!("only as a tally"),
         (TurnEvent::NoncombatDamaged, ..) => {
             StaticCond::OpponentNoncombatDamagedThisTurn { was: false }
         }

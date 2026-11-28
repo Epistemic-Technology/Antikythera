@@ -245,6 +245,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "artifact that was put into a graveyard from the battlefield this turn",
             "artifacts that were put into graveyards from the battlefield this turn",
         ),
+        Tally::RedNoncombatDamage => (
+            "noncombat damage red sources you controlled dealt this turn",
+            "noncombat damage red sources you controlled dealt this turn",
+        ),
     }
 }
 
@@ -284,6 +288,10 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         Tally::LibraryToGraveyard => {
             format!("{k} cards were put into your graveyard from your library this turn")
+        }
+        // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
+        Tally::RedNoncombatDamage => {
+            format!("red sources you controlled dealt {n} or more noncombat damage this turn")
         }
     }
 }
@@ -23431,6 +23439,39 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             "If {} would deal damage, it deals twice that much damage instead.",
             filter_a(g, ctx.card)
         ),
+        // `replace noncombat damage from red permanent you control to
+        // opponent: raise to count where power`: "If a red source you
+        // control would deal an amount of noncombat damage less than Ojer
+        // Axonil's power to an opponent, that source deals damage equal to
+        // Ojer Axonil's power instead."
+        (
+            Replaces::Damage {
+                from: Some(Affects::Objects(f)),
+                to,
+                combat,
+                ..
+            },
+            Outcome::RaiseTo(Num::Count(i)),
+        ) if r.cond.is_none() && !this_turn => {
+            let kind = match combat {
+                Some(true) => "combat damage",
+                Some(false) => "noncombat damage",
+                None => "damage",
+            };
+            let by = filter_a(f, ctx.card).replacen("permanent", "source", 1);
+            let what = ctx.card.counts.get(usize::from(*i)).map_or_else(
+                || "X".to_string(),
+                |c| count_phrase(&c.expr, ctx.card, false),
+            );
+            let what = match what.as_str() {
+                "its power" => format!("{}'s power", this_ref(ctx.card)),
+                _ => what,
+            };
+            let to_text = affects_to(to, ctx);
+            format!(
+                "If {by} would deal an amount of {kind} less than {what} to {to_text}, that source deals damage equal to {what} instead."
+            )
+        }
         (
             Replaces::Damage {
                 from, to, combat, ..

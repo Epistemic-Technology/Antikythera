@@ -2061,6 +2061,14 @@ impl GameState {
         if let Some(log) = &mut self.this_way {
             log.damage = log.damage.saturating_add(amount);
         }
+        // "red sources you controlled dealt 4 or more noncombat damage this
+        // turn" (Temple of Power), its controller's as it was dealt.
+        let red_noncombat = (!combat
+            && src
+                .as_ref()
+                .is_some_and(|c| c.colors.contains(crate::mana::Color::Red)))
+        .then_some(controller)
+        .flatten();
         match target {
             Target::Player(p) => {
                 // CR 702.16d: protection from a color (a player's, "you
@@ -2100,6 +2108,9 @@ impl GameState {
                     self.log_event(TurnEvent::LegendaryCombatDamaged, p, 1);
                 }
                 self.note_damage_source(source, combat);
+                if let Some(ctl) = red_noncombat {
+                    self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
+                }
                 // CR 702.173a: an Assassin's combat damage enables
                 // freerunning for its controller this turn.
                 if combat
@@ -2222,6 +2233,9 @@ impl GameState {
                 self.bump();
                 self.sba_touch();
                 self.note_damage_source(source, combat);
+                if let Some(ctl) = red_noncombat {
+                    self.log_event(TurnEvent::RedNoncombatDamage, ctl, amount);
+                }
                 self.emit(Event::Damage {
                     source,
                     target,

@@ -3756,10 +3756,14 @@ pub enum Tally {
     /// "artifacts that were put into graveyards from the battlefield this
     /// turn" (any player's).
     ArtifactsToGraveyards,
+    /// "red sources you controlled dealt 4 or more noncombat damage this
+    /// turn" (in damage).
+    RedNoncombatDamage,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 12] = [
+    pub const ALL: [Tally; 13] = [
+        Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
         Tally::LibraryToGraveyard,
@@ -3811,6 +3815,15 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::RedNoncombatDamage => &[
+                "noncombat",
+                "damage",
+                "by",
+                "red",
+                "sources",
+                "this",
+                "turn",
+            ],
             Tally::LegendaryCombatDamaged => &[
                 "opponent",
                 "dealt",
@@ -3844,6 +3857,7 @@ impl Tally {
             Tally::LegendaryCombatDamaged => TurnCount::of(E::LegendaryCombatDamaged, W::Opponent),
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
+            Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
         }
     }
 

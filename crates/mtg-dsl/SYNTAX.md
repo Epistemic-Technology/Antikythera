@@ -1303,7 +1303,11 @@ turn", any player's, as they last existed; as a count, `exile top count
 where artifacts to graveyards from battlefield this turn cards`: "exile
 the top X cards of your library, where X is the number of artifacts that
 were put into graveyards from the battlefield this turn", Anzrag's
-Rampage). After an exile, `you may put 1 creature card exiled this way
+Rampage), and `4 noncombat damage by red sources this turn` ("red sources
+you controlled dealt 4 or more noncombat damage this turn", in damage,
+to players and permanents alike, by the source's controller and color as
+it was dealt: `activated {2}{R}, {T}, if 4 noncombat damage by red sources
+this turn, sorcery: transform this`, Temple of Power). After an exile, `you may put 1 creature card exiled this way
 onto battlefield chosen` is "You may put a creature card exiled this way
 onto the battlefield." (a card the resolution exiled, still in exile,
 under your control; `that card` after it is the permanent, `delayed that
@@ -1752,7 +1756,14 @@ Hawkeye's power." (Hawkeye, Young Avenger); `plus X` in an ability's
 created: `activated {X}, {T}: this turn, replace noncombat damage from
 permanent you control to any: plus X` prints "{X}, {T}: If a source you
 control would deal noncombat damage to a permanent or player this turn,
-it deals that much damage plus X instead." (Taii Wakeen); a `while`
+it deals that much damage plus X instead." (Taii Wakeen); the outcome
+`raise to <num>` raises a lesser amount to that number and leaves a
+greater one alone (CR 614.1a: it doesn't apply to it): `replace noncombat
+damage from red permanent you control to each opponent: raise to count
+where power` prints "If a red source you control would deal an amount of
+noncombat damage less than Ojer Axonil's power to an opponent, that
+source deals damage equal to Ojer Axonil's power instead." (the power as
+the damage would be dealt); a `while`
 condition on a doubling, `replace noncombat damage from permanent you
 control to any while 4 card types in your graveyard: double`, prints "If a
 source you control would deal noncombat damage to a permanent or player

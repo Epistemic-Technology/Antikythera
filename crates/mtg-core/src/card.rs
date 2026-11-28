@@ -3828,11 +3828,16 @@ pub enum TurnEvent {
     /// damage ("if a player was dealt 6 or more combat damage this turn",
     /// Sidequest: Play Blitzball).
     CombatDamageTaken,
+    /// Noncombat damage (CR 120.2) red sources the player controlled
+    /// dealt, after prevention, in damage, to players and permanents alike
+    /// ("Activate only if red sources you controlled dealt 4 or more
+    /// noncombat damage this turn", Temple of Power).
+    RedNoncombatDamage,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 49;
+    pub const COUNT: usize = 50;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3847,6 +3852,7 @@ impl TurnEvent {
             | TurnEvent::NoncombatDamaged
             | TurnEvent::DamageTaken
             | TurnEvent::CombatDamageTaken
+            | TurnEvent::RedNoncombatDamage
             | TurnEvent::NonlandLeft
             | TurnEvent::Warped
             | TurnEvent::CardToGraveyard
@@ -9800,6 +9806,12 @@ pub enum Replacement {
     /// power": `n` (the source card's count) evaluated as the damage would
     /// be dealt.
     PlusCount(Num),
+    /// "If a red source you control would deal an amount of noncombat
+    /// damage less than Ojer Axonil's power to an opponent, that source
+    /// deals damage equal to Ojer Axonil's power instead." (CR 614.1a):
+    /// applies only to damage less than `n` (the source card's count,
+    /// evaluated as the damage would be dealt), which becomes `n`.
+    RaiseTo(Num),
     /// Put the card into this zone instead.
     Instead(crate::state::Zone),
     /// Reveal the card and shuffle it into its owner's library instead

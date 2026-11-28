@@ -764,7 +764,7 @@ impl GameState {
                     source: src,
                     target,
                     combat: c,
-                    ..
+                    amount,
                 },
             ) => {
                 combat.is_none_or(|k| k == *c)
@@ -772,6 +772,12 @@ impl GameState {
                         .as_ref()
                         .is_none_or(|f| self.source_is(f, *src, source, controller, lock))
                     && self.affects(to, *target, source, controller, lock)
+                    // "an amount of noncombat damage less than Ojer
+                    // Axonil's power" (CR 614.1a): no greater amount.
+                    && match r.replacement {
+                        Replacement::RaiseTo(n) => *amount < self.eval_num_of(n, source, controller),
+                        _ => true,
+                    }
             }
             (
                 Replaces::DamageToAndBy { what, combat },
@@ -1638,6 +1644,26 @@ impl GameState {
                     source,
                     target,
                     amount: amount.saturating_add(n),
+                    combat,
+                })
+            }
+            // "that source deals damage equal to Ojer Axonil's power
+            // instead": only less damage was proposed (`applies`).
+            (
+                Replacement::RaiseTo(n),
+                Proposed::Damage {
+                    source,
+                    target,
+                    amount,
+                    combat,
+                },
+            ) => {
+                let to = self.eval_num_of(n, c.source, c.controller);
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::Damage {
+                    source,
+                    target,
+                    amount: amount.max(to),
                     combat,
                 })
             }

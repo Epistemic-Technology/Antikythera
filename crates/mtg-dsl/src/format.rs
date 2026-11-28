@@ -6516,6 +6516,7 @@ fn outcome(o: &Outcome) -> String {
             format!("plus {n}{}", if *to_that { " to that" } else { "" })
         }
         Outcome::PlusCount(n) => format!("plus {}", num(*n)),
+        Outcome::RaiseTo(n) => format!("raise to {}", num(*n)),
         Outcome::Instead(mtg_core::state::Zone::Hand) => "hand".to_string(),
         Outcome::IntoLibrary { top: true } => "library top".to_string(),
         Outcome::IntoLibrary { top: false } => "library bottom".to_string(),

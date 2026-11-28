@@ -27489,6 +27489,12 @@ impl P {
                     Outcome::IntoLibrary { top: false }
                 }
             }
+            // `raise to count where power`: "that source deals damage equal
+            // to Ojer Axonil's power instead", for less damage only.
+            "raise" => {
+                self.expect_word("to")?;
+                Outcome::RaiseTo(self.num()?)
+            }
             "plus" => {
                 if self.eat_word("one") {
                     Outcome::PlusOne
