@@ -1670,10 +1670,15 @@ impl Decompiler<'_> {
                 each_opponent: false,
                 alt_except: except_from.is_some(),
             },
-            CoreEffect::CastCopy { what, free } => Effect::CastCopy {
+            CoreEffect::CastCopy { what, free, among } => Effect::CastCopy {
                 what: r(*what),
                 free: *free,
                 wording: crate::ast::CopyCastWording::Sentences,
+                many: match among {
+                    mtg_core::card::CopyAmong::Each => crate::ast::CopyMany::One,
+                    mtg_core::card::CopyAmong::UpTo(n) => crate::ast::CopyMany::UpTo(*n),
+                    mtg_core::card::CopyAmong::TotalMv(n) => crate::ast::CopyMany::TotalMv(*n),
+                },
             },
             CoreEffect::CopySpells {
                 what,
@@ -3162,7 +3167,9 @@ impl Decompiler<'_> {
                 ThisWay::Discarded | ThisWay::Milled | ThisWay::PutInHand
             ),
             negated: c.negated,
-            wording: if c.by_you {
+            wording: if c.shared_type {
+                crate::ast::ThisWayWording::TwoShareType
+            } else if c.by_you {
                 crate::ast::ThisWayWording::You
             } else {
                 crate::ast::ThisWayWording::Was

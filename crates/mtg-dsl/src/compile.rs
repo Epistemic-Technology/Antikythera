@@ -4296,6 +4296,7 @@ impl Compiler<'_> {
                     | crate::ast::ThisWayWording::Returned
                     | crate::ast::ThisWayWording::Drew
             ),
+            shared_type: c.wording == crate::ast::ThisWayWording::TwoShareType,
         }
     }
 
@@ -5191,9 +5192,18 @@ impl Compiler<'_> {
                     out.push(CoreEffect::CreatedAttack);
                 }
             }
-            Effect::CastCopy { what, free, .. } => out.push(CoreEffect::CastCopy {
+            Effect::CastCopy {
+                what, free, many, ..
+            } => out.push(CoreEffect::CastCopy {
                 what: r(*what),
                 free: *free,
+                among: match many {
+                    crate::ast::CopyMany::One | crate::ast::CopyMany::Any => {
+                        mtg_core::card::CopyAmong::Each
+                    }
+                    crate::ast::CopyMany::UpTo(n) => mtg_core::card::CopyAmong::UpTo(*n),
+                    crate::ast::CopyMany::TotalMv(n) => mtg_core::card::CopyAmong::TotalMv(*n),
+                },
             }),
             Effect::CopySpells {
                 what,
@@ -6335,6 +6345,7 @@ impl Compiler<'_> {
                             filter: Some(Box::new(self.filter(f))),
                             negated: false,
                             by_you: true,
+                            shared_type: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -7167,6 +7178,7 @@ impl Compiler<'_> {
                         filter: None,
                         negated: true,
                         by_you: true,
+                        shared_type: false,
                     },
                     then,
                 });

@@ -528,6 +528,22 @@ pub enum AmongCost {
     Discard,
 }
 
+/// Which of the copies `Effect::CastCopy` made may be cast (CR 707.12),
+/// each offered in turn.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum CopyAmong {
+    /// Each of them ("You may cast the copy.", "You may cast any number
+    /// of the copies.").
+    #[default]
+    Each,
+    /// "You may cast up to three of the copies ...": at most this many.
+    UpTo(u8),
+    /// "You may cast any number of spells with total mana value 6 or less
+    /// from among the copies ...": the mana values of the copies cast add
+    /// up to at most this (CR 202.3; a copy cast free has X 0, CR 107.3).
+    TotalMv(u8),
+}
+
 /// How an exiled card is cast by a built-in trigger.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum ExileCast {
@@ -7818,9 +7834,14 @@ pub enum Effect {
     /// the stack), a copy is made in exile, and the controller may cast it
     /// as the effect finishes, for its mana cost or free; not cast, it
     /// ceases to exist. "If you do" sees whether one will be cast.
+    /// `among` bounds how many of the copies may be cast ("up to three of
+    /// the copies", "any number of spells with total mana value 6 or less
+    /// from among the copies").
     CastCopy {
         what: Recipient,
         free: bool,
+        #[serde(default)]
+        among: CopyAmong,
     },
     /// Blight N (CR 701.68a): the controller puts N -1/-1 counters on a
     /// creature they control; without one, nothing happens and it isn't
@@ -8461,6 +8482,11 @@ pub struct ThisWayCond {
     pub filter: Option<Box<ObjFilter>>,
     pub negated: bool,
     pub by_you: bool,
+    /// "If two cards that share a card type were milled this way" (The
+    /// Tale of Tamiyo): two of the objects moved so share a card type
+    /// (CR 205.2a), judged as they are where they went.
+    #[serde(default)]
+    pub shared_type: bool,
 }
 
 /// What `Effect::SkipNext` skips (CR 500.11).

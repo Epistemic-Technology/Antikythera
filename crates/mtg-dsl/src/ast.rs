@@ -1462,6 +1462,28 @@ pub enum CopyCastWording {
     Sentences,
     /// "Copy it, then you may cast the copy ..."
     Then,
+    /// `copy those exiled cards`: "Copy those exiled cards. You may cast
+    /// ..." (Baron Helmut Zemo: the cards the cost exiled); the recipient
+    /// is `Those::Exiled`.
+    ThoseExiledCards,
+    /// `copy those cards`: "Copy those cards. You may cast ..." (Uldaros
+    /// Theorix); the recipient is `Those::Exiled`.
+    ThoseCards,
+}
+
+/// How many of the copies `Effect::CastCopy` lets its controller cast.
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+pub enum CopyMany {
+    /// "You may cast the copy."
+    #[default]
+    One,
+    /// `any number`: "You may cast any number of the copies."
+    Any,
+    /// `up to 3`: "You may cast up to three of the copies."
+    UpTo(u8),
+    /// `total mana value 6`: "You may cast any number of spells with
+    /// total mana value 6 or less from among the copies."
+    TotalMv(u8),
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -6955,6 +6977,7 @@ pub enum Effect {
         what: Recipient,
         free: bool,
         wording: CopyCastWording,
+        many: CopyMany,
     },
     /// `this becomes a copy of <what> [with exceptions]`; another subject
     /// (`target artifact becomes ...`, `each other creature becomes ...`)
@@ -9284,6 +9307,10 @@ pub enum ThisWayWording {
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
     /// excess dealt to the matching permanents.
     IsDealtExcess,
+    /// `two cards that share card type were milled this way`: "If two
+    /// cards that share a card type were milled this way" (The Tale of
+    /// Tamiyo; `ThisWayCond::shared_type`); no filter.
+    TwoShareType,
 }
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):

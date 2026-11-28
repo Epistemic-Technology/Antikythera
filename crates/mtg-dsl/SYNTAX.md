@@ -4100,9 +4100,21 @@ graveyard and`, Kaervek's "... and copy it. You may cast the copy."): a
 copy of the card is made in exile and its controller may cast it as the
 ability finishes, for its mana cost (offered only if they can pay it) or
 free; not cast, it ceases to exist; a copy of a permanent card becomes a
-token; `if you do` after it sees whether it will be cast. In scenarios,
-`cast "Murder" targeting "Hill Giant"` gives the copy's targets; the
-runner always casts it), `emblem "Name"`,
+token; `if you do` after it sees whether it will be cast. Several cards
+at once, each copied and offered in turn: `copy exiled them may cast any
+number` ("Copy them. You may cast any number of the copies.", The Tale
+of Tamiyo, after `exile any number of target ...`), `copy those exiled
+cards may cast up to 3 free` ("Copy those exiled cards. You may cast up
+to three of the copies without paying their mana costs.", Baron Helmut
+Zemo: the cards its cost exiled; at most that many cast), `copy those
+cards may cast total mana value 6 free` ("Copy those cards. You may cast
+any number of spells with total mana value 6 or less from among the
+copies without paying their mana costs.", Uldaros Theorix: a copy is
+offered only while its mana value, X 0, fits what is left of the
+total). Copies cast for their costs are paid one after another; one the
+mana left can no longer pay for isn't cast. In scenarios, `cast "Murder"
+targeting "Hill Giant"` gives the copy's targets and `decline "Murder"`
+leaves that copy uncast; unscripted, each is cast), `emblem "Name"`,
 `draw 2 cards` (you), `discard 1 card` (you), `mill 2 cards` (you),
 `scry 2`, `surveil 1`, `investigate` (create a Clue token; `investigate
 twice`; `investigate count each opponents lost life this turn`:
@@ -5732,6 +5744,11 @@ life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled
 this way into your hand" (the same cards as `milled this way cards`).
+`if two cards that share card type were milled this way, draw 1 card and
+repeat this process` prints "If two cards that share a card type were
+milled this way, draw a card and repeat this process." (The Tale of
+Tamiyo, CR 205.2a: two of the cards moved so have a card type in common,
+judged where they went; any verb of `this way` reads so).
 `return 1 creature card put into a graveyard this way it to battlefield
 under your control chosen` prints "return it to the battlefield under
 your control" (Come Back Wrong; `delayed that card: sacrifice it at

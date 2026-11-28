@@ -5291,7 +5291,13 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         format!("{} ", card_filter_phrase(&g, card))
     };
     // `andor`: "up to two target instant and/or sorcery cards".
-    let p = if plural_form && f.and_or {
+    let p = if plural_form && f.and_or && p.matches(" or ").count() == 2 && !p.contains(',') {
+        // "instant, sorcery, and/or Tamiyo planeswalker cards" (The Tale
+        // of Tamiyo): three alternatives as a list.
+        let (a, rest) = p.split_once(" or ").expect("counted");
+        let (b, c) = rest.split_once(" or ").expect("counted");
+        format!("{a}, {b}, and/or {c}")
+    } else if plural_form && f.and_or {
         p.replacen(" or ", " and/or ", 1)
     } else if plural_form && f.and_list {
         // `andlist`: "all Mount and Vehicle cards" (Push the Limit).
@@ -14309,19 +14315,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             free,
             wording,
+            many,
         } => {
-            let o = ctx.obj(*what);
+            let o = match wording {
+                crate::ast::CopyCastWording::ThoseExiledCards => "those exiled cards".to_string(),
+                crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
+                _ => ctx.obj(*what),
+            };
             let join = if *wording == crate::ast::CopyCastWording::Then {
                 ", then you"
             } else {
                 ". You"
             };
-            let free = if *free {
-                " without paying its mana cost"
-            } else {
-                ""
+            let one = *many == crate::ast::CopyMany::One;
+            let free = match (*free, one) {
+                (false, _) => "",
+                (true, true) => " without paying its mana cost",
+                (true, false) => " without paying their mana costs",
             };
-            Clause::imperative(format!("copy {o}{join} may cast the copy{free}"))
+            let which = match many {
+                crate::ast::CopyMany::One => "the copy".to_string(),
+                crate::ast::CopyMany::Any => "any number of the copies".to_string(),
+                crate::ast::CopyMany::UpTo(n) => {
+                    format!("up to {} of the copies", number_word(u32::from(*n)))
+                }
+                crate::ast::CopyMany::TotalMv(n) => format!(
+                    "any number of spells with total mana value {n} or less from among the copies"
+                ),
+            };
+            Clause::imperative(format!("copy {o}{join} may cast {which}{free}"))
         }
         Effect::CopySpells {
             what,
@@ -19912,6 +19934,10 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         return format!("excess damage is dealt to {what} this way");
     }
     match &c.wording {
+        // "If two cards that share a card type were milled this way".
+        ThisWayWording::TwoShareType => {
+            format!("two cards that share a card type were {verb} this way")
+        }
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
             let (cmp, n) = c

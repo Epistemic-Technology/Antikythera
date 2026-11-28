@@ -946,6 +946,21 @@ impl GameState {
                                 let i = e.transformed.iter().position(|(c, _)| *c == card)?;
                                 Some(e.transformed.swap_remove(i).1)
                             });
+                            // Several paid for at once ("You may cast any
+                            // number of the copies.", The Tale of Tamiyo):
+                            // one cast first may have spent the mana the
+                            // next needed; that one can't be cast now.
+                            // Not cast, a copy of a card ceases to exist
+                            // (CR 707.12).
+                            let def = face.unwrap_or(self.objects[card].def);
+                            if alt == crate::state::AltCast::None
+                                && !self.exile_castable_as(p, card, alt, def)
+                            {
+                                if self.objects[card].cast.copy() {
+                                    self.remove_from_game(card);
+                                }
+                                continue;
+                            }
                             self.begin_way(
                                 p,
                                 cast_way::CastWay {

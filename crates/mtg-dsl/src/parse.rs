@@ -10109,6 +10109,22 @@ impl P {
                 wording: ThisWayWording::The(noun),
             });
         }
+        // `two cards that share card type were milled this way` (The Tale
+        // of Tamiyo).
+        if self.eat_words(&["two", "cards", "that", "share", "card", "type", "were"]) {
+            let Some(verb) = verb_at(self) else {
+                return self.unexpected("`milled`, `exiled`, ...");
+            };
+            self.pos += 1;
+            self.expect_words(&["this", "way"])?;
+            return Ok(ThisWayCond {
+                verb,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::TwoShareType,
+            });
+        }
         // `you put no cards into hand this way`: "If you put no cards into
         // your hand this way" (nothing was put there).
         if self.eat_words(&["you", "put", "no", "cards", "into", "hand", "this", "way"]) {
@@ -18172,21 +18188,53 @@ impl P {
             // `copy target instant or sorcery spell you control [times
             // N] [new targets] [with exceptions]` (CR 707.10).
             "copy" => {
-                let what = self.recipient()?;
-                // `copy target 1 [then] may cast [free]` (CR 707.12).
+                // `copy those exiled cards may cast ...`, `copy those cards
+                // may cast ...`: the cards this resolution (or its cost)
+                // exiled.
+                let those = if self.eat_words(&["those", "exiled", "cards"]) {
+                    Some(crate::ast::CopyCastWording::ThoseExiledCards)
+                } else if self.eat_words(&["those", "cards"]) {
+                    Some(crate::ast::CopyCastWording::ThoseCards)
+                } else {
+                    None
+                };
+                let what = if those.is_some() {
+                    Recipient::Those(crate::ast::Those::Exiled)
+                } else {
+                    self.recipient()?
+                };
+                // `copy target 1 [then] may cast [any number | up to N |
+                // total mana value N] [free]` (CR 707.12).
                 let then = self.at_words(&["then", "may", "cast"]);
                 if then || self.at_words(&["may", "cast"]) {
                     self.pos += if then { 3 } else { 2 };
+                    let many = if self.eat_words(&["any", "number"]) {
+                        crate::ast::CopyMany::Any
+                    } else if self.eat_words(&["up", "to"]) {
+                        crate::ast::CopyMany::UpTo(u8::try_from(self.number()?).unwrap_or(u8::MAX))
+                    } else if self.eat_words(&["total", "mana", "value"]) {
+                        crate::ast::CopyMany::TotalMv(
+                            u8::try_from(self.number()?).unwrap_or(u8::MAX),
+                        )
+                    } else {
+                        crate::ast::CopyMany::One
+                    };
                     let free = self.eat_word("free");
                     return Ok(Effect::CastCopy {
                         what,
                         free,
-                        wording: if then {
+                        wording: if let Some(w) = those {
+                            w
+                        } else if then {
                             crate::ast::CopyCastWording::Then
                         } else {
                             crate::ast::CopyCastWording::Sentences
                         },
+                        many,
                     });
+                }
+                if those.is_some() {
+                    return self.unexpected("`may cast`");
                 }
                 let times = if self.eat_word("times") {
                     self.num()?

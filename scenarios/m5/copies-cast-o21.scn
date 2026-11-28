@@ -1,0 +1,98 @@
+# Copies of cards cast as an effect finishes (CR 707.12), several at once:
+# "Copy them. You may cast any number of the copies." (The Tale of
+# Tamiyo), "up to three of the copies" (Baron Helmut Zemo), "any number
+# of spells with total mana value 6 or less from among the copies"
+# (Uldaros Theorix). And "If two cards that share a card type were milled
+# this way" (CR 205.2a).
+
+scenario "The Tale of Tamiyo: chapters I-III mill until two milled cards share no card type" {
+  library A: "Grizzly Bears", "Hill Giant", "Shock", "Island", "Lightning Bolt", "Mountain", "Plains"
+  hand A: "The Tale of Tamiyo"
+  battlefield A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Tale of Tamiyo"
+  run_to turn 1 postcombat_main
+  assert counters "The Tale of Tamiyo" lore 1
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert graveyard A count 4
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert library A count 2
+}
+
+scenario "The Tale of Tamiyo: two milled cards that share no type stop it at once" {
+  library A: "Grizzly Bears", "Island", "Shock", "Plains"
+  hand A: "The Tale of Tamiyo"
+  battlefield A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "The Tale of Tamiyo"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 2
+  assert library A count 2
+}
+
+scenario "The Tale of Tamiyo: chapter IV exiles the targets and casts copies for their costs" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 4 "Island"
+  graveyard A: "Opt", "Divination", "Grizzly Bears"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Opt", "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert exile A contains "Opt"
+  assert exile A contains "Divination"
+  assert exile A count 2
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "The Tale of Tamiyo"
+  assert graveyard A count 2
+}
+
+scenario "The Tale of Tamiyo: a copy of a card with a target, cast for its cost" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, "Mountain"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert tapped "Mountain"
+  assert exile A count 1
+}
+
+scenario "The Tale of Tamiyo: a copy its controller can no longer pay for isn't cast" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 3 "Island"
+  graveyard A: "Opt", "Divination"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Opt", "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A count 2
+}
+
+scenario "The Tale of Tamiyo: a copy may be declined, and is gone" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore, 3 "Mountain", 2 "Island"
+  graveyard A: "Lightning Bolt", "Divination"
+  library A: "Plains", "Plains", "Plains"
+  turn 1 A: trigger "The Tale of Tamiyo" targeting "Lightning Bolt", "Divination"
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A count 2
+  assert exile A count 2
+}
+
+scenario "The Tale of Tamiyo: a creature card can't be a target" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore
+  graveyard A: "Grizzly Bears", "Divination"
+  illegal turn 1 A: trigger "The Tale of Tamiyo" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "The Tale of Tamiyo: a planeswalker card other than a Tamiyo can't be a target" {
+  battlefield A: "The Tale of Tamiyo" with 3 lore
+  graveyard A: "Chandra, Fire Artisan", "Divination"
+  illegal turn 1 A: trigger "The Tale of Tamiyo" targeting "Chandra, Fire Artisan"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Chandra, Fire Artisan"
+}
