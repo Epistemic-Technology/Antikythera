@@ -127,6 +127,7 @@ impl GameState {
     }
 
     /// The way `Choice::Cast` casts `id`, from where it is.
+    #[allow(clippy::too_many_lines)] // one arm per way
     fn cast_way_of(&self, player: PlayerId, id: ObjId) -> CastWay {
         let o = &self.objects[id];
         // CR 702.127a: a split card in the graveyard is cast as its

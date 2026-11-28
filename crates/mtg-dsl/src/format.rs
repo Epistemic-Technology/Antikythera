@@ -3434,19 +3434,19 @@ impl Fmt {
                 } else {
                     // `spell from exile owned with dream counter`.
                     let counted = match (more.from, f) {
-                        (mtg_core::card::CastFreeFrom::Exile, Some(g)) => {
-                            let mut g = g.clone();
-                            let k = match g.status.counter.take() {
-                                Some(mtg_core::card::CounterQual::Kind(k)) => k,
+                        (mtg_core::card::CastFreeFrom::Exile, Some(spells)) => {
+                            let mut spells = spells.clone();
+                            let kind = match spells.status.counter.take() {
+                                Some(mtg_core::card::CounterQual::Kind(kind)) => kind,
                                 _ => mtg_core::card::CounterKind::Any,
                             };
-                            Some((g, k))
+                            Some((spells, kind))
                         }
                         _ => None,
                     };
                     let f = match &counted {
-                        Some((g, _)) if *g == Filter::default() => None,
-                        Some((g, _)) => Some(g),
+                        Some((spells, _)) if *spells == Filter::default() => None,
+                        Some((spells, _)) => Some(spells),
                         None => f.as_ref(),
                     };
                     if let Some(f) = f {
@@ -5612,7 +5612,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
         s.push_str(" waterbend");
     }
     if !kind.is_empty() {
-        s += &match r.wording {
+        let spend = match r.wording {
             SpendWording::CanBeSpent => format!(" {kind}"),
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
@@ -5622,6 +5622,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::SpellsThisWay => format!(" {kind} spells this way"),
             SpendWording::ASpellThisWay => format!(" {kind} a spell this way"),
         };
+        s.push_str(&spend);
     }
     if r.more > 0 {
         let _ = write!(s, " costs {{{}}} more", r.more);

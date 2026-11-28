@@ -1586,7 +1586,7 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             " by waterbending {X} rather than paying its mana cost, where X is its mana value",
         );
     }
-    s += &match (kind, r.wording) {
+    let spend = match (kind, r.wording) {
         (None, _) => String::new(),
         (Some(k), SpendWording::CanBeSpent) => {
             format!(", and mana of {k} can be spent to cast {spell}")
@@ -1613,6 +1613,7 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             format!(". Mana of {k} can be spent to cast a spell this way")
         }
     };
+    s.push_str(&spend);
     if r.more > 0 {
         let (each, by) = if r.more_opponents {
             ("A", " by an opponent")
@@ -14691,24 +14692,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // place's, not the spell's.
             let in_exile;
             let stripped;
-            let filter = match (more.from, filter) {
-                (mtg_core::card::CastFreeFrom::Exile, Some(f)) => {
-                    let mut g = f.clone();
-                    let k = match g.status.counter.take() {
-                        Some(mtg_core::card::CounterQual::Kind(k)) => k.name(),
-                        _ => "",
-                    };
-                    in_exile = format!(
-                        "from among cards {}in exile with {k} counters on them",
-                        if more.owned { "you own " } else { "" }
-                    );
-                    stripped = (g != Filter::default()).then_some(g);
-                    &stripped
-                }
-                _ => {
-                    in_exile = String::new();
-                    filter
-                }
+            let filter = if let (mtg_core::card::CastFreeFrom::Exile, Some(f)) = (more.from, filter)
+            {
+                let mut g = f.clone();
+                let k = match g.status.counter.take() {
+                    Some(mtg_core::card::CounterQual::Kind(k)) => k.name(),
+                    _ => "",
+                };
+                in_exile = format!(
+                    "from among cards {}in exile with {k} counters on them",
+                    if more.owned { "you own " } else { "" }
+                );
+                stripped = (g != Filter::default()).then_some(g);
+                &stripped
+            } else {
+                in_exile = String::new();
+                filter
             };
             let from_words = match more.from {
                 mtg_core::card::CastFreeFrom::Exile => in_exile.as_str(),
