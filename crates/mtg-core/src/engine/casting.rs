@@ -2,60 +2,6004 @@
 
 use smallvec::SmallVec;
 
+mod grants;
+mod ways;
+use ways::CostBasis;
+
 use crate::card::{
-    AbilityDef, AbilityId, Affects, Effect, Keyword, Modification, PtValue, Recipient, Replacement,
-    Replaces, SacCost, TargetSpec,
+    AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, Affects, CardDest, CardSet,
+    ChoiceKind, Cost, CounterKind, Effect, EffectCond, Keyword, KeywordSet, Layout, Modification,
+    PtValue, Recipient, Replacement, Replaces, SacCost, SearchTo, Subtype, TargetSpec,
 };
-use crate::decision::Choice;
+use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::mana::{Mana, ManaRequirement};
+use crate::mana::{Color, ColorSet, Mana, ManaRequirement};
 use crate::state::{
-    Affected, ContinuousEffect, Duration, GameObject, GameState, ObjKind, ReplacementEffect,
-    RuleEffect, StackAbility, Target, Zone,
+    Affected, AltCast, CastInfo, Chosen, ContinuousEffect, DelayedTrigger, Duration, GameObject,
+    GameState, ObjKind, ReplacementEffect, RuleEffect, StackAbility, Target, Zone,
 };
 
 impl GameState {
     // ----- priority actions --------------------------------------------------------
 
-    pub(super) fn priority_options(&self, p: PlayerId) -> Vec<Choice> {
-        let mut options = Vec::new();
+    #[allow(clippy::too_many_lines)] // one block per zone cast from
+    pub(super) fn priority_options(&self, p: PlayerId, mut options: Vec<Choice>) -> Vec<Choice> {
+        // `options` is the last decision's emptied list (`spare_options`),
+        // reused; else room for a typical listing, so it isn't regrown
+        // push by push.
+        debug_assert_eq!(options, []);
+        if options.capacity() == 0 {
+            options.reserve(8);
+        }
         let sorcery_timing =
             p == self.active_player && self.step.is_main() && self.stack.is_empty();
         let ps = self.player(p);
-        let sources = self.mana_sources(p);
-        let pool = ps.mana_pool;
+        let sources = self.mana_sources_ref(p);
+        let changers = self.cost_changers();
+        let free_from_hand = (self.player_static_sources > 0 && self.may_cast_free(p))
+            || self.next_spell_free.iter().any(|(who, _)| *who == p);
         for id in &ps.hand {
             let def = self.pool.get(self.objects[*id].def);
+            // Abilities activated from the hand (cycling, CR 702.29) cost
+            // mana, or life ("Cycling—Pay 2 life.", CR 119.4); instant
+            // speed unless "Activate only as a sorcery" (transmute, CR
+            // 702.53a).
+            if self.flags_of(&self.objects[*id]).has_activated() {
+                for a in &def.ability_ids {
+                    if let AbilityDef::Activated(ab) = self.pool.ability(*a) {
+                        self.hand_ability_options(
+                            p,
+                            *id,
+                            *a,
+                            ab,
+                            sorcery_timing,
+                            &sources,
+                            &mut options,
+                        );
+                    }
+                }
+            }
+            // CR 712.11b, 712.12: a modal double-faced card's back face is
+            // played or cast instead.
+            if def.layout == Layout::ModalDfc
+                && let Some(&back) = def.faces.first()
+            {
+                self.back_face_option(
+                    p,
+                    *id,
+                    back,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    &mut options,
+                );
+            }
             if def.is_land() {
-                if sorcery_timing && ps.lands_played_this_turn < 1 {
+                if sorcery_timing && self.may_play_another_land(p) {
                     options.push(Choice::PlayLand(*id));
+                }
+                // CR 702.168a, 708.4: a land card with disguise (Branch of
+                // Vitu-Ghazi) may be cast face down as a 2/2 creature.
+                if def.morph.is_some() && sorcery_timing {
+                    self.face_down_option(p, *id, &sources, &mut options);
+                }
+                // CR 715.3: a land with an Adventure (Midgar, City of Mako
+                // // Reactor Raid) is played as a land or cast as the
+                // Adventure.
+                if matches!(def.layout, Layout::Adventure | Layout::Omen) {
+                    for (i, f) in def.faces.iter().enumerate() {
+                        let face = self.pool.get(*f);
+                        if self.castable(p, face, *id, sorcery_timing, &sources, &changers) {
+                            options.push(Choice::CastFace {
+                                card: *id,
+                                face: u8::try_from(i).unwrap_or(0),
+                            });
+                        }
+                    }
                 }
                 continue;
             }
-            let instant_speed = def.is_instant() || def.keywords.contains(Keyword::Flash);
-            if !(instant_speed || sorcery_timing) {
+            // "Cast this spell only during combat" (CR 601.3).
+            if let Some(c) = def.cast_only
+                && !self.condition_now(self.pool.condition(c), p, *id)
+            {
                 continue;
             }
-            if payment_plan_from(&sources, &pool, &def.mana_cost.requirements(0)).is_none() {
+            // CR 715.3, 709.3: an adventurer's spell or a split card's
+            // half is cast as that face; a split card with fuse, both
+            // halves as its third face (CR 702.102a).
+            if !def.faces.is_empty()
+                && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+            {
+                for (i, f) in def.faces.iter().enumerate() {
+                    let face = self.pool.get(*f);
+                    // CR 702.127a: an aftermath half only from a graveyard.
+                    if face.keywords.contains(Keyword::Aftermath) {
+                        continue;
+                    }
+                    if self.castable(p, face, *id, sorcery_timing, &sources, &changers) {
+                        options.push(Choice::CastFace {
+                            card: *id,
+                            face: u8::try_from(i).unwrap_or(0),
+                        });
+                    }
+                }
+                if def.layout == Layout::Split {
+                    continue;
+                }
+            }
+            // Timing first, as `castable` does: off-timing cards, most of
+            // the hand at most priorities, skip the call.
+            if (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                && self.undone_cast != Some((*id, self.version))
+            {
+                options.push(Choice::Cast(*id));
+            }
+            // "You may cast spells from your hand without paying their
+            // mana costs." (Omniscience), with the usual timing.
+            if free_from_hand
+                && (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+                && self.free_cast_permission(p, *id).is_some()
+                && self.exile_castable(p, *id, AltCast::Free)
+            {
+                options.push(Choice::CastFree(*id));
+            }
+            // CR 118.9: an alternative cost a permanent gives the spells
+            // its controller casts (Leyline of Mutation).
+            if self.pool.alt_grants
+                && !changers.is_empty()
+                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAlt(*id));
+            }
+            // Most cards have no other way to be cast from the hand.
+            if !def.other_casts {
                 continue;
             }
-            let targets_ok = def
-                .cast_targets()
-                .iter()
-                .all(|s| !self.legal_targets(p, *s).is_empty());
-            if targets_ok {
+            // CR 702.74a: cast for the evoke cost instead, with the card's
+            // usual timing (flash: Briarhorn).
+            if def.evoke.is_some()
+                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.basis_payable(
+                    &CostBasis {
+                        evoked: true,
+                        ..self.offer_basis(p, *id, def, AltCast::None)
+                    },
+                    &sources,
+                    &changers,
+                )
+                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
+            {
+                options.push(Choice::CastEvoke(*id));
+            }
+            // CR 118.9: an alternative cost of the card's own.
+            if def.alt_cost.is_some()
+                && self.alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAlt(*id));
+            }
+            // CR 702.109a: cast for the dash cost instead.
+            if def.dash.is_some()
+                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.alt_payable(p, *id, def, AltCast::Dash, &sources, &changers)
+                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
+            {
+                options.push(Choice::CastDash(*id));
+            }
+            // CR 702.185a: cast for the warp cost instead.
+            if def.warp.is_some()
+                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.alt_payable(p, *id, def, AltCast::Warp, &sources, &changers)
+                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
+            {
+                options.push(Choice::CastWarp(*id));
+            }
+            // CR 702.190a: cast for the sneak cost during its controller's
+            // declare blockers step, an unblocked attacker to return.
+            if def.sneak.is_some() && self.sneak_castable(p, def, *id, &sources) {
+                options.push(Choice::CastSneak(*id));
+            }
+            // CR 702.188a: cast for the web-slinging cost, a tapped
+            // creature to return.
+            if def.web_slinging.is_some()
+                && self.web_slinging_castable(p, def, *id, sorcery_timing, &sources)
+            {
+                options.push(Choice::CastWebSlinging(*id));
+            }
+            // CR 702.176a: cast for the impending cost.
+            if def.impending.is_some()
+                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.alt_payable(p, *id, def, AltCast::Impending, &sources, &changers)
+                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
+            {
+                options.push(Choice::CastImpending(*id));
+            }
+            // CR 702.103a: cast for the bestow cost, as an Aura spell.
+            if let Some(face) = def.bestow_face
+                && self.bestow_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastBestow(*id));
+            }
+            // CR 702.96a: cast for the overload cost, without targets.
+            if let Some(face) = def.overload_face
+                && self.overload_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastOverload(*id));
+            }
+            // CR 702.113a: cast for the awaken cost.
+            if let Some(face) = def.awaken_face
+                && self.awaken_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAwaken(*id));
+            }
+            // CR 702.37c: face down as a 2/2 creature spell for {3}.
+            if def.morph.is_some() && sorcery_timing {
+                self.face_down_option(p, *id, &sources, &mut options);
+            }
+            if def.suspend.is_some() || def.foretell.is_some() || def.plot.is_some() {
+                self.exile_actions(p, *id, sorcery_timing, &sources, &mut options);
+            }
+        }
+        // CR 116.2b: turning a face-down permanent face up.
+        if self.face_down_count > 0 {
+            self.face_up_options(p, &sources, &mut options);
+        }
+        // CR 722.3c: a copy of a prepared permanent's prepare spell.
+        if self.prepared_ever > 0 {
+            self.prepared_options(p, sorcery_timing, &sources, &changers, &mut options);
+        }
+        // CR 709.5e: unlocking a Room's door, as a sorcery.
+        if self.room_count > 0 && sorcery_timing {
+            self.unlock_options(p, &sources, &mut options);
+        }
+        // CR 715.3d: a card on an adventure may be cast from exile (its
+        // main face).
+        if ps.adventures_in_exile > 0 {
+            for id in &ps.exile {
+                let o = &self.objects[*id];
+                // CR 702.143a: a foretold card, on a later turn, for its
+                // foretell cost.
+                if o.alt == AltCast::Foretold {
+                    let def = self.pool.get(o.def);
+                    let timing_ok =
+                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    if timing_ok
+                        && !self
+                            .exile_casts
+                            .as_ref()
+                            .is_some_and(|e| e.foretold_this_turn.contains(id))
+                        && self.exile_castable(p, *id, AltCast::Foretell)
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    continue;
+                }
+                // CR 701.65a: an airbent card, for {2}, with its usual
+                // timing; a land can't be played this way.
+                if o.alt == AltCast::Airbent {
+                    let def = self.pool.get(o.def);
+                    let timing_ok =
+                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    if timing_ok && !def.is_land() && self.exile_castable(p, *id, AltCast::Airbend)
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    continue;
+                }
+                // CR 702.170d: a plotted card, free, during its owner's
+                // main phase with the stack empty, on a later turn.
+                if o.alt == AltCast::Plotted {
+                    if sorcery_timing
+                        && !self
+                            .exile_casts
+                            .as_ref()
+                            .is_some_and(|e| e.foretold_this_turn.contains(id))
+                        && self.exile_castable(p, *id, AltCast::Free)
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    continue;
+                }
+                if !o.cast.adventure() {
+                    continue;
+                }
+                let def = self.pool.get(o.def);
+                // CR 715.3d: a land on an adventure is played, not cast.
+                if def.is_land() {
+                    if sorcery_timing && self.may_play_another_land(p) {
+                        options.push(Choice::PlayLand(*id));
+                    }
+                    continue;
+                }
+                if self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
+                    options.push(Choice::Cast(*id));
+                }
+            }
+        }
+        // Impulse draw: exiled cards the player may play, paying their
+        // costs, with the usual timing and land-play allowance (CR 305.2,
+        // 601.3).
+        if let Some(e) = &self.exile_casts
+            && !e.playable.is_empty()
+        {
+            for pe in &e.playable {
+                let Some(o) = self.objects.get(pe.card) else {
+                    continue;
+                };
+                // CR 702.185a: a warped card, not until a later turn.
+                // A graveyard card a target permission names ("You may
+                // cast target ... card from your graveyard this turn").
+                if pe.player != p
+                    || !matches!(o.zone, Zone::Exile | Zone::Graveyard)
+                    || pe.own_ends == crate::state::WARP_LATER
+                {
+                    continue;
+                }
+                // "for as long as you control Lightning".
+                if pe.until == crate::card::PlayUntil::WhileYouControlSource
+                    && !self
+                        .objects
+                        .get(pe.source)
+                        .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == p)
+                {
+                    continue;
+                }
+                // "you may play it if you control a Kavu": judged now.
+                if let Some(c) = pe.cond
+                    && !self.condition_for(self.pool.condition(c), p, pe.source, None)
+                {
+                    continue;
+                }
+                let def = self.pool.get(o.def);
+                if def.layout == Layout::ModalDfc
+                    && let Some(&back) = def.faces.first()
+                    && !options.contains(&Choice::CastFace {
+                        card: pe.card,
+                        face: 0,
+                    })
+                {
+                    self.back_face_option(
+                        p,
+                        pe.card,
+                        back,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        &mut options,
+                    );
+                }
+                if def.is_land() {
+                    if sorcery_timing
+                        && self.may_play_another_land(p)
+                        && !pe.cast_only
+                        && !options.contains(&Choice::PlayLand(pe.card))
+                    {
+                        options.push(Choice::PlayLand(pe.card));
+                    }
+                    continue;
+                }
+                // "... without paying its mana cost", with its usual
+                // timing; "pay life equal to its mana value rather than
+                // pay its mana cost" (CR 119.4: with that much life).
+                if pe.free || pe.rider.life {
+                    let alt = if pe.free {
+                        AltCast::Free
+                    } else {
+                        AltCast::PayLife
+                    };
+                    let mv = def.mana_cost.mana_value();
+                    if (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
+                        && (pe.free || self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX))
+                        && self.exile_castable(p, pe.card, alt)
+                        && !options.contains(&Choice::Cast(pe.card))
+                    {
+                        options.push(Choice::Cast(pe.card));
+                    }
+                    continue;
+                }
+                if !def.faces.is_empty()
+                    && matches!(def.layout, Layout::Adventure | Layout::Omen | Layout::Split)
+                {
+                    for (i, f) in def.faces.iter().enumerate() {
+                        let face = self.pool.get(*f);
+                        // CR 702.127a, 702.102a: an aftermath half only
+                        // from a graveyard, fused halves only from a hand.
+                        if face.keywords.contains(Keyword::Aftermath)
+                            || (def.layout == Layout::Split && i >= 2)
+                        {
+                            continue;
+                        }
+                        if self.castable(p, face, pe.card, sorcery_timing, &sources, &changers) {
+                            options.push(Choice::CastFace {
+                                card: pe.card,
+                                face: u8::try_from(i).unwrap_or(0),
+                            });
+                        }
+                    }
+                    if def.layout == Layout::Split || pe.adventure {
+                        continue;
+                    }
+                }
+                if self.castable(p, def, pe.card, sorcery_timing, &sources, &changers)
+                    && !pe.adventure
+                    && !options.contains(&Choice::Cast(pe.card))
+                {
+                    options.push(Choice::Cast(pe.card));
+                }
+                // CR 118.9: for an alternative cost a permanent gives it
+                // ("Once each turn, you may pay {0} rather than pay the
+                // mana cost for a spell you cast from exile.").
+                if self.pool.alt_grants
+                    && !changers.is_empty()
+                    && !pe.adventure
+                    && o.zone == Zone::Exile
+                    && !options.contains(&Choice::CastAlt(pe.card))
+                    && self.granted_alt_castable(
+                        p,
+                        def,
+                        pe.card,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                    )
+                {
+                    options.push(Choice::CastAlt(pe.card));
+                }
+            }
+        }
+        // CR 607.2a, 601.3: cards exiled with a permanent whose ability
+        // lets its controller play them ("You may cast spells from among
+        // cards exiled with this creature").
+        if !self.linked_exiles.is_empty() {
+            for (card, land_ok, spell_ok, flash) in self.exiled_permissions(p) {
+                let def = self.pool.get(self.objects[card].def);
+                if def.is_land() {
+                    if land_ok
+                        && sorcery_timing
+                        && self.may_play_another_land(p)
+                        && !options.contains(&Choice::PlayLand(card))
+                    {
+                        options.push(Choice::PlayLand(card));
+                    }
+                } else if spell_ok
+                    && !options.contains(&Choice::Cast(card))
+                    && self.castable(p, def, card, sorcery_timing || flash, &sources, &changers)
+                {
+                    options.push(Choice::Cast(card));
+                }
+            }
+        }
+        // CR 305.1: "You may play lands from your graveyard."
+        if self.player_static_sources > 0
+            && sorcery_timing
+            && self.may_play_another_land(p)
+            && self.lands_from_graveyard(p)
+        {
+            for id in &ps.graveyard {
+                if self.pool.get(self.objects[*id].def).is_land()
+                    && !options.contains(&Choice::PlayLand(*id))
+                {
+                    options.push(Choice::PlayLand(*id));
+                }
+            }
+        }
+        // CR 601.3, 305.1: the top card of the library, by a permanent's
+        // permission ("You may cast creature spells from the top of your
+        // library").
+        if (self.top_play_sources > 0 || !self.top_grants.is_empty())
+            && let Some(&top) = ps.library.last()
+        {
+            let perms = self.top_permissions(p, top);
+            if !perms.is_empty() {
+                let def = self.pool.get(self.objects[top].def);
+                if def.is_land() {
+                    if sorcery_timing && self.may_play_another_land(p) {
+                        options.push(Choice::PlayLand(top));
+                    }
+                } else if self.top_castable(p, top, &perms, sorcery_timing, &sources, &changers) {
+                    options.push(Choice::Cast(top));
+                }
+            }
+        }
+        // CR 702.34a: a card given flashback ("The flashback cost is
+        // equal to its mana cost"), with its usual timing.
+        for id in &self.granted_flashback {
+            let Some(o) = self.objects.get(*id) else {
+                continue;
+            };
+            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+                continue;
+            }
+            let def = self.pool.get(o.def);
+            if def.flashback.is_none()
+                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
                 options.push(Choice::Cast(*id));
             }
         }
+        // "Creature cards in your graveyard gain \"You may cast this card
+        // from your graveyard\" until end of turn.": for its costs, with its
+        // usual timing (CR 601.3).
+        for id in &self.granted_graveyard_cast {
+            let Some(o) = self.objects.get(*id) else {
+                continue;
+            };
+            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+                continue;
+            }
+            let def = self.pool.get(o.def);
+            if !def.is_land() && self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
+                options.push(Choice::Cast(*id));
+            }
+        }
+        // CR 702.180a: a card given harmonize, its harmonize cost its mana
+        // cost.
+        for id in &self.granted_harmonize {
+            let Some(o) = self.objects.get(*id) else {
+                continue;
+            };
+            let def = self.pool.get(o.def);
+            if o.zone == Zone::Graveyard && o.owner == p && def.harmonize.is_none() {
+                self.harmonize_options(
+                    p,
+                    def,
+                    *id,
+                    sorcery_timing,
+                    &sources,
+                    &changers,
+                    &mut options,
+                );
+            }
+        }
+        // CR 113.6b: ways to cast and abilities a permanent gives cards in a
+        // hand or graveyard ("Each instant and sorcery card in your
+        // graveyard has flashback.").
+        if self.card_grants_live() {
+            self.card_grant_options(p, sorcery_timing, &sources, &changers, &mut options);
+        }
+        // CR 702.34a: instants and sorceries with flashback may be cast
+        // from the graveyard for their flashback cost.
+        if ps.flashback_in_graveyard > 0 {
+            for id in &ps.graveyard {
+                let def = self.pool.get(self.objects[*id].def);
+                // CR 702.84a and friends: abilities activated from the
+                // graveyard (unearth).
+                if def.graveyard_active() {
+                    for a in &def.ability_ids {
+                        if let AbilityDef::Activated(ab) = self.pool.ability(*a) {
+                            self.graveyard_ability_options(
+                                p,
+                                *id,
+                                *a,
+                                ab,
+                                sorcery_timing,
+                                &sources,
+                                &mut options,
+                            );
+                        }
+                    }
+                }
+                // CR 702.146a: cast transformed for the disturb cost.
+                if def.disturb.is_some()
+                    && self.disturb_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastDisturb(*id));
+                }
+                // CR 702.180a: cast for the harmonize cost, tapping up to
+                // one untapped creature.
+                if def.harmonize.is_some() {
+                    self.harmonize_options(
+                        p,
+                        def,
+                        *id,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                        &mut options,
+                    );
+                }
+                // CR 702.127a: a split card's aftermath half, for its mana
+                // cost (`Choice::Cast` of the card in the graveyard).
+                if def.keywords.contains(Keyword::Aftermath) {
+                    if let Some(face) = self.aftermath_face(*id)
+                        && self.castable(
+                            p,
+                            self.pool.get(face),
+                            *id,
+                            sorcery_timing,
+                            &sources,
+                            &changers,
+                        )
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    continue;
+                }
+                if def.flashback.is_none() {
+                    if (def.escape.is_some() && self.escape_castable(p, *id, sorcery_timing))
+                        || (def.mayhem.is_some() && self.mayhem_castable(p, *id, sorcery_timing))
+                    {
+                        options.push(Choice::Cast(*id));
+                    }
+                    continue;
+                }
+                let Some(fb) = &def.flashback else {
+                    continue;
+                };
+                // "You may cast this card from your graveyard as long as
+                // you control a Zombie."
+                if let Some(c) = def.graveyard_cast.as_ref().and_then(|g| g.condition)
+                    && !self.condition_now(self.pool.condition(c), p, *id)
+                {
+                    continue;
+                }
+                let instant_speed = def.is_instant() || self.has_flash(p, def, *id);
+                if !(instant_speed || sorcery_timing) {
+                    continue;
+                }
+                // The flashback cost, the card's additional costs, and its
+                // cost changes, as payment charges them (`cost_of`).
+                let b = CostBasis {
+                    flashback: true,
+                    ..self.offer_basis(p, *id, def, AltCast::None)
+                };
+                if !self.basis_payable(&b, &sources, &changers) {
+                    continue;
+                }
+                if fb.life > 0 && ps.life < i32::try_from(fb.life).unwrap_or(i32::MAX) {
+                    continue;
+                }
+                // Jump-start, retrace: a card to discard (CR 702.133a,
+                // 702.81a).
+                if fb.discard > 0
+                    && self
+                        .discard_candidates(p, fb.discard_filter.as_ref(), *id)
+                        .len()
+                        < fb.discard as usize
+                {
+                    continue;
+                }
+                // "Flashback—Sacrifice a Mountain.", "Flashback—Tap three
+                // untapped white creatures you control."
+                // "Flashback—{1}{R}, Behold three Elementals.": its other
+                // parts too (CR 601.2h, 702.34a).
+                if !(if fb.sacrifice.is_some() && fb.taps_chosen() {
+                    let req = self.cost_of(&b, &changers);
+                    self.cost_option_payable(p, fb, *id, &sources, req, false)
+                } else {
+                    self.additional_payable(p, fb, *id)
+                }) {
+                    continue;
+                }
+                let targets_ok = match def.modes() {
+                    Some(modes) => modes
+                        .iter()
+                        .any(|m| self.targets_available(p, &m.targets, Some(*id))),
+                    None => self.spell_targets_available(p, def, *id),
+                };
+                if targets_ok {
+                    options.push(Choice::Cast(*id));
+                }
+            }
+        }
         self.activation_options(p, sorcery_timing, &sources, &mut options);
+        if !self.player_rules.is_empty() {
+            self.forbid_by_player_rules(p, &mut options);
+        }
+        // "Spells with the chosen name can't be cast." (CR 201.3); "lands
+        // with the chosen name can't be played" (Conjurer's Ban).
+        if self.player_static_sources > 0 || !self.name_rules.is_empty() {
+            let banned = |def: crate::card::CardRef| {
+                self.name_cant_be_cast(def, p) || self.spell_cant_be_cast(def, p)
+            };
+            let lands_banned = self.lands_banned(p);
+            let unplayable = |def: crate::card::CardRef| {
+                lands_banned || !self.name_rules.is_empty() && self.name_cant_be_played(def, p)
+            };
+            options.retain(|c| match c {
+                Choice::PlayLand(id) => !self.objects.get(*id).is_some_and(|o| unplayable(o.def)),
+                Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
+                    !self.objects.get(*card).is_some_and(|o| {
+                        self.pool
+                            .get(o.def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| unplayable(*f))
+                    })
+                }
+                Choice::CastFace { card, .. } if self.cast_from_banned(*card) => false,
+                Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
+                    self.pool
+                        .get(o.def)
+                        .faces
+                        .get(usize::from(*face))
+                        .is_some_and(|f| banned(*f))
+                }),
+                Choice::Cast(id)
+                | Choice::CastEvoke(id)
+                | Choice::CastDash(id)
+                | Choice::CastFree(id)
+                | Choice::CastWarp(id)
+                | Choice::CastSneak(id)
+                | Choice::CastAlt(id)
+                | Choice::CastBestow(id)
+                | Choice::CastOverload(id)
+                | Choice::CastAwaken(id)
+                | Choice::CastWebSlinging(id)
+                | Choice::CastImpending(id)
+                | Choice::CastHarmonize { card: id, .. } => {
+                    !self.objects.get(*id).is_some_and(|o| banned(o.def))
+                        && !self.cast_from_banned(*id)
+                }
+                Choice::CastDisturb(id) if self.cast_from_banned(*id) => false,
+                Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
+                    self.pool
+                        .get(o.def)
+                        .faces
+                        .get(1)
+                        .is_some_and(|f| banned(*f))
+                }),
+                _ => true,
+            });
+        }
+        // "Your opponents can't cast spells during your turn.", "Each
+        // player can't cast more than one spell each turn." (CR 101.2).
+        if self.cast_forbidden(p) {
+            options.retain(|c| match c {
+                Choice::CastFace { card, face } => self.land_face(*card, *face).is_some(),
+                Choice::Cast(_)
+                | Choice::CastEvoke(_)
+                | Choice::CastDash(_)
+                | Choice::CastFree(_)
+                | Choice::CastWarp(_)
+                | Choice::CastSneak(_)
+                | Choice::CastImpending(_)
+                | Choice::CastWebSlinging(_)
+                | Choice::CastHarmonize { .. }
+                | Choice::CastAlt(_)
+                | Choice::CastBestow(_)
+                | Choice::CastOverload(_)
+                | Choice::CastAwaken(_)
+                | Choice::CastDisturb(_)
+                | Choice::CastFaceDown(_) => false,
+                _ => true,
+            });
+        }
+        // CR 702.61a: with a split second spell on the stack, no spells
+        // are cast and no abilities other than mana abilities activated;
+        // special actions remain (CR 702.61b).
+        if !self.stack.is_empty()
+            && self.stack.iter().any(|s| {
+                self.objects.get(*s).is_some_and(|o| {
+                    self.pool
+                        .get(o.def)
+                        .keywords
+                        .contains(crate::card::Keyword::SplitSecond)
+                        // "Instant and sorcery spells you control have
+                        // split second."
+                        || (((self.pool.stack_grants && self.cost_change_sources > 0)
+                            || !self.spell_gains.is_empty())
+                            && self
+                                .stack_spell_keywords(*s)
+                                .contains(crate::card::Keyword::SplitSecond))
+                })
+            })
+        {
+            options.retain(|c| {
+                matches!(
+                    c,
+                    Choice::TurnFaceUp(_)
+                        | Choice::Unlock { .. }
+                        | Choice::Suspend(_)
+                        | Choice::Foretell(_)
+                        | Choice::Plot(_)
+                )
+            });
+        }
         options.push(Choice::Pass);
         options
+    }
+
+    /// Leave out what a "can't" effect on `p` forbids this turn: land
+    /// plays ("can't play lands", CR 305.1) and casting creature spells
+    /// ("can't cast creature spells"; a face-down spell is a creature
+    /// spell, CR 708.4, and a bestowed one an Aura, CR 702.103b).
+    fn forbid_by_player_rules(&self, p: PlayerId, options: &mut Vec<Choice>) {
+        let lands = self.player_rule(p, crate::card::PlayerRuleKind::CantPlayLands);
+        let creatures = self.player_rule(p, crate::card::PlayerRuleKind::CantCastCreatureSpells);
+        if !lands && !creatures {
+            return;
+        }
+        let creature = |id: &ObjId| {
+            self.objects
+                .get(*id)
+                .is_some_and(|o| self.pool.get(o.def).is_creature())
+        };
+        options.retain(|c| match c {
+            Choice::PlayLand(_) => !lands,
+            Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => !lands,
+            Choice::Cast(id)
+            | Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastFree(id)
+            | Choice::CastWarp(id)
+            | Choice::CastSneak(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastImpending(id)
+            | Choice::CastHarmonize { card: id, .. }
+            | Choice::CastAlt(id) => !(creatures && creature(id)),
+            Choice::CastFaceDown(_) => !creatures,
+            Choice::CastFace { card, face } => {
+                !(creatures
+                    && self.objects.get(*card).is_some_and(|o| {
+                        self.pool
+                            .get(o.def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| self.pool.get(*f).is_creature())
+                    }))
+            }
+            _ => true,
+        });
+    }
+
+    /// `eval_num` for a static ability of `source`'s, outside any
+    /// resolution (an "as this is turned face up" amount).
+    pub(crate) fn eval_num_of(
+        &self,
+        n: crate::card::Num,
+        source: ObjId,
+        controller: PlayerId,
+    ) -> u32 {
+        let ctx = EffectCtx {
+            source,
+            controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+        };
+        self.eval_num(n, &ctx)
+    }
+
+    /// A count for `source`'s controller outside any resolution (a
+    /// condition such as "if there are five colors among permanents you
+    /// control").
+    pub(crate) fn eval_count_of(
+        &self,
+        c: &crate::card::CountExpr,
+        source: ObjId,
+        controller: PlayerId,
+    ) -> u32 {
+        let ctx = EffectCtx {
+            source,
+            controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+        };
+        self.eval_count(c, &ctx)
+    }
+
+    /// A variable amount's value as an effect happens: X from the spell, or
+    /// one of the source card's counts (CR 107.3 for X; "the number of
+    /// ..." judged from the effect's controller).
+    pub(super) fn eval_num(&self, n: crate::card::Num, ctx: &EffectCtx) -> u32 {
+        use crate::card::Num;
+        let i = match n {
+            Num::Count(i) => i as usize,
+            Num::ThatMuch => return ctx.trigger_amount,
+            Num::ThatMuchTimes(n) => return ctx.trigger_amount.saturating_mul(n),
+            other => return other.eval(ctx.x),
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        });
+        let pool = std::sync::Arc::clone(&self.pool);
+        let Some(expr) = def.and_then(|d| pool.get(d).counts.get(i)) else {
+            return 0;
+        };
+        self.eval_count(expr, ctx)
+    }
+
+    /// A count's value as an effect happens, judged from its controller.
+    #[allow(clippy::too_many_lines)] // one arm per count
+    fn eval_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> u32 {
+        use crate::card::CountExpr;
+        let you = ctx.controller;
+        let n = match expr {
+            CountExpr::Times(k, inner) => return k.saturating_mul(self.eval_count(inner, ctx)),
+            CountExpr::ExiledWith(f) => self.count_exiled_with(ctx.source, f.as_ref(), you),
+            CountExpr::CardsInExile { filter, graveyard } => {
+                self.owned_in_exile(you, filter.as_ref(), *graveyard)
+            }
+            CountExpr::Divided { by, up, inner } => {
+                return CountExpr::divide(self.eval_count(inner, ctx), *by, *up);
+            }
+            // "for each creature that crewed it this turn" (Luxurious
+            // Locomotive): those gone from the battlefield count too.
+            CountExpr::Permanents(f)
+                if matches!(
+                    f.combat_with,
+                    Some(crate::card::CombatWith::Crewed | crate::card::CombatWith::Saddled)
+                ) =>
+            {
+                self.crewed.iter().filter(|(v, _)| *v == ctx.source).count()
+            }
+            CountExpr::Permanents(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let host = f.attached_to.map(|a| self.attached_host(ctx, a));
+                // "for each creature target player controls".
+                let Some(that) = self.that_player_in(f, ctx) else {
+                    return 0;
+                };
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        that.is_none_or(|p| o.controller == p)
+                            && (!f.status.you_own || o.owner == you)
+                            && host.is_none_or(|h| h.is_some() && o.attached_to == h)
+                            && self.characteristics(**id).is_some_and(|c| {
+                                f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
+                            })
+                            && self.status_ok(f, **id)
+                            // "for each creature blocked by it" (Guardian
+                            // of the Gateless, CR 509.1g).
+                            && self.combat_with_ok(f.combat_with, Some(ctx.source), **id)
+                    })
+                    .count()
+            }
+            CountExpr::SpentColors => self.spent_on(ctx.source).colors() as usize,
+            CountExpr::EnergyPaid => ctx.x as usize,
+            CountExpr::TimesKicked => self
+                .objects
+                .get(ctx.source)
+                .map(|o| o.cast)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.cast))
+                .map_or(0, |c| c.kicks() as usize),
+            CountExpr::SpentTreasure => {
+                self.spent_on(ctx.source)
+                    .count(crate::card::SpentKind::Treasure) as usize
+            }
+            CountExpr::SpentCave => usize::from(self.spent_on(ctx.source).cave),
+            CountExpr::SpentTotal => self
+                .spent_on(ctx.source)
+                .count(crate::card::SpentKind::Total) as usize,
+            CountExpr::ThatSpellSpent => ctx.trigger_obj.map_or(0, |t| {
+                self.spent_on(t).count(crate::card::SpentKind::Total) as usize
+            }),
+            CountExpr::ThatSpellSpentColors => ctx
+                .trigger_obj
+                .map_or(0, |t| self.spent_on(t).colors() as usize),
+            CountExpr::Domain => self.basic_land_types(you),
+            CountExpr::CardsInHand => self.player(you).hand.len(),
+            CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
+            CountExpr::Difference(k, inner) => {
+                return k.saturating_sub(self.eval_count(inner, ctx));
+            }
+            CountExpr::Less(k, inner) => return self.eval_count(inner, ctx).saturating_sub(*k),
+            // A turn count of the target player's or the triggering
+            // player's events, judged as if they controlled the ability.
+            CountExpr::HappenedTo { count, target } => {
+                let p = match target {
+                    Some(n) => match ctx.targets.get(*n) {
+                        Some(Target::Player(p)) => Some(*p),
+                        _ => None,
+                    },
+                    None => ctx.trigger_player,
+                };
+                return p.map_or(0, |p| self.turn_count(count, p, ctx.source));
+            }
+            CountExpr::DifferentManaValues { filter, graveyard } => {
+                let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
+                let f = f.as_deref();
+                let mut v: SmallVec<[u32; 16]> = if *graveyard {
+                    self.player(you)
+                        .graveyard
+                        .iter()
+                        .filter_map(|id| {
+                            let o = &self.objects[*id];
+                            let c = self.base_characteristics(o);
+                            f.is_none_or(|f| {
+                                f.matches(*id, o.owner, &c, None, Some(you))
+                                    && self.status_ok(f, *id)
+                            })
+                            .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                        })
+                        .collect()
+                } else {
+                    self.battlefield
+                        .iter()
+                        .filter_map(|id| {
+                            let o = &self.objects[*id];
+                            let c = self.characteristics(*id)?;
+                            f.is_none_or(|f| {
+                                f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                                    && self.status_ok(f, *id)
+                            })
+                            .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                        })
+                        .collect()
+                };
+                v.sort_unstable();
+                v.dedup();
+                v.len()
+            }
+            CountExpr::CardsInGraveyard(f) => {
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                self.graveyard_count(std::slice::from_ref(&you), f.as_deref(), you)
+            }
+            CountExpr::CardsInAllGraveyards(f) => {
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
+                self.graveyard_count(&players, f.as_deref(), you)
+            }
+            CountExpr::SourcePower => {
+                return self
+                    .characteristics_or_lki(ctx.source)
+                    .map_or(0, |c| u32::try_from(c.power().max(0)).unwrap_or(0));
+            }
+            CountExpr::TargetStat { n, toughness } => {
+                return match ctx.targets.get(*n) {
+                    Some(Target::Object(id)) => self.characteristics_or_lki(*id).map_or(0, |c| {
+                        let v = if *toughness { c.toughness() } else { c.power() };
+                        u32::try_from(v.max(0)).unwrap_or(0)
+                    }),
+                    _ => 0,
+                };
+            }
+            CountExpr::Life => return u32::try_from(self.player(you).life.max(0)).unwrap_or(0),
+            CountExpr::Speed => return u32::from(self.desig.speed(you)),
+            CountExpr::Votes(i) => {
+                return match ctx.chosen {
+                    Chosen::Votes(v) => u32::from(v.get(usize::from(*i)).copied().unwrap_or(0)),
+                    _ => 0,
+                };
+            }
+            // Parley: "For each nonland card revealed this way" (every
+            // player's top card, `Effect::RevealTop`).
+            CountExpr::ThisWay(crate::card::ThisWay::Revealed, f) => {
+                // "with the chosen name": the resolution's choice.
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                ctx.revealed
+                    .iter()
+                    .filter(|id| {
+                        // A revealed card the resolution moved since is found
+                        // as the card it became (Madcap Experiment).
+                        let id = if self.objects.contains_key(**id) {
+                            **id
+                        } else {
+                            match self.current_object(**id) {
+                                Some(n) => n,
+                                None => return false,
+                            }
+                        };
+                        let Some(o) = self.objects.get(id) else {
+                            return false;
+                        };
+                        f.as_ref().is_none_or(|f| {
+                            let c = self.base_characteristics(o);
+                            f.matches(id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                        })
+                    })
+                    .count()
+            }
+            CountExpr::ThisWay(verb, f) => self.this_way.as_ref().map_or(0, |log| {
+                // "Each player discards all the cards in their hand, then
+                // draws that many cards" (Incendiary Command): while each
+                // player draws, the cards that player discarded.
+                let acting = match verb {
+                    crate::card::ThisWay::Discarded if log.each_draws => log.acting,
+                    _ => None,
+                };
+                log.moved
+                    .iter()
+                    .filter(|m| {
+                        m.is(*verb)
+                            && acting.is_none_or(|p| m.owner == p)
+                            && f.as_ref().is_none_or(|f| self.moved_matches(ctx, m, f))
+                    })
+                    .count()
+            }),
+            CountExpr::LifeLostThisWay => {
+                return self.this_way.as_ref().map_or(0, |log| log.life_lost);
+            }
+            CountExpr::Their(what) => {
+                let Some(p) = self.acting() else {
+                    return 0;
+                };
+                let ps = self.player(p);
+                match what {
+                    crate::card::PlayerCount::Hand => ps.hand.len(),
+                    crate::card::PlayerCount::Library => ps.library.len(),
+                    crate::card::PlayerCount::Graveyard => self.cards_in_graveyard(p),
+                    crate::card::PlayerCount::Life => {
+                        return u32::try_from(ps.life.max(0)).unwrap_or(0);
+                    }
+                }
+            }
+            CountExpr::LibraryTop => usize::from(!self.player(ctx.controller).library.is_empty()),
+            CountExpr::PlayersDidntDiscard { n, filter } => {
+                let Some(log) = self.this_way.as_ref() else {
+                    return 0;
+                };
+                log.asked
+                    .iter()
+                    .filter(|p| {
+                        let did = log
+                            .moved
+                            .iter()
+                            .filter(|m| {
+                                m.owner == **p
+                                    && m.is(crate::card::ThisWay::Discarded)
+                                    && filter
+                                        .as_ref()
+                                        .is_none_or(|f| self.moved_matches(ctx, m, f))
+                            })
+                            .count();
+                        (did as u64) < u64::from(*n)
+                    })
+                    .count()
+            }
+            CountExpr::ChosenNumber => {
+                return match self.resolution_chosen(ctx) {
+                    Chosen::Number(n) => u32::from(n),
+                    _ => 0,
+                };
+            }
+            CountExpr::BlockingIt { beyond } => {
+                let n = u32::try_from(self.blocking_it(ctx).len()).unwrap_or(u32::MAX);
+                return n.saturating_sub(*beyond);
+            }
+            // "that card's mana value": the card revealed this way, as it
+            // last existed once it has moved (CR 608.2h).
+            CountExpr::CardManaValue => {
+                let def = ctx.created.and_then(|id| {
+                    self.objects
+                        .get(id)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&id).map(|l| l.object.def))
+                });
+                return def.map_or(0, |d| self.pool.get(d).mana_cost.mana_value());
+            }
+            CountExpr::ExiledCardManaValue => {
+                return self
+                    .linked_exiles
+                    .iter()
+                    .filter(|l| l.source == ctx.source)
+                    .filter_map(|l| self.objects.get(l.card))
+                    .filter(|o| o.zone == Zone::Exile)
+                    .map(|o| self.pool.get(o.def).mana_cost.mana_value())
+                    .sum();
+            }
+            CountExpr::TargetManaValue(n) => {
+                let Some(Target::Object(id)) = ctx.targets.get(*n) else {
+                    return 0;
+                };
+                let def = self
+                    .objects
+                    .get(*id)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(id).map(|l| l.object.def));
+                // CR 202.3e: on the stack, X is its chosen value.
+                return def.map_or(0, |d| {
+                    let cost = &self.pool.get(d).mana_cost;
+                    let xs = cost
+                        .symbols()
+                        .iter()
+                        .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
+                        .count();
+                    cost.mana_value() + self.x_of(*id) * u32::try_from(xs).unwrap_or(0)
+                });
+            }
+            CountExpr::GreatestPower(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let best = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| c.power())
+                    })
+                    .max()
+                    .unwrap_or(0);
+                return u32::try_from(best.max(0)).unwrap_or(0);
+            }
+            // CR 702.82c: "for each creature it devoured", the sacrificed
+            // permanents as they last existed.
+            CountExpr::Devoured(f) => self
+                .enter_notes
+                .iter()
+                .filter(|(o, note)| {
+                    *o == ctx.source
+                        && matches!(note, crate::state::EnterNote::Devoured(d)
+                        if self.lki.get(d).is_some_and(|l| f.matches(
+                            *d,
+                            l.object.controller,
+                            &l.characteristics,
+                            Some(ctx.source),
+                            Some(you),
+                        )))
+                })
+                .count(),
+            CountExpr::DifferentlyNamed(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+                for id in &self.battlefield {
+                    let o = &self.objects[*id];
+                    if let Some(c) = self.characteristics(*id)
+                        && f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                        && self.status_ok(f, *id)
+                    {
+                        let name = self.name_of(*id);
+                        if !name.is_empty() && !names.contains(&name) {
+                            names.push(name);
+                        }
+                    }
+                }
+                names.len()
+            }
+            CountExpr::Party(roles) => {
+                // CR 700.8: the largest set of creatures you control
+                // filling distinct roles. With four roles, the reachable
+                // sets of filled roles fit in sixteen bits.
+                let mut reachable: u16 = 1; // bit `s`: the role set `s`
+                for id in self.permanents_of(you) {
+                    let Some(c) = self.characteristics(id) else {
+                        continue;
+                    };
+                    let mut mask = 0u8;
+                    for (r, f) in roles.iter().enumerate() {
+                        if f.matches(id, you, &c, Some(ctx.source), Some(you)) {
+                            mask |= 1 << r;
+                        }
+                    }
+                    if mask == 0 {
+                        continue;
+                    }
+                    let mut next = reachable;
+                    for s in 0..16u16 {
+                        if reachable & (1 << s) != 0 {
+                            for r in 0..4u16 {
+                                if mask & (1 << r) != 0 && s & (1 << r) == 0 {
+                                    next |= 1 << (s | (1 << r));
+                                }
+                            }
+                        }
+                    }
+                    reachable = next;
+                }
+                return (0..16u16)
+                    .filter(|s| reachable & (1 << s) != 0)
+                    .map(u16::count_ones)
+                    .max()
+                    .unwrap_or(0);
+            }
+            // CR 700.5: each permanent's mana cost (a face-down one has
+            // none, CR 708.2).
+            CountExpr::Devotion(colors) => {
+                return self
+                    .permanents_of(you)
+                    .filter_map(|id| self.characteristics(id))
+                    .map(|c| self.pool.get(c.def).mana_cost.devotion(*colors))
+                    .sum();
+            }
+            CountExpr::TargetLibrary(n) => match ctx.targets.get(*n) {
+                Some(Target::Player(p)) => self.player(*p).library.len(),
+                _ => 0,
+            },
+            CountExpr::GreatestManaValueOf(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                return self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| self.pool.get(c.def).mana_cost.mana_value())
+                    })
+                    .max()
+                    .unwrap_or(0);
+            }
+            CountExpr::GreatestManaValueInGraveyard(f) => {
+                return self.greatest_mana_value_in_graveyard(you, f.as_ref());
+            }
+            CountExpr::AtLeast(k, inner) => return (*k).max(self.eval_count(inner, ctx)),
+            CountExpr::ThatSpellColors => ctx.trigger_obj.map_or(0, |t| {
+                self.characteristics_or_lki(t)
+                    .map_or(0, |c| c.colors.iter().count())
+            }),
+            // CR 608.2h: as the source last existed on the battlefield.
+            CountExpr::SourceDamage => {
+                return match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.damage,
+                    o => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.damage)
+                        .or_else(|| o.map(|o| o.damage))
+                        .unwrap_or(0),
+                };
+            }
+            CountExpr::TargetColors(n) => match ctx.targets.get(*n) {
+                Some(Target::Object(id)) => self
+                    .characteristics_or_lki(*id)
+                    .map_or(0, |c| c.colors.iter().count()),
+                _ => 0,
+            },
+            CountExpr::GreatestManaValue => {
+                return self
+                    .permanents_of(you)
+                    .filter_map(|id| self.characteristics(id))
+                    .map(|c| self.pool.get(c.def).mana_cost.mana_value())
+                    .max()
+                    .unwrap_or(0);
+            }
+            CountExpr::OtherInstantSorceryCast { before } => {
+                let pool = &self.pool;
+                let instant_or_sorcery = |d: crate::card::CardRef| {
+                    let d = pool.get(d);
+                    d.is_instant() || d.is_sorcery()
+                };
+                // The spell itself: the triggering spell, or the source.
+                let spell = ctx.trigger_obj.unwrap_or(ctx.source);
+                let def = self
+                    .objects
+                    .get(spell)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&spell).map(|l| l.object.def));
+                let casts = &self.cast_this_turn;
+                // Its own cast, the latest of that card by you.
+                let own = def.and_then(|d| casts.iter().rposition(|(p, c)| *p == you && *c == d));
+                let upto = if *before {
+                    own.unwrap_or(casts.len())
+                } else {
+                    casts.len()
+                };
+                let n = casts[..upto]
+                    .iter()
+                    .filter(|(p, d)| *p == you && instant_or_sorcery(*d))
+                    .count();
+                let n = if *before {
+                    n
+                } else {
+                    n.saturating_sub(usize::from(own.is_some()))
+                };
+                return u32::try_from(n).unwrap_or(u32::MAX);
+            }
+            CountExpr::SourceToughness => {
+                return self
+                    .characteristics_or_lki(ctx.source)
+                    .map_or(0, |c| u32::try_from(c.toughness().max(0)).unwrap_or(0));
+            }
+            CountExpr::ColorsAmongPermanents => {
+                let mut seen = crate::mana::ColorSet::default();
+                for id in self.permanents_of(you) {
+                    if let Some(c) = self.characteristics(id) {
+                        for col in c.colors.iter() {
+                            seen = seen.with(col);
+                        }
+                    }
+                }
+                seen.iter().count()
+            }
+            CountExpr::OpponentsAttacked => {
+                let Some(combat) = &self.combat else {
+                    return 0;
+                };
+                let mut seen: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                for a in &combat.attackers {
+                    if let Target::Player(p) = a.attacking
+                        && p != you
+                        && self.objects.get(a.id).is_some_and(|o| o.controller == you)
+                        && !seen.contains(&p)
+                    {
+                        seen.push(p);
+                    }
+                }
+                seen.len()
+            }
+            CountExpr::CardsInOpponentsGraveyards(f) => {
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                let players: SmallVec<[PlayerId; 4]> =
+                    self.players_in_game().filter(|p| *p != you).collect();
+                self.graveyard_count(&players, f.as_deref(), you)
+            }
+            CountExpr::GreatestPowerInGraveyard(f) => {
+                return u32::try_from(self.greatest_power_in_graveyard(you, f).max(0)).unwrap_or(0);
+            }
+            CountExpr::ThoseObjects => {
+                return self
+                    .this_way
+                    .as_ref()
+                    .map_or(0, |log| u32::try_from(log.group.len()).unwrap_or(u32::MAX));
+            }
+            // CR 608.2h: the triggering object as it last existed.
+            CountExpr::TriggerCounters(kind) => {
+                return ctx.trigger_obj.map_or(0, |id| match self.objects.get(id) {
+                    Some(o) if o.zone == Zone::Battlefield => o.counters(*kind),
+                    o => self
+                        .lki
+                        .get(&id)
+                        .map(|l| l.object.counters(*kind))
+                        .or_else(|| o.map(|o| o.counters(*kind)))
+                        .unwrap_or(0),
+                });
+            }
+            CountExpr::TriggerStat(stat) => {
+                return ctx.trigger_obj.map_or(0, |id| self.stat_value(id, *stat));
+            }
+            CountExpr::AttachedStat(stat) => {
+                return self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .map_or(0, |id| self.stat_value(id, *stat));
+            }
+            // CR 608.2h: the moved object as it last existed.
+            CountExpr::MovedStat { verb, stat } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved.iter().find(|m| m.is(*verb)).map_or(0, |m| {
+                        // Station's "the tapped creature's power" (the only
+                        // tapped stat): Tapestry Warden's creatures station
+                        // using their toughness (CR 702.184a).
+                        let stat = if *verb == crate::card::ThisWay::Tapped
+                            && *stat == crate::card::Stat::Power
+                            && self
+                                .characteristics_or_lki(m.old)
+                                .is_some_and(|c| c.has(Keyword::StationsToughness))
+                        {
+                            crate::card::Stat::Toughness
+                        } else {
+                            *stat
+                        };
+                        self.stat_value(m.old, stat)
+                    })
+                });
+            }
+            CountExpr::TargetHand(n) => match ctx.targets.get(*n) {
+                Some(Target::Player(p)) => self.player(*p).hand.len(),
+                _ => 0,
+            },
+            CountExpr::GreatestToughness(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let best = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| c.toughness())
+                    })
+                    .max()
+                    .unwrap_or(0);
+                return u32::try_from(best.max(0)).unwrap_or(0);
+            }
+            CountExpr::Sum(a, b) => {
+                return self
+                    .eval_count(a, ctx)
+                    .saturating_add(self.eval_count(b, ctx));
+            }
+            CountExpr::Happened(c) => return self.turn_count(c, you, ctx.source),
+            // CR 608.2h: once the source has left the battlefield, the
+            // counters it had there.
+            CountExpr::SourceCounters(kind) => {
+                return match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.counters(*kind),
+                    o => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.counters(*kind))
+                        .or_else(|| o.map(|o| o.counters(*kind)))
+                        .unwrap_or(0),
+                };
+            }
+            CountExpr::HostGraveyard(f) => {
+                let host = self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .and_then(|h| self.objects.get(h));
+                let Some(owner) = host.map(|h| h.controller) else {
+                    return 0;
+                };
+                let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
+                self.graveyard_count(std::slice::from_ref(&owner), f.as_deref(), you)
+            }
+            CountExpr::CardTypesInAllGraveyards => {
+                return self
+                    .players_in_game()
+                    .flat_map(|p| self.player(p).graveyard.iter())
+                    .map(|id| &self.objects[*id])
+                    .filter(|o| o.kind != crate::state::ObjKind::Token)
+                    .fold(crate::card::TypeSet::default(), |acc, o| {
+                        acc.union(self.pool.get(o.def).types)
+                    })
+                    .len();
+            }
+            CountExpr::DamageThisWay { excess } => {
+                return self
+                    .this_way
+                    .as_ref()
+                    .map_or(0, |log| if *excess { log.excess } else { log.damage });
+            }
+
+            CountExpr::OpponentsHandAtMost(n) => self
+                .players_in_game()
+                .filter(|p| *p != you && self.player(*p).hand.len() <= *n as usize)
+                .count(),
+            CountExpr::OpponentsMoreCards => {
+                let mine = self.player(you).hand.len();
+                self.players_in_game()
+                    .filter(|p| *p != you && self.player(*p).hand.len() > mine)
+                    .count()
+            }
+            // X of the resolving spell (the source), or the source's X.
+            CountExpr::TwoToX => return 1u32 << self.x_of(ctx.source).min(31),
+            // CR 608.2h: once the source has left the battlefield, the
+            // counters it had there.
+            CountExpr::SourceAllCounters => {
+                let total = |o: &crate::state::GameObject| o.counters.iter().map(|(_, n)| *n).sum();
+                return match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => total(o),
+                    o => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| total(&l.object))
+                        .or_else(|| o.map(total))
+                        .unwrap_or(0),
+                };
+            }
+            CountExpr::CardTypesInGraveyard => {
+                return self
+                    .player(you)
+                    .graveyard
+                    .iter()
+                    .map(|id| &self.objects[*id])
+                    .filter(|o| o.kind != crate::state::ObjKind::Token)
+                    .fold(crate::card::TypeSet::default(), |acc, o| {
+                        acc.union(self.pool.get(o.def).types)
+                    })
+                    .len();
+            }
+            CountExpr::ColorsAmong(_)
+            | CountExpr::CardTypesAmong(_)
+            | CountExpr::CountersAmong(..)
+            | CountExpr::CounterKindsAmong(_)
+            | CountExpr::DifferentPowers(_)
+            | CountExpr::SharingCreatureType(_) => {
+                let (CountExpr::ColorsAmong(f)
+                | CountExpr::CardTypesAmong(f)
+                | CountExpr::CountersAmong(_, f)
+                | CountExpr::CounterKindsAmong(f)
+                | CountExpr::DifferentPowers(f)
+                | CountExpr::SharingCreatureType(f)) = expr
+                else {
+                    unreachable!()
+                };
+                let f = &*self.chosen_filter(f, ctx);
+                let group: SmallVec<[(ObjId, crate::state::Characteristics); 16]> = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then_some((*id, c))
+                    })
+                    .collect();
+                return self.group_count(expr, &group);
+            }
+            CountExpr::CardTypesCastThisTurn => {
+                return self
+                    .cast_this_turn
+                    .iter()
+                    .filter(|(p, _)| *p == you)
+                    .fold(crate::card::TypeSet::default(), |acc, (_, d)| {
+                        acc.union(self.pool.get(*d).types)
+                    })
+                    .len();
+            }
+            // CR 608.2h: the moved cards as they last existed.
+            CountExpr::CardTypesThisWay(verb) => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(*verb))
+                        .filter_map(|m| {
+                            self.lki
+                                .get(&m.old)
+                                .map(|l| l.characteristics.types)
+                                .or_else(|| {
+                                    self.objects.get(m.new).map(|o| self.pool.get(o.def).types)
+                                })
+                        })
+                        .fold(crate::card::TypeSet::default(), crate::card::TypeSet::union)
+                        .len()
+                });
+            }
+            CountExpr::PermanentTypesInGraveyard => {
+                return self.permanent_types_in_graveyard(you);
+            }
+            CountExpr::GraveyardsWithAtLeast(n) => {
+                return self.graveyards_with_at_least(*n);
+            }
+            // CR 608.2h: the triggering object as it last existed.
+            CountExpr::TriggerPtDifference => {
+                return ctx.trigger_obj.map_or(0, |id| {
+                    self.characteristics_or_lki(id)
+                        .map_or(0, |c| (c.power() - c.toughness()).unsigned_abs())
+                });
+            }
+            CountExpr::CoinsHeads => return u32::from(self.coins_heads),
+            CountExpr::X => return ctx.x,
+            // CR 107.1b: an amount below 0 is 0.
+            CountExpr::Minus(a, b) => {
+                return self
+                    .eval_count(a, ctx)
+                    .saturating_sub(self.eval_count(b, ctx));
+            }
+            CountExpr::Const(n) => return *n,
+            CountExpr::HighestLife => {
+                return self
+                    .players_in_game()
+                    .map(|p| self.player(p).life)
+                    .max()
+                    .map_or(0, |l| u32::try_from(l.max(0)).unwrap_or(0));
+            }
+            CountExpr::CardsInOpponentsHands => self
+                .players_in_game()
+                .filter(|p| *p != you)
+                .map(|p| self.player(p).hand.len())
+                .sum(),
+            CountExpr::CardTypesInOpponentsGraveyards => self
+                .players_in_game()
+                .filter(|p| *p != you)
+                .flat_map(|p| self.player(p).graveyard.iter())
+                .map(|id| &self.objects[*id])
+                .filter(|o| o.kind != crate::state::ObjKind::Token)
+                .fold(crate::card::TypeSet::default(), |acc, o| {
+                    acc.union(self.pool.get(o.def).types)
+                })
+                .len() as usize,
+            // The target player, or the target's controller as it last
+            // existed (CR 608.2h).
+            CountExpr::TargetPlayerCards {
+                n,
+                graveyard,
+                controller,
+                filter,
+            } => {
+                let p = match ctx.targets.get(*n) {
+                    Some(Target::Player(p)) if !*controller => Some(*p),
+                    Some(Target::Object(id)) if *controller => self
+                        .objects
+                        .get(*id)
+                        .map(|o| o.controller)
+                        .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
+                    _ => None,
+                };
+                let Some(p) = p else { return 0 };
+                if *graveyard {
+                    let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
+                    self.graveyard_count(std::slice::from_ref(&p), f.as_deref(), you)
+                } else {
+                    self.player(p).hand.len()
+                }
+            }
+            // CR 107.1b: a negative total is 0.
+            CountExpr::Total(stat, f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let sum: i64 = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| match stat {
+                            crate::card::Stat::Power => i64::from(c.power()),
+                            crate::card::Stat::Toughness => i64::from(c.toughness()),
+                            crate::card::Stat::ManaValue => {
+                                i64::from(self.pool.get(c.def).mana_cost.mana_value())
+                            }
+                        })
+                    })
+                    .sum();
+                return u32::try_from(sum.max(0)).unwrap_or(u32::MAX);
+            }
+        };
+        u32::try_from(n).unwrap_or(u32::MAX)
+    }
+
+    /// An object's power, toughness, or mana value, as it last existed if
+    /// it has left its zone (CR 608.2h); a negative value counts as 0.
+    fn stat_value(&self, id: ObjId, stat: crate::card::Stat) -> u32 {
+        use crate::card::Stat;
+        match stat {
+            Stat::Power | Stat::Toughness => self.characteristics_or_lki(id).map_or(0, |c| {
+                let v = if stat == Stat::Power {
+                    c.power()
+                } else {
+                    c.toughness()
+                };
+                u32::try_from(v.max(0)).unwrap_or(0)
+            }),
+            Stat::ManaValue => {
+                let def = self
+                    .objects
+                    .get(id)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&id).map(|l| l.object.def));
+                // CR 202.3e: on the stack, X is its chosen value.
+                def.map_or(0, |d| {
+                    let cost = &self.pool.get(d).mana_cost;
+                    let xs = cost
+                        .symbols()
+                        .iter()
+                        .filter(|s| matches!(s, crate::mana::ManaSymbol::X))
+                        .count();
+                    cost.mana_value() + self.x_of(id) * u32::try_from(xs).unwrap_or(0)
+                })
+            }
+        }
+    }
+
+    /// What `Effect::ChooseAct` may act on, for its controller.
+    #[allow(clippy::too_many_lines)] // one arm per act
+    fn act_candidates(
+        &self,
+        ctx: &EffectCtx,
+        act: crate::card::ChooseAct,
+        filter: &crate::card::ObjFilter,
+    ) -> Vec<ObjId> {
+        use crate::card::ChooseAct;
+        let p = ctx.controller;
+        // "four cards named Dragon's Approach": "named ~" filled in.
+        let filled;
+        let filter = if filter.same.is_some() {
+            filled = self.with_same_of(filter, Some(ctx.source));
+            &filled
+        } else {
+            filter
+        };
+        // "return a creature card with mana value X or less from your
+        // graveyard": X of the resolving spell (CR 107.3).
+        let with_x;
+        let filter = if filter.status.mana_value_x {
+            let mut g = filter.clone();
+            g.status.mana_value_x = false;
+            g.mana_value = g
+                .mana_value
+                .map(|(cmp, _)| (cmp, u8::try_from(ctx.x).unwrap_or(u8::MAX)));
+            with_x = g;
+            &with_x
+        } else {
+            filter
+        };
+        let card_ok = |id: ObjId| {
+            let o = &self.objects[id];
+            let c = self.base_characteristics(o);
+            filter.matches(id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(filter, id)
+        };
+        // "return an enchantment to its owner's hand": with no controller
+        // named, any permanent (Drake Familiar); a sacrifice or tap is of
+        // the player's own (CR 701.21a).
+        let any_controller = matches!(
+            act,
+            ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::Choose
+        ) && filter.who.is_none();
+        match act {
+            // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
+            ChooseAct::Enlist => self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    o.controller == p
+                        && !o.tapped
+                        && *id != ctx.source
+                        && !self
+                            .combat
+                            .as_ref()
+                            .is_some_and(|cb| cb.attackers.iter().any(|a| a.id == *id))
+                        && self.characteristics(*id).is_some_and(|c| {
+                            filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                                && (o.controlled_since_turn_start || c.has(Keyword::Haste))
+                        })
+                })
+                .collect(),
+            ChooseAct::Tap
+            | ChooseAct::Untap
+            | ChooseAct::Sacrifice
+            | ChooseAct::Bounce
+            | ChooseAct::Transform
+            | ChooseAct::Exile
+            | ChooseAct::Choose
+            | ChooseAct::AttachToTarget(_)
+            | ChooseAct::AttachToCreated => self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| any_controller || self.objects[*id].controller == p)
+                // "an artifact other than Dire Blunderbuss": not the
+                // granter of the resolving ability.
+                .filter(|id| {
+                    !filter.not_granter
+                        || self.this_way.as_ref().and_then(|l| l.granter) != Some(*id)
+                })
+                .filter(|id| {
+                    (act != ChooseAct::Tap || !self.objects[*id].tapped)
+                        && (act != ChooseAct::Untap || self.objects[*id].tapped)
+                        && self
+                            .characteristics(*id)
+                            .is_some_and(|c| filter.matches(*id, p, &c, Some(ctx.source), Some(p)))
+                        && self.status_ok(filter, *id)
+                        // "a creature that saddled it this turn".
+                        && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
+                })
+                .collect(),
+            ChooseAct::Discard
+            | ChooseAct::HandToBottom
+            | ChooseAct::RevealFromHand
+            | ChooseAct::ExileFromHand => self
+                .player(p)
+                .hand
+                .iter()
+                .copied()
+                .filter(|id| card_ok(*id))
+                .collect(),
+            ChooseAct::ExileFromGraveyard
+            | ChooseAct::ExileWithThisSpell
+            | ChooseAct::ReturnFromGraveyard
+            | ChooseAct::GraveyardToBattlefield { .. }
+            | ChooseAct::GraveyardToTop
+            | ChooseAct::ReturnRandomFromGraveyard
+            | ChooseAct::ExileRandomFromGraveyard => self
+                .player(p)
+                .graveyard
+                .iter()
+                .copied()
+                .filter(|id| card_ok(*id))
+                .collect(),
+            // "Destroy up to one Equipment attached to that creature".
+            ChooseAct::Destroy => {
+                let host = filter.attached_to.map(|a| self.attached_host(ctx, a));
+                self.battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        host.is_none_or(|h| h.is_some() && self.objects[*id].attached_to == h)
+                    })
+                    .filter(|id| {
+                        let ctl = self.objects[*id].controller;
+                        self.characteristics(*id).is_some_and(|c| {
+                            filter.matches(*id, ctl, &c, Some(ctx.source), Some(p))
+                        }) && self.status_ok(filter, *id)
+                    })
+                    .collect()
+            }
+            // "from your hand or graveyard": the hand's cards first.
+            ChooseAct::HandToBattlefield { graveyard, .. } => {
+                let ps = self.player(p);
+                let gy: &[ObjId] = if graveyard { &ps.graveyard } else { &[] };
+                ps.hand
+                    .iter()
+                    .chain(gy)
+                    .copied()
+                    .filter(|id| card_ok(*id))
+                    .collect()
+            }
+            // "a creature card put into your graveyard this way": the
+            // resolution's cards put into a graveyard, still there.
+            ChooseAct::ThisWayToBattlefield { any } => {
+                self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| o.zone == Zone::Graveyard && (any || o.owner == p))
+                                && card_ok(*id)
+                        })
+                        .collect()
+                })
+            }
+            ChooseAct::ExileFromAnyGraveyard => self
+                .players_in_game()
+                .flat_map(|q| self.player(q).graveyard.iter().copied())
+                .filter(|id| card_ok(*id))
+                .collect(),
+            // CR 404.2: the most recent matching cards first.
+            ChooseAct::ExileTopOfGraveyard => self
+                .player(p)
+                .graveyard
+                .iter()
+                .rev()
+                .copied()
+                .filter(|id| card_ok(*id))
+                .collect(),
+            // "a card an opponent owns from exile": any exile, judged by
+            // the card's owner.
+            ChooseAct::ExileToGraveyard => self
+                .players
+                .iter()
+                .flat_map(|ps| ps.exile.iter().copied())
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                })
+                .collect(),
+            // CR 607.2a: "a creature card exiled with this land", judged
+            // as a card for its owner ("you own").
+            ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => self
+                .exiled_with(ctx.source)
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    filter.matches(*id, o.owner, &c, None, Some(p))
+                })
+                .collect(),
+            // "from among the milled cards": those still in the graveyard.
+            ChooseAct::MilledToHand
+            | ChooseAct::MilledToBattlefield
+            | ChooseAct::MilledToTop
+            | ChooseAct::DiscardedToBattlefield => {
+                let kind = if act == ChooseAct::DiscardedToBattlefield {
+                    crate::card::ThisWay::Discarded
+                } else {
+                    crate::card::ThisWay::Milled
+                };
+                self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(kind))
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| o.zone == Zone::Graveyard)
+                                && card_ok(*id)
+                        })
+                        .collect()
+                })
+            }
+        }
+    }
+
+    /// The card a resolving spell or ability comes from, for decisions
+    /// that name it.
+    fn resolving_def(&self, ctx: &EffectCtx) -> crate::card::CardRef {
+        self.objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .expect("a resolving spell or its last known information exists")
+    }
+
+    /// A vote (CR 701.38a): starting with the controller and in turn
+    /// order, each player votes for one of `choices`, with the extra votes
+    /// their permanents give them at the same time (CR 701.38d). Returns
+    /// the votes for each choice.
+    fn vote(&mut self, ctx: &EffectCtx, kind: DecisionKind, choices: &[Choice]) -> Vec<u32> {
+        let mut tally = vec![0u32; choices.len()];
+        let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
+        let start = players
+            .iter()
+            .position(|p| *p == ctx.controller)
+            .unwrap_or(0);
+        for k in 0..players.len() {
+            let p = players[(start + k) % players.len()];
+            let (extra, optional) = self.extra_votes(p);
+            for _ in 0..=extra {
+                let i = self.choose_mid(p, kind, choices.to_vec());
+                tally[i] += 1;
+            }
+            // "you may vote an additional time": or not.
+            for _ in 0..optional {
+                let mut options = choices.to_vec();
+                options.push(Choice::Decline);
+                let i = self.choose_mid(p, kind, options);
+                if let Some(n) = tally.get_mut(i) {
+                    *n += 1;
+                }
+            }
+        }
+        tally
+    }
+
+    /// The additional votes `p`'s permanents give them (CR 701.38d): those
+    /// they get, and those they may cast.
+    fn extra_votes(&self, p: PlayerId) -> (u32, u32) {
+        let (mut get, mut may) = (0, 0);
+        for id in self.permanents_of(p) {
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            for a in &c.abilities {
+                if let AbilityDef::ExtraVote { optional } = self.pool.ability(*a) {
+                    if *optional {
+                        may += 1;
+                    } else {
+                        get += 1;
+                    }
+                }
+            }
+        }
+        (get, may)
+    }
+
+    /// `Effect::ChooseFor` (CR 608.2d): for each player in turn order from
+    /// the active player, the chooser picks each slot's permanents among
+    /// that player's; what was chosen and what could have been are
+    /// remembered for "the rest" and "chosen this way".
+    fn choose_for(&mut self, ctx: &mut EffectCtx, spec: &crate::card::ChooseFor) {
+        let mut players: SmallVec<[Option<PlayerId>; 4]> = SmallVec::new();
+        match spec.who {
+            None => players.push(None),
+            Some(r) => {
+                let named: SmallVec<[PlayerId; 4]> = self
+                    .recipients(ctx, r)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                let mut p = self.active_player;
+                for _ in 0..self.num_players() {
+                    if named.contains(&p) {
+                        players.push(Some(p));
+                    }
+                    p = self.next_player(p);
+                }
+            }
+        }
+        let source = Some(ctx.source);
+        let mut chosen: Vec<(PlayerId, ObjId)> = Vec::new();
+        let mut unchosen: Vec<ObjId> = Vec::new();
+        for p in players {
+            let chooser = match p {
+                Some(p) if !spec.by_you => p,
+                _ => ctx.controller,
+            };
+            let fits = |s: &Self, f: &crate::card::ObjFilter, id: ObjId| {
+                let ctl = s.objects[id].controller;
+                s.characteristics(id)
+                    .is_some_and(|c| f.matches(id, ctl, &c, source, Some(chooser)))
+                    && s.status_ok(f, id)
+            };
+            let pool: Vec<ObjId> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| p.is_none_or(|p| self.objects[*id].controller == p))
+                .filter(|id| match &spec.among {
+                    Some(f) => fits(self, f, *id),
+                    None => spec.slots.iter().any(|s| fits(self, &s.filter, *id)),
+                })
+                .collect();
+            let mut picked: Vec<ObjId> = Vec::new();
+            for slot in &spec.slots {
+                let mut cands: Vec<ObjId> = pool
+                    .iter()
+                    .copied()
+                    .filter(|id| fits(self, &slot.filter, *id))
+                    .collect();
+                for _ in 0..slot.count {
+                    if cands.is_empty() {
+                        break;
+                    }
+                    let id = if !spec.up_to && cands.len() == 1 {
+                        cands[0]
+                    } else {
+                        let mut options: Vec<Choice> =
+                            cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                        if spec.up_to {
+                            options.push(Choice::Done);
+                        }
+                        let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
+                        match options[k] {
+                            Choice::Sacrifice(id) => id,
+                            _ => break,
+                        }
+                    };
+                    cands.retain(|c| *c != id);
+                    if !picked.contains(&id) {
+                        picked.push(id);
+                    }
+                }
+            }
+            for id in &picked {
+                chosen.push((p.unwrap_or(self.objects[*id].controller), *id));
+            }
+            unchosen.extend(pool.into_iter().filter(|id| !picked.contains(id)));
+        }
+        ctx.did = !chosen.is_empty();
+        ctx.created = chosen.last().map(|(_, id)| *id);
+        if let Some(log) = self.this_way.as_mut() {
+            log.group = chosen.iter().map(|(_, id)| *id).collect();
+            log.chosen = chosen;
+            log.unchosen = unchosen;
+        }
+    }
+
+    /// Whether `id` passes a group filter's relations to the last choice
+    /// of the resolution (`StatusQuals::unchosen`, `shares_chosen`).
+    fn chosen_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
+        if !f.status.unchosen && f.status.shares_chosen.is_none() {
+            return true;
+        }
+        let chosen: &[(PlayerId, ObjId)] = self.this_way.as_ref().map_or(&[], |l| &l.chosen);
+        if f.status.unchosen && chosen.iter().any(|(_, c)| *c == id) {
+            return false;
+        }
+        if let Some(want) = f.status.shares_chosen {
+            let ctl = self.objects[id].controller;
+            let shares = self.characteristics(id).is_some_and(|c| {
+                chosen.iter().filter(|(p, _)| *p == ctl).any(|(_, other)| {
+                    self.characteristics(*other)
+                        .is_some_and(|o| c.shares_creature_type(&o))
+                })
+            });
+            if shares != want {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// `Effect::ChooseAct`: the controller chooses `n` candidates (up to
+    /// `n` with `up_to`) and each is acted on; returns how many were.
+    /// Without `up_to`, nothing happens unless all `n` can be chosen.
+    #[allow(clippy::too_many_lines)] // one arm per act
+    fn choose_act(
+        &mut self,
+        ctx: &mut EffectCtx,
+        act: crate::card::ChooseAct,
+        filter: &crate::card::ObjFilter,
+        n: usize,
+        up_to: bool,
+    ) -> usize {
+        use crate::card::ChooseAct;
+        let mut cands = self.act_candidates(ctx, act, filter);
+        // "Return a creature card exiled with this land ...": with none,
+        // "it" is nothing, not an earlier object.
+        if matches!(act, ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom) {
+            ctx.created = None;
+        }
+        // "put all Elf cards from among them into your hand": every
+        // candidate, none chosen.
+        let n = if n == u32::MAX as usize && !up_to {
+            cands.len()
+        } else {
+            n
+        };
+        if n == 0 || (!up_to && cands.len() < n) {
+            return 0;
+        }
+        let p = ctx.controller;
+        let mut done = 0;
+        let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
+        // "with total mana value 4 or less": what is left of the bound.
+        let mut budget = match act {
+            ChooseAct::GraveyardToBattlefield {
+                total_mv: Some(t), ..
+            } => Some(u32::from(t)),
+            _ => None,
+        };
+        while done < n && !cands.is_empty() {
+            if let Some(b) = budget {
+                cands.retain(|id| self.pool.get(self.objects[*id].def).mana_cost.mana_value() <= b);
+                if cands.is_empty() {
+                    break;
+                }
+            }
+            let id = if matches!(
+                act,
+                ChooseAct::ReturnRandomFromGraveyard
+                    | ChooseAct::ExileRandomFromGraveyard
+                    | ChooseAct::ExiledWithRandom
+            ) {
+                // "at random": from the game's random number generator.
+                cands[rand::Rng::random_range(&mut self.rng, 0..cands.len())]
+            } else if act == ChooseAct::ExileTopOfGraveyard || (!up_to && cands.len() == n - done) {
+                cands[0]
+            } else {
+                let mut options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| match self.objects[*id].zone {
+                        Zone::Battlefield => Choice::Sacrifice(*id),
+                        _ => Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        },
+                    })
+                    .collect();
+                if up_to {
+                    options.push(Choice::Done);
+                }
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                match options[k] {
+                    Choice::Sacrifice(id) | Choice::Discard { card: id, .. } => id,
+                    _ => break,
+                }
+            };
+            cands.retain(|c| *c != id);
+            if let Some(b) = budget.as_mut() {
+                *b = b.saturating_sub(self.pool.get(self.objects[id].def).mana_cost.mana_value());
+            }
+            match act {
+                ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
+                    ctx.created = Some(id);
+                    picked.push((self.objects[id].controller, id));
+                }
+                ChooseAct::Tap => self.tap_by(id, ctx.controller),
+                ChooseAct::Enlist => {
+                    self.tap(id);
+                    let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
+                    if self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let pump = Modification::ModifyPt {
+                            power,
+                            toughness: 0,
+                        };
+                        self.effect_on(
+                            ctx,
+                            ctx.source,
+                            smallvec::smallvec![pump],
+                            Duration::UntilEndOfTurn,
+                        );
+                    }
+                }
+                ChooseAct::Untap => self.untap(id),
+                ChooseAct::Transform => self.transform_by_effect(id),
+                ChooseAct::Sacrifice => self.sacrifice(id),
+                ChooseAct::Destroy => {
+                    self.destroy(id);
+                }
+                ChooseAct::AttachToCreated => {
+                    if let Some(host) = ctx.created
+                        && self
+                            .objects
+                            .get(host)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && host != id
+                    {
+                        self.attach(id, host);
+                    }
+                }
+                ChooseAct::Discard => self.discard_card(p, id),
+                // CR 701.20a: revealed where it is, for "cards revealed
+                // this way".
+                ChooseAct::RevealFromHand => {
+                    self.reveal_in_library(id);
+                    ctx.revealed.push(id);
+                }
+                ChooseAct::HandToBottom => {
+                    self.move_object(id, Zone::Library, false);
+                }
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
+                    self.move_object(id, Zone::Library, true);
+                }
+                ChooseAct::ExileToGraveyard => {
+                    ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
+                }
+                ChooseAct::ExileFromGraveyard
+                | ChooseAct::ExileRandomFromGraveyard
+                | ChooseAct::ExileFromAnyGraveyard
+                | ChooseAct::ExileFromHand
+                | ChooseAct::ExileTopOfGraveyard
+                | ChooseAct::ExileWithThisSpell => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, false));
+                }
+                ChooseAct::Exile => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
+                }
+                ChooseAct::Bounce
+                | ChooseAct::ReturnFromGraveyard
+                | ChooseAct::ReturnRandomFromGraveyard
+                | ChooseAct::MilledToHand => {
+                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
+                }
+                // CR 110.2a: "under your control".
+                ChooseAct::DiscardedToBattlefield => {
+                    ctx.created = Some(self.put_onto_battlefield_with(
+                        id,
+                        ctx.controller,
+                        super::replace::Enter {
+                            tapped: true,
+                            ..super::replace::Enter::default()
+                        },
+                    ));
+                }
+                ChooseAct::MilledToBattlefield
+                | ChooseAct::GraveyardToBattlefield { .. }
+                | ChooseAct::HandToBattlefield { .. }
+                | ChooseAct::ThisWayToBattlefield { .. } => {
+                    let (tapped, counter) = match act {
+                        ChooseAct::GraveyardToBattlefield {
+                            tapped, counter, ..
+                        }
+                        | ChooseAct::HandToBattlefield {
+                            tapped, counter, ..
+                        } => (tapped, counter),
+                        _ => (false, None),
+                    };
+                    // "under your control": a card from another graveyard.
+                    let controller = match act {
+                        ChooseAct::ThisWayToBattlefield { .. } => p,
+                        _ => self.objects[id].owner,
+                    };
+                    let new = self.put_onto_battlefield_with(
+                        id,
+                        controller,
+                        super::replace::Enter {
+                            tapped,
+                            counters: counter.map(|k| (k, 1)),
+                            ..super::replace::Enter::default()
+                        },
+                    );
+                    ctx.created = Some(new);
+                    // "Put any number of ... onto the battlefield. They gain
+                    // haste": the cards put, as a group (`ThoseObjects`).
+                    picked.push((controller, new));
+                }
+                // An illegal target by now: nothing to attach to (CR
+                // 608.2b).
+                ChooseAct::AttachToTarget(n) => {
+                    let n = usize::from(n);
+                    if let Some(Target::Object(host)) = ctx.targets.get(n).copied()
+                        && ctx.legal.get(n).copied().unwrap_or(true)
+                        && self
+                            .objects
+                            .get(host)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.attach(id, host);
+                    }
+                }
+            }
+            done += 1;
+        }
+        if matches!(
+            act,
+            ChooseAct::HandToBattlefield { .. }
+                | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::MilledToBattlefield
+        ) && let Some(log) = self.this_way.as_mut()
+        {
+            log.group = picked.iter().map(|(_, id)| *id).collect();
+        }
+        // "Choose up to one creature. Destroy the rest." (Duneblast).
+        if matches!(
+            act,
+            ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom
+        ) && let Some(log) = self.this_way.as_mut()
+        {
+            log.chosen = picked;
+            log.unchosen = cands;
+        }
+        // "exile this spell and four cards named ~ from your graveyard":
+        // the spell too, from the stack.
+        if act == ChooseAct::ExileWithThisSpell
+            && done == n
+            && self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Stack)
+        {
+            self.move_object(ctx.source, Zone::Exile, true);
+        }
+        done
+    }
+
+    /// Bolster N (CR 701.39a): N +1/+1 counters on a creature the
+    /// controller controls with the least toughness among them, chosen if
+    /// several are tied.
+    fn bolster(&mut self, ctx: &EffectCtx, n: u32) {
+        let p = ctx.controller;
+        let creatures: SmallVec<[(ObjId, i32); 8]> = self
+            .permanents_of(p)
+            .filter_map(|id| {
+                self.characteristics(id)
+                    .filter(crate::state::Characteristics::is_creature)
+                    .map(|c| (id, c.toughness()))
+            })
+            .collect();
+        let Some(least) = creatures.iter().map(|(_, t)| *t).min() else {
+            return;
+        };
+        let tied: SmallVec<[ObjId; 4]> = creatures
+            .iter()
+            .filter(|(_, t)| *t == least)
+            .map(|(id, _)| *id)
+            .collect();
+        let id = if tied.len() == 1 {
+            tied[0]
+        } else {
+            let options = tied
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            tied[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+        };
+        self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+    }
+
+    /// Populate (CR 701.36a): a copy of a creature token the controller
+    /// controls, chosen; with none, nothing (CR 701.36b).
+    fn populate(&mut self, ctx: &mut EffectCtx) {
+        let p = ctx.controller;
+        let tokens: SmallVec<[ObjId; 4]> = self
+            .permanents_of(p)
+            .filter(|id| {
+                self.objects[*id].kind == ObjKind::Token
+                    && self.characteristics(*id).is_some_and(|c| c.is_creature())
+            })
+            .collect();
+        let of = match tokens.len() {
+            0 => return,
+            1 => tokens[0],
+            _ => {
+                let options = tokens
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                tokens[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+            }
+        };
+        // CR 614.1a: token-creation replacement effects apply.
+        let def = self.objects[of].def;
+        for (d, k) in self.tokens_to_create(p, def, 1) {
+            for _ in 0..k {
+                let new = if d == def {
+                    self.create_token_copy(of, p, None, false)
+                } else {
+                    self.create_token(d, p)
+                };
+                if self.objects.contains_key(new) {
+                    ctx.created = Some(new);
+                }
+            }
+        }
+    }
+
+    /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
+    /// controller wants them and it is still on the battlefield, otherwise
+    /// N Servos.
+    fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
+        let p = ctx.controller;
+        let here = self
+            .objects
+            .get(ctx.source)
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map(|o| o.def);
+        if let Some(def) = here
+            && self.choose_mid(
+                p,
+                DecisionKind::YouMay { def },
+                vec![Choice::Accept, Choice::Decline],
+            ) == 0
+        {
+            self.add_counters(ctx.source, CounterKind::PlusOnePlusOne, n);
+            return;
+        }
+        for (d, k) in self.tokens_to_create(p, token, n) {
+            for _ in 0..k {
+                let new = self.create_token(d, p);
+                if self.objects.contains_key(new) {
+                    ctx.created = Some(new);
+                }
+            }
+        }
+    }
+
+    /// Whether the controller can do `e` now, for `Effect::OneOf`: a
+    /// choice needs something to choose; anything else can be done.
+    fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
+        match e {
+            Effect::Waterbend(mana) => {
+                let p = ctx.controller;
+                let req = mana.requirements(0);
+                let mut sources = self.mana_sources(p);
+                sources.extend(self.waterbend_sources(p, req.generic, None));
+                let ps = self.player(p);
+                self.payable(p, &sources, &ps.mana_pool, &req, ps.life, None)
+            }
+            Effect::ChooseAct {
+                act,
+                filter,
+                count,
+                up_to,
+            } => {
+                *up_to
+                    || *count == crate::card::Num::N(u32::MAX)
+                    || self.act_candidates(ctx, *act, filter).len()
+                        >= self.eval_num(*count, ctx) as usize
+            }
+            // "Sacrifice it unless you discard two cards" (Avatar of
+            // Discord): one card in hand can't pay it.
+            Effect::Discard {
+                who: crate::card::Recipient::You,
+                count,
+            } => {
+                let n = self.eval_num(*count, ctx) as usize;
+                self.player(ctx.controller).hand.len() >= n.max(1)
+            }
+            Effect::HandToLibrary {
+                who: crate::card::Recipient::You,
+                ..
+            }
+            | Effect::DiscardRandom {
+                who: crate::card::Recipient::You,
+                ..
+            } => !self.player(ctx.controller).hand.is_empty(),
+            Effect::Behold(b) => {
+                self.behold_candidates(ctx.controller, b, ctx.source).len() >= b.n as usize
+            }
+            // "or unlock a locked door of a Room you control".
+            Effect::Door {
+                own: true,
+                lock: false,
+                ..
+            } => self.permanents_of(ctx.controller).any(|id| {
+                let def = self.objects[id].def;
+                self.pool
+                    .get(def)
+                    .doors
+                    .as_deref()
+                    .is_some_and(|d| d.unlocked(def).contains(&false))
+            }),
+            _ => true,
+        }
+    }
+
+    /// An ability of a card in a graveyard ("return this card from your
+    /// graveyard to your hand") whose card has since left it: the card is
+    /// a new object elsewhere (CR 400.7) and the ability can't find it.
+    fn source_left_graveyard(&self, ctx: &EffectCtx) -> bool {
+        !self.objects.contains_key(ctx.source)
+            && self
+                .lki
+                .get(&ctx.source)
+                .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// `p` discards `n` cards of their choice (CR 701.9), one at a time.
+    /// The player a per-player effect is acting on (`ThisWayLog::acting`).
+    pub(super) fn acting(&self) -> Option<PlayerId> {
+        self.this_way.as_ref().and_then(|l| l.acting)
+    }
+
+    pub(super) fn set_acting(&mut self, p: Option<PlayerId>) {
+        if let Some(l) = &mut self.this_way {
+            l.acting = p;
+        }
+    }
+
+    /// A per-player act begins: forget who the last one asked.
+    fn begin_asking(&mut self) {
+        if let Some(l) = &mut self.this_way {
+            l.asked.clear();
+            l.declined.clear();
+        }
+    }
+
+    /// `p` was asked by a per-player act, and didn't (or couldn't) do it.
+    fn note_asked(&mut self, p: PlayerId, declined: bool) {
+        if let Some(l) = &mut self.this_way {
+            l.asked.push(p);
+            if declined {
+                l.declined.push(p);
+            }
+        }
+    }
+
+    fn discard_n(&mut self, p: PlayerId, n: u32) {
+        for _ in 0..n {
+            let options: Vec<Choice> = self
+                .player(p)
+                .hand
+                .iter()
+                .map(|id| Choice::Discard {
+                    card: *id,
+                    def: self.objects[*id].def,
+                })
+                .collect();
+            if options.is_empty() {
+                break;
+            }
+            let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+            if let Choice::Discard { card, .. } = options[k] {
+                self.discard_card(p, card);
+            }
+        }
+    }
+
+    /// `Effect::UnlessPaysCost` (CR 702.21a, 118.3): `p` may pay one of
+    /// `alts` in full; whether they did. Only alternatives `p` can pay in
+    /// full are offered: first whether to pay (`PayOrCounter`), then,
+    /// with several, which (`ChooseOption`, `Mode(i)` the `i`th).
+    #[cold]
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one step per cost part
+    fn pay_unless_cost(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        alts: &[crate::card::UnlessCost],
+    ) -> bool {
+        let src = ctx.source;
+        let life_of = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost.life + a.life_count.map_or(0, |n| s.eval_num(n, ctx))
+        };
+        let sources_of = |s: &Self, a: &crate::card::UnlessCost| {
+            let mut sources = s.mana_sources(p);
+            if a.cost.waterbend {
+                let req = a.cost.mana.requirements(0);
+                sources.extend(s.waterbend_sources(p, req.generic, None));
+            }
+            sources
+        };
+        let payable: Vec<usize> = alts
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                let life = life_of(self, a);
+                let ps = self.player(p);
+                let req = a.cost.mana.requirements(0);
+                (life == 0 || i64::from(ps.life) >= i64::from(life))
+                    && self.additional_payable(p, &a.cost, src)
+                    && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if payable.is_empty() {
+            return false;
+        }
+        let def = self.source_def(ctx);
+        let k = self.choose_mid(
+            p,
+            DecisionKind::PayOrCounter { def },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k != 0 {
+            return false;
+        }
+        let i = if payable.len() == 1 {
+            payable[0]
+        } else {
+            let options: Vec<Choice> = payable.iter().map(|i| Choice::Mode(*i)).collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+            payable.get(k).copied().unwrap_or(payable[0])
+        };
+        let a = &alts[i];
+        let c = &a.cost;
+        let life = life_of(self, a);
+        let sources = sources_of(self, a);
+        self.pay_from(p, &c.mana.requirements(0), &sources, None);
+        if life > 0 {
+            self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+        }
+        self.add_poison(p, a.poison);
+        // CR 701.9: the payer chooses what to discard, or it is chosen at
+        // random (CR 701.9b).
+        for _ in 0..c.discard {
+            let cands = self.discard_candidates(p, c.discard_filter.as_ref(), src);
+            if cands.is_empty() {
+                break;
+            }
+            let card = if c.discard_random {
+                cands[rand::Rng::random_range(&mut self.rng, 0..cands.len())]
+            } else {
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::Discard, options);
+                cands.get(k).copied().unwrap_or(cands[0])
+            };
+            self.discard_card(p, card);
+        }
+        // "Sacrifice three permanents": the payer chooses each, then they
+        // are sacrificed together.
+        if let Some(crate::card::SacCost::Filter(f)) = &c.sacrifice {
+            let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+            for _ in 0..c.chosen_count() {
+                let options: Vec<Choice> = self
+                    .sacrifice_candidates(p, f, src)
+                    .into_iter()
+                    .filter(|id| !picks.contains(id))
+                    .map(Choice::Sacrifice)
+                    .collect();
+                if options.is_empty() {
+                    break;
+                }
+                let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
+                if let Some(Choice::Sacrifice(id)) = options.get(k).or(options.first()) {
+                    picks.push(*id);
+                }
+            }
+            for id in picks {
+                self.sacrifice(id);
+            }
+        }
+        // Collect evidence, blight and the like.
+        let rest = Cost {
+            mana: crate::mana::ManaCost::default(),
+            life: 0,
+            discard: 0,
+            discard_random: false,
+            sacrifice: None,
+            ..c.clone()
+        };
+        self.pay_other_costs(p, &rest, src, None, None);
+        true
+    }
+
+    /// Whether an object the resolution moved matches `f`, as it last
+    /// existed before moving (CR 608.2h).
+    fn moved_matches(
+        &self,
+        ctx: &EffectCtx,
+        m: &crate::state::Moved,
+        f: &crate::card::ObjFilter,
+    ) -> bool {
+        // "the number of creatures tapped this way": tapped for a cost, it
+        // stayed where it was, with no last known information.
+        if m.is(crate::card::ThisWay::Tapped) && !self.lki.contains_key(&m.old) {
+            return self.objects.get(m.old).is_some_and(|o| {
+                self.characteristics(m.old).is_some_and(|c| {
+                    f.matches(
+                        m.old,
+                        o.controller,
+                        &c,
+                        Some(ctx.source),
+                        Some(ctx.controller),
+                    )
+                })
+            });
+        }
+        // Each alternative on its own, with "token" (a status qualifier
+        // `matches` leaves to the caller) judged as the object last
+        // existed: "a permanent you controlled or a token".
+        self.lki.get(&m.old).is_some_and(|l| {
+            let mut alt = Some(f);
+            while let Some(a) = alt {
+                let one = crate::card::ObjFilter {
+                    or: None,
+                    ..a.clone()
+                };
+                if one.matches(
+                    m.old,
+                    l.object.controller,
+                    &l.characteristics,
+                    Some(ctx.source),
+                    Some(ctx.controller),
+                ) && one
+                    .status
+                    .token
+                    .is_none_or(|t| (l.object.kind == crate::state::ObjKind::Token) == t)
+                    // "If the sacrificed creature was suspected" (Agency
+                    // Coroner): as it last existed (CR 701.60).
+                    && one.status.suspected.is_none_or(|s| l.object.suspected() == s)
+                    // "a card with mana value 4 or greater", which
+                    // `matches` leaves to the caller: its card's mana cost.
+                    && (one.status.mana_value_x
+                        || one.mana_value.is_none_or(|(cmp, n)| {
+                            cmp.holds(
+                                self.pool.get(l.object.def).mana_cost.mana_value(),
+                                u32::from(n),
+                            )
+                        }))
+                    // "each card returned to your hand this way" (CR 108.3,
+                    // Paradoxical Outcome): the card's owner.
+                    && (!one.status.you_own || m.owner == ctx.controller)
+                {
+                    return true;
+                }
+                alt = a.or.as_deref();
+            }
+            false
+        })
+    }
+
+    /// "If a creature card was exiled this way" (CR 608.2c): what the
+    /// resolution, or the costs paid for it, did.
+    /// Whether an `Effect::IfCondition`'s condition holds as it resolves.
+    fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
+        let c = self.pool.condition(cond).clone();
+        // CR 701.38: "If death gets more votes", the tally of this
+        // resolution's vote.
+        match c {
+            crate::card::StaticCondition::MoreVotes { index, ties } => match &ctx.chosen {
+                Chosen::Votes(v) => {
+                    let mine = v.get(usize::from(index)).copied().unwrap_or(0);
+                    let best = v
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i != usize::from(index))
+                        .map(|(_, n)| *n)
+                        .max()
+                        .unwrap_or(0);
+                    mine > best || (ties && mine == best)
+                }
+                _ => false,
+            },
+            // "If X is 10 or more": the resolution's X (CR 107.3).
+            crate::card::StaticCondition::XIs { n, at_least } => {
+                if at_least {
+                    ctx.x >= n
+                } else {
+                    ctx.x <= n
+                }
+            }
+            // "Then if that player has more cards in hand than
+            // you": the player the ability triggered for, else the
+            // spell's targeted player.
+            _ => {
+                let that = ctx.trigger_player.or_else(|| {
+                    ctx.targets.iter().find_map(|t| match t {
+                        Target::Player(p) => Some(*p),
+                        Target::Object(_) => None,
+                    })
+                });
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
+            }
+        }
+    }
+
+    /// Whether an `Effect::Instead` or `Effect::IfAny` check holds as it
+    /// resolves (CR 608.2c).
+    fn effect_cond_holds(&self, ctx: &EffectCtx, cond: &EffectCond) -> bool {
+        match cond {
+            EffectCond::Kicked => self.was_kicked(ctx.source),
+            EffectCond::Static(i) => match self.pool.condition(*i) {
+                // "If X is 10 or more, instead ...": the
+                // resolution's X (CR 107.3).
+                crate::card::StaticCondition::XIs { n, at_least } => {
+                    if *at_least {
+                        ctx.x >= *n
+                    } else {
+                        ctx.x <= *n
+                    }
+                }
+                c => {
+                    let c = c.clone();
+                    self.condition_for(&c, ctx.controller, ctx.source, ctx.trigger_obj)
+                }
+            },
+            EffectCond::Target { n, filter } => self.nth_target_matches(ctx, *n, filter),
+            EffectCond::ThisWay(c) => self.this_way_holds(ctx, c),
+            EffectCond::Did => ctx.did,
+        }
+    }
+
+    pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
+        // "If you didn't put a card into your hand this way" (no filter,
+        // negated): nothing moved so.
+        let nothing = cond.negated && cond.filter.is_none();
+        let Some(log) = &self.this_way else {
+            return nothing;
+        };
+        // "If you exiled a card this way" (Ardyn, the Usurper): the
+        // ability's controller exiled it, whoever owns it; "if you
+        // discarded" is about the cards you owned.
+        let by_you = cond.by_you && cond.verb != crate::card::ThisWay::Exiled;
+        // "If a Dragon is dealt damage this way, destroy it.", "If a player
+        // is dealt damage this way, they discard a card.": not zone
+        // changes; a permanent as it is or last existed (CR 608.2h).
+        match cond.verb {
+            crate::card::ThisWay::DamagedPlayer => {
+                return log.damaged_players.is_empty() == cond.negated;
+            }
+            crate::card::ThisWay::Damaged => {
+                let any = log.damaged.iter().any(|id| {
+                    cond.filter.as_ref().is_none_or(|f| {
+                        let controller = self
+                            .objects
+                            .get(*id)
+                            .map(|o| o.controller)
+                            .or_else(|| self.lki.get(id).map(|l| l.object.controller));
+                        controller.is_some_and(|c| {
+                            self.characteristics_or_lki(*id).is_some_and(|ch| {
+                                f.matches(*id, c, &ch, Some(ctx.source), Some(ctx.controller))
+                            })
+                        })
+                    })
+                });
+                return any != cond.negated;
+            }
+            _ => {}
+        }
+        if nothing {
+            return !log
+                .moved
+                .iter()
+                .any(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller));
+        }
+        log.moved.iter().any(|m| {
+            m.is(cond.verb)
+                && (!by_you || m.owner == ctx.controller)
+                && cond
+                    .filter
+                    .as_ref()
+                    .is_none_or(|f| self.moved_matches(ctx, m, f) != cond.negated)
+        })
+    }
+
+    /// Cards in `players`' graveyards matching `f` (all with none), judged
+    /// for `you`.
+    /// The greatest power among `you`'s graveyard cards matching `f`
+    /// (printed power, CR 208.3), 0 with none.
+    pub(crate) fn greatest_power_in_graveyard(
+        &self,
+        you: PlayerId,
+        f: &crate::card::ObjFilter,
+    ) -> i32 {
+        self.player(you)
+            .graveyard
+            .iter()
+            .filter_map(|id| {
+                let o = &self.objects[*id];
+                let c = self.base_characteristics(o);
+                (f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id))
+                    .then(|| c.power())
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// "the greatest mana value among cards in your graveyard", all or
+    /// matching the filter; 0 with none.
+    pub(crate) fn greatest_mana_value_in_graveyard(
+        &self,
+        you: PlayerId,
+        f: Option<&crate::card::ObjFilter>,
+    ) -> u32 {
+        self.player(you)
+            .graveyard
+            .iter()
+            .filter_map(|id| {
+                let o = &self.objects[*id];
+                let c = self.base_characteristics(o);
+                f.is_none_or(|f| {
+                    f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
+                })
+                .then(|| self.pool.get(c.def).mana_cost.mana_value())
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    fn graveyard_count(
+        &self,
+        players: &[PlayerId],
+        f: Option<&crate::card::ObjFilter>,
+        you: PlayerId,
+    ) -> usize {
+        players
+            .iter()
+            .flat_map(|p| self.player(*p).graveyard.iter())
+            .filter(|id| {
+                f.is_none_or(|f| {
+                    let o = &self.objects[**id];
+                    let c = self.base_characteristics(o);
+                    (f.matches(**id, o.owner, &c, None, Some(you))
+                        || self.graveyard_alias_matches(f, o, &c, **id, you))
+                        && self.status_ok(f, **id)
+                })
+            })
+            .count()
+    }
+
+    /// "Effects from spells named Flame Burst count it as a card named
+    /// Flame Burst" (Pardic Firecat): a graveyard card whose card names
+    /// the filter's "named ~" (filled in with the counting spell) matches
+    /// the rest of the filter.
+    fn graveyard_alias_matches(
+        &self,
+        f: &crate::card::ObjFilter,
+        o: &crate::state::GameObject,
+        c: &crate::state::Characteristics,
+        id: ObjId,
+        you: PlayerId,
+    ) -> bool {
+        let Some((named, true)) = f.named else {
+            return false;
+        };
+        let Some(alias) = &self.pool.get(o.def).graveyard_alias else {
+            return false;
+        };
+        if *alias != self.pool.get(named).name {
+            return false;
+        }
+        let mut rest = f.clone();
+        rest.named = None;
+        rest.matches(id, o.owner, c, None, Some(you))
+    }
+
+    /// CR 702.103a: whether `p` could cast the card `id` for its bestow
+    /// cost, as the Aura `face` targeting a creature.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    fn bestow_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.bestow.is_none() || !(sorcery_timing || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
+            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+    }
+
+    /// Whether `p` could cast the card `id` for its overload cost now
+    /// (CR 702.96a): as the spell `face`, which has no targets.
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    #[cold]
+    #[inline(never)]
+    fn overload_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.overload.is_none()
+            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.alt_payable(p, id, face, AltCast::Overload, sources, changers)
+    }
+
+    /// CR 702.113a: whether `p` could cast `def` for its awaken cost now,
+    /// with a land they control to target and the spell's own targets.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    fn awaken_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.awaken.is_none()
+            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.targets_available(p, face.cast_targets(), Some(id))
+            && self.alt_payable(p, id, face, AltCast::Awaken, sources, changers)
+    }
+
+    /// CR 702.146a: whether `p` could cast `def` (the card `id`, in their
+    /// graveyard) transformed for its disturb cost now: the back face's
+    /// timing and targets.
+    #[cold]
+    #[inline(never)]
+    fn disturb_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let (Some(_), Some(face_ref)) = (&def.disturb, def.faces.first().copied()) else {
+            return false;
+        };
+        let face = self.pool.get(face_ref);
+        if !(sorcery_timing || face.is_instant() || self.has_flash(p, face, id)) {
+            return false;
+        }
+        self.targets_available(p, face.cast_targets(), Some(id))
+            && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
+    }
+
+    /// CR 702.180a: the ways `p` may cast `id` from their graveyard for
+    /// its harmonize cost now: tapping no creature, or one untapped
+    /// creature they control with power above 0 (its power off the
+    /// generic mana, and it no longer a mana source), each if the rest
+    /// can be paid.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    fn harmonize_options(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        // Its own harmonize cost, or one given to it: its mana cost
+        // (`cost_of`).
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || !self.additional_payable(p, &def.additional, id)
+        {
+            return;
+        }
+        let targets_ok = match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
+        };
+        if !targets_ok {
+            return;
+        }
+        // As it is cast: exiled as it leaves the stack (CR 702.180a).
+        let b = CostBasis {
+            flashback: true,
+            ..self.offer_basis(p, id, def, AltCast::Harmonize)
+        };
+        if self.basis_payable(&b, sources, changers) {
+            options.push(Choice::CastHarmonize {
+                card: id,
+                tap: None,
+            });
+        }
+        let tappers: Vec<(ObjId, i16)> = self
+            .creatures_of(p)
+            .filter(|c| !self.objects[*c].tapped)
+            .filter_map(|c| Some((c, self.characteristics(c)?.power)))
+            .filter(|(_, power)| *power > 0)
+            .collect();
+        for (c, power) in tappers {
+            let less = u32::try_from(power).unwrap_or(0);
+            if self.basis_payable(&CostBasis { less, ..b }, &without(sources, &[c]), changers) {
+                options.push(Choice::CastHarmonize {
+                    card: id,
+                    tap: Some(c),
+                });
+            }
+        }
+    }
+
+    /// Whether `p` could cast `def` (the card `id`, or one of its faces)
+    /// now for its mana cost: timing, the cost payment will charge
+    /// (`basis_payable`), and targets (CR 601.2).
+    #[inline]
+    fn castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        // CR 118.6: no mana cost is a cost that can't be paid.
+        if def.no_mana_cost {
+            return false;
+        }
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let b = self.offer_basis(p, id, def, AltCast::None);
+        if !self.basis_payable(&b, sources, changers) {
+            return false;
+        }
+        // A spree or tiered spell's mode, with its targets, was judged
+        // with its cost (CR 702.172a, 702.183a).
+        if (!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some() {
+            return true;
+        }
+        self.way_targets_available(p, def, id)
+    }
+
+    /// A modal spell needs some mode to have its targets (CR 601.2b); any
+    /// other, its targets (`spell_targets_available`).
+    #[inline]
+    fn way_targets_available(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn face_down_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        // CR 702.37c, 708.4: a 2/2 creature spell for {3}, taxed as one.
+        // (`offer_basis` knows the face-down definition).
+        let b = self.offer_basis(
+            p,
+            id,
+            self.pool.get(self.pool.face_down(false)),
+            AltCast::None,
+        );
+        if self.basis_payable(&b, sources, &self.cost_changers()) {
+            options.push(Choice::CastFaceDown(id));
+        }
+    }
+
+    /// CR 702.37c: a face-down spell costs {3}, less what "face-down
+    /// spells you cast this turn cost {1} less" takes off for `p`.
+    fn face_down_cost(&self, p: PlayerId) -> ManaRequirement {
+        let mut req = three();
+        let less = self.turn_log.face_down_less[p.index().min(3)];
+        req.generic = req.generic.saturating_sub(less.into());
+        req
+    }
+
+    /// CR 712.11b, 712.12: a modal double-faced card's back face, played
+    /// as a land with the land play's timing and allowance, or cast as a
+    /// spell judged by that face alone (CR 712.11c).
+    #[allow(clippy::too_many_arguments)]
+    fn back_face_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        back: crate::card::CardRef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let face = self.pool.get(back);
+        let ok = if face.is_land() {
+            sorcery_timing && self.may_play_another_land(p)
+        } else {
+            self.castable(p, face, id, sorcery_timing, sources, changers)
+        };
+        if ok {
+            options.push(Choice::CastFace { card: id, face: 0 });
+        }
+    }
+
+    /// A split card's half with aftermath (CR 702.127a), by its index
+    /// among the card's faces.
+    pub(super) fn aftermath_index(&self, card: ObjId) -> Option<u8> {
+        let d = self.pool.get(self.objects.get(card)?.def);
+        if d.layout != Layout::Split || !d.keywords.contains(Keyword::Aftermath) {
+            return None;
+        }
+        d.faces
+            .iter()
+            .position(|f| self.pool.get(*f).keywords.contains(Keyword::Aftermath))
+            .and_then(|i| u8::try_from(i).ok())
+    }
+
+    /// The definition of that half.
+    fn aftermath_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let i = self.aftermath_index(card)?;
+        self.pool
+            .get(self.objects[card].def)
+            .faces
+            .get(usize::from(i))
+            .copied()
+    }
+
+    /// The land face a `CastFace` choice plays (a modal double-faced
+    /// card's, CR 712.12), if it is one.
+    pub(crate) fn land_face(&self, card: ObjId, face: u8) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        let f = *self.pool.get(o.def).faces.get(usize::from(face))?;
+        (o.zone != Zone::Battlefield && self.pool.get(f).is_land()).then_some(f)
+    }
+
+    /// Whether `def` has a prepare spell (CR 722.2a).
+    pub(super) fn has_prepare_spell(&self, def: crate::card::CardRef) -> bool {
+        let d = self.pool.get(def);
+        d.layout == Layout::Prepare && !d.faces.is_empty()
+    }
+
+    /// The prepare spell a prepared permanent's copy has (CR 722.3c): its
+    /// copiable values' own, else (it has since become a copy of something
+    /// without one) its card's.
+    pub(super) fn prepare_spell(&self, id: ObjId) -> Option<crate::card::CardRef> {
+        let o = &self.objects[id];
+        [o.def, o.card]
+            .into_iter()
+            .find(|d| self.has_prepare_spell(*d))
+            .map(|d| self.pool.get(d).faces[0])
+    }
+
+    /// CR 722.3a: a permanent with a prepare spell that isn't prepared
+    /// becomes prepared; anything else is unchanged.
+    pub(super) fn become_prepared(&mut self, id: ObjId) {
+        let Some(id) = self.current_object(id) else {
+            return;
+        };
+        let o = &self.objects[id];
+        if o.zone != Zone::Battlefield || o.prepared() || !self.has_prepare_spell(o.def) {
+            return;
+        }
+        self.objects[id].marks |= crate::state::OBJ_PREPARED;
+        self.prepared_ever += 1;
+    }
+
+    /// CR 722.3c: the prepared permanents' controller may cast a copy of
+    /// each one's prepare spell, offered as casting that face of it.
+    #[cold]
+    #[inline(never)]
+    fn prepared_options(
+        &self,
+        p: PlayerId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        for id in self.permanents_of(p) {
+            if !self.objects[id].prepared() {
+                continue;
+            }
+            let Some(face) = self.prepare_spell(id) else {
+                continue;
+            };
+            if self.castable(
+                p,
+                self.pool.get(face),
+                id,
+                sorcery_timing,
+                sources,
+                changers,
+            ) {
+                options.push(Choice::CastFace { card: id, face: 0 });
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn unlock_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
+        for id in self.permanents_of(p) {
+            let def = self.objects[id].def;
+            let Some(doors) = self.pool.get(def).doors.as_deref() else {
+                continue;
+            };
+            let unlocked = doors.unlocked(def);
+            for door in 0..2u8 {
+                if unlocked[usize::from(door)] {
+                    continue;
+                }
+                let cost = &self.pool.get(doors.half(door)).mana_cost;
+                let ways =
+                    crate::card::SpendWays::of_cost(cost).with(crate::card::SpendWays::UNLOCK);
+                if self.payable_for(p, sources, &self.unlock_cost(p, cost), Spend::Special(ways)) {
+                    options.push(Choice::Unlock { obj: id, door });
+                }
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
+        for id in self.permanents_of(p) {
+            if let Some(cost) = self.face_up_cost(id)
+                && !self.face_up_banned(id)
+                && self.payable_for(
+                    p,
+                    sources,
+                    &cost.mana.requirements(0),
+                    Spend::Special(
+                        crate::card::SpendWays::of_cost(&cost.mana)
+                            .with(crate::card::SpendWays::FACE_UP),
+                    ),
+                )
+                && self.additional_payable(p, &cost, id)
+            {
+                options.push(Choice::TurnFaceUp(id));
+            }
+        }
+    }
+
+    /// Suspend (CR 702.62a: whenever the card could be cast), foretell
+    /// (CR 702.143a: any time during its owner's turn), and plot (CR
+    /// 702.170a: at sorcery speed) from the hand.
+    #[cold]
+    #[inline(never)]
+    fn exile_actions(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        let ps = self.player(p);
+        let def = self.pool.get(self.objects[id].def);
+        if let Some((_, cost)) = def.suspend.as_deref()
+            && (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            && self.payable(
+                p,
+                sources,
+                &ps.mana_pool,
+                &cost.requirements(0),
+                ps.life,
+                None,
+            )
+        {
+            options.push(Choice::Suspend(id));
+        }
+        if def.foretell.is_some()
+            && p == self.active_player
+            && self.payable_for(
+                p,
+                sources,
+                &crate::mana::ManaCost::parse("{2}")
+                    .expect("a mana cost")
+                    .requirements(0),
+                Spend::Foretell,
+            )
+        {
+            options.push(Choice::Foretell(id));
+        }
+        // CR 702.170a: plot, any time its owner could cast a sorcery.
+        if let Some(cost) = def.plot.as_deref()
+            && sorcery_timing
+            && self.payable(
+                p,
+                sources,
+                &ps.mana_pool,
+                &self.plot_requirements(p, cost),
+                ps.life,
+                None,
+            )
+        {
+            options.push(Choice::Plot(id));
+        }
+    }
+
+    /// The life `caster`'s spell pays for targeting `t` (CR 601.2f, 119.4):
+    /// "Spells your opponents cast that target this creature cost an
+    /// additional 3 life to cast." of a permanent an opponent controls.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn targeted_life(&self, caster: PlayerId, t: Target) -> u32 {
+        let Target::Object(id) = t else {
+            return 0;
+        };
+        let Some(o) = self.objects.get(id) else {
+            return 0;
+        };
+        if o.zone != Zone::Battlefield || o.controller == caster {
+            return 0;
+        }
+        self.pool
+            .get(o.def)
+            .ability_ids
+            .iter()
+            .map(|a| match self.pool.ability(*a) {
+                AbilityDef::TargetedLife(n) => *n,
+                _ => 0,
+            })
+            .sum()
+    }
+
+    /// The life `spell`'s targets make it pay (`targeted_life`), each
+    /// permanent once, with `extra` among them.
+    pub(super) fn targets_life(&self, spell: ObjId, extra: Option<Target>) -> u32 {
+        let o = &self.objects[spell];
+        let ts = &o.targets;
+        // Each target once, with no allocation: this runs for every
+        // target offered.
+        let mut life: u32 = ts
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| !ts[..*i].contains(t))
+            .map(|(_, t)| self.targeted_life(o.controller, *t))
+            .sum();
+        if let Some(t) = extra
+            && !ts.contains(&t)
+        {
+            life += self.targeted_life(o.controller, t);
+        }
+        life
+    }
+
+    /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
+    /// by the permanents they control that make plotting cheaper ("Plotting
+    /// cards from your hand costs {2} less.").
+    pub(super) fn plot_requirements(
+        &self,
+        p: PlayerId,
+        cost: &crate::mana::ManaCost,
+    ) -> ManaRequirement {
+        let mut req = cost.requirements(0);
+        if self.pool.plot_discounts {
+            let less: u32 = self
+                .permanents_of(p)
+                .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+                .map(|a| match self.pool.ability(*a) {
+                    AbilityDef::PlotLess(n) => *n,
+                    _ => 0,
+                })
+                .sum();
+            adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
+        }
+        req
+    }
+
+    /// Collect evidence `n` (CR 701.59a): exile cards from `p`'s graveyard
+    /// (other than `except`) with total mana value `n` or greater, the
+    /// engine picking them: the greatest mana values first, then dropping
+    /// the smallest picks the total doesn't need. Sparing what the spell or
+    /// ability being paid for targets. Whether it was done.
+    /// CR 701.61a: `p` forages: exiles three cards from their graveyard
+    /// (the oldest, other than `except`) or sacrifices a Food. With both
+    /// possible, `ask` (the source's definition, as an effect resolves)
+    /// lets them choose (`choose "1"` the cards, `choose "2"` a Food);
+    /// paying a cost, the engine exiles the cards. Whether they foraged.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn forage(
+        &mut self,
+        p: PlayerId,
+        except: ObjId,
+        ask: Option<crate::card::CardRef>,
+    ) -> bool {
+        let cards = self.forage_cards(p, except);
+        let foods = self.forage_foods(p);
+        let can_exile = cards.len() >= 3;
+        if !can_exile && foods.is_empty() {
+            return false;
+        }
+        let exile = match ask {
+            Some(def) if can_exile && !foods.is_empty() => {
+                self.choose_mid(
+                    p,
+                    DecisionKind::ChooseOption { def },
+                    vec![Choice::Mode(0), Choice::Mode(1)],
+                ) == 0
+            }
+            _ => can_exile,
+        };
+        if exile {
+            for id in cards.into_iter().take(3) {
+                self.move_object(id, Zone::Exile, true);
+            }
+        } else {
+            self.sacrifice(foods[0]);
+        }
+        self.emit(Event::Foraged { player: p });
+        true
+    }
+
+    pub(super) fn collect_evidence(&mut self, p: PlayerId, n: u32, except: ObjId) -> bool {
+        if !self.evidence_payable(p, n, except) {
+            return false;
+        }
+        let mut cands = self.evidence_cards(p, except);
+        let targeted = |s: &GameState, id: ObjId| {
+            s.stack
+                .last()
+                .and_then(|t| s.objects.get(*t))
+                .is_some_and(|top| top.targets.contains(&Target::Object(id)))
+        };
+        cands.sort_by_key(|(id, mv)| (targeted(self, *id), std::cmp::Reverse(*mv)));
+        let mut picks: Vec<(ObjId, u32)> = Vec::new();
+        let mut total = 0;
+        for c in cands {
+            if total >= n {
+                break;
+            }
+            total += c.1;
+            picks.push(c);
+        }
+        // Drop picks the total doesn't need, smallest first.
+        picks.sort_by_key(|(_, mv)| *mv);
+        let mut i = 0;
+        while i < picks.len() {
+            if total - picks[i].1 >= n {
+                total -= picks[i].1;
+                picks.remove(i);
+            } else {
+                i += 1;
+            }
+        }
+        for (id, _) in picks {
+            self.move_object(id, Zone::Exile, true);
+        }
+        self.emit(Event::CollectedEvidence { player: p });
+        true
+    }
+
+    /// The creature a blight cost puts its counters on (CR 701.68a): the
+    /// engine picks the toughest creature `p` controls.
+    fn blight_pick(&self, p: PlayerId) -> Option<ObjId> {
+        self.creatures_of(p)
+            .max_by_key(|id| self.characteristics(*id).map_or(0, |c| c.toughness))
+    }
+
+    /// What turning the face-down permanent `id` face up costs: its morph
+    /// or disguise cost, or a manifested creature card's mana cost (CR
+    /// 701.34a); `None` if it isn't face down or can't be turned up.
+    pub(super) fn face_up_cost(&self, id: ObjId) -> Option<Cost> {
+        let o = self.objects.get(id)?;
+        if !self.pool.is_face_down(o.def) || o.zone != Zone::Battlefield {
+            return None;
+        }
+        let card = self.pool.get(o.card);
+        match card.morph.as_deref() {
+            Some((cost, _)) => Some(cost.clone()),
+            None if card.is_creature() => Some(Cost {
+                mana: card.mana_cost.clone(),
+                ..Cost::default()
+            }),
+            None => None,
+        }
+    }
+
+    /// Turn the face-down permanent `id` face up (CR 702.37e), paying its
+    /// morph cost: mana, life, and the card discarded or permanent
+    /// returned for it (`pick`, chosen by the player).
+    pub(super) fn pay_face_up(&mut self, p: PlayerId, id: ObjId, cost: &Cost, pick: Option<ObjId>) {
+        let sources = self.special_sources(p, &cost.mana, false);
+        self.pay_from(p, &cost.mana.requirements(0), &sources, None);
+        let (sac, discard) = if cost.discard > 0 {
+            (None, pick)
+        } else {
+            (pick, None)
+        };
+        self.pay_other_costs(p, cost, id, sac, discard);
+        self.turn_face_up(id, true);
+    }
+
+    /// Other untapped creatures `p` controls that could crew `vehicle`
+    /// (or saddle it, with `saddle`), with the power each counts for (CR
+    /// 702.122a, 702.171a; summoning sickness doesn't matter). One that
+    /// can't crew Vehicles can't pay a crew cost (CR 702.122d); one that
+    /// crews using its toughness, or as though its power were greater,
+    /// counts that instead.
+    fn crew_candidates(
+        &self,
+        p: PlayerId,
+        vehicle: ObjId,
+        saddle: bool,
+    ) -> SmallVec<[(ObjId, u32); 4]> {
+        self.creatures_of(p)
+            .filter(|id| *id != vehicle && !self.objects[*id].tapped)
+            .filter_map(|id| {
+                let c = self.characteristics(id)?;
+                if !saddle && c.has(Keyword::CantCrew) {
+                    return None;
+                }
+                let mut n = c.power();
+                for a in &c.abilities {
+                    if let crate::card::AbilityDef::CrewsAs {
+                        saddles,
+                        toughness,
+                        plus,
+                    } = self.pool.ability(*a)
+                        && (*saddles || !saddle)
+                    {
+                        if *toughness {
+                            n = c.toughness();
+                        } else {
+                            n = n.saturating_add(i32::try_from(*plus).unwrap_or(0));
+                        }
+                    }
+                }
+                Some((id, u32::try_from(n.max(0)).unwrap_or(0)))
+            })
+            .collect()
+    }
+
+    fn crew_power(&self, p: PlayerId, vehicle: ObjId, saddle: bool) -> u32 {
+        self.crew_candidates(p, vehicle, saddle)
+            .iter()
+            .map(|(_, n)| n)
+            .sum()
+    }
+
+    /// The creatures that crew: the weakest one strong enough alone, or
+    /// else the strongest until the power suffices.
+    fn crew_choice(
+        &self,
+        p: PlayerId,
+        vehicle: ObjId,
+        need: u32,
+        saddle: bool,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mut c = self.crew_candidates(p, vehicle, saddle);
+        if let Some((id, _)) = c.iter().filter(|(_, n)| *n >= need).min_by_key(|(_, n)| *n) {
+            return smallvec::smallvec![*id];
+        }
+        c.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        let mut total = 0;
+        let mut out = SmallVec::new();
+        for (id, n) in c {
+            if total >= need {
+                break;
+            }
+            total += n;
+            out.push(id);
+        }
+        out
+    }
+
+    /// Whether some permanent may have abilities its definition lacks.
+    pub(super) fn grants_exist(&self) -> bool {
+        self.grant_sources > 0 || self.eot_grants > 0
+    }
+
+    /// `grants_exist` for trigger detection: only grants that could give
+    /// a triggered ability (`DefFlags::grants_triggers`).
+    pub(super) fn trigger_grants_exist(&self) -> bool {
+        self.trigger_grant_sources > 0 || self.eot_grants > 0
+    }
+
+    /// Convoke and improvise (CR 702.51, 702.126): untapped creatures (each
+    /// paying one mana of its color, or generic) and untapped artifacts
+    /// (generic) that may be tapped to help cast `def`; after mana
+    /// sources, so they are used last.
+    pub(super) fn helper_sources(&self, p: PlayerId, keywords: KeywordSet, bend: u32) -> Sources {
+        let convoke = keywords.contains(Keyword::Convoke);
+        let improvise = keywords.contains(Keyword::Improvise);
+        let mut out = Sources::new();
+        // CR 702.66a: each card exiled from the graveyard pays for {1}.
+        if keywords.contains(Keyword::Delve) {
+            for id in &self.player(p).graveyard {
+                out.push((*id, Mana::Colorless));
+            }
+        }
+        // CR 701.67b: an additional waterbend cost's artifacts and
+        // creatures pay only its own generic mana (`bend_cap`).
+        if bend > 0 {
+            out.extend(self.waterbend_sources(p, bend, None));
+        }
+        if !convoke && !improvise {
+            return out;
+        }
+        for id in self.permanents_of(p) {
+            if self.objects[id].tapped {
+                continue;
+            }
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            if convoke && c.is_creature() {
+                let mut any = false;
+                for col in c.colors.iter() {
+                    out.push((id, Mana::Colored(col)));
+                    any = true;
+                }
+                if !any {
+                    out.push((id, Mana::Colorless));
+                }
+            } else if improvise && c.types.contains(crate::card::CardType::Artifact) {
+                out.push((id, Mana::Colorless));
+            }
+        }
+        out
+    }
+
+    /// CR 701.67b: how much of a spell's generic mana its artifacts and
+    /// creatures may pay: an additional waterbend cost's, and an optional
+    /// one's ("you may waterbend {4}") once `cast` has chosen to pay it.
+    pub(super) fn bend_cap(def: &crate::card::CardDef, cast: crate::state::CastInfo) -> u32 {
+        let mut n = 0;
+        if def.additional.waterbend {
+            n += def.additional.mana.requirements(0).generic;
+        }
+        if cast.optional_paid()
+            && let Some(c) = def.optional_cost.as_deref()
+            && c.waterbend
+        {
+            n += c.mana.requirements(0).generic;
+        }
+        n
+    }
+
+    /// CR 701.67a: the untapped artifacts and creatures `p` controls that
+    /// may each be tapped to pay {1} of a waterbend cost, at most `cap` of
+    /// them, `exclude` (a source tapping for its own {T}) left out. After
+    /// mana sources, so they are used last.
+    pub(super) fn waterbend_sources(
+        &self,
+        p: PlayerId,
+        cap: u32,
+        exclude: Option<ObjId>,
+    ) -> Sources {
+        let mut out = Sources::new();
+        for id in self.permanents_of(p) {
+            if out.len() >= cap as usize {
+                break;
+            }
+            if self.objects[id].tapped || Some(id) == exclude {
+                continue;
+            }
+            if self.characteristics(id).is_some_and(|c| {
+                c.is_creature() || c.types.contains(crate::card::CardType::Artifact)
+            }) {
+                out.push((id, Mana::Colorless));
+            }
+        }
+        out
+    }
+
+    /// The sources that may pay for the spell `spell` being cast.
+    pub(super) fn spell_sources(&self, spell: ObjId) -> Sources {
+        let o = &self.objects[spell];
+        let mut s = self.mana_sources(o.controller);
+        if self.restricted_mana_possible()
+            && let Some(c) = self.characteristics(spell)
+            && let Some(all) = self.with_restricted(o.controller, &s, Spend::Spell(&c, spell))
+        {
+            s = all;
+        }
+        let def = self.pool.get(o.def);
+        let keywords = self.spell_keywords(o.controller, def, spell).0;
+        let bend = Self::bend_cap(def, o.cast);
+        if Keyword::helps_pay(keywords) || bend > 0 {
+            s.extend(self.helper_sources(o.controller, keywords, bend));
+        }
+        // CR 702.180b: the creature tapped for harmonize is tapped as a
+        // cost, so it can't also tap for mana (the X of Nature's Rhythm).
+        if let Some((_, c, _)) = self.harmonized.iter().find(|(sp, ..)| *sp == spell) {
+            s.retain(|(id, _)| id != c);
+        }
+        s
+    }
+
+    /// Permanents with a static ability that changes what spells cost.
+    /// CR 601.3, 305.1: the permissions `p` has to play `card`, the top
+    /// card of their library: from permanents they control
+    /// (`AbilityDef::PlayFromTop`, while its condition holds) and until end
+    /// of turn (`Effect::TopPermission`). A once-each-turn permission
+    /// already used this turn is left out.
+    pub(super) fn top_permissions(&self, p: PlayerId, card: ObjId) -> SmallVec<[TopPerm; 2]> {
+        let mut out = SmallVec::new();
+        if (self.top_play_sources == 0 && self.top_grants.is_empty())
+            || self.player(p).library.last() != Some(&card)
+        {
+            return out;
+        }
+        let o = &self.objects[card];
+        let def = self.pool.get(o.def);
+        let land = def.is_land();
+        let chars = self.base_characteristics(o);
+        let fits = |lands: bool, spells: Option<&crate::card::ObjFilter>, src: Option<ObjId>| {
+            if land {
+                lands
+            } else {
+                // The mana value isn't a characteristic `matches` sees.
+                spells.is_some_and(|f| {
+                    f.mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                        && f.matches(card, p, &chars, src, Some(p))
+                })
+            }
+        };
+        for (who, g) in &self.top_grants {
+            if *who == p && fits(g.lands, g.spells.as_ref(), None) {
+                out.push(TopPerm {
+                    src: None,
+                    once: false,
+                    flash: false,
+                    life: g.life,
+                });
+            }
+        }
+        if self.top_play_sources == 0 {
+            return out;
+        }
+        for src in &self.battlefield {
+            let s = &self.objects[*src];
+            if s.controller != p || !self.flags_of(s).has_top_play() {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::PlayFromTop {
+                    lands,
+                    spells,
+                    once,
+                    more,
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                // "creature spells of the chosen type" (Realmwalker).
+                let spells = spells.as_ref().map(|f| {
+                    if f.chosen {
+                        std::borrow::Cow::Owned(f.with_chosen(s.chosen))
+                    } else {
+                        std::borrow::Cow::Borrowed(f)
+                    }
+                });
+                if fits(*lands, spells.as_deref(), Some(*src))
+                    && !(*once && self.activated_once.contains(&(*src, *a)))
+                    && more
+                        .condition
+                        .is_none_or(|c| self.condition_now(self.pool.condition(c), p, *src))
+                {
+                    out.push(TopPerm {
+                        src: Some((*src, *a)),
+                        once: *once,
+                        flash: more.flash,
+                        life: more.life,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// CR 601.3: whether `p` may cast `top`, the top card of their library,
+    /// now by one of `perms` (`top_permissions`): paying its mana cost by a
+    /// permission that doesn't ask for life (with flash if one gives it,
+    /// CR 702.8a), else paying life equal to its mana value (CR 118.9,
+    /// 119.4; `AltCast::PayLife`). The way `cast_way_of` casts it.
+    pub(super) fn top_castable(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        perms: &[TopPerm],
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = self.pool.get(self.objects[top].def);
+        if perms.iter().any(|t| !t.life) {
+            let flash = perms.iter().any(|t| !t.life && t.flash);
+            return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
+        }
+        let instant_speed = def.is_instant() || self.has_flash(p, def, top);
+        let mv = def.mana_cost.mana_value();
+        (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
+            && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
+            && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
+            && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
+                || self.way_targets_available(p, def, top))
+    }
+
+    /// Whether any permanent gives `p` a static permission to cast spells
+    /// from their hand without paying their mana costs
+    /// (`AbilityDef::CastFree`), before looking at the cards.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn may_cast_free(&self, p: PlayerId) -> bool {
+        self.battlefield.iter().any(|src| {
+            let s = &self.objects[*src];
+            self.flags_of(s).has_player_static()
+                && self.pool.get(s.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::CastFree { limit, .. }
+                        if s.controller == p || *limit == crate::card::FreeCastLimit::FirstEachPlayer)
+                })
+        })
+    }
+
+    /// The permission that lets `p` cast `card` from their hand without
+    /// paying its mana cost now (CR 601.2b, 118.9): a static ability
+    /// (`AbilityDef::CastFree`) or "the next ... spell you cast this turn"
+    /// (`Effect::NextSpellFree`). Inside, the source and ability of a
+    /// once-each-turn permission, to be recorded as used.
+    pub(super) fn free_cast_permission(&self, p: PlayerId, card: ObjId) -> Option<FreeUse> {
+        use crate::card::FreeCastLimit;
+        let o = self.objects.get(card)?;
+        if o.zone != Zone::Hand || o.owner != p {
+            return None;
+        }
+        let def = self.pool.get(o.def);
+        let chars = self.base_characteristics(o);
+        let mv = def.mana_cost.mana_value();
+        for (who, f) in &self.next_spell_free {
+            if *who == p
+                && f.mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && f.matches(card, p, &chars, None, Some(p))
+            {
+                return Some(FreeUse::Any);
+            }
+        }
+        if self.player_static_sources == 0 {
+            return None;
+        }
+        for src in &self.battlefield {
+            let s = &self.objects[*src];
+            if !self.flags_of(s).has_player_static() {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::CastFree {
+                    spells, max, limit, ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let ok_player = match limit {
+                    FreeCastLimit::Always => s.controller == p,
+                    FreeCastLimit::OnceYourTurns => {
+                        s.controller == p
+                            && self.active_player == p
+                            && !self.activated_once.contains(&(*src, *a))
+                    }
+                    FreeCastLimit::FirstEachPlayer => {
+                        self.active_player == p
+                            && self.tallied(crate::card::TurnEvent::Cast, p) == 0
+                    }
+                };
+                if !ok_player {
+                    continue;
+                }
+                // The mana value isn't a characteristic `matches` sees.
+                if !spells
+                    .mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    || !spells.matches(card, p, &chars, Some(*src), Some(s.controller))
+                {
+                    continue;
+                }
+                if let Some(m) = max {
+                    let ctx = EffectCtx {
+                        source: *src,
+                        controller: s.controller,
+                        targets: Vec::new(),
+                        division: Vec::new(),
+                        legal: Vec::new(),
+                        trigger_obj: None,
+                        trigger_player: None,
+                        trigger_amount: 0,
+                        created: None,
+                        revealed: Vec::new(),
+                        x: 0,
+                        did: true,
+                        chosen: Chosen::None,
+                        couldnt: 0,
+                        created_tokens: SmallVec::new(),
+                        counts: None,
+                    };
+                    if mv > self.eval_count(m, &ctx) {
+                        continue;
+                    }
+                }
+                return Some(if *limit == FreeCastLimit::OnceYourTurns {
+                    FreeUse::Once(*src, *a)
+                } else {
+                    FreeUse::Any
+                });
+            }
+        }
+        None
+    }
+
+    /// CR 607.2a, 601.3: the cards exiled with permanents `p` controls
+    /// that those permanents let `p` play (`AbilityDef::PlayExiled`): each
+    /// (card, as a land, as a spell).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn exiled_permissions(
+        &self,
+        p: PlayerId,
+    ) -> SmallVec<[(ObjId, bool, bool, bool); 2]> {
+        let mut out: SmallVec<[(ObjId, bool, bool, bool); 2]> = SmallVec::new();
+        for l in &self.linked_exiles {
+            let Some(s) = self.objects.get(l.source) else {
+                continue;
+            };
+            let Some(o) = self.objects.get(l.card) else {
+                continue;
+            };
+            if s.zone != Zone::Battlefield || s.controller != p || o.zone != Zone::Exile {
+                continue;
+            }
+            let def = self.pool.get(o.def);
+            let chars = self.card_characteristics(o);
+            let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::PlayExiled {
+                    lands,
+                    spells,
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                if (*your_turn && self.active_player != p) || (*owned && o.owner != p) {
+                    continue;
+                }
+                // "As long as there are seven or more cards in your
+                // graveyard, you may cast the exiled card" (CR 611.3a).
+                if let Some(c) = more.condition
+                    && !self.condition_for(self.pool.condition(c), p, l.source, None)
+                {
+                    continue;
+                }
+                land_ok |= *lands;
+                // The mana value isn't a characteristic `matches` sees.
+                let spell = spells.as_ref().is_some_and(|f| {
+                    f.mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                        && f.matches(l.card, p, &chars, Some(l.source), Some(p))
+                });
+                spell_ok |= spell;
+                // "... and you may cast them as though they had flash".
+                flash |= spell && more.flash;
+            }
+            if (land_ok || spell_ok) && !out.iter().any(|(c, ..)| *c == l.card) {
+                out.push((l.card, land_ok, spell_ok, flash));
+            }
+        }
+        out
+    }
+
+    /// Whether the spell's own conditional cost change (the pool's
+    /// condition `cond`, `CardDef::cond_cost`) applies to `p` casting `id`.
+    pub(super) fn cond_cost_holds(&self, p: PlayerId, cond: u16, id: ObjId) -> bool {
+        let cond = self.pool.condition(cond);
+        // "If you've cast another instant or sorcery spell this turn": the
+        // spell being cast isn't cast until its costs are paid (CR
+        // 601.2i), so it is never among the spells counted, even once it
+        // is on the stack paying them.
+        if let crate::card::StaticCondition::Happened { count, cmp, n } = cond
+            && count.kind == crate::card::TurnEvent::Cast
+            && count.other
+            && let Some(filter) = &count.filter
+        {
+            let cast = self
+                .cast_this_turn
+                .iter()
+                .filter(|(q, def)| *q == p && filter.matches_characteristics(&self.printed(*def)))
+                .count();
+            cmp.holds(u32::try_from(cast).unwrap_or(u32::MAX), *n)
+        } else {
+            self.condition_now(cond, p, id)
+        }
+    }
+
+    /// The colored mana the spell's own reduction takes off
+    /// (`CardDef::less_colors`), by color: the first conditional one while
+    /// it holds, else the counted one that many times.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn less_colors(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        chosen_x: u32,
+    ) -> [u32; 5] {
+        let times = if let Some((_, cond)) = def.cond_cost {
+            u32::from(self.cond_cost_holds(p, cond, id))
+        } else if let Some(sc) = &def.self_cost {
+            self.eval_num_x(sc.times, id, p, chosen_x)
+        } else {
+            0
+        };
+        def.less_colors.map(|n| u32::from(n).saturating_mul(times))
+    }
+
+    /// `n` evaluated for the spell `id` its controller `p` is casting, X
+    /// being `x`.
+    fn eval_num_x(&self, n: crate::card::Num, id: ObjId, p: PlayerId, x: u32) -> u32 {
+        let ctx = EffectCtx {
+            source: id,
+            controller: p,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+        };
+        self.eval_num(n, &ctx)
+    }
+
+    pub(super) fn cost_changers(&self) -> SmallVec<[ObjId; 2]> {
+        if self.cost_change_sources == 0 {
+            return SmallVec::new();
+        }
+        // An emblem's static ability (CR 114.4): "You get an emblem with
+        // \"Instant and sorcery spells you cast have storm.\"".
+        self.battlefield
+            .iter()
+            .chain(self.emblems.iter())
+            .copied()
+            .filter(|id| self.flags_of(&self.objects[*id]).has_cost_change())
+            .collect()
+    }
+
+    /// CR 601.2f: how much more (or, below zero, less) generic mana `def`
+    /// costs `p` to cast as the card `id`, from its own text and from
+    /// `changers`' static abilities.
+    pub(super) fn cost_delta(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+        chosen_x: u32,
+    ) -> i32 {
+        let mut d = -i32::from(self.next_spell_less[p.index().min(3)]);
+        if !self.turn_spell_changes.is_empty() {
+            d -= self.turn_spell_less(p, def, id);
+        }
+        for (delta, cond) in [def.cond_cost, def.cond_cost2].into_iter().flatten() {
+            if self.cond_cost_holds(p, cond, id) {
+                d += delta;
+            }
+        }
+        if let Some(sc) = &def.self_cost {
+            let n = sc
+                .per
+                .saturating_mul(self.eval_num_x(sc.times, id, p, chosen_x));
+            d -= i32::try_from(n).unwrap_or(i32::MAX);
+        }
+        for src in changers {
+            let o = &self.objects[*src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    d += match cc.per {
+                        None => cc.generic,
+                        Some(per) => {
+                            let times = self.eval_num_of(per, *src, o.controller);
+                            cc.generic
+                                .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
+                        }
+                    };
+                    // CR 702.41a: affinity, given to the spell.
+                    if let Some(f) = cc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
+                        let n = self
+                            .permanents_of(p)
+                            .filter(|q| {
+                                self.characteristics(*q)
+                                    .is_some_and(|c| f.matches(*q, p, &c, Some(*src), Some(p)))
+                            })
+                            .count();
+                        d -= i32::try_from(n).unwrap_or(i32::MAX);
+                    }
+                }
+            }
+        }
+        d
+    }
+
+    /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
+    /// to `def`, the card or spell `id` that `p` casts.
+    fn turn_change_applies(
+        tc: &crate::state::TurnSpellChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        tc.player == p
+            && def.printed.as_ref().is_some_and(|c| {
+                tc.spells
+                    .mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                    && tc.spells.matches(id, p, c, None, Some(p))
+            })
+    }
+
+    /// How much less generic mana the turn's changes make `def`'s card
+    /// `id` cost `p` (`Effect::SpellsThisTurn`): their amounts, and
+    /// affinity they give it (CR 702.41a).
+    #[cold]
+    #[inline(never)]
+    fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> i32 {
+        let mut d = 0i32;
+        for tc in &self.turn_spell_changes {
+            if !Self::turn_change_applies(tc, p, def, id) {
+                continue;
+            }
+            d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
+            if let Some(f) = tc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
+                let n = self
+                    .permanents_of(p)
+                    .filter(|q| {
+                        self.characteristics(*q)
+                            .is_some_and(|c| f.matches(*q, p, &c, None, Some(p)))
+                    })
+                    .count();
+                d = d.saturating_add(i32::try_from(n).unwrap_or(i32::MAX));
+            }
+        }
+        d
+    }
+
+    /// Whether the cost change (or grant) `cc` of `src` applies to `def`,
+    /// the card or spell `id` that `p` casts.
+    fn cost_change_applies(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> bool {
+        let Some(chars) = def.printed.as_ref() else {
+            return false;
+        };
+        let o = &self.objects[src];
+        let whose = match cc.whose {
+            crate::card::Who::Any => true,
+            crate::card::Who::You => p == o.controller,
+            crate::card::Who::Opponents => p != o.controller,
+        };
+        // "Instant and sorcery spells you cast from your hand have
+        // cascade", "Spells you cast from your graveyard cost {2} less":
+        // from there, or cast from it.
+        let from_ok = cc.from == crate::card::SpellFrom::Anywhere
+            || cc
+                .from
+                .allows(self.objects.get(id).and_then(|c| match c.zone {
+                    Zone::Stack => c.cast.cast_from(),
+                    z => Some(z),
+                }));
+        // "Creature spells you cast with mana value 6 or greater": the
+        // mana value isn't a characteristic `matches` sees.
+        let mv_ok = cc
+            .spells
+            .mana_value
+            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)));
+        // "The first creature spell you cast each turn": none cast before
+        // it this turn (the spell being cast isn't cast until its costs
+        // are paid, CR 601.2i).
+        let first_ok = !cc.first
+            || !self.cast_this_turn.iter().any(|(q, d)| {
+                *q == p && {
+                    let pd = self.pool.get(*d);
+                    pd.printed.as_ref().is_some_and(|c| {
+                        cc.spells.matches_characteristics(c)
+                            && cc.spells.mana_value.is_none_or(|(cmp, n)| {
+                                cmp.holds(pd.mana_cost.mana_value(), u32::from(n))
+                            })
+                    })
+                }
+            });
+        // "Permanent spells you cast that have an Adventure".
+        let card_ok = !(cc.spells.status.x_in_cost || cc.spells.status.adventure)
+            || GameState::card_quals_ok(&cc.spells.status, def);
+        whose
+            && from_ok
+            && mv_ok
+            && first_ok
+            && card_ok
+            && cc
+                .spells
+                .matches(id, p, chars, Some(src), Some(o.controller))
+            && cc
+                .cond
+                .is_none_or(|i| self.condition_now(self.pool.condition(i), o.controller, src))
+            // "except during its controller's turn" (the caster's).
+            && !(cc.off_turn && self.active_player == p)
+    }
+
+    /// The least total mana cost the cost changes `changers` give `p`
+    /// casting `def` as `id` ("each spell that would cost less than three
+    /// mana to cast costs three mana to cast"); 0 for none.
+    pub(super) fn cost_floor(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+    ) -> u32 {
+        let mut floor = 0;
+        for src in changers {
+            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.floor > 0
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    floor = floor.max(u32::from(cc.floor));
+                }
+            }
+        }
+        floor
+    }
+
+    /// The keywords `def` has as the spell (or card) `id` that `p` casts:
+    /// its own, and those static abilities give it ("Spells you cast have
+    /// delve"); and whether it has storm.
+    pub(super) fn spell_keywords(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> (KeywordSet, bool) {
+        let mut kw = def.keywords;
+        let mut storm = def.storm;
+        if !self.turn_spell_changes.is_empty() {
+            for tc in &self.turn_spell_changes {
+                if let Some(g) = &tc.grant
+                    && Self::turn_change_applies(tc, p, def, id)
+                {
+                    kw = kw.union(g.keywords);
+                    storm |= g.storm;
+                }
+            }
+        }
+        if self.cost_change_sources == 0 {
+            return (kw, storm);
+        }
+        for src in self.cost_changers() {
+            let o = &self.objects[src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && let Some(g) = &cc.grant
+                    && self.cost_change_applies(cc, p, def, id, src)
+                {
+                    kw = kw.union(g.keywords);
+                    storm |= g.storm;
+                }
+            }
+        }
+        (kw, storm)
+    }
+
+    /// The keywords the spell `id` on the stack has beyond its card's: what
+    /// static abilities give it ("Instant and sorcery spells you control
+    /// have lifelink", "... have split second"; CR 702.15, 702.61) and
+    /// what an effect gave it ("That spell gains deathtouch and
+    /// lifelink"). The callers gate it on `cost_change_sources` and
+    /// `spell_gains`.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn stack_spell_keywords(&self, id: ObjId) -> KeywordSet {
+        let Some(o) = self.objects.get(id) else {
+            return KeywordSet::default();
+        };
+        if o.zone != Zone::Stack || o.kind == ObjKind::Ability {
+            return KeywordSet::default();
+        }
+        let mut kw = KeywordSet::default();
+        for (s, k) in &self.spell_gains {
+            if *s == id {
+                kw = kw.union(*k);
+            }
+        }
+        if self.pool.stack_grants && self.cost_change_sources > 0 {
+            let def = self.pool.get(o.def);
+            kw = kw.union(self.spell_keywords(o.controller, def, id).0);
+        }
+        kw
+    }
+
+    /// Casualty N (CR 702.153a) the spell `spell` being cast has: its own,
+    /// or the greatest a static ability gives it ("Each instant and
+    /// sorcery spell you cast has casualty 1"); 0 for none.
+    pub(super) fn spell_casualty(&self, spell: ObjId) -> u8 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let mut n = def.casualty;
+        if self.cost_change_sources > 0 {
+            self.for_spell_grants(o.controller, def, spell, |g| n = n.max(g.casualty));
+        }
+        n
+    }
+
+    /// Whether the spell `spell` being cast has conspire (CR 702.78a): its
+    /// own, or given ("Each noncreature spell you cast has conspire").
+    pub(super) fn spell_conspire(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let mut on = def.conspire;
+        if !on && self.cost_change_sources > 0 {
+            self.for_spell_grants(o.controller, def, spell, |g| on |= g.conspire);
+        }
+        on
+    }
+
+    /// Calls `f` with each grant of a static ability that applies to the
+    /// spell `id` that `p` casts or controls.
+    fn for_spell_grants(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        mut f: impl FnMut(&crate::card::SpellGrant),
+    ) {
+        for src in self.cost_changers() {
+            let o = &self.objects[src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && let Some(g) = &cc.grant
+                    && self.cost_change_applies(cc, p, def, id, src)
+                {
+                    f(g);
+                }
+            }
+        }
+    }
+
+    /// Whether `p` may cast `def`'s card `id` as though it had flash: the
+    /// keyword (CR 702.8), or "This spell has flash as long as you control
+    /// a Merfolk" while that holds.
+    #[inline]
+    fn has_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.keywords.contains(Keyword::Flash)
+            || def.flash_cleanup
+            || ((def.flash_if.is_some() || self.cost_change_sources > 0)
+                && self.flash_conditional(p, def, id))
+    }
+
+    /// `has_flash`'s conditional ways, out of line: "This spell has flash
+    /// as long as ...", and a static ability granting it.
+    #[inline(never)]
+    fn flash_conditional(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.flash_if
+            .is_some_and(|c| self.condition_now(self.pool.condition(c), p, id))
+            || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
+    }
+
+    /// Whether a static ability makes the spell `id` uncounterable ("Spells
+    /// you control can't be countered"; a `SpellGrant`).
+    #[cold]
+    #[inline(never)]
+    fn uncounterable_granted(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let (p, def) = (o.controller, self.pool.get(o.def));
+        self.cost_changers().into_iter().any(|src| {
+            let s = &self.objects[src];
+            self.pool.get(s.def).ability_ids.iter().any(|a| {
+                matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| g.uncounterable)
+                        && self.cost_change_applies(cc, p, def, id, src))
+            })
+        })
+    }
+
+    /// Whether a static ability lets `p` cast `def`'s card `id` as though
+    /// it had flash ("You may cast noncreature spells as though they had
+    /// flash", CR 702.8; a `SpellGrant` of the keyword).
+    #[cold]
+    #[inline(never)]
+    fn flash_granted(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        self.cost_changers().into_iter().any(|src| {
+            let o = &self.objects[src];
+            self.pool.get(o.def).ability_ids.iter().any(|a| {
+                matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| g.keywords.contains(Keyword::Flash))
+                        && self.cost_change_applies(cc, p, def, id, src))
+            })
+        })
+    }
+
+    #[inline(never)]
+    fn alt_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let Some(alt) = &def.alt_cost else {
+            return false;
+        };
+        let instant_speed = def.is_instant() || self.has_flash(p, def, id);
+        if !(instant_speed || sorcery_timing)
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+        {
+            return false;
+        }
+        if let Some(c) = alt.condition
+            && !self.condition_now(self.pool.condition(c), p, id)
+        {
+            return false;
+        }
+        if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
+            && self.sacrifice_candidates(p, f, id).len() < alt.count.max(1) as usize
+        {
+            return false;
+        }
+        // "exile a creature card from your graveyard".
+        if let Some(g) = &alt.cost.exile_cards
+            && self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+        {
+            return false;
+        }
+        // "exile a blue card from your hand", "discard two cards".
+        if alt.cost.discard > 0
+            && self
+                .discard_candidates(p, alt.cost.discard_filter.as_ref(), id)
+                .len()
+                < alt.cost.discard as usize
+        {
+            return false;
+        }
+        // CR 119.4: life can be paid only if the life total is at least
+        // the amount.
+        if alt.cost.life > 0
+            && self.player(p).life < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
+        {
+            return false;
+        }
+        // CR 601.2f: cost reductions (affinity) apply to an alternative
+        // cost too; the spell is its prototype face (CR 718.3b) or its
+        // cleave face (CR 702.148a), as `CastAlt` casts it.
+        let face = def
+            .prototype_face
+            .or(def.cleave_face)
+            .map_or(def, |f| self.pool.get(f));
+        if !self.alt_payable(p, id, face, AltCast::AltCost, sources, changers) {
+            return false;
+        }
+        // CR 702.148a: cleaved, the spell's targets are its cleave face's.
+        let def = def.cleave_face.map_or(def, |f| self.pool.get(f));
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// CR 702.188a: whether `p` may cast `id` for its web-slinging cost
+    /// now: whenever they could cast it, with a tapped creature to return.
+    #[cold]
+    #[inline(never)]
+    fn web_slinging_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+    ) -> bool {
+        if def.web_slinging.is_none() {
+            return false;
+        }
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+            || self.web_slinging_returns(p).is_empty()
+        {
+            return false;
+        }
+        if !self.alt_payable(
+            p,
+            id,
+            def,
+            AltCast::WebSlinging,
+            sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
+        }
+    }
+
+    /// CR 702.188a: the tapped creatures `p` controls, any of which a
+    /// web-slinging cost may return to its owner's hand.
+    pub(super) fn web_slinging_returns(&self, p: PlayerId) -> Vec<ObjId> {
+        self.creatures_of(p)
+            .filter(|c| self.objects[*c].tapped)
+            .collect()
+    }
+
+    /// CR 702.190a: whether `p` may cast `id` for its sneak cost now: any
+    /// time they could cast an instant during their declare blockers step,
+    /// with an unblocked attacker to return.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn sneak_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sources: &Sources,
+    ) -> bool {
+        // Its own sneak, or one a permanent gives it (Ninja Teen).
+        if def.sneak.is_none() && !(self.card_grants_live() && self.granted_sneak(id).is_some()) {
+            return false;
+        }
+        if self.step != crate::turn::Step::DeclareBlockers
+            || p != self.active_player
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+            || self.unblocked_attackers(p).is_empty()
+        {
+            return false;
+        }
+        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &self.cost_changers()) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// Whether `p` can pay a spell's additional costs (CR 601.2h): enough
+    /// life (CR 119.4), other cards to discard, something to sacrifice,
+    /// cards to exile from the graveyard. The spell's own card is never one
+    /// of them, wherever it is cast from.
+    pub(super) fn additional_payable(&self, p: PlayerId, add: &Cost, spell: ObjId) -> bool {
+        let ps = self.player(p);
+        if add.life > 0 && ps.life < i32::try_from(add.life).unwrap_or(i32::MAX) {
+            return false;
+        }
+        if add.discard > 0
+            && self
+                .discard_candidates(p, add.discard_filter.as_ref(), spell)
+                .len()
+                < add.discard as usize
+        {
+            return false;
+        }
+        if let Some(SacCost::Filter(f)) = &add.sacrifice
+            && add.sacrifice_any == 0
+            && self.sacrifice_candidates(p, f, spell).len() < add.chosen_count()
+        {
+            return false;
+        }
+        if let Some(g) = &add.exile_cards
+            && !g.x
+            && self.exile_candidates(p, g.filter.as_ref(), spell).len() < g.n as usize
+        {
+            return false;
+        }
+        if let Some(b) = &add.behold
+            && self.behold_candidates(p, b, spell).len() < b.n as usize
+        {
+            return false;
+        }
+        // CR 701.68b, 701.59b.
+        self.other_costs_payable(p, add, spell)
+    }
+
+    /// What `p` could behold for `b` (CR 701.69a): matching permanents
+    /// they control, then matching cards in their hand, never `this` (the
+    /// spell being cast). For "and exile it" the hand comes first: the
+    /// engine picks, and keeping its permanents is usually better.
+    pub(super) fn behold_candidates(
+        &self,
+        p: PlayerId,
+        b: &crate::card::Behold,
+        this: ObjId,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mut board: SmallVec<[ObjId; 4]> = self
+            .permanents_of(p)
+            .filter(|s| {
+                !b.hand
+                    && *s != this
+                    && self.characteristics(*s).is_some_and(|c| {
+                        b.filter
+                            .matches(*s, self.objects[*s].controller, &c, Some(this), Some(p))
+                    })
+            })
+            .collect();
+        let hand = self.player(p).hand.iter().copied().filter(|h| {
+            *h != this
+                && self
+                    .characteristics(*h)
+                    .is_some_and(|c| b.filter.matches_characteristics(&c))
+        });
+        if b.exile {
+            let mut out: SmallVec<[ObjId; 4]> = hand.collect();
+            out.extend(board);
+            out
+        } else {
+            board.extend(hand);
+            board
+        }
+    }
+
+    /// Pay a behold cost (CR 701.69a): choose the permanents or reveal
+    /// the cards; "and exile it" exiles them, linked to `this` (CR
+    /// 607.2a).
+    #[cold]
+    fn pay_behold(&mut self, p: PlayerId, b: &crate::card::Behold, this: ObjId) {
+        let picks: SmallVec<[ObjId; 4]> = self
+            .behold_candidates(p, b, this)
+            .into_iter()
+            .take(b.n as usize)
+            .collect();
+        if picks.len() < b.n as usize {
+            return;
+        }
+        for id in picks {
+            if self.objects[id].zone == Zone::Hand {
+                self.reveal_in_hand(id);
+                // "the revealed card's mana value" as the spell resolves.
+                if let Some(log) = &mut self.this_way {
+                    log.moved.push(crate::state::Moved {
+                        old: id,
+                        new: id,
+                        from: Zone::Hand,
+                        to: Zone::Hand,
+                        owner: p,
+                        sacrificed: false,
+                        destroyed: false,
+                    });
+                }
+            }
+            if b.exile {
+                let new = self.move_object(id, Zone::Exile, true);
+                if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                    self.linked_exiles.push(crate::state::LinkedExile {
+                        source: this,
+                        card: new,
+                        until: false,
+                        to_hand: false,
+                    });
+                }
+            }
+        }
+        if let Some(o) = self.objects.get_mut(this) {
+            o.cast.set_beheld();
+        }
+    }
+
+    /// Whether `p` could pay `req` plus the additional cost `c` of the
+    /// spell `id`.
+    pub(super) fn cost_option_payable(
+        &self,
+        p: PlayerId,
+        c: &Cost,
+        id: ObjId,
+        sources: &Sources,
+        mut req: ManaRequirement,
+        add_mana: bool,
+    ) -> bool {
+        if !self.additional_payable(p, c, id) {
+            return false;
+        }
+        if add_mana {
+            req.add(&c.mana.requirements(0));
+        }
+        let ps = self.player(p);
+        // "tap any number of untapped creatures you control": none is
+        // payable too (X 0).
+        if let (true, Some(SacCost::Filter(f))) = (c.taps_chosen(), &c.sacrifice)
+            && c.sacrifice_any == 0
+        {
+            let pays = |picks: &SmallVec<[ObjId; 4]>| {
+                self.payable_tapping(p, &without(sources, picks), &req, None, picks)
+            };
+            let Some(picks) =
+                self.tap_picks_where(p, f, id, false, c.chosen_count(), None, sources, pays)
+            else {
+                return false;
+            };
+            return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks);
+        }
+        self.payable(p, sources, &ps.mana_pool, &req, ps.life, None)
+    }
+
+    /// The permanents a "tap two untapped creatures you control" cost of
+    /// `source` taps (CR 118.3): `first` if chosen, then the engine's
+    /// pick of the rest, preferring ones that make no mana (in `sources`)
+    /// so the mana can still be paid. `None` if there aren't `n`. The
+    /// source isn't one of them when its own {T} is also paid
+    /// (`skip_source`).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn tap_picks(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        skip_source: bool,
+        n: usize,
+        first: Option<ObjId>,
+        sources: &Sources,
+    ) -> Option<SmallVec<[ObjId; 4]>> {
+        let mut cands = self.sacrifice_candidates(p, f, source);
+        if skip_source {
+            cands.retain(|c| *c != source);
+        }
+        let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+        if let Some(c) = first {
+            if !cands.contains(&c) {
+                return None;
+            }
+            picks.push(c);
+        }
+        // A plain mana source, or one with a mana ability payment may
+        // activate (Boros Garrison's "{T}: Add {R}{W}").
+        let makes_mana = |c: &ObjId| {
+            sources.iter().any(|(s, _)| s == c)
+                || (self.ability_mana_possible()
+                    && self
+                        .objects
+                        .get(*c)
+                        .is_some_and(|o| self.flags_of(o).has_mana_ability()))
+        };
+        // Stable: the permanents' order otherwise.
+        cands.sort_by_key(makes_mana);
+        for c in cands {
+            if picks.len() >= n {
+                break;
+            }
+            if !picks.contains(&c) {
+                picks.push(c);
+            }
+        }
+        (picks.len() >= n).then_some(picks)
+    }
+
+    /// `tap_picks`, but where its pick fails `ok` (the mana can't be paid
+    /// with what is left, because the permanents it taps are the ones that
+    /// make the needed mana), another choice of the same number that passes
+    /// (CR 118.3: the player chooses what to tap). The search runs only
+    /// when the first pick fails, over at most twelve candidates; with none
+    /// passing, the first pick.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn tap_picks_where(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+        skip_source: bool,
+        n: usize,
+        first: Option<ObjId>,
+        sources: &Sources,
+        ok: impl Fn(&SmallVec<[ObjId; 4]>) -> bool,
+    ) -> Option<SmallVec<[ObjId; 4]>> {
+        let picks = self.tap_picks(p, f, source, skip_source, n, first, sources)?;
+        if ok(&picks) {
+            return Some(picks);
+        }
+        let mut cands = self.sacrifice_candidates(p, f, source);
+        cands.retain(|c| !(skip_source && *c == source) && Some(*c) != first);
+        let need = n.saturating_sub(usize::from(first.is_some()));
+        if cands.len() > 12 {
+            return Some(picks);
+        }
+        for mask in 0u32..(1u32 << cands.len()) {
+            if mask.count_ones() as usize != need {
+                continue;
+            }
+            let mut alt: SmallVec<[ObjId; 4]> = first.into_iter().collect();
+            alt.extend(
+                cands
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| mask >> i & 1 == 1)
+                    .map(|(_, c)| *c),
+            );
+            if ok(&alt) {
+                return Some(alt);
+            }
+        }
+        Some(picks)
+    }
+
+    /// Cards in `p`'s graveyard a "exile a creature card from your
+    /// graveyard" cost of `source` could exile, oldest first.
+    pub(super) fn exile_candidates(
+        &self,
+        p: PlayerId,
+        filter: Option<&crate::card::ObjFilter>,
+        source: ObjId,
+    ) -> SmallVec<[ObjId; 8]> {
+        self.player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|id| {
+                *id != source
+                    && filter.is_none_or(|f| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| f.matches(*id, p, &c, Some(source), Some(p)))
+                    })
+            })
+            .collect()
+    }
+
+    /// Which of `spell`'s two additional costs its caster could pay
+    /// (CR 601.2b): `Mode(0)` the first, `Mode(1)` the other.
+    pub(super) fn additional_cost_options(&self, spell: ObjId) -> Vec<Choice> {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let sources = self.spell_sources(spell);
+        std::iter::once(&def.additional)
+            .chain(def.additional_or.as_deref())
+            .enumerate()
+            .filter(|(i, c)| {
+                let req = self.spell_requirements_as(spell, 0, *i == 1);
+                self.cost_option_payable(o.controller, c, spell, &sources, req, false)
+            })
+            .map(|(i, _)| Choice::Mode(i))
+            .collect()
+    }
+
+    /// The permanents `spell`'s caster could tap first for its "tap two
+    /// untapped creatures you control" additional cost `add`, leaving the
+    /// mana payable.
+    pub(super) fn tap_first_options(&self, spell: ObjId, add: &Cost) -> Vec<ObjId> {
+        let Some(SacCost::Filter(f)) = &add.sacrifice else {
+            return Vec::new();
+        };
+        // "tap any number of untapped creatures you control": X of them.
+        let n = if add.sacrifice_any > 0 {
+            self.x_of(spell) as usize
+        } else {
+            add.chosen_count()
+        };
+        let p = self.objects[spell].controller;
+        let sources = self.spell_sources(spell);
+        let req = self.spell_requirements(spell, self.x_of(spell));
+        self.sacrifice_candidates(p, f, spell)
+            .into_iter()
+            .filter(|c| {
+                let pays = |picks: &SmallVec<[ObjId; 4]>| {
+                    self.payable_tapping(p, &without(&sources, picks), &req, None, picks)
+                };
+                self.tap_picks_where(p, f, spell, false, n, Some(*c), &sources, pays)
+                    .is_some_and(|picks| pays(&picks))
+            })
+            .collect()
+    }
+
+    /// The additional cost a spell being cast pays: the second of two if
+    /// that was chosen (CR 601.2b).
+    pub(super) fn additional_of(&self, spell: ObjId) -> &Cost {
+        let o = &self.objects[spell];
+        // Jump-start or retrace a permanent gave it: its discard.
+        if let Some(c) = grants::granted_way_additional(o.alt) {
+            return c;
+        }
+        let def = self.pool.get(o.def);
+        // "Flashback—Sacrifice three creatures.": the flashback cost's
+        // chosen permanents are settled like an additional cost's (CR
+        // 702.34a, 601.2h); such a card has no additional cost of its own.
+        if let Some(fb) = def.flashback.as_deref()
+            && (fb.sacrifice.is_some() || fb.discard > 0)
+            && o.cast.flashback()
+        {
+            return fb;
+        }
+        // "Kicker—Sacrifice an artifact or creature.": likewise (CR
+        // 702.33a); such a card has no additional cost either.
+        if let Some(k) = def.kicker_cost.as_deref()
+            && o.cast.kicked()
+        {
+            return k;
+        }
+        match &def.additional_or {
+            Some(c) if o.cast.other_cost() => c,
+            _ => &def.additional,
+        }
+    }
+
+    pub(super) fn discard_candidates(
+        &self,
+        p: PlayerId,
+        filter: Option<&crate::card::ObjFilter>,
+        source: ObjId,
+    ) -> Vec<ObjId> {
+        // Grandeur: "Discard another card named ~" (the source's name).
+        let filled = filter
+            .filter(|f| f.same.is_some())
+            .map(|f| self.with_same_of(f, Some(source)));
+        let filter = filled.as_ref().or(filter);
+        self.player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|id| {
+                *id != source
+                    && filter.is_none_or(|f| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| f.matches(*id, p, &c, Some(source), Some(p)))
+                            && self.status_ok(f, *id)
+                    })
+            })
+            .collect()
+    }
+
+    /// Whether `spell` (being cast) has a kicker its caster could pay on
+    /// top of its cost (CR 702.33b).
+    /// For a spell with `CardDef::modes_if` whose condition is a cost
+    /// announced with the modes ("If this spell was kicked / cast using
+    /// teamwork / its additional cost was paid, choose both instead"):
+    /// whether that cost can be paid now. `None` for other conditions.
+    pub(super) fn mode_linked_cost(&self, spell: ObjId) -> Option<bool> {
+        use crate::card::StaticCondition as C;
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let mi = def.modes_if?;
+        Some(match self.pool.condition(mi.cond) {
+            C::Kicked => self.kicker_payable(spell),
+            C::Teamwork => self.teamwork_tappers(o.controller, def.teamwork).is_some(),
+            C::OptionalCostPaid => def
+                .optional_cost
+                .as_deref()
+                .is_some_and(|c| self.other_costs_payable(o.controller, c, spell)),
+            _ => return None,
+        })
+    }
+
+    /// The answer a kicker, teamwork, or optional-cost decision must take
+    /// for a spell whose modes depend on that cost (`mode_linked_cost`):
+    /// paid with the larger choice of modes; declined with one mode when
+    /// "choose both instead" requires both. `None`: either answer.
+    pub(super) fn linked_cost_answer(&self, spell: ObjId) -> Option<bool> {
+        self.mode_linked_cost(spell)?;
+        let def = self.pool.get(self.objects[spell].def);
+        let must = def.modes_if.is_some_and(|m| m.must);
+        if self.mode_split_of(spell).is_some() {
+            Some(true)
+        } else if must {
+            Some(false)
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn kicker_payable(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(k) = &def.kicker else {
+            return false;
+        };
+        if o.cast.flashback() {
+            return false;
+        }
+        // "Kicker—Sacrifice two lands.": enough to sacrifice (or return),
+        // and the life to pay (CR 119.4).
+        if let Some(c) = def.kicker_cost.as_deref() {
+            if let Some(SacCost::Filter(f)) = &c.sacrifice
+                && self.sacrifice_candidates(o.controller, f, spell).len() < c.chosen_count()
+            {
+                return false;
+            }
+            if i64::from(c.life) > i64::from(self.player(o.controller).life)
+                || !self.other_costs_payable(o.controller, c, spell)
+            {
+                return false;
+            }
+        }
+        // On top of what the spell costs the way it is cast (`cost_of`:
+        // nothing for a spell cast without paying its mana cost, CR
+        // 118.9), not its mana cost.
+        let mut req = self.spell_requirements(spell, 0);
+        req.add(&k.requirements(0));
+        self.kicked_payable(o.controller, spell, &req)
+    }
+
+    /// `spell_payable` for `spell` as it would be kicked: mana spent only
+    /// on kicked spells ("Spend this mana only to cast kicked spells.")
+    /// counts toward a kicker not yet chosen (CR 601.2b, 702.33d).
+    fn kicked_payable(&self, p: PlayerId, spell: ObjId, req: &ManaRequirement) -> bool {
+        if !self.restricted_mana_possible() {
+            return self.can_pay(p, req);
+        }
+        let Some(c) = self.characteristics(spell) else {
+            return false;
+        };
+        self.payable_for(p, &self.mana_sources(p), req, Spend::Kicking(&c, spell))
+    }
+
+    /// Whether `spell` (being cast) has a buyback cost its caster could pay
+    /// on top of its cost and any kicker (CR 702.27).
+    pub(super) fn buyback_payable(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(b) = &def.buyback else {
+            return false;
+        };
+        if o.cast.flashback() {
+            return false;
+        }
+        if let Some(f) = def.buyback_sacrifice.as_deref()
+            && self.sacrifice_candidates(o.controller, f, spell).is_empty()
+        {
+            return false;
+        }
+        let mut req = self.spell_requirements(spell, 0);
+        req.add(&b.requirements(0));
+        self.spell_payable(o.controller, spell, &req)
+    }
+
+    /// Whether `spell` (being cast) has an offspring cost its caster could
+    /// pay on top of its cost (CR 702.175a).
+    pub(super) fn offspring_payable(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(c) = &def.offspring else {
+            return false;
+        };
+        let mut req = self.spell_requirements(spell, 0);
+        req.add(&c.requirements(0));
+        self.spell_payable(o.controller, spell, &req)
+    }
+
+    /// Soulbond's pairing (CR 702.95a, c): the source with a creature
+    /// chosen from the unpaired creatures its controller controls, or
+    /// with the creature that entered; either may be declined.
+    #[cold]
+    #[inline(never)]
+    fn soulbond(&mut self, ctx: &EffectCtx, triggering: bool) {
+        let p = ctx.controller;
+        let eligible = |s: &Self, id: ObjId| {
+            s.objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+                && s.characteristics(id).is_some_and(|c| c.is_creature())
+                && s.partner(id).is_none()
+        };
+        let Some(src) = self
+            .current_object(ctx.source)
+            .filter(|s| eligible(self, *s))
+        else {
+            return;
+        };
+        let candidates: Vec<ObjId> = if triggering {
+            ctx.trigger_obj
+                .and_then(|t| self.current_object(t))
+                .filter(|t| *t != src && eligible(self, *t))
+                .into_iter()
+                .collect()
+        } else {
+            self.creatures_of(p)
+                .filter(|c| *c != src && eligible(self, *c))
+                .collect()
+        };
+        if candidates.is_empty() {
+            return;
+        }
+        let mut options: Vec<Choice> = candidates.iter().map(|c| Choice::Sacrifice(*c)).collect();
+        options.push(Choice::Decline);
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+        if let Some(other) = candidates.get(k) {
+            self.pairs.push((src, *other));
+            self.cbump();
+        }
+    }
+
+    /// Transform a double-faced permanent to its other face (CR 701.27);
+    /// it stays the same object. Whether it did.
+    /// The creature named as `source`'s meld pair (its `Effect::Meld`)
+    /// that `you` own and control, if `you` also own and control `source`
+    /// on the battlefield (CR 701.42a's "if you both own and control ...").
+    pub(super) fn meld_partner(&self, source: ObjId, you: PlayerId) -> Option<ObjId> {
+        let o = self.objects.get(source)?;
+        if o.zone != Zone::Battlefield || o.owner != you || o.controller != you {
+            return None;
+        }
+        let partner = self.pool.get(o.def).abilities.iter().find_map(|a| {
+            a.effects().iter().find_map(|e| match e {
+                Effect::Meld { partner, .. } => Some(partner.clone()),
+                _ => None,
+            })
+        })?;
+        self.permanents_of(you).find(|id| {
+            *id != source
+                && self.objects[*id].owner == you
+                && self.name_of(*id) == &*partner
+                && self.characteristics(*id).is_some_and(|c| c.is_creature())
+        })
+    }
+
+    /// CR 701.42a, 712.4a: exile `source` and its pair, then put them onto
+    /// the battlefield as one permanent with `into`'s characteristics, if
+    /// both are still the pair's cards in exile (CR 701.42b-c: a token, or
+    /// a card a replacement moved elsewhere, isn't melded; the cards stay
+    /// where they are).
+    fn meld(&mut self, source: ObjId, you: PlayerId, partner: &str, into: &str) {
+        let Some(other) = self.meld_partner(source, you) else {
+            return;
+        };
+        let Some(into) = self.pool.lookup(into) else {
+            return;
+        };
+        let a = self.move_object(source, Zone::Exile, true);
+        let b = self.move_object(other, Zone::Exile, true);
+        let pair = |st: &Self, id: ObjId, name: Option<&str>| {
+            st.objects.get(id).is_some_and(|o| {
+                o.zone == Zone::Exile
+                    && o.kind == crate::state::ObjKind::Card
+                    && name.is_none_or(|n| st.pool.get(o.card).name == n)
+            })
+        };
+        if !pair(self, a, None) || !pair(self, b, Some(partner)) {
+            return;
+        }
+        self.objects[a].def = into;
+        let new = self.put_onto_battlefield(a, you);
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            self.melded.push((new, b));
+        }
+    }
+
+    /// CR 710.2, 710.4: an unflipped flip card on the battlefield turns to
+    /// its flipped half; it stays the same object. Nothing for anything
+    /// else (a flipped permanent's definition has no faces).
+    pub(super) fn flip_now(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        let d = self.pool.get(o.def);
+        if o.zone != Zone::Battlefield || d.layout != Layout::Flip {
+            return;
+        }
+        let Some(flipped) = d.faces.first().copied() else {
+            return;
+        };
+        let legendary = d.is_legendary();
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, legendary, false);
+        self.objects[id].def = flipped;
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, self.pool.get(flipped).is_legendary(), true);
+        self.cbump();
+    }
+
+    /// "Transform this creature", "transform an Incubator token you
+    /// control": a daybound or nightbound permanent transforms only by
+    /// those abilities (CR 702.145b, e).
+    fn transform_by_effect(&mut self, id: ObjId) {
+        if self.objects.get(id).is_some_and(|o| {
+            let m = self.pool.get(o.def).marks;
+            m.has(crate::card::Marks::DAYBOUND) || m.has(crate::card::Marks::NIGHTBOUND)
+        }) {
+            return;
+        }
+        self.transform_now(id);
+    }
+
+    pub(super) fn transform_now(&mut self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        if o.zone != Zone::Battlefield {
+            return false;
+        }
+        let d = self.pool.get(o.def);
+        // CR 712.3: a modal double-faced card may transform too.
+        if !matches!(d.layout, Layout::Transform | Layout::ModalDfc) {
+            return false;
+        }
+        let Some(other) = d.faces.first().copied() else {
+            return false;
+        };
+        // "Enchanted creature can't attack, block, or transform."
+        if self
+            .characteristics(id)
+            .is_some_and(|c| c.has(Keyword::CantTransform))
+        {
+            return false;
+        }
+        let legendary = d.is_legendary();
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, legendary, false);
+        self.objects[id].def = other;
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, self.pool.get(other).is_legendary(), true);
+        // Before the event: what watches it reads characteristics, and the
+        // "can't transform" check above cached the other face's.
+        self.cbump();
+        self.emit(Event::Transformed { obj: id });
+        true
+    }
+
+    /// How many times `spell`'s caster could pay its multikicker cost on
+    /// top of its cost (CR 702.33c), at most 15.
+    pub(super) fn multikicker_max(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(c) = &def.multikicker else {
+            return 0;
+        };
+        if o.cast.flashback() {
+            return 0;
+        }
+        let one = c.requirements(0);
+        let mut req = self.spell_requirements(spell, 0);
+        let mut n = 0;
+        while n < 15 {
+            req.add(&one);
+            if !self.kicked_payable(o.controller, spell, &req) {
+                break;
+            }
+            n += 1;
+        }
+        n
+    }
+
+    /// How many times `spell`'s caster could pay its replicate cost on top
+    /// of its cost (CR 702.56a), at most 15.
+    pub(super) fn replicate_max(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(c) = &def.replicate else {
+            return 0;
+        };
+        if o.cast.flashback() {
+            return 0;
+        }
+        let one = c.requirements(0);
+        let mut req = self.spell_requirements(spell, 0);
+        let mut n = 0;
+        while n < 15 {
+            req.add(&one);
+            if !self.kicked_payable(o.controller, spell, &req) {
+                break;
+            }
+            n += 1;
+        }
+        n
+    }
+
+    /// The mana a spell being cast costs with X fixed: its mana cost (or
+    /// its flashback cost, CR 702.34a) plus its kicker if kicked.
+    pub(super) fn spell_requirements(&self, spell: ObjId, x: u32) -> ManaRequirement {
+        self.spell_requirements_as(spell, x, self.objects[spell].cast.other_cost())
+    }
+
+    /// The splice costs of the cards spliced onto `spell` (CR 702.47a,
+    /// 601.2f), strive's cost once for each target beyond the first, and
+    /// the replicate cost once for each time it was paid (CR 702.56a).
+    fn add_splice_and_strive(
+        &self,
+        spell: ObjId,
+        def: &crate::card::CardDef,
+        targets: usize,
+        req: &mut ManaRequirement,
+    ) {
+        if !self.splices.is_empty()
+            && let Some(sp) = self.splices.iter().find(|s| s.spell == spell)
+        {
+            for (_, d) in &sp.cards {
+                if let Some(c) = &self.pool.get(*d).splice {
+                    req.add(&c.mana.requirements(0));
+                }
+            }
+        }
+        if let Some(s) = &def.strive {
+            for _ in 1..targets {
+                req.add(&s.requirements(0));
+            }
+        }
+        // CR 702.56a: the replicate cost, once for each time it was paid.
+        if let Some(r) = &def.replicate {
+            for _ in 0..self.objects[spell].cast.replicated() {
+                req.add(&r.requirements(0));
+            }
+        }
+    }
+
+    /// `spell_requirements`, paying the second of two additional costs if
+    /// `other` (CR 601.2b, 601.2f: the total cost includes it).
+    pub(super) fn spell_requirements_as(
+        &self,
+        spell: ObjId,
+        x: u32,
+        other: bool,
+    ) -> ManaRequirement {
+        self.spell_requirements_mode(spell, x, other, self.objects[spell].cast.mode())
+    }
+
+    /// `spell_requirements_as` with `mode` chosen, for a spree spell's
+    /// mode costs (CR 702.172a): `cost_of` the spell as it is being cast,
+    /// the requirement its offer judged.
+    pub(super) fn spell_requirements_mode(
+        &self,
+        spell: ObjId,
+        x: u32,
+        other: bool,
+        mode: u8,
+    ) -> ManaRequirement {
+        self.cost_of(
+            &self.spell_basis(spell, x, other, mode),
+            &self.cost_changers(),
+        )
+    }
+
+    /// Mayhem: a card its owner discarded this turn, in their graveyard,
+    /// castable for its mayhem cost; timing rules still apply. A land
+    /// isn't cast.
+    #[cold]
+    #[inline(never)]
+    fn mayhem_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
+        let def = self.pool.get(self.objects[card].def);
+        if def.mayhem.is_none() {
+            return false;
+        }
+        if def.is_land() || !self.mayhem_discarded.contains(&card) {
+            return false;
+        }
+        let instant = def.is_instant() || self.has_flash(p, def, card);
+        if !(instant || sorcery_timing) {
+            return false;
+        }
+        let sources = self.mana_sources(p);
+        if !self.alt_payable(
+            p,
+            card,
+            def,
+            AltCast::Mayhem,
+            &sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// CR 702.138a: a card with escape in the graveyard, castable for its
+    /// escape cost with enough other cards to exile.
+    #[cold]
+    #[inline(never)]
+    fn escape_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
+        let def = self.pool.get(self.objects[card].def);
+        let Some((_, n)) = def.escape.as_deref() else {
+            return false;
+        };
+        let instant = def.is_instant() || self.has_flash(p, def, card);
+        if !(instant || sorcery_timing) || self.player(p).graveyard.len() <= *n as usize {
+            return false;
+        }
+        let sources = self.mana_sources(p);
+        if !self.alt_payable(
+            p,
+            card,
+            def,
+            AltCast::Escape,
+            &sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// Whether `card` (exiled) could be cast `alt`'s way now: a nonland
+    /// card with targets for some mode, whose cost (if any) is payable.
+    fn exile_castable(&self, p: PlayerId, card: ObjId, alt: AltCast) -> bool {
+        self.exile_castable_as(p, card, alt, self.objects[card].def)
+    }
+
+    /// `exile_castable`, the spell having the characteristics of `face`
+    /// (CR 712.11c: only the face to be cast is evaluated).
+    fn exile_castable_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        face: crate::card::CardRef,
+    ) -> bool {
+        let def = self.pool.get(face);
+        // "Each player can't cast more than one spell each turn." (CR
+        // 101.2): an effect's permission doesn't override it.
+        if def.is_land() || self.cast_forbidden(p) {
+            return false;
+        }
+        let targets_ok = match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        };
+        if !targets_ok {
+            return false;
+        }
+        // A cost the card doesn't have can't be paid (CR 118.6).
+        let has_cost = match alt {
+            AltCast::Madness => def.madness.is_some(),
+            AltCast::Miracle => {
+                def.miracle.is_some()
+                    || self.card_grants_live() && self.granted_miracle(card).is_some()
+            }
+            // A card foretold by a grant keeps its foretell cost (Dream
+            // Devourer).
+            AltCast::Foretell => {
+                def.foretell.is_some() || self.objects[card].alt == AltCast::Foretold
+            }
+            _ => true,
+        };
+        // CR 601.2f-h: what payment charges, without paying its mana cost
+        // too: its additional costs (Improvised Club's sacrifice) and cost
+        // increases, and a spree or tiered spell's mode (Shifting Grift off
+        // Sram's Expertise, CR 702.172a, 702.183a).
+        has_cost
+            && self.alt_payable(
+                p,
+                card,
+                def,
+                alt,
+                &self.mana_sources(p),
+                &self.cost_changers(),
+            )
+    }
+
+    /// A suspended card a resolving effect acts on ("Remove two time
+    /// counters from target permanent or suspended card"), if `t` is one.
+    fn suspended_target(&self, t: Target) -> Option<ObjId> {
+        match t {
+            Target::Object(id) => self
+                .objects
+                .get(id)
+                .is_some_and(|o| self.is_suspended(o))
+                .then_some(id),
+            Target::Player(_) => None,
+        }
+    }
+
+    /// CR 702.62a: once the last time counter is removed from a card
+    /// suspended with its suspend ability, it may be cast without paying
+    /// its mana cost; either way it's no longer suspended. (The engine
+    /// offers the cast as the removal happens, rather than as a trigger.)
+    fn suspend_last_removed(&mut self, card: ObjId) {
+        let o = &mut self.objects[card];
+        if o.zone == Zone::Exile
+            && o.alt == AltCast::Suspended
+            && o.counters(CounterKind::Time) == 0
+        {
+            o.alt = AltCast::None;
+            self.suspended_count = self.suspended_count.saturating_sub(1);
+            self.offer_exile_cast(card, AltCast::Suspend);
+        }
+    }
+
+    /// "You may cast it": if `card` can be cast `alt`'s way, its owner
+    /// chooses; a yes casts it as the resolution finishes. Whether it will
+    /// be cast.
+    pub(super) fn offer_exile_cast(&mut self, card: ObjId, alt: AltCast) -> bool {
+        let p = self.objects[card].owner;
+        self.offer_exile_cast_by(card, alt, p)
+    }
+
+    pub(super) fn offer_exile_cast_by(&mut self, card: ObjId, alt: AltCast, p: PlayerId) -> bool {
+        let face = self.objects[card].def;
+        self.offer_exile_cast_as(card, alt, p, face, card)
+    }
+
+    /// `offer_exile_cast_by`, the decision naming `shown` (the encoded card
+    /// a copy is made of, which exists before the resolution began).
+    pub(super) fn offer_exile_cast_shown(
+        &mut self,
+        card: ObjId,
+        alt: AltCast,
+        p: PlayerId,
+        shown: ObjId,
+    ) -> bool {
+        let face = self.objects[card].def;
+        self.offer_exile_cast_as(card, alt, p, face, shown)
+    }
+
+    /// `offer_exile_cast_by`, cast as `face` (transformed, CR 712.11a),
+    /// the decision naming `shown`; the caller remembers the face.
+    pub(super) fn offer_exile_cast_as(
+        &mut self,
+        card: ObjId,
+        alt: AltCast,
+        p: PlayerId,
+        face: crate::card::CardRef,
+        shown: ObjId,
+    ) -> bool {
+        if !self.exile_castable_as(p, card, alt, face) {
+            return false;
+        }
+        let k = self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card: shown },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k == 0 {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .pending
+                .push((p, card, alt));
+            true
+        } else {
+            false
+        }
+    }
+
+    /// CR 702.85a: exile cards from the top of the library until a nonland
+    /// card with lesser mana value; it may be cast free; the rest go to the
+    /// bottom in a random order.
+    /// Discover N (CR 701.57a) is the same with mana value N or less, and
+    /// the card goes to the hand if not cast.
+    fn cascade(&mut self, ctx: &EffectCtx, discover: Option<u32>) {
+        let p = ctx.controller;
+        let mv = if let Some(n) = discover {
+            n + 1
+        } else {
+            let def = self
+                .objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+            let Some(def) = def else {
+                return;
+            };
+            self.pool.get(def).mana_cost.mana_value()
+        };
+        let mut exiled: Vec<ObjId> = Vec::new();
+        let mut hit = None;
+        while let Some(top) = self.player(p).library.last().copied() {
+            let new = self.move_object(top, Zone::Exile, true);
+            let d = self.pool.get(self.objects[new].def);
+            if !d.is_land() && d.mana_cost.mana_value() < mv {
+                hit = Some(new);
+                break;
+            }
+            exiled.push(new);
+        }
+        if let Some(h) = hit
+            && !self.offer_exile_cast_by(h, AltCast::Free, p)
+        {
+            if discover.is_some() {
+                self.move_object(h, Zone::Hand, false);
+            } else {
+                exiled.push(h);
+            }
+        }
+        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
+        for id in exiled {
+            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                self.move_object(id, Zone::Library, false);
+            }
+        }
+    }
+
+    /// CR 702.60a: reveal the top N cards (set aside in exile while the
+    /// player chooses); each with the source's name may be cast without
+    /// paying its mana cost; the rest go on the bottom in their order.
+    fn ripple(&mut self, ctx: &EffectCtx) {
+        let p = ctx.controller;
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+        let Some(def) = def else {
+            return;
+        };
+        let d = self.pool.get(def);
+        let (n, name) = (d.ripple, d.name.clone());
+        let mut revealed = Vec::new();
+        for _ in 0..n {
+            let Some(top) = self.player(p).library.last().copied() else {
+                break;
+            };
+            revealed.push(self.move_object(top, Zone::Exile, true));
+        }
+        let mut rest = Vec::new();
+        for id in revealed {
+            let same = self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Exile && self.pool.get(o.def).name == name);
+            if !(same && self.offer_exile_cast_by(id, AltCast::Free, p)) {
+                rest.push(id);
+            }
+        }
+        for id in rest {
+            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                self.move_object(id, Zone::Library, false);
+            }
+        }
+    }
+
+    /// CR 702.110a: the controller may sacrifice a creature; if they do,
+    /// the source's "when this exploits a creature" abilities trigger.
+    fn exploit(&mut self, ctx: &EffectCtx) {
+        let p = ctx.controller;
+        let mut options: Vec<Choice> = self.creatures_of(p).map(Choice::Sacrifice).collect();
+        if options.is_empty() {
+            return;
+        }
+        options.push(Choice::Decline);
+        let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
+        let Choice::Sacrifice(victim) = options[k] else {
+            return;
+        };
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+        self.sacrifice(victim);
+        let Some(def) = def else {
+            return;
+        };
+        let pool = std::sync::Arc::clone(&self.pool);
+        for a in &pool.get(def).ability_ids {
+            if let AbilityDef::Triggered(t) = pool.ability(*a)
+                && t.trigger == crate::card::TriggerSpec::Exploits
+            {
+                self.queue_builtin(p, *a, ctx.source, def);
+            }
+        }
+    }
+
+    /// CR 702.99a: as a spell with cipher resolves, its controller may
+    /// exile it encoded on a creature they control; whether they did.
+    #[cold]
+    #[inline(never)]
+    fn encode(&mut self, spell: ObjId, p: PlayerId) -> bool {
+        let options: Vec<Choice> = self
+            .creatures_of(p)
+            .map(|id| Choice::Target(Target::Object(id)))
+            .collect();
+        if options.is_empty() {
+            return false;
+        }
+        let def = self.objects[spell].def;
+        if self.choose_mid(
+            p,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return false;
+        }
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+        let Choice::Target(Target::Object(creature)) = options[k] else {
+            return false;
+        };
+        let card = self.move_object(spell, Zone::Exile, true);
+        self.encoded.push((card, creature));
+        true
+    }
+
+    /// CR 702.99a: a creature with encoded cards dealt combat damage to a
+    /// player: each encoded card's trigger, controlled by the creature's
+    /// controller. Lapsed encodings are dropped (702.99c).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn cipher_triggers(&mut self, creature: ObjId) {
+        self.encoded.retain(|(card, c)| {
+            self.objects
+                .get(*card)
+                .is_some_and(|o| o.zone == Zone::Exile)
+                && self
+                    .objects
+                    .get(*c)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+        });
+        let cards: Vec<ObjId> = self
+            .encoded
+            .iter()
+            .filter(|(_, c)| *c == creature)
+            .map(|(card, _)| *card)
+            .collect();
+        let controller = self.objects[creature].controller;
+        let ability = self.pool.builtin(crate::card::Builtin::Cipher);
+        for card in cards {
+            let def = self.objects[card].def;
+            self.queue_builtin(controller, ability, card, def);
+        }
+    }
+
+    /// CR 702.34a: a spell cast with flashback is exiled instead of going
+    /// anywhere else as it leaves the stack.
+    pub(super) fn leave_stack(&mut self, spell: ObjId) {
+        // CR 704.5e: a copy of a spell ceases to exist off the stack.
+        if self.objects[spell].cast.copy() {
+            self.remove_from_game(spell);
+            return;
+        }
+        // CR 702.81a: retrace casts from the graveyard without exiling.
+        let o = &self.objects[spell];
+        let zone = if (o.cast.flashback() && !self.pool.get(o.def).retrace)
+            || o.alt == AltCast::FreeExile
+            || self.exile_casts.as_ref().is_some_and(|e| {
+                e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
+            })
+            // "If a spell cast this way would be put into your graveyard,
+            // exile it instead." (Kess, Dissident Mage).
+            || !self.grave_cast_spells.is_empty()
+                && self
+                    .grave_cast_spells
+                    .iter()
+                    .any(|(s, r)| *s == spell && r.exile)
+        {
+            Zone::Exile
+        } else {
+            Zone::Graveyard
+        };
+        self.move_object(spell, zone, true);
     }
 
     /// CR 602: activated abilities of permanents `p` controls whose costs
     /// can be paid and whose targets exist. An ability with a "sacrifice a
     /// Goblin" cost is offered once per permanent that could be sacrificed.
+    #[allow(clippy::too_many_lines)] // one check per cost kind
     fn activation_options(
         &self,
         p: PlayerId,
@@ -63,24 +6007,86 @@ impl GameState {
         sources: &Sources,
         options: &mut Vec<Choice>,
     ) {
-        if self.activated_sources == 0 {
+        let grants = self.grants_exist();
+        if self.activated_sources == 0 && !grants {
             return;
         }
         let pool = self.player(p).mana_pool;
-        for id in self.permanents_of(p) {
+        let life = self.player(p).life;
+        let all_sources = sources;
+        // CR 602.1: "Any player may activate this ability." on another
+        // player's permanent.
+        let foreign: Vec<ObjId> = if self.foreign_activated_sources > 0 {
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    o.controller != p && self.flags_of(o).has_foreign_activated()
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        for id in self.permanents_of(p).chain(foreign) {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).has_activated() {
+            if !grants && !self.flags_of(o).has_activated() {
                 continue;
             }
+            let own = o.controller == p;
             let Some(c) = self.characteristics(id) else {
                 continue;
             };
+            // Restricted mana that may be spent on this source's abilities
+            // first (CR 106.6).
+            let restricted = self.with_restricted(
+                p,
+                all_sources,
+                Spend::Ability(Some(&c), crate::card::SpendWays::default()),
+            );
+            let source_sources = restricted.as_ref().unwrap_or(all_sources);
             let sick = c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste);
+            // CR 602.5: "its activated abilities can't be activated"
+            // (Arrest), or all but its mana abilities (CR 605.1a).
+            let barred = c.has(Keyword::CantActivate);
+            let barred_nonmana = c.has(Keyword::CantActivateNonMana);
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
+                if barred || (barred_nonmana && !ab.is_mana_ability()) {
+                    continue;
+                }
+                // CR 602.1: who may activate it.
+                let allowed = match ab.activators {
+                    None => own,
+                    Some(crate::card::Who::Opponents) => !own,
+                    Some(_) => true,
+                };
+                if !allowed {
+                    continue;
+                }
                 if ab.sorcery_speed && !sorcery_timing {
+                    continue;
+                }
+                if !self.activation_allowed(ab, *a, p, id) {
+                    continue;
+                }
+                if ab.from_hand
+                    || ab.from_graveyard
+                    || (ab.per_turn > 0
+                        && self
+                            .activated_once
+                            .iter()
+                            .filter(|x| **x == (id, *a))
+                            .count()
+                            >= usize::from(ab.per_turn))
+                {
+                    continue;
+                }
+                if let Some(k) = ab.keyword
+                    && !self.keyword_allows(k, id, *a)
+                {
                     continue;
                 }
                 // CR 302.6: a creature's {T} needs it to have been controlled
@@ -88,46 +6094,724 @@ impl GameState {
                 if ab.cost.tap && (o.tapped || sick) {
                     continue;
                 }
+                // CR 107.6: {Q} untaps a tapped source.
+                if ab.cost.untap && (!o.tapped || sick) {
+                    continue;
+                }
+                let mut req = self.activation_mana(id, ab, p);
+                // A cost that depends on the target: the cheapest target.
+                // `pool.equip_discounts` holds for the whole corpus; a
+                // discount for the target applies only to an equip ability
+                // or an Equipment's (`reduce_for_target`), so the others
+                // skip listing the targets.
+                if self.target_reduces(ab)
+                    && (ab.is_equip()
+                        || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+                        || ab
+                            .reduction
+                            .as_ref()
+                            .is_some_and(|r| r.target.is_some() || r.per_target.is_some()))
+                {
+                    req = self.cheapest_target_mana(p, id, ab, req);
+                }
+                // CR 701.67a: artifacts and creatures help pay a waterbend
+                // cost.
+                // Restricted mana for this kind of ability (power-up,
+                // equip, a Class level, a cost with {X}): its own sources.
+                let kind_sources: Option<Sources>;
+                let sources = if self.restricted_mana_possible() {
+                    let ways = crate::card::SpendWays::of_ability(ab);
+                    kind_sources = if ways.0 == 0 {
+                        None
+                    } else {
+                        self.with_restricted(p, all_sources, Spend::Ability(Some(&c), ways))
+                    };
+                    kind_sources.as_ref().unwrap_or(source_sources)
+                } else {
+                    source_sources
+                };
+                let bent: Sources;
+                let sources = if ab.cost.waterbend {
+                    bent = sources
+                        .iter()
+                        .copied()
+                        .chain(self.waterbend_sources(p, req.generic, ab.cost.tap.then_some(id)))
+                        .collect();
+                    &bent
+                } else {
+                    sources
+                };
                 // A source tapped as a cost cannot also tap for mana.
                 let payable = if ab.cost.tap {
                     let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
-                    payment_plan_from(&rest, &pool, &ab.cost.mana.requirements(0)).is_some()
+                    self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
-                    payment_plan_from(sources, &pool, &ab.cost.mana.requirements(0)).is_some()
+                    self.payable(p, sources, &pool, &req, life, Some(id))
                 };
                 if !payable {
                     continue;
                 }
-                if !ab
-                    .targets
-                    .iter()
-                    .all(|s| !self.legal_targets(p, *s).is_empty())
+                if !self.targets_available(p, &ab.targets, Some(id)) {
+                    continue;
+                }
+                // A modal ability needs a mode it can choose (CR 700.2).
+                if let [crate::card::Effect::Modes(modes)] = ab.effects.as_slice()
+                    && !modes.iter().enumerate().any(|(i, m)| {
+                        !self.mode_used(id, *a, i, m)
+                            && self.targets_available(p, &m.targets, Some(id))
+                    })
                 {
                     continue;
                 }
-                match &ab.cost.sacrifice {
-                    None | Some(SacCost::This) => options.push(Choice::Activate {
-                        source: id,
-                        ability: *a,
-                        sacrifice: None,
-                    }),
-                    Some(SacCost::Filter(f)) => {
-                        for s in self.permanents_of(p) {
-                            let sc = &self.objects[s];
-                            let ok = self.characteristics(s).is_some_and(|c| {
-                                f.matches(s, sc.controller, &c, Some(id), Some(p))
-                            });
-                            if ok {
-                                options.push(Choice::Activate {
-                                    source: id,
-                                    ability: *a,
-                                    sacrifice: Some(s),
-                                });
-                            }
+                if ab.cost.crew > 0 && self.crew_power(p, id, ab.saddles()) < ab.cost.crew {
+                    continue;
+                }
+                if let Some((k, n)) = ab.cost.remove_counters
+                    && ab.cost.remove_among.is_none()
+                    && if ab.cost.remove_from_creature {
+                        self.counter_cost_creature(p, k, n).is_none()
+                    } else {
+                        o.counters(k) < n
+                    }
+                {
+                    continue;
+                }
+                if ab.cost.energy > self.player(p).energy {
+                    continue;
+                }
+                // CR 701.68b: blighting needs a creature to put counters
+                // on; CR 701.59b: collecting evidence, enough mana value.
+                if !self.other_costs_payable(p, &ab.cost, id) {
+                    continue;
+                }
+                if ab.cost.life > 0
+                    && self.player(p).life < i32::try_from(ab.cost.life).unwrap_or(i32::MAX)
+                {
+                    continue;
+                }
+                // CR 606.3: one loyalty ability per planeswalker per turn, at
+                // sorcery speed; CR 606.5: a −N cost needs N loyalty.
+                if ab.is_loyalty() {
+                    if !sorcery_timing || self.loyalty_activated.contains(&id) {
+                        continue;
+                    }
+                    let need = u32::try_from(-ab.cost.loyalty).unwrap_or(0);
+                    if o.counters(CounterKind::Loyalty) < need {
+                        continue;
+                    }
+                }
+                if let Some(g) = &ab.cost.exile_cards
+                    && self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+                {
+                    continue;
+                }
+                // One option per way to pay the costs that need a choice.
+                let sacrifices: Vec<Option<ObjId>> = match &ab.cost.sacrifice {
+                    // An ability naming the Aura or Equipment granting it:
+                    // one per granter (CR 113.2c), carried in the choice;
+                    // "Sacrifice Blazing Torch" needs it to be yours.
+                    _ if self.pool.ability_names_granter(*a) => {
+                        // "Sacrifice Blazing Torch" needs it to be yours (CR
+                        // 701.21a); "Tap Fishing Pole" needs it untapped;
+                        // "Unattach Leonin Bola" doesn't care who controls it.
+                        let granter_cost = ab.cost.sacrifice == Some(SacCost::Granter);
+                        let mine = (granter_cost
+                            && ab.cost.chosen == crate::card::ChosenCost::Sacrifice)
+                            .then_some(p);
+                        let mut g = self.granters_of(id, *a, mine);
+                        if granter_cost && ab.cost.chosen == crate::card::ChosenCost::Tap {
+                            g.retain(|g| !self.objects[*g].tapped);
                         }
+                        if g.is_empty() {
+                            continue;
+                        }
+                        g.into_iter().map(Some).collect()
+                    }
+                    None | Some(SacCost::This | SacCost::Granter) => vec![None],
+                    // "Sacrifice X Goats", "Tap X untapped artifacts you
+                    // control": X is announced after, and the engine
+                    // picks them as the cost is paid (CR 602.2b).
+                    Some(SacCost::Filter(_)) if ab.cost.sacrifice_any > 0 => vec![None],
+                    Some(SacCost::Filter(_)) if ab.cost.taps_chosen() => {
+                        self.tap_cost_options(p, ab, id, sources)
+                    }
+                    Some(SacCost::Filter(f)) => {
+                        let c = self.sacrifice_candidates(p, f, id);
+                        if c.len() < ab.cost.chosen_count() {
+                            continue;
+                        }
+                        c.into_iter().map(Some).collect()
+                    }
+                };
+                let discards: Vec<Option<ObjId>> = if ab.cost.discard > 0 {
+                    let mut c: Vec<Option<ObjId>> = self
+                        .discard_candidates(p, ab.cost.discard_filter.as_ref(), id)
+                        .into_iter()
+                        .map(Some)
+                        .collect();
+                    // "Discard a card at random": no choice to offer; the
+                    // card is picked as the cost is paid.
+                    if ab.cost.discard_random {
+                        c.truncate(1);
+                    }
+                    c
+                } else {
+                    vec![None]
+                };
+                if discards.is_empty() {
+                    continue;
+                }
+                for sacrifice in &sacrifices {
+                    for discard in &discards {
+                        options.push(Choice::Activate {
+                            source: id,
+                            ability: *a,
+                            sacrifice: *sacrifice,
+                            discard: *discard,
+                        });
                     }
                 }
             }
+        }
+    }
+
+    /// The Auras and Equipment attached to `obj` that grant it ability `a`
+    /// (`Recipient::Granter`), those controlled by `controller` if given:
+    /// each grant is its own ability (CR 113.2c). Only for abilities that
+    /// name their granter, so the battlefield scan is rare.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn granters_of(
+        &self,
+        obj: ObjId,
+        a: crate::card::AbilityId,
+        controller: Option<PlayerId>,
+    ) -> SmallVec<[ObjId; 2]> {
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|g| {
+                let o = &self.objects[*g];
+                o.attached_to == Some(obj)
+                    && controller.is_none_or(|p| o.controller == p)
+                    && self.characteristics(*g).is_some_and(|c| {
+                        c.abilities.iter().any(|s| {
+                            matches!(self.pool.ability(*s), AbilityDef::Static(st)
+                                if st.parts.contains(&Modification::AddAbility(a)))
+                        })
+                    })
+            })
+            .collect()
+    }
+
+    /// The choices of the first permanent an activated ability's "tap two
+    /// untapped Beasts you control" cost taps (CR 602.2b, 118.3): each
+    /// with enough others (not the source when its own {T} is paid too)
+    /// that the mana can still be paid without them.
+    #[cold]
+    #[inline(never)]
+    fn tap_cost_options(
+        &self,
+        p: PlayerId,
+        ab: &ActivatedAbility,
+        source: ObjId,
+        sources: &Sources,
+    ) -> Vec<Option<ObjId>> {
+        let Some(SacCost::Filter(f)) = &ab.cost.sacrifice else {
+            return Vec::new();
+        };
+        let n = ab.cost.chosen_count();
+        let req = self.activation_mana(source, ab, p);
+        let mut cands = self.sacrifice_candidates(p, f, source);
+        if ab.cost.tap {
+            cands.retain(|c| *c != source);
+        }
+        let pays =
+            |picks: &SmallVec<[ObjId; 4]>| self.tap_cost_pays(p, ab, source, sources, &req, picks);
+        cands
+            .iter()
+            .copied()
+            .filter(|c| {
+                self.tap_picks_where(p, f, source, ab.cost.tap, n, Some(*c), sources, pays)
+                    .is_some_and(|picks| pays(&picks))
+            })
+            .map(Some)
+            .collect()
+    }
+
+    /// Whether an activated ability's mana `req` can still be paid with
+    /// `picks` tapped for its "tap two untapped Beasts you control" cost.
+    fn tap_cost_pays(
+        &self,
+        p: PlayerId,
+        ab: &ActivatedAbility,
+        source: ObjId,
+        sources: &Sources,
+        req: &ManaRequirement,
+        picks: &SmallVec<[ObjId; 4]>,
+    ) -> bool {
+        // The source tapped for {T} makes no mana either (Heap Gate: "{1},
+        // {T}, Tap an untapped Gate you control"); without it, the outer
+        // check stands.
+        let mut picks = picks.clone();
+        if ab.cost.tap {
+            picks.push(source);
+        }
+        *req == ManaRequirement::default()
+            || !picks.iter().any(|x| {
+                // A pick that makes mana by an activated ability (Ring
+                // of the Lucii) is no plain source, but payment would
+                // have used it.
+                *x != source
+                    && (sources.iter().any(|(s, _)| s == x)
+                        || self.flags_of(&self.objects[*x]).has_mana_ability())
+            })
+            || self.payable_tapping(p, &without(sources, &picks), req, Some(source), &picks)
+    }
+
+    /// CR 509.1h: `p`'s unblocked attacking creatures; none until
+    /// blockers are declared (before then, attackers are neither blocked
+    /// nor unblocked).
+    pub(super) fn unblocked_attackers(&self, p: PlayerId) -> SmallVec<[ObjId; 4]> {
+        let declared = matches!(
+            self.step,
+            crate::turn::Step::DeclareBlockers
+                | crate::turn::Step::FirstStrikeDamage
+                | crate::turn::Step::CombatDamage
+                | crate::turn::Step::EndOfCombat
+        );
+        match &self.combat {
+            Some(cb) if declared => cb
+                .attackers
+                .iter()
+                .filter(|a| !a.blocked && self.objects.get(a.id).is_some_and(|o| o.controller == p))
+                .map(|a| a.id)
+                .collect(),
+            _ => SmallVec::new(),
+        }
+    }
+
+    /// CR 602.5b: an ability's own restrictions on when it may be
+    /// activated ("Activate only during your upkeep", "Activate only if you
+    /// control an enchantment"), judged for the activating player.
+    pub(super) fn activation_allowed(
+        &self,
+        ab: &crate::card::ActivatedAbility,
+        ability: AbilityId,
+        p: PlayerId,
+        source: ObjId,
+    ) -> bool {
+        ab.conditions
+            .iter()
+            .all(|c| self.condition_now(c, p, source))
+            && !(ab.once_ever && self.activated_ever.contains(&(source, ability)))
+            // Pithing Needle (CR 201.3, 605.1a); Grand Abolisher (CR
+            // 101.2).
+            && !(self.player_static_sources > 0
+                && (self.name_cant_activate(source, ab.is_mana_ability())
+                    || self.activation_silenced(p, source, ab.is_mana_ability())))
+    }
+
+    /// Whether an ability with this keyword may be activated now (CR
+    /// 702.142a boast: only if the creature attacked this turn, once each
+    /// turn; CR 702.177a exhaust, 702.193a power-up: only once).
+    fn keyword_allows(&self, k: ActivatedKeyword, id: ObjId, a: AbilityId) -> bool {
+        if k == ActivatedKeyword::PowerUp && (self.no_powerup_turn || self.pool.powerup_again) {
+            // Kang the Conqueror's extra turn; Wonder Man, Hollywood
+            // Hero: "Each power-up ability of permanents you control can
+            // be activated an additional time."
+            if self.no_powerup_turn {
+                return false;
+            }
+            let used = self
+                .activated_ever
+                .iter()
+                .filter(|e| **e == (id, a))
+                .count();
+            let p = self.objects[id].controller;
+            let more = self
+                .battlefield
+                .iter()
+                .filter(|s| self.objects[**s].controller == p)
+                .filter_map(|s| self.characteristics(*s))
+                .map(|c| {
+                    c.abilities
+                        .iter()
+                        .filter(|x| matches!(self.pool.ability(**x), AbilityDef::PowerUpAgain))
+                        .count()
+                })
+                .sum::<usize>();
+            return used < 1 + more;
+        }
+        if k.once_ever() {
+            !self.activated_ever.contains(&(id, a))
+        } else {
+            self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
+        }
+    }
+
+    /// The mana an activated ability of `source` costs `p`, its
+    /// activator: CR 702.193a, a power-up ability of a permanent that
+    /// entered this turn costs its mana cost less (702.193b, 118.7).
+    pub(super) fn activation_mana(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+    ) -> ManaRequirement {
+        // "X can't be 0": the least it may cost is with X 1.
+        self.activation_mana_x(source, ab, u32::from(ab.cost.x_not_zero), p)
+    }
+
+    /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana
+    /// on X." pays X as that many black symbols.
+    pub(super) fn activation_mana_x(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        x: u32,
+        p: PlayerId,
+    ) -> ManaRequirement {
+        let mut req = ab.cost.mana.requirements(x);
+        if x > 0
+            && req.generic >= x
+            && let Some(o) = self.objects.get(source)
+            && let Some(c) =
+                self.pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .find_map(|a| match self.pool.ability(*a) {
+                        AbilityDef::XManaColor(c) => Some(*c),
+                        _ => None,
+                    })
+        {
+            req.generic -= x;
+            req.colored[c as usize] += x;
+        }
+        // CR 601.2f (by way of 602.2b): increases first, then reductions.
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, true, &mut req);
+        }
+        if ab.keyword == Some(ActivatedKeyword::PowerUp)
+            && let Some(o) = self.objects.get(source)
+            && o.zone == Zone::Battlefield
+            && o.timestamp >= self.turn_started_at
+        {
+            req.reduce_by(&self.pool.get(o.def).mana_cost);
+        }
+        if let Some(r) = &ab.reduction {
+            self.reduce_activation(source, r, &mut req);
+        }
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, false, &mut req);
+        }
+        // CR 609.4b: "You may spend mana as though it were mana of any
+        // color." (after the cost is determined).
+        if self.pool.spend_grants && self.cost_change_sources > 0 {
+            self.activation_spend(source).apply(&mut req);
+        }
+        req
+    }
+
+    /// How a static ability lets the controller of `source` spend mana to
+    /// activate its abilities (`SpellGrant::spend_abilities`).
+    #[cold]
+    #[inline(never)]
+    fn activation_spend(&self, source: ObjId) -> crate::card::SpendAs {
+        let mut spend = crate::card::SpendAs::Normal;
+        let Some(obj) = self.objects.get(source) else {
+            return spend;
+        };
+        let p = obj.controller;
+        let Some(chars) = self.characteristics(source) else {
+            return spend;
+        };
+        for src in self.cost_changers() {
+            let o = &self.objects[src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && let Some(g) = &cc.grant
+                    && g.spend_abilities
+                    && match cc.whose {
+                        crate::card::Who::Any => true,
+                        crate::card::Who::You => p == o.controller,
+                        crate::card::Who::Opponents => p != o.controller,
+                    }
+                    && cc
+                        .spells
+                        .matches(source, p, &chars, Some(src), Some(o.controller))
+                {
+                    spend = spend.or(g.spend);
+                }
+            }
+        }
+        spend
+    }
+
+    /// "Activated abilities of artifacts you control cost {1} less to
+    /// activate", "Activated abilities cost {2} more to activate unless
+    /// they're mana abilities" (`PlayerStaticKind::ActivationCost`; CR
+    /// 601.2f by way of 602.2b): the static abilities on the battlefield
+    /// that raise (`more_pass`) or reduce `ab`, an ability of `source`
+    /// activated by `p`.
+    #[cold]
+    #[inline(never)]
+    fn static_activation_cost(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+        more_pass: bool,
+        req: &mut ManaRequirement,
+    ) {
+        use crate::card::{AbilitySources, PlayerStaticKind, RulePlayers};
+        let Some(obj) = self.objects.get(source) else {
+            return;
+        };
+        for id in &self.battlefield {
+            let holder = &self.objects[*id];
+            if !self.pool.get(holder.def).flags().has_player_static() {
+                continue;
+            }
+            for a in &self.pool.get(holder.def).ability_ids {
+                // "You may pay {0} rather than pay the equip cost of the
+                // first equip ability you activate each turn."
+                if let AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::FirstEquipFree { your_turns },
+                    condition,
+                } = self.pool.ability(*a)
+                {
+                    if !more_pass
+                        && holder.controller == obj.controller
+                        && ab.is_equip()
+                        && self.tallied(crate::card::TurnEvent::Equipped, obj.controller) == 0
+                        && (!*your_turns || self.active_player == obj.controller)
+                        && condition.is_none_or(|i| {
+                            self.condition_now(self.pool.condition(i), obj.controller, *id)
+                        })
+                    {
+                        *req = ManaRequirement::default();
+                    }
+                    continue;
+                }
+                let AbilityDef::PlayerStatic {
+                    kind:
+                        PlayerStaticKind::ActivationCost {
+                            sources,
+                            by,
+                            more,
+                            min_one,
+                            class,
+                            activator,
+                        },
+                    condition,
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let you = holder.controller;
+                if *more != more_pass
+                    || !class.includes(ab)
+                    || match activator {
+                        Some(RulePlayers::You) => p != you,
+                        Some(RulePlayers::Opponents) => p == you,
+                        _ => false,
+                    }
+                    || !match sources {
+                        AbilitySources::Any => true,
+                        // Only permanents' abilities ("of artifacts you
+                        // control").
+                        AbilitySources::Filter(f) => {
+                            self.filter_matches(self.pool.filter(*f), source, *id, you)
+                        }
+                        // CR 201.3: the chosen name, in any zone.
+                        AbilitySources::ChosenName => holder
+                            .chosen
+                            .card_ref()
+                            .is_some_and(|d| self.pool.get(d).name == self.pool.get(obj.def).name),
+                    }
+                    || condition
+                        .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
+                {
+                    continue;
+                }
+                let mut off = u32::from(*by);
+                if *more {
+                    req.generic += off;
+                    continue;
+                }
+                // "This effect can't reduce the mana in that cost to less
+                // than one mana."
+                if *min_one {
+                    off = off.min(req.total().saturating_sub(1));
+                }
+                req.generic -= off.min(req.generic);
+            }
+        }
+    }
+
+    /// Whether `ab`'s cost depends on its first target: "This ability
+    /// costs {1} less to activate if it targets a creature with power 3
+    /// or less", or an equip ability while some card has "Equip abilities
+    /// you activate that target this creature cost {2} less".
+    pub(super) fn target_reduces(&self, ab: &ActivatedAbility) -> bool {
+        ab.reduction
+            .as_ref()
+            .is_some_and(|r| r.target.is_some() || r.per_target.is_some())
+            || (self.pool.equip_discounts && ab.is_equip())
+            || (self.pool.equip_discounts && !ab.targets.is_empty())
+    }
+
+    /// CR 601.2f (by way of 602.2b): what `t` as the first target takes
+    /// off the cost of `ab`, an ability of `source`.
+    #[cold]
+    pub(super) fn reduce_for_target(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        t: Target,
+        req: &mut ManaRequirement,
+    ) {
+        if let Some(r) = &ab.reduction
+            && let Some(f) = &r.target
+            && self.target_fits(f, t, p, source)
+        {
+            req.reduce_by(&r.by);
+        }
+        if let Some(r) = &ab.reduction
+            && let Some(per) = r.per_target
+            && let Target::Object(id) = t
+        {
+            let n = match per {
+                crate::card::PerTarget::Counters(k) => {
+                    self.objects.get(id).map_or(0, |o| o.counters(k))
+                }
+                crate::card::PerTarget::Colors => self.characteristics(id).map_or(0, |c| {
+                    u32::try_from(c.colors.iter().count()).unwrap_or(u32::MAX)
+                }),
+            };
+            for _ in 0..n.min(64) {
+                req.reduce_by(&r.by);
+            }
+        }
+        if self.pool.equip_discounts
+            && ab.is_equip()
+            && let Target::Object(id) = t
+            && let Some(o) = self.objects.get(id)
+        {
+            let off = u32::from(self.pool.get(o.def).equip_discount);
+            req.generic -= off.min(req.generic);
+        } else if self.pool.equip_discounts
+            && let Target::Object(id) = t
+            && let Some(o) = self.objects.get(id)
+            && self.pool.get(o.def).equipment_discount
+            && self.objects.get(source).is_some_and(|s| s.controller == p)
+            && self
+                .characteristics(source)
+                .is_some_and(|c| c.has_subtype(crate::card::Subtype::EQUIPMENT))
+        {
+            // "Activated abilities of Equipment you control that target
+            // this creature cost {1} less to activate." (Bladegraft
+            // Aspirant): any ability of an Equipment, equip or not.
+            let off = u32::from(self.pool.get(o.def).equip_discount);
+            req.generic -= off.min(req.generic);
+        }
+    }
+
+    /// `req` for `ab` with its cheapest legal first target (an ability
+    /// whose cost depends on it is offered if some target makes it
+    /// payable; the targets are then limited to those, CR 601.2c).
+    #[cold]
+    #[inline(never)]
+    fn cheapest_target_mana(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        req: ManaRequirement,
+    ) -> ManaRequirement {
+        let Some(spec) = ab.targets.first() else {
+            return req;
+        };
+        self.legal_targets(p, *spec, Some(source))
+            .into_iter()
+            .map(|t| {
+                let mut r = req;
+                self.reduce_for_target(p, source, ab, t, &mut r);
+                r
+            })
+            .min_by_key(ManaRequirement::total)
+            .unwrap_or(req)
+    }
+
+    /// Whether the activated ability on the stack as `obj` could be paid
+    /// for with `t` as its first target.
+    pub(super) fn ability_target_payable(&self, obj: ObjId, t: Target) -> bool {
+        let o = &self.objects[obj];
+        let Some(sa) = o.ability else { return true };
+        let AbilityDef::Activated(ab) = self.pool.ability(sa.ability) else {
+            return true;
+        };
+        let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), o.controller);
+        self.reduce_for_target(o.controller, sa.source, ab, t, &mut req);
+        let mut sources = self.ability_sources(o.controller, sa.source, ab);
+        if ab.cost.tap {
+            sources.retain(|(s, _)| *s != sa.source);
+        }
+        let ps = self.player(o.controller);
+        self.payable(
+            o.controller,
+            &sources,
+            &ps.mana_pool,
+            &req,
+            ps.life,
+            Some(sa.source),
+        )
+    }
+
+    /// CR 601.2f (by way of 602.2b): "This ability costs {1} less to
+    /// activate for each Town you control", "... if you've drawn three or
+    /// more cards this turn".
+    #[cold]
+    fn reduce_activation(
+        &self,
+        source: ObjId,
+        r: &crate::card::ActivationReduction,
+        req: &mut ManaRequirement,
+    ) {
+        let Some(p) = self.objects.get(source).map(|o| o.controller) else {
+            return;
+        };
+        let times = match (&r.each, &r.condition) {
+            (Some(count), _) => {
+                let ctx = EffectCtx {
+                    source,
+                    controller: p,
+                    targets: Vec::new(),
+                    division: Vec::new(),
+                    legal: Vec::new(),
+                    trigger_obj: None,
+                    trigger_player: None,
+                    trigger_amount: 0,
+                    created: None,
+                    revealed: Vec::new(),
+                    x: 0,
+                    did: true,
+                    chosen: Chosen::None,
+                    couldnt: 0,
+                    created_tokens: SmallVec::new(),
+                    counts: None,
+                };
+                self.eval_count(count, &ctx)
+            }
+            (None, Some(c)) => u32::from(self.condition_now(c, p, source)),
+            (None, None) => 0,
+        };
+        // Past the ability's whole cost, more reductions change nothing.
+        for _ in 0..times.min(32) {
+            req.reduce_by(&r.by);
         }
     }
 
@@ -140,12 +6824,30 @@ impl GameState {
         source: ObjId,
         ability: AbilityId,
         sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
     ) {
         self.consecutive_passes = 0;
         let def = self.objects[source].def;
+        if matches!(self.pool.ability(ability), AbilityDef::Activated(a) if a.cost.loyalty != 0) {
+            self.log_event(crate::card::TurnEvent::LoyaltyActivated, player, 1);
+        }
+        if let AbilityDef::Activated(a) = self.pool.ability(ability) {
+            if a.is_loyalty() {
+                self.loyalty_activated.push(source);
+            }
+            if a.per_turn > 0 || a.keyword == Some(ActivatedKeyword::Boast) || a.counted {
+                self.activated_once.push((source, ability));
+            }
+            if a.once_ever || a.keyword.is_some_and(ActivatedKeyword::once_ever) {
+                self.activated_ever.push((source, ability));
+            }
+        }
         let timestamp = self.tick();
         let obj = self.objects.insert(GameObject {
             def,
+            card: def,
+            except: None,
+            cast: CastInfo::default(),
             kind: ObjKind::Ability,
             owner: player,
             controller: player,
@@ -154,6 +6856,9 @@ impl GameState {
             damage: 0,
             deathtouch_damage: false,
             controlled_since_turn_start: false,
+            marks: 0,
+            chosen: Chosen::None,
+            alt: crate::state::AltCast::None,
             timestamp,
             targets: SmallVec::new(),
             counters: SmallVec::new(),
@@ -161,78 +6866,1413 @@ impl GameState {
             ability: Some(StackAbility {
                 ability,
                 source,
+                def,
                 trigger_obj: None,
                 trigger_player: None,
+                trigger_amount: 0,
             }),
+            revealed: 0,
+            sized: 0,
         });
         self.stack.push(obj);
         self.bump();
-        self.flow = crate::state::Flow::Casting {
-            spell: obj,
-            next_target: 0,
-            sacrifice,
+        // The grant this instance of the ability came from (CR 113.2c),
+        // for its "Blazing Torch" as it resolves.
+        if let Some(g) = sacrifice
+            && self.pool.ability_names_granter(ability)
+        {
+            self.granters.push((obj, g));
+        }
+        // CR 602.2b, 601.2b: X in the activation cost is announced before
+        // targets are chosen. (A mana ability's X in its mana cost is paid
+        // as it is activated, Wizard's Rockets, and isn't asked; one that
+        // removes X counters, a storage land's, is: CR 107.3, 605.3b.)
+        let has_x = matches!(
+            self.pool.ability(ability),
+            AbilityDef::Activated(a) if ((a.cost.mana.has_x()
+                || a.cost.remove_x
+                || a.cost.sacrifice_any > 0
+                || a.cost.loyalty_x
+                || a.cost.behold.as_ref().is_some_and(|b| b.x)
+                || a.cost.exile_cards.as_ref().is_some_and(|g| g.x))
+                && !a.is_mana_ability())
+                || ((a.cost.remove_x || a.cost.sacrifice_any > 0) && a.is_mana_ability())
+        );
+        // CR 602.2b, 601.2b: a modal activated ability's mode is chosen
+        // first.
+        let modal = matches!(
+            self.pool.ability(ability).effects(),
+            [crate::card::Effect::Modes(_)]
+        );
+        self.flow = if modal {
+            crate::state::Flow::ChoosingMode {
+                spell: obj,
+                sacrifice,
+                discard,
+            }
+        } else if has_x {
+            crate::state::Flow::ChoosingX {
+                spell: obj,
+                sacrifice,
+                discard,
+            }
+        } else {
+            crate::state::Flow::Casting {
+                spell: obj,
+                next_target: 0,
+                sacrifice,
+                discard,
+            }
         };
+    }
+
+    /// The creatures `spell`, being cast for its emerge cost, could
+    /// sacrifice and still be paid for.
+    pub(super) fn emerge_sacrifices(&self, spell: ObjId, f: &crate::card::ObjFilter) -> Vec<ObjId> {
+        let p = self.objects[spell].controller;
+        let sources = self.spell_sources(spell);
+        let req = self.spell_requirements(spell, self.x_of(spell));
+        let printed = self.printed(self.objects[spell].def);
+        self.emerge_options(p, f, spell, &req, &sources, Spend::Spell(&printed, spell))
+    }
+
+    /// The creatures an emerge cost `req` (before its reduction) could be
+    /// paid with by sacrificing (CR 702.119a): each lowers the generic
+    /// part by its mana value and no longer taps for mana.
+    fn emerge_options(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        spell: ObjId,
+        req: &ManaRequirement,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> Vec<ObjId> {
+        self.sacrifice_candidates(p, f, spell)
+            .into_iter()
+            .filter(|c| {
+                let Some(ch) = self.characteristics(*c) else {
+                    return false;
+                };
+                let mv = self.pool.get(ch.def).mana_cost.mana_value();
+                let mut r = *req;
+                adjust_generic(&mut r, -i32::try_from(mv).unwrap_or(i32::MAX));
+                let left: Vec<(ObjId, Mana)> =
+                    sources.iter().filter(|(s, _)| s != c).copied().collect();
+                self.payable_for(p, &left, &r, spend)
+            })
+            .collect()
+    }
+
+    /// Permanents `p` could sacrifice for a "sacrifice a ..." cost of
+    /// `source`.
+    pub(super) fn sacrifice_candidates(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        source: ObjId,
+    ) -> Vec<ObjId> {
+        // "Sacrifice six creatures named Shadowborn Apostle": named like
+        // the source.
+        let filled;
+        let f = if f.same.is_some() {
+            filled = self.with_same_of(f, Some(source));
+            &filled
+        } else {
+            f
+        };
+        self.permanents_of(p)
+            .filter(|s| {
+                let sc = &self.objects[*s];
+                self.characteristics(*s)
+                    .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
+                    && self.status_ok(f, *s)
+            })
+            .collect()
+    }
+
+    /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
+    /// increasing order.
+    #[allow(clippy::too_many_lines)] // one cap per kind of X cost
+    pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
+        const MAX_X: u32 = 30;
+        if matches!(
+            self.objects[spell].alt,
+            AltCast::Free
+                | AltCast::Suspend
+                | AltCast::FreeExile
+                | AltCast::PayLife
+                | AltCast::DiscardCost
+                | AltCast::Granted
+        ) {
+            return vec![Choice::X(0)];
+        }
+        let caster = self.objects[spell].controller;
+        // An activated ability's X (CR 602.2b): its cost, from the sources
+        // that may pay for its source's abilities.
+        let ability =
+            self.objects[spell]
+                .ability
+                .and_then(|sa| match self.pool.ability(sa.ability) {
+                    AbilityDef::Activated(a) => Some((sa.source, a)),
+                    _ => None,
+                });
+        let sources = match ability {
+            Some((source, a)) => {
+                let mut s = self.ability_sources(caster, source, a);
+                // A source tapped as a cost cannot also tap for mana
+                // (Treasure Vault's {X}{X}, {T}).
+                if a.cost.tap {
+                    s.retain(|(id, _)| *id != source);
+                }
+                if a.cost.waterbend {
+                    let own = a.cost.tap.then_some(source);
+                    s.extend(self.waterbend_sources(caster, u32::MAX, own));
+                }
+                s
+            }
+            None => self.spell_sources(spell),
+        };
+        let exclude = ability.map(|(source, _)| source);
+        let pool = self.player(caster).mana_pool;
+        // "X target creatures": X can't exceed the creatures there are to
+        // target (CR 601.2c).
+        let max_x = match self.targets_of(spell).last() {
+            Some(s @ TargetSpec::Many(i)) if self.pool.many(*i).min == crate::card::Num::X => {
+                u32::try_from(self.legal_targets(caster, *s, Some(spell)).len()).unwrap_or(MAX_X)
+            }
+            _ => MAX_X,
+        };
+        // "As an additional cost to cast this spell, discard X cards": X
+        // can't exceed the other cards in hand.
+        let add = self.additional_of(spell);
+        let max_x = if add.discard_x {
+            let n = self
+                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
+                .len();
+            max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+        } else {
+            max_x
+        };
+        // "As an additional cost to cast this spell, pay X life": no more
+        // than the caster's life (CR 119.4).
+        let life_x = match ability {
+            Some((_, a)) => a.cost.life_x,
+            None => add.life_x,
+        };
+        let max_x = if life_x {
+            max_x.min(u32::try_from(self.player(caster).life.max(0)).unwrap_or(0))
+        } else {
+            max_x
+        };
+        // "Reveal X red cards from your hand": no more than there are.
+        let max_x = match ability {
+            Some((source, a)) if a.cost.behold.as_ref().is_some_and(|b| b.x) => {
+                let b = a.cost.behold.as_deref().expect("checked");
+                let n = self.behold_candidates(caster, b, source).len();
+                max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+            }
+            _ => max_x,
+        };
+        // "−X": no more than its loyalty (CR 606.6).
+        let max_x = match ability {
+            Some((source, a)) if a.cost.loyalty_x => {
+                let n = self
+                    .objects
+                    .get(source)
+                    .map_or(0, |o| o.counters(CounterKind::Loyalty));
+                max_x.min(n)
+            }
+            _ => max_x,
+        };
+        // "Remove X ki counters from this creature": no more than it has.
+        let max_x = match ability {
+            Some((source, a)) if a.cost.remove_x => {
+                let k = a.cost.remove_counters.map_or(CounterKind::Any, |(k, _)| k);
+                let n = self.objects.get(source).map_or(0, |o| o.counters(k));
+                max_x.min(n)
+            }
+            _ => max_x,
+        };
+        // "sacrifice any number of creatures": no more than there are.
+        let max_x = match &add.sacrifice {
+            Some(SacCost::Filter(f)) if add.sacrifice_any > 0 && ability.is_none() => {
+                let n = self.sacrifice_candidates(caster, f, spell).len();
+                max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+            }
+            _ => max_x,
+        };
+        // "Sacrifice X Goats", "Tap X untapped artifacts you control": no
+        // more than there are, the source not among them when its own {T}
+        // is paid.
+        let max_x = match ability {
+            Some((source, a)) if a.cost.sacrifice_any > 0 => match &a.cost.sacrifice {
+                Some(SacCost::Filter(f)) => {
+                    let mut c = self.sacrifice_candidates(caster, f, source);
+                    if a.cost.tap {
+                        c.retain(|c| *c != source);
+                    }
+                    max_x.min(u32::try_from(c.len()).unwrap_or(MAX_X))
+                }
+                _ => max_x,
+            },
+            _ => max_x,
+        };
+        // "exile X cards from your graveyard": no more than there are (an
+        // activated ability's cost, or a spell's additional cost).
+        let exile = match ability {
+            Some((_, a)) => &a.cost.exile_cards,
+            None => &add.exile_cards,
+        };
+        let max_x = match exile {
+            Some(g) if g.x => {
+                let n = self
+                    .exile_candidates(caster, g.filter.as_ref(), spell)
+                    .len();
+                max_x.min(u32::try_from(n).unwrap_or(MAX_X))
+            }
+            _ => max_x,
+        };
+        // "with mana value X": only an X some object fits (the targets
+        // that follow must be chosen, CR 601.2c).
+        let x_specs: SmallVec<[TargetSpec; 2]> = self
+            .targets_of(spell)
+            .iter()
+            .copied()
+            .filter(|s| {
+                !matches!(s, TargetSpec::UpTo(_))
+                    && match self.pool.base_spec(*s) {
+                        TargetSpec::Filtered(f)
+                        | TargetSpec::SpellFiltered(f)
+                        | TargetSpec::GraveyardCard { filter: f, .. }
+                        | TargetSpec::ExileCard { filter: f, .. } => {
+                            self.pool.filter(f).status.mana_value_x
+                        }
+                        _ => false,
+                    }
+            })
+            .collect();
+        // "Tap X untapped artifacts you control", "tap any number of
+        // untapped creatures you control": X of them tapped before the mana
+        // is paid, so they don't also tap for it.
+        let tap_x = match ability {
+            Some((_, a)) if a.cost.sacrifice_any > 0 && a.cost.taps_chosen() => {
+                a.cost.sacrifice.as_ref()
+            }
+            None if add.sacrifice_any > 0 && add.taps_chosen() => add.sacrifice.as_ref(),
+            _ => None,
+        };
+        // "This spell costs {1} less to cast for each creature tapped this
+        // way": a greater X can be cheaper.
+        let reduces = ability.is_none()
+            && add.sacrifice_any > 0
+            && self
+                .pool
+                .get(self.objects[spell].def)
+                .self_cost
+                .as_ref()
+                .is_some_and(|c| c.times == crate::card::Num::X);
+        let pays_at = |x: u32| {
+            let req = match ability {
+                Some((source, a)) => self.activation_mana_x(source, a, x, caster),
+                None => self.spell_requirements(spell, x),
+            };
+            if let Some(SacCost::Filter(f)) = tap_x
+                && x > 0
+            {
+                let (src, skip) = ability.map_or((spell, false), |(s, a)| (s, a.cost.tap));
+                let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
+                    Some((s, a)) => self.tap_cost_pays(caster, a, s, &sources, &req, picks),
+                    None => {
+                        self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+                    }
+                };
+                return self
+                    .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
+                    .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
+            }
+            self.payable(
+                caster,
+                &sources,
+                &pool,
+                &req,
+                self.player(caster).life,
+                exclude,
+            )
+        };
+        let mut blocked = false;
+        (0..=max_x.min(MAX_X))
+            .filter(|x| {
+                if blocked {
+                    return false;
+                }
+                let ok = pays_at(*x);
+                if !ok && !reduces {
+                    blocked = true;
+                }
+                ok
+            })
+            .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
+            // "X can't be 0."
+            .filter(|x| *x > 0 || !ability.is_some_and(|(_, a)| a.cost.x_not_zero))
+            .map(Choice::X)
+            .collect()
+    }
+
+    /// Whether some object is a legal target for `spec` of `spell` with X
+    /// as `x`.
+    fn x_fits(&self, caster: PlayerId, spec: TargetSpec, spell: ObjId, x: u32) -> bool {
+        // An ability's source is the permanent (protection judges it).
+        let source = self.objects[spell].ability.map_or(spell, |a| a.source);
+        let fits = |id: &ObjId| {
+            *id != spell
+                && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
+        };
+        if self.pool.base_spec(spec).is_graveyard() {
+            self.players_in_game()
+                .any(|p| self.player(p).graveyard.iter().any(fits))
+        } else if self.pool.base_spec(spec).is_exile() {
+            self.players_in_game()
+                .any(|p| self.player(p).exile.iter().any(fits))
+        } else if matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::PermanentOrSuspended(_)
+        ) {
+            self.battlefield.iter().any(fits)
+                || self
+                    .players_in_game()
+                    .any(|p| self.player(p).exile.iter().any(fits))
+        } else if self.pool.base_spec(spec).is_spell() {
+            // "counter target spell with mana value X".
+            self.stack.iter().any(fits)
+        } else {
+            self.battlefield.iter().any(fits)
+        }
+    }
+
+    /// The damage or counters `spell` divides among its variable target
+    /// group (CR 601.2d), as it is being cast; `None` if it divides
+    /// nothing.
+    pub(super) fn divided_total(&self, spell: ObjId) -> Option<u32> {
+        // "you may sacrifice an artifact. If you do, this creature deals 4
+        // damage divided as you choose among any number of targets"
+        // (Kuldotha Flamefiend): the division is announced with the
+        // targets all the same.
+        fn find(effects: &[Effect]) -> Option<crate::card::Num> {
+            effects.iter().find_map(|e| match e {
+                Effect::YouMay(inner) | Effect::IfYouDo(inner) | Effect::IfKicked(inner) => {
+                    find(inner)
+                }
+                Effect::DealDamageDivided { amount, .. } => Some(*amount),
+                Effect::DistributeCounters { count, .. } => Some(*count),
+                // "Prevent the next 4 damage that would be dealt this turn
+                // to any number of targets, divided as you choose" (Remedy).
+                Effect::CreateReplacement(crate::card::ReplacementAbility {
+                    replaces:
+                        Replaces::Damage {
+                            to: Affects::Targets(_, u8::MAX),
+                            ..
+                        },
+                    replacement: Replacement::PreventNext(n),
+                    ..
+                }) => Some(*n),
+                _ => None,
+            })
+        }
+        let amount = find(self.effects_of(spell))?;
+        let o = &self.objects[spell];
+        let ctx = EffectCtx {
+            source: o.ability.map_or(spell, |a| a.source),
+            controller: o.controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: o.ability.and_then(|a| a.trigger_obj),
+            trigger_player: o.ability.and_then(|a| a.trigger_player),
+            trigger_amount: o.ability.map_or(0, |a| a.trigger_amount),
+            created: None,
+            revealed: Vec::new(),
+            x: self.x_of(spell),
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+        };
+        Some(self.eval_num(amount, &ctx))
+    }
+
+    /// How many targets `spell` may choose for its variable group `i`
+    /// (CR 601.2c): X is the spell's; a divided amount needs a target for
+    /// each part and at least one target to divide among (CR 601.2d).
+    pub(super) fn many_bounds(&self, spell: ObjId, i: u16) -> (usize, usize) {
+        let m = self.pool.many(i);
+        let x = self.x_of(spell);
+        // "up to that many target creatures": a triggered ability's event
+        // amount (the life gained).
+        // "up to X target creatures ..., where X is ...": the card's count,
+        // judged as the targets are chosen.
+        let eval = |n: crate::card::Num| match n {
+            crate::card::Num::ThatMuch => self
+                .objects
+                .get(spell)
+                .and_then(|o| o.ability)
+                .map_or(0, |a| a.trigger_amount),
+            crate::card::Num::Count(_) => self.objects.get(spell).map_or(0, |o| {
+                let source = o.ability.map_or(spell, |a| a.source);
+                self.eval_num_of(n, source, o.controller)
+            }),
+            n => n.eval(x),
+        };
+        let mut min = eval(m.min) as usize;
+        let mut max = m.max.map_or(usize::MAX, |n| eval(n) as usize);
+        if let Some(total) = self.divided_total(spell) {
+            max = max.min(total as usize);
+            if total > 0 {
+                min = min.max(1);
+            }
+        }
+        (min.min(max), max)
+    }
+
+    /// The division decision for a spell or ability whose targets are
+    /// chosen (CR 601.2d), or `None` once it is settled. One target takes
+    /// everything without a question.
+    pub(super) fn division_decision(&mut self, spell: ObjId) -> Option<crate::decision::Decision> {
+        let specs = self.targets_of(spell);
+        if !matches!(specs.last(), Some(TargetSpec::Many(_)))
+            || self.divisions.iter().any(|(s, _)| *s == spell)
+        {
+            return None;
+        }
+        let first = specs.len() - 1;
+        let total = self.divided_total(spell)?;
+        let k = self.objects[spell].targets.len().saturating_sub(first);
+        if k <= 1 {
+            self.divisions
+                .push((spell, if k == 1 { vec![total] } else { Vec::new() }));
+            return None;
+        }
+        let options: Vec<Choice> = divisions(total, k)
+            .into_iter()
+            .map(Choice::Divide)
+            .collect();
+        Some(crate::decision::Decision {
+            player: self.objects[spell].controller,
+            kind: DecisionKind::Divide { spell },
+            options,
+        })
     }
 
     /// An ability object on the stack has its targets. An activated ability
     /// now pays its costs; a triggered one is done.
-    pub(super) fn finish_ability_targets(&mut self, obj: ObjId, sacrifice: Option<ObjId>) {
+    pub(super) fn finish_ability_targets(
+        &mut self,
+        obj: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    ) {
+        self.emit_targeted(obj);
         let activated = self.objects[obj]
             .ability
             .is_some_and(|sa| matches!(self.pool.ability(sa.ability), AbilityDef::Activated(_)));
         if activated {
-            self.finish_activation(obj, sacrifice);
+            self.finish_activation(obj, sacrifice, discard);
         } else {
             self.flow = crate::state::Flow::Priority;
         }
     }
 
+    /// Whether a nonmodal spell can be cast for its targets: those it has
+    /// unkicked, or, for a gift whose promise replaces its targets ("If
+    /// the gift was promised, instead ... target ...", CR 702.174m), those
+    /// it has with the gift promised (an opponent can always be promised
+    /// it).
+    pub(super) fn spell_targets_available(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        // A fused split spell: each half's "target" words are its own
+        // (CR 115.3).
+        if let Some((_, t)) = def.fused {
+            let specs = def.cast_targets();
+            return self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
+                && self.related_targets_available(p, specs, Some(id), None);
+        }
+        self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+            || (def.gift.is_some()
+                && def.kicked_drops.is_some()
+                && self.players_in_game().any(|q| q != p)
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+            || (def.teamwork > 0
+                && def.kicked_drops.is_some()
+                && self.teamwork_tappers(p, def.teamwork).is_some()
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+    }
+
+    /// Whether every one of `specs` has a legal target for `p` (for an
+    /// ability of `source`).
+    pub(super) fn targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+    ) -> bool {
+        self.targets_available_for(p, specs, source, None)
+    }
+
+    /// `targets_available` for a mode of a modal spell or ability. A
+    /// combined mode ("choose two") is several modes' "target" words, and
+    /// one object may be chosen for each of them (CR 115.3): only targets
+    /// within one part must differ.
+    pub(super) fn mode_targets_available(
+        &self,
+        p: PlayerId,
+        m: &crate::card::Mode,
+        source: Option<ObjId>,
+    ) -> bool {
+        if m.split.is_none() {
+            return self.targets_available(p, &m.targets, source);
+        }
+        let starts = mode_target_starts(m);
+        self.plain_targets_in_parts(p, &m.targets, &starts, source)
+            && self.related_targets_available(p, &m.targets, source, None)
+    }
+
+    /// `targets_available` for a triggered ability whose triggering player
+    /// is `trigger_player` ("target creature that player controls").
+    pub(super) fn targets_available_for(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+    ) -> bool {
+        self.plain_targets_in_parts(p, specs, &[], source)
+            && self.related_targets_available(p, specs, source, trigger_player)
+    }
+
+    /// The "that player" part of `targets_available_for`.
+    fn related_targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+    ) -> bool {
+        // "that player": some choice of the targets it relates to leaves
+        // one for it.
+        specs
+            .iter()
+            .enumerate()
+            .all(|(i, s)| match self.that_player_of(*s) {
+                // A target player relation restricts groups and counts, not
+                // targets.
+                None
+                | Some(
+                    crate::card::ThatPlayer::Target(_)
+                    | crate::card::ThatPlayer::TargetOrController { .. }
+                    | crate::card::ThatPlayer::Acting,
+                ) => true,
+                Some(crate::card::ThatPlayer::Triggering) => {
+                    matches!(s, TargetSpec::UpTo(_))
+                        || self
+                            .legal_targets(p, *s, source)
+                            .into_iter()
+                            .any(|t| self.that_player_ok(*s, t, trigger_player, &[]))
+                }
+                Some(crate::card::ThatPlayer::ControllerOf(n)) => {
+                    let Some(first) = specs.get(usize::from(n)) else {
+                        return true;
+                    };
+                    self.legal_targets(p, *first, source)
+                        .into_iter()
+                        .any(|t0| self.related_target_exists(p, specs, i, t0, n, source))
+                }
+            })
+    }
+
+    /// Whether spec `i`, relating to target `n` chosen as `t0`, has a legal
+    /// target controlled by `t0`'s controller other than `t0` (CR 115.3).
+    pub(super) fn related_target_exists(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        i: usize,
+        t0: Target,
+        n: u8,
+        source: Option<ObjId>,
+    ) -> bool {
+        let mut chosen = vec![Target::Player(p); usize::from(n) + 1];
+        chosen[usize::from(n)] = t0;
+        self.legal_targets(p, specs[i], source)
+            .into_iter()
+            .any(|t| t != t0 && self.that_player_ok(specs[i], t, None, &chosen))
+    }
+
+    /// The Flagbearer rule (`PlayerStaticKind::Flagbearer`): while no
+    /// target chosen so far is a Flagbearer, the last target that could be
+    /// one must be one if a Flagbearer is among `options` (an earlier one
+    /// is left free, since a later one can still satisfy the rule; a
+    /// variable group counts as one target). Returns whether `options` was
+    /// narrowed, so declining is no longer offered.
+    pub(super) fn force_flagbearer(
+        &self,
+        spell: ObjId,
+        specs: &[TargetSpec],
+        next: usize,
+        caster: PlayerId,
+        source: Option<ObjId>,
+        options: &mut Vec<Choice>,
+    ) -> bool {
+        let Some(fb) = self.pool.subtype_lookup("Flagbearer") else {
+            return false;
+        };
+        let is_fb = |id: ObjId| {
+            self.objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.characteristics(id).is_some_and(|c| c.has_subtype(fb))
+        };
+        let offered = |c: &Choice| matches!(c, Choice::Target(Target::Object(id)) if is_fb(*id));
+        if !options.iter().any(offered)
+            || self.objects[spell]
+                .targets
+                .iter()
+                .any(|t| matches!(t, Target::Object(id) if is_fb(*id)))
+        {
+            return false;
+        }
+        let later = specs.iter().skip(next + 1).any(|spec| {
+            self.battlefield.iter().any(|id| {
+                is_fb(*id) && self.is_legal_target_for(caster, *spec, Target::Object(*id), source)
+            })
+        });
+        if later {
+            return false;
+        }
+        options.retain(offered);
+        true
+    }
+
+    /// Target options for `spec` of stack object `spell` held to "that
+    /// player" (`ObjFilter::that_player`): a target controlled by the
+    /// triggering player or an earlier target's controller, and a target a
+    /// later one relates to only if it leaves that one a choice ("Target
+    /// creature an opponent controls deals damage ... to another target
+    /// creature that player controls", CR 601.2c).
+    pub(super) fn retain_that_player(
+        &self,
+        spell: ObjId,
+        specs: &[TargetSpec],
+        spec: TargetSpec,
+        options: &mut Vec<Choice>,
+    ) {
+        let o = &self.objects[spell];
+        let index = o.targets.len();
+        // "that share a card type" (`SameWhat::SharesType`) relates to an
+        // earlier target too.
+        let shares = matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } if matches!(
+                self.pool.filter(f).same,
+                Some(crate::card::Same {
+                    what: crate::card::SameWhat::SharesType
+                        | crate::card::SameWhat::SharesCreatureType
+                        | crate::card::SameWhat::DifferentController
+                        | crate::card::SameWhat::SameController,
+                    ..
+                })
+            )
+        );
+        if shares || self.that_player_of(spec).is_some() {
+            let trigger_player = o.ability.and_then(|a| a.trigger_player);
+            options.retain(|c| match c {
+                Choice::Target(t) => self.that_player_ok(spec, *t, trigger_player, &o.targets),
+                _ => true,
+            });
+        }
+        // "with lesser mana value", "other than that creature": against
+        // the triggering object.
+        if let Some(trigger_obj) = o.ability.and_then(|a| a.trigger_obj) {
+            options.retain(|c| match c {
+                Choice::Target(t) => self.trigger_rel_ok(spec, *t, Some(trigger_obj)),
+                _ => true,
+            });
+        }
+        let related: SmallVec<[usize; 2]> = (index + 1..specs.len())
+            .filter(|i| {
+                matches!(
+                    self.that_player_of(specs[*i]),
+                    Some(crate::card::ThatPlayer::ControllerOf(n)) if usize::from(n) == index
+                )
+            })
+            .collect();
+        if related.is_empty() {
+            return;
+        }
+        let source = Some(o.ability.map_or(spell, |a| a.source));
+        let n = u8::try_from(index).unwrap_or(u8::MAX);
+        options.retain(|c| match c {
+            Choice::Target(t) => related.iter().all(|i| {
+                matches!(specs[*i], TargetSpec::UpTo(_))
+                    || self.related_target_exists(o.controller, specs, *i, *t, n, source)
+            }),
+            _ => true,
+        });
+    }
+
+    /// The "that player" relation of a target spec's filter, if any.
+    pub(super) fn that_player_of(&self, spec: TargetSpec) -> Option<crate::card::ThatPlayer> {
+        match self.pool.base_spec(spec) {
+            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } => {
+                self.pool.filter(f).that_player
+            }
+            _ => None,
+        }
+    }
+
+    /// `starts`: where each part of a combined mode after the first begins
+    /// (targets of different parts may be the same object).
+    fn plain_targets_in_parts(
+        &self,
+        p: PlayerId,
+        all: &[TargetSpec],
+        starts: &[usize],
+        source: Option<ObjId>,
+    ) -> bool {
+        all.iter().enumerate().all(|(i, s)| {
+            let lo = starts
+                .iter()
+                .copied()
+                .filter(|&b| b <= i)
+                .max()
+                .unwrap_or(0);
+            let hi = starts
+                .iter()
+                .copied()
+                .filter(|&b| b > i)
+                .min()
+                .unwrap_or(all.len());
+            self.plain_target_available(p, &all[lo..hi.max(lo)], *s, source)
+        })
+    }
+
+    /// Whether `s`, one of `specs`, has enough legal targets: CR 115.3,
+    /// "two target lands" needs two different lands.
+    fn plain_target_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        s: TargetSpec,
+        source: Option<ObjId>,
+    ) -> bool {
+        match s {
+            TargetSpec::UpTo(_) => true,
+            // "One or two target creatures" needs one; X can be 0.
+            TargetSpec::Many(i) => match self.pool.many(i).min {
+                crate::card::Num::N(n) => self.has_legal_targets(p, s, source, n as usize),
+                _ => true,
+            },
+            // "Move all counters from target creature onto another target
+            // creature": the other target is a different creature too.
+            TargetSpec::OtherCreature | TargetSpec::OtherPermanent | TargetSpec::AnyOther => {
+                let base = match s {
+                    TargetSpec::OtherCreature => TargetSpec::Creature,
+                    TargetSpec::AnyOther => TargetSpec::Any,
+                    _ => TargetSpec::Permanent,
+                };
+                let need = specs.iter().filter(|x| **x == s || **x == base).count();
+                self.has_legal_targets(p, s, source, need)
+            }
+            _ => {
+                let need = specs.iter().filter(|x| **x == s).count();
+                self.has_legal_targets(p, s, source, need)
+            }
+        }
+    }
+
+    /// The permanents a stack object targets become its targets (CR 115.?):
+    /// "becomes the target of a spell or ability" triggers see it.
+    fn emit_targeted(&mut self, obj: ObjId) {
+        self.check_crime(obj);
+        self.emit_targeted_objects(obj);
+    }
+
+    /// CR 700.13: targeting an opponent, anything an opponent controls,
+    /// or a card in an opponent's graveyard is a crime, once per spell or
+    /// ability however many such targets it has.
+    fn check_crime(&mut self, obj: ObjId) {
+        let who = self.objects[obj].controller;
+        if self.objects[obj].targets.iter().any(|t| match t {
+            Target::Player(p) => *p != who,
+            Target::Object(id) => self.objects.get(*id).is_some_and(|o| {
+                if o.zone == Zone::Graveyard {
+                    o.owner != who
+                } else {
+                    o.controller != who && matches!(o.zone, Zone::Battlefield | Zone::Stack)
+                }
+            }),
+        }) {
+            self.log_event(crate::card::TurnEvent::Crime, who, 1);
+            self.emit(Event::CommittedCrime { player: who });
+        }
+    }
+
+    /// The permanents a stack object targets become its targets.
+    fn emit_targeted_objects(&mut self, obj: ObjId) {
+        // "Whenever a player or permanent becomes the target of an ability
+        // you control" (Loki): players too, only while one watches.
+        if self.player_target_watchers > 0 {
+            let players: SmallVec<[PlayerId; 2]> = self.objects[obj]
+                .targets
+                .iter()
+                .filter_map(|t| match t {
+                    Target::Player(p) => Some(*p),
+                    Target::Object(_) => None,
+                })
+                .collect();
+            for player in players {
+                self.emit(Event::PlayerTargeted { player, by: obj });
+            }
+        }
+        let targets: SmallVec<[ObjId; 2]> = self.objects[obj]
+            .targets
+            .iter()
+            .filter(|t| !t.is_none())
+            .filter_map(|t| match t {
+                Target::Object(id) => Some(*id),
+                Target::Player(_) => None,
+            })
+            .collect();
+        for target in targets {
+            self.emit(Event::Targeted { target, by: obj });
+            // Valiant: the first time each turn its controller targets it
+            // (the trigger above saw it unrecorded).
+            if self.valiant_watchers > 0
+                && !self.targeted_by_controller.contains(&target)
+                && self.objects.get(target).is_some_and(|t| {
+                    t.zone == Zone::Battlefield && t.controller == self.objects[obj].controller
+                })
+            {
+                self.targeted_by_controller.push(target);
+            }
+        }
+    }
+
+    /// The modes of a modal spell being cast that have their targets
+    /// (CR 601.2b).
+    pub(super) fn mode_options(&self, spell: ObjId) -> Vec<Choice> {
+        let o = &self.objects[spell];
+        let Some(modes) = self.modes_of(spell) else {
+            return Vec::new();
+        };
+        let source = Some(o.ability.map_or(spell, |a| a.source));
+        let def = self.pool.get(o.def);
+        // CR 702.172a: a spree spell's modes cost more; those the caster
+        // can pay for (all of them if none, so the cast can go on to fail
+        // at payment rather than offer nothing).
+        if (!def.spree.is_empty() || !def.tiered.is_empty()) && o.kind == ObjKind::Card {
+            let with_targets: Vec<usize> = modes
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| self.mode_targets_available(o.controller, m, source))
+                .map(|(i, _)| i)
+                .collect();
+            let other = o.cast.other_cost();
+            let payable: Vec<Choice> = with_targets
+                .iter()
+                .filter(|i| {
+                    let req = self.spell_requirements_mode(
+                        spell,
+                        0,
+                        other,
+                        u8::try_from(**i).unwrap_or(0),
+                    );
+                    // As the offer judged it (`basis_payable`): mana from
+                    // activated mana abilities counts.
+                    let ps = self.player(o.controller);
+                    self.payable(
+                        o.controller,
+                        &self.spell_sources(spell),
+                        &ps.mana_pool,
+                        &req,
+                        ps.life,
+                        None,
+                    )
+                })
+                .map(|i| Choice::Mode(*i))
+                .collect();
+            return if payable.is_empty() {
+                with_targets.into_iter().map(Choice::Mode).collect()
+            } else {
+                payable
+            };
+        }
+        modes
+            .iter()
+            .enumerate()
+            .filter(|(i, m)| {
+                // "Choose one that hasn't been chosen" (CR 700.2).
+                o.ability
+                    .is_none_or(|a| !self.mode_used(a.source, a.ability, *i, m))
+            })
+            .filter(|(_, m)| self.mode_targets_available(o.controller, m, source))
+            .filter(|(_, m)| {
+                // "Choose one. If ..., choose both instead." (CR 700.2).
+                let Some(mi) = def.modes_if.filter(|_| o.kind == ObjKind::Card) else {
+                    return true;
+                };
+                // A condition on a cost announced with the modes (CR
+                // 601.2b: kicker, teamwork, an optional additional cost):
+                // the larger choice commits to paying it, so it needs the
+                // cost to be payable now (`linked_cost_answer`).
+                if let Some(payable) = self.mode_linked_cost(spell) {
+                    return m.split.is_none() || payable;
+                }
+                let holds = self.condition_now(self.pool.condition(mi.cond), o.controller, spell);
+                if m.split.is_some() {
+                    holds
+                } else {
+                    !(holds && mi.must)
+                }
+            })
+            .filter(|(i, m)| {
+                // Entwined or escalated, the spell costs more (CR 702.42a,
+                // 702.120a).
+                if m.split.is_none() || o.kind == ObjKind::Ability {
+                    return true;
+                }
+                if def.escalate.is_none() && def.entwine.is_none() {
+                    return true;
+                }
+                // What the spell costs with this mode (`cost_of`: the
+                // entwine or escalate cost on top of what it costs the way
+                // it is cast).
+                let req = self.spell_requirements_mode(
+                    spell,
+                    0,
+                    o.cast.other_cost(),
+                    u8::try_from(*i).unwrap_or(0),
+                );
+                self.spell_payable(o.controller, spell, &req)
+            })
+            .map(|(i, _)| Choice::Mode(i))
+            .collect()
+    }
+
     /// CR 602.2b, 601.2g–h: pay the ability's costs. The source is tapped
     /// first so that it is not also tapped for mana; sacrifices come last,
     /// so a "sacrifice ~" source is still there to be tapped.
-    fn finish_activation(&mut self, obj: ObjId, sacrifice: Option<ObjId>) {
+    #[allow(clippy::too_many_lines)] // one step per kind of cost
+    pub(super) fn finish_activation(
+        &mut self,
+        obj: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    ) {
         let o = &self.objects[obj];
         let (controller, def) = (o.controller, o.def);
         let sa = o.ability.expect("ability object");
-        let AbilityDef::Activated(ab) = self.pool.ability(sa.ability).clone() else {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let AbilityDef::Activated(ab) = pool.ability(sa.ability) else {
             unreachable!("checked by finish_ability_targets");
         };
+        // CR 602.2b, 601.2b: how its Phyrexian symbols are paid is
+        // announced before the costs are paid; the player chooses when
+        // more than one way can be paid.
+        let mut life_symbols = None;
+        if ab.cost.mana.requirements(0).phyrexian_count() > 0 && !ab.is_mana_ability() {
+            if let Some(i) = self.phyrexian_life.iter().position(|(s, _)| *s == obj) {
+                life_symbols = Some(self.phyrexian_life.swap_remove(i).1);
+            } else {
+                match self.phyrexian_options(obj, sacrifice).as_slice() {
+                    [] => {}
+                    [k] => life_symbols = Some(u8::try_from(*k).unwrap_or(u8::MAX)),
+                    _ => {
+                        self.flow = crate::state::Flow::ChoosingPhyrexian {
+                            spell: obj,
+                            sacrifice,
+                            discard,
+                        };
+                        return;
+                    }
+                }
+            }
+        }
         if ab.cost.tap {
             self.tap(sa.source);
         }
-        self.pay(controller, &ab.cost.mana.requirements(0));
-        match ab.cost.sacrifice {
-            Some(SacCost::This) => self.sacrifice(sa.source),
-            Some(SacCost::Filter(_)) => {
-                if let Some(s) = sacrifice {
-                    self.sacrifice(s);
-                }
-            }
-            None => {}
+        if ab.cost.untap {
+            self.untap(sa.source);
         }
+        // "Tap two untapped Beasts you control": before the mana.
+        let mut sacrifice = sacrifice;
+        let mut tapped_paid: SmallVec<[ObjId; 2]> = SmallVec::new();
+        if let (true, Some(SacCost::Filter(f))) = (ab.cost.taps_chosen(), &ab.cost.sacrifice)
+            && (ab.cost.sacrifice_any == 0 || self.x_of(obj) > 0)
+        {
+            let sources = self.ability_sources(controller, sa.source, ab);
+            // "Tap X untapped artifacts you control": X of them.
+            let n = if ab.cost.sacrifice_any > 0 {
+                self.x_of(obj) as usize
+            } else {
+                ab.cost.chosen_count()
+            };
+            let req = self.activation_mana(sa.source, ab, controller);
+            let pays = |picks: &SmallVec<[ObjId; 4]>| {
+                self.tap_cost_pays(controller, ab, sa.source, &sources, &req, picks)
+            };
+            for c in self
+                .tap_picks_where(
+                    controller,
+                    f,
+                    sa.source,
+                    ab.cost.tap,
+                    n,
+                    sacrifice,
+                    &sources,
+                    pays,
+                )
+                .unwrap_or_default()
+            {
+                self.tap(c);
+                tapped_paid.push(c);
+            }
+            sacrifice = None;
+        }
+        let mut sources = self.ability_sources(controller, sa.source, ab);
+        let mut req = self.activation_mana_x(sa.source, ab, self.x_of(obj), controller);
+        if self.target_reduces(ab)
+            && let Some(t) = self.objects[obj].targets.first().copied()
+        {
+            self.reduce_for_target(controller, sa.source, ab, t, &mut req);
+        }
+        // CR 701.67a: a {T} source is tapped already, so it doesn't help.
+        if ab.cost.waterbend {
+            sources.extend(self.waterbend_sources(controller, req.generic, None));
+        }
+        if let Some(k) = life_symbols {
+            req.life_symbols = Some(k);
+            // The permanents tapped for the cost may have taken mana the
+            // announcement counted on: then any way.
+            let ps = self.player(controller);
+            if !self.payable(
+                controller,
+                &sources,
+                &ps.mana_pool,
+                &req,
+                ps.life,
+                Some(sa.source),
+            ) {
+                req.life_symbols = None;
+            }
+        }
+        self.pay_from(controller, &req, &sources, Some(sa.source));
+        if ab.is_equip() {
+            self.log_event(crate::card::TurnEvent::Equipped, controller, 1);
+        }
+        if ab.cost.crew > 0 {
+            for c in self.crew_choice(controller, sa.source, ab.cost.crew, ab.saddles()) {
+                self.tap(c);
+                self.crewed.push((sa.source, c));
+                self.emit(Event::Crewed {
+                    crew: c,
+                    vehicle: sa.source,
+                });
+            }
+        }
+        // CR 702.49a, c: return the unblocked attacker; the Ninja will
+        // attack what it was attacking.
+        if ab.keyword == Some(ActivatedKeyword::Ninjutsu)
+            && let Some(s) = sacrifice
+        {
+            // An earlier activation that never resolved (countered) left
+            // its entry behind.
+            self.ninjutsu.retain(|(c, _)| *c != sa.source);
+            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(s)) {
+                self.ninjutsu.push((sa.source, at.attacking));
+            }
+            if self.objects.contains_key(s) {
+                self.move_object(s, Zone::Hand, false);
+            }
+        }
+        if ab.cost.exile_self && self.objects[sa.source].zone == Zone::Graveyard
+            || ab.cost.exile_this && self.objects[sa.source].zone == Zone::Battlefield
+            || ab.cost.exile_hand && self.objects[sa.source].zone == Zone::Hand
+        {
+            self.move_object(sa.source, Zone::Exile, false);
+        }
+        let mut cycled = None;
+        if ab.cost.discard_self && self.objects[sa.source].zone == Zone::Hand {
+            let card_def = self.objects[sa.source].def;
+            self.discard_card(controller, sa.source);
+            if ab.cycling {
+                cycled = self.current_object(sa.source).map(|c| (c, card_def));
+            }
+        }
+        self.pay_costs_recorded(obj, |s| {
+            // "the tapped creature's power" (station, CR 702.184a).
+            for c in tapped_paid {
+                s.note_tapped_for_cost(c);
+            }
+            // "Exile X artifact cards from your graveyard": as many as the
+            // X announced (CR 602.2b, 601.2b).
+            // "Pay X life" likewise (CR 119.4, 602.2b): the ability's X,
+            // not the source's.
+            if ab.cost.life_x
+                || ab.cost.remove_x
+                || ab.cost.sacrifice_any > 0
+                || ab.cost.loyalty_x
+                || ab.cost.behold.as_ref().is_some_and(|b| b.x)
+                || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
+            {
+                let mut cost = ab.cost.clone();
+                if let Some(g) = &mut cost.exile_cards
+                    && g.x
+                {
+                    g.n = s.x_of(obj);
+                }
+                if cost.life_x {
+                    cost.life_x = false;
+                    cost.life = cost.life.saturating_add(s.x_of(obj));
+                }
+                if cost.remove_x
+                    && let Some((_, n)) = &mut cost.remove_counters
+                {
+                    *n = s.x_of(obj);
+                }
+                if cost.loyalty_x {
+                    cost.loyalty = -i32::try_from(s.x_of(obj)).unwrap_or(i32::MAX);
+                }
+                // "Sacrifice X Goats": X of them, the engine's pick (the
+                // tapped ones are tapped above).
+                if cost.sacrifice_any > 0 {
+                    cost.count = s.x_of(obj);
+                    if cost.count == 0 || cost.taps_chosen() {
+                        cost.sacrifice = None;
+                    }
+                }
+                if let Some(b) = &mut cost.behold
+                    && b.x
+                {
+                    b.n = s.x_of(obj);
+                }
+                s.pay_other_costs(controller, &cost, sa.source, sacrifice, discard);
+            } else {
+                s.pay_other_costs(controller, &ab.cost, sa.source, sacrifice, discard);
+            }
+        });
         self.emit(Event::Activated {
             obj,
             source: sa.source,
             def,
         });
+        // CR 702.29d: "when you cycle" triggers as the cycling ability is
+        // activated, so they resolve before it.
+        if let Some((card, def)) = cycled {
+            let x = self.x_of(obj);
+            self.emit(Event::Cycled {
+                player: controller,
+                card,
+                def,
+                x,
+            });
+        }
+        // CR 605.3b: a mana ability doesn't use the stack.
+        if ab.is_mana_ability() {
+            let before = (self.mana_trigger_sources > 0 && ab.cost.tap).then(|| {
+                (
+                    self.player(controller).mana_pool,
+                    self.restricted_pool.len(),
+                )
+            });
+            self.resolve_top();
+            // CR 605.4a: mana abilities it triggered by tapping its source
+            // for mana resolve right after it.
+            if let Some((pool, restricted)) = before {
+                let after = self.player(controller).mana_pool;
+                let mut made = crate::mana::ManaPool::default();
+                for c in 0..5 {
+                    made.colored[c] = after.colored[c].saturating_sub(pool.colored[c]);
+                }
+                made.colorless = after.colorless.saturating_sub(pool.colorless);
+                for r in self.restricted_pool.iter().skip(restricted) {
+                    made.add(r.mana);
+                }
+                self.tapped_produced = made;
+                self.fire_mana_triggers(sa.source);
+                self.emit(Event::TappedForMana { obj: sa.source });
+            }
+        }
         self.give_priority(controller);
     }
 
-    pub(super) fn legal_targets(&self, caster: PlayerId, spec: TargetSpec) -> Vec<Target> {
+    /// Strive: whether `spell` could still be paid for with one more
+    /// target.
+    pub(super) fn strive_payable(&self, spell: ObjId) -> bool {
+        let o = &self.objects[spell];
+        let Some(s) = &self.pool.get(o.def).strive else {
+            return true;
+        };
+        let mut req = self.spell_requirements(spell, self.x_of(spell));
+        req.add(&s.requirements(0));
+        let sources = self.spell_sources(spell);
+        let ps = self.player(o.controller);
+        self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
+    }
+
+    /// Whether `spell` could be paid for with `t` as its next target, the
+    /// specs in `later` still to be chosen: "if it targets ..." is any of
+    /// its targets, so a cheaper cost still counts when a later spec has a
+    /// fitting legal target.
+    pub(super) fn target_payable(&self, spell: ObjId, t: Target, later: &[TargetSpec]) -> bool {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let Some(tc) = &def.target_cost else {
+            return true;
+        };
+        let fits = |t: &Target| self.target_fits(&tc.1, *t, o.controller, spell);
+        // `spell_requirements` counts the targets chosen so far.
+        let mut req = self.spell_requirements(spell, self.x_of(spell));
+        if !o.targets.iter().any(fits)
+            && (fits(&t)
+                || (tc.0 < 0
+                    && later.iter().any(|s| {
+                        self.legal_targets(o.controller, *s, Some(spell))
+                            .iter()
+                            .any(fits)
+                    })))
+        {
+            adjust_generic(&mut req, tc.0);
+            ways::reduce_colors(&mut req, def.target_cost_colors);
+        }
+        let sources = self.spell_sources(spell);
+        let ps = self.player(o.controller);
+        self.payable(o.controller, &sources, &ps.mana_pool, &req, ps.life, None)
+    }
+
+    /// Whether `t` matches a target-cost filter (a permanent's current
+    /// characteristics and state).
+    pub(super) fn target_fits(
+        &self,
+        f: &crate::card::ObjFilter,
+        t: Target,
+        p: PlayerId,
+        source: ObjId,
+    ) -> bool {
+        let Target::Object(id) = t else {
+            return false;
+        };
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        self.characteristics(id)
+            .is_some_and(|c| f.matches(id, o.controller, &c, Some(source), Some(p)))
+            && self.status_ok(f, id)
+    }
+
+    /// Legal targets for `spec` chosen by `caster`, for a spell or an
+    /// ability of `source`.
+    pub(super) fn legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+    ) -> Vec<Target> {
         let mut out = Vec::new();
+        self.visit_legal_targets(caster, spec, source, |t| {
+            out.push(t);
+            true
+        });
+        out
+    }
+
+    /// Whether `spec` has at least `n` legal targets (`legal_targets`
+    /// without collecting them, stopping at the `n`th): asked for every
+    /// castable card at every priority.
+    fn has_legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+        n: usize,
+    ) -> bool {
+        let mut found = 0;
+        n == 0
+            || !self.visit_legal_targets(caster, spec, source, |_| {
+                found += 1;
+                found < n
+            })
+    }
+
+    /// Call `f` with each legal target of `legal_targets`, in its order,
+    /// while `f` returns true; false if `f` stopped the walk.
+    fn visit_legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+        mut f: impl FnMut(Target) -> bool,
+    ) -> bool {
+        let spec = self.pool.base_spec(spec);
+        if spec.is_graveyard() {
+            for p in self.players_in_game() {
+                for id in &self.player(p).graveyard {
+                    let t = Target::Object(*id);
+                    // A spell cast from a graveyard is on the stack by the
+                    // time it targets (CR 601.2a, 601.2c).
+                    if Some(*id) != source
+                        && self.is_legal_target_for(caster, spec, t, source)
+                        && !f(t)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        if spec.is_exile() || matches!(spec, TargetSpec::PermanentOrSuspended(_)) {
+            for p in self.players_in_game() {
+                for id in &self.player(p).exile {
+                    let t = Target::Object(*id);
+                    if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                        return false;
+                    }
+                }
+            }
+            // "target permanent or suspended card": the permanents too.
+            if spec.is_exile() {
+                return true;
+            }
+        }
+        if spec.is_spell() || matches!(spec, TargetSpec::SpellOr(_)) {
+            for id in &self.stack {
+                let t = Target::Object(*id);
+                if Some(*id) != source && self.is_legal_target_for(caster, spec, t, source) && !f(t)
+                {
+                    return false;
+                }
+            }
+            if spec.is_spell() {
+                return true;
+            }
+        }
         for id in &self.battlefield {
             let t = Target::Object(*id);
-            if self.is_legal_target(caster, spec, t) {
-                out.push(t);
+            if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                return false;
             }
         }
         for p in self.players_in_game() {
             let t = Target::Player(p);
-            if self.is_legal_target(caster, spec, t) {
-                out.push(t);
+            if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                return false;
             }
         }
-        out
+        true
     }
 
     /// Untapped mana sources `p` controls, as (object, mana produced): one
@@ -241,17 +8281,72 @@ impl GameState {
     /// on the card. Both are read from current characteristics, so a land
     /// turned into a Mountain taps for red.
     pub(super) fn mana_sources(&self, p: PlayerId) -> Sources {
+        let Some((slot, key)) = self.mana_key(p) else {
+            return self.mana_sources_uncached(p);
+        };
+        {
+            let cache = self.mana_cache.borrow();
+            let (cv, taps, turn, cached) = &cache[slot];
+            if (*cv, *taps, *turn) == key {
+                // A copy of the slice, not `clone` (which pushes entry by
+                // entry).
+                return Sources::from_slice(cached);
+            }
+        }
+        let fresh = self.mana_sources_uncached(p);
+        // Not while a priority listing holds the cache (`mana_sources_ref`):
+        // the list is then worked out afresh each time.
+        if let Ok(mut cache) = self.mana_cache.try_borrow_mut() {
+            cache[slot] = (key.0, key.1, key.2, Sources::from_slice(&fresh));
+        }
+        fresh
+    }
+
+    /// `mana_sources` for a priority listing, which runs at every priority:
+    /// the cached list itself, borrowed, rather than a copy.
+    pub(super) fn mana_sources_ref(&self, p: PlayerId) -> SourcesRef<'_> {
+        if let Some((slot, key)) = self.mana_key(p) {
+            let cache = self.mana_cache.borrow();
+            let (cv, taps, turn, _) = &cache[slot];
+            if (*cv, *taps, *turn) == key {
+                return SourcesRef::Cached(std::cell::Ref::map(cache, |c| &c[slot].3));
+            }
+        }
+        SourcesRef::Fresh(self.mana_sources(p))
+    }
+
+    /// The slot of `mana_cache` that holds `p`'s mana sources and the key
+    /// they are good for; `None` for a player it doesn't keep (beyond the
+    /// first two: each player's list has a slot of its own) or a state it
+    /// can't key (characteristics version 0).
+    fn mana_key(&self, p: PlayerId) -> Option<(usize, (u64, u32, u32))> {
+        // A mana ability borrowed from the top card of a library
+        // (Conspicuous Snoop) changes with that card, which no `cbump`
+        // marks: the tops are mixed in while such a static is in play.
+        let cv = if self.top_static_sources > 0 {
+            self.cversion ^ self.top_key().wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        } else {
+            self.cversion
+        };
+        (p.index() < 2 && cv != 0)
+            .then(|| (p.index(), (cv, self.tap_epoch[p.index()], self.turn_number)))
+    }
+
+    fn mana_sources_uncached(&self, p: PlayerId) -> Sources {
         let mut out = Sources::new();
         // Sources with other uses (creatures, permanents with activated
         // abilities such as Mishra's Factory) are listed last so that the
         // canonical payment plan taps plain lands first.
         let mut later = Sources::new();
+        let mut any_sacrificed = false;
+        // One current borrow of the characteristics for the walk.
+        let chars = self.battlefield_chars();
         for id in self.permanents_of(p) {
             let o = &self.objects[id];
             if o.tapped {
                 continue;
             }
-            let Some(c) = self.characteristics(id) else {
+            let Some(c) = chars.get(id, o) else {
                 continue;
             };
             // CR 302.6: a creature's {T} abilities, mana abilities included,
@@ -259,8 +8354,17 @@ impl GameState {
             if c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste) {
                 continue;
             }
-            let other_use = c.is_creature()
-                || (self.activated_sources > 0 && self.pool.get(o.def).has_activated());
+            // CR 602.5: no activated abilities, mana abilities included
+            // (Encrust on a mana artifact; Voidstone Gargoyle's chosen
+            // name).
+            if c.has(Keyword::CantActivate)
+                || (self.player_static_sources > 0
+                    && (self.name_cant_activate(id, true) || self.activation_silenced(p, id, true)))
+            {
+                continue;
+            }
+            let other_use =
+                c.is_creature() || (self.activated_sources > 0 && self.flags_of(o).has_activated());
             let list = if other_use { &mut later } else { &mut out };
             if c.is_land() {
                 for s in &c.subtypes {
@@ -270,78 +8374,2252 @@ impl GameState {
                 }
             }
             for a in &c.abilities {
-                if let AbilityDef::TapForMana(m) = self.pool.ability(*a) {
-                    list.push((id, *m));
+                match self.pool.ability(*a) {
+                    // The color chosen as it entered; none, no mana.
+                    AbilityDef::TapForMana(Mana::Chosen) => {
+                        if let Some(c) = o.chosen.color() {
+                            list.push((id, Mana::Colored(c)));
+                        }
+                    }
+                    AbilityDef::TapForMana(m) => list.push((id, *m)),
+                    // Sources that sacrifice themselves go after the rest.
+                    AbilityDef::SacForMana(_) => any_sacrificed = true,
+                    _ => {}
                 }
             }
         }
+        drop(chars);
         out.extend(later);
+        if any_sacrificed {
+            for id in self.permanents_of(p) {
+                let o = &self.objects[id];
+                if o.tapped {
+                    continue;
+                }
+                let Some(c) = self.characteristics(id) else {
+                    continue;
+                };
+                if (c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste))
+                    || c.has(Keyword::CantActivate)
+                    || (self.player_static_sources > 0
+                        && (self.name_cant_activate(id, true)
+                            || self.activation_silenced(p, id, true)))
+                {
+                    continue;
+                }
+                for a in &c.abilities {
+                    match self.pool.ability(*a) {
+                        AbilityDef::SacForMana(Mana::Chosen) => {
+                            if let Some(c) = o.chosen.color() {
+                                out.push((id, Mana::Colored(c)));
+                            }
+                        }
+                        AbilityDef::SacForMana(m) => out.push((id, *m)),
+                        _ => {}
+                    }
+                }
+            }
+        }
         out
     }
 
-    /// A canonical payment plan for `p`; see `payment_plan_from`.
-    pub(super) fn payment_plan(&self, p: PlayerId, req: &ManaRequirement) -> Option<Sources> {
-        payment_plan_from(&self.mana_sources(p), &self.player(p).mana_pool, req)
+    /// Whether `id` makes mana by sacrificing itself (and has no plain
+    /// `{T}` mana ability the plan could have used instead). Read from the
+    /// printed definition: no effect grants a sacrifice mana ability.
+    #[inline]
+    pub(super) fn sacrifices_for_mana(&self, id: ObjId) -> bool {
+        let def = self.pool.get(self.objects[id].def);
+        let mut sac = false;
+        for a in &def.ability_ids {
+            match self.pool.ability(*a) {
+                AbilityDef::TapForMana(_) => return false,
+                AbilityDef::SacForMana(_) => sac = true,
+                _ => {}
+            }
+        }
+        sac
+    }
+
+    /// Whether `p` could pay `req` with their mana sources (see `payable`).
+    pub(super) fn can_pay(&self, p: PlayerId, req: &ManaRequirement) -> bool {
+        let ps = self.player(p);
+        self.payable(p, &self.mana_sources(p), &ps.mana_pool, req, ps.life, None)
+    }
+
+    /// Whether `p` could pay `req` from `sources` and `pool`: the
+    /// canonical plan (`payment_plan_from`), else one that activates
+    /// `p`'s mana abilities (all but `exclude`'s, the source of an ability
+    /// being paid for; see `ability_mana`). `pay_from` pays the same way.
+    #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
+    #[inline(always)]
+    pub(super) fn payable(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        exclude: Option<ObjId>,
+    ) -> bool {
+        if req.snow > 0 {
+            return self.snow_payment(sources, pool, req, life).is_some();
+        }
+        payment_plan_from(sources, pool, req, life).is_some()
+            || (self.ability_mana_possible()
+                && self
+                    .ability_plan(p, sources, pool, req, life, exclude)
+                    .is_some())
+    }
+
+    /// `payable` once the permanents `gone` are tapped for a cost: `sources`
+    /// already lack them, and the mana abilities they would tap to
+    /// activate can't pay either (`ability_plan_tapping`).
+    pub(super) fn payable_tapping(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+        exclude: Option<ObjId>,
+        gone: &[ObjId],
+    ) -> bool {
+        let ps = self.player(p);
+        let (pool, life) = (&ps.mana_pool, ps.life);
+        if req.snow > 0 {
+            return self.snow_payment(sources, pool, req, life).is_some();
+        }
+        payment_plan_from(sources, pool, req, life).is_some()
+            || (self.ability_mana_possible()
+                && self
+                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone)
+                    .is_some())
+    }
+
+    /// Untapped sources of restricted mana `p` controls (CR 106.6) whose
+    /// mana may be spent on `spend`. Empty without any in play.
+    fn restricted_sources(&self, p: PlayerId, spend: Spend) -> Sources {
+        let mut out = Sources::new();
+        if !self.restricted_mana_possible() {
+            return out;
+        }
+        for id in self.permanents_of(p) {
+            let o = &self.objects[id];
+            if o.tapped || !self.flags_of(o).has_restricted_mana() {
+                continue;
+            }
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            // CR 302.6 and 602.5, as for the other sources.
+            if (c.is_creature() && !o.controlled_since_turn_start && !c.has(Keyword::Haste))
+                || c.has(Keyword::CantActivate)
+            {
+                continue;
+            }
+            for a in &c.abilities {
+                let AbilityDef::RestrictedMana { mana, restriction } = self.pool.ability(*a) else {
+                    continue;
+                };
+                // "a creature spell of the chosen type": the type this
+                // permanent's controller chose as it entered.
+                let filled;
+                let restriction = if restriction.spells.as_ref().is_some_and(|f| f.chosen)
+                    || restriction
+                        .ability_source
+                        .as_ref()
+                        .is_some_and(|f| f.chosen)
+                {
+                    let fill = |f: &crate::card::ObjFilter| {
+                        if f.chosen {
+                            f.with_chosen(o.chosen)
+                        } else {
+                            f.clone()
+                        }
+                    };
+                    let mut r = restriction.clone();
+                    r.spells = restriction.spells.as_ref().map(fill);
+                    r.ability_source = restriction.ability_source.as_ref().map(fill);
+                    filled = r;
+                    &filled
+                } else {
+                    restriction
+                };
+                if !self.spend_allowed(restriction, spend) {
+                    continue;
+                }
+                match *mana {
+                    Mana::Chosen => {
+                        if let Some(c) = o.chosen.color() {
+                            out.push((id, Mana::Colored(c)));
+                        }
+                    }
+                    m => out.push((id, m)),
+                }
+            }
+        }
+        if !self.restricted_pool.is_empty() {
+            self.pool_units_for(p, spend, &mut out);
+        }
+        out
+    }
+
+    /// Whether payment needs to look for restricted mana (CR 106.6): a
+    /// permanent with a restricted mana ability is in play, or restricted
+    /// mana is in a pool. Two loads on every payment check.
+    #[inline]
+    pub(super) fn restricted_mana_possible(&self) -> bool {
+        self.restricted_mana_sources != 0 || !self.restricted_pool.is_empty()
+    }
+
+    /// Whether restricted mana `r` may be spent on `spend` (CR 106.6).
+    fn spend_allowed(&self, r: &crate::card::ManaRestriction, spend: Spend) -> bool {
+        use crate::card::SpendWays;
+        let ways = r.ways;
+        let kicking = matches!(spend, Spend::Kicking(..));
+        match spend {
+            Spend::Spell(sc, id) | Spend::Kicking(sc, id) => {
+                if ways.0 == 0 && r.x_spells.is_none() {
+                    return self.restriction_allows_spell(r, sc, id, kicking);
+                }
+                let mut how = self.spell_ways(id);
+                if self.pool.is_face_down(sc.def) {
+                    how.0 |= SpendWays::FACE_DOWN;
+                }
+                let quals = ways.0 & SpendWays::SPELL_QUALIFIERS;
+                // "This mana can't be spent to cast spells from your hand.":
+                // any spell but those matching and cast that way.
+                let spell_ok = if r.wording == crate::card::SpendWording::CantCast && quals != 0 {
+                    !(r.spells
+                        .as_ref()
+                        .is_some_and(|f| f.matches_characteristics(sc))
+                        && how.0 & quals == quals)
+                } else {
+                    self.restriction_allows_spell(r, sc, id, kicking) && how.0 & quals == quals
+                };
+                spell_ok
+                    || (how.has(SpendWays::COST_X)
+                        && r.x_spells.as_ref().is_some_and(|f| {
+                            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
+                        }))
+                    || how.0 & ways.0 & SpendWays::COSTS != 0
+            }
+            Spend::Ability(src, how) => {
+                r.allows_abilities(src)
+                    || how.0 & ways.0 & (SpendWays::ABILITY_KINDS | SpendWays::COSTS) != 0
+            }
+            Spend::Foretell => r.foretell,
+            Spend::Special(how) => {
+                how.0 & ways.0 & (SpendWays::UNLOCK | SpendWays::FACE_UP | SpendWays::COSTS) != 0
+            }
+        }
+    }
+
+    /// `ManaRestriction::allows_spell`, with the filter's mana value
+    /// ("spells with mana value 5 or greater") judged too.
+    fn restriction_allows_spell(
+        &self,
+        r: &crate::card::ManaRestriction,
+        sc: &crate::state::Characteristics,
+        id: ObjId,
+        kicking: bool,
+    ) -> bool {
+        let matched = r.spells.as_ref().is_some_and(|f| {
+            if f.status.kicked || f.or.as_ref().is_some_and(|o| o.status.kicked) {
+                return self.kicked_spell_filter(f, sc, id, kicking);
+            }
+            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
+        });
+        if r.wording == crate::card::SpendWording::CantCast {
+            !matched
+        } else {
+            matched
+        }
+    }
+
+    /// A restriction's spell filter with "kicked" on a side ("an instant or
+    /// sorcery spell or a kicked spell"): that side matches a spell cast
+    /// with its kicker paid (CR 702.33d), or, while the kicker is being
+    /// weighed (`kicking`), one that would be. A card not yet cast isn't
+    /// kicked: the kicker is chosen on the stack (CR 601.2b).
+    #[cold]
+    #[inline(never)]
+    fn kicked_spell_filter(
+        &self,
+        f: &crate::card::ObjFilter,
+        sc: &crate::state::Characteristics,
+        id: ObjId,
+        kicking: bool,
+    ) -> bool {
+        let mut base = f.clone();
+        let alt = base.or.take();
+        let side = |g: &crate::card::ObjFilter| {
+            let mut g = g.clone();
+            let kicked = std::mem::take(&mut g.status.kicked);
+            g.matches_characteristics(sc)
+                && self.spell_mana_value_ok(&g, id)
+                && (!kicked
+                    || self.objects.get(id).is_some_and(|o| {
+                        let def = self.pool.get(o.def);
+                        o.zone == Zone::Stack
+                            && (def.kicker.is_some()
+                                || def.kicker_cost.is_some()
+                                || def.multikicker.is_some())
+                            && (kicking || o.cast.kicked())
+                    }))
+        };
+        side(&base) || alt.as_deref().is_some_and(side)
+    }
+
+    /// Whether the spell `id` (or the card, before it is cast) has the
+    /// mana value `f` asks for: its mana cost's, with X as chosen on the
+    /// stack (CR 202.3e) and 0 before.
+    fn spell_mana_value_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
+        let Some((cmp, n)) = f.mana_value else {
+            return true;
+        };
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let cost = &self.pool.get(o.def).mana_cost;
+        let mut mv = cost.mana_value();
+        if o.zone == Zone::Stack && cost.has_x() {
+            let xs = cost
+                .symbols()
+                .iter()
+                .filter(|s| **s == crate::mana::ManaSymbol::X)
+                .count();
+            mv += self.x_of(id) * u32::try_from(xs).unwrap_or(0);
+        }
+        cmp.holds(mv, u32::from(n))
+    }
+
+    /// How the spell `id` is cast, or would be from where it is now, for a
+    /// restriction (`SpendWays`): where from, face down or with flashback,
+    /// and its mana cost's {X} and {C}.
+    #[cold]
+    #[inline(never)]
+    fn spell_ways(&self, id: ObjId) -> crate::card::SpendWays {
+        use crate::card::SpendWays;
+        let Some(o) = self.objects.get(id) else {
+            return SpendWays::default();
+        };
+        let def = self.pool.get(o.def);
+        let mut w = SpendWays::of_cost(&def.mana_cost);
+        let from = if o.zone == Zone::Stack {
+            o.cast.cast_from()
+        } else {
+            Some(o.zone)
+        };
+        match from {
+            Some(Zone::Hand) => w.0 |= SpendWays::FROM_HAND,
+            Some(Zone::Graveyard) => {
+                w.0 |= SpendWays::FROM_GRAVEYARD | SpendWays::NOT_FROM_HAND;
+                if def.flashback.is_some() || o.cast.flashback() {
+                    w.0 |= SpendWays::FLASHBACK;
+                }
+            }
+            Some(Zone::Exile) => w.0 |= SpendWays::FROM_EXILE | SpendWays::NOT_FROM_HAND,
+            _ => w.0 |= SpendWays::NOT_FROM_HAND,
+        }
+        if self.pool.is_face_down(o.def) {
+            w.0 |= SpendWays::FACE_DOWN;
+        }
+        w
+    }
+
+    /// `p`'s restricted mana in the pool that may be spent on `spend`, as
+    /// sources (`pool_unit_id`), so that payment spends it after the
+    /// unrestricted pool and before tapping permanents.
+    #[cold]
+    #[inline(never)]
+    fn pool_units_for(&self, p: PlayerId, spend: Spend, out: &mut Sources) {
+        let mut units = Sources::new();
+        for (i, u) in self.restricted_pool.iter().enumerate() {
+            if u.player != p {
+                continue;
+            }
+            if self.spend_allowed(&u.restriction, spend) {
+                units.push((pool_unit_id(i), u.mana));
+            }
+        }
+        units.extend_from_slice(out);
+        *out = units;
+    }
+
+    /// Spend the restricted pool mana `plan` names (CR 106.6): each unit
+    /// moves into the pool, to be paid from there with the rest. The rest
+    /// of the plan.
+    #[cold]
+    #[inline(never)]
+    fn take_pool_units(&mut self, p: PlayerId, plan: &Sources) -> Sources {
+        let mut taken: SmallVec<[usize; 4]> = SmallVec::new();
+        let mut rest = Sources::new();
+        for &(id, mana) in plan {
+            match pool_unit_index(id) {
+                Some(i) if i < self.restricted_pool.len() => {
+                    taken.push(i);
+                    self.player_mut(p).mana_pool.add(mana);
+                    if let Some(r) = &self.restricted_pool[i].rider {
+                        let r = (**r).clone();
+                        self.spent_riders.push((p, r));
+                    }
+                    if self.restricted_pool[i]
+                        .restriction
+                        .ways
+                        .has(crate::card::SpendWays::UNCOUNTERABLE)
+                    {
+                        self.spent_uncounterable = true;
+                    }
+                }
+                Some(_) => {}
+                None => rest.push((id, mana)),
+            }
+        }
+        taken.sort_unstable();
+        for i in taken.into_iter().rev() {
+            self.restricted_pool.remove(i);
+        }
+        rest
+    }
+
+    /// "When you spend this mana to cast a Dragon creature spell, ...":
+    /// the riders of the mana just spent to cast `spell` trigger if it
+    /// matches, "it" being that spell.
+    #[cold]
+    #[inline(never)]
+    fn fire_mana_riders(&mut self, spell: ObjId) {
+        let riders = std::mem::take(&mut self.spent_riders);
+        let Some(c) = self.characteristics(spell) else {
+            return;
+        };
+        let caster = self.objects[spell].controller;
+        for (p, r) in riders {
+            if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
+                let timestamp = self.tick();
+                self.pending_triggers.push(crate::state::PendingTrigger {
+                    controller: p,
+                    ability: crate::state::StackAbility {
+                        ability: r.ability,
+                        source: r.source,
+                        def: r.def,
+                        trigger_obj: Some(spell),
+                        trigger_player: None,
+                        trigger_amount: 0,
+                    },
+                    timestamp,
+                });
+            }
+        }
+    }
+
+    /// The chosen values in `r` filled in from `source` ("a creature spell
+    /// of the chosen type").
+    pub(super) fn filled_restriction(
+        &self,
+        r: &crate::card::ManaRestriction,
+        source: ObjId,
+    ) -> crate::card::ManaRestriction {
+        let chosen = r.spells.as_ref().is_some_and(|f| f.chosen)
+            || r.ability_source.as_ref().is_some_and(|f| f.chosen);
+        let mut out = r.clone();
+        if chosen {
+            let c = self
+                .objects
+                .get(source)
+                .map(|o| o.chosen)
+                .unwrap_or_default();
+            let fill = |f: &crate::card::ObjFilter| {
+                if f.chosen {
+                    f.with_chosen(c)
+                } else {
+                    f.clone()
+                }
+            };
+            out.spells = r.spells.as_ref().map(fill);
+            out.ability_source = r.ability_source.as_ref().map(fill);
+        }
+        out
+    }
+
+    /// `sources` with the restricted sources whose mana may be spent on
+    /// `spend` in front, so that the canonical plan spends restricted mana
+    /// before mana that could pay for anything; `None` when there are
+    /// none (the common case, at the cost of one counter check).
+    fn with_restricted(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        spend: Spend,
+    ) -> Option<Sources> {
+        if !self.restricted_mana_possible() {
+            return None;
+        }
+        let mut all = self.restricted_sources(p, spend);
+        if all.is_empty() {
+            return None;
+        }
+        all.extend_from_slice(sources);
+        Some(all)
+    }
+
+    /// Whether `p` could pay `req` from `sources` and the pool, restricted
+    /// mana included where `spend` allows it.
+    fn payable_for(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+        spend: Spend,
+    ) -> bool {
+        let ps = self.player(p);
+        match self.with_restricted(p, sources, spend) {
+            Some(all) => self.payable(p, &all, &ps.mana_pool, req, ps.life, None),
+            None => self.payable(p, sources, &ps.mana_pool, req, ps.life, None),
+        }
+    }
+
+    /// Whether `p` could pay `req` to cast `card` (its current
+    /// characteristics), restricted mana included.
+    pub(super) fn spell_payable(&self, p: PlayerId, card: ObjId, req: &ManaRequirement) -> bool {
+        if !self.restricted_mana_possible() {
+            return self.can_pay(p, req);
+        }
+        let Some(c) = self.characteristics(card) else {
+            return false;
+        };
+        self.payable_for(p, &self.mana_sources(p), req, Spend::Spell(&c, card))
+    }
+
+    /// The sources `p` may tap to activate an ability: restricted mana that
+    /// allows it first (CR 106.6).
+    fn ability_sources(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &crate::card::ActivatedAbility,
+    ) -> Sources {
+        let sources = self.mana_sources(p);
+        if !self.restricted_mana_possible() {
+            return sources;
+        }
+        let c = self.characteristics(source);
+        let ways = crate::card::SpendWays::of_ability(ab);
+        self.with_restricted(p, &sources, Spend::Ability(c.as_ref(), ways))
+            .unwrap_or(sources)
+    }
+
+    /// Exile `card` and make it plotted (CR 702.170a, 702.170c): its owner
+    /// may cast it free as a sorcery from a later turn on. The exiled card.
+    pub(super) fn plot(&mut self, card: ObjId) -> ObjId {
+        let new = self.move_object(card, Zone::Exile, true);
+        self.mark_plotted(new);
+        new
+    }
+
+    /// "Unlock a locked door of target Room you control", "... of a Room
+    /// you control" (`own`), "Lock or unlock a door of target Room you
+    /// control" (`lock`), CR 709.5: the controller picks the Room and the
+    /// door as it resolves (CR 608.2d), each pair offered as a
+    /// `Choice::Unlock` (for `lock`, the door to lock or unlock).
+    fn door_effect(&mut self, ctx: &EffectCtx, what: Recipient, own: bool, lock: bool) {
+        let rooms: Vec<ObjId> = if own {
+            self.permanents_of(ctx.controller).collect()
+        } else {
+            self.recipients(ctx, what)
+                .into_iter()
+                .filter_map(|t| match t {
+                    Target::Object(id) => self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                        .then_some(id),
+                    Target::Player(_) => None,
+                })
+                .collect()
+        };
+        let mut options: Vec<Choice> = Vec::new();
+        for id in rooms {
+            let def = self.objects[id].def;
+            let Some(doors) = self.pool.get(def).doors.as_deref() else {
+                continue;
+            };
+            let unlocked = doors.unlocked(def);
+            for door in 0..2u8 {
+                if lock || !unlocked[usize::from(door)] {
+                    options.push(Choice::Unlock { obj: id, door });
+                }
+            }
+        }
+        let k = match options.len() {
+            0 => return,
+            1 => 0,
+            _ => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::ChooseOption { def },
+                    options.clone(),
+                )
+            }
+        };
+        let Choice::Unlock { obj, door } = options[k] else {
+            return;
+        };
+        let def = self.objects[obj].def;
+        let unlocked = self.pool.get(def).doors.as_deref().map(|d| d.unlocked(def));
+        if unlocked.is_some_and(|u| u[usize::from(door)]) {
+            self.lock(obj, door);
+        } else {
+            self.unlock(obj, door);
+        }
+    }
+
+    /// Player `p` manifests dread (CR 701.62a): looks at the top two cards
+    /// of their library, manifests one, and puts the other into their
+    /// graveyard. The manifested permanent, if any; "whenever you manifest
+    /// dread" triggers either way.
+    fn manifest_dread(&mut self, p: PlayerId) -> Option<ObjId> {
+        let top: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(2)
+            .copied()
+            .collect();
+        let mut new = None;
+        let mut milled = None;
+        if let Some(&first) = top.first() {
+            let pick = if top.len() > 1 {
+                let options: Vec<Choice> = top
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                top[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+            } else {
+                first
+            };
+            self.objects[pick].def = self.pool.face_down(false);
+            new = Some(self.put_onto_battlefield(pick, p));
+            for id in top {
+                if id != pick {
+                    let card = self.move_object(id, Zone::Graveyard, true);
+                    // Not if a replacement put it elsewhere (CR 614.6).
+                    if self
+                        .objects
+                        .get(card)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
+                        milled = Some(card);
+                    }
+                }
+            }
+        }
+        self.emit(Event::ManifestedDread { player: p, milled });
+        new
+    }
+
+    /// A card in exile becomes plotted (CR 702.170a, c).
+    fn mark_plotted(&mut self, new: ObjId) {
+        self.objects[new].alt = AltCast::Plotted;
+        let owner = self.objects[new].owner;
+        self.player_mut(owner).adventures_in_exile += 1;
+        self.exile_casts
+            .get_or_insert_with(Box::default)
+            .foretold_this_turn
+            .push(new);
+        // "When this card becomes plotted".
+        let def = self.objects[new].def;
+        let pool = std::sync::Arc::clone(&self.pool);
+        for a in &pool.get(def).ability_ids {
+            if let AbilityDef::Triggered(t) = pool.ability(*a)
+                && t.trigger == crate::card::TriggerSpec::BecomesPlotted
+            {
+                self.queue_builtin(owner, *a, new, def);
+            }
+        }
+    }
+
+    /// The sources `p` may tap to unlock a door (`unlock`) or turn a
+    /// permanent face up, paying `cost`: restricted mana that allows it
+    /// first (CR 106.6).
+    pub(super) fn special_sources(
+        &self,
+        p: PlayerId,
+        cost: &crate::mana::ManaCost,
+        unlock: bool,
+    ) -> Sources {
+        use crate::card::SpendWays;
+        let sources = self.mana_sources(p);
+        if !self.restricted_mana_possible() {
+            return sources;
+        }
+        let kind = if unlock {
+            SpendWays::UNLOCK
+        } else {
+            SpendWays::FACE_UP
+        };
+        let ways = SpendWays::of_cost(cost).with(kind);
+        self.with_restricted(p, &sources, Spend::Special(ways))
+            .unwrap_or(sources)
+    }
+
+    /// The sources `p` may tap to foretell a card (CR 702.143a): restricted
+    /// mana that allows it first.
+    pub(super) fn foretell_sources(&self, p: PlayerId) -> Sources {
+        let sources = self.mana_sources(p);
+        self.with_restricted(p, &sources, Spend::Foretell)
+            .unwrap_or(sources)
     }
 
     /// CR 601.2g–h: activate mana abilities per the plan, then pay from the
     /// pool.
+    /// The non-mana parts of a cost (CR 118.3): life, a sacrifice ("~" is
+    /// `this`), a discard. The choices were made as the spell or ability was
+    /// announced.
+    #[allow(clippy::too_many_lines)] // one block per cost part
+    fn pay_other_costs(
+        &mut self,
+        p: PlayerId,
+        cost: &Cost,
+        this: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    ) {
+        if cost.life > 0 {
+            self.change_life(p, -i32::try_from(cost.life).unwrap_or(i32::MAX));
+        }
+        // "Pay half your life, rounded up" (CR 107.1a).
+        if cost.half_life {
+            let life = self.player(p).life.max(0);
+            self.change_life(p, -(life - life / 2));
+        }
+        // CR 107.3: "pay X life", X announced as the spell was cast.
+        if cost.life_x {
+            let x = self.x_of(this);
+            self.change_life(p, -i32::try_from(x).unwrap_or(i32::MAX));
+        }
+        if let Some((k, n)) = cost.remove_counters {
+            // "Remove a +1/+1 counter from a creature you control".
+            // "Remove two +1/+1 counters from among artifacts you
+            // control".
+            if let Some(f) = &cost.remove_among {
+                for (from, m) in self.counters_among(p, f, k, n, this).unwrap_or_default() {
+                    self.remove_counters(from, k, m);
+                }
+            } else if let Some(from) = if cost.remove_from_creature {
+                self.counter_cost_creature(p, k, n)
+            } else {
+                Some(this)
+            } {
+                self.remove_counters(from, k, n);
+            }
+        }
+        // CR 701.43a: an exerted permanent won't untap during its
+        // controller's next untap step.
+        if cost.exert
+            && let Some(o) = self.objects.get_mut(this)
+        {
+            o.marks |= crate::state::OBJ_SKIP_UNTAP;
+        }
+        if cost.discard_hand {
+            let hand: Vec<ObjId> = self.player(p).hand.clone();
+            for c in hand {
+                self.discard_card(p, c);
+            }
+        }
+        // "Put a -1/-1 counter on this creature" (CR 118.3).
+        if let Some((k, n)) = cost.put_counters {
+            self.add_counters(this, k, n);
+        }
+        if cost.reveal_hand {
+            self.reveal_hand(p);
+        }
+        // CR 702.57a: "Reveal this card from your hand".
+        if cost.reveal_self
+            && let Some(o) = self.objects.get_mut(this)
+        {
+            o.revealed = u8::MAX;
+        }
+        if cost.energy > 0 {
+            let e = &mut self.player_mut(p).energy;
+            *e = e.saturating_sub(cost.energy);
+        }
+        if let Some(b) = &cost.behold {
+            self.pay_behold(p, b, this);
+        }
+        if cost.blight > 0
+            && let Some(c) = self.blight_pick(p)
+        {
+            self.add_counters(c, CounterKind::MinusOneMinusOne, cost.blight);
+        }
+        if cost.evidence > 0 {
+            self.collect_evidence(p, cost.evidence, this);
+        }
+        // A processor's cost (CR 400.3: to the owner's graveyard).
+        if cost.process > 0 {
+            for id in self
+                .process_candidates(p)
+                .into_iter()
+                .take(cost.process as usize)
+            {
+                self.move_object(id, Zone::Graveyard, false);
+            }
+        }
+        if cost.forage {
+            self.forage(p, this, None);
+        }
+        // CR 702.167a: craft's materials, a graveyard card first.
+        if let Some(f) = cost.craft.as_deref()
+            && let Some(m) = self.craft_candidates(p, f, this).first().copied()
+        {
+            self.move_object(m, Zone::Exile, true);
+        }
+        // CR 606.4: loyalty costs are counters put on or removed from the
+        // planeswalker.
+        if cost.loyalty > 0 {
+            self.add_counters(this, CounterKind::Loyalty, cost.loyalty.unsigned_abs());
+        } else if cost.loyalty < 0 {
+            self.remove_counters(this, CounterKind::Loyalty, cost.loyalty.unsigned_abs());
+        }
+        match cost.sacrifice {
+            Some(SacCost::This) => self.sacrifice(this),
+            // "Sacrifice Blazing Torch": the granter the choice carried.
+            Some(SacCost::Granter) => {
+                if let Some(g) = sacrifice
+                    && self.objects.contains_key(g)
+                {
+                    match cost.chosen {
+                        crate::card::ChosenCost::Sacrifice
+                        | crate::card::ChosenCost::Return
+                        | crate::card::ChosenCost::Exile => {
+                            self.sacrifice(g);
+                        }
+                        // "Tap Fishing Pole".
+                        crate::card::ChosenCost::Tap => {
+                            self.tap(g);
+                            self.note_tapped_for_cost(g);
+                        }
+                        // "Unattach Leonin Bola": it stays on the
+                        // battlefield, unattached (CR 701.3d).
+                        crate::card::ChosenCost::Unattach => {
+                            if let Some(from) = self.objects[g].attached_to.take() {
+                                self.cbump();
+                                self.emit(Event::Unattached { obj: g, from });
+                            }
+                        }
+                    }
+                }
+            }
+            // "Sacrifice X Goats" (an activated ability's, `sacrifice_any`):
+            // no first choice; the engine picks X.
+            Some(SacCost::Filter(ref f))
+                if sacrifice.is_none()
+                    && cost.sacrifice_any > 0
+                    && cost.chosen == crate::card::ChosenCost::Sacrifice =>
+            {
+                let picks: SmallVec<[ObjId; 4]> = self
+                    .sacrifice_candidates(p, f, this)
+                    .into_iter()
+                    .take(cost.count as usize)
+                    .collect();
+                for s in picks {
+                    self.sacrifice(s);
+                }
+            }
+            Some(SacCost::Filter(ref f)) => {
+                if let Some(first) = sacrifice {
+                    // "Sacrifice two Goblins": the chosen one, then the
+                    // engine's pick of the rest.
+                    let mut picks: SmallVec<[ObjId; 4]> = smallvec::smallvec![first];
+                    if cost.count > 1 {
+                        let rest = self.sacrifice_candidates(p, f, this);
+                        picks.extend(
+                            rest.into_iter()
+                                .filter(|c| *c != first)
+                                .take(cost.chosen_count() - 1),
+                        );
+                    }
+                    for s in picks {
+                        match cost.chosen {
+                            crate::card::ChosenCost::Sacrifice => self.sacrifice(s),
+                            crate::card::ChosenCost::Return => {
+                                self.move_object(s, Zone::Hand, false);
+                            }
+                            crate::card::ChosenCost::Exile => {
+                                self.move_object(s, Zone::Exile, false);
+                            }
+                            crate::card::ChosenCost::Tap => {
+                                self.tap(s);
+                                self.note_tapped_for_cost(s);
+                            }
+                            // Only with `SacCost::Granter` (the compiler's).
+                            crate::card::ChosenCost::Unattach => {}
+                        }
+                    }
+                }
+            }
+            None => {}
+        }
+        // "Exile two cards from your graveyard": the oldest that match,
+        // sparing what the spell or ability being paid for (the top of the
+        // stack) targets.
+        if let Some(g) = &cost.exile_cards {
+            let mut cands = self.exile_candidates(p, g.filter.as_ref(), this);
+            if g.top {
+                cands.reverse();
+            }
+            if let Some(top) = self.stack.last().and_then(|t| self.objects.get(*t)) {
+                cands.sort_by_key(|c| top.targets.contains(&Target::Object(*c)));
+            }
+            let gone: SmallVec<[ObjId; 8]> = cands.into_iter().take(g.n as usize).collect();
+            for id in gone {
+                self.move_object(id, Zone::Exile, true);
+            }
+        }
+        if cost.discard_random {
+            // CR 701.9b: the cards are chosen at random from the hand,
+            // drawing on the game's random number generator.
+            for _ in 0..cost.discard {
+                let n = self.player(p).hand.len();
+                if n == 0 {
+                    break;
+                }
+                let i = rand::Rng::random_range(&mut self.rng, 0..n);
+                let card = self.player(p).hand[i];
+                self.discard_card(p, card);
+            }
+        } else if cost.discard > 0
+            && let Some(c) = discard
+        {
+            self.discard_or_exile(p, c, cost.discard_exile);
+            // "Discard two cards": the chosen card, then the rest in hand
+            // order (the engine picks them).
+            for _ in 1..cost.discard {
+                let next = self.player(p).hand.iter().copied().find(|id| {
+                    *id != this
+                        && cost.discard_filter.as_ref().is_none_or(|f| {
+                            let o = &self.objects[*id];
+                            let ch = self.base_characteristics(o);
+                            f.matches(*id, o.owner, &ch, None, Some(p)) && self.status_ok(f, *id)
+                        })
+                });
+                let Some(n) = next else { break };
+                self.discard_or_exile(p, n, cost.discard_exile);
+            }
+        }
+    }
+
+    /// A card leaving the hand for a cost: discarded, or with
+    /// `Cost::discard_exile` exiled ("exile a blue card from your hand").
+    fn discard_or_exile(&mut self, p: PlayerId, card: ObjId, exile: bool) {
+        if exile {
+            self.move_object(card, Zone::Exile, true);
+        } else {
+            self.discard_card(p, card);
+        }
+    }
+
+    /// Remember a permanent tapped to pay a cost, for "the tapped
+    /// creature's power" as the ability resolves (`ThisWay::Tapped`).
+    fn note_tapped_for_cost(&mut self, id: ObjId) {
+        let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
+            return;
+        };
+        if let Some(log) = &mut self.this_way {
+            log.moved.push(crate::state::Moved {
+                old: id,
+                new: id,
+                from: Zone::Battlefield,
+                to: Zone::Battlefield,
+                owner,
+                sacrificed: false,
+                destroyed: false,
+            });
+        }
+    }
+
+    /// Pay costs for the stack object `obj`, remembering what they
+    /// sacrificed or discarded for "the sacrificed creature" and "If a
+    /// Saproling was sacrificed this way" as it resolves.
+    fn pay_costs_recorded(&mut self, obj: ObjId, pay: impl FnOnce(&mut Self)) {
+        let outer = self.this_way.replace(crate::state::ThisWayLog::default());
+        pay(self);
+        let paid = std::mem::replace(&mut self.this_way, outer).map(|l| l.moved);
+        if let Some(paid) = paid
+            && !paid.is_empty()
+        {
+            self.paid_costs.push((obj, paid));
+        }
+    }
+
+    /// Start recording what the resolution of stack object `obj` does
+    /// "this way" (CR 608.2c), beginning with what its costs paid; returns
+    /// the record of a resolution this one interrupts (a mana ability's),
+    /// for `end_this_way`.
+    pub(super) fn begin_this_way(&mut self, obj: ObjId) -> Option<crate::state::ThisWayLog> {
+        let mut log = crate::state::ThisWayLog::default();
+        if !self.paid_costs.is_empty()
+            && let Some(i) = self.paid_costs.iter().position(|(o, _)| *o == obj)
+        {
+            log.moved = self.paid_costs.swap_remove(i).1;
+        }
+        if !self.granters.is_empty()
+            && let Some(i) = self.granters.iter().position(|(o, _)| *o == obj)
+        {
+            log.granter = Some(self.granters.swap_remove(i).1);
+        }
+        self.this_way.replace(log)
+    }
+
+    pub(super) fn end_this_way(&mut self, outer: Option<crate::state::ThisWayLog>) {
+        self.this_way = outer;
+    }
+
     pub(super) fn pay(&mut self, p: PlayerId, req: &ManaRequirement) {
-        let plan = self
-            .payment_plan(p, req)
-            .expect("cast was offered only when payable");
-        for (id, mana) in plan {
+        let sources = self.mana_sources(p);
+        self.pay_from(p, req, &sources, None);
+    }
+
+    /// `pay` from these sources (a spell's, with convoke or improvise).
+    /// Restricted mana (CR 106.6) is in `sources` only where it may be
+    /// spent, and the plan taps a source only once the pool can't cover
+    /// that part of the cost, so all the mana it makes is spent here and
+    /// none is left in the pool to be spent on something else.
+    /// `exclude` is the source of an ability being paid for, whose own
+    /// mana abilities are not activated (see `payable`).
+    pub(super) fn pay_from(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        exclude: Option<ObjId>,
+    ) {
+        // Riders count only for the spell this payment casts.
+        if !self.spent_riders.is_empty() {
+            self.spent_riders.clear();
+        }
+        self.spent_uncounterable = false;
+        let ps = self.player(p);
+        if req.snow > 0 {
+            let (plan, req, life) = self
+                .snow_payment(sources, &ps.mana_pool, req, ps.life)
+                .expect("cast was offered only when payable");
+            self.tap_for_plan(p, &plan);
+            self.finish_payment(p, &req, life);
+            return;
+        }
+        let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, ps.life) else {
+            let plan = self
+                .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude)
+                .expect("cast was offered only when payable");
+            self.pay_with_abilities(p, plan);
+            return;
+        };
+        self.tap_for_plan(p, &plan);
+        self.finish_payment(p, &req, life);
+    }
+
+    /// A payment of `req`, which has `{S}` symbols (CR 107.4h): each paid
+    /// with the mana of a different snow source (a snow permanent) that the
+    /// plan taps, the rest planned as usual from the other sources and the
+    /// pool. Returns the plan, the requirement with `{S}` turned into
+    /// generic mana (paid from the pool once the snow sources' mana is
+    /// in it), and the life to pay. Mana already in the pool pays no
+    /// `{S}`: the pool doesn't remember where its mana came from.
+    #[cold]
+    #[inline(never)]
+    fn snow_payment(
+        &self,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+    ) -> Option<(Sources, ManaRequirement, u32)> {
+        let k = usize::try_from(req.snow).ok()?;
+        let mut rest = *req;
+        rest.snow = 0;
+        // Each snow source once, with the first mana it's listed for.
+        let mut snow: SmallVec<[(ObjId, Mana); 8]> = SmallVec::new();
+        for &(id, mana) in sources {
+            if snow.iter().any(|(s, _)| *s == id) {
+                continue;
+            }
+            let is_snow = self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow));
+            if is_snow {
+                snow.push((
+                    id,
+                    if mana == Mana::Any {
+                        Mana::Colorless
+                    } else {
+                        mana
+                    },
+                ));
+            }
+        }
+        if snow.len() < k {
+            return None;
+        }
+        // Every way to choose `k` of them, in order, until the rest of the
+        // cost can be paid without them.
+        let mut pick: SmallVec<[usize; 4]> = (0..k).collect();
+        loop {
+            let chosen = |id: ObjId| pick.iter().any(|i| snow[*i].0 == id);
+            let others: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| !chosen(*id))
+                .collect();
+            if let Some((plan, mut r, l)) = resolve_payment(&others, pool, &rest, life) {
+                let mut full: Sources = pick.iter().map(|i| snow[*i]).collect();
+                full.extend_from_slice(&plan);
+                r.generic += req.snow;
+                return Some((full, r, l));
+            }
+            // The next combination in lexicographic order.
+            let n = snow.len();
+            let mut i = k;
+            loop {
+                if i == 0 {
+                    return None;
+                }
+                i -= 1;
+                if pick[i] < n - k + i {
+                    break;
+                }
+            }
+            pick[i] += 1;
+            for j in i + 1..k {
+                pick[j] = pick[j - 1] + 1;
+            }
+        }
+    }
+
+    /// Whether `id` is a Cave, for "mana from a Cave".
+    #[cold]
+    fn is_cave(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.has_subtype(crate::card::Subtype::CAVE))
+    }
+
+    /// Whether `id` is a Treasure (CR 111.10a), for "mana from a Treasure".
+    #[cold]
+    fn is_treasure(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.has_subtype(crate::card::Subtype::TREASURE))
+    }
+
+    /// Pay for `spell`, whose text asks about the mana spent to cast it,
+    /// and record what was spent (CR 601.2h). The payment is the canonical
+    /// one, except that it spends what the text wants where it can: mana
+    /// of the colors a condition names (generic mana paid with them), as
+    /// many colors as it can for converge, Treasures first for "mana from
+    /// a Treasure". Every rider of this kind is a bonus, so the player
+    /// would choose that payment.
+    #[cold]
+    #[inline(never)]
+    fn pay_recorded(
+        &mut self,
+        spell: ObjId,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        want: crate::card::SpentUse,
+    ) {
+        let outer = self.spending.replace(crate::state::SpentMana::default());
+        if self.mana_from_watchers > 0 {
+            self.cast_sources.clear();
+        }
+        let ps = self.player(p);
+        let (pool, life) = (ps.mana_pool, ps.life);
+        let mut sources = sources.clone();
+        if want.cave {
+            // Caves first, so generic mana is paid with them.
+            let mut first: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| self.is_cave(*id))
+                .collect();
+            sources.retain(|e| !first.contains(e));
+            first.extend_from_slice(&sources);
+            sources = first;
+        }
+        if want.treasure > 0 {
+            // Treasures first, so generic mana is paid with them.
+            let mut first: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| self.is_treasure(*id))
+                .collect();
+            if want.treasure == 1 {
+                first.truncate(1);
+            }
+            sources.retain(|e| !first.contains(e));
+            first.extend_from_slice(&sources);
+            sources = first;
+        }
+        // Turn generic mana into the wanted colors, one at a time, while
+        // the cost stays payable.
+        let mut r = *req;
+        let fits = |r: &ManaRequirement| resolve_payment(&sources, &pool, r, life).is_some();
+        if fits(&r) {
+            let wants: SmallVec<[(usize, u32); 5]> = if want.converge {
+                (0..5).map(|i| (i, 1)).collect()
+            } else {
+                (0..5)
+                    .filter(|i| want.colors[*i] > 0)
+                    .map(|i| (i, u32::from(want.colors[i])))
+                    .collect()
+            };
+            for (ci, n) in wants {
+                while r.colored[ci] < n && r.generic > 0 {
+                    let mut next = r;
+                    next.generic -= 1;
+                    next.colored[ci] += 1;
+                    if !fits(&next) {
+                        break;
+                    }
+                    r = next;
+                }
+            }
+        }
+        self.pay_from(p, &r, &sources, None);
+        if self.mana_from_watchers > 0 {
+            for e in &mut self.cast_sources {
+                if slotmap::Key::is_null(&e.0) {
+                    e.0 = spell;
+                }
+            }
+        }
+        let spent = std::mem::replace(&mut self.spending, outer).unwrap_or_default();
+        self.spent_mana.push((spell, spent));
+    }
+
+    /// `n` mana permanent `id` made while a spell whose payment is
+    /// recorded is paid for: "mana from a Cave", and "using mana produced
+    /// by this" (`cast_sources`).
+    #[cold]
+    #[inline(never)]
+    fn note_spent_source(&mut self, id: ObjId, n: usize) {
+        if self.mana_from_watchers > 0 && !self.cast_sources.iter().any(|e| e.1 == id) {
+            self.cast_sources.push((ObjId::default(), id));
+        }
+        if self.is_cave(id)
+            && let Some(s) = &mut self.spending
+        {
+            s.cave = s.cave.saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
+        }
+    }
+
+    /// Tap (or, for delve, exile) the sources of a plan, adding their mana.
+    #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
+    #[inline(always)]
+    fn tap_for_plan(&mut self, p: PlayerId, plan: &Sources) {
+        let rest;
+        let plan = if self.restricted_pool.is_empty() {
+            plan
+        } else {
+            rest = self.take_pool_units(p, plan);
+            &rest
+        };
+        let (boosted, for_mana) = if self.mana_trigger_sources > 0 {
+            self.tapped_for_mana(p, plan)
+        } else {
+            (SmallVec::new(), SmallVec::new())
+        };
+        if self.restricted_mana_sources > 0 {
+            self.note_uncounterable(plan);
+        }
+        for &(id, mana) in plan {
+            // Delve's cards are exiled; everything else is tapped.
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+            {
+                self.move_object(id, Zone::Exile, true);
+                self.player_mut(p).mana_pool.add(mana);
+                continue;
+            }
             self.tap(id);
             self.player_mut(p).mana_pool.add(mana);
+            if self.spending.is_some() {
+                self.note_spent_source(id, 1);
+            }
+            if self.sacrifices_for_mana(id) {
+                if self.spending.is_some()
+                    && self.is_treasure(id)
+                    && let Some(s) = &mut self.spending
+                {
+                    s.treasure = s.treasure.saturating_add(1);
+                }
+                self.sacrifice(id);
+            }
         }
+        for id in boosted {
+            let mut made = crate::mana::ManaPool::default();
+            for &(src, mana) in plan {
+                if src == id {
+                    made.add(mana);
+                }
+            }
+            self.tapped_produced = made;
+            self.fire_mana_triggers(id);
+        }
+        for obj in for_mana {
+            self.emit(Event::TappedForMana { obj });
+        }
+    }
+
+    /// Whether `plan` taps a permanent for mana of a restricted mana
+    /// ability whose restriction says "and that spell can't be countered"
+    /// (Cavern of Souls): mana its other abilities couldn't make.
+    #[cold]
+    #[inline(never)]
+    fn note_uncounterable(&mut self, plan: &Sources) {
+        for &(id, mana) in plan {
+            let Some(o) = self.objects.get(id) else {
+                continue;
+            };
+            if o.zone != Zone::Battlefield || !self.flags_of(o).has_restricted_mana() {
+                continue;
+            }
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            let makes = |m: Mana| match (m, mana) {
+                (Mana::Any | Mana::Chosen, Mana::Colored(_)) => true,
+                (a, b) => a == b,
+            };
+            let mut restricted = false;
+            let mut unrestricted = false;
+            for a in &c.abilities {
+                match self.pool.ability(*a) {
+                    AbilityDef::RestrictedMana {
+                        mana: m,
+                        restriction,
+                    } if restriction.ways.has(crate::card::SpendWays::UNCOUNTERABLE)
+                        && makes(*m) =>
+                    {
+                        restricted = true;
+                    }
+                    AbilityDef::TapForMana(m) if makes(*m) => unrestricted = true,
+                    _ => {}
+                }
+            }
+            if restricted && !unrestricted {
+                self.spent_uncounterable = true;
+            }
+        }
+    }
+
+    /// The sources of `plan` tapped for mana (not tapped for convoke or
+    /// improvise, CR 702.51, 702.126) whose tapping triggers mana
+    /// abilities (CR 605.1b).
+    #[cold]
+    #[inline(never)]
+    fn tapped_for_mana(
+        &self,
+        p: PlayerId,
+        plan: &Sources,
+    ) -> (SmallVec<[ObjId; 2]>, SmallVec<[ObjId; 2]>) {
+        let sources = self.mana_sources(p);
+        let mut out = SmallVec::new();
+        let mut all: SmallVec<[ObjId; 2]> = SmallVec::new();
+        for (id, _) in plan {
+            let Some(o) = self.objects.get(*id) else {
+                continue;
+            };
+            if o.zone == Zone::Battlefield
+                && !all.contains(id)
+                && !o.tapped
+                && (sources.iter().any(|(s, _)| s == id) || self.flags_of(o).has_restricted_mana())
+            {
+                all.push(*id);
+                if self.mana_boosted(*id) {
+                    out.push(*id);
+                }
+            }
+        }
+        (out, all)
+    }
+
+    /// The effects of mana ability `a` of `id` besides its mana, applied
+    /// after the mana as payment activates it ("If there are no depletion
+    /// counters on this land, sacrifice it.").
+    #[cold]
+    #[inline(never)]
+    fn mana_ability_rest(
+        &mut self,
+        p: PlayerId,
+        id: ObjId,
+        a: crate::card::AbilityId,
+        made: &[Mana],
+    ) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let AbilityDef::Activated(ab) = pool.ability(a) else {
+            return;
+        };
+        let mut ctx = EffectCtx {
+            source: id,
+            controller: p,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            // "This creature becomes that color": the mana's.
+            chosen: match made {
+                [Mana::Colored(c)] => Chosen::Color(*c),
+                _ => Chosen::None,
+            },
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: pool.counts_owner(a),
+        };
+        for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
+            self.apply_effect(&mut ctx, e);
+        }
+    }
+
+    /// Pay the "exile cards from your graveyard" cost of mana ability `a`
+    /// of `id` as payment activates it: the oldest that match, sparing
+    /// what the spell or ability being paid for targets (as
+    /// `pay_other_costs`).
+    #[cold]
+    fn exile_for_cost(&mut self, p: PlayerId, id: ObjId, a: crate::card::AbilityId) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        let AbilityDef::Activated(ab) = pool.ability(a) else {
+            return;
+        };
+        let Some(g) = &ab.cost.exile_cards else {
+            return;
+        };
+        let mut cands = self.exile_candidates(p, g.filter.as_ref(), id);
+        if g.top {
+            cands.reverse();
+        }
+        if let Some(top) = self.stack.last().and_then(|t| self.objects.get(*t)) {
+            cands.sort_by_key(|c| top.targets.contains(&Target::Object(*c)));
+        }
+        for c in cands.into_iter().take(g.n as usize) {
+            self.move_object(c, Zone::Exile, true);
+        }
+    }
+
+    /// CR 601.2g–h with mana abilities activated along the way: tap the
+    /// plain sources, activate each ability (its mana cost from the pool,
+    /// then {T}, life, the mana it adds, and last its sacrifice), then pay.
+    /// The plan named every color, so nothing is asked (CR 106.1b, 605.3b).
+    #[cold]
+    #[inline(never)]
+    fn pay_with_abilities(&mut self, p: PlayerId, plan: crate::engine::ability_mana::AbilityPlan) {
+        self.tap_for_plan(p, &plan.taps);
+        for act in plan.acts {
+            let pool = &mut self.player_mut(p).mana_pool;
+            for (have, spent) in pool.colored.iter_mut().zip(act.spend.colored) {
+                *have = have.saturating_sub(spent);
+            }
+            pool.colorless = pool.colorless.saturating_sub(act.spend.colorless);
+            if act.tap {
+                self.tap(act.id);
+            }
+            if act.life > 0 {
+                self.change_life(p, -i32::try_from(act.life).unwrap_or(i32::MAX));
+            }
+            if act.exile {
+                self.exile_for_cost(p, act.id, act.ability);
+            }
+            if let Some((k, n)) = act.remove {
+                self.remove_counters(act.id, k, n);
+            }
+            if let Some((k, n)) = act.put {
+                self.add_counters(act.id, k, n);
+            }
+            let made = !act.mana.is_empty();
+            for &m in &act.mana {
+                self.player_mut(p).mana_pool.add(m);
+            }
+            if self.spending.is_some() {
+                self.note_spent_source(act.id, act.mana.len());
+            }
+            // CR 106.11a: "Whenever you tap this creature for mana".
+            if act.tap && made && self.mana_trigger_sources > 0 {
+                self.emit(Event::TappedForMana { obj: act.id });
+            }
+            if act.rest {
+                self.mana_ability_rest(p, act.id, act.ability, &act.mana);
+            }
+            if act.per_turn {
+                self.activated_once.push((act.id, act.ability));
+            }
+            if act.once_ever {
+                self.activated_ever.push((act.id, act.ability));
+            }
+            if act.sac {
+                self.sacrifice(act.id);
+            }
+        }
+        self.finish_payment(p, &plan.req, plan.life);
+    }
+
+    /// Pay a plain `req` from the pool, which covers it, and `life` for
+    /// Phyrexian symbols.
+    #[allow(clippy::inline_always)] // measured: out of line costs 0.7% instructions/game
+    #[inline(always)]
+    fn finish_payment(&mut self, p: PlayerId, req: &ManaRequirement, life: u32) {
+        let req = *req;
         let pool = self.player(p).mana_pool;
         let left = pool
-            .payment_plan(req)
+            .payment_plan(&req)
             .expect("pool covers the cost after activating mana abilities");
+        if let Some(s) = &mut self.spending {
+            s.add_paid(&pool, &left);
+        }
         self.player_mut(p).mana_pool = left;
+        // CR 107.4f: Phyrexian symbols the mana could not cover cost 2 life.
+        if life > 0 {
+            self.change_life(p, -i32::try_from(life).unwrap_or(i32::MAX));
+        }
         self.bump();
     }
 
-    /// CR 601.2f–i: pay and finish casting; caster gets priority.
-    pub(super) fn finish_cast(&mut self, spell: ObjId) {
+    /// The total mana cost `spell` pays as its casting finishes (CR
+    /// 601.2f): `spell_requirements`, emerge's reduction by the creature
+    /// sacrificed.
+    fn cast_requirements(&self, spell: ObjId, sacrifice: Option<ObjId>) -> ManaRequirement {
+        let obj = &self.objects[spell];
+        let mut req = self.spell_requirements(spell, self.x_of(spell));
+        // CR 702.119a: emerge's cost is reduced by the sacrificed
+        // creature's mana value (generic mana only, CR 601.2f).
+        if self.pool.get(obj.def).emerge
+            && obj.alt == AltCast::AltCost
+            && let Some(c) = sacrifice.and_then(|c| self.characteristics(c))
+        {
+            let mv = self.pool.get(c.def).mana_cost.mana_value();
+            adjust_generic(&mut req, -i32::try_from(mv).unwrap_or(i32::MAX));
+        }
+        req
+    }
+
+    /// CR 601.2b, 119.4: how many of `spell`'s Phyrexian mana symbols its
+    /// caster could pay with 2 life each, the rest of the cost then
+    /// payable, fewest first.
+    pub(super) fn phyrexian_options(&self, spell: ObjId, sacrifice: Option<ObjId>) -> Vec<u32> {
+        let p = self.objects[spell].controller;
+        let (req, sources, exclude) = match self.objects[spell].ability {
+            // An activated ability's cost (CR 602.2b), as it will be paid.
+            Some(sa) if self.objects[spell].kind == ObjKind::Ability => {
+                let AbilityDef::Activated(ab) = self.pool.ability(sa.ability) else {
+                    return Vec::new();
+                };
+                let mut req = self.activation_mana_x(sa.source, ab, self.x_of(spell), p);
+                if self.target_reduces(ab)
+                    && let Some(t) = self.objects[spell].targets.first().copied()
+                {
+                    self.reduce_for_target(p, sa.source, ab, t, &mut req);
+                }
+                (req, self.ability_sources(p, sa.source, ab), Some(sa.source))
+            }
+            _ => (
+                self.cast_requirements(spell, sacrifice),
+                self.spell_sources(spell),
+                None,
+            ),
+        };
+        let ps = self.player(p);
+        (0..=req.phyrexian_count())
+            .filter(|k| {
+                let r = ManaRequirement {
+                    life_symbols: Some(u8::try_from(*k).unwrap_or(u8::MAX)),
+                    ..req
+                };
+                self.payable(p, &sources, &ps.mana_pool, &r, ps.life, exclude)
+            })
+            .collect()
+    }
+
+    /// CR 601.2b: the number of Phyrexian symbols `spell`'s cost `req`
+    /// pays with life: announced (`phyrexian_life`), the only number that
+    /// can be paid, or `None` while the caster has a choice to make
+    /// (`Flow::ChoosingPhyrexian`).
+    #[cold]
+    #[inline(never)]
+    fn phyrexian_announced(&mut self, spell: ObjId, sacrifice: Option<ObjId>) -> Option<u8> {
+        if let Some((_, k)) = self.phyrexian_life.iter().find(|(s, _)| *s == spell) {
+            return Some(*k);
+        }
+        let options = self.phyrexian_options(spell, sacrifice);
+        match options.as_slice() {
+            [] => Some(u8::MAX),
+            [k] => {
+                let k = u8::try_from(*k).unwrap_or(u8::MAX);
+                self.phyrexian_life.push((spell, k));
+                Some(k)
+            }
+            _ => None,
+        }
+    }
+
+    /// CR 601.2f–i: pay and finish casting; caster gets priority. First
+    /// the Phyrexian symbols paid with life are announced (CR 601.2b).
+    #[allow(clippy::too_many_lines)] // one block per kind of cost
+    pub(super) fn finish_cast(
+        &mut self,
+        spell: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    ) {
+        let mut req = self.cast_requirements(spell, sacrifice);
+        // CR 601.2b: how the Phyrexian symbols are paid is announced
+        // before the total cost is paid.
+        if req.phyrexian_count() > 0 {
+            match self.phyrexian_announced(spell, sacrifice) {
+                // Nothing payable (a cost that changed since the offer):
+                // payment as before.
+                Some(u8::MAX) => {}
+                Some(k) => req.life_symbols = Some(k),
+                None => {
+                    self.flow = crate::state::Flow::ChoosingPhyrexian {
+                        spell,
+                        sacrifice,
+                        discard,
+                    };
+                    return;
+                }
+            }
+        }
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
+        let x = self.x_of(spell);
+        let flashback = obj.cast.flashback();
         let targets: Vec<Target> = obj.targets.iter().copied().collect();
-        let req = self.pool.get(def_ref).mana_cost.requirements(0);
-        self.pay(caster, &req);
+        let pool = std::sync::Arc::clone(&self.pool);
+        let def = pool.get(def_ref);
+        // "Tap three untapped white creatures you control": tapped before
+        // the mana is paid, so they don't also tap for it (CR 601.2h).
+        let mut sacrifice = sacrifice;
+        let mut tapped_paid: SmallVec<[ObjId; 4]> = SmallVec::new();
+        if let (true, Some(SacCost::Filter(f))) = (
+            self.additional_of(spell).taps_chosen(),
+            &self.additional_of(spell).sacrifice,
+        ) {
+            // "tap any number of untapped creatures you control": X of
+            // them (CR 601.2b), none for 0.
+            let n = if self.additional_of(spell).sacrifice_any > 0 {
+                x as usize
+            } else {
+                self.additional_of(spell).chosen_count()
+            };
+            let sources = self.spell_sources(spell);
+            let f = f.clone();
+            let pays = |picks: &SmallVec<[ObjId; 4]>| {
+                self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+            };
+            if n > 0 {
+                for c in self
+                    .tap_picks_where(caster, &f, spell, false, n, sacrifice, &sources, pays)
+                    .unwrap_or_default()
+                {
+                    self.tap(c);
+                    tapped_paid.push(c);
+                }
+            }
+            sacrifice = None;
+        }
+        // CR 702.180b: the creature chosen for harmonize is tapped as the
+        // total cost is paid, before the mana.
+        if let Some(i) = self.harmonized.iter().position(|(s, ..)| *s == spell) {
+            let (_, c, _) = self.harmonized.swap_remove(i);
+            if self
+                .objects
+                .get(c)
+                .is_some_and(|o| o.zone == Zone::Battlefield && !o.tapped)
+            {
+                self.tap(c);
+            }
+        }
+        // Expend (CR 700.14): the mana spent to cast spells this turn,
+        // counted as the cost's mana symbols.
+        let i = caster.index().min(3);
+        let before = self.mana_spent_this_turn[i];
+        self.mana_spent_before_cast[i] = before;
+        self.mana_spent_this_turn[i] =
+            before.saturating_add(u16::try_from(req.total()).unwrap_or(u16::MAX));
+        let sources = self.spell_sources(spell);
+        if req.life_symbols.is_some() {
+            // The permanents tapped for an additional cost may have taken
+            // mana the announcement counted on: then any way.
+            let ps = self.player(caster);
+            if !self.payable(caster, &sources, &ps.mana_pool, &req, ps.life, None) {
+                req.life_symbols = None;
+            }
+            self.phyrexian_life.retain(|(s, k)| *s != spell || *k > 0);
+        }
+        if def.spent.record || self.spent_watchers > 0 {
+            self.pay_recorded(spell, caster, &req, &sources, def.spent);
+        } else {
+            self.pay_from(caster, &req, &sources, None);
+        }
+        if !self.spent_riders.is_empty() {
+            self.fire_mana_riders(spell);
+        }
+        if self.spent_uncounterable {
+            self.spent_uncounterable = false;
+            self.uncounterable_spells.push(spell);
+        }
+        let mut discard = discard;
+        if let (Some(fb), true) = (&def.flashback, flashback) {
+            // A permanent chosen for the flashback cost (`additional_of`);
+            // one to tap was tapped above. Likewise the card discarded for
+            // jump-start or retrace (CR 702.133a, 702.81a).
+            let pick = if fb.sacrifice.is_some() {
+                sacrifice.take()
+            } else {
+                None
+            };
+            let card = if fb.discard > 0 { discard.take() } else { None };
+            self.pay_other_costs(caster, fb, spell, pick, card);
+        }
+        // The card discarded for granted jump-start or retrace.
+        if let Some(c) = grants::granted_way_additional(self.objects[spell].alt) {
+            let card = discard.take();
+            self.pay_other_costs(caster, c, spell, None, card);
+        }
+        // "by paying 3 life", "by foraging" in addition to its other costs
+        // (the permission it was cast from a graveyard by, CR 601.3).
+        if !self.grave_cast_spells.is_empty()
+            && let Some(c) = self
+                .grave_cast_spells
+                .iter()
+                .find(|(s, _)| *s == spell)
+                .filter(|(_, r)| r.costs())
+                .map(|(_, r)| r.cost())
+        {
+            self.pay_other_costs(caster, &c, spell, None, None);
+        }
+        // CR 118.9: a granted alternative cost's other parts ("collect
+        // evidence 10").
+        if self.objects[spell].alt == AltCast::Granted
+            && let Some(c) = self.granted_alt_rest(spell)
+        {
+            self.pay_other_costs(caster, &c, spell, None, None);
+        }
+        // CR 702.33a: a kicker cost other than mana, its permanent chosen
+        // after targets (`additional_of`).
+        if let (Some(k), true) = (&def.kicker_cost, self.objects[spell].cast.kicked()) {
+            let pick = if k.sacrifice.is_some() {
+                sacrifice.take()
+            } else {
+                None
+            };
+            let card = if k.discard > 0 { discard.take() } else { None };
+            self.pay_other_costs(caster, k, spell, pick, card);
+        }
+        // CR 702.47a: splice costs other than mana ("Sacrifice two
+        // Mountains", "Return a blue creature you control to its owner's
+        // hand"), the engine choosing what pays them, sparing the spell's
+        // targets where it can.
+        if !self.splices.is_empty() {
+            self.pay_splice_costs(spell, caster);
+        }
+        // CR 702.138a: exile the other cards escape asks for (the oldest).
+        if self.objects[spell].alt == AltCast::Escape
+            && let Some(&(_, n)) = def.escape.as_deref()
+        {
+            let gone: Vec<ObjId> = self
+                .player(caster)
+                .graveyard
+                .iter()
+                .copied()
+                .take(n as usize)
+                .collect();
+            for id in gone {
+                self.move_object(id, Zone::Exile, true);
+            }
+        }
+        // CR 118.9: the alternative cost's permanents, the chosen one and
+        // (for "sacrifice two Mountains") the engine's pick of the rest.
+        let alt = def
+            .alt_cost
+            .as_deref()
+            .filter(|_| self.objects[spell].alt == AltCast::AltCost);
+        // The card chosen to discard (or exile, "exile a blue card from
+        // your hand") pays the alternative cost when it asks for one.
+        let alt_discard = alt.filter(|a| a.cost.discard > 0).and(discard);
+        let add_discard = if alt_discard.is_some() { None } else { discard };
+        // CR 702.190a: sneak returns the chosen unblocked attacker; the
+        // permanent will attack what it was attacking.
+        let sneak = self.objects[spell].alt == AltCast::Sneak;
+        if sneak && let Some(c) = sacrifice {
+            self.ninjutsu.retain(|(s, _)| *s != spell);
+            if let Some(at) = self.combat.as_ref().and_then(|cb| cb.attacker(c)) {
+                self.ninjutsu.push((spell, at.attacking));
+            }
+            if self.objects.contains_key(c) {
+                self.move_object(c, Zone::Hand, false);
+            }
+        }
+        // CR 702.188a: web-slinging returns the chosen tapped creature.
+        let web = self.objects[spell].alt == AltCast::WebSlinging;
+        if web
+            && let Some(c) = sacrifice
+            && self.objects.contains_key(c)
+        {
+            self.move_object(c, Zone::Hand, false);
+        }
+        let add_sacrifice = if alt.is_some() || sneak || web {
+            None
+        } else {
+            sacrifice
+        };
+        let other = self.objects[spell].cast.other_cost();
+        // CR 118.9, 119.4: "pay life equal to its mana value rather than pay
+        // its mana cost" (X is 0).
+        let mut life_cost = if self.objects[spell].alt == AltCast::PayLife {
+            def.mana_cost.mana_value()
+        } else {
+            0
+        };
+        // "cost an additional 3 life to cast" for its targets.
+        if self.pool.targeted_life {
+            life_cost += self.targets_life(spell, None);
+        }
+        self.pay_costs_recorded(spell, |s| {
+            // "the number of creatures tapped this way".
+            for c in tapped_paid {
+                s.note_tapped_for_cost(c);
+            }
+            if life_cost > 0 {
+                s.change_life(caster, -i32::try_from(life_cost).unwrap_or(i32::MAX));
+            }
+            let chosen = match &def.additional_or {
+                Some(c) if other => c,
+                _ => &def.additional,
+            };
+            let x_cost = chosen.discard_x
+                || chosen.sacrifice_any > 0
+                || chosen.exile_cards.as_ref().is_some_and(|g| g.x);
+            if x_cost {
+                // "Discard X cards", "exile X cards from your graveyard": as
+                // many as the X announced (CR 601.2b).
+                let mut add = chosen.clone();
+                if add.discard_x {
+                    add.discard = x;
+                }
+                // "sacrifice any number of creatures": X of them.
+                if add.sacrifice_any > 0 {
+                    add.count = x;
+                    if x == 0 {
+                        add.sacrifice = None;
+                    }
+                }
+                if let Some(g) = &mut add.exile_cards
+                    && g.x
+                {
+                    g.n = x;
+                }
+                s.pay_other_costs(caster, &add, spell, add_sacrifice, add_discard);
+            } else {
+                s.pay_other_costs(caster, chosen, spell, add_sacrifice, add_discard);
+            }
+            if let Some(alt) = alt {
+                let mut chosen: Vec<ObjId> = sacrifice.into_iter().collect();
+                if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice {
+                    let rest: Vec<ObjId> = s
+                        .sacrifice_candidates(caster, f, spell)
+                        .into_iter()
+                        .filter(|c| !chosen.contains(c))
+                        .take((alt.count as usize).saturating_sub(chosen.len()))
+                        .collect();
+                    chosen.extend(rest);
+                }
+                let mut one = alt.cost.clone();
+                one.mana = crate::mana::ManaCost::default();
+                if chosen.is_empty() {
+                    // "You may pay 4 life rather than pay this spell's
+                    // mana cost": nothing chosen.
+                    s.pay_other_costs(caster, &one, spell, None, alt_discard);
+                }
+                // "pay 6 life and sacrifice three black creatures" (Demon
+                // of Death's Gate): the life once, a permanent each time.
+                let mut more = one.clone();
+                more.life = 0;
+                for (i, c) in chosen.into_iter().enumerate() {
+                    let part = if i == 0 { &one } else { &more };
+                    s.pay_other_costs(caster, part, spell, Some(c), alt_discard.filter(|_| i == 0));
+                }
+                // "have each other player gain 6 life".
+                if alt.others_gain > 0 {
+                    let others: Vec<PlayerId> =
+                        s.players_in_game().filter(|q| *q != caster).collect();
+                    for q in others {
+                        s.gain_life(q, alt.others_gain);
+                    }
+                }
+            }
+        });
+        // "If you revealed a Dragon card or controlled a Dragon as you
+        // cast this spell": a reveal-from-hand cost counts as paid when the
+        // caster controls a matching permanent.
+        if let Some(b) = def.additional.behold.as_deref()
+            && b.hand
+            && !self.objects[spell].cast.beheld()
+            && self.permanents_of(caster).any(|s| {
+                s != spell
+                    && self.characteristics(s).is_some_and(|c| {
+                        b.filter.matches(
+                            s,
+                            self.objects[s].controller,
+                            &c,
+                            Some(spell),
+                            Some(caster),
+                        )
+                    })
+            })
+        {
+            self.objects[spell].cast.set_beheld();
+        }
+        // CR 702.166a: bargain's sacrifice (and buyback's, "Buyback—
+        // Sacrifice a land.", kept in the same list).
+        if !self.bargains.is_empty()
+            && let Some(i) = self.bargains.iter().position(|(s, _)| *s == spell)
+        {
+            let (_, s) = self.bargains.remove(i);
+            if self
+                .objects
+                .get(s)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.sacrifice(s);
+            }
+        }
+        // Teamwork taps creatures with the costs.
+        if self.objects[spell].cast.teamwork() {
+            let n = def.teamwork;
+            if let Some(cs) = self.teamwork_tappers(caster, n) {
+                for c in cs {
+                    if !self.objects[c].tapped {
+                        self.tap(c);
+                        self.emit(Event::TappedForTeamwork { obj: c });
+                    }
+                }
+            } else {
+                self.objects[spell].cast.set_teamwork(false);
+            }
+        }
+        // The optional additional cost ("you may collect evidence 6", "you
+        // may blight 1"), paid with the others.
+        if self.objects[spell].cast.optional_paid()
+            && let Some(c) = def.optional_cost.as_deref()
+        {
+            if self.other_costs_payable(caster, c, spell) {
+                let c = c.clone();
+                self.pay_other_costs(caster, &c, spell, None, None);
+            } else {
+                self.objects[spell].cast.set_optional_paid(false);
+            }
+        }
+        // CR 702.78a: conspire taps two creatures with the costs.
+        if self.objects[spell].cast.conspired() {
+            let two: Vec<ObjId> = self.conspirators(spell).into_iter().take(2).collect();
+            if two.len() == 2 {
+                for c in two {
+                    self.tap(c);
+                }
+            } else {
+                self.objects[spell].cast.set_conspired(false);
+            }
+        }
+        // "The next spell you cast this turn costs {1} less": used up by
+        // this spell, its total cost paid (CR 601.2f-h).
+        self.next_spell_less[caster.index().min(3)] = 0;
+        // "The next noncreature spell you cast this turn has affinity for
+        // artifacts": used up by this spell, if it matches; keywords it
+        // gave stay with the spell (`spell_gains`).
+        if self.turn_spell_changes.iter().any(|t| t.next) {
+            let def = self.pool.get(self.objects[spell].def);
+            let mut kept = Vec::new();
+            for tc in std::mem::take(&mut self.turn_spell_changes) {
+                if tc.next && Self::turn_change_applies(&tc, caster, def, spell) {
+                    if let Some(g) = &tc.grant
+                        && !g.keywords.is_empty()
+                    {
+                        self.spell_gains.push((spell, g.keywords));
+                    }
+                } else {
+                    kept.push(tc);
+                }
+            }
+            self.turn_spell_changes = kept;
+        }
+        // "The next red or green creature spell you cast this turn can be
+        // cast without paying its mana cost": used up by the next such
+        // spell, however it was cast.
+        if !self.next_spell_free.is_empty()
+            && let Some(chars) = self.characteristics(spell)
+        {
+            let mv = self
+                .pool
+                .get(self.objects[spell].def)
+                .mana_cost
+                .mana_value();
+            self.next_spell_free.retain(|(who, f)| {
+                !(*who == caster
+                    && f.mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    && f.matches(spell, caster, &chars, None, Some(caster)))
+            });
+        }
+        // "The next spell you cast this turn can't be countered."
+        let bit = 1u8 << caster.index().min(7);
+        if self.next_uncounterable & bit != 0 {
+            self.next_uncounterable &= !bit;
+            self.uncounterable_spells.push(spell);
+        }
+        self.cast_this_turn.push((caster, def_ref));
+        self.log_event(crate::card::TurnEvent::Cast, caster, 1);
+        if self.objects[spell].cast.cast_from() == Some(Zone::Hand) {
+            self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
+        }
+        // Void: "a spell was warped this turn" (CR 702.185).
+        if self.objects[spell].alt == crate::state::AltCast::Warp {
+            self.log_event(crate::card::TurnEvent::Warped, caster, 1);
+        }
+        // "As long as you've cast an instant or sorcery spell this turn":
+        // the cast is recorded after the card left its zone, so a
+        // hand-watching static is refreshed now.
+        if self.turn_static_sources > 0
+            && self
+                .battlefield
+                .iter()
+                .any(|b| self.pool.get(self.objects[*b].def).hand_static)
+        {
+            self.cbump();
+        }
         self.emit(Event::Cast {
             player: caster,
             spell,
             def: def_ref,
             targets,
         });
+        // CR 702.60a: ripple triggers as the spell is cast.
+        if def.ripple > 0 {
+            let ability = self.pool.builtin(crate::card::Builtin::Ripple);
+            self.queue_builtin(caster, ability, spell, def_ref);
+        }
+        // CR 702.85a: cascade triggers as the spell is cast (its own, or
+        // given: "Instant and sorcery spells you cast have cascade").
+        let (keywords, storm) = self.spell_keywords(caster, def, spell);
+        if keywords.contains(Keyword::Cascade) {
+            let ability = self.pool.builtin(crate::card::Builtin::Cascade);
+            self.queue_builtin(caster, ability, spell, def_ref);
+        }
+        // CR 702.78a, 702.153a: "When you do, copy it" / "copy this
+        // spell". CR 702.40a: storm copies it once for each spell cast
+        // before it this turn; CR 702.56a: replicate once for each time
+        // its cost was paid. (Each copy is its own trigger here.)
+        let mut copies = self.objects.get(spell).map_or(0, |o| {
+            usize::from(o.cast.conspired())
+                + usize::from(o.cast.casualty())
+                + o.cast.replicated() as usize
+        });
+        if storm {
+            copies += self.cast_this_turn.len().saturating_sub(1);
+        }
+        if copies > 0 {
+            let ability = self.pool.builtin(crate::card::Builtin::Conspire);
+            for _ in 0..copies {
+                self.queue_builtin(caster, ability, spell, def_ref);
+            }
+        }
+        self.emit_targeted(spell);
         self.give_priority(caster);
     }
 
     // ----- resolution -------------------------------------------------------------
 
+    /// CR 701.5: a countered spell goes to its owner's graveyard, or where
+    /// the effect says ("exile it instead", "put it on top of its owner's
+    /// library instead"); flashback's exile still wins (CR 702.34a).
+    pub(super) fn counter_spell(&mut self, id: ObjId, dest: crate::card::CounteredTo) {
+        use crate::card::CounteredTo;
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Stack {
+            return;
+        }
+        // CR 701.5a: a countered ability is removed from the stack.
+        if o.kind == ObjKind::Ability {
+            self.emit(Event::Countered {
+                spell: id,
+                def: o.def,
+            });
+            self.remove_from_game(id);
+            return;
+        }
+        let def = o.def;
+        let controller = o.controller;
+        // "This spell can't be countered.", "Spells you control can't be
+        // countered.", "If X is 5 or more, this spell can't be countered"
+        // (judged now, CR 101.2).
+        if self.pool.get(def).uncounterable
+            || self.pool.get(def).uncounterable_if.is_some_and(|(i, _)| {
+                let c = self.pool.condition(i).clone();
+                self.condition_for(&c, controller, id, None)
+            })
+            || (self.cost_change_sources > 0 && self.uncounterable_granted(id))
+            || (!self.uncounterable_spells.is_empty() && self.uncounterable_spells.contains(&id))
+        {
+            return;
+        }
+        let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        self.emit(Event::Countered { spell: id, def });
+        if self.objects[id].cast.copy() {
+            self.remove_from_game(id);
+            return;
+        }
+        match dest {
+            CounteredTo::Exile if !flashback => {
+                self.move_object(id, Zone::Exile, true);
+            }
+            CounteredTo::LibraryTop if !flashback => {
+                self.move_object(id, Zone::Library, true);
+            }
+            _ => self.leave_stack(id),
+        }
+    }
+
+    /// Scry (CR 701.18) or surveil (CR 701.42) `n`: the player chooses
+    /// which of the top `n` cards go down (to the bottom, or the graveyard),
+    /// in their order; the rest stay on top in their order.
+    pub(super) fn scry_or_surveil(&mut self, p: PlayerId, n: u32, graveyard: bool) {
+        // "If you've surveilled this turn" (CR 701.25c: surveil 0 is no
+        // surveil).
+        if graveyard && n > 0 {
+            self.log_event(crate::card::TurnEvent::Surveilled, p, 1);
+        }
+        // "If you've scried or surveilled this turn" (CR 701.22b: scry 0
+        // is no scry).
+        if !graveyard && n > 0 {
+            self.log_event(crate::card::TurnEvent::Scried, p, 1);
+        }
+        let lib = &self.player(p).library;
+        let n = (n as usize).min(lib.len()).min(4);
+        if n == 0 {
+            return;
+        }
+        // Top of the library is the end of the vector.
+        let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
+        let mut options: Vec<Choice> = Vec::new();
+        for mask in 0..(1u32 << n) {
+            let chosen: Vec<ObjId> = top
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(_, id)| *id)
+                .collect();
+            options.push(if graveyard {
+                Choice::SurveilGraveyard(chosen)
+            } else {
+                Choice::ScryBottom(chosen)
+            });
+        }
+        let kind = if graveyard {
+            DecisionKind::Surveil {
+                count: u32::try_from(n).unwrap_or(0),
+            }
+        } else {
+            DecisionKind::Scry {
+                count: u32::try_from(n).unwrap_or(0),
+            }
+        };
+        // The scrying player knows these cards where they end up.
+        for id in &top {
+            self.objects[*id].revealed |= 1 << p.index().min(7);
+        }
+        let k = self.choose_mid(p, kind, options.clone());
+        let down = match &options[k] {
+            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => ids.clone(),
+            _ => Vec::new(),
+        };
+        for id in &down {
+            if graveyard {
+                self.move_object(*id, Zone::Graveyard, true);
+            } else {
+                let lib = &mut self.player_mut(p).library;
+                lib.retain(|x| x != id);
+                lib.insert(0, *id);
+            }
+        }
+        self.emit(Event::Scried {
+            player: p,
+            looked: u32::try_from(n).unwrap_or(0),
+            down: u32::try_from(down.len()).unwrap_or(0),
+            surveil: graveyard,
+        });
+        self.bump();
+    }
+
     /// CR 608: resolve the top object of the stack.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn resolve_top(&mut self) {
         let Some(spell) = self.stack.last().copied() else {
             return;
         };
+        self.resolutions_this_turn += 1;
         let obj = self.objects[spell].clone();
         if obj.kind == ObjKind::Ability {
             self.resolve_ability(spell);
             return;
         }
-        let def = self.pool.get(obj.def).clone();
+        let pool = std::sync::Arc::clone(&self.pool);
+        let def = pool.get(obj.def);
         if let Some(spec) = def.enchant() {
             // CR 303.4f, 608.2b: an Aura spell whose target is illegal is
             // countered; otherwise it enters attached to the target.
             let target = obj.targets.first().copied();
-            let legal = target.is_some_and(|t| self.is_legal_target(obj.controller, spec, t));
+            let legal = target
+                .is_some_and(|t| self.is_legal_target_for(obj.controller, spec, t, Some(spell)));
+            if !legal && self.pool.get(obj.card).bestow_face == Some(obj.def) {
+                // CR 702.103e (608.3b): a bestowed Aura spell with an
+                // illegal target stops being bestowed and resolves as the
+                // enchantment creature spell it is.
+                self.objects[spell].def = obj.card;
+                self.cbump();
+                self.emit(Event::Resolve {
+                    spell,
+                    def: obj.card,
+                });
+                self.choose_copy_on_resolving(spell);
+                let new = self.put_onto_battlefield(spell, obj.controller);
+                if !self.spell_grants.is_empty() {
+                    self.apply_spell_grants(spell, new);
+                }
+                return;
+            }
             if !legal {
                 self.emit(Event::Fizzle {
                     spell,
                     def: obj.def,
                 });
-                self.move_object(spell, Zone::Graveyard, true);
+                self.leave_stack(spell);
                 return;
             }
             self.emit(Event::Resolve {
@@ -349,46 +10627,117 @@ impl GameState {
                 def: obj.def,
             });
             let new = self.put_onto_battlefield(spell, obj.controller);
+            if !self.spell_grants.is_empty() {
+                self.apply_spell_grants(spell, new);
+            }
             if let Some(Target::Object(t)) = target
                 && self.objects.contains_key(new)
             {
                 self.objects[new].attached_to = Some(t);
+                // Before the event: its triggers read characteristics.
+                self.cbump();
                 self.emit(Event::Attached { obj: new, to: t });
             }
-            self.bump();
+            self.cbump();
             return;
         }
-        if let Some((specs, effects)) = def.spell_ability() {
+        let parts: Option<(&[TargetSpec], &[Effect])> =
+            (def.spell_ability().is_some() || def.modes().is_some()).then(|| {
+                (
+                    crate::state::targets_in(&pool, &obj),
+                    crate::state::effects_in(&pool, &obj),
+                )
+            });
+        // CR 702.47a: the spliced cards' effects (and targets) follow the
+        // spell's own.
+        let spliced = if self.splices.is_empty() {
+            None
+        } else {
+            self.splices.iter().find(|s| s.spell == spell).cloned()
+        };
+        // CR 702.96a: an overloaded spell's "target" reads "each".
+        let overloaded = (obj.alt == AltCast::Overload)
+            .then(|| pool.get(obj.card))
+            .filter(|c| c.overload_face == Some(obj.def))
+            .and_then(|c| c.cast_targets().first().copied());
+        if let Some((specs, effects)) = parts {
+            let specs = spliced.as_ref().map_or(specs, |s| s.targets.as_slice());
             // CR 608.2b: targets that are no longer legal are ignored; if all
             // are illegal the spell does not resolve.
-            let legal: Vec<bool> = specs
-                .iter()
-                .zip(obj.targets.iter())
-                .map(|(spec, t)| self.is_legal_target(obj.controller, *spec, *t))
-                .collect();
-            if !specs.is_empty() && legal.iter().all(|l| !l) {
+            let legal =
+                self.targets_legal(obj.controller, specs, &obj.targets, Some(spell), None, None);
+            // A spell whose optional targets were all declined has none.
+            if all_illegal(&legal, &obj.targets) {
                 self.emit(Event::Fizzle {
                     spell,
                     def: obj.def,
                 });
-                self.move_object(spell, Zone::Graveyard, true);
+                self.leave_stack(spell);
                 return;
             }
             self.emit(Event::Resolve {
                 spell,
                 def: obj.def,
             });
-            let ctx = EffectCtx {
+            let mut ctx = EffectCtx {
                 source: spell,
                 controller: obj.controller,
                 targets: obj.targets.to_vec(),
+                division: self.division_of(spell),
                 legal,
                 trigger_obj: None,
                 trigger_player: None,
+                trigger_amount: 0,
+                created: None,
+                revealed: Vec::new(),
+                x: self.x_of(spell),
+                did: true,
+                chosen: Chosen::None,
+                couldnt: 0,
+                created_tokens: SmallVec::new(),
+                counts: None,
             };
-            for effect in effects {
-                self.apply_effect(&ctx, effect);
+            let split = self.mode_splits_of(spell);
+            let outer = self.begin_this_way(spell);
+            // "The damage can't be prevented" covers the spell's damage
+            // dealt before the sentence too (CR 615.12).
+            // "If X is 5 or more, ... the damage can't be prevented"
+            // (Banefire): the condition as the spell resolves.
+            let unpreventable_if = def.uncounterable_if.is_some_and(|(i, u)| {
+                u && {
+                    let c = pool.condition(i).clone();
+                    self.condition_for(&c, obj.controller, spell, None)
+                }
+            });
+            if (unpreventable_if || effects.contains(&Effect::DamageUnpreventable))
+                && let Some(log) = &mut self.this_way
+            {
+                log.unpreventable = true;
             }
+            if effects.contains(&Effect::ExcessToController)
+                && let Some(log) = &mut self.this_way
+            {
+                log.excess_to_controller = true;
+            }
+            // CR 702.131a: ascend on an instant or sorcery, first.
+            if def.marks.has(crate::card::Marks::ASCEND) {
+                self.ascend(obj.controller);
+            }
+            // CR 702.174j: a promised gift, before the spell's other
+            // effects.
+            if let Some(gift) = &def.gift
+                && obj.cast.kicked()
+            {
+                self.apply_effects(&mut ctx, gift, &[]);
+            }
+            match overloaded {
+                Some(spec) => self.apply_overloaded(&mut ctx, spec, effects),
+                None => self.apply_effects(&mut ctx, effects, &split),
+            }
+            if let Some(sp) = &spliced {
+                self.apply_spliced(&ctx, sp, crate::state::targets_in(&pool, &obj).len());
+            }
+            self.end_this_way(outer);
         } else {
             self.emit(Event::Resolve {
                 spell,
@@ -399,25 +10748,1102 @@ impl GameState {
             && o.zone == Zone::Stack
         {
             if def.is_permanent_card() {
-                self.put_onto_battlefield(spell, obj.controller);
-            } else {
-                self.move_object(spell, Zone::Graveyard, true);
+                // CR 608.3f, 707.10f: a copy of a permanent spell becomes a
+                // token as it enters (not "created").
+                if obj.cast.copy() {
+                    self.objects[spell].kind = ObjKind::Token;
+                }
+                self.choose_copy_on_resolving(spell);
+                let counters = self.cast_way_counters(spell);
+                if counters.is_some() {
+                    // "that creature enters with a finality counter on it"
+                    // (the permission it was cast from a graveyard by).
+                    self.put_onto_battlefield_with(
+                        spell,
+                        obj.controller,
+                        super::replace::Enter {
+                            counters,
+                            ..Default::default()
+                        },
+                    );
+                } else if obj.alt == AltCast::Sneak {
+                    self.enter_sneaking(spell, obj.controller);
+                } else if obj.alt == AltCast::Impending
+                    && let Some(n) = def.impending.as_deref().map(|i| i.0)
+                {
+                    // CR 702.176a: "it enters with N time counters".
+                    self.put_onto_battlefield_with(
+                        spell,
+                        obj.controller,
+                        super::replace::Enter {
+                            tapped: false,
+                            counters: Some((CounterKind::Time, n)),
+                            more: None,
+                            haste: false,
+                            prepared: false,
+                            ..Default::default()
+                        },
+                    );
+                } else if self
+                    .exile_casts
+                    .as_ref()
+                    .is_some_and(|e| e.finality.contains(&spell))
+                {
+                    // "If you cast a spell this way, that creature enters
+                    // with a finality counter on it." (CR 122.1h).
+                    self.put_onto_battlefield_with(
+                        spell,
+                        obj.controller,
+                        super::replace::Enter {
+                            counters: Some((CounterKind::Finality, 1)),
+                            ..Default::default()
+                        },
+                    );
+                } else {
+                    self.put_onto_battlefield(spell, obj.controller);
+                }
+                if !self.spell_grants.is_empty()
+                    && let Some(new) = self.current_object(spell)
+                {
+                    self.apply_spell_grants(spell, new);
+                }
+            } else if obj.cast.copy() {
+                // CR 707.10a: a copy ceases to exist off the stack (no
+                // buyback to hand, no adventure in exile).
+                self.leave_stack(spell);
+            } else if obj.cast.adventure() {
+                self.finish_adventure(spell);
+            } else if obj.cast.bought_back() && !obj.cast.flashback() {
+                // CR 702.27a: to its owner's hand as it resolves.
+                self.move_object(spell, Zone::Hand, false);
+            } else if obj.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0 {
+                // "exile that spell instead of putting it into your
+                // graveyard as it resolves. If you do, it becomes plotted."
+                self.plot(spell);
+            } else if obj.alt == AltCast::Hand && def.keywords.contains(Keyword::Rebound) {
+                self.rebound(spell);
+            } else if def.keywords.contains(Keyword::Paradigm) {
+                self.paradigm(spell);
+            } else if !(def.keywords.contains(Keyword::Cipher)
+                && !obj.cast.copy()
+                && self.encode(spell, obj.controller))
+            {
+                self.leave_stack(spell);
+                // CR 702.55a: haunt on an instant or sorcery triggers as it
+                // is put into a graveyard during its resolution.
+                if let Some(ability) = def.haunt_spell
+                    && let Some(card) = self.current_object(spell)
+                    && self.objects[card].zone == Zone::Graveyard
+                {
+                    let timestamp = self.tick();
+                    self.pending_triggers.push(crate::state::PendingTrigger {
+                        controller: obj.controller,
+                        ability: StackAbility {
+                            ability,
+                            source: card,
+                            def: self.objects[card].def,
+                            trigger_obj: None,
+                            trigger_player: None,
+                            trigger_amount: 0,
+                        },
+                        timestamp,
+                    });
+                }
             }
         }
     }
 
+    /// The counters a permanent spell enters with by the way it was cast:
+    /// a finality counter from the permission it was cast from a
+    /// graveyard by (`GameState::grave_cast_spells`, CR 122.1h). Free
+    /// unless such a spell is being cast.
+    #[inline]
+    fn cast_way_counters(&mut self, spell: ObjId) -> Option<(CounterKind, u32)> {
+        if self.grave_cast_spells.is_empty() {
+            return None;
+        }
+        let i = self
+            .grave_cast_spells
+            .iter()
+            .position(|(s, _)| *s == spell)?;
+        let (_, r) = self.grave_cast_spells.remove(i);
+        r.finality.then_some((CounterKind::Finality, 1))
+    }
+
+    /// CR 702.190b: a permanent spell whose sneak cost was paid enters
+    /// tapped and attacking what the returned creature was attacking.
+    #[cold]
+    #[inline(never)]
+    fn enter_sneaking(&mut self, spell: ObjId, controller: PlayerId) {
+        let at = self
+            .ninjutsu
+            .iter()
+            .position(|(s, _)| *s == spell)
+            .map(|i| self.ninjutsu.remove(i).1);
+        let new = self.put_onto_battlefield_with(
+            spell,
+            controller,
+            super::replace::Enter {
+                tapped: true,
+                counters: None,
+                more: None,
+                haste: false,
+                prepared: false,
+                ..Default::default()
+            },
+        );
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            let defender = at.unwrap_or_else(|| {
+                Target::Player(
+                    self.players_in_game()
+                        .find(|q| *q != controller)
+                        .unwrap_or(controller),
+                )
+            });
+            self.enter_attacking(new, defender);
+        }
+    }
+
+    /// CR 702.96a: an overloaded spell's effects, once for each object
+    /// or player its target spec describes (no targeting, so hexproof and
+    /// protection don't matter, CR 702.96b), as though that were the
+    /// target: players in turn order, then permanents in timestamp order.
+    #[cold]
+    #[inline(never)]
+    fn apply_overloaded(&mut self, ctx: &mut EffectCtx, spec: TargetSpec, effects: &[Effect]) {
+        let spec = self.pool.base_spec(spec);
+        let mut each: Vec<Target> = self
+            .players_in_game()
+            .map(Target::Player)
+            .filter(|t| self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false))
+            .collect();
+        each.extend(
+            self.battlefield
+                .iter()
+                .map(|id| Target::Object(*id))
+                .filter(|t| {
+                    self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false)
+                }),
+        );
+        // "Counter each spell you don't control" (Counterflux): spells on
+        // the stack, the top first; not the resolving spell itself.
+        each.extend(
+            self.stack
+                .iter()
+                .rev()
+                .filter(|id| **id != ctx.source)
+                .map(|id| Target::Object(*id))
+                .filter(|t| {
+                    self.spec_matches(ctx.controller, spec, *t, Some(ctx.source), None, false)
+                }),
+        );
+        for t in each {
+            ctx.targets = vec![t];
+            ctx.legal = vec![true];
+            ctx.created = None;
+            ctx.did = true;
+            self.apply_effects(ctx, effects, &[]);
+        }
+    }
+
+    /// `Effect::CastCopy` (CR 707.12): a copy of each recipient card is
+    /// made in exile, and its controller may cast it as the resolution
+    /// finishes (free, or for its mana cost if they can pay it); a copy not
+    /// cast ceases to exist. "If you do" sees whether one will be.
+    #[cold]
+    #[inline(never)]
+    fn cast_copy(&mut self, ctx: &mut EffectCtx, what: Recipient, free: bool) {
+        let p = ctx.controller;
+        let alt = if free { AltCast::Free } else { AltCast::None };
+        let mut any = false;
+        for t in self.recipients(ctx, what) {
+            let Target::Object(card) = t else {
+                continue;
+            };
+            let Some(o) = self.objects.get(card) else {
+                continue;
+            };
+            if matches!(o.zone, Zone::Battlefield | Zone::Stack) || o.kind != ObjKind::Card {
+                continue;
+            }
+            let copy = self.new_object(o.def, p, Zone::Exile);
+            self.objects[copy].cast = self.objects[copy].cast.copied();
+            self.player_mut(p).exile.push(copy);
+            // The decision names the card as it was before this resolution
+            // moved it ("exile target card ... and copy it"), an object
+            // that exists while the decision is asked.
+            let shown = match what {
+                Recipient::Target(i) => match ctx.targets.get(i) {
+                    Some(Target::Object(id)) => *id,
+                    _ => card,
+                },
+                _ => card,
+            };
+            if self.offer_exile_cast_shown(copy, alt, p, shown) {
+                any = true;
+            } else {
+                self.remove_from_game(copy);
+            }
+        }
+        ctx.did = any;
+    }
+
+    /// CR 707.10: a copy of the source spell on the stack (as it last
+    /// existed there if it has left), controlled by the ability's
+    /// controller, its controller may choose new targets (CR 707.10c).
+    #[cold]
+    #[inline(never)]
+    fn copy_spell(&mut self, ctx: &EffectCtx) {
+        self.copy_spell_object(ctx.source, ctx.controller, true, None);
+    }
+
+    /// `Effect::CopySpells`: `times` copies of each recipient spell. "Copy
+    /// it" and "copy that spell" (the source or the triggering spell) copy
+    /// it as it last existed on the stack if it has left (CR 707.10); a
+    /// target spell must still be a legal target (CR 608.2b).
+    #[cold]
+    #[inline(never)]
+    fn copy_spells(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        times: crate::card::Num,
+        new_targets: bool,
+        except: bool,
+    ) {
+        let spells: SmallVec<[ObjId; 2]> = match what {
+            Recipient::Source => smallvec::smallvec![ctx.source],
+            Recipient::TriggeringObject => ctx.trigger_obj.into_iter().collect(),
+            other => self
+                .recipients(ctx, other)
+                .into_iter()
+                .filter_map(|t| match t {
+                    Target::Object(id) => Some(id),
+                    Target::Player(_) => None,
+                })
+                .collect(),
+        };
+        let x = except.then(|| self.resolving_def(ctx));
+        for spell in spells {
+            // "Copy it X times": the copied spell's X.
+            let n = if times == crate::card::Num::X {
+                self.x_chosen(spell).unwrap_or(ctx.x)
+            } else {
+                self.eval_num(times, ctx)
+            };
+            for _ in 0..n {
+                if self
+                    .copy_spell_object(spell, ctx.controller, new_targets, x)
+                    .is_none()
+                {
+                    ctx.did = false;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// CR 707.10, 707.10b: a copy of the ability object `orig` on the
+    /// stack, with its source, mode, X, and targets, controlled by
+    /// `controller` (who may choose new targets with `new_targets`). A
+    /// copy of an activated ability isn't activated.
+    #[cold]
+    #[inline(never)]
+    fn copy_ability_object(&mut self, of: ObjId, controller: PlayerId, new_targets: bool) -> ObjId {
+        let orig = self.objects[of].clone();
+        let timestamp = self.tick();
+        let copy = self.objects.insert(crate::state::GameObject {
+            controller,
+            owner: controller,
+            timestamp,
+            ..orig
+        });
+        self.stack.push(copy);
+        if let Some(x) = self.x_chosen(of) {
+            self.x_values.push((copy, x));
+        }
+        self.cbump();
+        if new_targets {
+            let source = orig.ability.map_or(copy, |sa| sa.source);
+            self.choose_copy_targets(copy, controller, source);
+        }
+        self.emit_targeted_objects(copy);
+        copy
+    }
+
+    /// CR 115.7a: `chooser` changes the single target of `obj` on the
+    /// stack to another target legal for it (judged for its controller and
+    /// source); with none, the target is unchanged. It becomes the target
+    /// anew (CR 115.7, "becomes the target" triggers).
+    #[cold]
+    #[inline(never)]
+    fn change_target(&mut self, obj: ObjId, chooser: PlayerId) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
+            return;
+        };
+        let Some(spec) = crate::card::spec_for(&specs, i) else {
+            return;
+        };
+        let current = o.targets[i];
+        let options: Vec<Choice> = self
+            .legal_targets(controller, spec, Some(source))
+            .into_iter()
+            .filter(|t| *t != current && *t != Target::Object(obj))
+            .map(Choice::Target)
+            .collect();
+        if options.is_empty() {
+            return;
+        }
+        let k = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(
+                chooser,
+                DecisionKind::CopyTarget {
+                    spell: obj,
+                    index: i,
+                },
+                options.clone(),
+            )
+        };
+        if let Some(Choice::Target(t)) = options.get(k) {
+            self.objects[obj].targets[i] = *t;
+            self.cbump();
+            self.emit_targeted_objects(obj);
+        }
+    }
+
+    /// CR 707.10c: the copy's controller may change each of its targets to
+    /// another one legal for its spec (judged from `source`), or keep it.
+    /// CR 115.7d: `chooser` may choose new targets for `obj` on the stack:
+    /// each target may stay or become another legal for it (judged for its
+    /// controller and source; not `obj` itself, nor a target it already
+    /// has). New targets become targeted anew (CR 115.7).
+    #[cold]
+    #[inline(never)]
+    fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let mut changed = false;
+        for i in 0..self.objects[obj].targets.len() {
+            let Some(spec) = crate::card::spec_for(&specs, i) else {
+                break;
+            };
+            let current = self.objects[obj].targets[i];
+            if current.is_none() {
+                continue;
+            }
+            let mut options = vec![Choice::Target(current)];
+            options.extend(
+                self.legal_targets(controller, spec, Some(source))
+                    .into_iter()
+                    .filter(|t| {
+                        *t != current
+                            && *t != Target::Object(obj)
+                            && !self.objects[obj].targets.contains(t)
+                    })
+                    .map(Choice::Target),
+            );
+            if options.len() < 2 {
+                continue;
+            }
+            let k = self.choose_mid(
+                chooser,
+                DecisionKind::CopyTarget {
+                    spell: obj,
+                    index: i,
+                },
+                options.clone(),
+            );
+            if let Some(Choice::Target(t)) = options.get(k)
+                && *t != current
+            {
+                self.objects[obj].targets[i] = *t;
+                changed = true;
+            }
+        }
+        if changed {
+            self.cbump();
+            self.emit_targeted_objects(obj);
+        }
+    }
+
+    fn choose_copy_targets(&mut self, copy: ObjId, controller: PlayerId, source: ObjId) {
+        let specs: Vec<TargetSpec> =
+            crate::state::targets_in(&self.pool, &self.objects[copy]).to_vec();
+        for i in 0..self.objects[copy].targets.len() {
+            let Some(spec) = crate::card::spec_for(&specs, i) else {
+                break;
+            };
+            let current = self.objects[copy].targets[i];
+            // A declined target stays declined (CR 707.10c changes targets,
+            // not their number).
+            if current.is_none() {
+                continue;
+            }
+            let mut options = vec![Choice::Target(current)];
+            options.extend(
+                self.legal_targets(controller, spec, Some(source))
+                    .into_iter()
+                    .filter(|t| *t != current && !self.objects[copy].targets.contains(t))
+                    .map(Choice::Target),
+            );
+            if options.len() < 2 {
+                continue;
+            }
+            let k = self.choose_mid(
+                controller,
+                DecisionKind::CopyTarget {
+                    spell: copy,
+                    index: i,
+                },
+                options.clone(),
+            );
+            if let Some(Choice::Target(t)) = options.get(k) {
+                self.objects[copy].targets[i] = *t;
+            }
+        }
+    }
+
+    /// CR 707.10: a copy of the spell `of` on the stack (as it last
+    /// existed there if it has left), controlled by `controller`, with the
+    /// spell's choices: mode, X, targets, division, how it was cast
+    /// (overloaded). With `new_targets`, its controller may change each
+    /// target to another legal one (CR 707.10c). `except` is a definition
+    /// whose copy exceptions apply to the copy (CR 707.9b).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn copy_spell_object(
+        &mut self,
+        of: ObjId,
+        controller: PlayerId,
+        new_targets: bool,
+        except: Option<crate::card::CardRef>,
+    ) -> Option<ObjId> {
+        let orig = match self.objects.get(of) {
+            // CR 707.10: an activated or triggered ability on the stack is
+            // copied the same way ("Copy target triggered ability you
+            // control"); the copy has the same source (CR 707.10b).
+            Some(o) if o.zone == Zone::Stack && o.kind == ObjKind::Ability => {
+                return Some(self.copy_ability_object(of, controller, new_targets));
+            }
+            Some(o) if o.zone == Zone::Stack && o.kind == ObjKind::Card => o.clone(),
+            Some(_) => return None,
+            None => match self.lki.get(&of) {
+                Some(l) if l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card => {
+                    l.object.clone()
+                }
+                _ => return None,
+            },
+        };
+        // "This spell can't be copied." (CR 101.2).
+        if self.pool.get(orig.def).uncopyable {
+            return None;
+        }
+        let copy = self.new_object(orig.def, controller, Zone::Stack);
+        self.stack.push(copy);
+        {
+            let o = &mut self.objects[copy];
+            o.card = orig.card;
+            o.except = except.or(orig.except);
+            o.controller = controller;
+            o.cast = orig.cast.copied();
+            o.alt = if orig.alt == AltCast::Overload {
+                AltCast::Overload
+            } else {
+                AltCast::None
+            };
+            o.targets.clone_from(&orig.targets);
+        }
+        if let Some(x) = self.x_chosen(of) {
+            self.x_values.push((copy, x));
+        }
+        if let Some(d) = self.divisions.iter().find(|(s, _)| *s == of) {
+            let d = d.1.clone();
+            self.divisions.push((copy, d));
+        }
+        self.cbump();
+        if new_targets {
+            self.choose_copy_targets(copy, controller, copy);
+        }
+        let def = self.objects[copy].def;
+        self.emit(Event::SpellCopied {
+            player: controller,
+            spell: copy,
+            def,
+        });
+        self.emit_targeted_objects(copy);
+        Some(copy)
+    }
+
+    /// The parts of `spell`'s splice costs other than mana (CR 702.47a).
+    #[cold]
+    #[inline(never)]
+    fn pay_splice_costs(&mut self, spell: ObjId, caster: PlayerId) {
+        let Some(sp) = self.splices.iter().find(|s| s.spell == spell) else {
+            return;
+        };
+        let pool = std::sync::Arc::clone(&self.pool);
+        let costs: Vec<&Cost> = sp
+            .cards
+            .iter()
+            .filter_map(|(_, d)| pool.get(*d).splice.as_deref())
+            .collect();
+        for cost in costs {
+            let pick = match &cost.sacrifice {
+                Some(SacCost::Filter(f)) => {
+                    let mut cands = self.sacrifice_candidates(caster, f, spell);
+                    let targets = &self.objects[spell].targets;
+                    cands.sort_by_key(|c| targets.contains(&Target::Object(*c)));
+                    cands.first().copied()
+                }
+                _ => None,
+            };
+            self.pay_other_costs(caster, cost, spell, pick, None);
+        }
+    }
+
+    /// CR 702.47a: a spliced card's effects, as part of the resolving
+    /// spell, each card with its own slice of the spell's targets (from
+    /// `start`, after the spell's own).
+    fn apply_spliced(&mut self, ctx: &EffectCtx, sp: &crate::state::Spliced, mut start: usize) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        for (_, d) in &sp.cards {
+            let def = pool.get(*d);
+            let n = def.cast_targets().len();
+            let end = (start + n).min(ctx.targets.len());
+            let from = start.min(end);
+            let mut part = EffectCtx {
+                source: ctx.source,
+                controller: ctx.controller,
+                targets: ctx.targets[from..end].to_vec(),
+                division: Vec::new(),
+                legal: ctx.legal.get(from..end).unwrap_or(&[]).to_vec(),
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_amount: 0,
+                created: None,
+                revealed: Vec::new(),
+                x: 0,
+                did: true,
+                chosen: Chosen::None,
+                couldnt: 0,
+                created_tokens: SmallVec::new(),
+                // A spliced card's counts are its own.
+                counts: Some(*d),
+            };
+            start += n;
+            let effects = def.spell_ability().map_or(&[][..], |(_, e)| e);
+            self.apply_effects(&mut part, effects, &[]);
+        }
+    }
+
+    /// CR 702.88a: a rebound spell cast from hand is exiled as it resolves;
+    /// at its owner's next upkeep it may be cast free.
+    fn rebound(&mut self, spell: ObjId) {
+        let controller = self.objects[spell].controller;
+        let new = self.move_object(spell, Zone::Exile, true);
+        let Some(o) = self.objects.get_mut(new) else {
+            return;
+        };
+        o.alt = AltCast::Rebounding;
+        let def = o.def;
+        let ability = self.pool.builtin(crate::card::Builtin::Rebound);
+        self.delayed_triggers.push(crate::state::DelayedTrigger {
+            controller,
+            ability: crate::state::StackAbility {
+                ability,
+                source: new,
+                def,
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_amount: 0,
+            },
+            this_turn: false,
+            forever: false,
+            turn: self.turn_number,
+            until: crate::state::DelayedUntil::ThisTurn,
+        });
+    }
+
+    /// CR 702.192a: a resolved paradigm spell is exiled; the first time a
+    /// spell its controller controls with its name resolves, a delayed
+    /// trigger copies it at the beginning of each of their precombat main
+    /// phases for the rest of the game.
+    fn paradigm(&mut self, spell: ObjId) {
+        let controller = self.objects[spell].controller;
+        let card = self.objects[spell].card;
+        let name = self.pool.get(card).name.clone();
+        let first = !self
+            .paradigms
+            .iter()
+            .any(|(p, c, _)| *p == controller && self.pool.get(*c).name == name);
+        let new = self.move_object(spell, Zone::Exile, true);
+        if !first {
+            return;
+        }
+        self.paradigms.push((controller, card, new));
+        let ability = self.pool.builtin(crate::card::Builtin::Paradigm);
+        self.delayed_triggers.push(crate::state::DelayedTrigger {
+            controller,
+            ability: crate::state::StackAbility {
+                ability,
+                source: new,
+                def: card,
+                trigger_obj: None,
+                trigger_player: None,
+                trigger_amount: 0,
+            },
+            this_turn: false,
+            forever: true,
+            turn: self.turn_number,
+            until: crate::state::DelayedUntil::ThisTurn,
+        });
+    }
+
+    /// A resolved adventure goes on an adventure in exile (CR 715.4); a
+    /// resolved omen is shuffled into its owner's library.
+    fn finish_adventure(&mut self, spell: ObjId) {
+        let o = &self.objects[spell];
+        let owner = o.owner;
+        if self.pool.get(o.card).layout == Layout::Omen {
+            self.move_object(spell, Zone::Library, true);
+            self.shuffle_library(owner);
+            return;
+        }
+        let new = self.move_object(spell, Zone::Exile, true);
+        self.objects[new].cast.set_adventure(true);
+        self.player_mut(owner).adventures_in_exile += 1;
+    }
+
+    /// The color `source` chose as it entered (CR 607.2a), if it is still
+    /// that object.
+    pub(super) fn chosen_color_of(&self, source: ObjId) -> Option<Color> {
+        self.objects.get(source).and_then(|o| o.chosen.color())
+    }
+
+    /// The player chooses a color, creature type, or basic land type (as
+    /// a permanent enters, CR 614.12, or as an effect resolves, CR 608.2d).
+    #[allow(clippy::too_many_lines)] // one choice kind after another
+    pub(super) fn choose_kind(
+        &mut self,
+        p: PlayerId,
+        kind: ChoiceKind,
+        def: crate::card::CardRef,
+    ) -> Chosen {
+        let (decision, options): (DecisionKind, Vec<Choice>) = match kind {
+            // "Choose Khans or Dragons": `choose "1"` or `"2"` in a
+            // scenario.
+            ChoiceKind::Named(n) => (
+                DecisionKind::ChooseOption { def },
+                (0..usize::from(n)).map(Choice::Mode).collect(),
+            ),
+            // "Choose odd or even.": `choose "1"` (odd) or `"2"` (even).
+            // "Choose a number between 0 and 10.": `choose "7"`.
+            ChoiceKind::Number { min, max } => {
+                // "Choose a number." (`max` 255, any number): the numbers
+                // up to 20 are offered, past any card's mana value but
+                // Gleemax's (CR 202.3).
+                let max = if max == u8::MAX { 20 } else { max };
+                let options: Vec<Choice> = (min..=max).map(|n| Choice::X(u32::from(n))).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));
+            }
+            ChoiceKind::Parity => {
+                let options = vec![Choice::Mode(0), Choice::Mode(1)];
+                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                return Chosen::Parity(k == 0);
+            }
+            ChoiceKind::Colors => (
+                DecisionKind::ChooseColor,
+                Color::ALL.into_iter().map(Choice::Color).collect(),
+            ),
+            ChoiceKind::Color { except } => (
+                DecisionKind::ChooseColor,
+                Color::ALL
+                    .into_iter()
+                    .filter(|c| Some(*c) != except)
+                    .map(Choice::Color)
+                    .collect(),
+            ),
+            ChoiceKind::CreatureType { except } => (
+                DecisionKind::ChooseType,
+                (0..self.pool.subtype_count())
+                    .filter_map(|i| u16::try_from(i).ok().map(Subtype))
+                    .filter(|s| s.is_creature_type() && Some(*s) != except)
+                    .map(Choice::Subtype)
+                    .collect(),
+            ),
+            // "choose a card name": the names of the cards in the game, in
+            // name order (`choose "Lightning Bolt"` in a scenario).
+            ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
+                // "Look at an opponent's hand": seen by the chooser only
+                // (CR 701.20a reveals to every player; looking doesn't).
+                if let ChoiceKind::CardName { look: true, .. } = kind {
+                    let opp = self.next_player(p);
+                    if opp != p {
+                        let bit = 1 << p.index().min(7);
+                        for i in 0..self.player(opp).hand.len() {
+                            let id = self.player(opp).hand[i];
+                            self.objects[id].revealed |= bit;
+                        }
+                    }
+                }
+                // Which names may be chosen: "nonland", "creature", "other
+                // than a basic land card name".
+                let allowed = |d: &crate::card::CardDef| match kind {
+                    ChoiceKind::CardName { nonland, .. } => !(nonland && d.is_land()),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Creature) => d.is_creature(),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
+                        !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
+                    }
+                    _ => true,
+                };
+                let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
+                for (id, o) in &self.objects {
+                    if o.kind != ObjKind::Card {
+                        continue;
+                    }
+                    let d = self.pool.get(o.card);
+                    if d.name.is_empty() || !allowed(d) {
+                        continue;
+                    }
+                    if !seen.iter().any(|(n, _, _)| *n == d.name) {
+                        seen.push((d.name.as_str(), id, o.card));
+                    }
+                }
+                // The entering card itself, which is between zones (no
+                // object stands for it; the choice is read by its name).
+                let own = self.pool.get(def);
+                if !own.name.is_empty()
+                    && allowed(own)
+                    && !seen.iter().any(|(n, _, _)| *n == own.name)
+                {
+                    seen.push((own.name.as_str(), ObjId::default(), def));
+                }
+                seen.sort_by(|a, b| a.0.cmp(b.0));
+                (
+                    DecisionKind::ChooseCard,
+                    seen.into_iter()
+                        .map(|(_, card, def)| Choice::Discard { card, def })
+                        .collect(),
+                )
+            }
+            ChoiceKind::CreatureTypeIn { types, len } => (
+                DecisionKind::ChooseType,
+                types[..usize::from(len).min(types.len())]
+                    .iter()
+                    .map(|s| Choice::Subtype(*s))
+                    .collect(),
+            ),
+            ChoiceKind::LandType(set) => (
+                DecisionKind::ChooseType,
+                set.iter()
+                    .map(|c| Choice::Subtype(Subtype::basic(c)))
+                    .collect(),
+            ),
+        };
+        if options.is_empty() {
+            return Chosen::None;
+        }
+        let k = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(p, decision, options.clone())
+        };
+        match options[k.min(options.len() - 1)] {
+            Choice::Color(c) => Chosen::Color(c),
+            Choice::Subtype(s) => Chosen::Subtype(s),
+            Choice::Mode(i) => Chosen::Option(u8::try_from(i).unwrap_or(0)),
+            Choice::Discard { def, .. } => Chosen::card(def),
+            _ => Chosen::None,
+        }
+    }
+
+    /// A card in a graveyard or face up in exile that a copy effect can
+    /// copy (CR 707.2: its copiable values are the printed ones; a
+    /// face-down card has none, CR 406.3, so nothing is copied).
+    pub(super) fn copiable_card(&self, t: Target) -> Option<ObjId> {
+        let Target::Object(id) = t else {
+            return None;
+        };
+        self.objects
+            .get(id)
+            .is_some_and(|o| {
+                matches!(o.zone, Zone::Graveyard | Zone::Exile) && !o.exiled_face_down()
+            })
+            .then_some(id)
+    }
+
+    /// CR 707.?: "you may have ~ enter as a copy of ...". The controller
+    /// chooses among the matching permanents, or the matching cards in
+    /// graveyards (Echoing Deeps), or nothing, as the permanent enters
+    /// (CR 614.1c, 614.12); the copy effect is set on the object so that
+    /// it enters with the copied values (and the copied card's "enters"
+    /// effects). Whether it copied something.
+    pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+        let card = self.objects[obj].card;
+        let Some((filter, way)) = self
+            .pool
+            .get(card)
+            .enters_as_copy()
+            .map(|(f, w)| (f.clone(), w))
+        else {
+            return false;
+        };
+        let pool: Vec<ObjId> = if way.graveyard {
+            self.players_in_game()
+                .flat_map(|p| self.player(p).graveyard.iter().copied())
+                .collect()
+        } else {
+            self.battlefield.clone()
+        };
+        let candidates: Vec<ObjId> = pool
+            .into_iter()
+            .filter(|id| {
+                *id != obj && {
+                    let t = &self.objects[*id];
+                    self.characteristics(*id).is_some_and(|c| {
+                        filter.matches(*id, t.controller, &c, Some(obj), Some(controller))
+                    }) && self.status_ok(&filter, *id)
+                }
+            })
+            .collect();
+        if candidates.is_empty() {
+            return false;
+        }
+        let mut options: Vec<Choice> = candidates
+            .iter()
+            .map(|id| Choice::CopyOf {
+                obj: *id,
+                def: self.objects[*id].def,
+            })
+            .collect();
+        options.push(Choice::NoCopy);
+        let k = self.choose_mid(controller, DecisionKind::ChooseCopy, options);
+        let Some(of) = candidates.get(k).copied() else {
+            return false;
+        };
+        let (def, except, sized) = {
+            let t = &self.objects[of];
+            (t.def, t.except, t.sized)
+        };
+        // The copying card's own exceptions (Phantasmal Image) replace
+        // those of what it copies.
+        let except = if self.pool.get(card).copy_except.is_some() {
+            Some(card)
+        } else {
+            except
+        };
+        let s = &mut self.objects[obj];
+        s.def = def;
+        s.except = except;
+        s.sized = sized;
+        self.bump();
+        self.emit(Event::BecameCopy { obj, of: def });
+        true
+    }
+
+    /// `choose_copy_on_entering` for a permanent spell resolving (no
+    /// permanent card with "enter tapped as a copy" is cast: those are
+    /// lands, `put_onto_battlefield_with`).
+    fn choose_copy_on_resolving(&mut self, spell: ObjId) {
+        let controller = self.objects[spell].controller;
+        self.choose_copy_on_entering(spell, controller);
+    }
+
+    /// Per chosen target, whether it is still legal for its spec (CR
+    /// 608.2b); a variable group's spec covers the rest of the list.
+    pub(super) fn targets_legal(
+        &self,
+        controller: PlayerId,
+        specs: &[TargetSpec],
+        targets: &[Target],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+        trigger_obj: Option<ObjId>,
+    ) -> Vec<bool> {
+        targets
+            .iter()
+            .enumerate()
+            .map_while(|(i, t)| {
+                crate::card::spec_for(specs, i).map(|spec| {
+                    !t.is_none()
+                        && self.is_legal_target_for(controller, spec, *t, source)
+                        && self.that_player_ok(spec, *t, trigger_player, targets)
+                        && self.trigger_rel_ok(spec, *t, trigger_obj)
+                })
+            })
+            .collect()
+    }
+
+    /// The still-legal targets of a divided effect's group with what each
+    /// was assigned (CR 601.2d).
+    fn divided(ctx: &EffectCtx, to: Recipient) -> SmallVec<[(Target, u32); 4]> {
+        let first = match to {
+            Recipient::Targets(a, _) => usize::from(a),
+            Recipient::Target(i) => i,
+            _ => return SmallVec::new(),
+        };
+        let count = ctx.targets.len().saturating_sub(first);
+        (0..count)
+            .filter(|k| ctx.legal.get(first + k).copied().unwrap_or(false))
+            .filter_map(|k| {
+                let n = ctx.division.get(k).copied().unwrap_or(0);
+                ctx.targets.get(first + k).map(|t| (*t, n))
+            })
+            .filter(|(_, n)| *n > 0)
+            .collect()
+    }
+
+    /// The creatures blocking the triggering object, or else the source
+    /// ("each creature blocking it", CR 509.1h).
+    fn blocking_it(&self, ctx: &EffectCtx) -> SmallVec<[ObjId; 4]> {
+        let attacker = ctx
+            .trigger_obj
+            .and_then(|o| self.current_object(o))
+            .or_else(|| self.current_object(ctx.source));
+        let Some(a) = attacker.and_then(|a| self.combat.as_ref()?.attacker(a)) else {
+            return SmallVec::new();
+        };
+        a.blockers
+            .iter()
+            .copied()
+            .filter(|b| {
+                self.objects
+                    .get(*b)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            })
+            .collect()
+    }
+
+    /// Remember the objects a group recipient denoted, for "them" and
+    /// "those creatures" later in the resolution (`Recipient::ThoseObjects`).
+    fn note_group(&mut self, out: &[Target]) {
+        if let Some(log) = &mut self.this_way {
+            log.group.clear();
+            log.group.extend(out.iter().filter_map(|t| match t {
+                Target::Object(id) => Some(*id),
+                Target::Player(_) => None,
+            }));
+        }
+    }
+
     /// Who or what a `Recipient` denotes while `ctx`'s effects resolve.
-    fn recipients(&self, ctx: &EffectCtx, r: Recipient) -> SmallVec<[Target; 2]> {
+    #[allow(clippy::too_many_lines)] // one arm per recipient kind
+    pub(super) fn recipients(&mut self, ctx: &EffectCtx, r: Recipient) -> SmallVec<[Target; 2]> {
         let mut out = SmallVec::new();
         match r {
             Recipient::Target(i) => {
                 if ctx.legal.get(i).copied().unwrap_or(false)
                     && let Some(t) = ctx.targets.get(i)
                 {
-                    out.push(*t);
+                    // "Exile target creature, then return it": the effect
+                    // that moved it finds the new object (CR 400.7).
+                    match *t {
+                        Target::Object(id)
+                            if !self.objects.contains_key(id)
+                                && ctx.created.is_some()
+                                && self.current_object(id) == ctx.created =>
+                        {
+                            out.push(Target::Object(ctx.created.unwrap_or(id)));
+                        }
+                        _ => out.push(*t),
+                    }
+                }
+            }
+            Recipient::Targets(first, count) => {
+                for i in usize::from(first)..usize::from(first) + usize::from(count) {
+                    if ctx.legal.get(i).copied().unwrap_or(false)
+                        && let Some(t) = ctx.targets.get(i)
+                    {
+                        // "Return up to three target creature cards ... to
+                        // the battlefield. Put a +1/+1 counter on each of
+                        // them.": a target this resolution put onto the
+                        // battlefield is found there (CR 400.7, 608.2c; it
+                        // was legal as the resolution began, so only the
+                        // resolution moved it).
+                        match *t {
+                            Target::Object(id) if !self.objects.contains_key(id) => {
+                                if let Some(new) = self.current_object(id)
+                                    && self
+                                        .objects
+                                        .get(new)
+                                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                                {
+                                    out.push(Target::Object(new));
+                                } else {
+                                    out.push(*t);
+                                }
+                            }
+                            _ => out.push(*t),
+                        }
+                    }
+                }
+            }
+            Recipient::ControllerOf(i) | Recipient::OwnerOf(i) => {
+                // "that player or that permanent's controller" (Chain
+                // Lightning): a player target is that player.
+                if let Some(Target::Player(p)) = ctx.targets.get(i)
+                    && matches!(r, Recipient::ControllerOf(_))
+                {
+                    out.push(Target::Player(*p));
+                }
+                if let Some(Target::Object(id)) = ctx.targets.get(i) {
+                    let owner = matches!(r, Recipient::OwnerOf(_));
+                    let p = self
+                        .objects
+                        .get(*id)
+                        .map(|o| if owner { o.owner } else { o.controller })
+                        .or_else(|| {
+                            self.lki.get(id).map(|l| {
+                                if owner {
+                                    l.object.owner
+                                } else {
+                                    l.object.controller
+                                }
+                            })
+                        });
+                    if let Some(p) = p {
+                        out.push(Target::Player(p));
+                    }
                 }
             }
             Recipient::You => out.push(Target::Player(ctx.controller)),
+            Recipient::SourceOwner => {
+                let id = ctx.source;
+                let p = self
+                    .objects
+                    .get(id)
+                    .map(|o| o.owner)
+                    .or_else(|| self.lki.get(&id).map(|l| l.object.owner));
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
+            Recipient::BlockingIt => {
+                out.extend(self.blocking_it(ctx).into_iter().map(Target::Object));
+            }
             Recipient::EachOpponent => {
                 out.extend(
                     self.players_in_game()
@@ -440,6 +11866,28 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            Recipient::TriggeringCard => {
+                if let Some(id) = ctx
+                    .trigger_obj
+                    .and_then(|o| self.lki.get(&o)?.moved_to)
+                    .filter(|id| self.objects.contains_key(*id))
+                {
+                    out.push(Target::Object(id));
+                }
+            }
+            Recipient::TriggeringController => {
+                let p = ctx.trigger_obj.and_then(|o| match self.objects.get(o) {
+                    Some(x) if x.zone == Zone::Battlefield => Some(x.controller),
+                    x => self
+                        .lki
+                        .get(&o)
+                        .map(|l| l.object.controller)
+                        .or(x.map(|x| x.controller)),
+                });
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::DefendingPlayer => {
                 let attacked = ctx
                     .trigger_obj
@@ -456,33 +11904,1805 @@ impl GameState {
                         .filter(|id| self.is_creature_on_battlefield(*id))
                         .map(Target::Object),
                 );
+                self.note_group(&out);
             }
             Recipient::EachPlayer => out.extend(self.players_in_game().map(Target::Player)),
+            Recipient::Declined => {
+                if let Some(l) = &self.this_way {
+                    out.extend(l.declined.iter().map(|p| Target::Player(*p)));
+                }
+            }
+            Recipient::MostControl(f) => {
+                let filter = self.pool.filter(f);
+                let source = self.current_object(ctx.source);
+                let counts: SmallVec<[(PlayerId, usize); 4]> = self
+                    .players_in_game()
+                    .map(|q| {
+                        let n = self
+                            .permanents_of(q)
+                            .filter(|id| {
+                                self.characteristics(*id).is_some_and(|c| {
+                                    filter.matches(*id, q, &c, source, Some(ctx.controller))
+                                }) && self.status_ok(filter, *id)
+                            })
+                            .count();
+                        (q, n)
+                    })
+                    .collect();
+                let most = counts.iter().map(|(_, n)| *n).max().unwrap_or(0);
+                out.extend(
+                    counts
+                        .iter()
+                        .filter(|(_, n)| *n == most)
+                        .map(|(q, _)| Target::Player(*q)),
+                );
+            }
+            Recipient::Accepted => {
+                if let Some(l) = &self.this_way {
+                    out.extend(
+                        l.asked
+                            .iter()
+                            .filter(|p| !l.declined.contains(p))
+                            .map(|p| Target::Player(*p)),
+                    );
+                }
+            }
+            // "Destroy the rest.": what the last choice could have chosen
+            // and didn't, still on the battlefield.
+            Recipient::Rest => {
+                if let Some(l) = &self.this_way {
+                    out.extend(
+                        l.unchosen
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+                self.note_group(&out);
+            }
+            Recipient::EachCreatureYouControl => {
+                out.extend(self.creatures_of(ctx.controller).map(Target::Object));
+                self.note_group(&out);
+            }
+            Recipient::EachPermanentYouControl => {
+                out.extend(self.permanents_of(ctx.controller).map(Target::Object));
+                self.note_group(&out);
+            }
+            // "cards exiled this way": still in exile (CR 608.2c).
+            Recipient::ExiledThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.moved
+                            .iter()
+                            .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                            .filter(|m| {
+                                self.objects
+                                    .get(m.new)
+                                    .is_some_and(|o| o.zone == Zone::Exile)
+                            })
+                            .map(|m| Target::Object(m.new)),
+                    );
+                }
+            }
+            // "Untap them": what the last group denoted (CR 608.2c).
+            Recipient::ThoseObjects => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.group
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
+            Recipient::SameObject => {
+                if let Some(id) = ctx.trigger_obj.filter(|id| self.objects.contains_key(*id)) {
+                    out.push(Target::Object(id));
+                } else if let Some(id) = ctx.trigger_obj.and_then(|o| {
+                    // "You may exile it. If you do, return it to the
+                    // battlefield": the card this resolution moved it to
+                    // (CR 400.7 exceptions), not a card it became otherwise.
+                    let log = self.this_way.as_ref()?;
+                    log.moved.iter().find(|m| m.old == o).map(|m| m.new)
+                }) && self.objects.contains_key(id)
+                {
+                    out.push(Target::Object(id));
+                }
+            }
+            Recipient::CreatedObject => {
+                if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
+                    out.push(Target::Object(id));
+                }
+            }
+            Recipient::CreatedTokens => {
+                for id in &ctx.created_tokens {
+                    if self
+                        .objects
+                        .get(*id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        out.push(Target::Object(*id));
+                    }
+                }
+            }
+            // "Return Trusty Boomerang to its owner's hand": the granting
+            // Aura or Equipment, while it is still that object (CR
+            // 400.7); one that left is found as it last existed only by
+            // effects that use last-known information (`DamageFrom`).
+            Recipient::Granter => {
+                if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter)
+                    && self.objects.contains_key(g)
+                {
+                    out.push(Target::Object(g));
+                }
+            }
+            // "Hold for Ransom's controller": the granter's controller, as
+            // it last existed once it has left (CR 608.2h).
+            Recipient::GranterController => {
+                if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter) {
+                    let p = match self.objects.get(g) {
+                        Some(o) if o.zone == Zone::Battlefield => Some(o.controller),
+                        _ => self.lki.get(&g).map(|l| l.object.controller),
+                    };
+                    if let Some(p) = p {
+                        out.push(Target::Player(p));
+                    }
+                }
+            }
+            Recipient::Attached => {
+                // "Sacrifice this Equipment: Equipped creature can't be
+                // blocked this turn": a source that has left uses what it
+                // was attached to as it last existed (CR 608.2h).
+                let attached = match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                    _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                };
+                if let Some(t) = attached.filter(|t| self.objects.contains_key(*t)) {
+                    out.push(Target::Object(t));
+                } else if let Some(p) = self.attached_player_of(ctx.source) {
+                    // "enchanted player" (CR 303.4).
+                    out.push(Target::Player(p));
+                }
+            }
+            Recipient::AttachedController => {
+                if let Some(p) = self.attached_player_of(ctx.source) {
+                    out.push(Target::Player(p));
+                    return out;
+                }
+                let attached = match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                    _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                };
+                let p = attached.and_then(|t| match self.objects.get(t) {
+                    Some(o) if o.zone == Zone::Battlefield => Some(o.controller),
+                    _ => self.lki.get(&t).map(|l| l.object.controller),
+                });
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
+            Recipient::Group(f) => {
+                self.group_into(ctx, f, &mut out);
+                self.note_group(&out);
+            }
+            Recipient::YouAndGroup(f) => {
+                out.push(Target::Player(ctx.controller));
+                self.group_into(ctx, f, &mut out);
+            }
+            Recipient::ExiledCard => {
+                // CR 607.2a: what the source's linked ability exiled, while
+                // it's still in exile.
+                let objects = &self.objects;
+                self.linked_exiles
+                    .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
+                out.extend(
+                    self.linked_exiles
+                        .iter()
+                        .filter(|l| l.source == ctx.source)
+                        .map(|l| Target::Object(l.card)),
+                );
+            }
+            Recipient::ExiledCardOwner => {
+                for l in &self.linked_exiles {
+                    if l.source != ctx.source {
+                        continue;
+                    }
+                    if let Some(o) = self.objects.get(l.card)
+                        && o.zone == Zone::Exile
+                        && !out.contains(&Target::Player(o.owner))
+                    {
+                        out.push(Target::Player(o.owner));
+                    }
+                }
+            }
+            Recipient::ExiledWith(f) => {
+                // CR 607.2a: what the source's abilities exiled, still in
+                // exile, matching the filter as cards there.
+                let objects = &self.objects;
+                self.linked_exiles
+                    .retain(|l| objects.get(l.card).is_some_and(|o| o.zone == Zone::Exile));
+                let filter = self.pool.filter(f);
+                let you = ctx.controller;
+                // "Return each other card exiled with this land": other
+                // than the one the resolution chose from them.
+                let other = filter.relation == crate::card::Relation::Other;
+                let chosen: &[(PlayerId, ObjId)] = if other {
+                    self.this_way.as_ref().map_or(&[], |l| &l.chosen)
+                } else {
+                    &[]
+                };
+                let any;
+                let filter = if other {
+                    any = crate::card::ObjFilter {
+                        relation: crate::card::Relation::Any,
+                        ..filter.clone()
+                    };
+                    &any
+                } else {
+                    filter
+                };
+                out.extend(
+                    self.exiled_with(ctx.source)
+                        .filter(|id| {
+                            let o = &self.objects[*id];
+                            let c = self.base_characteristics(o);
+                            !chosen.iter().any(|(_, ch)| ch == id)
+                                && filter.matches(*id, o.owner, &c, None, Some(you))
+                        })
+                        .map(Target::Object),
+                );
+                self.note_group(&out);
+            }
+            Recipient::DamagedThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.damaged
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
+            Recipient::WithoutMaxSpeed => {
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .players_in_game()
+                    .filter(|q| self.desig.speed(*q) < 4)
+                    .collect();
+                out.extend(players.into_iter().map(Target::Player));
+            }
+            Recipient::OpponentsWithout(f) => {
+                let filter = self.pool.filter(f);
+                let source = self.current_object(ctx.source);
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .players_in_game()
+                    .filter(|q| *q != ctx.controller)
+                    .collect();
+                for q in players {
+                    let controls = self.permanents_of(q).any(|id| {
+                        self.characteristics(id).is_some_and(|c| {
+                            filter.matches(id, q, &c, source, Some(ctx.controller))
+                        }) && self.status_ok(filter, id)
+                    });
+                    if !controls {
+                        out.push(Target::Player(q));
+                    }
+                }
+            }
+            Recipient::RandomOf(f) => {
+                let mut all = SmallVec::new();
+                self.group_into(ctx, f, &mut all);
+                if !all.is_empty() {
+                    let i = rand::Rng::random_range(&mut self.rng, 0..all.len());
+                    out.push(all[i]);
+                }
+            }
+            // "Enchanted creature and other creatures that share a creature
+            // type with it" (CR 205.3m).
+            Recipient::AttachedAndSharing(f) => {
+                let host = self.recipients(ctx, Recipient::Attached);
+                let Some(Target::Object(h)) = host.first().copied() else {
+                    return out;
+                };
+                out.push(Target::Object(h));
+                let Some(hc) = self.characteristics_or_lki(h) else {
+                    return out;
+                };
+                let mut group = SmallVec::new();
+                self.group_into(ctx, f, &mut group);
+                out.extend(group.into_iter().filter(|t| {
+                    match t {
+                        Target::Object(id) => {
+                            *id != h
+                                && self
+                                    .characteristics(*id)
+                                    .is_some_and(|c| c.shares_creature_type(&hc))
+                        }
+                        Target::Player(_) => false,
+                    }
+                }));
+                self.note_group(&out);
+            }
+            // "Target creature and all other creatures with the same name as
+            // that creature": the target, if still legal, and the group
+            // judged against it as it is now (CR 608.2b, 608.2h).
+            Recipient::TargetAndGroup(i, f) => {
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    return out;
+                }
+                let Some(t) = ctx.targets.get(i) else {
+                    return out;
+                };
+                out.push(*t);
+                // "target creature card and all other cards with the same
+                // name as that card from your graveyard": a card's group is
+                // in its graveyard.
+                if let Target::Object(id) = *t
+                    && let Some(o) = self.objects.get(id)
+                    && o.zone == Zone::Graveyard
+                {
+                    let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
+                    let graveyard = &self.player(o.owner).graveyard;
+                    out.extend(
+                        graveyard
+                            .iter()
+                            .copied()
+                            .filter(|card| *card != id)
+                            .filter(|card| {
+                                let owner = self.objects[*card].owner;
+                                self.characteristics(*card).is_some_and(|ch| {
+                                    filter.matches(*card, owner, &ch, None, Some(ctx.controller))
+                                })
+                            })
+                            .map(Target::Object),
+                    );
+                    return out;
+                }
+                let mut group = SmallVec::new();
+                self.group_into(ctx, f, &mut group);
+                out.extend(group.into_iter().filter(|g| g != t));
+                // "Untap target creature and each other creature that
+                // shares a color with it. Those creatures get +2/+0": the
+                // target and the group (CR 608.2c).
+                self.note_group(&out);
+            }
         }
         out
     }
 
+    /// Attach `obj` to `host` (CR 701.3a). An Aura goes only where its
+    /// enchant ability allows, an Equipment only onto a creature, and an
+    /// Equipment that is a creature doesn't equip (CR 301.5c); an object
+    /// can't be attached to itself. Otherwise, or if it is already attached
+    /// to `host`, nothing happens (CR 701.3b, 701.3c).
+    pub(crate) fn attach(&mut self, obj: ObjId, host: ObjId) {
+        if obj == host || self.objects[obj].attached_to == Some(host) {
+            return;
+        }
+        let Some(c) = self.characteristics(obj) else {
+            return;
+        };
+        let legal = if c.has_subtype(crate::card::Subtype::AURA) {
+            let def = self.objects[obj].def;
+            let spec = self.pool.get(def).enchant().unwrap_or(TargetSpec::Creature);
+            self.is_legal_attachment(spec, host)
+        } else if c.has_subtype(crate::card::Subtype::EQUIPMENT) {
+            // CR 702.151b: an Equipment with reconfigure attaches, and
+            // stops being a creature while attached.
+            (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
+                && self.is_legal_attachment(TargetSpec::Creature, host)
+                && self.can_be_equipped(host)
+        } else {
+            false
+        };
+        if !legal {
+            return;
+        }
+        // CR 701.3b: moved from another permanent, it becomes unattached
+        // from that one ("Whenever this Equipment becomes unattached from
+        // a permanent").
+        let old = self.objects[obj].attached_to.replace(host);
+        self.cbump();
+        if let Some(from) = old {
+            self.emit(Event::Unattached { obj, from });
+        }
+        self.emit(Event::Attached { obj, to: host });
+    }
+
+    /// What a filter's "attached to" names as `ctx`'s effects resolve: the
+    /// source, what it's attached to, or a target still legal.
+    fn attached_host(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<ObjId> {
+        use crate::card::AttachedTo;
+        match a {
+            AttachedTo::Source => self.current_object(ctx.source),
+            AttachedTo::SourceHost => self
+                .objects
+                .get(ctx.source)
+                .and_then(|o| o.attached_to)
+                .or_else(|| self.lki.get(&ctx.source)?.object.attached_to),
+            AttachedTo::Target(n) => {
+                let n = usize::from(n);
+                match ctx.targets.get(n) {
+                    Some(Target::Object(id)) if ctx.legal.get(n).copied().unwrap_or(false) => {
+                        Some(*id)
+                    }
+                    _ => None,
+                }
+            }
+            AttachedTo::TriggeringObject => ctx.trigger_obj.filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            }),
+        }
+    }
+
+    /// Every battlefield object in the pool's `f`th filter, as `ctx`'s
+    /// effects resolve.
+    fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
+        let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
+        // "all Auras attached to it": nothing if what it names is gone.
+        let host = filter.attached_to.map(|a| self.attached_host(ctx, a));
+        if host == Some(None) {
+            return;
+        }
+        let Some(that) = self.that_player_in(filter, ctx) else {
+            return;
+        };
+        let source = self.current_object(ctx.source);
+        // "Target creature you control gets +3/+3 and each other creature
+        // you control gets +1/+1": a spell's "other" is other than its
+        // targets, and than the tokens it created ("Create X 1/1 white
+        // Soldier creature tokens. If X is 5 or more, destroy all other
+        // creatures.", Martial Coup).
+        let other_than_targets = filter.relation == crate::card::Relation::Other
+            && self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Stack);
+        // A permanent's "Create a token ... Then exile all other Nightmare
+        // tokens you control." (Abyssal Harvester): "other" tokens are
+        // other than the ones just created, as well as the source.
+        let other_than_created = filter.relation == crate::card::Relation::Other
+            && filter.status.token == Some(true)
+            && !ctx.created_tokens.is_empty();
+        // "Whenever equipped creature deals damage to a blocking creature,
+        // Kusari-Gama deals that much damage to each other creature
+        // defending player controls.": a noncreature source's "other
+        // creature" is other than the triggering creature.
+        let other_than_trigger = match ctx.trigger_obj {
+            Some(t)
+                if filter.relation == crate::card::Relation::Other
+                    && filter.types.contains(crate::card::CardType::Creature)
+                    && !self
+                        .characteristics_or_lki(ctx.source)
+                        .is_some_and(|c| c.is_creature()) =>
+            {
+                Some(t)
+            }
+            _ => None,
+        };
+        out.extend(
+            self.battlefield
+                .iter()
+                .copied()
+                .filter(|id| other_than_trigger != Some(*id))
+                .filter(|id| {
+                    !other_than_targets
+                        || !(ctx.targets.contains(&Target::Object(*id))
+                            || ctx.created_tokens.contains(id))
+                })
+                .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
+                .filter(|id| host.is_none_or(|h| self.objects[*id].attached_to == h))
+                .filter(|id| that.is_none_or(|p| self.objects[*id].controller == p))
+                // "all Auras you own".
+                .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    self.characteristics(*id).is_some_and(|c| {
+                        filter.matches(*id, o.controller, &c, source, Some(ctx.controller))
+                    }) && self.status_ok(filter, *id)
+                        && self.combat_with_ok(filter.combat_with, source, *id)
+                        && self.chosen_ok(filter, *id)
+                        && (!filter.status.player_quals()
+                            || self.player_quals_ok(&filter.status, *id, ctx.controller))
+                })
+                .map(Target::Object),
+        );
+    }
+
+    /// The player a group's or count's filter is held to
+    /// (`ObjFilter::that_player`, "creatures target player controls"):
+    /// `Some(None)` for no such relation, `None` if that player is not to
+    /// be had (an illegal target, CR 608.2b), so nothing matches.
+    #[allow(clippy::option_option)] // "no relation" differs from "no player"
+    pub(super) fn that_player_in(
+        &self,
+        f: &crate::card::ObjFilter,
+        ctx: &EffectCtx,
+    ) -> Option<Option<PlayerId>> {
+        use crate::card::ThatPlayer;
+        let Some(rel) = f.that_player else {
+            return Some(None);
+        };
+        let target = |n: u8| {
+            let n = usize::from(n);
+            ctx.targets
+                .get(n)
+                .copied()
+                .filter(|_| ctx.legal.get(n).copied().unwrap_or(true))
+        };
+        match rel {
+            ThatPlayer::Triggering => ctx.trigger_player.map(Some),
+            ThatPlayer::Acting => self.acting().map(Some),
+            ThatPlayer::Target(n) => match target(n)? {
+                Target::Player(p) => Some(Some(p)),
+                Target::Object(_) => None,
+            },
+            ThatPlayer::TargetOrController { n, .. } => match target(n)? {
+                Target::Player(p) => Some(Some(p)),
+                Target::Object(id) => self
+                    .objects
+                    .get(id)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
+                    .map(Some),
+            },
+            ThatPlayer::ControllerOf(n) => match target(n)? {
+                Target::Object(id) => self
+                    .objects
+                    .get(id)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
+                    .map(Some),
+                Target::Player(_) => None,
+            },
+        }
+    }
+
+    /// What "the chosen color" or "that type" refers to as `ctx`'s effects
+    /// resolve: the choice made earlier in the resolution (CR 608.2d), or
+    /// else the one the source made as it entered (CR 607.2a), as it last
+    /// existed if it has left.
+    /// The definition of the resolving spell or ability's source.
+    fn source_def(&self, ctx: &EffectCtx) -> crate::card::CardRef {
+        self.objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .unwrap_or(crate::card::CardRef(u32::MAX))
+    }
+
+    fn resolution_chosen(&self, ctx: &EffectCtx) -> Chosen {
+        if ctx.chosen != Chosen::None {
+            return ctx.chosen;
+        }
+        self.objects
+            .get(ctx.source)
+            .map(|o| o.chosen)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.chosen))
+            .unwrap_or_default()
+    }
+
+    /// `f` with "of the chosen type" filled in (`ObjFilter::with_chosen`);
+    /// other filters as they are.
+    fn chosen_filter<'f>(
+        &self,
+        f: &'f crate::card::ObjFilter,
+        ctx: &EffectCtx,
+    ) -> std::borrow::Cow<'f, crate::card::ObjFilter> {
+        if !f.chosen
+            && f.same.is_none()
+            && !f.status.mana_value_x
+            && f.status.bound.is_none()
+            && !f.enchanted_player
+            && !f.status.except_your_tokens
+        {
+            return std::borrow::Cow::Borrowed(f);
+        }
+        // "each creature except for tokens you control": the effect's
+        // controller's.
+        if f.status.except_your_tokens && f.or.is_none() {
+            let mut g = f.clone();
+            g.status.except_your_tokens = false;
+            let mut theirs = g.clone();
+            theirs.controlled_by = Some(self.opponent(ctx.controller));
+            g.status.token = Some(false);
+            g.or = Some(Box::new(theirs));
+            return std::borrow::Cow::Owned(self.chosen_filter(&g, ctx).into_owned());
+        }
+        // "each creature enchanted player controls" (CR 303.4).
+        let f = &if f.enchanted_player {
+            f.with_enchanted_player(self.attached_player_of(ctx.source))
+        } else {
+            f.clone()
+        };
+        let mut g = if f.chosen {
+            f.with_chosen(self.resolution_chosen(ctx))
+        } else {
+            f.clone()
+        };
+        // "each creature with power less than or equal to the number of
+        // ...": the count as the effect happens.
+        if let Some(b) = g.status.bound {
+            let v = self.eval_num(b.n, ctx);
+            GameState::fill_bound(&mut g, v);
+        }
+        // "Destroy each artifact with mana value X or less": X of the
+        // resolving spell or ability (CR 107.3); unfilled, the filter
+        // wouldn't restrict the mana value at all.
+        if g.status.mana_value_x {
+            g.status.mana_value_x = false;
+            g.mana_value = g
+                .mana_value
+                .map(|(cmp, _)| (cmp, u8::try_from(ctx.x).unwrap_or(u8::MAX)));
+        }
+        if let Some(same) = g.same {
+            // "named Food Fight" in an ability Food Fight grants names the
+            // granting card, not the permanent that has the ability.
+            if let (crate::card::SameOf::Source, Some(d)) = (same.of, ctx.counts)
+                && matches!(
+                    same.what,
+                    crate::card::SameWhat::Name | crate::card::SameWhat::NotName
+                )
+            {
+                return std::borrow::Cow::Owned(g.with_same(
+                    Some(d),
+                    crate::mana::ColorSet::default(),
+                    None,
+                    crate::card::TypeSet::default(),
+                ));
+            }
+            let of = match same.of {
+                crate::card::SameOf::Source => Some(ctx.source),
+                crate::card::SameOf::Target(n) => match ctx.targets.get(usize::from(n)) {
+                    Some(Target::Object(id)) => Some(*id),
+                    _ => None,
+                },
+                // Judged for targets only (`trigger_rel_ok`).
+                crate::card::SameOf::Triggering => None,
+            };
+            g = self.with_same_of(&g, of);
+        }
+        std::borrow::Cow::Owned(g)
+    }
+
+    /// "Each player loses 2 life unless they discard a card" / "... unless
+    /// they sacrifice a creature, artifact, or land of their choice": each
+    /// player in turn order, from the controller, chooses (CR 101.4).
+    fn punish_each(
+        &mut self,
+        ctx: &mut EffectCtx,
+        life: u32,
+        unless: Option<&crate::card::ObjFilter>,
+    ) {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        let n = self.num_players();
+        let first = ctx.controller.index();
+        let saved = ctx.controller;
+        for k in 0..n {
+            let p = PlayerId(u8::try_from((first + k) % n).unwrap_or(0));
+            if self.player(p).lost.is_some() {
+                continue;
+            }
+            let can = match unless {
+                None => !self.player(p).hand.is_empty(),
+                Some(f) => self.permanents_of(p).any(|id| {
+                    self.characteristics(id)
+                        .is_some_and(|c| f.matches_characteristics(&c))
+                }),
+            };
+            // `Mode(0)` avoids the life loss, `Mode(1)` takes it.
+            let avoid = can
+                && def.is_some_and(|def| {
+                    self.choose_mid(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                    ) == 0
+                });
+            ctx.controller = p;
+            let e = match (avoid, unless) {
+                (true, None) => Effect::Discard {
+                    count: crate::card::Num::N(1),
+                    who: Recipient::You,
+                },
+                (true, Some(f)) => Effect::SacrificeChosen {
+                    who: Recipient::You,
+                    filter: f.clone(),
+                    count: crate::card::Num::N(1),
+                },
+                (false, _) => Effect::LoseLife {
+                    amount: crate::card::Num::N(life),
+                    who: Recipient::You,
+                },
+            };
+            self.apply_effect(ctx, &e);
+            ctx.controller = saved;
+        }
+    }
+
+    /// CR 608.2g: "you may cast <a card> without paying its mana cost" as
+    /// the effect resolves: the card `what` names, or one from the
+    /// controller's hand (or graveyard, or each opponent's graveyard,
+    /// `more.from`) matching `filter` with mana value at most `max_mv`,
+    /// cast as the resolution finishes. With `more.paid`, its costs are
+    /// paid as usual (offered only if they can be), with `more`'s rider.
+    #[allow(clippy::too_many_lines)] // one branch per way of naming the card
+    fn cast_free(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Option<Recipient>,
+        filter: Option<&crate::card::ObjFilter>,
+        max_mv: Option<crate::card::Num>,
+        exile: bool,
+        more: crate::card::CastFreeMore,
+    ) {
+        use crate::card::CastFreeFrom;
+        let p = ctx.controller;
+        let alt = match (more.paid, exile) {
+            (true, _) => AltCast::None,
+            (false, true) => AltCast::FreeExile,
+            (false, false) => AltCast::Free,
+        };
+        let cap = max_mv.map(|n| self.eval_num(n, ctx));
+        let source = ctx.source;
+        // A paid cast's rider ("mana of any type can be spent", "exile it
+        // instead"), registered for the cards it may cast before they are
+        // judged, so the payment check sees it (`permission_rider`).
+        let rider_for = |st: &Self, id: ObjId| -> crate::card::CastRider {
+            let instant = st.objects.get(id).is_some_and(|o| {
+                let t = st.pool.get(o.def).types;
+                t.contains(crate::card::CardType::Instant)
+                    || t.contains(crate::card::CardType::Sorcery)
+            });
+            crate::card::CastRider {
+                spend: more.spend,
+                exile: exile && (!more.exile_instants || instant),
+                ..crate::card::CastRider::default()
+            }
+        };
+        let riding = more.paid;
+        let fits = |st: &Self, id: ObjId| -> bool {
+            let Some(o) = st.objects.get(id) else {
+                return false;
+            };
+            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || more.owned && o.owner != p
+            {
+                return false;
+            }
+            let def = st.pool.get(o.def);
+            let mv = def.mana_cost.mana_value();
+            if cap.is_some_and(|c| mv > c) {
+                return false;
+            }
+            if let Some(f) = filter {
+                let chars = st.card_characteristics(o);
+                // The mana value isn't a characteristic `matches` sees.
+                if !(mv_fits(f, mv) && f.matches(id, p, &chars, Some(source), Some(p))) {
+                    return false;
+                }
+            }
+            st.exile_castable(p, id, alt)
+        };
+        // The cards it may cast: those `what` names, or the zone's.
+        let named = what.is_some();
+        let mut cards: Vec<ObjId> = match what {
+            Some(r) => self
+                .recipients(ctx, r)
+                .into_iter()
+                .filter_map(|t| match t {
+                    Target::Object(id) => Some(id),
+                    Target::Player(_) => None,
+                })
+                .collect(),
+            None => match more.from {
+                CastFreeFrom::Hand => self.player(p).hand.clone(),
+                CastFreeFrom::Graveyard => self.player(p).graveyard.clone(),
+                CastFreeFrom::OpponentGraveyards => Vec::new(),
+            },
+        };
+        // "a spell from each opponent's graveyard": one from each, chosen
+        // in turn.
+        let groups: Vec<Vec<ObjId>> =
+            if what.is_none() && more.from == CastFreeFrom::OpponentGraveyards {
+                self.players_in_game()
+                    .filter(|o| *o != p)
+                    .map(|o| self.player(o).graveyard.clone())
+                    .collect()
+            } else {
+                vec![std::mem::take(&mut cards)]
+            };
+        if riding {
+            let riders: Vec<(PlayerId, ObjId, crate::card::CastRider)> = groups
+                .iter()
+                .flatten()
+                .map(|id| (p, *id, rider_for(self, *id)))
+                .collect();
+            let e = self.exile_casts.get_or_insert_with(Box::default);
+            e.riders = true;
+            e.effect_riders.extend(riders);
+        }
+        let mut chosen: Vec<ObjId> = Vec::new();
+        for group in groups {
+            // The cast begins once this resolution is over, when the
+            // resolving spell or ability has left the stack: it is no
+            // target for the card ("counter target activated or triggered
+            // ability", Defabricate off Bilbo, Thief in the Night).
+            let resolving = self.stack.last().copied().filter(|t| {
+                *t == source || self.objects[*t].ability.is_some_and(|a| a.source == source)
+            });
+            if resolving.is_some() {
+                self.stack.pop();
+            }
+            let castable: Vec<ObjId> = group.into_iter().filter(|id| fits(self, *id)).collect();
+            if let Some(t) = resolving {
+                self.stack.push(t);
+            }
+            if castable.is_empty() {
+                continue;
+            }
+            // A target: "you may cast it" (each target in turn).
+            if named && !matches!(what, Some(Recipient::ExiledWith(_))) {
+                for id in castable {
+                    if self.offer_exile_cast_by(id, alt, p) {
+                        chosen.push(id);
+                    }
+                }
+                continue;
+            }
+            // "a card exiled with this", "a spell from your hand": one of
+            // them, chosen, or none. A card the resolution moved (milled by
+            // Jetsam) is shown as the object it was before.
+            let shown = |st: &Self, id: ObjId| -> ObjId {
+                st.this_way
+                    .as_ref()
+                    .and_then(|log| log.moved.iter().find(|m| m.new == id).map(|m| m.old))
+                    .unwrap_or(id)
+            };
+            let mut options: Vec<Choice> = castable
+                .iter()
+                .map(|id| match self.objects[*id].zone {
+                    Zone::Hand => Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    },
+                    _ => Choice::Target(Target::Object(shown(self, *id))),
+                })
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if let Some(&card) = castable.get(k) {
+                chosen.push(card);
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .pending
+                    .push((p, card, alt));
+            }
+        }
+        if riding && let Some(e) = self.exile_casts.as_mut() {
+            // Only the cards that will be cast keep theirs.
+            let pending = &e.pending;
+            e.effect_riders
+                .retain(|r| pending.iter().any(|q| q.0 == r.0 && q.1 == r.1));
+        }
+    }
+
+    /// `Effect::CastAmong` (CR 608.2g): the cards it may cast are offered
+    /// now, and those chosen are cast as the resolution finishes, in the
+    /// order chosen. A card the resolution moved is shown in a decision
+    /// as the object it was before (it existed before the resolution
+    /// began).
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the effect's fields
+    fn cast_among(
+        &mut self,
+        ctx: &mut EffectCtx,
+        exiled: bool,
+        count: Option<u8>,
+        filter: Option<&crate::card::ObjFilter>,
+        mv: Option<crate::card::Num>,
+        below: bool,
+        cost: crate::card::AmongCost,
+    ) {
+        use crate::card::AmongCost;
+        // "Do this only once each turn." (Planetarium of Wan Shi Tong): a
+        // "you may cast" like any first "you may" (`TurnLimit::Do`).
+        let once = self.doing_once.take();
+        if let Some(key) = once
+            && self.limited_this_turn.contains(&key)
+        {
+            ctx.did = false;
+            return;
+        }
+        let p = ctx.controller;
+        let alt = match cost {
+            AmongCost::Free => AltCast::Free,
+            AmongCost::Paid => AltCast::None,
+            AmongCost::Discard => AltCast::DiscardCost,
+        };
+        let cap = mv.map(|n| self.eval_num(n, ctx));
+        let source = ctx.source;
+        let moved: Vec<(ObjId, ObjId)> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+            log.moved
+                .iter()
+                .filter(|m| !exiled || m.is(crate::card::ThisWay::Exiled))
+                .map(|m| (m.new, m.old))
+                .collect()
+        });
+        let shown = |id: ObjId| moved.iter().find(|(n, _)| *n == id).map_or(id, |m| m.1);
+        let cards: Vec<(ObjId, ObjId)> = if exiled {
+            moved
+                .iter()
+                .copied()
+                .filter(|(id, _)| self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile))
+                .collect()
+        } else {
+            ctx.created
+                .filter(|id| self.objects.contains_key(*id))
+                .map(|id| (id, shown(id)))
+                .into_iter()
+                .collect()
+        };
+        let fits = |st: &Self, id: ObjId| -> bool {
+            let o = &st.objects[id];
+            if !matches!(
+                o.zone,
+                Zone::Exile | Zone::Library | Zone::Hand | Zone::Graveyard
+            ) {
+                return false;
+            }
+            let mv = st.pool.get(o.def).mana_cost.mana_value();
+            if cap.is_some_and(|c| if below { mv >= c } else { mv > c }) {
+                return false;
+            }
+            if let Some(f) = filter {
+                let chars = st.card_characteristics(o);
+                if !(mv_fits(f, mv) && f.matches(id, p, &chars, Some(source), Some(p))) {
+                    return false;
+                }
+            }
+            // "by discarding a card": a card to discard (CR 118.3).
+            if cost == AmongCost::Discard && st.discard_candidates(p, None, id).is_empty() {
+                return false;
+            }
+            st.exile_castable(p, id, alt)
+        };
+        let castable: Vec<(ObjId, ObjId)> = cards
+            .into_iter()
+            .filter(|(id, _)| fits(self, *id))
+            .collect();
+        // Each card in turn, until as many as allowed are chosen ("up to
+        // two"; one for "that card").
+        let most = if exiled {
+            count.map_or(usize::MAX, usize::from)
+        } else {
+            1
+        };
+        let mut chosen: Vec<ObjId> = Vec::new();
+        for (card, s) in castable {
+            if chosen.len() >= most {
+                break;
+            }
+            let k = self.choose_mid(
+                p,
+                DecisionKind::CastFromExile { card: s },
+                vec![Choice::Accept, Choice::Decline],
+            );
+            if k == 0 {
+                chosen.push(card);
+            }
+        }
+        ctx.did = !chosen.is_empty();
+        if chosen.is_empty() {
+            return;
+        }
+        if let Some(key) = once {
+            self.limited_this_turn.push(key);
+        }
+        // The last pending is cast first: the first chosen goes last.
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        for card in chosen.into_iter().rev() {
+            e.pending.push((p, card, alt));
+        }
+    }
+
+    /// `Effect::ExileUntilTotal`: each player exiles from the top of
+    /// their library until the cards they exiled this way have total mana
+    /// value `total` or greater.
+    #[cold]
+    #[inline(never)]
+    fn exile_until_total(&mut self, ctx: &mut EffectCtx, who: Recipient, total: crate::card::Num) {
+        let need = self.eval_num(total, ctx);
+        for t in self.recipients(ctx, who) {
+            let Target::Player(pl) = t else {
+                continue;
+            };
+            let mut sum = 0u32;
+            while sum < need
+                && let Some(top) = self.player(pl).library.last().copied()
+            {
+                let new = self.move_object(top, Zone::Exile, true);
+                let Some(o) = self.objects.get(new) else {
+                    continue;
+                };
+                if o.zone != Zone::Exile {
+                    continue;
+                }
+                sum += self.pool.get(o.def).mana_cost.mana_value();
+                ctx.created = Some(new);
+            }
+        }
+    }
+
+    /// "You may play the exiled card without paying its mana cost" for a
+    /// land (hideaway, CR 702.75): played as the ability resolves, on the
+    /// controller's own turn with a land play left (CR 305.1, 305.2;
+    /// timing otherwise ignored). Whether the cards were lands, so a
+    /// spell goes on to `cast_free`.
+    fn play_free_land(&mut self, ctx: &mut EffectCtx, what: Option<Recipient>) -> bool {
+        let Some(r) = what else {
+            return false;
+        };
+        let p = ctx.controller;
+        let lands: Vec<ObjId> = self
+            .recipients(ctx, r)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id)
+                    if self.objects.get(id).is_some_and(|o| {
+                        o.zone == Zone::Exile && self.pool.get(o.def).is_land()
+                    }) =>
+                {
+                    Some(id)
+                }
+                _ => None,
+            })
+            .collect();
+        if lands.is_empty() {
+            return false;
+        }
+        for card in lands {
+            if self.active_player != p || !self.may_play_another_land(p) {
+                continue;
+            }
+            let k = self.choose_mid(
+                p,
+                DecisionKind::CastFromExile { card },
+                vec![Choice::Accept, Choice::Decline],
+            );
+            if k == 0 {
+                let from = self.objects[card].zone;
+                let new = self.put_onto_battlefield(card, p);
+                self.player_mut(p).lands_played_this_turn += 1;
+                self.emit(Event::LandPlayed {
+                    player: p,
+                    land: new,
+                    from,
+                });
+                ctx.did = true;
+            }
+        }
+        true
+    }
+
+    /// Hideaway N (CR 702.75a): look at the top N cards of the
+    /// controller's library, exile one of them face down (linked to the
+    /// source, CR 607.2a), and put the rest on the bottom in a random
+    /// order.
+    fn hideaway(&mut self, ctx: &mut EffectCtx, count: u32) {
+        let p = ctx.controller;
+        let mut top: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(count as usize)
+            .copied()
+            .collect();
+        if top.is_empty() {
+            return;
+        }
+        let bits = 1u8 << p.index().min(7);
+        for id in &top {
+            self.objects[*id].revealed |= bits;
+        }
+        let k = if top.len() == 1 {
+            0
+        } else {
+            let options: Vec<Choice> = top
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            self.choose_mid(p, DecisionKind::ChooseCard, options)
+        };
+        let card = top.remove(k);
+        let new = self.move_object(card, Zone::Exile, false);
+        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+            self.link_exile(ctx.source, new, false);
+            // CR 702.75a, 406.3: face down; its controller may look at it.
+            self.turn_face_down_in_exile(new, crate::card::ExileFace::Look, p);
+            // "If you don't, put that card into your hand." (Discover the
+            // Impossible): the resolution's card.
+            ctx.created = Some(new);
+            ctx.did = true;
+        }
+        rand::seq::SliceRandom::shuffle(top.as_mut_slice(), &mut self.rng);
+        for id in top {
+            self.move_object(id, Zone::Library, false);
+        }
+    }
+
+    /// Mad Wizard's Lair: "Draw three cards and reveal them. You may cast
+    /// one of them without paying its mana cost."
+    fn draw_cast_one(&mut self, ctx: &mut EffectCtx, count: u32) {
+        let p = ctx.controller;
+        let before = self.player(p).hand.clone();
+        self.apply_effect(
+            ctx,
+            &Effect::DrawCards {
+                count: crate::card::Num::N(count),
+                who: Recipient::You,
+            },
+        );
+        let drawn: Vec<ObjId> = self
+            .player(p)
+            .hand
+            .iter()
+            .copied()
+            .filter(|id| !before.contains(id))
+            .collect();
+        for &id in &drawn {
+            self.reveal_in_hand(id);
+        }
+        let castable: Vec<ObjId> = drawn
+            .into_iter()
+            .filter(|id| self.exile_castable(p, *id, AltCast::Free))
+            .collect();
+        if castable.is_empty() {
+            return;
+        }
+        let mut options: Vec<Choice> = castable
+            .iter()
+            .map(|id| Choice::Discard {
+                card: *id,
+                def: self.objects[*id].def,
+            })
+            .collect();
+        options.push(Choice::Done);
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+        if let Some(&card) = castable.get(k) {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .pending
+                .push((p, card, AltCast::Free));
+        }
+    }
+
+    /// A searched card's relation to the triggering object (`ObjFilter::same`
+    /// of `SameOf::Triggering`): "with lesser mana value". With no
+    /// triggering object, nothing is lesser.
+    fn search_rel_ok(
+        &self,
+        rel: Option<crate::card::Same>,
+        id: ObjId,
+        trigger_obj: Option<ObjId>,
+    ) -> bool {
+        match rel {
+            Some(crate::card::Same {
+                of: crate::card::SameOf::Triggering,
+                what: crate::card::SameWhat::LesserManaValue,
+            }) => {
+                let mv = |x: ObjId| {
+                    self.objects
+                        .get(x)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&x).map(|l| l.object.def))
+                        .map(|d| self.pool.get(d).mana_cost.mana_value())
+                };
+                matches!((mv(id), trigger_obj.and_then(mv)), (Some(a), Some(b)) if a < b)
+            }
+            _ => true,
+        }
+    }
+
+    /// Search `p`'s library (CR 701.19) for `count` cards matching
+    /// `filter` and put them where `to` says, then shuffle. With `may`,
+    /// declining before anything is found is not searching at all, and
+    /// the library isn't shuffled. With `reveal`, a card put into a hand
+    /// is known to every player (CR 701.20) until it moves.
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // one arm per destination
+    fn search_library(
+        &mut self,
+        ctx: &mut EffectCtx,
+        p: PlayerId,
+        filter: &crate::card::ObjFilter,
+        count: crate::card::Num,
+        to: SearchTo,
+        may: bool,
+        reveal: bool,
+        (graveyard, name, more): (bool, Option<&str>, Option<&crate::card::SearchMore>),
+    ) {
+        let to = &to;
+        // Judged per card against the triggering object (`search_rel_ok`);
+        // `chosen_filter` drops it.
+        let rel = filter.same;
+        let filter = self.chosen_filter(filter, ctx).into_owned();
+        let empty = crate::card::SearchMore::default();
+        let more = more.unwrap_or(&empty);
+        // The search's own card(s), then one card for each further slot
+        // ("a black card, a green card, and a blue card").
+        let mut slots: SmallVec<[(crate::card::ObjFilter, Option<&str>, u32); 2]> =
+            smallvec::smallvec![(filter, name, self.eval_num(count, ctx))];
+        for (f, n) in &more.slots {
+            slots.push((self.chosen_filter(f, ctx).into_owned(), n.as_deref(), 1));
+        }
+        let mut found: Vec<ObjId> = Vec::new();
+        let mut declined = false;
+        for (filter, name, n) in &slots {
+            for _ in 0..*n {
+                // One option per distinct card (copies are alike) in each
+                // zone searched.
+                let mut seen = Vec::new();
+                let mut options = Vec::new();
+                let ps = self.player(p);
+                let graveyard_cards = if graveyard {
+                    ps.graveyard.as_slice()
+                } else {
+                    &[]
+                };
+                // "search your graveyard, hand, and/or library".
+                let hand_cards = if more.hand { ps.hand.as_slice() } else { &[] };
+                for id in ps
+                    .library
+                    .iter()
+                    .rev()
+                    .chain(graveyard_cards.iter().rev())
+                    .chain(hand_cards.iter())
+                {
+                    if found.contains(id) {
+                        continue;
+                    }
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    let card_name = &self.pool.get(o.def).name;
+                    if filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                        && self.status_ok(filter, *id)
+                        // "When that creature dies this turn, search your
+                        // library for a creature card with lesser mana
+                        // value" (Rushed Rebirth): than the triggering
+                        // object as it last existed.
+                        && (rel.is_none() || self.search_rel_ok(rel, *id, ctx.trigger_obj))
+                        // "a card named Heart-Piercer Bow or Vial of
+                        // Dragonfire": the names joined by `|`.
+                        && name.is_none_or(|n| n.split('|').any(|n| card_name == n))
+                        // "with different names" (CR 201.2).
+                        && !(more.different_names
+                            && found
+                                .iter()
+                                .any(|f| &self.pool.get(self.objects[*f].def).name == card_name))
+                        && !seen.contains(&(o.def, o.zone))
+                    {
+                        seen.push((o.def, o.zone));
+                        options.push(Choice::Target(Target::Object(*id)));
+                    }
+                }
+                if options.is_empty() {
+                    break;
+                }
+                options.push(Choice::Decline);
+                let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                if let Choice::Target(Target::Object(id)) = options[k] {
+                    found.push(id);
+                } else {
+                    declined = true;
+                    break;
+                }
+            }
+            // Declining the only slot ends the search; with several, the
+            // next slot's card may still be found.
+            if declined && slots.len() == 1 {
+                break;
+            }
+        }
+        // "may search": declining at once is choosing not to search.
+        if may && declined && found.is_empty() {
+            return;
+        }
+        // "If you search your library this way, shuffle." (and/or
+        // graveyard): searched if a card was found there, or if none was
+        // found at all.
+        let from_library = !graveyard
+            || more.all
+            || found.is_empty()
+            || found.iter().any(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Library)
+            });
+        // "Whenever an opponent searches their library" (CR 701.19).
+        if from_library {
+            self.emit(Event::Searched { player: p });
+        }
+        let mut top = Vec::new();
+        // Cultivate: the searcher chooses the one that goes onto the
+        // battlefield tapped; the other goes to the hand (one found
+        // goes where they choose).
+        let mut to_field = None;
+        if matches!(
+            to,
+            SearchTo::BattlefieldAndHand | SearchTo::HandAndGraveyard
+        ) && !found.is_empty()
+        {
+            let mut options: Vec<Choice> = found
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            if found.len() == 1 {
+                options.push(Choice::Decline);
+            }
+            let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+            if let Choice::Target(Target::Object(id)) = options[k] {
+                to_field = Some(id);
+            }
+        }
+        // Gifts Ungiven: "Target opponent chooses two of those cards. Put
+        // the chosen cards into your graveyard and the rest into your
+        // hand." The found cards are revealed, so the chooser knows them.
+        let mut picked: SmallVec<[ObjId; 4]> = SmallVec::new();
+        if let Some(pick) = &more.pick
+            && !found.is_empty()
+        {
+            let chooser = match pick.by {
+                None => Some(self.opponent(p)),
+                Some(r) => self.recipients(ctx, r).into_iter().find_map(|t| match t {
+                    Target::Player(q) => Some(q),
+                    Target::Object(_) => None,
+                }),
+            };
+            for id in &found {
+                self.reveal_in_library(*id);
+            }
+            let n = pick.n as usize;
+            if found.len() <= n {
+                picked.extend(found.iter().copied());
+            } else if let Some(chooser) = chooser {
+                let mut rest = found.clone();
+                while picked.len() < n {
+                    let options: Vec<Choice> = rest
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Target(Target::Object(id)) = options[k] {
+                        rest.retain(|c| *c != id);
+                        picked.push(id);
+                    }
+                }
+            }
+        }
+        // "Search your library for a Dragon permanent card and put it into
+        // your graveyard. If you do, ... becomes a copy of that card"
+        // (Scion of the Ur-Dragon): "if you do" is whether a card was put
+        // there, and "that card" the card.
+        if *to == SearchTo::Graveyard && more.slots.is_empty() {
+            ctx.did = !found.is_empty();
+        }
+        for id in found {
+            let to = match more.pick.as_ref() {
+                Some(pick) if picked.contains(&id) => &pick.chosen,
+                _ => to,
+            };
+            let to = match to {
+                SearchTo::BattlefieldAndHand if to_field == Some(id) => {
+                    &SearchTo::Battlefield { tapped: true }
+                }
+                SearchTo::BattlefieldAndHand => &SearchTo::Hand,
+                // Fork in the Road: the chosen one into the hand.
+                SearchTo::HandAndGraveyard if to_field == Some(id) => &SearchTo::Hand,
+                SearchTo::HandAndGraveyard => &SearchTo::Graveyard,
+                // Guidelight Pathmaker: "Put it onto the battlefield if its
+                // mana value is 2 or less. Otherwise, put it into your
+                // hand."
+                other => match &more.split {
+                    Some((f, alt))
+                        if {
+                            let o = &self.objects[id];
+                            let c = self.base_characteristics(o);
+                            f.matches(id, p, &c, Some(ctx.source), Some(p)) && self.status_ok(f, id)
+                        } =>
+                    {
+                        alt
+                    }
+                    _ => other,
+                },
+            };
+            match to {
+                SearchTo::Hand | SearchTo::BattlefieldAndHand | SearchTo::HandAndGraveyard => {
+                    let new = self.move_object(id, Zone::Hand, true);
+                    if reveal {
+                        self.reveal_in_hand(new);
+                    }
+                }
+                SearchTo::Battlefield { tapped } => {
+                    let new = self.put_onto_battlefield_with(
+                        id,
+                        p,
+                        super::replace::Enter {
+                            tapped: *tapped,
+                            // "with a stun counter on it" (CR 122.6).
+                            counters: more.counters.map(|(k, n)| (k, self.eval_num(n, ctx))),
+                            ..super::replace::Enter::default()
+                        },
+                    );
+                    ctx.created = Some(new);
+                }
+                SearchTo::TopOfLibrary => top.push(id),
+                SearchTo::Graveyard => {
+                    let new = self.move_object(id, Zone::Graveyard, true);
+                    ctx.created = Some(new);
+                }
+                SearchTo::Exile => {
+                    self.move_object(id, Zone::Exile, true);
+                }
+                SearchTo::ExileFaceDown => {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    self.turn_face_down_in_exile(new, crate::card::ExileFace::Look, p);
+                    // "the exiled card" (CR 607.2a): linked to the spell.
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(ctx.source, new, false);
+                    }
+                    ctx.created = Some(new);
+                }
+                SearchTo::HandOrBattlefield => {
+                    let def = self.source_def(ctx);
+                    let k = self.choose_mid(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                    );
+                    if k == 0 {
+                        let new = self.move_object(id, Zone::Hand, true);
+                        if reveal {
+                            self.reveal_in_hand(new);
+                        }
+                    } else {
+                        let new = self.put_onto_battlefield_with(
+                            id,
+                            p,
+                            super::replace::Enter {
+                                counters: more.counters.map(|(k, n)| (k, self.eval_num(n, ctx))),
+                                ..super::replace::Enter::default()
+                            },
+                        );
+                        ctx.created = Some(new);
+                    }
+                }
+                SearchTo::HandOrGraveyard => {
+                    let def = self
+                        .objects
+                        .get(ctx.source)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                        .unwrap_or_default();
+                    let k = self.choose_mid(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                    );
+                    let zone = if k == 0 { Zone::Hand } else { Zone::Graveyard };
+                    let new = self.move_object(id, zone, true);
+                    if reveal && zone == Zone::Hand {
+                        self.reveal_in_hand(new);
+                    }
+                }
+            }
+        }
+        if from_library {
+            self.shuffle_library(p);
+        }
+        for id in top {
+            let lib = &mut self.player_mut(p).library;
+            lib.retain(|x| *x != id);
+            lib.push(id);
+        }
+    }
+
+    /// Throne of the Dead Three: "Reveal the top ten cards of your
+    /// library. Put a creature card from among them onto the battlefield
+    /// with three +1/+1 counters on it. ... Then shuffle."
+    fn reveal_put_creature(&mut self, ctx: &mut EffectCtx, count: u32, counters: u32) {
+        let p = ctx.controller;
+        let top: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(count as usize)
+            .copied()
+            .collect();
+        for &id in &top {
+            let def = self.objects[id].def;
+            self.emit(Event::Revealed { obj: id, def });
+        }
+        let creatures: Vec<ObjId> = top
+            .into_iter()
+            .filter(|id| self.pool.get(self.objects[*id].def).is_creature())
+            .collect();
+        let pick = match creatures.len() {
+            0 => None,
+            1 => Some(creatures[0]),
+            _ => {
+                let options = creatures
+                    .iter()
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                Some(creatures[self.choose_mid(p, DecisionKind::ChooseCard, options)])
+            }
+        };
+        if let Some(id) = pick {
+            let new = self.put_onto_battlefield_with(
+                id,
+                p,
+                super::replace::Enter {
+                    tapped: false,
+                    counters: Some((CounterKind::PlusOnePlusOne, counters)),
+                    ..super::replace::Enter::default()
+                },
+            );
+            if self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                ctx.created = Some(new);
+            }
+        }
+        self.shuffle_library(p);
+    }
+
+    /// CR 611.2b: inside an `Effect::Lasting`, an effect that would last
+    /// until end of turn lasts its duration instead; `id` is the object it
+    /// affects (the source's, for an effect on no object).
+    #[inline]
+    fn lasting_or(&mut self, duration: Duration, ctx: &EffectCtx, id: ObjId) -> Duration {
+        let Some(l) = self.lasting else {
+            return duration;
+        };
+        if duration != Duration::UntilEndOfTurn {
+            return duration;
+        }
+        let d = match l {
+            crate::card::Lasting::YourNextTurn => Duration::UntilYourNextTurn(ctx.controller),
+            crate::card::Lasting::SourceOnBattlefield => Duration::WhileOnBattlefield(ctx.source),
+            crate::card::Lasting::WhileTapped => Duration::WhileTapped(id),
+            crate::card::Lasting::YouControlSource => {
+                Duration::WhileControlled(ctx.source, ctx.controller)
+            }
+            crate::card::Lasting::SourceTapped => Duration::WhileTapped(ctx.source),
+            crate::card::Lasting::UntilCastFromExile => {
+                Duration::WhileInExile(self.source_in_exile(ctx).unwrap_or_default())
+            }
+            crate::card::Lasting::Forever => Duration::Permanent,
+            crate::card::Lasting::EndOfCombat => {
+                self.combat_durations += 1;
+                Duration::UntilEndOfCombat
+            }
+            // Only a delayed trigger takes it (the compiler refuses any
+            // other effect), which reads `self.lasting` itself.
+            crate::card::Lasting::EndOfYourNextTurn => return duration,
+        };
+        if d.linked() {
+            self.linked_durations += 1;
+        }
+        d
+    }
+
+    /// The card an ability activated from the hand exiled as its cost
+    /// ("Exile this card from your hand"), while it is still in exile.
+    fn source_in_exile(&self, ctx: &EffectCtx) -> Option<ObjId> {
+        self.current_object(ctx.source)
+            .filter(|id| self.objects[*id].zone == Zone::Exile)
+    }
+
+    /// CR 611.2b: the effects of `Effect::Lasting`. A duration linked to
+    /// the source does nothing if the source has already left the
+    /// battlefield (or its controller no longer controls it).
+    fn apply_lasting(
+        &mut self,
+        ctx: &mut EffectCtx,
+        lasting: crate::card::Lasting,
+        effects: &[Effect],
+    ) {
+        let source_ok = || {
+            self.objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        };
+        match lasting {
+            crate::card::Lasting::SourceOnBattlefield if !source_ok() => return,
+            // CR 611.2b: untapped already, the duration has ended.
+            crate::card::Lasting::SourceTapped
+                if !source_ok() || !self.objects[ctx.source].tapped =>
+            {
+                return;
+            }
+            crate::card::Lasting::YouControlSource
+                if !source_ok() || self.objects[ctx.source].controller != ctx.controller =>
+            {
+                return;
+            }
+            // Already cast (or otherwise gone): the duration is over.
+            crate::card::Lasting::UntilCastFromExile if self.source_in_exile(ctx).is_none() => {
+                return;
+            }
+            _ => {}
+        }
+        let outer = self.lasting.replace(lasting);
+        for e in effects {
+            self.apply_effect(ctx, e);
+        }
+        self.lasting = outer;
+    }
+
     /// Store an "until end of turn" effect on one object (CR 611.2a, 611.2c).
+    /// The keywords effects gave `spell` until end of turn while it was on
+    /// the stack, for `new`, the permanent it became.
+    #[cold]
+    #[inline(never)]
+    fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
+        let mut i = 0;
+        while i < self.spell_grants.len() {
+            let (s, keywords, source, controller) = self.spell_grants[i];
+            if s != spell {
+                i += 1;
+                continue;
+            }
+            self.spell_grants.remove(i);
+            if !self
+                .objects
+                .get(new)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                continue;
+            }
+            if keywords.intersects(KeywordSet::TRIGGERED) {
+                self.eot_grants += 1;
+            }
+            let timestamp = self.tick();
+            self.effects.push(ContinuousEffect {
+                source: Some(source),
+                controller,
+                timestamp,
+                duration: Duration::UntilEndOfTurn,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![Modification::AddKeywords(keywords)],
+            });
+            self.cbump();
+        }
+    }
+
     fn effect_until_end_of_turn(
         &mut self,
         ctx: &EffectCtx,
         id: ObjId,
         parts: SmallVec<[Modification; 2]>,
     ) {
+        self.effect_on(ctx, id, parts, Duration::UntilEndOfTurn);
+    }
+
+    /// CR 603.10a: several permanents leaving the battlefield at once
+    /// ("Destroy all creatures") are one event, and leaves-the-battlefield
+    /// triggers look back at the battlefield as it was before it, as for
+    /// state-based actions. Whether this call started the look-back, for
+    /// `end_together`.
+    fn begin_together(&mut self, n: usize) -> bool {
+        if n > 1 && self.lookback.is_none() {
+            self.lookback = Some(self.snapshot_battlefield());
+            true
+        } else {
+            false
+        }
+    }
+
+    fn end_together(&mut self, started: bool) {
+        if started {
+            self.lookback = None;
+        }
+    }
+
+    /// Player `p` gains `keywords` until end of turn, or until the
+    /// controller's next turn inside "until your next turn" (CR 611.2b).
+    fn grant_player(&mut self, ctx: &EffectCtx, p: PlayerId, keywords: KeywordSet) {
+        let duration = match self.lasting {
+            Some(crate::card::Lasting::YourNextTurn) => Duration::UntilYourNextTurn(ctx.controller),
+            Some(crate::card::Lasting::Forever) => Duration::Permanent,
+            _ => Duration::UntilEndOfTurn,
+        };
+        self.player_grants.push(crate::state::PlayerGrant {
+            player: p,
+            keywords,
+            duration,
+        });
+        self.bump();
+    }
+
+    /// Store an effect on one object for `duration` (CR 611.2a, 611.2c):
+    /// until end of turn, or indefinitely.
+    fn effect_on(
+        &mut self,
+        ctx: &EffectCtx,
+        id: ObjId,
+        parts: SmallVec<[Modification; 2]>,
+        duration: Duration,
+    ) {
+        let duration = self.lasting_or(duration, ctx, id);
+        // An ability gained this way ("gains undying until end of turn",
+        // a granted triggered ability) can trigger: trigger detection
+        // looks past definitions while grants exist (`grants_exist`).
+        if parts.iter().any(|m| match m {
+            Modification::AddAbility(_) => true,
+            Modification::AddKeywords(ks) => ks.intersects(KeywordSet::TRIGGERED),
+            _ => false,
+        }) {
+            self.eot_grants += 1;
+            if duration != Duration::UntilEndOfTurn {
+                self.lasting_grants += 1;
+            }
+        }
+        // A gained "can't attack unless ..." (Veiled Serpent's "becomes a
+        // 4/4 Serpent creature with ...", CR 508.1c) is looked for from
+        // now on: counted for good, as the effect may outlast its source.
+        if parts.iter().any(|m| {
+            matches!(m, Modification::AddAbility(a)
+                if matches!(self.pool.ability(*a), AbilityDef::AttackUnless { .. }))
+        }) {
+            self.attack_rule_sources += 1;
+        }
         let timestamp = self.tick();
         self.effects.push(ContinuousEffect {
             source: Some(ctx.source),
             controller: ctx.controller,
             timestamp,
-            duration: Duration::UntilEndOfTurn,
+            duration,
             affected: Affected::Objects(smallvec::smallvec![id]),
             parts,
         });
-        self.bump();
+        self.cbump();
     }
 
     #[allow(clippy::too_many_lines)] // one arm per effect kind
-    pub(super) fn apply_effect(&mut self, ctx: &EffectCtx, effect: &Effect) {
+    pub(super) fn apply_effect(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
+        // CR 603.2c: each instruction is its own event for "one or more"
+        // triggers ("discard a card, then ... discards a card": two).
+        self.batch_from = self.next_timestamp;
+        let outer = self.effect_controller.replace(ctx.controller);
+        self.apply_effect_now(ctx, effect);
+        self.effect_controller = outer;
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn apply_effect_now(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
         let on_battlefield = |st: &GameState, t: Target| match t {
             Target::Object(id) => st
                 .objects
@@ -493,8 +13713,33 @@ impl GameState {
         };
         match effect {
             Effect::DealDamage { amount, to } => {
+                let excess_away = self
+                    .this_way
+                    .as_ref()
+                    .is_some_and(|l| l.excess_to_controller);
                 for t in self.recipients(ctx, *to) {
-                    self.deal_damage(ctx.source, t, *amount, false);
+                    let n = self.eval_num(*amount, ctx);
+                    // CR 120.4a: "Excess damage is dealt to that
+                    // creature's controller instead" (a spell's damage,
+                    // never deathtouch).
+                    if excess_away
+                        && let Target::Object(id) = t
+                        && let Some(c) = self.characteristics(id)
+                        && c.is_creature()
+                        && self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let lethal = self.lethal_left(id, &c, false);
+                        let ctl = self.objects[id].controller;
+                        self.deal_damage(ctx.source, t, n.min(lethal), false);
+                        if n > lethal {
+                            self.deal_damage(ctx.source, Target::Player(ctl), n - lethal, false);
+                        }
+                        continue;
+                    }
+                    self.deal_damage(ctx.source, t, n, false);
                 }
             }
             Effect::Pump {
@@ -517,60 +13762,891 @@ impl GameState {
                 }
             }
             Effect::Destroy { to } => {
-                for t in self.recipients(ctx, *to) {
+                let ts = self.recipients(ctx, *to);
+                let together = self.begin_together(ts.len());
+                for t in ts {
                     if let Some(id) = on_battlefield(self, t) {
                         self.destroy(id);
                     }
                 }
+                self.end_together(together);
             }
             Effect::GainLife { amount, who } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        self.gain_life(p, *amount);
+                        self.gain_life(p, self.eval_num(*amount, ctx));
                     }
                 }
             }
             Effect::LoseLife { amount, who } => {
+                let mut lost = 0u32;
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        self.change_life(p, -i32::try_from(*amount).unwrap_or(i32::MAX));
+                        self.set_acting(Some(p));
+                        let n = self.eval_num(*amount, ctx);
+                        lost = lost.saturating_add(n);
+                        self.lose_life(p, n);
+                    }
+                }
+                self.set_acting(None);
+                // "Target opponent loses 1 life for each attacking creature
+                // you control. You gain that much life."
+                ctx.trigger_amount = lost;
+            }
+            // CR 104.3e: "You lose the game."
+            Effect::LoseGame { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t
+                        && self.player(p).lost.is_none()
+                        && !self.cant_lose(p)
+                    {
+                        let reason = crate::state::LossReason::Effect;
+                        self.player_mut(p).lost = Some(reason);
+                        self.emit(Event::PlayerLost { player: p, reason });
+                        self.cbump();
                     }
                 }
             }
-            Effect::DrawCards { count, who } => {
+            // CR 107.1a: rounded up.
+            Effect::LoseHalfLife { who } => {
+                let mut lost = 0u32;
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        for _ in 0..*count {
-                            self.draw(p);
+                        let life = self.player(p).life.max(0);
+                        let n = life - life / 2;
+                        lost = lost.saturating_add(n.unsigned_abs());
+                        self.lose_life(p, n.unsigned_abs());
+                    }
+                }
+                ctx.trigger_amount = lost;
+            }
+            Effect::DrawCards { count, who } => {
+                let each = *who == crate::card::Recipient::EachPlayer;
+                if each && let Some(l) = &mut self.this_way {
+                    l.each_draws = true;
+                }
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.set_acting(Some(p));
+                        let n = self.eval_num(*count, ctx);
+                        self.draw_n(p, n);
+                    }
+                }
+                self.set_acting(None);
+                if each && let Some(l) = &mut self.this_way {
+                    l.each_draws = false;
+                }
+            }
+            Effect::AddCounters { kind, count, to } => {
+                // CR 608.2h: the number is determined once, before any
+                // counter is put ("put X +1/+1 counters on each creature
+                // you control, where X is this creature's power").
+                let n = self.eval_num(*count, ctx);
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.add_counters(id, *kind, n);
+                    } else if let Some(id) = self.suspended_target(t) {
+                        // "Put two time counters on target ... suspended
+                        // card."
+                        self.objects[id].add_counters(*kind, n);
+                    }
+                }
+            }
+            Effect::AddCountersCapped {
+                kind,
+                count,
+                to,
+                cap,
+            } => {
+                let n = self.eval_num(*count, ctx);
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        let room = cap.saturating_sub(self.objects[id].counters(*kind));
+                        if n.min(room) > 0 {
+                            self.add_counters(id, *kind, n.min(room));
                         }
                     }
                 }
             }
-            Effect::AddCounters { kind, count, to } => {
-                for t in self.recipients(ctx, *to) {
+            // CR 601.2d, 608.2b: the division announced on casting holds;
+            // what an illegal target was assigned is not dealt.
+            Effect::DealDamageDivided { to, .. } => {
+                for (t, n) in Self::divided(ctx, *to) {
+                    self.deal_damage(ctx.source, t, n, false);
+                }
+            }
+            Effect::DistributeCounters { kind, to, .. } => {
+                for (t, n) in Self::divided(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.add_counters(id, *kind, *count);
+                        self.add_counters(id, *kind, n);
                     }
                 }
             }
             Effect::ReturnToHand { what } => {
-                for t in self.recipients(ctx, *what) {
+                if *what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+                    return;
+                }
+                let ts = self.recipients(ctx, *what);
+                let together = self.begin_together(ts.len());
+                for t in ts {
                     let Target::Object(id) = t else {
                         continue;
                     };
-                    let in_zone = self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard));
+                    // "return Psychic Miasma to its owner's hand": the
+                    // resolving spell itself, from the stack (it then
+                    // doesn't go to the graveyard, CR 608.2n).
+                    // "return the exiled card to its owner's hand" (CR
+                    // 607.2a): a linked card, from exile.
+                    let in_zone = self.objects.get(id).is_some_and(|o| {
+                        matches!(o.zone, Zone::Battlefield | Zone::Graveyard)
+                            // "Return target card you own in exile that has an
+                            // Adventure to your hand": a target card in exile.
+                            || (o.zone == Zone::Exile
+                                && matches!(
+                                    what,
+                                    crate::card::Recipient::ExiledCard
+                                        | crate::card::Recipient::ExiledWith(_)
+                                        | crate::card::Recipient::Target(_)
+                                ))
+                            // "Put a card exiled with this Saga into its
+                            // owner's hand": the one chosen from them.
+                            || (o.zone == Zone::Exile
+                                && *what == crate::card::Recipient::CreatedObject
+                                && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
+                            || (o.zone == Zone::Stack
+                                && (id == ctx.source
+                                    || matches!(what, crate::card::Recipient::Target(_)))
+                                && o.kind != ObjKind::Ability)
+                    });
                     if in_zone {
                         self.move_object(id, Zone::Hand, false);
                     }
                 }
+                self.end_together(together);
             }
             Effect::RemoveCounters { kind, count, to } => {
+                // "Remove a bait counter from this Equipment. If you do,
+                // ...": with none to remove, it isn't done (CR 608.2c).
+                let mut removed = false;
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.remove_counters(id, *kind, *count);
+                        let before = self.objects[id].counters(CounterKind::Any);
+                        self.remove_counters(id, *kind, self.eval_num(*count, ctx));
+                        removed |= self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.counters(CounterKind::Any) < before);
+                    } else if let Some(id) = self.suspended_target(t) {
+                        // "Remove two time counters from target permanent
+                        // or suspended card."
+                        let n = self.eval_num(*count, ctx);
+                        let before = self.objects[id].counters(CounterKind::Any);
+                        self.objects[id].remove_counters(*kind, n);
+                        removed |= self.objects[id].counters(CounterKind::Any) < before;
+                        self.suspend_last_removed(id);
+                    }
+                }
+                ctx.did = removed;
+            }
+            Effect::RemoveCounterChosen { to, up_to } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    // "up to three": a counter at a time, the controller
+                    // choosing its kind or to stop (`Choice::Done`, last).
+                    for _ in 0..(*up_to).max(1) {
+                        let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                            .counters
+                            .iter()
+                            .filter(|(_, n)| *n > 0)
+                            .map(|(k, _)| *k)
+                            .collect();
+                        let n = kinds.len();
+                        if n == 0 {
+                            break;
+                        }
+                        let i = match def {
+                            Some(def) if n > 1 || *up_to > 0 => {
+                                let mut options: Vec<Choice> = (0..n).map(Choice::Mode).collect();
+                                if *up_to > 0 {
+                                    options.push(Choice::Done);
+                                }
+                                self.choose_mid(
+                                    ctx.controller,
+                                    DecisionKind::ChooseOption { def },
+                                    options,
+                                )
+                            }
+                            _ => 0,
+                        };
+                        if i >= n {
+                            break;
+                        }
+                        self.remove_counters(id, kinds[i], 1);
+                    }
+                }
+            }
+            Effect::RemoveAllCounters { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.remove_all_counters(id);
+                    }
+                }
+            }
+            Effect::Regenerate { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.regenerate(ctx, id);
+                    }
+                }
+            }
+            Effect::DestroyNoRegen { to } => {
+                let ts = self.recipients(ctx, *to);
+                let together = self.begin_together(ts.len());
+                for t in ts {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.destroy_with(id, false);
+                    }
+                }
+                self.end_together(together);
+            }
+            Effect::Mill { count, who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.set_acting(Some(p));
+                        let n = self.eval_num(*count, ctx);
+                        self.set_acting(None);
+                        // "Mill a card. You may play that card this turn.":
+                        // the one card milled is "that card".
+                        let before = self.player(p).graveyard.len();
+                        self.mill(p, n);
+                        if n == 1
+                            && self.player(p).graveyard.len() > before
+                            && let Some(&new) = self.player(p).graveyard.last()
+                        {
+                            ctx.created = Some(new);
+                        }
+                    }
+                }
+            }
+            Effect::ExileTop { who, count, face } => {
+                let n = self.eval_num(*count, ctx);
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        for _ in 0..n {
+                            let Some(top) = self.player(p).library.last().copied() else {
+                                break;
+                            };
+                            let new = self.move_object(top, Zone::Exile, true);
+                            self.turn_face_down_in_exile(new, *face, ctx.controller);
+                            ctx.created = Some(new);
+                        }
+                    }
+                }
+            }
+            Effect::CreateEmblem { emblem } => {
+                self.create_emblem(*emblem, ctx.controller);
+            }
+            Effect::Counter { to, dest } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Target::Object(id) = t {
+                        self.counter_spell(id, *dest);
+                    }
+                }
+            }
+            Effect::ChangeTarget { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.change_target(id, ctx.controller);
+                    }
+                }
+            }
+            Effect::NewTargets { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.choose_new_targets(id, ctx.controller);
+                    }
+                }
+            }
+            Effect::CounterUnlessPays {
+                to,
+                mana,
+                x,
+                dest,
+                discard,
+            } => {
+                // "{1} for each card in your hand": counted as it resolves.
+                let x = self.eval_num(*x, ctx);
+                for t in self.recipients(ctx, *to) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if o.zone != Zone::Stack {
+                        continue;
+                    }
+                    let (ctl, def) = (o.controller, o.def);
+                    let req = mana.requirements(x);
+                    // "unless its controller discards a card": that many
+                    // cards in hand (their hand: any, CR 701.9).
+                    let can_pay = match *discard {
+                        0 => self.can_pay(ctl, &req),
+                        u8::MAX => true,
+                        n => self.player(ctl).hand.len() >= usize::from(n),
+                    };
+                    let pays = can_pay
+                        && self.choose_mid(
+                            ctl,
+                            DecisionKind::PayOrCounter { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        ) == 0;
+                    // "If they do, ..." sees the payment.
+                    ctx.did = pays;
+                    if pays && *discard == u8::MAX {
+                        let hand: SmallVec<[ObjId; 8]> =
+                            self.player(ctl).hand.iter().copied().collect();
+                        for card in hand {
+                            self.discard_card(ctl, card);
+                        }
+                    } else if pays && *discard > 0 {
+                        self.discard_n(ctl, u32::from(*discard));
+                    } else if pays {
+                        self.pay(ctl, &req);
+                    } else {
+                        self.counter_spell(id, *dest);
+                    }
+                }
+            }
+            Effect::Scry { count, who } => {
+                let n = self.eval_num(*count, ctx);
+                if *who == Recipient::You {
+                    self.scry_or_surveil(ctx.controller, n, false);
+                } else {
+                    // "Each player may scry 1": in turn order (CR 101.4),
+                    // each their own library.
+                    for t in self.recipients(ctx, *who) {
+                        if let Target::Player(p) = t {
+                            self.scry_or_surveil(p, n, false);
+                        }
+                    }
+                }
+            }
+            Effect::Search {
+                filter,
+                count,
+                to,
+                who,
+                may,
+                reveal,
+                graveyard,
+                name,
+                more,
+            } => {
+                // "Its controller may search their library": each searcher
+                // searches their own library.
+                let searchers: SmallVec<[PlayerId; 2]> = if *who == Recipient::You {
+                    smallvec::smallvec![ctx.controller]
+                } else {
+                    self.recipients(ctx, *who)
+                        .into_iter()
+                        .filter_map(|t| match t {
+                            Target::Player(p) => Some(p),
+                            Target::Object(_) => None,
+                        })
+                        .collect()
+                };
+                // "Players can't search libraries." (Mindlock Orb): the
+                // library is still shuffled (its rulings).
+                if !*graveyard
+                    && (self.player_static_sources > 0 || !self.rules.is_empty())
+                    && self.rule_in_force(crate::card::RuleKind::NoSearch)
+                {
+                    for p in searchers {
+                        self.shuffle_library(p);
+                    }
+                    return;
+                }
+                for p in searchers {
+                    self.search_library(
+                        ctx,
+                        p,
+                        filter,
+                        *count,
+                        *to,
+                        *may,
+                        *reveal,
+                        (*graveyard, name.as_deref(), more.as_deref()),
+                    );
+                }
+            }
+            Effect::Meld { partner, into } => {
+                self.meld(ctx.source, ctx.controller, partner, into);
+            }
+            Effect::Flip { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.flip_now(id);
+                    }
+                }
+            }
+            Effect::Transform { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.transform_by_effect(id);
+                    }
+                }
+            }
+            Effect::AddMana(mana) => {
+                let p = ctx.controller;
+                for m in mana {
+                    let m = match *m {
+                        Mana::Any => {
+                            let options: Vec<Choice> =
+                                Color::ALL.into_iter().map(Choice::Color).collect();
+                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                            let c = Color::ALL[k.min(4)];
+                            // "This creature becomes that color": the color
+                            // of the mana, for the rest of the resolution.
+                            if matches!(ctx.chosen, Chosen::None) {
+                                ctx.chosen = Chosen::Color(c);
+                            }
+                            Mana::Colored(c)
+                        }
+                        // Ruling: no chosen color, no mana.
+                        Mana::Chosen => match self.chosen_color_of(ctx.source) {
+                            Some(c) => Mana::Colored(c),
+                            None => continue,
+                        },
+                        m => m,
+                    };
+                    self.player_mut(p).mana_pool.add(m);
+                }
+                self.bump();
+            }
+            Effect::AddManaOneOf(mana) => {
+                let p = ctx.controller;
+                let chosen = self.chosen_color_of(ctx.source);
+                let options: Vec<Choice> = mana
+                    .iter()
+                    .filter_map(|m| match m {
+                        Mana::Colored(c) => Some(Choice::Color(*c)),
+                        Mana::Chosen => chosen.map(Choice::Color),
+                        _ => None,
+                    })
+                    .collect();
+                let m = if options.len() == mana.len() && !options.is_empty() {
+                    let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
+                    match options[k.min(options.len() - 1)] {
+                        Choice::Color(c) => Mana::Colored(c),
+                        _ => unreachable!("color options"),
+                    }
+                } else {
+                    mana.first().copied().unwrap_or(Mana::Colorless)
+                };
+                self.player_mut(p).mana_pool.add(m);
+                self.bump();
+            }
+            Effect::AddManaTimes { mana, count } => {
+                let p = ctx.controller;
+                let n = self.eval_num(*count, ctx);
+                let chosen = self.chosen_color_of(ctx.source);
+                if n > 0 && (*mana != Mana::Chosen || chosen.is_some()) {
+                    let m = match *mana {
+                        Mana::Any => {
+                            let options: Vec<Choice> =
+                                Color::ALL.into_iter().map(Choice::Color).collect();
+                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                            Mana::Colored(Color::ALL[k.min(4)])
+                        }
+                        Mana::Chosen => Mana::Colored(chosen.unwrap_or(Color::White)),
+                        m => m,
+                    };
+                    for _ in 0..n.min(1000) {
+                        self.player_mut(p).mana_pool.add(m);
+                    }
+                    self.bump();
+                }
+            }
+            Effect::AddManaProduced => {
+                // CR 106.12: a kind of mana the tapped permanent made; of
+                // several, the one it made most of.
+                let made = self.tapped_produced;
+                let mut best = (made.colorless, Mana::Colorless);
+                for c in Color::ALL {
+                    if made.colored[c as usize] > best.0 {
+                        best = (made.colored[c as usize], Mana::Colored(c));
+                    }
+                }
+                if best.0 > 0 {
+                    self.player_mut(ctx.controller).mana_pool.add(best.1);
+                    self.bump();
+                }
+            }
+            Effect::AddManaExiledColors => {
+                let p = ctx.controller;
+                let colors = self.exiled_colors(ctx.source);
+                let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
+                let m = match options.len() {
+                    0 => None,
+                    1 => Some(options[0].clone()),
+                    _ => {
+                        let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
+                        Some(options[k.min(options.len() - 1)].clone())
+                    }
+                };
+                if let Some(Choice::Color(c)) = m {
+                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    self.bump();
+                }
+            }
+            Effect::AddManaColorsAmong(filter) => {
+                let p = ctx.controller;
+                let seen = self.colors_among(p, filter, ctx.source);
+                for col in seen.iter() {
+                    self.player_mut(p).mana_pool.add(Mana::Colored(col));
+                }
+                if seen.count() > 0 {
+                    self.bump();
+                }
+            }
+            Effect::AddManaLandCould {
+                whose,
+                basic,
+                any_type,
+            } => {
+                // CR 106.7: the colors those lands could produce now.
+                let p = ctx.controller;
+                let k = self.lands_could_produce(p, *whose, *basic);
+                // "any type": {C} when no color is possible (the choice
+                // offers colors only).
+                // No color bit (the low five), the colorless one (bit 5).
+                let colorless = *any_type && k.trailing_zeros() == 5;
+                if colorless {
+                    self.player_mut(p).mana_pool.add(Mana::Colorless);
+                    self.bump();
+                }
+                let options: Vec<Choice> = Color::ALL
+                    .into_iter()
+                    .filter(|c| k & (1 << (*c as u8)) != 0)
+                    .map(Choice::Color)
+                    .collect();
+                let c = match options.len() {
+                    0 => None,
+                    1 => Some(options[0].clone()),
+                    n => {
+                        let i = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
+                        Some(options[i.min(n - 1)].clone())
+                    }
+                };
+                if let Some(Choice::Color(c)) = c {
+                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    self.bump();
+                }
+            }
+            Effect::AddManaTwoColors(n) => {
+                // One color, then another.
+                let p = ctx.controller;
+                let options: Vec<Choice> = Color::ALL.into_iter().map(Choice::Color).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                let first = Color::ALL[k.min(4)];
+                let rest: Vec<Color> = Color::ALL.into_iter().filter(|c| *c != first).collect();
+                let options: Vec<Choice> = rest.iter().copied().map(Choice::Color).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                let second = rest[k.min(rest.len() - 1)];
+                for c in [first, second] {
+                    for _ in 0..*n {
+                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    }
+                }
+                self.bump();
+            }
+            Effect::AddManaCombination {
+                count,
+                colors,
+                different,
+            } => {
+                // CR 106.1b: each mana's color is chosen as it is added.
+                let p = ctx.controller;
+                let mut left = *colors;
+                let n = self.eval_num(*count, ctx).min(1000);
+                for _ in 0..n {
+                    let options: Vec<Choice> = left.iter().map(Choice::Color).collect();
+                    let Some(&Choice::Color(c)) = (match options.len() {
+                        0 => None,
+                        1 => options.first(),
+                        n => {
+                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
+                            options.get(k.min(n - 1))
+                        }
+                    }) else {
+                        break;
+                    };
+                    if *different {
+                        left = ColorSet::of(left.iter().filter(|x| *x != c));
+                    }
+                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                }
+                self.bump();
+            }
+            Effect::AddManaOneOfTimes { colors, count } => {
+                // One color chosen, then that much of it.
+                let p = ctx.controller;
+                let n = self.eval_num(*count, ctx).min(1000);
+                let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
+                let c = match options.len() {
+                    0 => None,
+                    1 => options.first().cloned(),
+                    k => {
+                        let i = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
+                        options.get(i.min(k - 1)).cloned()
+                    }
+                };
+                if let Some(Choice::Color(c)) = c
+                    && n > 0
+                {
+                    for _ in 0..n {
+                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                    }
+                    self.bump();
+                }
+            }
+            Effect::Surveil { count } => {
+                self.scry_or_surveil(ctx.controller, self.eval_num(*count, ctx), true);
+            }
+            Effect::Discard { count, who } => {
+                ctx.couldnt = 0;
+                let players = self.recipients(ctx, *who);
+                self.begin_asking();
+                for t in players {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    if self.player(p).hand.is_empty() {
+                        ctx.did = false;
+                    }
+                    self.set_acting(Some(p));
+                    let n = self.eval_num(*count, ctx);
+                    self.set_acting(None);
+                    let couldnt = (self.player(p).hand.len() as u64) < u64::from(n);
+                    if couldnt {
+                        ctx.couldnt += 1;
+                    }
+                    self.note_asked(p, couldnt);
+                    self.discard_n(p, n);
+                }
+            }
+            Effect::HandToLibrary {
+                count,
+                who,
+                bottom,
+                shuffle,
+            } => {
+                let place = if *bottom {
+                    crate::card::LibraryPlace::Bottom
+                } else {
+                    crate::card::LibraryPlace::Top
+                };
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // "If you do" (Fire Prophecy): a card was put back.
+                    if self.player(p).hand.is_empty() {
+                        ctx.did = false;
+                    }
+                    for _ in 0..self.eval_num(*count, ctx) {
+                        let options: Vec<Choice> = self
+                            .player(p)
+                            .hand
+                            .iter()
+                            .map(|id| Choice::Discard {
+                                card: *id,
+                                def: self.objects[*id].def,
+                            })
+                            .collect();
+                        if options.is_empty() {
+                            break;
+                        }
+                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                        if let Choice::Discard { card, .. } = options[k] {
+                            self.put_in_library(card, place);
+                        }
+                    }
+                    if *shuffle {
+                        self.shuffle_library(p);
+                    }
+                }
+            }
+            Effect::ShuffleIntoLibrary {
+                who,
+                hand,
+                both,
+                filter,
+            } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let ps = self.player(p);
+                    let (zone, also): (&[ObjId], &[ObjId]) = if *both {
+                        (&ps.hand, &ps.graveyard)
+                    } else if *hand {
+                        (&ps.hand, &[])
+                    } else {
+                        (&ps.graveyard, &[])
+                    };
+                    let cards: Vec<ObjId> = zone
+                        .iter()
+                        .chain(also)
+                        .copied()
+                        .filter(|id| {
+                            filter.as_ref().is_none_or(|f| {
+                                let o = &self.objects[*id];
+                                let c = self.base_characteristics(o);
+                                f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
+                                    && self.status_ok(f, *id)
+                            })
+                        })
+                        .collect();
+                    for c in cards {
+                        self.move_object(c, Zone::Library, true);
+                    }
+                    // CR 701.24: shuffled even if nothing moved.
+                    self.shuffle_library(p);
+                }
+            }
+            Effect::Fight { a, b } => {
+                let x = self.recipients(ctx, *a).first().copied();
+                let y = self.recipients(ctx, *b).first().copied();
+                if let (Some(x), Some(y)) = (
+                    x.and_then(|t| on_battlefield(self, t)),
+                    y.and_then(|t| on_battlefield(self, t)),
+                ) && x != y
+                {
+                    let px = self.characteristics(x).map_or(0, |c| c.power.max(0));
+                    let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
+                    self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
+                    self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
+                }
+            }
+            // "Each creature deals damage to itself equal to its power"
+            // (Solar Blaze): each one its own recipient.
+            Effect::Bite { source, to, twice } if source == to => {
+                let sources: SmallVec<[ObjId; 2]> = self
+                    .recipients(ctx, *source)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                for x in sources {
+                    let p = self.characteristics(x).map_or(0, |c| c.power.max(0));
+                    let p = u32::try_from(p).unwrap_or(0);
+                    let p = if *twice { p.saturating_mul(2) } else { p };
+                    self.deal_damage(x, Target::Object(x), p, false);
+                }
+            }
+            Effect::Bite { source, to, twice } => {
+                // CR 608.2b: an illegal target is unaffected. If the
+                // creature is no longer a legal target it deals no damage;
+                // if the recipient is illegal there is nothing to damage.
+                let to_all = self.recipients(ctx, *to);
+                if to_all.is_empty() {
+                    return;
+                }
+                // "Target creature you control deals damage equal to its
+                // power to each other creature": "other" is other than the
+                // creature dealing the damage.
+                let other = matches!(to, Recipient::Group(n)
+                    if self.pool.filter(*n).relation == crate::card::Relation::Other);
+                // CR 608.2h: the ability's source (or the triggering object)
+                // that has left the battlefield still deals the damage, its
+                // power as it last existed ("When this creature dies, it
+                // deals damage equal to its power to any target").
+                let mut sources: SmallVec<[ObjId; 2]> = self
+                    .recipients(ctx, *source)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                if sources.is_empty() {
+                    let left = match source {
+                        Recipient::Source => Some(ctx.source),
+                        Recipient::TriggeringObject => ctx.trigger_obj,
+                        _ => None,
+                    };
+                    sources.extend(left.filter(|o| {
+                        self.lki.contains_key(o)
+                            && self
+                                .objects
+                                .get(*o)
+                                .is_none_or(|x| x.zone != Zone::Battlefield)
+                    }));
+                }
+                for x in sources {
+                    let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
+                    let p = u32::try_from(p).unwrap_or(0);
+                    let p = if *twice { p.saturating_mul(2) } else { p };
+                    for &y in &to_all {
+                        if other && y == Target::Object(x) {
+                            continue;
+                        }
+                        self.deal_damage(x, y, p, false);
+                    }
+                }
+            }
+            Effect::DamageFrom { source, amount, to } => {
+                // CR 608.2h: a source that has left the battlefield still
+                // deals the damage, as it last existed there ("When this
+                // creature dies, it deals 1 damage to target player").
+                // "Sacrifice Blazing Torch: Blazing Torch deals 2 damage
+                // to any target": the sacrificed Equipment.
+                let left = match source {
+                    Recipient::TriggeringObject => ctx.trigger_obj,
+                    Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
+                    _ => None,
+                };
+                let Some(x) = self
+                    .recipients(ctx, *source)
+                    .first()
+                    .copied()
+                    .and_then(|t| on_battlefield(self, t))
+                    .or_else(|| {
+                        left.filter(|o| {
+                            self.lki.contains_key(o)
+                                && self
+                                    .objects
+                                    .get(*o)
+                                    .is_none_or(|x| x.zone != Zone::Battlefield)
+                        })
+                    })
+                else {
+                    return;
+                };
+                let n = self.eval_num(*amount, ctx);
+                for y in self.recipients(ctx, *to) {
+                    self.deal_damage(x, y, n, false);
+                }
+            }
+            Effect::ExileGraveyard { who, filter } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let mut cards = self.player(p).graveyard.clone();
+                        if let Some(f) = filter {
+                            cards.retain(|id| {
+                                let o = &self.objects[*id];
+                                let c = self.base_characteristics(o);
+                                f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                            });
+                        }
+                        for id in cards {
+                            self.move_object(id, Zone::Exile, true);
+                        }
                     }
                 }
             }
@@ -585,17 +14661,266 @@ impl GameState {
                 }
             }
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
+            Effect::EachPutsFromGraveyard { who, filter } => {
+                let mut chosen: SmallVec<[(ObjId, PlayerId); 2]> = SmallVec::new();
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .graveyard
+                        .iter()
+                        .copied()
+                        .filter(|id| {
+                            let c = self.base_characteristics(&self.objects[*id]);
+                            filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                                && self.status_ok(filter, *id)
+                        })
+                        .map(|id| Choice::Discard {
+                            card: id,
+                            def: self.objects[id].def,
+                        })
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Discard { card, .. } = options[k] {
+                        chosen.push((card, p));
+                    }
+                }
+                for (id, p) in chosen {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
+                        self.put_onto_battlefield(id, p);
+                    }
+                }
+            }
+            Effect::ForEachMovedController {
+                verb,
+                filter,
+                effects,
+            } => {
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .this_way
+                    .as_ref()
+                    .map(|log| {
+                        log.moved
+                            .iter()
+                            .filter(|m| m.is(*verb) && self.moved_matches(ctx, m, filter))
+                            .filter_map(|m| self.lki.get(&m.old).map(|l| l.object.controller))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let me = ctx.controller;
+                for p in players {
+                    ctx.controller = p;
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+                ctx.controller = me;
+            }
+            Effect::ForEachCouldnt(effects) => {
+                for _ in 0..ctx.couldnt {
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::PlayerRule { who, kind } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.player_rules.push(crate::state::PlayerRuleEffect {
+                            player: p,
+                            kind: *kind,
+                        });
+                    }
+                }
+                self.bump();
+            }
             Effect::Rule(kind) => {
+                let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
                 self.rules.push(RuleEffect {
                     kind: *kind,
-                    duration: Duration::UntilEndOfTurn,
+                    duration,
                 });
                 self.bump();
             }
             Effect::Tap { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.tap(id);
+                        self.tap_by(id, ctx.controller);
+                    }
+                }
+            }
+            Effect::ExtraLandPlays(n) => {
+                // CR 305.2: additional land plays this turn.
+                let p = ctx.controller;
+                self.player_mut(p).extra_land_plays += *n;
+            }
+            Effect::SpellGains { what, keywords } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                    {
+                        self.spell_gains.push((id, *keywords));
+                    }
+                }
+            }
+            Effect::SpellsThisTurn {
+                spells,
+                less,
+                grant,
+                next,
+            } => {
+                // CR 611.2a: X is fixed as the effect begins (Rowan, Scion
+                // of War's ruling).
+                let less = self.eval_num(*less, ctx);
+                self.turn_spell_changes.push(crate::state::TurnSpellChange {
+                    player: ctx.controller,
+                    spells: spells.clone(),
+                    less,
+                    grant: grant.clone(),
+                    next: *next,
+                });
+            }
+            Effect::NextSpellUncounterable => {
+                self.next_uncounterable |= 1 << ctx.controller.index().min(7);
+            }
+            Effect::NextSpellFree(f) => {
+                self.next_spell_free.push((ctx.controller, f.clone()));
+            }
+            Effect::NextSpellLess(n) => {
+                let i = ctx.controller.index().min(3);
+                self.next_spell_less[i] =
+                    self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
+            }
+            Effect::ExileSameName { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    // As it last existed (CR 608.2h): a countered spell or
+                    // an exiled permanent has moved since.
+                    let Some((owner_ctl, def)) = self
+                        .objects
+                        .get(id)
+                        .map(|o| (o.controller, o.def))
+                        .or_else(|| {
+                            self.lki
+                                .get(&id)
+                                .map(|l| (l.object.controller, l.object.def))
+                        })
+                    else {
+                        continue;
+                    };
+                    let name = self.pool.get(def).name.clone();
+                    let ps = self.player(owner_ctl);
+                    let cards: Vec<ObjId> = ps
+                        .graveyard
+                        .iter()
+                        .chain(ps.hand.iter())
+                        .chain(ps.library.iter())
+                        .copied()
+                        .filter(|c| self.pool.get(self.objects[*c].def).name == name)
+                        .collect();
+                    for c in cards {
+                        self.move_object(c, Zone::Exile, true);
+                    }
+                    self.shuffle_library(owner_ctl);
+                }
+            }
+            // CR 701.19b: the searcher may fail to find cards; the engine
+            // finds as many as it may, the hand's first.
+            Effect::BanChosenName { opponents, lands } => {
+                if let Some(name) = self.resolution_chosen(ctx).card_ref() {
+                    self.name_rules.push(crate::state::NameRule {
+                        name,
+                        until: ctx.controller,
+                        opponents: *opponents,
+                        lands: *lands,
+                    });
+                    self.bump();
+                }
+            }
+            Effect::ExileChosenName {
+                who,
+                limit,
+                per_hand,
+            } => {
+                let Some(def) = self.resolution_chosen(ctx).card_ref() else {
+                    return;
+                };
+                let name = self.pool.get(def).name.clone();
+                let cap = match limit {
+                    crate::card::NameSearch::UpTo(n) => usize::from(*n),
+                    _ => usize::MAX,
+                };
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let ps = self.player(p);
+                    let cards: Vec<ObjId> = ps
+                        .hand
+                        .iter()
+                        .chain(ps.library.iter())
+                        .chain(ps.graveyard.iter())
+                        .copied()
+                        .filter(|c| self.pool.get(self.objects[*c].def).name == name)
+                        .take(cap)
+                        .collect();
+                    let mut from_hand = 0u32;
+                    for c in cards {
+                        from_hand += u32::from(self.objects[c].zone == Zone::Hand);
+                        self.move_object(c, Zone::Exile, true);
+                    }
+                    self.shuffle_library(p);
+                    // "That player shuffles, then draws a card for each card
+                    // exiled from their hand this way."
+                    match per_hand {
+                        Some(crate::card::PerHandExiled::Draw) => {
+                            self.set_acting(Some(p));
+                            self.draw_n(p, from_hand);
+                            self.set_acting(None);
+                        }
+                        Some(crate::card::PerHandExiled::Create(token)) => {
+                            for (def, k) in self.tokens_to_create(p, *token, from_hand) {
+                                for _ in 0..k {
+                                    self.create_token_with(def, p, false);
+                                }
+                            }
+                        }
+                        None => {}
+                    }
+                }
+            }
+            Effect::TapOrUntap { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        // Accept taps, Decline untaps; asked as the source's
+                        // choice.
+                        let def = self
+                            .objects
+                            .get(ctx.source)
+                            .map(|o| o.def)
+                            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                            .unwrap_or(self.objects[id].def);
+                        let k = self.choose_mid(
+                            ctx.controller,
+                            DecisionKind::YouMay { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        );
+                        if k == 0 {
+                            self.tap_by(id, ctx.controller);
+                        } else {
+                            self.untap(id);
+                        }
                     }
                 }
             }
@@ -606,24 +14931,69 @@ impl GameState {
                     }
                 }
             }
+            // CR 506.4.
+            Effect::RemoveFromCombat { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.remove_from_combat(id);
+                        self.bump();
+                    }
+                }
+            }
+            Effect::BecomeBlocked { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let newly = self
+                        .combat
+                        .as_mut()
+                        .and_then(|c| c.attacker_mut(id))
+                        .is_some_and(|a| !std::mem::replace(&mut a.blocked, true));
+                    if newly {
+                        self.bump();
+                        self.emit(Event::Blocked { attacker: id });
+                    }
+                }
+            }
             Effect::Grant { keywords, to } => {
                 for t in self.recipients(ctx, *to) {
+                    // "You gain shroud until end of turn" (CR 702.18c,
+                    // 702.11c, 702.16).
+                    if let Target::Player(p) = t {
+                        self.grant_player(ctx, p, *keywords);
+                        continue;
+                    }
                     if let Some(id) = on_battlefield(self, t) {
                         self.effect_until_end_of_turn(
                             ctx,
                             id,
                             smallvec::smallvec![Modification::AddKeywords(*keywords)],
                         );
+                    } else if let Target::Object(id) = t
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                    {
+                        // "If that mana is spent on a creature spell, it
+                        // gains haste until end of turn." (Generator
+                        // Servant): the permanent the spell becomes has it.
+                        self.spell_grants
+                            .push((id, *keywords, ctx.source, ctx.controller));
                     }
                 }
             }
-            Effect::GainControl { of } => {
+            Effect::GainControl { of, forever } => {
+                let duration = if *forever {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                };
                 for t in self.recipients(ctx, *of) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
+                        self.effect_on(
                             ctx,
                             id,
                             smallvec::smallvec![Modification::Control],
+                            duration,
                         );
                         self.control_effects += 1;
                     }
@@ -632,50 +15002,1532 @@ impl GameState {
                 // controller.
                 self.sync_control();
             }
-            Effect::Sacrifice { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.sacrifice(id);
+            Effect::PumpVar {
+                power,
+                toughness,
+                times,
+                to,
+            } => {
+                let n = i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX);
+                let (p, t) = (power.saturating_mul(n), toughness.saturating_mul(n));
+                for r in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, r) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::ModifyPt {
+                                power: p,
+                                toughness: t
+                            }],
+                        );
                     }
                 }
             }
-            Effect::CreateToken { token, count, who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        for _ in 0..*count {
-                            self.create_token(*token, p);
+            Effect::GrantAbility { ability, to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::AddAbility(*ability)],
+                        );
+                    }
+                }
+            }
+            Effect::BlocksIfAble { blocker, attacker } => {
+                let attackers: SmallVec<[ObjId; 2]> = self
+                    .recipients(ctx, *attacker)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                for t in self.recipients(ctx, *blocker) {
+                    if let Some(b) = on_battlefield(self, t) {
+                        for a in &attackers {
+                            self.block_demands.push((b, *a));
                         }
                     }
                 }
             }
-            Effect::Attach { to } => {
-                let Some(source) = self
-                    .current_object(ctx.source)
-                    .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+            Effect::CantBeRegenerated { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.no_regen.push(id);
+                    }
+                }
+            }
+            Effect::DamageUnpreventable => {
+                if let Some(log) = &mut self.this_way {
+                    log.unpreventable = true;
+                }
+            }
+            Effect::ExcessToController => {
+                if let Some(log) = &mut self.this_way {
+                    log.excess_to_controller = true;
+                }
+            }
+            Effect::AssignsNoCombatDamage { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.no_combat_damage.push(id);
+                    }
+                }
+            }
+            Effect::CantBlockThis { blocker, attacker } => {
+                let attackers: SmallVec<[ObjId; 2]> = self
+                    .recipients(ctx, *attacker)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                for t in self.recipients(ctx, *blocker) {
+                    if let Some(b) = on_battlefield(self, t) {
+                        for a in &attackers {
+                            self.block_bans.push((b, *a));
+                        }
+                    }
+                }
+            }
+            Effect::SkipNext { who, what } => {
+                let turns = match what {
+                    crate::card::SkipWhat::Turns(n) => self.eval_num(*n, ctx),
+                    _ => 0,
+                };
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let ps = self.player_mut(p);
+                    match what {
+                        crate::card::SkipWhat::DrawStep => ps.skip_draw += 1,
+                        crate::card::SkipWhat::CombatPhase => ps.skip_combat += 1,
+                        crate::card::SkipWhat::CombatPhaseThisTurn => {
+                            ps.skip_combat_this_turn += 1;
+                        }
+                        crate::card::SkipWhat::CreatureUntap => {
+                            ps.skip_creature_untap = ps.skip_creature_untap.saturating_add(1);
+                        }
+                        crate::card::SkipWhat::UntapStep => {
+                            ps.skip_untap = ps.skip_untap.saturating_add(1);
+                        }
+                        crate::card::SkipWhat::Turns(_) => {
+                            ps.skip_turns = ps.skip_turns.saturating_add(turns);
+                        }
+                    }
+                }
+            }
+            // CR 500.7: the most recently created extra turn comes first,
+            // so each goes on top of the stack of turns to come.
+            Effect::ExtraTurns { who, n, no_powerup } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        for _ in 0..*n {
+                            if *no_powerup {
+                                self.no_powerup_extra.push(self.extra_turns.len());
+                            }
+                            self.extra_turns.push(p);
+                        }
+                    }
+                }
+            }
+            // CR 500.8: added directly after the current phase; phases
+            // added later come before those added earlier.
+            Effect::AdditionalPhases { combats, main } => {
+                let mut added: SmallVec<[crate::turn::Step; 4]> = SmallVec::new();
+                for _ in 0..*combats {
+                    added.push(crate::turn::Step::BeginningOfCombat);
+                }
+                if *main {
+                    added.push(crate::turn::Step::PostcombatMain);
+                }
+                self.extra_phases.splice(0..0, added);
+            }
+            Effect::AddedCombatAttackers(f) => {
+                self.pending_combat_attackers = Some(f.clone());
+            }
+            // CR 500.8, 500.10: added directly after the current step or
+            // phase, the most recently added first.
+            Effect::ExtraSteps {
+                step,
+                n,
+                after_phase,
+            } => {
+                let n = self.eval_num(*n, ctx) as usize;
+                let added = std::iter::repeat_n(*step, n.min(64));
+                if *after_phase {
+                    self.extra_phases.splice(0..0, added);
+                } else {
+                    self.extra_steps.splice(0..0, added);
+                }
+            }
+            Effect::SkipNextUntap { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+                    }
+                }
+            }
+            Effect::CreatureTypes { to, all } => {
+                let part = if *all {
+                    Modification::AllCreatureTypes
+                } else {
+                    Modification::NoCreatureTypes
+                };
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
+            Effect::GrantFlashback { to, harmonize } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Target::Object(id) = t
+                        && self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
+                        if *harmonize {
+                            self.granted_harmonize.push(id);
+                        } else {
+                            self.granted_flashback.push(id);
+                        }
+                    }
+                }
+            }
+            // CR 611.2c: the cards in the graveyard as it resolves.
+            Effect::GrantGraveyardCast(filter) => {
+                let p = ctx.controller;
+                let cards: Vec<ObjId> = self
+                    .player(p)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        filter.matches(
+                            *id,
+                            o.owner,
+                            &self.base_characteristics(o),
+                            Some(ctx.source),
+                            Some(p),
+                        )
+                    })
+                    .collect();
+                self.granted_graveyard_cast.extend(cards);
+            }
+            // CR 601.3: "Until end of turn, you may cast creature spells
+            // from your graveyard by foraging ..." (Osteomancer Adept).
+            Effect::GraveCastTurn { cards, rider } => {
+                self.grave_turn_grants
+                    .push((ctx.controller, cards.clone(), (**rider).clone()));
+                self.bump();
+            }
+            // "Until end of turn, you may look at the top card of your
+            // library any time, and you may play lands and cast spells from
+            // the top of your library." (CR 601.3, 305.1).
+            Effect::TopPermission(t) => {
+                self.top_grants.push((ctx.controller, (**t).clone()));
+                self.bump();
+            }
+            Effect::SwitchPt { to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::SwitchPt],
+                        );
+                    }
+                }
+            }
+            Effect::PutFromHand { filter, tapped } => {
+                let p = ctx.controller;
+                // "with mana value X or less", "... less than or equal to
+                // the number of lands you control": filled in as it
+                // happens.
+                let filter = &*self.chosen_filter(filter, ctx);
+                let mut options: Vec<Choice> = self
+                    .player(p)
+                    .hand
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        let c = self.base_characteristics(o);
+                        filter.matches(**id, p, &c, None, Some(p)) && self.status_ok(filter, **id)
+                    })
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                // "You may put ... If you don't, draw a card." (Origin of
+                // the Avengers): nothing put is not done.
+                let mut put = false;
+                if !options.is_empty() {
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::PutFromHand, options.clone());
+                    if let Some(Choice::Discard { card, .. }) = options.get(k) {
+                        let card = *card;
+                        let new = self.put_onto_battlefield(card, p);
+                        if *tapped && self.objects.contains_key(new) {
+                            self.tap(new);
+                        }
+                        ctx.created = Some(new);
+                        put = true;
+                    }
+                }
+                if !put {
+                    ctx.did = false;
+                }
+            }
+            Effect::Strip { keywords, to } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::RemoveKeywords(*keywords)],
+                        );
+                    }
+                }
+            }
+            Effect::PutInLibrary { what, place } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    // "Put target exiled card with warp on the bottom of its
+                    // owner's library": a target card in exile.
+                    if !self.objects.get(id).is_some_and(|o| {
+                        matches!(o.zone, Zone::Battlefield | Zone::Graveyard | Zone::Stack)
+                            || (o.zone == Zone::Exile
+                                && matches!(what, crate::card::Recipient::Target(_)))
+                    }) {
+                        continue;
+                    }
+                    self.put_in_library(id, *place);
+                }
+            }
+            // "Put target creature card with mana value X exiled with this
+            // creature into its owner's graveyard", "Put each card exiled
+            // with this artifact into its owner's graveyard" (CR 400.3):
+            // cards in exile.
+            Effect::PutInGraveyard { what } => {
+                let ts = self.recipients(ctx, *what);
+                let together = self.begin_together(ts.len());
+                for t in ts {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.move_object(id, Zone::Graveyard, false);
+                    }
+                }
+                self.end_together(together);
+            }
+            Effect::CantBeTargeted { what, ban } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.untargetable.push((id, ctx.controller, *ban));
+                    }
+                }
+            }
+            Effect::PlayerChooses { who, filter } => {
+                let mut chosen = Vec::new();
+                let mut unchosen = Vec::new();
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let cands: Vec<ObjId> = self
+                        .permanents_of(p)
+                        .filter(|id| {
+                            self.characteristics(*id).is_some_and(|c| {
+                                filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                            }) && self.status_ok(filter, *id)
+                        })
+                        .collect();
+                    if cands.is_empty() {
+                        ctx.created = None;
+                        ctx.did = false;
+                        continue;
+                    }
+                    let options: Vec<Choice> =
+                        cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Sacrifice(id) = options[k] {
+                        ctx.created = Some(id);
+                        chosen.push((p, id));
+                        unchosen.extend(cands.into_iter().filter(|c| *c != id));
+                    }
+                }
+                // "Destroy the rest." (Divine Reckoning); "You gain control
+                // of those creatures." (Riches).
+                if let Some(log) = self.this_way.as_mut() {
+                    log.group = chosen.iter().map(|(_, id)| *id).collect();
+                    log.chosen = chosen;
+                    log.unchosen = unchosen;
+                }
+            }
+            Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
+            Effect::PickTarget {
+                first,
+                by_controller,
+                act,
+                ..
+            } => {
+                let a = usize::from(*first);
+                let b = a + 1;
+                let legal = |ctx: &EffectCtx, i: usize| {
+                    ctx.legal.get(i).copied().unwrap_or(true)
+                        && matches!(ctx.targets.get(i), Some(Target::Object(id))
+                            if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield))
+                };
+                let cands: Vec<usize> = [a, b].into_iter().filter(|i| legal(ctx, *i)).collect();
+                let picked = match cands.as_slice() {
+                    [] => None,
+                    [only] => Some(*only),
+                    _ => {
+                        let Some(Target::Object(first_id)) = ctx.targets.get(a).copied() else {
+                            return;
+                        };
+                        let chooser = if *by_controller {
+                            self.objects[first_id].controller
+                        } else {
+                            ctx.controller
+                        };
+                        let options: Vec<Choice> = cands
+                            .iter()
+                            .filter_map(|i| match ctx.targets[*i] {
+                                Target::Object(id) => Some(Choice::Sacrifice(id)),
+                                Target::Player(_) => None,
+                            })
+                            .collect();
+                        let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options);
+                        Some(cands[k.min(cands.len() - 1)])
+                    }
+                };
+                // The picked one becomes target `first`, the other `first
+                // + 1` ("the other"; nothing happens to it if it's illegal).
+                if picked == Some(b) {
+                    ctx.targets.swap(a, b);
+                    if ctx.legal.len() > b {
+                        ctx.legal.swap(a, b);
+                    }
+                    if ctx.division.len() > b {
+                        ctx.division.swap(a, b);
+                    }
+                }
+                if picked.is_none() {
+                    ctx.did = false;
+                    return;
+                }
+                if let Some(Target::Object(id)) = ctx.targets.get(a).copied() {
+                    match act {
+                        crate::card::PickAct::Choose => {}
+                        crate::card::PickAct::Sacrifice => self.sacrifice(id),
+                        crate::card::PickAct::Exile => {
+                            self.move_object(id, Zone::Exile, false);
+                        }
+                    }
+                }
+            }
+            Effect::SacrificeChosen { who, filter, count }
+            | Effect::ReturnChosen { who, filter, count }
+            | Effect::ExileChosen { who, filter, count } => {
+                let bounce = matches!(effect, Effect::ReturnChosen { .. });
+                let exile = matches!(effect, Effect::ExileChosen { .. });
+                let players = self.recipients(ctx, *who);
+                self.begin_asking();
+                // "If the player can't, they lose 5 life." (Cruel Reality):
+                // `ForEachCouldnt` counts the players who fell short.
+                ctx.couldnt = 0;
+                for t in players {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    self.set_acting(Some(p));
+                    let n = self.eval_num(*count, ctx);
+                    self.set_acting(None);
+                    // "Each opponent who can't discards a card."
+                    let mut done = 0;
+                    for _ in 0..n {
+                        let options: Vec<Choice> = self
+                            .permanents_of(p)
+                            .filter(|id| {
+                                self.characteristics(*id).is_some_and(|c| {
+                                    filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                                }) && self.status_ok(filter, *id)
+                                    // "a creature of their choice other
+                                    // than enchanted creature".
+                                    && !(filter.not_attached
+                                        && self.objects.get(ctx.source).and_then(|s| s.attached_to)
+                                            == Some(*id))
+                            })
+                            .map(Choice::Sacrifice)
+                            .collect();
+                        if options.is_empty() {
+                            // "You may sacrifice a creature. When you do,
+                            // ...": nothing was sacrificed.
+                            ctx.did = false;
+                            break;
+                        }
+                        let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
+                        if let Choice::Sacrifice(id) = options[k] {
+                            if bounce {
+                                self.move_object(id, Zone::Hand, false);
+                            } else if exile {
+                                self.move_object(id, Zone::Exile, false);
+                            } else {
+                                self.sacrifice(id);
+                            }
+                            done += 1;
+                        }
+                    }
+                    if done < n {
+                        ctx.couldnt += 1;
+                    }
+                    self.note_asked(p, done < n);
+                }
+            }
+            Effect::ExileLibrary { who, keep, face } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = self.player(p).library.len().saturating_sub(*keep as usize);
+                    for _ in 0..n {
+                        let Some(top) = self.player(p).library.last().copied() else {
+                            break;
+                        };
+                        let new = self.move_object(top, Zone::Exile, true);
+                        self.turn_face_down_in_exile(new, *face, ctx.controller);
+                    }
+                }
+            }
+            Effect::ExileFromHand {
+                count,
+                who,
+                graveyard,
+                face,
+                all,
+                filter,
+            } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // "Exile all cards from your hand face down." (CR
+                    // 406.3): linked to the source, "those cards".
+                    if *all {
+                        let cards = if *graveyard {
+                            self.player(p).graveyard.clone()
+                        } else {
+                            self.player(p).hand.clone()
+                        };
+                        for card in cards {
+                            let new = self.move_object(card, Zone::Exile, false);
+                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                                if *face != crate::card::ExileFace::Up {
+                                    self.link_exile(ctx.source, new, false);
+                                }
+                                self.turn_face_down_in_exile(new, *face, ctx.controller);
+                            }
+                        }
+                        continue;
+                    }
+                    let ps = self.player(p);
+                    if if *graveyard { &ps.graveyard } else { &ps.hand }.is_empty() {
+                        ctx.did = false;
+                    }
+                    for _ in 0..self.eval_num(*count, ctx) {
+                        let ps = self.player(p);
+                        let options: Vec<Choice> =
+                            if *graveyard { &ps.graveyard } else { &ps.hand }
+                                .iter()
+                                .filter(|id| {
+                                    filter.as_ref().is_none_or(|f| {
+                                        let o = &self.objects[**id];
+                                        let c = self.base_characteristics(o);
+                                        f.matches(**id, o.owner, &c, None, Some(p))
+                                    })
+                                })
+                                .map(|id| Choice::Discard {
+                                    card: *id,
+                                    def: self.objects[*id].def,
+                                })
+                                .collect();
+                        if options.is_empty() {
+                            break;
+                        }
+                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                        if let Choice::Discard { card, .. } = options[k] {
+                            let new = self.move_object(card, Zone::Exile, false);
+                            // "You may play that card for as long as it
+                            // remains exiled." (Fiend of the Shadows).
+                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                                ctx.created = Some(new);
+                                // "exile a card from your hand face down"
+                                // (Bane Alley Broker, CR 406.3).
+                                if *face != crate::card::ExileFace::Up {
+                                    self.link_exile(ctx.source, new, false);
+                                    self.turn_face_down_in_exile(new, *face, ctx.controller);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Effect::DrawDiscardDrawn { draw, discard } => {
+                let p = ctx.controller;
+                let before = self.player(p).hand.clone();
+                let n = self.eval_num(*draw, ctx);
+                self.apply_effect(
+                    ctx,
+                    &Effect::DrawCards {
+                        count: crate::card::Num::N(n),
+                        who: Recipient::You,
+                    },
+                );
+                for _ in 0..self.eval_num(*discard, ctx) {
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .hand
+                        .iter()
+                        .filter(|id| !before.contains(id))
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    if options.is_empty() {
+                        break;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                    if let Choice::Discard { card, .. } = options[k] {
+                        self.discard_card(p, card);
+                    }
+                }
+            }
+            Effect::ExileFromGraveyardOrHand { who, filter } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // CR 701.20a: the hand is revealed first.
+                    self.reveal_hand(p);
+                    let ps = self.player(p);
+                    let options: Vec<Choice> = ps
+                        .graveyard
+                        .iter()
+                        .chain(ps.hand.iter())
+                        .filter(|id| {
+                            let o = &self.objects[**id];
+                            let c = self.base_characteristics(o);
+                            filter.matches(**id, p, &c, Some(ctx.source), Some(ctx.controller))
+                                && self.status_ok(filter, **id)
+                        })
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    let k =
+                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Discard { card, .. } = options[k] {
+                        self.move_object(card, Zone::Exile, false);
+                    }
+                }
+            }
+            Effect::RevealHand { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.reveal_hand(p);
+                        // "for each card with the chosen name revealed this
+                        // way" (Thought Hemorrhage).
+                        let hand = self.player(p).hand.clone();
+                        ctx.revealed.extend(hand);
+                    }
+                }
+            }
+            Effect::RevealRandom { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = self.player(p).hand.len();
+                    ctx.created = None;
+                    if n == 0 {
+                        continue;
+                    }
+                    let i = rand::Rng::random_range(&mut self.rng, 0..n);
+                    let card = self.player(p).hand[i];
+                    self.reveal_in_hand(card);
+                    // "then loses life equal to that card's mana value".
+                    ctx.created = Some(card);
+                }
+            }
+            Effect::Vote { options } => {
+                let def = self.resolving_def(ctx);
+                let choices: Vec<Choice> = (0..usize::from(*options)).map(Choice::Mode).collect();
+                let tally = self.vote(ctx, DecisionKind::ChooseOption { def }, &choices);
+                let get =
+                    |i: usize| u8::try_from(tally.get(i).copied().unwrap_or(0)).unwrap_or(u8::MAX);
+                ctx.chosen = Chosen::Votes([get(0), get(1)]);
+            }
+            Effect::VoteReturn { filter } => {
+                let you = ctx.controller;
+                let cards: Vec<ObjId> = self
+                    .player(you)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(filter, *id)
+                    })
+                    .collect();
+                if cards.is_empty() {
+                    return;
+                }
+                let choices: Vec<Choice> = cards
+                    .iter()
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                let tally = self.vote(ctx, DecisionKind::ChooseCard, &choices);
+                let most = tally.iter().copied().max().unwrap_or(0);
+                if most == 0 {
+                    return;
+                }
+                for (id, n) in cards.into_iter().zip(tally) {
+                    if n == most {
+                        ctx.created = Some(self.move_object(id, Zone::Hand, false));
+                    }
+                }
+            }
+            // CR 705.2: a flip with no call; each coin comes up heads
+            // half the time.
+            Effect::FlipCoins(n) => {
+                let mut heads = 0u8;
+                for _ in 0..*n {
+                    if rand::Rng::random_bool(&mut self.rng, 0.5) {
+                        heads += 1;
+                    }
+                }
+                self.coins_heads = heads;
+            }
+            Effect::FlipCoin { won } => {
+                // CR 705.2: the flipper calls heads or tails; the call
+                // matches the result half the time.
+                let win = rand::Rng::random_bool(&mut self.rng, 0.5);
+                self.emit(Event::FlippedCoin {
+                    player: ctx.controller,
+                    won: win,
+                });
+                if win {
+                    for e in won {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::Clash { won } => {
+                // "Otherwise, ..." follows whether the clash was won.
+                ctx.did = self.clash(ctx.controller);
+                if ctx.did {
+                    for e in won {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::RollDie { sides, rows } => {
+                let result = self.roll_die(ctx.controller, *sides);
+                // CR 706.3a: the row whose range holds the result.
+                if let Some(row) = rows.iter().find(|r| (r.lo..=r.hi).contains(&result)) {
+                    for e in &row.effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::DiscardRandom { count, who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // "unless you discard a card at random": not with an
+                    // empty hand.
+                    if self.player(p).hand.is_empty() {
+                        ctx.did = false;
+                    }
+                    for _ in 0..self.eval_num(*count, ctx) {
+                        let n = self.player(p).hand.len();
+                        if n == 0 {
+                            break;
+                        }
+                        let i = rand::Rng::random_range(&mut self.rng, 0..n);
+                        let card = self.player(p).hand[i];
+                        self.discard_card(p, card);
+                    }
+                }
+            }
+            Effect::DiscardChosen {
+                who,
+                filter,
+                optional,
+                exile,
+                until,
+                top,
+                reveal,
+            } => {
+                // "If you do" / "If you don't": whether a card was chosen.
+                ctx.did = false;
+                // CR 610.3a: "until this leaves the battlefield" after it
+                // already has: nothing is exiled.
+                let gone = *until
+                    && !self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield);
+                // "a card of that color" (Addle): the color chosen as it
+                // resolves.
+                let filter = filter
+                    .as_ref()
+                    .map(|f| self.chosen_filter(f, ctx).into_owned());
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // "reveals three cards from their hand": the player
+                    // chooses which (CR 701.20a); the rest stay hidden.
+                    let shown: SmallVec<[ObjId; 8]> = if let Some((n, _)) = reveal {
+                        let n = self.eval_num(*n, ctx) as usize;
+                        let mut rest: SmallVec<[ObjId; 8]> =
+                            self.player(p).hand.iter().copied().collect();
+                        let mut shown = SmallVec::new();
+                        while shown.len() < n && !rest.is_empty() {
+                            let k = if rest.len() + shown.len() <= n {
+                                0
+                            } else {
+                                let options: Vec<Choice> = rest
+                                    .iter()
+                                    .map(|id| Choice::Discard {
+                                        card: *id,
+                                        def: self.objects[*id].def,
+                                    })
+                                    .collect();
+                                self.choose_mid(p, DecisionKind::ChooseCard, options)
+                            };
+                            shown.push(rest.remove(k));
+                        }
+                        for id in &shown {
+                            self.reveal_in_hand(*id);
+                        }
+                        shown
+                    } else {
+                        self.reveal_hand(p);
+                        self.player(p).hand.iter().copied().collect()
+                    };
+                    if gone {
+                        continue;
+                    }
+                    let mut options: Vec<Choice> = shown
+                        .iter()
+                        .filter(|id| {
+                            filter.as_ref().is_none_or(|f| {
+                                let c = self.base_characteristics(&self.objects[**id]);
+                                f.matches(**id, p, &c, None, None) && self.status_ok(f, **id)
+                            })
+                        })
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    if *optional {
+                        options.push(Choice::Done);
+                    }
+                    // "You choose two of them. That player discards those
+                    // cards." (Noggin Whack).
+                    let picks = reveal.map_or(1, |(_, k)| usize::from(k.max(1)));
+                    let mut chosen: SmallVec<[ObjId; 2]> = SmallVec::new();
+                    while chosen.len() < picks && !options.is_empty() {
+                        let k =
+                            self.choose_mid(ctx.controller, DecisionKind::Discard, options.clone());
+                        match options.remove(k) {
+                            Choice::Discard { card, .. } => chosen.push(card),
+                            _ => break,
+                        }
+                    }
+                    for card in chosen {
+                        if *exile {
+                            let new = self.move_object(card, Zone::Exile, false);
+                            // "Exile that card. ... you may cast that card":
+                            // the card exiled.
+                            ctx.created = Some(new);
+                            if *until
+                                && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                            {
+                                self.link_exile(ctx.source, new, true);
+                                // CR 610.3: back to the hand it left.
+                                if let Some(l) = self.linked_exiles.last_mut() {
+                                    l.to_hand = true;
+                                }
+                            }
+                        } else if *top {
+                            self.move_object(card, Zone::Library, true);
+                        } else {
+                            self.discard_card(p, card);
+                        }
+                        ctx.did = true;
+                    }
+                }
+            }
+            Effect::Sacrifice { what } => {
+                let mut ts = self.recipients(ctx, *what);
+                // CR 701.21a: a player can sacrifice only a permanent they
+                // control ("you may sacrifice Sunfire Torch").
+                if *what == Recipient::Granter {
+                    ts.retain(|t| {
+                        matches!(t, Target::Object(id)
+                            if self.objects[*id].controller == ctx.controller)
+                    });
+                }
+                let together = self.begin_together(ts.len());
+                for t in ts {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.sacrifice(id);
+                    }
+                }
+                self.end_together(together);
+            }
+            // "Hold for Ransom's controller sacrifices it": only a
+            // permanent one of them controls (CR 701.21a).
+            Effect::SacrificeBy { who, what } => {
+                let players: SmallVec<[PlayerId; 2]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                let ts: SmallVec<[ObjId; 2]> = self
+                    .recipients(ctx, *what)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .filter(|id| players.contains(&self.objects[*id].controller))
+                    .collect();
+                let together = self.begin_together(ts.len());
+                for id in ts {
+                    self.sacrifice(id);
+                    ctx.did = true;
+                }
+                self.end_together(together);
+            }
+            Effect::CreateToken {
+                token,
+                count,
+                who,
+                tapped,
+                attached,
+            } => {
+                // CR 303.4f: an Aura token enters attached to what it was
+                // created attached to; with nothing it could enchant there
+                // (no target chosen, or one now illegal), it isn't created.
+                // "For each Rat you control, create a Wicked Role token
+                // attached to that Rat": one creation for each object.
+                let hosts: SmallVec<[Option<ObjId>; 2]> = if let Some(r) = attached {
+                    {
+                        let spec = self
+                            .pool
+                            .get(*token)
+                            .enchant()
+                            .unwrap_or(TargetSpec::Creature);
+                        let mut hosts: SmallVec<[Option<ObjId>; 2]> = SmallVec::new();
+                        for t in self.recipients(ctx, *r) {
+                            if let Some(h) = on_battlefield(self, t)
+                                && self.is_legal_attachment(spec, h)
+                                && !hosts.contains(&Some(h))
+                            {
+                                hosts.push(Some(h));
+                            }
+                        }
+                        if hosts.is_empty() {
+                            return;
+                        }
+                        hosts
+                    }
+                } else {
+                    smallvec::smallvec![None]
+                };
+                ctx.created_tokens.clear();
+                let sized = self.token_pt.take();
+                for host in hosts {
+                    for t in self.recipients(ctx, *who) {
+                        if let Target::Player(p) = t {
+                            let n = self.eval_num(*count, ctx);
+                            // CR 614.1a: token-creation replacement effects.
+                            for (def, k) in self.tokens_to_create(p, *token, n) {
+                                for _ in 0..k {
+                                    let id =
+                                        self.create_token_with(def, p, *tapped && def == *token);
+                                    if def == *token
+                                        && let Some(h) = host
+                                    {
+                                        self.attach(id, h);
+                                    }
+                                    // CR 111.3: "an X/X ... token", X part of
+                                    // its copiable values (CR 707.2).
+                                    if def == *token
+                                        && let Some(v) = sized
+                                        && self.objects[id].zone == Zone::Battlefield
+                                    {
+                                        self.objects[id].sized =
+                                            u8::try_from(v.max(0)).unwrap_or(u8::MAX);
+                                        self.cbump();
+                                    }
+                                    ctx.created = Some(id);
+                                    ctx.created_tokens.push(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Effect::Attach { what, to } => {
+                let Some(host) = self
+                    .recipients(ctx, *to)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t))
                 else {
                     return;
                 };
-                for t in self.recipients(ctx, *to) {
+                let objs: SmallVec<[ObjId; 2]> = if *what == Recipient::Source {
+                    self.current_object(ctx.source)
+                        .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                        .into_iter()
+                        .collect()
+                } else {
+                    self.recipients(ctx, *what)
+                        .into_iter()
+                        .filter_map(|t| on_battlefield(self, t))
+                        .collect()
+                };
+                for obj in objs {
+                    self.attach(obj, host);
+                }
+            }
+            Effect::Unattach { what } => {
+                for t in self.recipients(ctx, *what) {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
-                    // CR 701.3b: an attachment to an illegal object does
-                    // nothing.
-                    if id == source || !self.is_legal_attachment(TargetSpec::Creature, id) {
-                        continue;
+                    if let Some(from) = self.objects[id].attached_to.take() {
+                        self.cbump();
+                        self.emit(Event::Unattached { obj: id, from });
                     }
-                    self.objects[source].attached_to = Some(id);
-                    self.bump();
-                    self.emit(Event::Attached {
-                        obj: source,
-                        to: id,
-                    });
                 }
             }
             Effect::Animate {
                 to,
                 types,
                 subtypes,
+                pt,
+                colors,
+                keywords,
+                indefinite,
+                loses_abilities,
+                in_addition,
+                supertype,
+                name,
+            } => {
+                let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
+                // CR 205.4: "becomes a legendary ..." adds the supertype.
+                if let Some(st) = supertype {
+                    parts.push(Modification::AddSupertype(*st));
+                    self.renamed = true;
+                }
+                if let Some(n) = name {
+                    parts.push(Modification::SetName(*n));
+                    self.renamed = true;
+                }
+                if !types.is_empty() {
+                    parts.push(if *in_addition {
+                        Modification::AddTypes(*types)
+                    } else {
+                        Modification::BecomeTypes(*types)
+                    });
+                }
+                // CR 205.1a: the first creature type replaces the old ones,
+                // the rest join it ("a 4/4 Phyrexian Eye artifact creature");
+                // "in addition to its other ... types" (CR 205.1b) adds them
+                // all.
+                for (i, s) in subtypes.iter().enumerate() {
+                    // "with ... all creature types" (CR 205.3m).
+                    if *s == crate::card::Subtype::ALL_CREATURE_TYPES {
+                        parts.push(Modification::AllCreatureTypes);
+                        continue;
+                    }
+                    parts.push(if i == 0 && s.is_creature_type() && !*in_addition {
+                        Modification::SetCreatureType(*s)
+                    } else {
+                        Modification::AddSubtype(*s)
+                    });
+                }
+                if let Some(c) = colors {
+                    parts.push(if *in_addition {
+                        Modification::AddColors(*c)
+                    } else {
+                        Modification::SetColors(*c)
+                    });
+                }
+                // CR 613.1f: in layer 6, in the order written: it loses its
+                // abilities, then gains the effect's keywords.
+                if *loses_abilities {
+                    parts.push(Modification::RemoveAllAbilities);
+                }
+                if !keywords.is_empty() {
+                    parts.push(Modification::AddKeywords(*keywords));
+                }
+                if let Some((power, toughness)) = pt {
+                    parts.push(Modification::SetPt {
+                        power: PtValue::Fixed(*power),
+                        toughness: PtValue::Fixed(*toughness),
+                    });
+                }
+                let duration = if *indefinite {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                };
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    self.effect_on(ctx, id, parts.clone(), duration);
+                }
+            }
+            Effect::BecomeColor {
+                to,
+                colors,
+                indefinite,
+            } => {
+                let duration = if *indefinite {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                };
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_on(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::SetColors(*colors)],
+                            duration,
+                        );
+                    }
+                }
+            }
+            Effect::BecomeLandType {
+                to,
+                land,
+                indefinite,
+            } => {
+                let duration = if *indefinite {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                };
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_on(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::SetLandType(*land)],
+                            duration,
+                        );
+                    }
+                }
+            }
+            // CR 608.2d: chosen as the effect resolves, for what follows.
+            Effect::Choose(kind) => {
+                let def = self.source_def(ctx);
+                ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
+            }
+            Effect::HexproofFromChosen { to, abilities } => {
+                let Some(c) = self.resolution_chosen(ctx).color() else {
+                    return;
+                };
+                let part = Modification::AddAbility(abilities[c as usize]);
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
+            Effect::ProtectionFromChosen { to } => {
+                let Some(c) = self.resolution_chosen(ctx).color() else {
+                    return;
+                };
+                let part = Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(c)]));
+                for t in self.recipients(ctx, *to) {
+                    if let Target::Player(p) = t {
+                        self.grant_player(ctx, p, KeywordSet::of([Keyword::protection_from(c)]));
+                        continue;
+                    }
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
+            Effect::BecomeChosen { to, indefinite, .. } => {
+                let part = match self.resolution_chosen(ctx) {
+                    Chosen::Color(c) => Modification::SetColors(ColorSet::of([c])),
+                    // CR 305.7: a basic land type replaces the land's others.
+                    Chosen::Subtype(s) => match s.basic_color() {
+                        Some(c) => Modification::SetLandType(c),
+                        None => Modification::SetCreatureType(s),
+                    },
+                    Chosen::None
+                    | Chosen::Votes(_)
+                    | Chosen::Option(_)
+                    | Chosen::Card(_)
+                    | Chosen::Parity(_)
+                    | Chosen::Number(_) => return,
+                };
+                let duration = if *indefinite {
+                    Duration::Permanent
+                } else {
+                    Duration::UntilEndOfTurn
+                };
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_on(ctx, id, smallvec::smallvec![part.clone()], duration);
+                    }
+                }
+            }
+            Effect::OfChoice {
+                to,
+                kind,
+                protection,
+                in_addition,
+            } => {
+                let recipients = self.recipients(ctx, *to);
+                // "You gain protection from the color of your choice until
+                // end of turn" (CR 702.16): a player.
+                if *protection && let [Target::Player(p)] = recipients[..] {
+                    let def = self.source_def(ctx);
+                    if let Chosen::Color(c) = self.choose_kind(ctx.controller, *kind, def) {
+                        self.grant_player(ctx, p, KeywordSet::of([Keyword::protection_from(c)]));
+                    }
+                    return;
+                }
+                // CR 608.2b: with no legal recipient left, nothing to choose.
+                if !recipients
+                    .iter()
+                    .any(|t| on_battlefield(self, *t).is_some())
+                {
+                    return;
+                }
+                // "the color or colors of your choice": a color at a time,
+                // until the player is done (at least one; never colorless).
+                if *kind == ChoiceKind::Colors {
+                    let mut set = ColorSet::default();
+                    loop {
+                        let mut options: Vec<Choice> = Color::ALL
+                            .into_iter()
+                            .filter(|c| !set.contains(*c))
+                            .map(Choice::Color)
+                            .collect();
+                        // Done first: by default, one color.
+                        if set != ColorSet::default() {
+                            options.insert(0, Choice::Done);
+                        }
+                        let k = match options.len() {
+                            0 => break,
+                            1 => 0,
+                            _ => self.choose_mid(
+                                ctx.controller,
+                                DecisionKind::ChooseColor,
+                                options.clone(),
+                            ),
+                        };
+                        match options[k.min(options.len() - 1)] {
+                            Choice::Color(c) => set = set.with(c),
+                            _ => break,
+                        }
+                    }
+                    for t in recipients {
+                        if let Some(id) = on_battlefield(self, t) {
+                            self.effect_until_end_of_turn(
+                                ctx,
+                                id,
+                                smallvec::smallvec![Modification::SetColors(set)],
+                            );
+                        }
+                    }
+                    return;
+                }
+                let def = self.source_def(ctx);
+                let chosen = self.choose_kind(ctx.controller, *kind, def);
+                // "... and gains hexproof from that color" reads it.
+                if ctx.chosen == Chosen::None {
+                    ctx.chosen = chosen;
+                }
+                let part = match (chosen, *protection) {
+                    (Chosen::Color(c), true) => {
+                        Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(c)]))
+                    }
+                    (Chosen::Color(c), false) => Modification::SetColors(ColorSet::of([c])),
+                    (Chosen::Subtype(s), _) => match s.basic_color() {
+                        // "becomes the basic land type of your choice in
+                        // addition to its other types" (Navigator's
+                        // Compass, CR 305.7): it keeps its land types.
+                        Some(c) if matches!(kind, ChoiceKind::LandType(_)) && *in_addition => {
+                            Modification::AddLandType(c)
+                        }
+                        Some(c) if matches!(kind, ChoiceKind::LandType(_)) => {
+                            Modification::SetLandType(c)
+                        }
+                        _ if *in_addition => Modification::AddSubtype(s),
+                        _ => Modification::SetCreatureType(s),
+                    },
+                    (
+                        Chosen::None
+                        | Chosen::Votes(_)
+                        | Chosen::Option(_)
+                        | Chosen::Card(_)
+                        | Chosen::Parity(_)
+                        | Chosen::Number(_),
+                        _,
+                    ) => {
+                        return;
+                    }
+                };
+                for t in recipients {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
+            Effect::IfCondition(cond, inner) => {
+                let holds = self.if_condition_holds(ctx, *cond);
+                if holds {
+                    // For an "Otherwise" after it; optional actions inside
+                    // set it again.
+                    ctx.did = true;
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                } else {
+                    // "If you control a Raccoon, you may discard a card. If
+                    // you do, draw a card.": nothing was done.
+                    ctx.did = false;
+                }
+            }
+            Effect::IfThisWay { cond, then } => {
+                if self.this_way_holds(ctx, cond) {
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::IfExcessDamage(then) => {
+                if self.this_way.as_ref().is_some_and(|l| l.excess > 0) {
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::IfAny { conds, then } => {
+                let holds = conds.iter().any(|c| match c {
+                    EffectCond::Static(i) => self.if_condition_holds(ctx, *i),
+                    c => self.effect_cond_holds(ctx, c),
+                });
+                // For an "Otherwise" after it.
+                ctx.did = holds;
+                if holds {
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::ChooseAct {
+                act,
+                filter,
+                count,
+                up_to,
+            } => {
+                let n = self.eval_num(*count, ctx) as usize;
+                let did = self.choose_act(ctx, *act, filter, n, *up_to);
+                if did == 0 {
+                    ctx.did = false;
+                }
+            }
+            Effect::OneOf(options) => {
+                let doable: Vec<usize> = (0..options.len())
+                    .filter(|i| self.can_do(ctx, &options[*i]))
+                    .collect();
+                let Some(&first) = doable.first() else {
+                    ctx.did = false;
+                    return;
+                };
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                let k = if doable.len() == 1 {
+                    first
+                } else {
+                    let choices: Vec<Choice> = doable.iter().map(|i| Choice::Mode(*i)).collect();
+                    let k = self.choose_mid(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        choices,
+                    );
+                    doable[k]
+                };
+                self.apply_effect(ctx, &options[k]);
+            }
+            Effect::DiscardUnless { who, count, filter } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    // CR 608.2d: the player chooses: one matching card, or
+                    // `count` cards.
+                    let mut options: Vec<Choice> = self
+                        .player(p)
+                        .hand
+                        .iter()
+                        .filter(|id| {
+                            let o = &self.objects[**id];
+                            let c = self.base_characteristics(o);
+                            filter.matches(**id, p, &c, None, Some(p))
+                                && self.status_ok(filter, **id)
+                        })
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    let n = self.eval_num(*count, ctx);
+                    if options.is_empty() {
+                        self.discard_n(p, n);
+                        continue;
+                    }
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                    match options[k] {
+                        Choice::Discard { card, .. } => self.discard_card(p, card),
+                        _ => self.discard_n(p, n),
+                    }
+                }
+            }
+            Effect::DiscardAll { who, filter, one } => {
+                // "discards all cards with that name": the name chosen
+                // earlier in the resolution.
+                let filter = filter
+                    .as_ref()
+                    .map(|f| self.chosen_filter(f, ctx).into_owned());
+                if *one {
+                    ctx.couldnt = 0;
+                }
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    if filter.is_some() {
+                        self.reveal_hand(p);
+                    }
+                    let mut cards: Vec<ObjId> = self
+                        .player(p)
+                        .hand
+                        .iter()
+                        .copied()
+                        .filter(|id| {
+                            filter.as_ref().is_none_or(|f| {
+                                let o = &self.objects[*id];
+                                let c = self.base_characteristics(o);
+                                f.matches(*id, p, &c, None, Some(p)) && self.status_ok(f, *id)
+                            })
+                        })
+                        .collect();
+                    if *one {
+                        cards.truncate(1);
+                        ctx.couldnt += u32::from(cards.is_empty());
+                    }
+                    for c in cards {
+                        self.discard_card(p, c);
+                    }
+                }
+            }
+            Effect::IfTarget {
+                n,
+                filter,
+                then,
+                negated,
+            } => {
+                // `ctx.did` for an "Otherwise" after it ("If it's
+                // suspected, exile it. Otherwise, suspect it.").
+                if self.nth_target_matches(ctx, *n, filter) == *negated {
+                    ctx.did = false;
+                } else {
+                    ctx.did = true;
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::Instead { cond, base, alt } => {
+                // CR 608.2c: the later "instead" text modifies the earlier
+                // instruction; exactly one of them happens.
+                let holds = self.effect_cond_holds(ctx, cond);
+                // "you may put it on top of its owner's library instead":
+                // declined, the earlier instruction happens.
+                if holds && let [Effect::YouMay(_)] = alt.as_slice() {
+                    self.apply_effect(ctx, &alt[0]);
+                    if !ctx.did {
+                        for e in base {
+                            self.apply_effect(ctx, e);
+                        }
+                    }
+                } else {
+                    let list = if holds { alt } else { base };
+                    // "If this spell was kicked, instead it deals 10 damage
+                    // to that permanent or player and the damage can't be
+                    // prevented." (Urza's Rage): the damage the list deals
+                    // before the sentence is covered too.
+                    if list.contains(&Effect::DamageUnpreventable)
+                        && let Some(log) = &mut self.this_way
+                    {
+                        log.unpreventable = true;
+                    }
+                    for e in list {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::IfKicked(inner) => {
+                if self.was_kicked(ctx.source) {
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::SetBasePt {
+                to,
                 power,
                 toughness,
             } => {
@@ -683,15 +16535,4463 @@ impl GameState {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
-                    let mut parts: SmallVec<[Modification; 2]> =
-                        smallvec::smallvec![Modification::AddTypes(*types)];
-                    parts.extend(subtypes.iter().map(|s| Modification::AddSubtype(*s)));
-                    parts.push(Modification::SetPt {
-                        power: PtValue::Fixed(*power),
-                        toughness: PtValue::Fixed(*toughness),
-                    });
-                    self.effect_until_end_of_turn(ctx, id, parts);
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(*power),
+                            toughness: PtValue::Fixed(*toughness),
+                        }],
+                    );
                 }
+            }
+            Effect::SetBasePower { to, n } => {
+                // CR 608.2h: the value is locked in as the effect resolves.
+                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(v),
+                            toughness: PtValue::Unchanged,
+                        }],
+                    );
+                }
+            }
+            Effect::SetBasePtVar { to, n } => {
+                // CR 608.2h: the value is locked in as the effect resolves.
+                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(v),
+                            toughness: PtValue::Fixed(v),
+                        }],
+                    );
+                }
+            }
+            Effect::YouMay(inner) => {
+                // "Do this only once each turn.": done already, it isn't
+                // offered (`TurnLimit::Do`).
+                let once = self.doing_once.take();
+                if let Some(key) = once
+                    && self.limited_this_turn.contains(&key)
+                {
+                    ctx.did = false;
+                    return;
+                }
+                // "You may tap two untapped creatures you control": with
+                // fewer than two it can't be done, so it isn't offered and
+                // "if you do" fails (CR 608.2c), where a required "tap two"
+                // taps what it can (CR 101.3).
+                if inner
+                    .iter()
+                    .any(|e| matches!(e, Effect::ChooseAct { .. }) && !self.can_do(ctx, e))
+                {
+                    ctx.did = false;
+                    return;
+                }
+                // "You may remove a counter from this creature. When you
+                // do, ...": with no counter to remove it can't be done
+                // (Leatherhead, Swamp Stalker).
+                // "You may sacrifice Sunfire Torch. When you do, ...": with
+                // the Equipment gone, or another player's, it can't be done.
+                if inner.iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::Sacrifice {
+                            what: Recipient::Granter
+                        }
+                    ) && !self.recipients(ctx, Recipient::Granter).iter().any(|t| {
+                        on_battlefield(self, *t)
+                            .is_some_and(|id| self.objects[id].controller == ctx.controller)
+                    })
+                }) {
+                    ctx.did = false;
+                    return;
+                }
+                let no_counter = inner.iter().any(|e| {
+                    let (to, kind, n) = match e {
+                        Effect::RemoveCounterChosen { to, .. } => (*to, None, 1),
+                        Effect::RemoveCounters { kind, count, to } => {
+                            (*to, Some(*kind), self.eval_num(*count, ctx).max(1))
+                        }
+                        _ => return false,
+                    };
+                    !self.recipients(ctx, to).into_iter().any(|t| {
+                        on_battlefield(self, t).is_some_and(|id| {
+                            self.objects[id]
+                                .counters
+                                .iter()
+                                .any(|(k, c)| kind.is_none_or(|w| w == *k) && *c >= n)
+                        })
+                    })
+                });
+                if no_counter {
+                    ctx.did = false;
+                    return;
+                }
+                // "You may exile it and collect evidence 4" (Lamplight
+                // Phoenix): with too little evidence the whole action can't
+                // be done (CR 701.59b), so nothing is exiled; a card the
+                // same action exiles can't be part of the evidence (its
+                // ruling).
+                if inner.len() > 1
+                    && let Some(n) = inner.iter().find_map(|e| match e {
+                        Effect::CollectEvidence(n) => Some(*n),
+                        _ => None,
+                    })
+                {
+                    let mut except = ctx.source;
+                    let mut gone = false;
+                    for e in inner {
+                        if let Effect::Exile { what } = e {
+                            match self.recipients(ctx, *what).into_iter().next() {
+                                Some(Target::Object(id))
+                                    if self.objects.get(id).is_some_and(|o| {
+                                        matches!(o.zone, Zone::Graveyard | Zone::Battlefield)
+                                    }) =>
+                                {
+                                    except = id;
+                                }
+                                _ => gone = true,
+                            }
+                        }
+                    }
+                    if gone || !self.evidence_payable(ctx.controller, n, except) {
+                        ctx.did = false;
+                        return;
+                    }
+                }
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                let k = self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::YouMay { def },
+                    vec![Choice::Accept, Choice::Decline],
+                );
+                ctx.did = k == 0;
+                if k == 0 {
+                    if let Some(key) = once {
+                        self.limited_this_turn.push(key);
+                    }
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            // "That player may pay {4}. If the player does, ...": the
+            // player decides (CR 608.2d) and acts as the one doing it; an
+            // act they can't complete in full isn't offered (CR 101.3).
+            Effect::PlayerMay {
+                who,
+                effects,
+                have_you,
+            } => {
+                // "Each player may discard their hand and draw seven
+                // cards": each player in turn order decides and acts
+                // (CR 101.4; an approximation of simultaneous actions).
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                if players.is_empty() {
+                    ctx.did = false;
+                    return;
+                }
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                let you = ctx.controller;
+                let mut any = false;
+                // "Each player who doesn't loses 3 life."
+                let mut declined: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                for &p in &players {
+                    ctx.controller = if *have_you { you } else { p };
+                    let possible = effects.iter().all(|e| match e {
+                        Effect::Pay { mana, life, .. } => {
+                            (*life == 0
+                                || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX))
+                                && self.can_pay(p, &mana.requirements(0))
+                        }
+                        e => self.can_do(ctx, e),
+                    });
+                    let did = possible
+                        && self.choose_mid(
+                            p,
+                            DecisionKind::YouMay { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        ) == 0;
+                    if did {
+                        ctx.did = true;
+                        for e in effects {
+                            self.apply_effect(ctx, e);
+                        }
+                    }
+                    any |= did;
+                    if !did {
+                        declined.push(p);
+                    }
+                }
+                ctx.did = any;
+                ctx.controller = you;
+                if let Some(l) = &mut self.this_way {
+                    l.asked.clear();
+                    l.asked.extend(players);
+                    l.declined.clear();
+                    l.declined.extend(declined);
+                }
+            }
+            // "Any player may pay 5 life. If a player does, ...": from the
+            // active player in turn order (CR 101.4), until one does.
+            Effect::AnyPlayerMay { opponents, effects } => {
+                let def = self.source_def(ctx);
+                let you = ctx.controller;
+                let mut p = self.active_player;
+                let mut players: SmallVec<[PlayerId; 4]> = SmallVec::new();
+                for _ in 0..self.num_players() {
+                    if self.player(p).lost.is_none() && !(*opponents && p == you) {
+                        players.push(p);
+                    }
+                    p = self.next_player(p);
+                }
+                let mut any = false;
+                for p in players {
+                    ctx.controller = p;
+                    let possible = effects.iter().all(|e| match e {
+                        Effect::Pay { mana, life, .. } => {
+                            (*life == 0
+                                || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX))
+                                && self.can_pay(p, &mana.requirements(0))
+                        }
+                        e => self.can_do(ctx, e),
+                    });
+                    // The effect's own controller is asked too, declining
+                    // listed first for them.
+                    let options = if p == you {
+                        vec![Choice::Decline, Choice::Accept]
+                    } else {
+                        vec![Choice::Accept, Choice::Decline]
+                    };
+                    if possible
+                        && options.get(self.choose_mid(
+                            p,
+                            DecisionKind::YouMay { def },
+                            options.clone(),
+                        )) == Some(&Choice::Accept)
+                    {
+                        ctx.did = true;
+                        for e in effects {
+                            self.apply_effect(ctx, e);
+                        }
+                        any = true;
+                        break;
+                    }
+                }
+                ctx.controller = you;
+                ctx.did = any;
+            }
+            // CR 701.67a: pay it, tapping artifacts and creatures for
+            // generic mana where mana runs short.
+            Effect::Waterbend(mana) => {
+                if self.can_do(ctx, effect) {
+                    let p = ctx.controller;
+                    let req = mana.requirements(0);
+                    let mut sources = self.mana_sources(p);
+                    sources.extend(self.waterbend_sources(p, req.generic, None));
+                    self.pay_from(p, &req, &sources, None);
+                } else {
+                    ctx.did = false;
+                }
+            }
+            // "You may pay {1}{G} any number of times.": the number
+            // chosen, as many as can be paid; it is the resolution's X, and
+            // nothing paid is not doing it.
+            Effect::Pay {
+                mana,
+                any_times: true,
+                ..
+            } => {
+                let p = ctx.controller;
+                let times = |n: u32| {
+                    let mut req = crate::mana::ManaRequirement::default();
+                    for _ in 0..n {
+                        req.add(&mana.requirements(0));
+                    }
+                    req
+                };
+                let max = (1u32..=30)
+                    .take_while(|&n| self.can_pay(p, &times(n)))
+                    .last()
+                    .unwrap_or(0);
+                let pick = self.choose_mid(
+                    p,
+                    DecisionKind::ChooseX { spell: ctx.source },
+                    (0..=max).map(Choice::X).collect(),
+                );
+                let n = u32::try_from(pick).unwrap_or(0).min(max);
+                if n > 0 {
+                    self.pay(p, &times(n));
+                    // "put that many +1/+1 counters on this creature" in
+                    // the reflexive ability: its amount.
+                    ctx.x = n;
+                    ctx.trigger_amount = n;
+                } else {
+                    ctx.did = false;
+                }
+            }
+            Effect::Pay { mana, life, .. } => {
+                let p = ctx.controller;
+                // "You may pay {X}. When you do, ...": the player chooses
+                // X as they pay (CR 107.1c, 107.3), any value they can
+                // pay; later "X" in the resolution, and in the reflexive
+                // ability, is that value.
+                let x = if mana.has_x() {
+                    let max = (0u32..=99)
+                        .take_while(|&n| self.can_pay(p, &mana.requirements(n)))
+                        .last()
+                        .unwrap_or(0);
+                    let pick = self.choose_mid(
+                        p,
+                        DecisionKind::ChooseX { spell: ctx.source },
+                        (0..=max).map(Choice::X).collect(),
+                    );
+                    let x = u32::try_from(pick).unwrap_or(0).min(max);
+                    ctx.x = x;
+                    x
+                } else {
+                    0
+                };
+                let req = mana.requirements(x);
+                let life_ok =
+                    *life == 0 || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX);
+                if life_ok && self.can_pay(p, &req) {
+                    self.pay(p, &req);
+                    if *life > 0 {
+                        self.change_life(p, -i32::try_from(*life).unwrap_or(i32::MAX));
+                    }
+                } else {
+                    ctx.did = false;
+                }
+            }
+            // "Sacrifice it unless you sacrifice a land": the controller
+            // decides whether to act (CR 608.2d); an act they can't
+            // complete doesn't count (CR 101.3).
+            Effect::UnlessYou { act, effects } => {
+                if act.iter().all(|e| self.can_do(ctx, e)) {
+                    self.apply_effect(ctx, &Effect::YouMay(act.clone()));
+                } else {
+                    ctx.did = false;
+                }
+                if !ctx.did {
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::Otherwise(inner) => {
+                if !ctx.did {
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::IfYouDo(inner) => {
+                if ctx.did {
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            // CR 603.12: the reflexive ability triggers now and goes on the
+            // stack the next time a player would receive priority.
+            Effect::Reflexive(ability) => {
+                if ctx.did {
+                    let def = self
+                        .objects
+                        .get(ctx.source)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                        .expect("a resolving spell or its last known information exists");
+                    let timestamp = self.tick();
+                    // "You may pay {X}. When you do, put X +1/+1 counters
+                    // on this creature": the reflexive ability's X is the
+                    // resolution's.
+                    if ctx.x > 0 {
+                        self.reflexive_x.push((timestamp, ctx.x));
+                    }
+                    // "When you do, Bolg deals damage equal to that
+                    // creature's power": the creature sacrificed this way.
+                    if let Some(log) = &self.this_way
+                        && !log.moved.is_empty()
+                    {
+                        let moved = log.moved.clone();
+                        self.reflexive_moved.push((timestamp, moved));
+                    }
+                    // "You may pay {1}. When you do, Hankyu deals ...": the
+                    // reflexive ability names the same granter (CR 113.2c).
+                    if let Some(g) = self.this_way.as_ref().and_then(|l| l.granter) {
+                        self.pending_granters.push((timestamp, g));
+                    }
+                    self.pending_triggers.push(crate::state::PendingTrigger {
+                        controller: ctx.controller,
+                        ability: StackAbility {
+                            ability: *ability,
+                            source: ctx.source,
+                            def,
+                            // "Create an Axe token. When you do, attach it
+                            // to target creature you control": the
+                            // reflexive ability carries what the ability
+                            // just created as its object ("that token").
+                            trigger_obj: ctx.created.or(ctx.trigger_obj),
+                            trigger_player: ctx.trigger_player,
+                            trigger_amount: ctx.trigger_amount,
+                        },
+                        timestamp,
+                    });
+                }
+            }
+            Effect::UnlessPays {
+                payer,
+                mana,
+                life,
+                discard,
+                waterbend,
+                discard_random,
+                both,
+                effects,
+            } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                // "unless any player pays {2}": each player in turn, from
+                // the active player (CR 101.4), may pay, until one does.
+                let payers: SmallVec<[PlayerId; 2]> = if *payer == Recipient::EachPlayer {
+                    let mut p = self.active_player;
+                    let mut out = SmallVec::new();
+                    for _ in 0..self.num_players() {
+                        if self.player(p).lost.is_none() {
+                            out.push(p);
+                        }
+                        p = self.next_player(p);
+                    }
+                    out
+                } else {
+                    self.recipients(ctx, *payer)
+                        .into_iter()
+                        .find_map(|t| match t {
+                            Target::Player(p) => Some(p),
+                            Target::Object(_) => None,
+                        })
+                        .into_iter()
+                        .collect()
+                };
+                // "unless any player pays {X}": X of the spell (CR 107.3).
+                let req = mana.requirements(ctx.x);
+                let life_n = i32::try_from(*life).unwrap_or(i32::MAX);
+                // "pays {1} or 1 life": either, the payer's choice.
+                let either = !*both && *life > 0 && *mana != crate::mana::ManaCost::default();
+                let mut paid = false;
+                for p in payers {
+                    // "Ward—Waterbend {4}": artifacts and creatures tapped
+                    // for the generic mana (CR 701.67a).
+                    let bend = waterbend.then(|| {
+                        let mut sources = self.mana_sources(p);
+                        sources.extend(self.waterbend_sources(p, req.generic, None));
+                        sources
+                    });
+                    if let Some(sources) = &bend {
+                        let ps = self.player(p);
+                        let ok = self.payable(p, sources, &ps.mana_pool, &req, ps.life, None);
+                        let mut options = Vec::new();
+                        if ok {
+                            options.push(Choice::Accept);
+                        }
+                        if options.is_empty() {
+                            continue;
+                        }
+                        options.push(Choice::Decline);
+                        let i =
+                            self.choose_mid(p, DecisionKind::PayOrCounter { def }, options.clone());
+                        if options.get(i) != Some(&Choice::Accept) {
+                            continue;
+                        }
+                        self.pay_from(p, &req, sources, None);
+                        paid = true;
+                        break;
+                    }
+                    let mana_ok = (either || *life == 0) && self.can_pay(p, &req);
+                    let life_ok = *life > 0 && self.player(p).life >= life_n;
+                    let mut options = Vec::new();
+                    if either {
+                        if mana_ok {
+                            options.push(Choice::Mode(0));
+                        }
+                        if life_ok {
+                            options.push(Choice::Mode(1));
+                        }
+                    } else if (*life == 0 || life_ok)
+                        && self.can_pay(p, &req)
+                        && self.player(p).hand.len() >= *discard as usize
+                    {
+                        options.push(Choice::Accept);
+                    }
+                    if options.is_empty() {
+                        continue;
+                    }
+                    // The effect's own controller is asked too ("any
+                    // player"), but declining is listed first for them.
+                    if *payer == Recipient::EachPlayer && p == ctx.controller {
+                        options.insert(0, Choice::Decline);
+                    } else {
+                        options.push(Choice::Decline);
+                    }
+                    let i = self.choose_mid(p, DecisionKind::PayOrCounter { def }, options.clone());
+                    match options.get(i) {
+                        Some(Choice::Mode(0)) => self.pay(p, &req),
+                        Some(Choice::Mode(_)) => self.change_life(p, -life_n),
+                        Some(Choice::Accept) => {
+                            self.pay(p, &req);
+                            if *life > 0 {
+                                self.change_life(p, -life_n);
+                            }
+                            // CR 701.9: the payer chooses what to discard,
+                            // or it is chosen at random (CR 701.9b).
+                            if *discard > 0 && *discard_random {
+                                for _ in 0..*discard {
+                                    let n = self.player(p).hand.len();
+                                    if n == 0 {
+                                        break;
+                                    }
+                                    let i = rand::Rng::random_range(&mut self.rng, 0..n);
+                                    let card = self.player(p).hand[i];
+                                    self.discard_card(p, card);
+                                }
+                            } else if *discard > 0 {
+                                self.discard_n(p, *discard);
+                            }
+                        }
+                        _ => continue,
+                    }
+                    paid = true;
+                    break;
+                }
+                if !paid {
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::UnlessPaysCost {
+                payer,
+                alts,
+                effects,
+            } => {
+                let payer = self
+                    .recipients(ctx, *payer)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    });
+                let paid = payer.is_some_and(|p| self.pay_unless_cost(ctx, p, alts));
+                if !paid {
+                    for e in effects {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::UnlessSacrifices {
+                payer,
+                filter,
+                or_discard,
+                or_life,
+                effects,
+            } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .unwrap_or_default();
+                let payers: SmallVec<[PlayerId; 2]> = self
+                    .recipients(ctx, *payer)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                for p in payers {
+                    // CR 608.2d: the player chooses as it resolves: `Mode(0)`
+                    // sacrifices, `Mode(1)` discards, `Mode(2)` takes the
+                    // penalty.
+                    let sacrificable: Vec<Choice> = self
+                        .permanents_of(p)
+                        .filter(|id| {
+                            self.characteristics(*id).is_some_and(|c| {
+                                filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                            }) && self.status_ok(filter, *id)
+                        })
+                        .map(Choice::Sacrifice)
+                        .collect();
+                    let mut options = Vec::new();
+                    if !sacrificable.is_empty() {
+                        options.push(Choice::Mode(0));
+                    }
+                    if *or_discard && !self.player(p).hand.is_empty() {
+                        options.push(Choice::Mode(1));
+                    }
+                    // "or pays 3 life" (CR 119.4: with that much).
+                    if *or_life > 0
+                        && self.player(p).life >= i32::try_from(*or_life).unwrap_or(i32::MAX)
+                    {
+                        options.push(Choice::Mode(3));
+                    }
+                    options.push(Choice::Mode(2));
+                    let k = if options.len() == 1 {
+                        0
+                    } else {
+                        self.choose_mid(p, DecisionKind::ChooseOption { def }, options.clone())
+                    };
+                    match options[k] {
+                        Choice::Mode(0) => {
+                            let k = self.choose_mid(p, DecisionKind::Edict, sacrificable.clone());
+                            if let Choice::Sacrifice(id) = sacrificable[k] {
+                                self.sacrifice(id);
+                            }
+                        }
+                        Choice::Mode(1) => self.discard_n(p, 1),
+                        Choice::Mode(3) => {
+                            self.change_life(p, -i32::try_from(*or_life).unwrap_or(i32::MAX));
+                        }
+                        _ => {
+                            for e in effects {
+                                self.apply_effect(ctx, e);
+                            }
+                        }
+                    }
+                }
+            }
+            Effect::MayOr {
+                who,
+                sacrifice,
+                discard,
+            } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .unwrap_or_default();
+                let players: SmallVec<[PlayerId; 2]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                self.begin_asking();
+                for p in players {
+                    // CR 608.2d: each player chooses as it resolves, in
+                    // turn order: `Mode(0)` sacrifices, `Mode(1)` discards,
+                    // `Mode(2)` does neither.
+                    let sacrificable: Vec<Choice> = sacrifice.as_ref().map_or_else(Vec::new, |f| {
+                        self.permanents_of(p)
+                            .filter(|id| {
+                                self.characteristics(*id).is_some_and(|c| {
+                                    f.matches(*id, p, &c, Some(ctx.source), Some(p))
+                                }) && self.status_ok(f, *id)
+                            })
+                            .map(Choice::Sacrifice)
+                            .collect()
+                    });
+                    let mut options = Vec::new();
+                    if !sacrificable.is_empty() {
+                        options.push(Choice::Mode(0));
+                    }
+                    if *discard && !self.player(p).hand.is_empty() {
+                        options.push(Choice::Mode(1));
+                    }
+                    options.push(Choice::Mode(2));
+                    let k = if options.len() == 1 {
+                        0
+                    } else {
+                        self.choose_mid(p, DecisionKind::ChooseOption { def }, options.clone())
+                    };
+                    let declined = match options[k] {
+                        Choice::Mode(0) => {
+                            let k = self.choose_mid(p, DecisionKind::Edict, sacrificable.clone());
+                            if let Choice::Sacrifice(id) = sacrificable[k] {
+                                self.sacrifice(id);
+                            }
+                            false
+                        }
+                        Choice::Mode(1) => {
+                            self.discard_n(p, 1);
+                            false
+                        }
+                        _ => true,
+                    };
+                    self.note_asked(p, declined);
+                }
+            }
+            // CR 702.55a: "exile it haunting target creature": the card,
+            // still in its owner's graveyard, is exiled; its "When the
+            // creature it haunts dies" ability watches that creature from
+            // exile (702.55c).
+            // CR 702.72a: the source still on the battlefield, another
+            // permanent of its controller's matching the filter is exiled
+            // (the first option; declining sacrifices the source).
+            Effect::Champion(filter) => {
+                let p = ctx.controller;
+                let Some(me) = self
+                    .objects
+                    .get(ctx.source)
+                    .filter(|o| o.zone == Zone::Battlefield)
+                    .map(|_| ctx.source)
+                else {
+                    return;
+                };
+                let cands: Vec<ObjId> = self
+                    .permanents_of(p)
+                    .filter(|id| {
+                        *id != me
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| filter.matches(*id, p, &c, Some(me), Some(p)))
+                    })
+                    .collect();
+                let mut options: Vec<Choice> =
+                    cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                options.push(Choice::Done);
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                if let Choice::Sacrifice(id) = options[k] {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.link_exile(me, new, false);
+                    }
+                } else {
+                    self.sacrifice(me);
+                }
+            }
+            Effect::ExileHaunting => {
+                let Some(card) = self
+                    .current_object(ctx.source)
+                    .filter(|id| self.objects[*id].zone == Zone::Graveyard)
+                else {
+                    return;
+                };
+                let Some(Target::Object(creature)) = self
+                    .recipients(ctx, crate::card::Recipient::Target(0))
+                    .first()
+                    .copied()
+                else {
+                    return;
+                };
+                let (def, owner) = (self.objects[card].def, self.objects[card].owner);
+                let new = self.move_object(card, Zone::Exile, true);
+                if let Some(ability) = self.pool.get(def).haunted
+                    && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                {
+                    self.delayed_triggers.push(DelayedTrigger {
+                        controller: owner,
+                        ability: StackAbility {
+                            ability,
+                            source: new,
+                            def,
+                            trigger_obj: Some(creature),
+                            trigger_player: None,
+                            trigger_amount: 0,
+                        },
+                        this_turn: false,
+                        forever: false,
+                        turn: self.turn_number,
+                        until: crate::state::DelayedUntil::ThisTurn,
+                    });
+                }
+            }
+            Effect::Delayed {
+                ability,
+                about,
+                this_turn,
+            } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .expect("a resolving spell or its last known information exists");
+                // "Until your next turn, whenever ...", "Until the end of
+                // your next turn, whenever ..." (CR 603.7c, 611.2b).
+                let until = match self.lasting {
+                    Some(crate::card::Lasting::YourNextTurn) if *this_turn => {
+                        crate::state::DelayedUntil::YourNextTurn
+                    }
+                    Some(crate::card::Lasting::EndOfYourNextTurn) if *this_turn => {
+                        crate::state::DelayedUntil::EndOfYourNextTurn
+                    }
+                    _ => crate::state::DelayedUntil::ThisTurn,
+                };
+                // "If you do, at the beginning of the next end step, create
+                // a token that's a copy of that artifact" (a sacrificed
+                // one): the trigger is about the permanent as it last
+                // existed on the battlefield (CR 707.2), not the card it
+                // became.
+                let lki_copy = *about == Recipient::TriggeringObject
+                    && ctx.trigger_obj.is_some_and(|o| {
+                        !self.objects.contains_key(o)
+                            && self
+                                .lki
+                                .get(&o)
+                                .is_some_and(|l| l.object.zone == Zone::Battlefield)
+                    })
+                    && self.pool.ability(*ability).effects().iter().any(|e| {
+                        matches!(
+                            e,
+                            Effect::CreateTokenCopy {
+                                of: Recipient::SameObject,
+                                ..
+                            }
+                        )
+                    });
+                let abouts: SmallVec<[Target; 2]> = match ctx.trigger_obj {
+                    Some(o) if lki_copy => smallvec::smallvec![Target::Object(o)],
+                    _ => self.recipients(ctx, *about).into_iter().collect(),
+                };
+                // A delayed triggered mana ability (High Tide) is looked
+                // for as permanents are tapped for mana until the turn ends.
+                let mana = *this_turn
+                    && matches!(self.pool.ability(*ability), AbilityDef::ManaTrigger { .. });
+                if mana {
+                    let n = u32::try_from(abouts.len()).unwrap_or(0);
+                    self.eot_mana_triggers += n;
+                    self.mana_trigger_sources += n;
+                }
+                for t in abouts {
+                    // "Target player draws a card at the beginning of the
+                    // next turn's upkeep" (Sapphire Charm): a delayed
+                    // trigger about a player, `that player` in its effects.
+                    let id = match t {
+                        Target::Object(id) => id,
+                        Target::Player(p) => {
+                            self.delayed_triggers.push(DelayedTrigger {
+                                controller: ctx.controller,
+                                ability: StackAbility {
+                                    ability: *ability,
+                                    source: ctx.source,
+                                    def,
+                                    trigger_obj: None,
+                                    trigger_player: Some(p),
+                                    trigger_amount: 0,
+                                },
+                                this_turn: *this_turn,
+                                forever: false,
+                                turn: self.turn_number,
+                                until,
+                            });
+                            continue;
+                        }
+                    };
+                    // "That card": the object it became after the effect
+                    // that moved it (CR 400.7 exceptions).
+                    let Some(id) = (if lki_copy {
+                        Some(id)
+                    } else {
+                        self.current_object(id)
+                    }) else {
+                        continue;
+                    };
+                    self.delayed_triggers.push(DelayedTrigger {
+                        controller: ctx.controller,
+                        ability: StackAbility {
+                            ability: *ability,
+                            source: ctx.source,
+                            def,
+                            trigger_obj: Some(id),
+                            trigger_player: None,
+                            trigger_amount: 0,
+                        },
+                        this_turn: *this_turn,
+                        forever: false,
+                        turn: self.turn_number,
+                        until,
+                    });
+                    self.emit(Event::DelayedTriggerCreated {
+                        source: ctx.source,
+                        def,
+                        about: id,
+                    });
+                }
+            }
+            Effect::Exile { what } => {
+                let ts = self.recipients(ctx, *what);
+                let together = self.begin_together(ts.len());
+                for t in ts {
+                    // A permanent, or a card in a graveyard ("exile target
+                    // card from a graveyard").
+                    // "Exile Flood of Recollection.": the resolving spell
+                    // itself, instead of its graveyard.
+                    let id = on_battlefield(self, t).or_else(|| match t {
+                        Target::Object(id)
+                            if self.objects.get(id).is_some_and(|o| {
+                                o.zone == Zone::Graveyard
+                                    || (o.zone == Zone::Stack && id == ctx.source)
+                                    // "Exile target spell." (Aven
+                                    // Interrupter): a spell, not an ability.
+                                    || (o.zone == Zone::Stack
+                                        && o.ability.is_none()
+                                        && matches!(what, Recipient::Target(_)))
+                            }) =>
+                        {
+                            Some(id)
+                        }
+                        _ => None,
+                    });
+                    // CR 707.10a: a copy of a spell ceases to exist off
+                    // the stack.
+                    if let Some(id) = id
+                        && self.objects[id].zone == Zone::Stack
+                        && self.objects[id].cast.copy()
+                    {
+                        self.remove_from_game(id);
+                        continue;
+                    }
+                    if let Some(id) = id {
+                        let new = self.move_object(id, Zone::Exile, true);
+                        ctx.created = Some(new);
+                    }
+                }
+                self.end_together(together);
+            }
+            Effect::ExileLinked { what, until } => {
+                // CR 610.3a: "until this leaves the battlefield" after it
+                // already has: nothing is exiled.
+                if *until
+                    && !self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    return;
+                }
+                for t in self.recipients(ctx, *what) {
+                    // A permanent, or (not "until") a card in a graveyard:
+                    // "Exile target creature card from your graveyard",
+                    // linked to a Saga's later chapters (The Cloning of
+                    // Shredder).
+                    let card = match t {
+                        Target::Object(id)
+                            if !*until
+                                && self
+                                    .objects
+                                    .get(id)
+                                    .is_some_and(|o| o.zone == Zone::Graveyard) =>
+                        {
+                            Some(id)
+                        }
+                        _ => None,
+                    };
+                    if let Some(id) = on_battlefield(self, t).or(card) {
+                        let new = self.move_object(id, Zone::Exile, true);
+                        ctx.created = Some(new);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.link_exile(ctx.source, new, *until);
+                        }
+                    }
+                }
+            }
+            Effect::ReturnToBattlefield {
+                what,
+                counters,
+                tapped,
+                under_you,
+                attached,
+                more,
+                if_creature,
+                transformed,
+            } => {
+                if *what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
+                    return;
+                }
+                // CR 303.4f: "attached to that creature": the host must
+                // still be on the battlefield. With none, an Aura stays
+                // where it is (CR 303.4g) and anything else (an Equipment,
+                // One Last Job) enters unattached (CR 301.5c).
+                let mut hostless = false;
+                let host = match attached {
+                    Some(r) => {
+                        let h = self
+                            .recipients(ctx, *r)
+                            .into_iter()
+                            .find_map(|t| on_battlefield(self, t));
+                        hostless = h.is_none();
+                        h
+                    }
+                    None => None,
+                };
+                // "When this dies, return it ... at the beginning of the
+                // next end step": a card that has left the graveyard (or
+                // exile) since is a new object the ability can't find (CR
+                // 400.7); "exile this, then return it" finds the exiled
+                // card.
+                let found: SmallVec<[Target; 2]> = if *what == crate::card::Recipient::Source {
+                    self.current_object_from_battlefield(ctx.source)
+                        // "When this dies, you may exile it ... If you do,
+                        // return this card to the battlefield" (Lamplight
+                        // Phoenix): the card this resolution just exiled.
+                        .or_else(|| {
+                            ctx.created
+                                .filter(|c| self.current_object(ctx.source) == Some(*c))
+                        })
+                        .map(Target::Object)
+                        .into_iter()
+                        .collect()
+                } else {
+                    self.recipients(ctx, *what)
+                };
+                // "Put all creature cards exiled with Gisa onto the
+                // battlefield under your control. They gain decayed.": the
+                // permanents they became are the group (CR 400.7).
+                let group = matches!(what, crate::card::Recipient::ExiledWith(_));
+                let mut entered: Vec<ObjId> = Vec::new();
+                for t in found {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    // "Exile two target creatures you control, then return
+                    // those cards": each target the resolution has moved
+                    // is found as the card it became (CR 400.7); the
+                    // targets were legal as it began.
+                    let id = if self.objects.contains_key(id) {
+                        id
+                    } else {
+                        match self.current_object(id) {
+                            Some(c) => c,
+                            None => continue,
+                        }
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if !matches!(o.zone, Zone::Exile | Zone::Graveyard) {
+                        continue;
+                    }
+                    // CR 303.4g: an Aura that can't legally enchant the
+                    // host stays where it is.
+                    if let Some(h) = host {
+                        let spec = self
+                            .pool
+                            .get(o.def)
+                            .enchant()
+                            .unwrap_or(TargetSpec::Creature);
+                        if !self.is_legal_attachment(spec, h) {
+                            continue;
+                        }
+                    }
+                    if hostless && self.pool.get(o.def).enchant().is_some() {
+                        continue;
+                    }
+                    let controller = if *under_you { ctx.controller } else { o.owner };
+                    // CR 712.14a: "return it to the battlefield
+                    // transformed": a transforming double-faced card enters
+                    // back face up; any other card stays where it is.
+                    if *transformed {
+                        let d = self.pool.get(o.card);
+                        let back = match d.faces.first() {
+                            Some(b) if d.layout == Layout::Transform && o.kind == ObjKind::Card => {
+                                *b
+                            }
+                            _ => continue,
+                        };
+                        self.objects[id].def = back;
+                    }
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    // "If it enters as a creature": its card's types.
+                    let with = !*if_creature
+                        || self
+                            .pool
+                            .get(o.def)
+                            .types
+                            .contains(crate::card::CardType::Creature);
+                    let new = self.put_onto_battlefield_with(
+                        id,
+                        controller,
+                        super::replace::Enter {
+                            tapped: *tapped,
+                            counters: counters.filter(|_| with),
+                            more: *more,
+                            ..super::replace::Enter::default()
+                        },
+                    );
+                    if let Some(h) = host
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && self.objects.contains_key(h)
+                    {
+                        self.objects[new].attached_to = Some(h);
+                        self.cbump();
+                    }
+                    ctx.created = Some(new);
+                    if group {
+                        entered.push(new);
+                    }
+                }
+                if group && let Some(log) = self.this_way.as_mut() {
+                    log.group = entered;
+                }
+            }
+            Effect::BecomeCopy {
+                of,
+                except,
+                who,
+                until,
+            } => {
+                // The exceptions are the source card's (`except` block).
+                let x = if *except {
+                    self.objects
+                        .get(ctx.source)
+                        .map(|o| o.card)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                } else {
+                    None
+                };
+                let copiers: SmallVec<[ObjId; 4]> = match who {
+                    None => self
+                        .current_object(ctx.source)
+                        .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                        .into_iter()
+                        .collect(),
+                    Some(w) => self
+                        .recipients(ctx, *w)
+                        .into_iter()
+                        .filter_map(|t| on_battlefield(self, t))
+                        .collect(),
+                };
+                // What is copied: a permanent, or a card in a graveyard or
+                // exile ("a creature card exiled with it").
+                let of_obj = self
+                    .recipients(ctx, *of)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t).or_else(|| self.copiable_card(t)));
+                let Some(of_obj) = of_obj else {
+                    return;
+                };
+                for id in copiers {
+                    if id == of_obj {
+                        continue;
+                    }
+                    let (def, before, sized) = {
+                        let o = &self.objects[id];
+                        (o.def, o.except, o.sized)
+                    };
+                    self.become_copy(id, of_obj, x);
+                    let next_turn_of = match until {
+                        crate::card::CopyUntil::Permanent => continue,
+                        crate::card::CopyUntil::EndOfTurn => None,
+                        crate::card::CopyUntil::YourNextTurn => Some(ctx.controller),
+                    };
+                    let copied = self.objects[id].def;
+                    self.temp_copies.push(crate::state::TempCopy {
+                        obj: id,
+                        def,
+                        except: before,
+                        sized,
+                        copied,
+                        next_turn_of,
+                    });
+                }
+            }
+            Effect::AddEnergy { count, who } => {
+                let n = self.eval_num(*count, ctx);
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.player_mut(p).energy += n;
+                        self.bump();
+                        // "Whenever you get one or more {E}".
+                        if n > 0 {
+                            self.emit(Event::Acted {
+                                player: p,
+                                obj: None,
+                                action: crate::card::KeywordAction::GetEnergy,
+                                n,
+                            });
+                        }
+                    }
+                }
+            }
+            // "You may pay any amount of {E}" (CR 107.14): how much,
+            // chosen now (all first, the engine's default).
+            Effect::PayEnergy(crate::card::PAY_ANY_ENERGY) => {
+                let p = ctx.controller;
+                let have = self.player(p).energy;
+                let options: Vec<Choice> = (0..=have.min(99)).rev().map(Choice::X).collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
+                let paid = have.min(99).saturating_sub(u32::try_from(k).unwrap_or(0));
+                self.player_mut(p).energy -= paid;
+                ctx.x = paid;
+                ctx.trigger_amount = paid;
+                self.bump();
+            }
+            Effect::PayEnergy(n) => {
+                let p = ctx.controller;
+                if self.player(p).energy >= *n {
+                    self.player_mut(p).energy -= n;
+                    self.bump();
+                } else {
+                    ctx.did = false;
+                }
+            }
+            Effect::AddPoison { count, who } => {
+                let n = self.eval_num(*count, ctx);
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t
+                        && n > 0
+                    {
+                        self.add_poison(p, n);
+                    }
+                }
+            }
+            Effect::Proliferate { times } => {
+                for _ in 0..self.eval_num(*times, ctx) {
+                    self.proliferate(ctx.controller);
+                    // "Whenever you proliferate" (CR 701.27).
+                    self.emit(Event::Acted {
+                        player: ctx.controller,
+                        obj: None,
+                        action: crate::card::KeywordAction::Proliferate,
+                        n: 1,
+                    });
+                }
+            }
+            Effect::BecomeStage(stage) => self.become_stage(ctx.source, *stage),
+            Effect::BecomeMonarch { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.become_monarch(p);
+                    }
+                }
+            }
+            Effect::TakeInitiative { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.take_initiative(p);
+                    }
+                }
+            }
+            Effect::Venture { undercity } => self.venture(ctx.controller, *undercity),
+            Effect::RingTempts => self.ring_tempts(ctx.controller),
+            Effect::IncreaseSpeed => self.increase_speed(ctx.controller),
+            Effect::Ascend => {
+                self.ascend(ctx.controller);
+            }
+            Effect::UntilYourNextTurn { to, parts } => {
+                let parts: SmallVec<[Modification; 2]> = parts.iter().cloned().collect();
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let d = Duration::UntilYourNextTurn(ctx.controller);
+                    self.effect_on(ctx, id, parts.clone(), d);
+                }
+            }
+            Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
+            Effect::CopySpell => self.copy_spell(ctx),
+            Effect::CopySpells {
+                what,
+                times,
+                new_targets,
+                except,
+            } => self.copy_spells(ctx, *what, *times, *new_targets, *except),
+            Effect::FaceDownSpellsLess(n) => {
+                let i = ctx.controller.index().min(3);
+                let less = &mut self.turn_log.face_down_less[i];
+                *less = less.saturating_add(u8::try_from(*n).unwrap_or(u8::MAX));
+            }
+            Effect::TurnFaceUp { what } => {
+                for t in self.recipients(ctx, *what) {
+                    // "Turn the exiled card face up." (Clone Shell, CR
+                    // 406.3): a face-down card in exile becomes an
+                    // ordinary face-up one, the same object.
+                    if let Target::Object(id) = t
+                        && self
+                            .objects
+                            .get(id)
+                            .is_some_and(crate::state::GameObject::exiled_face_down)
+                    {
+                        let o = &mut self.objects[id];
+                        o.marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
+                        o.revealed = u8::MAX;
+                        // "If it's a creature card, put it onto the
+                        // battlefield": the resolution's card.
+                        ctx.created = Some(id);
+                        self.cbump();
+                        continue;
+                    }
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let o = &self.objects[id];
+                    if !self.pool.is_face_down(o.def) || self.face_up_banned(id) {
+                        continue;
+                    }
+                    if self.pool.get(o.card).is_permanent_card() {
+                        self.turn_face_up(id, false);
+                    } else {
+                        // CR 701.40g: revealed, it stays face down.
+                        self.objects[id].revealed = u8::MAX;
+                    }
+                }
+            }
+            Effect::TurnFaceDown { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let o = &self.objects[id];
+                    // CR 708.2b, 712.16: nothing happens.
+                    if self.pool.is_face_down(o.def)
+                        || self.pool.get(o.card).layout == Layout::Transform
+                    {
+                        continue;
+                    }
+                    self.turn_face_down(id);
+                }
+            }
+            Effect::LookAtFaceDown { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t)
+                        && self.pool.is_face_down(self.objects[id].def)
+                    {
+                        self.objects[id].revealed |= 1 << ctx.controller.index().min(7);
+                    }
+                }
+            }
+            Effect::LookAtPlayer { who } => {
+                let bit = 1 << ctx.controller.index().min(7);
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let ps = self.player(p);
+                    let seen: Vec<ObjId> = ps
+                        .hand
+                        .iter()
+                        .chain(ps.library.last())
+                        .copied()
+                        .chain(
+                            self.permanents_of(p)
+                                .filter(|id| self.pool.is_face_down(self.objects[*id].def)),
+                        )
+                        .collect();
+                    for id in seen {
+                        self.objects[id].revealed |= bit;
+                    }
+                }
+            }
+            Effect::Goad { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let d = Duration::UntilYourNextTurn(ctx.controller);
+                    let must =
+                        Modification::AddKeywords(KeywordSet::NONE.with(Keyword::MustAttack));
+                    self.effect_on(ctx, id, smallvec::smallvec![must], d);
+                    if !self.goads.contains(&(id, ctx.controller)) {
+                        self.goads.push((id, ctx.controller));
+                    }
+                }
+            }
+            Effect::ExileOnLeave { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.objects[id].marks |= crate::state::OBJ_EXILE_ON_LEAVE;
+                    }
+                }
+            }
+            Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
+            Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),
+            Effect::CastAmong {
+                exiled,
+                count,
+                filter,
+                mv,
+                below,
+                cost,
+            } => self.cast_among(ctx, *exiled, *count, filter.as_ref(), *mv, *below, *cost),
+            Effect::ExileUntilTotal { who, total } => self.exile_until_total(ctx, *who, *total),
+            Effect::CastFree {
+                what,
+                filter,
+                max_mv,
+                exile,
+                play,
+                more,
+            } => {
+                if *play && self.play_free_land(ctx, *what) {
+                    return;
+                }
+                self.cast_free(ctx, *what, filter.as_ref(), *max_mv, *exile, *more);
+            }
+            Effect::Hideaway { count } => self.hideaway(ctx, *count),
+            Effect::RevealPutCreature { count, counters } => {
+                self.reveal_put_creature(ctx, *count, *counters);
+            }
+            Effect::PhaseOut { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.phase_out(id, false);
+                    }
+                }
+            }
+            Effect::Explore { what, times } => {
+                let times = self.eval_num(*times, ctx);
+                for _ in 0..times {
+                    for t in self.recipients(ctx, *what) {
+                        if let Target::Object(id) = t {
+                            self.explore(ctx, id);
+                            // CR 701.44c: it explored, whatever was revealed
+                            // and even if it has left the battlefield.
+                            self.emit(Event::Explored { obj: id });
+                        }
+                    }
+                }
+            }
+            Effect::Endure { what, count, token } => {
+                let n = self.eval_num(*count, ctx);
+                // A source that has left the battlefield still endures:
+                // its last controller creates the token.
+                if *what == Recipient::Source
+                    && self
+                        .objects
+                        .get(ctx.source)
+                        .is_none_or(|o| o.zone != Zone::Battlefield)
+                {
+                    let id = ctx.source;
+                    self.endure(ctx, id, n, *token);
+                    return;
+                }
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        self.endure(ctx, id, n, *token);
+                    }
+                }
+            }
+            Effect::Amass { count, token } => {
+                let n = self.eval_num(*count, ctx);
+                let p = ctx.controller;
+                let army = self.pool.subtype_lookup("Army");
+                let mut target = army.and_then(|a| {
+                    self.permanents_of(p).find(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.is_creature() && c.has_subtype(a))
+                    })
+                });
+                if target.is_none() {
+                    // CR 614.1a: an Army made twice is two Armies; one of
+                    // them gets the counters (CR 701.47a).
+                    for (d, k) in self.tokens_to_create(p, *token, 1) {
+                        for _ in 0..k {
+                            let new = self.create_token(d, p);
+                            if self.objects.contains_key(new) && d == *token && target.is_none() {
+                                target = Some(new);
+                                ctx.created = Some(new);
+                            }
+                        }
+                    }
+                }
+                if let Some(id) = target {
+                    self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                    // "attach this Equipment to the amassed Army".
+                    ctx.created = Some(id);
+                }
+            }
+            Effect::EmpowerJace { count, token } => {
+                let n = self.eval_num(*count, ctx);
+                let p = ctx.controller;
+                let jace = self.pool.subtype_lookup("Jace");
+                let mut target = jace.and_then(|j| {
+                    self.permanents_of(p).find(|id| {
+                        self.objects[*id].kind == ObjKind::Token
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| c.is_planeswalker() && c.has_subtype(j))
+                    })
+                });
+                if target.is_none() {
+                    for (d, k) in self.tokens_to_create(p, *token, 1) {
+                        for _ in 0..k {
+                            let new = self.create_token(d, p);
+                            if self.objects.contains_key(new) && d == *token && target.is_none() {
+                                target = Some(new);
+                            }
+                        }
+                    }
+                }
+                if let Some(id) = target {
+                    self.add_counters(id, CounterKind::Loyalty, n);
+                }
+            }
+            // Modes resolve through the chosen mode (`effects_of`); CR
+            // 903.4f: the game has no commanders, so no mana.
+            Effect::Modes(_) | Effect::AddManaCommander { .. } => {}
+            // Looking at the top cards keeps their order; the controller
+            // knows them where they are.
+            Effect::LookAtTop { count, who, looker } => {
+                let n = self.eval_num(*count, ctx) as usize;
+                let mut bits = 0u8;
+                for t in self.recipients(ctx, *looker) {
+                    if let Target::Player(p) = t {
+                        bits |= 1 << p.index().min(7);
+                    }
+                }
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let top: Vec<_> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .take(n)
+                        .copied()
+                        .collect();
+                    for id in top {
+                        self.objects[id].revealed |= bits;
+                    }
+                }
+            }
+            Effect::RevealTop { who, look } => {
+                // "Each player reveals the top card of their library"
+                // (parley): every card revealed is the resolution's.
+                ctx.revealed.clear();
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let top = self.player(p).library.last().copied();
+                    ctx.created = top;
+                    let Some(top) = top else {
+                        continue;
+                    };
+                    ctx.revealed.push(top);
+                    if *look {
+                        self.objects[top].revealed |= 1 << ctx.controller.index().min(7);
+                    } else {
+                        self.reveal_in_library(top);
+                    }
+                }
+            }
+            Effect::ExileUntilCard { who, filter } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    ctx.created = None;
+                    while let Some(top) = self.player(p).library.last().copied() {
+                        let new = self.move_object(top, Zone::Exile, true);
+                        let Some(o) = self.objects.get(new) else {
+                            break;
+                        };
+                        if o.zone != Zone::Exile {
+                            continue;
+                        }
+                        let c = self.base_characteristics(o);
+                        if filter.matches(new, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                            && self.status_ok(filter, new)
+                        {
+                            ctx.created = Some(new);
+                            break;
+                        }
+                    }
+                }
+            }
+            Effect::MayPlayCard {
+                until,
+                cast,
+                free,
+                what,
+                adventure,
+                rider,
+                owner,
+                more_opponents,
+            } => {
+                let you = ctx.controller;
+                // "You may cast target Zombie creature card from your
+                // graveyard this turn": the targets, where they are.
+                let cards: SmallVec<[ObjId; 2]> = match what {
+                    Some(r) => self
+                        .recipients(ctx, *r)
+                        .into_iter()
+                        .filter_map(|t| match t {
+                            // "Exile up to X target creatures. For each of
+                            // those cards, ...": where this resolution moved
+                            // them (CR 400.7).
+                            Target::Object(id) if !self.objects.contains_key(id) => {
+                                self.current_object(id)
+                            }
+                            Target::Object(id) => Some(id),
+                            Target::Player(_) => None,
+                        })
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| matches!(o.zone, Zone::Graveyard | Zone::Exile))
+                        })
+                        .collect(),
+                    // The card exiled, or the one card milled ("Mill a
+                    // card. You may play that card this turn.").
+                    None => ctx
+                        .created
+                        .filter(|id| {
+                            self.objects
+                                .get(*id)
+                                .is_some_and(|o| matches!(o.zone, Zone::Exile | Zone::Graveyard))
+                        })
+                        .into_iter()
+                        .collect(),
+                };
+                for id in cards {
+                    // "its owner may play it": each card's owner's (CR
+                    // 108.3), "until the end of their next turn" theirs.
+                    let p = if *owner { self.objects[id].owner } else { you };
+                    let own_ends = if self.active_player == p { 2 } else { 1 };
+                    let mut rider = *rider;
+                    // "A spell cast by an opponent this way costs {2} more".
+                    if *more_opponents && p == you {
+                        rider.more = 0;
+                    }
+                    let e = self.exile_casts.get_or_insert_with(Box::default);
+                    e.riders |= !rider.is_none();
+                    e.playable.push(crate::state::PlayableExile {
+                        card: id,
+                        player: p,
+                        until: *until,
+                        cond: None,
+                        own_ends,
+                        cast_only: *cast,
+                        free: *free,
+                        source: ctx.source,
+                        adventure: *adventure,
+                        rider,
+                    });
+                }
+            }
+            Effect::RevealUntil { who, filter } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    ctx.created = None;
+                    ctx.revealed.clear();
+                    // CR 701.20: from the top down; the cards stay in the
+                    // library until an instruction moves them.
+                    let lib = self.player(p).library.clone();
+                    for id in lib.iter().rev() {
+                        self.reveal_in_library(*id);
+                        ctx.revealed.push(*id);
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        if filter.matches(
+                            *id,
+                            o.controller,
+                            &c,
+                            Some(ctx.source),
+                            Some(ctx.controller),
+                        ) && self.status_ok(filter, *id)
+                        {
+                            ctx.created = Some(*id);
+                            break;
+                        }
+                    }
+                }
+            }
+            Effect::IfCard {
+                filter,
+                negated,
+                shares_type,
+                revealed,
+                then,
+            } => {
+                let source = self.characteristics_or_lki(ctx.source);
+                let holds = ctx
+                    .created
+                    .filter(|id| self.objects.contains_key(*id))
+                    .is_some_and(|id| {
+                        let o = &self.objects[id];
+                        // "If a creature card is revealed this way": a card
+                        // left unrevealed matches nothing (CR 701.20).
+                        if *revealed && o.revealed != u8::MAX {
+                            return false;
+                        }
+                        let c = self
+                            .characteristics(id)
+                            .unwrap_or_else(|| self.base_characteristics(o));
+                        let shares = !*shares_type
+                            || source.as_ref().is_some_and(|s| {
+                                c.subtypes
+                                    .iter()
+                                    .any(|t| t.is_creature_type() && s.has_subtype(*t))
+                                    || s.subtypes
+                                        .iter()
+                                        .any(|t| t.is_creature_type() && c.has_subtype(*t))
+                            });
+                        (shares
+                            && filter.matches(
+                                id,
+                                o.controller,
+                                &c,
+                                Some(ctx.source),
+                                Some(ctx.controller),
+                            )
+                            // "If it's a permanent card with mana value 3 or
+                            // less" (Matter Reshaper): the mana value is a
+                            // state part of the filter.
+                            && self.status_ok(filter, id))
+                            != *negated
+                    });
+                // For an "Otherwise" after it; optional actions inside set
+                // it again.
+                ctx.did = holds;
+                if holds {
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            Effect::PutCard { what, to, random } => self.put_card(ctx, *what, *to, *random),
+            Effect::RevealCard => {
+                if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
+                    if self.objects[id].zone == Zone::Hand {
+                        self.reveal_in_hand(id);
+                    } else {
+                        self.reveal_in_library(id);
+                    }
+                }
+            }
+            Effect::DrawReveal => {
+                let p = ctx.controller;
+                let before = self.player(p).hand.len();
+                self.draw_n(p, 1);
+                let hand = &self.player(p).hand;
+                ctx.created = (hand.len() > before).then(|| hand[hand.len() - 1]);
+                if let Some(id) = ctx.created {
+                    self.reveal_in_hand(id);
+                }
+            }
+            Effect::MoveCounters {
+                from,
+                to,
+                kind,
+                count,
+            } => self.move_counters(ctx, *from, *to, *kind, *count),
+            Effect::ShuffleLibrary { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.shuffle_library(p);
+                    }
+                }
+            }
+            Effect::CastParadigmCopy => {
+                // CR 702.192a, 707.12: the copy is made in exile and may be
+                // cast free; not cast, it ceases to exist.
+                let Some(&(_, card, _)) = self.paradigms.iter().find(|(_, _, s)| *s == ctx.source)
+                else {
+                    return;
+                };
+                let p = ctx.controller;
+                let copy = self.new_object(card, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                // The decision names the exiled card while it is there (the
+                // copy is new to this resolution).
+                let shown = if self.objects.contains_key(ctx.source) {
+                    ctx.source
+                } else {
+                    copy
+                };
+                if !self.offer_exile_cast_shown(copy, AltCast::Free, p, shown) {
+                    self.remove_from_game(copy);
+                }
+            }
+            Effect::CastCipherCopy => {
+                // CR 707.12: the copy is made in exile and cast from there;
+                // not cast, it ceases to exist.
+                let Some(card) = self
+                    .current_object(ctx.source)
+                    .filter(|c| self.objects[*c].zone == Zone::Exile)
+                else {
+                    return;
+                };
+                let p = ctx.controller;
+                let copy = self.new_object(self.objects[card].def, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                if !self.offer_exile_cast_shown(copy, AltCast::Free, p, card) {
+                    self.remove_from_game(copy);
+                }
+            }
+            Effect::CastCopy { what, free } => self.cast_copy(ctx, *what, *free),
+            Effect::CastExiled(kind) => {
+                // CR 702.94a: a miracle card is cast from the hand.
+                let from = if *kind == crate::card::ExileCast::Miracle {
+                    Zone::Hand
+                } else {
+                    Zone::Exile
+                };
+                let Some(card) = self
+                    .current_object(ctx.source)
+                    .filter(|c| self.objects[*c].zone == from)
+                else {
+                    return;
+                };
+                let alt = match kind {
+                    crate::card::ExileCast::Miracle => {
+                        self.offer_exile_cast(card, AltCast::Miracle);
+                        return;
+                    }
+                    crate::card::ExileCast::Madness => AltCast::Madness,
+                    crate::card::ExileCast::Free => AltCast::Free,
+                    crate::card::ExileCast::Transformed => {
+                        // CR 310.12b: "you" (the Siege's controller) may
+                        // cast it transformed.
+                        let d = self.pool.get(self.objects[card].def);
+                        if d.layout == Layout::Transform
+                            && let Some(back) = d.faces.first().copied()
+                            && self.offer_exile_cast_as(
+                                card,
+                                AltCast::Free,
+                                ctx.controller,
+                                back,
+                                card,
+                            )
+                        {
+                            self.exile_casts
+                                .get_or_insert_with(Box::default)
+                                .transformed
+                                .push((card, back));
+                        }
+                        return;
+                    }
+                };
+                self.objects[card].alt = AltCast::None;
+                if !self.offer_exile_cast(card, alt) && *kind == crate::card::ExileCast::Madness {
+                    self.move_object(card, Zone::Graveyard, true);
+                }
+            }
+            Effect::SuspendTick => {
+                let Some(card) = self
+                    .current_object(ctx.source)
+                    .filter(|c| self.objects[*c].zone == Zone::Exile)
+                else {
+                    return;
+                };
+                let o = &mut self.objects[card];
+                if o.alt != AltCast::Suspended {
+                    return;
+                }
+                o.remove_counters(CounterKind::Time, 1);
+                self.suspend_last_removed(card);
+            }
+            Effect::Cascade => self.cascade(ctx, None),
+            Effect::Ripple => self.ripple(ctx),
+            Effect::Discover(n) => {
+                let n = self.eval_num(*n, ctx);
+                self.cascade(ctx, Some(n));
+                // "Whenever you discover" (CR 701.57).
+                self.emit(Event::Discovered {
+                    player: ctx.controller,
+                    value: n,
+                });
+            }
+            Effect::Exploit => self.exploit(ctx),
+            Effect::MoveSourceCounters { to } => {
+                let n = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.counters(CounterKind::PlusOnePlusOne))
+                    .or_else(|| {
+                        self.lki
+                            .get(&ctx.source)
+                            .map(|l| l.object.counters(CounterKind::PlusOnePlusOne))
+                    })
+                    .unwrap_or(0);
+                if n > 0 {
+                    for t in self.recipients(ctx, *to) {
+                        if let Some(id) = on_battlefield(self, t) {
+                            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                        }
+                    }
+                }
+            }
+            Effect::Soulbond { triggering } => self.soulbond(ctx, *triggering),
+            Effect::CumulativeUpkeep(cost) => {
+                let Some(id) = self
+                    .current_object(ctx.source)
+                    .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                else {
+                    return;
+                };
+                self.add_counters(id, CounterKind::Age, 1);
+                let n = self.objects[id].counters(CounterKind::Age);
+                let mut req = ManaRequirement::default();
+                for _ in 0..n {
+                    req.add(&cost.requirements(0));
+                }
+                let p = ctx.controller;
+                let paid = self.can_pay(p, &req)
+                    && self.choose_mid(
+                        p,
+                        DecisionKind::YouMay {
+                            def: self.objects[id].def,
+                        },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0;
+                if paid {
+                    self.pay(p, &req);
+                } else {
+                    self.sacrifice(id);
+                }
+            }
+            Effect::Adapt(n) => {
+                if let Some(id) = self.current_object(ctx.source)
+                    && self.objects[id].zone == Zone::Battlefield
+                    && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
+                {
+                    self.add_counters(id, CounterKind::PlusOnePlusOne, *n);
+                }
+            }
+            Effect::Bolster(n) => {
+                let n = self.eval_num(*n, ctx);
+                self.bolster(ctx, n);
+            }
+            Effect::Populate => self.populate(ctx),
+            Effect::Harness => {
+                if let Some(o) = self.objects.get_mut(ctx.source)
+                    && o.zone == Zone::Battlefield
+                {
+                    o.marks |= crate::state::OBJ_HARNESSED;
+                }
+            }
+            Effect::ExchangeControl { a, b } => {
+                let mut objs: SmallVec<[ObjId; 2]> = SmallVec::new();
+                for r in std::iter::once(*a).chain(*b) {
+                    for t in self.recipients(ctx, r) {
+                        match on_battlefield(self, t) {
+                            Some(id) => objs.push(id),
+                            // CR 701.12a: if the whole exchange can't be
+                            // completed, none of it happens.
+                            None => return,
+                        }
+                    }
+                }
+                let [x, y] = objs[..] else {
+                    return;
+                };
+                let (cx, cy) = (self.objects[x].controller, self.objects[y].controller);
+                // CR 701.12b: the same controller: nothing happens.
+                if cx == cy {
+                    return;
+                }
+                for (id, to) in [(x, cy), (y, cx)] {
+                    let timestamp = self.tick();
+                    self.effects.push(ContinuousEffect {
+                        source: Some(ctx.source),
+                        controller: to,
+                        timestamp,
+                        duration: Duration::Permanent,
+                        affected: Affected::Objects(smallvec::smallvec![id]),
+                        parts: smallvec::smallvec![Modification::Control],
+                    });
+                    self.control_effects += 1;
+                }
+                self.cbump();
+                self.sync_control();
+            }
+            Effect::TokenPtX(n) => {
+                self.token_pt = Some(i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX));
+            }
+            Effect::ExchangeLife { with } => {
+                ctx.did = false;
+                let me = ctx.controller;
+                let Some(them) = self
+                    .recipients(ctx, *with)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(o) if o != me && self.player(o).lost.is_none() => Some(o),
+                        _ => None,
+                    })
+                else {
+                    return;
+                };
+                let (mine, theirs) = (self.player(me).life, self.player(them).life);
+                // CR 701.12c: each gains or loses the life necessary to
+                // equal the other's former total.
+                let (loser, gainer, diff) = match mine.cmp(&theirs) {
+                    std::cmp::Ordering::Equal => return,
+                    std::cmp::Ordering::Greater => (me, them, mine - theirs),
+                    std::cmp::Ordering::Less => (them, me, theirs - mine),
+                };
+                self.change_life(loser, -diff);
+                self.gain_life(gainer, diff.unsigned_abs());
+                ctx.did = loser == me;
+            }
+            Effect::ExchangeLifeBetween { who } => {
+                let ps: SmallVec<[PlayerId; 2]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                    .collect();
+                let [a, b, ..] = ps[..] else {
+                    return;
+                };
+                if a == b {
+                    return;
+                }
+                // CR 701.12c: each gains or loses the life necessary to
+                // equal the other's former total.
+                let (la, lb) = (self.player(a).life, self.player(b).life);
+                let (loser, gainer, diff) = match la.cmp(&lb) {
+                    std::cmp::Ordering::Equal => return,
+                    std::cmp::Ordering::Greater => (a, b, la - lb),
+                    std::cmp::Ordering::Less => (b, a, lb - la),
+                };
+                self.change_life(loser, -diff);
+                self.gain_life(gainer, diff.unsigned_abs());
+            }
+            Effect::GiveControl { of, to } => {
+                ctx.did = false;
+                let Some(p) = self.recipients(ctx, *to).into_iter().find_map(|t| match t {
+                    Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                    _ => None,
+                }) else {
+                    return;
+                };
+                let mut given = false;
+                for t in self.recipients(ctx, *of) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    if self.objects[id].controller == p {
+                        continue;
+                    }
+                    let timestamp = self.tick();
+                    self.effects.push(ContinuousEffect {
+                        source: Some(ctx.source),
+                        controller: p,
+                        timestamp,
+                        duration: Duration::Permanent,
+                        affected: Affected::Objects(smallvec::smallvec![id]),
+                        parts: smallvec::smallvec![Modification::Control],
+                    });
+                    self.control_effects += 1;
+                    given = true;
+                }
+                if given {
+                    self.cbump();
+                    self.sync_control();
+                }
+                // "If they do, you draw a card.": whether it changed hands.
+                ctx.did = given;
+            }
+            Effect::EndTurn => {
+                // CR 724.1a: triggered abilities not yet on the stack cease
+                // to exist.
+                self.pending_triggers.clear();
+                // CR 724.1b: every object on the stack is exiled, the
+                // resolving one included; an ability or a copy of a spell
+                // ceases to exist.
+                for id in self.stack.clone().into_iter().rev() {
+                    let o = &self.objects[id];
+                    if o.kind == ObjKind::Ability || o.cast.copy() {
+                        self.remove_from_game(id);
+                    } else {
+                        self.move_object(id, Zone::Exile, true);
+                    }
+                }
+                self.end_turn = true;
+            }
+            Effect::Incubate { count, token } => {
+                // CR 701.53a: it enters with the counters (CR 122.6).
+                let n = self.eval_num(*count, ctx);
+                // CR 614.1a: token-creation replacement effects apply; each
+                // Incubator enters with the counters.
+                for (d, k) in self.tokens_to_create(ctx.controller, *token, 1) {
+                    for _ in 0..k {
+                        let counters =
+                            (d == *token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
+                        let new = self.create_token_entering(
+                            d,
+                            ctx.controller,
+                            super::replace::Enter {
+                                tapped: false,
+                                counters,
+                                ..super::replace::Enter::default()
+                            },
+                        );
+                        if self.objects.contains_key(new) {
+                            ctx.created = Some(new);
+                        }
+                    }
+                }
+            }
+            Effect::Fabricate { count, token } => self.fabricate(ctx, *count, *token),
+            Effect::BecomeRenowned => {
+                // CR 702.112b: only a permanent; one that has left the
+                // battlefield doesn't become renowned.
+                if let Some(o) = self.objects.get_mut(ctx.source)
+                    && o.zone == Zone::Battlefield
+                {
+                    o.marks |= crate::state::OBJ_RENOWNED;
+                }
+            }
+            Effect::BecomePrepared { what, on } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t {
+                        if *on {
+                            self.become_prepared(id);
+                        } else if let Some(id) = on_battlefield(self, t) {
+                            // "It becomes unprepared" (CR 722.3a).
+                            self.objects[id].marks &= !crate::state::OBJ_PREPARED;
+                        }
+                    }
+                }
+            }
+            Effect::BecomePlotted { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t
+                        && let Some(card) = self.current_object(id)
+                        && self.objects[card].zone == Zone::Exile
+                        && self.objects[card].alt != AltCast::Plotted
+                    {
+                        self.mark_plotted(card);
+                    }
+                }
+            }
+            Effect::Door { what, own, lock } => self.door_effect(ctx, *what, *own, *lock),
+            Effect::PlotOnResolve { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t
+                        && let Some(o) = self.objects.get_mut(id)
+                        && o.zone == Zone::Stack
+                    {
+                        o.marks |= crate::state::OBJ_PLOT_ON_RESOLVE;
+                    }
+                }
+            }
+            Effect::Suspect { what, on } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        // CR 701.60b: a permanent already suspected can't
+                        // become suspected again; nothing changes.
+                        if *on {
+                            self.objects[id].marks |= crate::state::OBJ_SUSPECTED;
+                        } else {
+                            self.objects[id].marks &= !crate::state::OBJ_SUSPECTED;
+                        }
+                    }
+                }
+                self.cbump();
+            }
+            Effect::BlightBy { who, n } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else { continue };
+                    let options: Vec<Choice> = self
+                        .creatures_of(p)
+                        .map(|id| Choice::Target(Target::Object(id)))
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Target(Target::Object(id)) = options[k] {
+                        self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
+                    }
+                }
+            }
+            Effect::DoublePt {
+                to,
+                toughness,
+                triple,
+            } => {
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let Some(c) = self.characteristics(id) else {
+                        continue;
+                    };
+                    // CR 701.10b, c: +X/+0 with X its power, which may be
+                    // negative; tripled, +2X/+0.
+                    let k = if *triple { 2 } else { 1 };
+                    let power = i32::from(c.power) * k;
+                    let tough = if *toughness {
+                        i32::from(c.toughness) * k
+                    } else {
+                        0
+                    };
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::ModifyPt {
+                            power,
+                            toughness: tough,
+                        }],
+                    );
+                }
+            }
+            Effect::DoubleCounters { kind, to } => {
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    // CR 701.10e: as many as it already has, each kind.
+                    let have: SmallVec<[(CounterKind, u32); 2]> = self.objects[id]
+                        .counters
+                        .iter()
+                        .copied()
+                        .filter(|(k, n)| *n > 0 && kind.is_none_or(|w| w == *k))
+                        .collect();
+                    for (k, n) in have {
+                        self.add_counters(id, k, n);
+                    }
+                }
+            }
+            Effect::NoMaxHandSize { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.player_mut(p).max_hand_size = usize::MAX;
+                    }
+                }
+            }
+            Effect::LifeBecomesHalfStarting { who } => {
+                // CR 119.5: the life gained or lost to reach the total.
+                let half = (self.starting_life + 1).div_euclid(2);
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let life = self.player(p).life;
+                        if life < half {
+                            self.gain_life(p, (half - life).unsigned_abs());
+                        } else if life > half {
+                            self.lose_life(p, (life - half).unsigned_abs());
+                        }
+                    }
+                }
+            }
+            Effect::LifeBecomes { who, to } => {
+                // CR 119.5: the life gained or lost to reach the total.
+                let lives = || self.players_in_game().map(|p| self.player(p).life);
+                let fixed = match to {
+                    crate::card::LifeTo::Starting => Some(self.starting_life),
+                    crate::card::LifeTo::Highest => lives().max(),
+                    crate::card::LifeTo::Lowest => lives().min(),
+                    crate::card::LifeTo::Amount(_) => None,
+                };
+                let mut goals: SmallVec<[(PlayerId, i32); 4]> = SmallVec::new();
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let goal = match (fixed, to) {
+                            (Some(g), _) => g,
+                            (None, crate::card::LifeTo::Amount(n)) => {
+                                self.set_acting(Some(p));
+                                i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX)
+                            }
+                            (None, _) => continue,
+                        };
+                        goals.push((p, goal));
+                    }
+                }
+                self.set_acting(None);
+                for (p, goal) in goals {
+                    let life = self.player(p).life;
+                    if life < goal {
+                        self.gain_life(p, (goal - life).unsigned_abs());
+                    } else if life > goal {
+                        self.lose_life(p, (life - goal).unsigned_abs());
+                    }
+                }
+            }
+            // CR 104.2b: "You win the game."
+            Effect::WinGame { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t
+                        && self.player(p).lost.is_none()
+                    {
+                        self.win_game(p);
+                    }
+                }
+            }
+            Effect::DoubleLife { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        // CR 701.10d: gain or lose so the total is twice
+                        // what it was.
+                        let life = self.player(p).life;
+                        if life > 0 {
+                            self.gain_life(p, life.unsigned_abs());
+                        } else if life < 0 {
+                            self.change_life(p, life);
+                        }
+                    }
+                }
+            }
+            Effect::SpendOnly {
+                effects,
+                restriction,
+            } => {
+                let p = ctx.controller;
+                let before = self.player(p).mana_pool;
+                for e in effects {
+                    self.apply_effect(ctx, e);
+                }
+                let r = Box::new(self.filled_restriction(restriction, ctx.source));
+                let after = self.player(p).mana_pool;
+                let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
+                for (c, color) in Color::ALL.into_iter().enumerate() {
+                    for _ in 0..after.colored[c].saturating_sub(before.colored[c]) {
+                        made.push(Mana::Colored(color));
+                    }
+                }
+                for _ in 0..after.colorless.saturating_sub(before.colorless) {
+                    made.push(Mana::Colorless);
+                }
+                // The mana goes into the pool restricted (CR 106.6).
+                self.player_mut(p).mana_pool = before.min_each(&after);
+                for mana in made {
+                    self.restricted_pool.push(crate::state::RestrictedMana {
+                        player: p,
+                        mana,
+                        restriction: r.clone(),
+                        rider: None,
+                    });
+                }
+                self.bump();
+            }
+            Effect::SpendRider {
+                effects,
+                spells,
+                ability,
+            } => {
+                let p = ctx.controller;
+                let before = self.player(p).mana_pool;
+                for e in effects {
+                    self.apply_effect(ctx, e);
+                }
+                let after = self.player(p).mana_pool;
+                let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
+                for (c, color) in Color::ALL.into_iter().enumerate() {
+                    for _ in 0..after.colored[c].saturating_sub(before.colored[c]) {
+                        made.push(Mana::Colored(color));
+                    }
+                }
+                for _ in 0..after.colorless.saturating_sub(before.colorless) {
+                    made.push(Mana::Colorless);
+                }
+                self.player_mut(p).mana_pool = before.min_each(&after);
+                // Spendable on anything payment offers it for.
+                let any = Box::new(crate::card::ManaRestriction {
+                    spells: Some(crate::card::ObjFilter::default()),
+                    abilities: true,
+                    ability_source: None,
+                    foretell: true,
+                    disturb: false,
+                    wording: crate::card::SpendWording::CastFirst,
+                    plural: crate::card::SpendPlural::One,
+                    bare: false,
+                    ways: crate::card::SpendWays(
+                        crate::card::SpendWays::UNLOCK | crate::card::SpendWays::FACE_UP,
+                    ),
+                    x_spells: None,
+                });
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map_or(crate::card::CardRef(0), |o| o.def);
+                let rider = Box::new(crate::state::ManaRider {
+                    spells: (**spells).clone(),
+                    ability: *ability,
+                    source: ctx.source,
+                    def,
+                });
+                for mana in made {
+                    self.restricted_pool.push(crate::state::RestrictedMana {
+                        player: p,
+                        mana,
+                        restriction: any.clone(),
+                        rider: Some(rider.clone()),
+                    });
+                }
+                self.bump();
+            }
+            Effect::KeepMana(inner) => {
+                let before = self.player(ctx.controller).mana_pool;
+                for e in inner {
+                    self.apply_effect(ctx, e);
+                }
+                let ps = self.player_mut(ctx.controller);
+                let after = ps.mana_pool;
+                for c in 0..5 {
+                    ps.turn_mana.colored[c] += after.colored[c].saturating_sub(before.colored[c]);
+                }
+                ps.turn_mana.colorless += after.colorless.saturating_sub(before.colorless);
+            }
+            Effect::KeepRedManaThisTurn => {
+                self.player_mut(ctx.controller).keep_red_turn = true;
+            }
+            Effect::Firebend(n) => {
+                let n = self.eval_num(*n, ctx);
+                let ps = self.player_mut(ctx.controller);
+                ps.mana_pool.colored[crate::mana::Color::Red as usize] += n;
+                ps.combat_mana += n;
+                self.bump();
+            }
+            Effect::GraveyardToHand { filter } => {
+                // "Return all instant and sorcery cards from your graveyard
+                // to your hand.": the matching cards, as one event.
+                let filter = &*self.chosen_filter(filter, ctx);
+                let cards: Vec<ObjId> = self
+                    .player(ctx.controller)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                            && self.status_ok(filter, *id)
+                    })
+                    .collect();
+                let together = self.begin_together(cards.len());
+                for id in cards {
+                    self.move_object(id, Zone::Hand, false);
+                }
+                self.end_together(together);
+            }
+            Effect::GraveyardToBattlefield {
+                filter,
+                tapped,
+                all_graveyards,
+            } => {
+                let p = ctx.controller;
+                // "each creature card with mana value X": X of the spell.
+                let filter = &*self.chosen_filter(filter, ctx);
+                let players: SmallVec<[PlayerId; 4]> = if *all_graveyards {
+                    self.players_in_game().collect()
+                } else {
+                    smallvec::smallvec![p]
+                };
+                let cards: Vec<ObjId> = players
+                    .iter()
+                    .flat_map(|q| self.player(*q).graveyard.iter().copied())
+                    .filter(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.base_characteristics(o);
+                        // "with mana value 2 or less": the mana value
+                        // `matches` leaves to the caller.
+                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
+                            && self.status_ok(filter, *id)
+                    })
+                    .collect();
+                let mut entered: Vec<ObjId> = Vec::with_capacity(cards.len());
+                for id in cards {
+                    // "under your control" from every graveyard.
+                    let owner = if *all_graveyards {
+                        p
+                    } else {
+                        self.objects[id].owner
+                    };
+                    // CR 303.4f: an Aura put onto the battlefield this way
+                    // is attached to an object its owner chooses that it
+                    // could enchant; with none, it stays in the graveyard.
+                    let host = match self.pool.get(self.objects[id].def).enchant() {
+                        Some(spec) => {
+                            let options: Vec<Choice> = self
+                                .battlefield
+                                .iter()
+                                .copied()
+                                .filter(|h| self.is_legal_attachment(spec, *h))
+                                .map(|h| Choice::Target(Target::Object(h)))
+                                .collect();
+                            if options.is_empty() {
+                                continue;
+                            }
+                            let k =
+                                self.choose_mid(owner, DecisionKind::ChooseCard, options.clone());
+                            match options[k] {
+                                Choice::Target(Target::Object(h)) => Some(h),
+                                _ => None,
+                            }
+                        }
+                        None => None,
+                    };
+                    let new = self.put_onto_battlefield_with(
+                        id,
+                        owner,
+                        super::replace::Enter {
+                            tapped: *tapped,
+                            ..super::replace::Enter::default()
+                        },
+                    );
+                    if let Some(h) = host
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && self.objects.contains_key(h)
+                    {
+                        self.objects[new].attached_to = Some(h);
+                        self.cbump();
+                    }
+                    ctx.created = Some(new);
+                    entered.push(new);
+                }
+                // "Sacrifice them at the beginning of the next end step."
+                if let Some(log) = self.this_way.as_mut() {
+                    log.group = entered;
+                }
+            }
+            Effect::CloakTop { of } => {
+                // CR 701.58a: face down as a 2/2 creature with ward {2}.
+                for t in self.recipients(ctx, *of) {
+                    let Target::Player(p) = t else { continue };
+                    let Some(&top) = self.player(p).library.last() else {
+                        continue;
+                    };
+                    self.objects[top].def = self.pool.face_down(true);
+                    let new = self.put_onto_battlefield(top, ctx.controller);
+                    ctx.created = Some(new);
+                }
+            }
+            Effect::Airbend { what } => {
+                // CR 701.65a: exile the permanents and/or spells; each card
+                // exiled this way may be cast by its owner for {2} rather
+                // than its mana cost for as long as it remains exiled. A
+                // token or a copy of a spell ceases to exist (CR 111.7,
+                // 707.10a).
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else { continue };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if !matches!(o.zone, Zone::Battlefield | Zone::Stack) {
+                        continue;
+                    }
+                    let card = o.kind == crate::state::ObjKind::Card
+                        && !(o.zone == Zone::Stack && o.cast.copy());
+                    let new = self.move_object(id, Zone::Exile, true);
+                    ctx.created = Some(new);
+                    if card
+                        && let Some(n) = self.objects.get_mut(new)
+                        && n.zone == Zone::Exile
+                    {
+                        n.alt = AltCast::Airbent;
+                        let owner = n.owner;
+                        self.player_mut(owner).adventures_in_exile += 1;
+                    }
+                }
+            }
+            Effect::Recruit { token } => {
+                // CR 701.70a: draw, then discard; a 1/1 white Human
+                // Soldier if the discarded card was a nonland card.
+                let effects = [
+                    Effect::DrawCards {
+                        count: crate::card::Num::N(1),
+                        who: crate::card::Recipient::You,
+                    },
+                    Effect::Discard {
+                        count: crate::card::Num::N(1),
+                        who: crate::card::Recipient::You,
+                    },
+                    Effect::IfThisWay {
+                        cond: crate::card::ThisWayCond {
+                            verb: crate::card::ThisWay::Discarded,
+                            filter: Some(Box::new(crate::card::ObjFilter {
+                                not_types: crate::card::TypeSet::of([crate::card::CardType::Land]),
+                                ..crate::card::ObjFilter::default()
+                            })),
+                            negated: false,
+                            by_you: true,
+                        },
+                        then: vec![Effect::CreateToken {
+                            token: *token,
+                            count: crate::card::Num::N(1),
+                            who: crate::card::Recipient::You,
+                            tapped: false,
+                            attached: None,
+                        }],
+                    },
+                ];
+                for e in &effects {
+                    self.apply_effect(ctx, e);
+                }
+            }
+            Effect::Earthbend { count, to } => {
+                // CR 701.66a: the land becomes a 0/0 creature with haste
+                // in addition to its other types, gets N +1/+1 counters,
+                // and returns tapped when it dies or is put into exile.
+                let effects = [
+                    Effect::Animate {
+                        to: *to,
+                        types: crate::card::TypeSet::of([crate::card::CardType::Creature]),
+                        subtypes: crate::card::SubtypeSet::default(),
+                        pt: Some((0, 0)),
+                        colors: None,
+                        keywords: crate::card::KeywordSet::NONE.with(Keyword::Haste),
+                        indefinite: true,
+                        loses_abilities: false,
+                        in_addition: true,
+                        supertype: None,
+                        name: None,
+                    },
+                    Effect::AddCounters {
+                        kind: CounterKind::PlusOnePlusOne,
+                        count: *count,
+                        to: *to,
+                    },
+                    Effect::Delayed {
+                        ability: self.pool.builtin(crate::card::Builtin::EarthbendReturn),
+                        about: *to,
+                        this_turn: false,
+                    },
+                ];
+                for e in &effects {
+                    self.apply_effect(ctx, e);
+                }
+            }
+            Effect::Monstrosity(n) => {
+                // CR 701.37a: only a permanent that isn't monstrous; one
+                // that has left the battlefield does nothing.
+                let n = self.eval_num(*n, ctx);
+                if let Some(id) = self.current_object(ctx.source)
+                    && self.objects[id].zone == Zone::Battlefield
+                    && !self.objects[id].monstrous()
+                {
+                    self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                    self.objects[id].marks |= crate::state::OBJ_MONSTROUS;
+                    // "As long as this creature is monstrous" (CR 701.37b).
+                    self.cbump();
+                    // "When this creature becomes monstrous" (CR 701.37b);
+                    // its N is the trigger's amount ("X", CR 701.37c).
+                    let player = self.objects[id].controller;
+                    self.emit(Event::Acted {
+                        player,
+                        obj: Some(id),
+                        action: crate::card::KeywordAction::Monstrous,
+                        n,
+                    });
+                }
+            }
+            Effect::Connive { what } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else { continue };
+                    self.before_connive_or_explore(id, false);
+                    let Some(p) = self.objects.get(id).map(|o| o.controller) else {
+                        continue;
+                    };
+                    self.draw_n(p, 1);
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .hand
+                        .iter()
+                        .map(|c| Choice::Discard {
+                            card: *c,
+                            def: self.objects[*c].def,
+                        })
+                        .collect();
+                    if options.is_empty() {
+                        continue;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                    if let Choice::Discard { card, def } = options[k] {
+                        let nonland = !self.pool.get(def).is_land();
+                        self.discard_card(p, card);
+                        if nonland && self.objects.contains_key(id) {
+                            self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+                        }
+                    }
+                }
+            }
+            Effect::Dig {
+                count,
+                filter,
+                optional,
+                all,
+                rest_graveyard,
+                take,
+                take_num,
+                total_mv,
+                also,
+                random,
+                top: back_on_top,
+                onto,
+                shuffle,
+                at_random,
+                split,
+                until,
+                field,
+                second,
+                exile_plot,
+                rest_hand,
+            } => {
+                let p = ctx.controller;
+                let n = self.eval_num(*count, ctx) as usize;
+                // "reveal the top X cards of your library, where X is ....
+                // You may put a green permanent card with mana value X or
+                // less from among them ..." (Hatchery Spider): the dig's X.
+                // Only a counted dig names its own X; with a number, X is
+                // the spell's or ability's (CR 107.3).
+                let counted = matches!(count, crate::card::Num::Count(_));
+                // "Reveal the top X cards ... permanent cards with mana
+                // value X or less" (Genesis Wave): the spell's X, filled in
+                // too (unfilled, the mana value wouldn't restrict).
+                let x = if counted { n } else { ctx.x as usize };
+                // "with mana value less than or equal to the number of lands
+                // you control" (Loot, Exuberant Explorer): the count as the
+                // dig happens.
+                let bound_of = |f: &Option<crate::card::ObjFilter>| {
+                    f.as_ref()
+                        .and_then(|f| f.status.bound)
+                        .map(|b| self.eval_num(b.n, ctx))
+                };
+                let (bound, bound_also) = (bound_of(filter), bound_of(also));
+                let fill_x = |f: Option<&crate::card::ObjFilter>, bound: Option<u32>| {
+                    f.filter(|f| f.status.mana_value_x || bound.is_some())
+                        .map(|f| {
+                            let mut g = f.clone();
+                            if g.status.mana_value_x {
+                                g.status.mana_value_x = false;
+                                g.mana_value = g
+                                    .mana_value
+                                    .map(|(cmp, _)| (cmp, u8::try_from(x).unwrap_or(u8::MAX)));
+                            }
+                            if let Some(v) = bound {
+                                GameState::fill_bound(&mut g, v);
+                            }
+                            g
+                        })
+                };
+                let filled = fill_x(filter.as_ref(), bound).map(Some);
+                let filled_also = fill_x(also.as_ref(), bound_also).map(Some);
+                let filter = filled.as_ref().unwrap_or(filter);
+                let also = filled_also.as_ref().unwrap_or(also);
+                let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
+                    f.is_none_or(|f| {
+                        let c = s.base_characteristics(&s.objects[id]);
+                        f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)
+                    })
+                };
+                let lib = &self.player(p).library;
+                let top: Vec<ObjId> = if *until {
+                    // CR 701.20: from the top down until the `n`th matching
+                    // card, every card revealed.
+                    let mut found = 0;
+                    let mut top = Vec::new();
+                    for id in lib.iter().rev().copied() {
+                        if found >= n {
+                            break;
+                        }
+                        top.push(id);
+                        if matches(self, filter.as_ref(), id) {
+                            found += 1;
+                        }
+                    }
+                    for id in &top {
+                        self.reveal_in_library(*id);
+                    }
+                    top
+                } else {
+                    lib.iter().rev().take(n).copied().collect()
+                };
+                let mut taken: Vec<ObjId> = Vec::new();
+                if *all {
+                    taken = top
+                        .iter()
+                        .copied()
+                        .filter(|id| matches(self, filter.as_ref(), *id))
+                        .collect();
+                } else {
+                    // Up to `take` cards matching the filter, one at a time,
+                    // then one matching `also` ("a creature card and/or a
+                    // land card").
+                    // "Put X cards from among them" (Stargaze): the take as
+                    // a number, X the spell's.
+                    let any = take_num.is_none() && *take == u32::MAX;
+                    let take = take_num.map_or(*take as usize, |k| self.eval_num(k, ctx) as usize);
+                    // "Put any number of ...": none is a number too.
+                    let picks: Vec<(Option<&crate::card::ObjFilter>, bool)> =
+                        std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
+                            .map(|f| (f, *optional || any))
+                            .chain(also.as_ref().map(|f| (Some(f), true)))
+                            .collect();
+                    // "with total mana value 6 or less": only a card that
+                    // keeps the total within the bound.
+                    let bound = total_mv.map(|t| self.eval_num(t, ctx));
+                    let mv =
+                        |s: &Self, id: ObjId| s.pool.get(s.objects[id].def).mana_cost.mana_value();
+                    for (f, may) in picks {
+                        let used: u32 = taken.iter().map(|id| mv(self, *id)).sum();
+                        let mut options: Vec<Choice> = top
+                            .iter()
+                            .copied()
+                            .filter(|id| {
+                                !taken.contains(id)
+                                    && matches(self, f, *id)
+                                    && bound.is_none_or(|b| used + mv(self, *id) <= b)
+                            })
+                            .map(|id| Choice::Target(Target::Object(id)))
+                            .collect();
+                        if options.is_empty() {
+                            if also.is_some() {
+                                continue;
+                            }
+                            break;
+                        }
+                        if may && !*at_random {
+                            options.push(Choice::Decline);
+                        }
+                        // "Put a random creature card from among them ...":
+                        // from the game's random number generator.
+                        let k = if *at_random {
+                            rand::Rng::random_range(&mut self.rng, 0..options.len())
+                        } else {
+                            self.choose_mid(p, DecisionKind::SearchLibrary, options.clone())
+                        };
+                        match options[k] {
+                            Choice::Target(Target::Object(id)) => taken.push(id),
+                            _ if also.is_some() => {}
+                            _ => break,
+                        }
+                    }
+                }
+                // "Put all land cards revealed this way onto the battlefield
+                // tapped and put all creature cards revealed this way into
+                // your hand." (Zimone's Experiment): the lands first.
+                if let Some(f) = split {
+                    let (field, hand): (Vec<ObjId>, Vec<ObjId>) = taken
+                        .iter()
+                        .copied()
+                        .partition(|id| matches(self, Some(f), *id));
+                    for id in field {
+                        let new = self.put_onto_battlefield_with(
+                            id,
+                            p,
+                            super::replace::Enter {
+                                tapped: true,
+                                ..super::replace::Enter::default()
+                            },
+                        );
+                        ctx.created = Some(new);
+                    }
+                    for id in hand {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                } else if let Some(tapped) = *onto {
+                    // CR 110.2a: under the controller's control.
+                    for id in &taken {
+                        let new = self.put_onto_battlefield_with(
+                            *id,
+                            p,
+                            super::replace::Enter {
+                                tapped,
+                                counters: None,
+                                ..super::replace::Enter::default()
+                            },
+                        );
+                        ctx.created = Some(new);
+                    }
+                } else if *exile_plot {
+                    // "You may exile a nonland card from among them. If you
+                    // do, it becomes plotted." (CR 702.170a).
+                    for id in &taken {
+                        let new = self.move_object(*id, Zone::Exile, false);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.mark_plotted(new);
+                            ctx.created = Some(new);
+                        }
+                    }
+                } else if let Some(fd) = field {
+                    // "You may put it onto the battlefield if it's your turn.
+                    // If you don't put it onto the battlefield, put it into
+                    // your hand." (CR 110.2a: under the controller's
+                    // control).
+                    for id in &taken {
+                        let mv = self.pool.get(self.objects[*id].def).mana_cost.mana_value();
+                        let ok = fd.max_mv.is_none_or(|m| mv <= u32::from(m))
+                            && fd.cond.is_none_or(|c| {
+                                let c = self.pool.condition(c).clone();
+                                self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
+                            });
+                        let def = self.objects[*id].def;
+                        if ok
+                            && self.choose_mid(
+                                p,
+                                DecisionKind::YouMay { def },
+                                vec![Choice::Accept, Choice::Decline],
+                            ) == 0
+                        {
+                            let new = self.put_onto_battlefield_with(
+                                *id,
+                                p,
+                                super::replace::Enter::default(),
+                            );
+                            ctx.created = Some(new);
+                            if fd.haste
+                                && self
+                                    .objects
+                                    .get(new)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            {
+                                self.effect_until_end_of_turn(
+                                    ctx,
+                                    new,
+                                    smallvec::smallvec![Modification::AddKeywords(KeywordSet::of(
+                                        [Keyword::Haste]
+                                    ))],
+                                );
+                            }
+                        } else {
+                            self.move_object(*id, Zone::Hand, false);
+                        }
+                    }
+                } else if !*back_on_top {
+                    for id in &taken {
+                        self.move_object(*id, Zone::Hand, false);
+                    }
+                }
+                // "Then put any number of land cards from among them onto the
+                // battlefield tapped": one at a time, the controller choosing
+                // (CR 110.2a: under their control).
+                if let Some(sec) = second {
+                    loop {
+                        let mut options: Vec<Choice> = top
+                            .iter()
+                            .copied()
+                            .filter(|id| {
+                                !taken.contains(id)
+                                    && self
+                                        .objects
+                                        .get(*id)
+                                        .is_some_and(|o| o.zone == Zone::Library)
+                                    && matches(self, Some(&sec.0), *id)
+                            })
+                            .map(|id| Choice::Target(Target::Object(id)))
+                            .collect();
+                        if options.is_empty() {
+                            break;
+                        }
+                        options.push(Choice::Done);
+                        let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                        let Choice::Target(Target::Object(id)) = options[k] else {
+                            break;
+                        };
+                        taken.push(id);
+                        let new = self.put_onto_battlefield_with(
+                            id,
+                            p,
+                            super::replace::Enter {
+                                tapped: sec.1,
+                                ..super::replace::Enter::default()
+                            },
+                        );
+                        ctx.created = Some(new);
+                    }
+                }
+                // "Then shuffle." (CR 701.24): the rest stay; the library is
+                // shuffled.
+                let mut top = top;
+                if *shuffle {
+                    self.shuffle_library(p);
+                    top.clear();
+                }
+                if *random && !*rest_graveyard {
+                    use rand::seq::SliceRandom;
+                    top.shuffle(&mut self.rng);
+                }
+                for id in top {
+                    if taken.contains(&id)
+                        || !self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Library)
+                    {
+                        continue;
+                    }
+                    if *rest_graveyard {
+                        self.move_object(id, Zone::Graveyard, false);
+                    } else if *rest_hand {
+                        self.move_object(id, Zone::Hand, false);
+                    } else {
+                        self.move_object(id, Zone::Library, false);
+                    }
+                }
+            }
+            Effect::DigSplit {
+                count,
+                of,
+                reveal,
+                opponent,
+                piles,
+                rest,
+                alternate,
+            } => self.dig_split(
+                ctx, *count, *of, *reveal, *opponent, piles, *rest, *alternate,
+            ),
+            Effect::Piles {
+                count,
+                reveal,
+                face_down,
+                separator,
+                opponent_chooses,
+                form,
+            } => self.piles(
+                *form,
+                ctx,
+                *count,
+                *reveal,
+                *face_down,
+                *separator,
+                *opponent_chooses,
+            ),
+            // CR 702.185a: the warped permanent is exiled; its owner may
+            // cast it from exile on a later turn.
+            // CR 601.3: "You may cast this card for as long as it remains
+            // exiled."
+            Effect::MayCastThisFromExile => {
+                if let Some(card) = self.source_in_exile(ctx) {
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .playable
+                        .push(crate::state::PlayableExile {
+                            card,
+                            player: ctx.controller,
+                            until: crate::card::PlayUntil::Forever,
+                            cond: None,
+                            own_ends: 0,
+                            cast_only: true,
+                            free: false,
+                            source: ObjId::default(),
+                            adventure: false,
+                            rider: crate::card::CastRider::default(),
+                        });
+                }
+            }
+            Effect::WarpExile => {
+                for t in self.recipients(ctx, crate::card::Recipient::SameObject) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    if !self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        continue;
+                    }
+                    let owner = self.objects[id].owner;
+                    let new = self.move_object(id, Zone::Exile, false);
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                        self.exile_casts
+                            .get_or_insert_with(Box::default)
+                            .playable
+                            .push(crate::state::PlayableExile {
+                                card: new,
+                                player: owner,
+                                until: crate::card::PlayUntil::Forever,
+                                cond: None,
+                                own_ends: crate::state::WARP_LATER,
+                                cast_only: true,
+                                free: false,
+                                source: ObjId::default(),
+                                adventure: false,
+                                rider: crate::card::CastRider::default(),
+                            });
+                    }
+                }
+            }
+            Effect::ExilePlayable {
+                count,
+                until,
+                choose,
+                from,
+                face_down,
+                cond,
+                rider,
+            } => {
+                let p = ctx.controller;
+                // "Target opponent exiles the top card of their library":
+                // their library; the permission is still the controller's.
+                let lib = match from {
+                    Some(w) => match self.recipients(ctx, *w).first() {
+                        Some(Target::Player(q)) => *q,
+                        _ => return,
+                    },
+                    None => p,
+                };
+                // "Until the end of your next turn": through this turn too
+                // when it's already the controller's.
+                let own_ends = if self.active_player == p { 2 } else { 1 };
+                let n = self.eval_num(*count, ctx) as usize;
+                let top: Vec<ObjId> = self
+                    .player(lib)
+                    .library
+                    .iter()
+                    .rev()
+                    .take(n)
+                    .copied()
+                    .collect();
+                // "Choose one of them.": only that one may be played. The
+                // choice names the cards as they were before they moved,
+                // the objects the resolution began with; they are exiled
+                // all the same.
+                let chosen = if *choose && top.len() > 1 {
+                    let options: Vec<Choice> = top
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    Some(top[self.choose_mid(p, DecisionKind::ChooseCard, options)])
+                } else {
+                    None
+                };
+                let mut exiled: Vec<ObjId> = Vec::new();
+                for id in top {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    // "... face down. You may look at and play those
+                    // cards": only the controller knows them (CR 406.3).
+                    if *face_down {
+                        self.turn_face_down_in_exile(new, crate::card::ExileFace::Look, p);
+                    }
+                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                        && chosen.is_none_or(|c| c == id)
+                    {
+                        exiled.push(new);
+                    }
+                }
+                for new in exiled {
+                    let e = self.exile_casts.get_or_insert_with(Box::default);
+                    e.riders |= !rider.is_none();
+                    e.playable.push(crate::state::PlayableExile {
+                        card: new,
+                        player: p,
+                        until: *until,
+                        cond: *cond,
+                        own_ends,
+                        cast_only: false,
+                        free: false,
+                        source: ctx.source,
+                        adventure: false,
+                        rider: *rider,
+                    });
+                }
+            }
+            Effect::Manifest => {
+                let p = ctx.controller;
+                if let Some(top) = self.player(p).library.last().copied() {
+                    // Face down before it moves, so nothing sees the card's
+                    // own characteristics enter (CR 701.34a).
+                    self.objects[top].def = self.pool.face_down(false);
+                    let new = self.put_onto_battlefield(top, p);
+                    ctx.created = Some(new);
+                }
+            }
+            Effect::Blight(n) => {
+                // CR 701.68: a creature of the controller's choice.
+                let p = ctx.controller;
+                let options: Vec<Choice> = self
+                    .creatures_of(p)
+                    .map(|id| Choice::Target(Target::Object(id)))
+                    .collect();
+                if options.is_empty() {
+                    ctx.did = false;
+                } else {
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                    if let Choice::Target(Target::Object(id)) = options[k] {
+                        self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
+                    }
+                }
+            }
+            Effect::CollectEvidence(n) => {
+                ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);
+            }
+            Effect::Forage => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                ctx.did = self.forage(ctx.controller, ctx.source, def);
+            }
+            Effect::ReturnTransformed => {
+                // CR 702.167a, 712.14: the card exiled to pay the cost
+                // returns with its back face up, under its owner's control.
+                if let Some(id) = self.current_object(ctx.source)
+                    && self.objects[id].zone == Zone::Exile
+                {
+                    let card = self.objects[id].card;
+                    let d = self.pool.get(card);
+                    if d.layout == Layout::Transform
+                        && let Some(back) = d.faces.first().copied()
+                    {
+                        let owner = self.objects[id].owner;
+                        self.objects[id].def = back;
+                        let new = self.put_onto_battlefield(id, owner);
+                        ctx.created = Some(new);
+                    }
+                }
+            }
+            Effect::ManifestDread => {
+                if let Some(new) = self.manifest_dread(ctx.controller) {
+                    ctx.created = Some(new);
+                }
+            }
+            Effect::Behold(b) => {
+                if self.behold_candidates(ctx.controller, b, ctx.source).len() < b.n as usize {
+                    ctx.did = false;
+                } else {
+                    self.pay_behold(ctx.controller, b, ctx.source);
+                }
+            }
+            Effect::ReduceSpeed { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let s = self.desig.speed(p);
+                    let greatest = self
+                        .players_in_game()
+                        .filter(|q| *q != p)
+                        .all(|q| self.desig.speed(q) < s);
+                    if greatest && s > 1 {
+                        self.set_speed(p, s - 1);
+                    }
+                }
+            }
+            Effect::GaveGift => self.emit(Event::GaveGift {
+                player: ctx.controller,
+            }),
+            Effect::ManifestDreadTimes { count } => {
+                let n = self.eval_num(*count, ctx);
+                let mut group = Vec::new();
+                for _ in 0..n {
+                    if let Some(new) = self.manifest_dread(ctx.controller) {
+                        ctx.created = Some(new);
+                        group.push(new);
+                    }
+                }
+                // "then put X +1/+1 counters on each of those creatures".
+                if let Some(log) = self.this_way.as_mut() {
+                    log.group = group;
+                }
+            }
+            Effect::ManifestDreadBy { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t
+                        && let Some(new) = self.manifest_dread(p)
+                    {
+                        ctx.created = Some(new);
+                    }
+                }
+            }
+            Effect::ClearEcho => {
+                if let Some(id) = self.current_object(ctx.source)
+                    && let Some(o) = self.objects.get_mut(id)
+                {
+                    o.marks &= !crate::state::OBJ_ECHO_DUE;
+                }
+            }
+            Effect::BecomeSaddled => {
+                if let Some(id) = self.current_object(ctx.source)
+                    && self.objects[id].zone == Zone::Battlefield
+                    && !self.saddled.contains(&id)
+                {
+                    self.saddled.push(id);
+                    self.bump();
+                    self.emit(Event::BecameSaddled { obj: id });
+                }
+            }
+            Effect::BecomeSaddledTarget { what } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t)
+                        && !self.saddled.contains(&id)
+                    {
+                        self.saddled.push(id);
+                        self.bump();
+                        self.emit(Event::BecameSaddled { obj: id });
+                    }
+                }
+            }
+            Effect::CreatedAttack | Effect::EnteredAttack => {
+                let defender = self
+                    .combat
+                    .as_ref()
+                    .and_then(|c| c.attacker(ctx.source))
+                    .map(|a| a.attacking)
+                    .or_else(|| {
+                        self.players_in_game()
+                            .find(|q| *q != ctx.controller)
+                            .map(Target::Player)
+                    });
+                let entered: Vec<ObjId> = if matches!(effect, Effect::EnteredAttack) {
+                    ctx.created.into_iter().collect()
+                } else {
+                    ctx.created_tokens.to_vec()
+                };
+                if let Some(d) = defender {
+                    for id in entered {
+                        if self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            self.enter_attacking(id, d);
+                        }
+                    }
+                }
+            }
+            Effect::EnterAttacking => {
+                let at = self
+                    .ninjutsu
+                    .iter()
+                    .position(|(s, _)| *s == ctx.source)
+                    .map(|i| self.ninjutsu.remove(i).1);
+                // CR 702.49: the card enters only if it's still in the hand.
+                let Some(o) = self.objects.get(ctx.source) else {
+                    return;
+                };
+                if o.zone != Zone::Hand {
+                    return;
+                }
+                let new = self.put_onto_battlefield_with(
+                    ctx.source,
+                    ctx.controller,
+                    super::replace::Enter {
+                        tapped: true,
+                        counters: None,
+                        ..super::replace::Enter::default()
+                    },
+                );
+                ctx.created = Some(new);
+                let defender = at.unwrap_or_else(|| {
+                    Target::Player(
+                        self.players_in_game()
+                            .find(|q| *q != ctx.controller)
+                            .unwrap_or(ctx.controller),
+                    )
+                });
+                self.enter_attacking(new, defender);
+            }
+            Effect::CreateTokenCopy {
+                of,
+                except,
+                count,
+                tapped,
+                who,
+            } => {
+                // "Target player creates a token that's a copy of ...": the
+                // token is that player's (CR 111.2).
+                let maker = match who {
+                    None => ctx.controller,
+                    Some(w) => match self.recipients(ctx, *w).into_iter().find_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    }) {
+                        Some(p) => p,
+                        None => return,
+                    },
+                };
+                let x = except.then(|| {
+                    self.objects
+                        .get(ctx.source)
+                        .map(|o| o.card)
+                        .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.card))
+                        .expect("a resolving spell or its last known information exists")
+                });
+                let n = self.eval_num(*count, ctx);
+                ctx.created_tokens.clear();
+                // "When this creature dies, ... create a token that's a copy
+                // of it": the copiable values it last had on the
+                // battlefield (CR 111.12, 707.2).
+                let left = match of {
+                    Recipient::Source => Some(ctx.source),
+                    Recipient::TriggeringObject | Recipient::SameObject => ctx.trigger_obj,
+                    _ => None,
+                }
+                .filter(|id| {
+                    self.objects
+                        .get(*id)
+                        .is_none_or(|o| o.zone != Zone::Battlefield)
+                });
+                if let Some(left) = left {
+                    if let Some(l) = self
+                        .lki
+                        .get(&left)
+                        .filter(|l| l.object.zone == Zone::Battlefield)
+                    {
+                        let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                        for (d, k) in self.tokens_to_create(maker, def, n) {
+                            for _ in 0..k {
+                                let new = if d == def {
+                                    self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
+                                } else {
+                                    self.create_token(d, maker)
+                                };
+                                ctx.created = Some(new);
+                                ctx.created_tokens.push(new);
+                            }
+                        }
+                    }
+                    return;
+                }
+                let recipients = self.recipients(ctx, *of);
+                for t in recipients {
+                    // A permanent, or a card in a graveyard or exile ("Exile
+                    // target creature card from a graveyard. Create a token
+                    // that's a copy of it."): a card's copiable values are
+                    // its printed ones (CR 707.2). "Exile X target creature
+                    // cards from your graveyard. For each card exiled this
+                    // way, create a token that's a copy of that card": a
+                    // target this resolution exiled is found in exile (CR
+                    // 400.7).
+                    let t = match t {
+                        Target::Object(id) if !self.objects.contains_key(id) => self
+                            .current_object(id)
+                            .filter(|n| self.objects[*n].zone == Zone::Exile)
+                            .map_or(t, Target::Object),
+                        _ => t,
+                    };
+                    if let Some(id) = on_battlefield(self, t).or_else(|| self.copiable_card(t)) {
+                        // CR 614.1a: token-creation replacement effects
+                        // ("twice that many of those tokens").
+                        let def = self.objects[id].def;
+                        for (d, k) in self.tokens_to_create(maker, def, n) {
+                            for _ in 0..k {
+                                let new = if d == def {
+                                    self.create_token_copy(id, maker, x, *tapped)
+                                } else {
+                                    self.create_token(d, maker)
+                                };
+                                ctx.created = Some(new);
+                                ctx.created_tokens.push(new);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Proliferate (CR 701.27) with the choices a player would make: one
+    /// more of each kind of counter on their own permanents (+1/+1,
+    /// loyalty), on opponents' permanents with stun counters or counters
+    /// that lower power and toughness (-1/-1, -0/-1), and on
+    /// opponents with poison counters.
+    fn proliferate(&mut self, p: PlayerId) {
+        let ids: Vec<ObjId> = self.battlefield.clone();
+        for id in ids {
+            let o = &self.objects[id];
+            let mine = o.controller == p;
+            let kinds: SmallVec<[CounterKind; 2]> = o
+                .counters
+                .iter()
+                .filter(|(k, n)| {
+                    *n > 0
+                        && if *k == CounterKind::Stun || k.pt().is_some_and(|(p, t)| p + t < 0) {
+                            !mine
+                        } else {
+                            mine
+                        }
+                })
+                .map(|(k, _)| *k)
+                .collect();
+            for k in kinds {
+                self.add_counters(id, k, 1);
+            }
+        }
+        let opponents: SmallVec<[PlayerId; 2]> =
+            self.players_in_game().filter(|q| *q != p).collect();
+        for q in opponents {
+            if self.player(q).poison > 0 {
+                self.add_poison(q, 1);
+            }
+        }
+    }
+
+    /// The creature `id` explores (CR 701.44).
+    /// Clash with an opponent (CR 701.23): `p` and an opponent each reveal
+    /// the top card of their library, then each, starting with the active
+    /// player (CR 101.4), puts theirs on the top or bottom. `p` wins if
+    /// their card's mana value is greater than the opponent's (or the
+    /// opponent revealed nothing, CR 701.23b, c).
+    pub(super) fn clash(&mut self, p: PlayerId) -> bool {
+        let mut opp = self.next_player(p);
+        while opp != p && self.player(opp).lost.is_some() {
+            opp = self.next_player(opp);
+        }
+        let mut revealed: SmallVec<[(PlayerId, ObjId, u32); 2]> = SmallVec::new();
+        for who in [p, opp] {
+            if who == p && !revealed.is_empty() {
+                continue;
+            }
+            if let Some(top) = self.player(who).library.last().copied() {
+                let def = self.objects[top].def;
+                self.emit(Event::Revealed { obj: top, def });
+                revealed.push((who, top, self.pool.get(def).mana_cost.mana_value()));
+            }
+        }
+        let mine = revealed.iter().find(|r| r.0 == p).map(|r| r.2);
+        let theirs = revealed.iter().find(|r| r.0 != p).map(|r| r.2);
+        let won = match (mine, theirs) {
+            (Some(m), Some(t)) => m > t,
+            (Some(_), None) => opp != p,
+            (None, _) => false,
+        };
+        revealed.sort_by_key(|r| r.0 != self.active_player);
+        for (who, card, _) in revealed {
+            let def = self.objects[card].def;
+            let top = self.choose_mid(
+                who,
+                DecisionKind::TopOrBottom { def },
+                vec![Choice::Accept, Choice::Decline],
+            ) == 0;
+            if !top {
+                let lib = &mut self.player_mut(who).library;
+                if let Some(i) = lib.iter().position(|c| *c == card) {
+                    let c = lib.remove(i);
+                    lib.insert(0, c);
+                }
+            }
+        }
+        won
+    }
+
+    /// CR 701.63a: `id` endures `n`: its controller chooses `n` +1/+1
+    /// counters on it (`choose "1"`) or an `n`/`n` white Spirit token
+    /// (`choose "2"`). One that has left the battlefield gets no
+    /// counters; its last controller creates the token. Endure 0 does
+    /// nothing (CR 701.63b).
+    #[cold]
+    #[inline(never)]
+    fn endure(&mut self, ctx: &mut EffectCtx, id: ObjId, n: u32, token: crate::card::CardRef) {
+        if n == 0 {
+            return;
+        }
+        let here = self
+            .objects
+            .get(id)
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map(|o| o.controller);
+        let Some(p) = here.or_else(|| self.lki.get(&id).map(|l| l.object.controller)) else {
+            return;
+        };
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map_or(token, |o| o.def);
+        let counters = here.is_some()
+            && self.choose_mid(
+                p,
+                DecisionKind::ChooseOption { def },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+            ) == 0;
+        if counters {
+            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            return;
+        }
+        // CR 614.1a: token-creation replacement effects apply.
+        for (d, k) in self.tokens_to_create(p, token, 1) {
+            for _ in 0..k {
+                let new = self.create_token_with(d, p, false);
+                // An X/X Spirit: the 0/0 made that size.
+                if d == token
+                    && self.objects.contains_key(new)
+                    && self
+                        .pool
+                        .get(token)
+                        .printed
+                        .is_some_and(|c| u32::try_from(c.power).ok() != Some(n))
+                {
+                    let size = i32::try_from(n).unwrap_or(i32::MAX);
+                    self.effect_on(
+                        ctx,
+                        new,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(size),
+                            toughness: PtValue::Fixed(size),
+                        }],
+                        Duration::Permanent,
+                    );
+                }
+                ctx.created = Some(new);
+            }
+        }
+    }
+
+    fn explore(&mut self, ctx: &EffectCtx, id: ObjId) {
+        self.before_connive_or_explore(id, true);
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        let p = o.controller;
+        let Some(top) = self.player(p).library.last().copied() else {
+            // CR 701.44b: nothing revealed is a nonland card.
+            self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+            return;
+        };
+        let land = self.pool.get(self.objects[top].def).is_land();
+        let top_def = self.objects[top].def;
+        self.emit(Event::Revealed {
+            obj: top,
+            def: top_def,
+        });
+        if land {
+            // The revealed land is known in its new hand too.
+            let new = self.move_object(top, Zone::Hand, false);
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Hand
+            {
+                o.revealed = u8::MAX;
+            }
+            return;
+        }
+        self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+        // A nonland card left on top stays known there (CR 701.20).
+        self.objects[top].revealed = u8::MAX;
+        let def = self.objects[top].def;
+        let k = self.choose_mid(
+            p,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k == 0
+            && self
+                .objects
+                .get(top)
+                .is_some_and(|o| o.zone == Zone::Library)
+        {
+            self.move_object(top, Zone::Graveyard, false);
+        }
+        let _ = ctx;
+    }
+
+    /// `Effect::MoveCounters` (CR 122.5).
+    fn move_counters(
+        &mut self,
+        ctx: &EffectCtx,
+        from: Recipient,
+        to: Recipient,
+        kind: Option<CounterKind>,
+        count: Option<u32>,
+    ) {
+        let on_battlefield = |st: &GameState, t: Target| match t {
+            Target::Object(id) => st
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                .then_some(id),
+            Target::Player(_) => None,
+        };
+        let dest: Vec<ObjId> = self
+            .recipients(ctx, to)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        let src = self
+            .recipients(ctx, from)
+            .into_iter()
+            .find_map(|t| on_battlefield(self, t));
+        let counters = match src {
+            Some(id) => self.objects[id].counters.clone(),
+            // "put its counters on ...": as the source last existed.
+            None if from == Recipient::Source => match self.lki.get(&ctx.source) {
+                Some(l) => l.object.counters.clone(),
+                None => return,
+            },
+            // "Whenever another creature you control dies, ... put its
+            // counters on this creature": as that creature last existed.
+            None if from == Recipient::TriggeringObject => {
+                match ctx.trigger_obj.and_then(|o| self.lki.get(&o)) {
+                    Some(l) => l.object.counters.clone(),
+                    None => return,
+                }
+            }
+            None => return,
+        };
+        if dest.is_empty() {
+            return;
+        }
+        // "Move any number of +1/+1 counters": how many, chosen now (most
+        // first, so the engine's default moves them all).
+        let count = if count == Some(crate::card::MOVE_ANY_NUMBER) {
+            let have: u32 = counters
+                .iter()
+                .filter(|(k, _)| kind.is_none_or(|x| x == *k))
+                .map(|(_, n)| *n)
+                .sum();
+            let options: Vec<Choice> = (0..=have).rev().map(Choice::X).collect();
+            let k = self.choose_mid(
+                ctx.controller,
+                DecisionKind::ChooseX { spell: ctx.source },
+                options,
+            );
+            Some(have.saturating_sub(u32::try_from(k).unwrap_or(0)))
+        } else {
+            count
+        };
+        let mut left = count.unwrap_or(u32::MAX);
+        for (k, n) in counters {
+            if kind.is_some_and(|x| x != k) {
+                continue;
+            }
+            let m = n.min(left);
+            if m == 0 {
+                continue;
+            }
+            left -= m;
+            if let Some(id) = src {
+                self.remove_counters(id, k, m);
+            }
+            for d in &dest {
+                self.add_counters(*d, k, m);
+            }
+        }
+    }
+
+    /// Reveal a card where it is in a library (CR 701.20): every player
+    /// knows it until it moves or the library is shuffled
+    /// (`GameObject::revealed`, kept by `determinize`).
+    /// `Effect::DigSplit`: the top `count` cards of a library, one to each
+    /// pile in turn, then the rest.
+    #[allow(clippy::too_many_arguments)]
+    fn dig_split(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: crate::card::Num,
+        of: crate::card::Recipient,
+        reveal: bool,
+        opponent: bool,
+        piles: &[crate::card::SplitDest],
+        rest: Option<crate::card::SplitDest>,
+        alternate: bool,
+    ) {
+        use crate::card::SplitDest;
+        let Some(Target::Player(owner)) = self.recipients(ctx, of).first().copied() else {
+            return;
+        };
+        let n = self.eval_num(count, ctx) as usize;
+        let mut left: Vec<ObjId> = self
+            .player(owner)
+            .library
+            .iter()
+            .rev()
+            .take(n)
+            .copied()
+            .collect();
+        let chooser = if opponent {
+            self.opponent(ctx.controller)
+        } else {
+            ctx.controller
+        };
+        // "Then choose an opponent. They put one on the bottom of your
+        // library." (Memories Returning): every other pick is theirs.
+        // (Two players: the opponent is the one chosen.)
+        let other = alternate.then(|| self.opponent(ctx.controller));
+        let bits = 1u8 << ctx.controller.index().min(7);
+        for id in &left {
+            if reveal {
+                self.reveal_in_library(*id);
+            } else {
+                self.objects[*id].revealed |= bits;
+            }
+        }
+        // Cards kept on top go back last, so they end up on top.
+        let mut on_top: Vec<ObjId> = Vec::new();
+        let put = |s: &mut Self, id: ObjId, d: SplitDest, on_top: &mut Vec<ObjId>| match d {
+            SplitDest::Hand => {
+                s.move_object(id, Zone::Hand, false);
+            }
+            SplitDest::Graveyard => {
+                s.move_object(id, Zone::Graveyard, false);
+            }
+            SplitDest::Bottom => {
+                s.move_object(id, Zone::Library, false);
+            }
+            SplitDest::Exile => {
+                s.move_object(id, Zone::Exile, false);
+            }
+            SplitDest::Top => on_top.push(id),
+        };
+        for (i, d) in piles.iter().enumerate() {
+            if left.is_empty() {
+                break;
+            }
+            let chooser = match other {
+                Some(q) if i % 2 == 1 => q,
+                _ => chooser,
+            };
+            let k = if left.len() == 1 {
+                0
+            } else {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(chooser, DecisionKind::ChooseCard, options)
+            };
+            let id = left.remove(k);
+            put(self, id, *d, &mut on_top);
+            // "... and exile one of them. You may play the exiled card this
+            // turn." (Expressive Iteration): the card exiled is the one a
+            // later sentence names.
+            if matches!(d, SplitDest::Exile) {
+                ctx.created = self.current_object(id);
+            }
+        }
+        if let Some(d) = rest {
+            for id in std::mem::take(&mut left) {
+                put(self, id, d, &mut on_top);
+            }
+        }
+        // The kept cards are still in the library: back to the top, over
+        // anything left in place (a card already there stays, still known
+        // to the player who looked).
+        for id in on_top.into_iter().rev() {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Library)
+                && self.player(owner).library.last() != Some(&id)
+            {
+                self.move_object(id, Zone::Library, true);
+            }
+        }
+    }
+
+    /// `Effect::Piles` (CR 700.3): the separator puts cards in the first
+    /// pile one at a time (`choose "X"`, then `choose done` in a scenario;
+    /// the rest make the second pile), then the chooser picks a pile
+    /// (`choose "1"` or `"2"`): it goes to the controller's hand, the
+    /// other to their graveyard, or as `form` says (`PileForm`).
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // one pile form after another
+    fn piles(
+        &mut self,
+        form: crate::card::PileForm,
+        ctx: &mut EffectCtx,
+        count: crate::card::Num,
+        reveal: bool,
+        face_down: bool,
+        separator: Option<crate::card::Recipient>,
+        opponent_chooses: bool,
+    ) {
+        use crate::card::PileForm;
+        let shown = |pairs: &[(ObjId, ObjId)], id: ObjId| {
+            pairs.iter().find(|(a, _)| *a == id).map_or(id, |(_, s)| *s)
+        };
+        let me = ctx.controller;
+        let separator = match separator {
+            None => me,
+            Some(r) => match self.recipients(ctx, r).first() {
+                Some(Target::Player(p)) => *p,
+                _ => return,
+            },
+        };
+        let n = self.eval_num(count, ctx) as usize;
+        let top = |st: &Self, n: usize| -> Vec<ObjId> {
+            st.player(me)
+                .library
+                .iter()
+                .rev()
+                .take(n)
+                .copied()
+                .collect()
+        };
+        // Each card the resolution moved is shown in a decision as the
+        // object it was before (it existed before the resolution began):
+        // (object, shown).
+        let mut shown_as: Vec<(ObjId, ObjId)> = Vec::new();
+        let mut cards: Vec<ObjId> = match form {
+            // "those cards": what the resolution exiled, still in exile.
+            PileForm::ExiledToBattlefield => {
+                shown_as = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                        .map(|m| (m.new, m.old))
+                        .filter(|(id, _)| {
+                            self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile)
+                        })
+                        .collect()
+                });
+                shown_as.iter().map(|(id, _)| *id).collect()
+            }
+            PileForm::TwoFaceDown => top(self, n.saturating_mul(2)),
+            _ => top(self, n),
+        };
+        // "Exile the top five cards of your library" (the exiled cards are
+        // new objects, CR 400.7); the two face-down piles are exiled face
+        // down, their controller looking at them (CR 406.3).
+        if matches!(form, PileForm::TwoFaceDown | PileForm::PlayFree) {
+            let moved: Vec<(ObjId, ObjId)> = cards
+                .into_iter()
+                .map(|id| (self.move_object(id, Zone::Exile, false), id))
+                .collect();
+            shown_as = moved
+                .into_iter()
+                .filter(|(id, _)| self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile))
+                .collect();
+            cards = shown_as.iter().map(|(id, _)| *id).collect();
+            if form == PileForm::TwoFaceDown {
+                for id in &cards {
+                    self.turn_face_down_in_exile(*id, crate::card::ExileFace::Look, me);
+                }
+            }
+        }
+        let (first, second) = if form == PileForm::TwoFaceDown {
+            // The first three exiled are one pile, the next three the other;
+            // their controller turns a pile of their choice face up.
+            let second = cards.split_off(n.min(cards.len()));
+            let def = self.source_def(ctx);
+            let k = self.choose_mid(
+                me,
+                DecisionKind::ChooseOption { def },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+            );
+            let up = if k == 0 { &cards } else { &second };
+            for id in up.clone() {
+                if let Some(o) = self.objects.get_mut(id) {
+                    o.marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
+                }
+                self.reveal_in_library(id);
+            }
+            (cards, second)
+        } else {
+            // The separator looks at them (CR 700.3: a pile is known to the
+            // player who made it).
+            // Cards exiled face up are seen by every player (CR 406.3).
+            let public =
+                reveal || matches!(form, PileForm::ExiledToBattlefield | PileForm::PlayFree);
+            let bits = 1u8 << separator.index().min(7);
+            for id in &cards {
+                if public {
+                    self.reveal_in_library(*id);
+                } else {
+                    self.objects[*id].revealed |= bits;
+                }
+            }
+            let mut first: Vec<ObjId> = Vec::new();
+            let mut second = cards;
+            while !second.is_empty() {
+                let mut options: Vec<Choice> = second
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(shown(&shown_as, *id))))
+                    .collect();
+                options.push(Choice::Done);
+                let k = self.choose_mid(separator, DecisionKind::ChooseCard, options);
+                match second.get(k).copied() {
+                    Some(id) => {
+                        second.retain(|c| *c != id);
+                        first.push(id);
+                    }
+                    None => break,
+                }
+            }
+            // "a face-down pile and a face-up pile": the second pile is
+            // revealed to every player.
+            if face_down && !reveal {
+                for id in &second {
+                    self.reveal_in_library(*id);
+                }
+            }
+            (first, second)
+        };
+        let chooser = if opponent_chooses {
+            self.opponent(me)
+        } else {
+            me
+        };
+        let def = self.source_def(ctx);
+        let k = self.choose_mid(
+            chooser,
+            DecisionKind::ChooseOption { def },
+            vec![Choice::Mode(0), Choice::Mode(1)],
+        );
+        let (chosen, rest) = if k == 0 {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        match form {
+            PileForm::HandGraveyard | PileForm::TwoFaceDown => {
+                for id in chosen {
+                    self.move_object(id, Zone::Hand, false);
+                }
+                for id in rest {
+                    self.move_object(id, Zone::Graveyard, false);
+                }
+            }
+            // "Put a card from the chosen pile into your hand, then put all
+            // other cards revealed this way on the bottom of your library
+            // in any order."
+            PileForm::OneToHandRestBottom => {
+                let mut others = rest;
+                if !chosen.is_empty() {
+                    let options: Vec<Choice> = chosen
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    let k = if chosen.len() == 1 {
+                        0
+                    } else {
+                        self.choose_mid(me, DecisionKind::ChooseCard, options)
+                    };
+                    let pick = chosen[k.min(chosen.len() - 1)];
+                    others.extend(chosen.iter().copied().filter(|id| *id != pick));
+                    self.move_object(pick, Zone::Hand, false);
+                }
+                self.put_on_bottom_in_order(me, others);
+            }
+            // "onto the battlefield under your control and the rest into
+            // their owners' graveyards".
+            PileForm::ExiledToBattlefield => {
+                for id in chosen {
+                    self.put_onto_battlefield(id, me);
+                }
+                for id in rest {
+                    self.move_object(id, Zone::Graveyard, false);
+                }
+            }
+            // "You may play lands and cast spells from one of those piles
+            // ... without paying its mana cost": cast as the effect
+            // finishes (CR 608.2g); a land on the controller's turn with a
+            // land play left (CR 305.1).
+            PileForm::PlayFree => {
+                for card in chosen {
+                    let Some(o) = self.objects.get(card) else {
+                        continue;
+                    };
+                    if o.zone != Zone::Exile {
+                        continue;
+                    }
+                    if self.pool.get(o.def).is_land() {
+                        if self.active_player != me || !self.may_play_another_land(me) {
+                            continue;
+                        }
+                        let k = self.choose_mid(
+                            me,
+                            DecisionKind::CastFromExile {
+                                card: shown(&shown_as, card),
+                            },
+                            vec![Choice::Accept, Choice::Decline],
+                        );
+                        if k == 0 {
+                            let from = self.objects[card].zone;
+                            let new = self.put_onto_battlefield(card, me);
+                            self.player_mut(me).lands_played_this_turn += 1;
+                            self.emit(Event::LandPlayed {
+                                player: me,
+                                land: new,
+                                from,
+                            });
+                        }
+                    } else {
+                        let s = shown(&shown_as, card);
+                        self.offer_exile_cast_shown(card, AltCast::Free, me, s);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Put `cards` on the bottom of `p`'s library "in any order": `p`
+    /// picks each next card to go under the ones before.
+    fn put_on_bottom_in_order(&mut self, p: PlayerId, mut cards: Vec<ObjId>) {
+        while !cards.is_empty() {
+            let k = if cards.len() == 1 {
+                0
+            } else {
+                let options: Vec<Choice> = cards
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = cards.remove(k.min(cards.len() - 1));
+            self.move_object(id, Zone::Library, false);
+        }
+    }
+
+    pub(super) fn reveal_in_library(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get_mut(id) else {
+            return;
+        };
+        o.revealed = u8::MAX;
+        let def = o.def;
+        self.emit(Event::Revealed { obj: id, def });
+    }
+
+    /// `Effect::PutCard`: move the resolution's card, or its revealed
+    /// cards still in their library, to `to`.
+    fn put_card(&mut self, ctx: &mut EffectCtx, what: CardSet, to: CardDest, random: bool) {
+        let cards: Vec<ObjId> = match what {
+            CardSet::It => ctx.created.into_iter().collect(),
+            CardSet::Revealed => ctx.revealed.clone(),
+            CardSet::OtherRevealed => ctx
+                .revealed
+                .iter()
+                .copied()
+                .filter(|id| Some(*id) != ctx.created)
+                .collect(),
+            CardSet::ItUnlessCast => ctx
+                .created
+                .filter(|id| {
+                    self.exile_casts
+                        .as_ref()
+                        .is_none_or(|e| !e.pending.iter().any(|(_, c, _)| c == id))
+                })
+                .into_iter()
+                .collect(),
+        };
+        let mut cards = cards;
+        if random {
+            rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
+        }
+        let mut last = None;
+        for id in cards {
+            let Some(o) = self.objects.get(id) else {
+                continue;
+            };
+            // "it" may be a card the previous effect moved elsewhere
+            // ("Draw a card and reveal it"); revealed cards move only from
+            // their library.
+            if !matches!(what, CardSet::It | CardSet::ItUnlessCast) && o.zone != Zone::Library {
+                continue;
+            }
+            let (from, owner, seen) = (o.zone, o.owner, o.revealed);
+            let new = match to {
+                CardDest::Hand => {
+                    if from == Zone::Hand {
+                        continue;
+                    }
+                    let new = self.move_object(id, Zone::Hand, false);
+                    // What players saw of it they still know in the hand.
+                    if let Some(o) = self.objects.get_mut(new)
+                        && o.zone == Zone::Hand
+                    {
+                        o.revealed = seen;
+                    }
+                    new
+                }
+                CardDest::Graveyard => {
+                    if from == Zone::Graveyard {
+                        continue;
+                    }
+                    if from == Zone::Hand {
+                        // "If it isn't a land card, discard it" (CR 701.9).
+                        self.discard_card(owner, id);
+                        self.current_object(id).unwrap_or(id)
+                    } else {
+                        self.move_object(id, Zone::Graveyard, false)
+                    }
+                }
+                CardDest::Battlefield { tapped } => {
+                    if from == Zone::Battlefield {
+                        continue;
+                    }
+                    self.put_onto_battlefield_with(
+                        id,
+                        ctx.controller,
+                        super::replace::Enter {
+                            tapped,
+                            ..super::replace::Enter::default()
+                        },
+                    )
+                }
+                CardDest::LibraryBottom => {
+                    if from != Zone::Library {
+                        continue;
+                    }
+                    let lib = &mut self.player_mut(owner).library;
+                    lib.retain(|x| *x != id);
+                    // Each later card goes under the ones before it.
+                    lib.insert(0, id);
+                    self.bump();
+                    id
+                }
+            };
+            last = Some(new);
+        }
+        if what == CardSet::It {
+            ctx.created = last;
+        }
+        // The revealed cards stay listed when one moves ("Put that card
+        // onto the battlefield and the rest on the bottom ... deals
+        // damage to you equal to the number of cards revealed this way",
+        // Madcap Experiment): a moved one is a new object, which only the
+        // count follows; later moves skip it.
+    }
+
+    /// "If that creature was a Human" / "If it's a Human": whether the
+    /// `n`th target matches, judged as it last existed if it has left
+    /// (CR 608.2h).
+    #[allow(clippy::too_many_lines)] // one arm per qualifier
+    fn nth_target_matches(&self, ctx: &EffectCtx, n: u8, filter: &crate::card::ObjFilter) -> bool {
+        // What only the permanent's state on the battlefield answers
+        // ("If it's an enchanted creature", "if it's attacking").
+        fn live_state(f: &crate::card::ObjFilter) -> bool {
+            f.attacking
+                || f.blocking
+                || f.tapped.is_some()
+                || f.status.counter.is_some()
+                || f.status.suspected.is_some()
+                || f.status.enchanted.is_some()
+                || f.status.equipped
+                || f.status.modified
+                || f.status.on.is_some()
+                // "If the creature you control entered this turn", "if
+                // that creature is a token".
+                || f.status.entered_this_turn
+                || f.status.token.is_some()
+                // Every other state qualifier ("if it's face down", "that
+                // attacked this turn"): judged by `status_ok`, not passed
+                // for any target. Those judged above and below on the
+                // characteristics aren't state.
+                || {
+                    let mut q = f.status;
+                    q.toxic = false;
+                    q.spent_colors = false;
+                    q.bound = None;
+                    q.mana_value_x = false;
+                    q.protector = None;
+                    q.warped = false;
+                    q.any()
+                }
+        }
+        // Converge: "if its mana value is less than or equal to the number
+        // of colors of mana spent to cast this spell".
+        let filled;
+        let filter = if filter.status.spent_colors || filter.status.bound.is_some() {
+            let mut g = filter.clone();
+            if g.status.spent_colors {
+                GameState::fill_spent_colors(&mut g, self.spent_on(ctx.source).colors());
+            }
+            // "if its toughness is less than or equal to the number of
+            // cards in your graveyard": the count as the effect happens.
+            if let Some(b) = g.status.bound {
+                let v = self.eval_num(b.n, ctx);
+                GameState::fill_bound(&mut g, v);
+            }
+            filled = g;
+            &filled
+        } else {
+            filter
+        };
+        // "If it's a Spider, ...": the triggering object (CR 608.2h).
+        let id = if n == crate::card::IF_TRIGGER_OBJ {
+            let Some(id) = ctx.trigger_obj else {
+                return false;
+            };
+            id
+        } else {
+            let Some(Target::Object(id)) = ctx.targets.get(usize::from(n)).copied() else {
+                return false;
+            };
+            id
+        };
+        // "If that creature was cast for its warp cost": the permanent
+        // still on the battlefield, kept how it was cast.
+        if filter.status.warped
+            && !self.objects.get(id).is_some_and(|o| {
+                o.zone == Zone::Battlefield && o.alt == crate::state::AltCast::Warp
+            })
+        {
+            return false;
+        }
+        // "If an opponent protects it" (CR 310.8): a battle still on the
+        // battlefield, its protector judged from the effect's controller.
+        if let Some(who) = filter.status.protector {
+            let Some(p) = self
+                .objects
+                .get(id)
+                .filter(|o| o.zone == Zone::Battlefield)
+                .and_then(|_| self.protector(id))
+            else {
+                return false;
+            };
+            let ok = match who {
+                crate::card::Who::You => p == ctx.controller,
+                crate::card::Who::Opponents => p != ctx.controller,
+                crate::card::Who::Any => true,
+            };
+            if !ok {
+                return false;
+            }
+        }
+        // A declined "up to one" target (`Target::none()`) or one that
+        // left with no last known information matches nothing.
+        let controller = match (self.lki.get(&id), self.objects.get(id)) {
+            (Some(l), _) if self.characteristics(id).is_none() => l.object.controller,
+            (_, Some(o)) => o.controller,
+            (Some(l), None) => l.object.controller,
+            (None, None) => return false,
+        };
+        // "If that creature is a token" (CR 111.1), as it last existed if it
+        // has left.
+        if let Some(token) = filter.status.token {
+            let kind = match (self.objects.get(id), self.lki.get(&id)) {
+                (Some(o), _) => o.kind,
+                (None, Some(l)) => l.object.kind,
+                (None, None) => return false,
+            };
+            if (kind == crate::state::ObjKind::Token) != token {
+                return false;
+            }
+        }
+        // "If it was dealt damage this turn": the damage marked on it, as
+        // it last existed if it has left (CR 608.2h).
+        if filter.damaged {
+            let damaged = |o: &crate::state::GameObject| o.damage > 0 || o.deathtouch_damage;
+            let on_battlefield = self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield);
+            let was = if on_battlefield {
+                damaged(&self.objects[id])
+            } else {
+                self.lki.get(&id).is_some_and(|l| damaged(&l.object))
+            };
+            if !was {
+                return false;
+            }
+        }
+        // "If its mana value was 3 or less": as it last existed (CR
+        // 608.2h). A copy's or a face-down permanent's isn't tracked; the
+        // card's own is used.
+        if let Some((cmp, k)) = filter.mana_value
+            && !filter.status.mana_value_x
+        {
+            let def = match self.objects.get(id) {
+                // "Counter target spell if its mana value is ...": on the stack.
+                Some(o) if matches!(o.zone, Zone::Battlefield | Zone::Stack) => Some(o.def),
+                _ => self.lki.get(&id).map(|l| l.object.def),
+            };
+            let Some(def) = def else {
+                return false;
+            };
+            if !cmp.holds(self.pool.get(def).mana_cost.mana_value(), u32::from(k)) {
+                return false;
+            }
+        }
+        self.characteristics_or_lki(id).is_some_and(|c| {
+            filter.matches(id, controller, &c, Some(ctx.source), Some(ctx.controller))
+                // "If that creature has toxic" (CR 702.164), as it last
+                // existed if it has left.
+                && (!filter.status.toxic
+                    || c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), crate::card::AbilityDef::Toxic(_))
+                    }))
+        }) && (!(live_state(filter)
+            || filter.or.as_deref().is_some_and(live_state))
+            // "If that creature is attacking", "If that creature has a
+            // +1/+1 counter on it": its state while it is still on the
+            // battlefield.
+            || (self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.status_ok(filter, id))
+            // "If it was tapped", "If it was attacking": as it last
+            // existed on the battlefield (CR 608.2h).
+            || (filter.status.counter.is_none()
+                && filter.status.suspected.is_none()
+                && self
+                    .objects
+                    .get(id)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+                && self.lki.get(&id).is_some_and(|l| {
+                    l.object.zone == Zone::Battlefield
+                        && filter.tapped.is_none_or(|t| l.object.tapped == t)
+                        && (!filter.attacking || l.attacking)
+                        && (!filter.blocking || l.blocking)
+                        && filter.status.token.is_none_or(|t| {
+                            (l.object.kind == crate::state::ObjKind::Token) == t
+                        })
+                        && (!filter.status.entered_this_turn
+                            || l.object.timestamp >= self.turn_started_at)
+                        && self.lki_status_ok(filter, id, l)
+                })))
+    }
+
+    /// Apply a resolving object's effects in order. For a "both" mode
+    /// (CR 700.2), the second mode's effects see their own targets.
+    pub(super) fn apply_effects(
+        &mut self,
+        ctx: &mut EffectCtx,
+        effects: &[Effect],
+        splits: &[(usize, usize)],
+    ) {
+        for (i, effect) in effects.iter().enumerate() {
+            // A spree mode's third part sees the targets from its own
+            // start (CR 702.172a).
+            match splits.iter().rev().find(|(e, _)| i >= *e).copied() {
+                Some((_, t)) => {
+                    let mut second = EffectCtx {
+                        source: ctx.source,
+                        controller: ctx.controller,
+                        targets: ctx.targets.get(t..).unwrap_or(&[]).to_vec(),
+                        division: ctx.division.clone(),
+                        legal: ctx.legal.get(t..).unwrap_or(&[]).to_vec(),
+                        trigger_obj: ctx.trigger_obj,
+                        trigger_player: ctx.trigger_player,
+                        trigger_amount: ctx.trigger_amount,
+                        created: ctx.created,
+                        revealed: std::mem::take(&mut ctx.revealed),
+                        x: ctx.x,
+                        did: ctx.did,
+                        chosen: ctx.chosen,
+                        couldnt: ctx.couldnt,
+                        created_tokens: std::mem::take(&mut ctx.created_tokens),
+                        counts: ctx.counts,
+                    };
+                    self.apply_effect(&mut second, effect);
+                    ctx.created = second.created;
+                    ctx.created_tokens = second.created_tokens;
+                    ctx.revealed = second.revealed;
+                    ctx.did = second.did;
+                    ctx.chosen = second.chosen;
+                }
+                _ => self.apply_effect(ctx, effect),
             }
         }
     }
@@ -699,23 +20999,9 @@ impl GameState {
     /// Store a replacement or prevention effect until end of turn (CR 614.3,
     /// 615.3). One aimed at a spell's target is locked to that target
     /// (CR 611.2c) and is not created if the target became illegal.
-    fn create_replacement(&mut self, ctx: &EffectCtx, r: &crate::card::ReplacementAbility) {
-        let target = match &r.replaces {
-            Replaces::Damage {
-                to: Affects::Target(i),
-                ..
-            } => {
-                if !ctx.legal.get(*i).copied().unwrap_or(false) {
-                    return;
-                }
-                ctx.targets.get(*i).copied()
-            }
-            _ => None,
-        };
-        let remaining = match r.replacement {
-            Replacement::PreventNext(n) => n,
-            _ => 0,
-        };
+    /// A regeneration shield on `id` until end of turn (CR 701.15): a
+    /// stored replacement of its destruction, used once.
+    fn regenerate(&mut self, ctx: &EffectCtx, id: ObjId) {
         let def = self
             .objects
             .get(ctx.source)
@@ -729,11 +21015,259 @@ impl GameState {
             controller: ctx.controller,
             timestamp,
             duration: Duration::UntilEndOfTurn,
-            ability: r.clone(),
-            target,
-            remaining,
+            ability: crate::card::ReplacementAbility {
+                replaces: Replaces::Destroy {
+                    to: Affects::Target(0),
+                },
+                replacement: Replacement::Regenerate,
+                then: Vec::new(),
+                condition: None,
+                joined: false,
+            },
+            target: Some(Target::Object(id)),
+            remaining: 1,
+            chosen: None,
+            redirect: None,
         });
         self.bump();
+    }
+
+    fn create_replacement(&mut self, ctx: &EffectCtx, r: &crate::card::ReplacementAbility) {
+        // A group of targets: one effect per still-legal target, locked to
+        // it, a divided shield holding that target's share (CR 601.2d).
+        if let Replaces::Damage {
+            to: Affects::Targets(first, count),
+            ..
+        }
+        | Replaces::Damage {
+            from: Some(Affects::Targets(first, count)),
+            ..
+        } = r.replaces
+        {
+            let first = usize::from(first);
+            let end = ctx
+                .targets
+                .len()
+                .min(first.saturating_add(usize::from(count)));
+            for i in first..end {
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    continue;
+                }
+                let share = if count == u8::MAX && !ctx.division.is_empty() {
+                    let n = ctx.division.get(i - first).copied().unwrap_or(0);
+                    if n == 0 {
+                        continue;
+                    }
+                    Some(n)
+                } else {
+                    None
+                };
+                self.store_replacement(ctx, r, Some(ctx.targets[i]), share);
+            }
+            return;
+        }
+        // "If a creature dealt damage this way would die this turn" (CR
+        // 608.2c): one effect locked to each permanent dealt damage so far.
+        if let Replaces::Dies {
+            to: Affects::DamagedThisWay,
+        } = r.replaces
+        {
+            let damaged = self
+                .this_way
+                .as_ref()
+                .map_or_else(Vec::new, |log| log.damaged.clone());
+            for id in damaged {
+                self.store_replacement(ctx, r, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // The one target the effect is locked to (CR 608.2b: an illegal
+        // target means that part of the spell does nothing).
+        let target = match &r.replaces {
+            Replaces::Damage {
+                to: Affects::Target(i),
+                ..
+            }
+            | Replaces::Damage {
+                from: Some(Affects::Target(i) | Affects::OtherThanTarget(_, i)),
+                ..
+            }
+            | Replaces::DamageToAndBy {
+                what: Affects::Target(i),
+                ..
+            }
+            | Replaces::Dies {
+                to: Affects::Target(i),
+            } => {
+                if !ctx.legal.get(*i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(*i).copied()
+            }
+            _ => None,
+        };
+        self.store_replacement(ctx, r, target, None);
+    }
+
+    /// Store `r` until end of turn, locked to `target`; `share` is a
+    /// divided shield's part (CR 601.2d).
+    fn store_replacement(
+        &mut self,
+        ctx: &EffectCtx,
+        r: &crate::card::ReplacementAbility,
+        target: Option<Target>,
+        share: Option<u32>,
+    ) {
+        // CR 614.9 and 608.2b: a redirection to a target that became
+        // illegal does nothing.
+        let redirect = match r.replacement {
+            Replacement::Redirect {
+                to: crate::card::RedirectTo::Target(i),
+                ..
+            } => {
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(i).copied()
+            }
+            // "Choose a creature or planeswalker you control." (Gideon's
+            // Sacrifice): with none, the effect does nothing.
+            Replacement::Redirect {
+                to: crate::card::RedirectTo::ChosenCreatureOrPlaneswalker,
+                ..
+            } => match self.choose_own_creature_or_planeswalker(ctx) {
+                Some(id) => Some(Target::Object(id)),
+                None => return,
+            },
+            _ => None,
+        };
+        // CR 609.7a: a source of the controller's choice is chosen as the
+        // effect is created.
+        let chosen = match &r.replaces {
+            Replaces::Damage {
+                from: Some(Affects::Chosen(f)),
+                ..
+            } => match self.choose_damage_source(ctx, f) {
+                Some(id) => Some(id),
+                None => return,
+            },
+            _ => None,
+        };
+        let remaining = match r.replacement {
+            Replacement::PreventNext(n) => self.eval_num(n, ctx),
+            Replacement::Redirect { next: Some(n), .. } => n,
+            Replacement::PreventNextTime | Replacement::DestroyNextTime => 1,
+            _ => 0,
+        };
+        let remaining = share.unwrap_or(remaining);
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .expect("a resolving spell or its last known information exists");
+        let timestamp = self.tick();
+        let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
+        // "Prevent all damage that sources of the color of your choice
+        // would deal this turn" (Prismatic Strands): the color chosen as
+        // the spell resolved (CR 608.2d), locked into the effect.
+        let mut ability = r.clone();
+        if ctx.chosen != crate::state::Chosen::None {
+            ability.replaces.fill_chosen(ctx.chosen);
+        }
+        self.replacements.push(ReplacementEffect {
+            source: Some(ctx.source),
+            def,
+            controller: ctx.controller,
+            timestamp,
+            duration,
+            ability,
+            target,
+            remaining,
+            chosen,
+            redirect,
+        });
+        self.bump();
+    }
+
+    /// The controller chooses a creature or planeswalker they control (not
+    /// a target): `None` if they control none.
+    fn choose_own_creature_or_planeswalker(&mut self, ctx: &EffectCtx) -> Option<ObjId> {
+        let cands: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.objects[*id].controller == ctx.controller
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_creature() || c.is_planeswalker())
+            })
+            .collect();
+        match cands.len() {
+            0 => None,
+            1 => Some(cands[0]),
+            _ => {
+                let options: Vec<Choice> = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                cands.get(k).copied()
+            }
+        }
+    }
+
+    /// CR 609.7a: the controller chooses a source of damage matching `f`:
+    /// a permanent or a spell on the stack. `None` if there is none.
+    fn choose_damage_source(
+        &mut self,
+        ctx: &EffectCtx,
+        f: &crate::card::ObjFilter,
+    ) -> Option<ObjId> {
+        let f = self.chosen_filter(f, ctx);
+        let spells = self
+            .stack
+            .iter()
+            .copied()
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.ability.is_none()));
+        let cands: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .chain(spells)
+            .filter(|id| {
+                let Some(o) = self.objects.get(*id) else {
+                    return false;
+                };
+                self.characteristics(*id).is_some_and(|c| {
+                    f.matches(
+                        *id,
+                        o.controller,
+                        &c,
+                        Some(ctx.source),
+                        Some(ctx.controller),
+                    )
+                })
+            })
+            .collect();
+        match cands.len() {
+            0 => None,
+            1 => Some(cands[0]),
+            _ => {
+                // Offered like other objects an effect acts on as it
+                // resolves: a permanent, or a card (a spell on the stack).
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| match self.objects[*id].zone {
+                        Zone::Battlefield => Choice::Sacrifice(*id),
+                        _ => Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        },
+                    })
+                    .collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                cands.get(k).copied()
+            }
+        }
     }
 }
 
@@ -744,10 +21278,128 @@ pub(super) struct EffectCtx {
     pub source: ObjId,
     pub controller: PlayerId,
     pub targets: Vec<Target>,
+    /// Per target of a variable group: the damage or counters the caster
+    /// divided onto it (CR 601.2d); empty if nothing is divided.
+    pub division: Vec<u32>,
     /// Per target: still legal on resolution (CR 608.2b).
     pub legal: Vec<bool>,
     pub trigger_obj: Option<ObjId>,
     pub trigger_player: Option<PlayerId>,
+    /// The triggering event's amount, for "that much".
+    pub trigger_amount: u32,
+    /// The object the most recent effect of this resolution created or
+    /// moved (a token, an exiled card), for "sacrifice it" clauses that
+    /// follow (`Recipient::CreatedObject`).
+    pub created: Option<ObjId>,
+    /// The tokens the most recent token-creating effect of this resolution
+    /// created ("those tokens", `Recipient::CreatedTokens`).
+    pub created_tokens: SmallVec<[ObjId; 2]>,
+    /// The cards revealed this way, in the order revealed, still in their
+    /// library ("Put all cards revealed this way into your hand",
+    /// `Effect::RevealUntil`).
+    pub revealed: Vec<ObjId>,
+    /// X of the resolving spell (CR 107.3); 0 for abilities.
+    pub x: u32,
+    /// Whether the last optional action ("you may pay {1}") happened, for
+    /// "If you do"; true until one is declined, so "if you do" after a
+    /// mandatory action ("Sacrifice this creature. If you do, ...")
+    /// follows it.
+    pub did: bool,
+    /// What the controller chose as this resolution went ("Choose a
+    /// creature type.", CR 608.2d), for the filters and effects that refer
+    /// to it later in the resolution.
+    pub chosen: Chosen,
+    /// Players who couldn't do what the last per-player effect asked
+    /// ("each opponent discards a card. For each opponent who can't, you
+    /// draw a card"): those with too few cards in hand to discard.
+    pub couldnt: u32,
+    /// The definition whose counts `Num::Count` indexes when not the
+    /// source's: an ability another card granted it (Galuf's Final Act's
+    /// "equal to its power"), or a spliced card.
+    pub counts: Option<crate::card::CardRef>,
+}
+
+/// One permission to play the top card of a library
+/// (`GameState::top_permissions`).
+#[derive(Copy, Clone, Debug)]
+pub(super) struct TopPerm {
+    /// The permanent and ability giving it; `None` for one given until end
+    /// of turn (`Effect::TopPermission`).
+    pub src: Option<(ObjId, crate::card::AbilityId)>,
+    /// "Once each turn": used up as a spell is cast by it.
+    pub once: bool,
+    /// "you may cast it as though it had flash".
+    pub flash: bool,
+    /// "pay life equal to its mana value rather than pay its mana cost".
+    pub life: bool,
+}
+
+/// How a permission to cast a spell without paying its mana cost is used
+/// (`GameState::free_cast_permission`).
+#[derive(Copy, Clone, Debug)]
+pub(super) enum FreeUse {
+    /// Nothing to record: any number of spells, or the next spell's
+    /// permission, which casting the spell uses up.
+    Any,
+    /// A once-each-turn permission of this source and ability, recorded as
+    /// used (`activated_once`).
+    Once(ObjId, crate::card::AbilityId),
+}
+
+/// The ways to divide `total` among `k` targets, each getting at least 1
+/// (CR 601.2d), in lexicographic order. Past `MAX_SET_OPTIONS` ways only
+/// the even split and those giving one target all but the minimum to the
+/// others are offered.
+pub(super) fn divisions(total: u32, k: usize) -> Vec<Vec<u32>> {
+    fn rec(left: u32, k: usize, cur: &mut Vec<u32>, out: &mut Vec<Vec<u32>>, cap: usize) -> bool {
+        if out.len() > cap {
+            return false;
+        }
+        if k == 1 {
+            cur.push(left);
+            out.push(cur.clone());
+            cur.pop();
+            return true;
+        }
+        let k32 = u32::try_from(k).unwrap_or(u32::MAX);
+        for n in 1..=left.saturating_sub(k32 - 1) {
+            cur.push(n);
+            let ok = rec(left - n, k - 1, cur, out, cap);
+            cur.pop();
+            if !ok {
+                return false;
+            }
+        }
+        true
+    }
+    let k32 = u32::try_from(k).unwrap_or(u32::MAX);
+    if k == 0 || total < k32 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    if rec(
+        total,
+        k,
+        &mut Vec::with_capacity(k),
+        &mut out,
+        super::MAX_SET_OPTIONS,
+    ) {
+        return out;
+    }
+    let mut out: Vec<Vec<u32>> = (0..k)
+        .map(|j| {
+            (0..k)
+                .map(|i| if i == j { total - (k32 - 1) } else { 1 })
+                .collect()
+        })
+        .collect();
+    let even: Vec<u32> = (0..k32)
+        .map(|i| total / k32 + u32::from(i < total % k32))
+        .collect();
+    if !out.contains(&even) {
+        out.push(even);
+    }
+    out
 }
 
 /// A canonical payment plan: which sources to tap, and for what, so that
@@ -757,7 +21409,131 @@ pub(super) struct EffectCtx {
 /// Mana sources, inline for typical board sizes.
 pub(super) type Sources = SmallVec<[(ObjId, Mana); 12]>;
 
+/// `mana_sources_ref`'s list: the cache's own, borrowed, or one worked out
+/// now.
+pub(super) enum SourcesRef<'a> {
+    Cached(std::cell::Ref<'a, Sources>),
+    Fresh(Sources),
+}
+
+impl std::ops::Deref for SourcesRef<'_> {
+    type Target = Sources;
+
+    fn deref(&self) -> &Sources {
+        match self {
+            SourcesRef::Cached(s) => s,
+            SourcesRef::Fresh(s) => s,
+        }
+    }
+}
+
+/// `sources` less the permanents in `gone` (tapped for a cost).
+pub(super) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
+    sources
+        .iter()
+        .filter(|(s, _)| !gone.contains(s))
+        .copied()
+        .collect()
+}
+
+/// The first index of the ids that stand for restricted mana in a pool
+/// (`GameState::restricted_pool`) among payment sources: past any arena
+/// slot, so no object has one.
+const POOL_UNIT_BASE: u64 = 0xFFFF_0000;
+
+/// The source id of the `i`th unit of `GameState::restricted_pool`.
+pub(super) fn pool_unit_id(i: usize) -> ObjId {
+    let i = u64::try_from(i).unwrap_or(0xFFFF);
+    ObjId::from(slotmap::KeyData::from_ffi(
+        (1u64 << 32) | (POOL_UNIT_BASE + i),
+    ))
+}
+
+/// Which unit of the restricted pool a source id stands for, if any.
+pub(super) fn pool_unit_index(id: ObjId) -> Option<usize> {
+    use slotmap::Key;
+    let idx = id.data().as_ffi() & 0xFFFF_FFFF;
+    idx.checked_sub(POOL_UNIT_BASE)
+        .and_then(|i| usize::try_from(i).ok())
+}
+
+/// What mana is being spent on, for restricted mana (CR 106.6).
+#[derive(Copy, Clone)]
+enum Spend<'a> {
+    /// Casting a spell with these characteristics: the card (or the spell
+    /// on the stack) `.1`, for where it is cast from and how
+    /// (`GameState::spell_ways`).
+    Spell(&'a crate::state::Characteristics, ObjId),
+    /// The same spell, as it would be with its kicker paid: weighing
+    /// whether the kicker can be (`GameState::kicker_payable`).
+    Kicking(&'a crate::state::Characteristics, ObjId),
+    /// Activating an ability of a source with these characteristics
+    /// (`None`: not known), of the kind `.1` (`SpendWays::of_ability`;
+    /// empty when not known).
+    Ability(
+        Option<&'a crate::state::Characteristics>,
+        crate::card::SpendWays,
+    ),
+    /// Foretelling a card (CR 702.143a).
+    Foretell,
+    /// A special action: unlocking a door (`SpendWays::UNLOCK`) or turning
+    /// a permanent face up (`FACE_UP`), with the cost's symbols.
+    Special(crate::card::SpendWays),
+}
+
+/// {3}: what a face-down spell costs (CR 702.37c).
+fn three() -> ManaRequirement {
+    ManaRequirement {
+        generic: 3,
+        ..ManaRequirement::default()
+    }
+}
+
+/// Apply a cost change to the generic part (CR 601.2f): a reduction
+/// takes off generic mana only, and never below zero.
+fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
+    let g = i64::from(req.generic) + i64::from(delta);
+    req.generic = u32::try_from(g.max(0)).unwrap_or(u32::MAX);
+}
+
 fn payment_plan_from(
+    sources: &[(ObjId, Mana)],
+    pool: &crate::mana::ManaPool,
+    req: &ManaRequirement,
+    life: i32,
+) -> Option<Sources> {
+    if req.is_plain() {
+        return plain_payment_plan(sources, pool, req);
+    }
+    resolve_payment(sources, pool, req, life).map(|(plan, _, _)| plan)
+}
+
+/// The first expansion of `req` (hybrid and Phyrexian symbols resolved,
+/// see `ManaRequirement::expansions`) that `sources` and `pool` can pay
+/// with life to spare (CR 119.4): the plan, the plain requirement, and the
+/// life to pay.
+pub(super) fn resolve_payment(
+    sources: &[(ObjId, Mana)],
+    pool: &crate::mana::ManaPool,
+    req: &ManaRequirement,
+    life: i32,
+) -> Option<(Sources, ManaRequirement, u32)> {
+    if req.is_plain() {
+        return plain_payment_plan(sources, pool, req).map(|p| (p, *req, 0));
+    }
+    // `{S}` needs to know which sources are snow: `snow_payment`.
+    if req.snow > 0 {
+        return None;
+    }
+    req.expansions().into_iter().find_map(|(r, l)| {
+        if i64::from(l) > i64::from(life) {
+            return None;
+        }
+        plain_payment_plan(sources, pool, &r).map(|p| (p, r, l))
+    })
+}
+
+fn plain_payment_plan(
     sources: &[(ObjId, Mana)],
     pool: &crate::mana::ManaPool,
     req: &ManaRequirement,
@@ -765,10 +21541,10 @@ fn payment_plan_from(
     let mut pool = *pool;
     let mut sources: Sources = SmallVec::from_slice(sources);
     let mut tapped = Sources::new();
-    let mut take = |sources: &mut Sources, pos: usize| {
+    let take = |sources: &mut Sources, pos: usize| -> (ObjId, Mana) {
         let (id, mana) = sources[pos];
         sources.retain(|(s, _)| *s != id);
-        tapped.push((id, mana));
+        (id, mana)
     };
     for (ci, need) in req.colored.iter().enumerate() {
         let mut need = *need;
@@ -778,8 +21554,16 @@ fn payment_plan_from(
         while need > 0 {
             let pos = sources
                 .iter()
-                .position(|(_, m)| matches!(m, Mana::Colored(c) if *c as usize == ci))?;
-            take(&mut sources, pos);
+                .position(|(_, m)| matches!(m, Mana::Colored(c) if *c as usize == ci))
+                .or_else(|| sources.iter().position(|(_, m)| *m == Mana::Any))?;
+            let (id, mana) = take(&mut sources, pos);
+            // An any-color source pays as the color needed.
+            let mana = if mana == Mana::Any {
+                Mana::Colored(crate::mana::Color::ALL[ci])
+            } else {
+                mana
+            };
+            tapped.push((id, mana));
             need -= 1;
         }
     }
@@ -789,7 +21573,7 @@ fn payment_plan_from(
     need -= from_pool;
     while need > 0 {
         let pos = sources.iter().position(|(_, m)| *m == Mana::Colorless)?;
-        take(&mut sources, pos);
+        tapped.push(take(&mut sources, pos));
         need -= 1;
     }
     let mut generic = req.generic;
@@ -799,8 +21583,55 @@ fn payment_plan_from(
         if sources.is_empty() {
             return None;
         }
-        take(&mut sources, 0);
+        let (id, mana) = take(&mut sources, 0);
+        tapped.push((
+            id,
+            if mana == Mana::Any {
+                Mana::Colorless
+            } else {
+                mana
+            },
+        ));
         generic -= 1;
     }
     Some(tapped)
+}
+
+/// CR 608.2b: a spell or ability with targets, all of them now illegal,
+/// doesn't resolve. Declined optional targets (`Target::none`) are not
+/// targets; with none chosen it resolves.
+pub(super) fn all_illegal(legal: &[bool], targets: &[Target]) -> bool {
+    let mut any = false;
+    for (l, t) in legal.iter().zip(targets) {
+        if t.is_none() {
+            continue;
+        }
+        if *l {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
+/// Where each part of a combined mode after the first begins among its
+/// targets (`Mode::split`, `split2`, `more`).
+pub(super) fn mode_target_starts(m: &crate::card::Mode) -> SmallVec<[usize; 4]> {
+    m.split
+        .into_iter()
+        .chain(m.split2)
+        .chain(m.more.iter().copied())
+        .map(|(_, t)| usize::from(t))
+        .collect()
+}
+
+/// Whether a card's mana value `mv` fits a free cast's filter: "with mana
+/// value 3 or less", "with mana value 1 or 2" (Founding the Third Path).
+/// The mana value isn't a characteristic `ObjFilter::matches` sees.
+fn mv_fits(f: &crate::card::ObjFilter, mv: u32) -> bool {
+    f.mana_value
+        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+        && f.status
+            .mana_value_range
+            .is_none_or(|(lo, hi)| mv == u32::from(lo) || mv == u32::from(hi))
 }

@@ -32,7 +32,7 @@ impl GameState {
             self.control_sources as usize,
             self.battlefield
                 .iter()
-                .filter(|id| self.pool.get(self.objects[**id].def).has_control_static())
+                .filter(|id| self.flags_of(&self.objects[**id]).has_control_static())
                 .count(),
             "control source count out of sync with the battlefield"
         );
@@ -51,7 +51,7 @@ impl GameState {
         }
         for id in &self.battlefield {
             let o = &self.objects[*id];
-            if !self.pool.get(o.def).has_control_static() {
+            if !self.flags_of(o).has_control_static() {
                 continue;
             }
             // Read through current characteristics: an ability Humility
@@ -121,8 +121,12 @@ impl GameState {
             o.controlled_since_turn_start = false;
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
-            self.bump();
+            // "You control" filters read the controller.
+            self.cbump();
             self.emit(Event::ControlChanged { obj: id, from, to });
+            if !self.linked_exiles.is_empty() {
+                self.grant_exile_looks(id, to);
+            }
         }
     }
 
@@ -132,9 +136,19 @@ impl GameState {
         let Some(c) = self.combat.as_mut() else {
             return;
         };
-        c.attackers.retain(|a| a.id != id);
+        // It and its blockers still attacked or blocked this combat.
+        if let Some(i) = c.attackers.iter().position(|a| a.id == id) {
+            let a = c.attackers.remove(i);
+            c.left.push(id);
+            c.left.extend(a.blockers);
+        } else if c.attackers.iter().any(|a| a.blockers.contains(&id)) {
+            c.left.push(id);
+        }
         for a in &mut c.attackers {
             a.blockers.retain(|b| *b != id);
         }
+        // Filters on attacking and blocking creatures see the change (a
+        // regenerated attacker is no longer attacking).
+        self.combat_bump();
     }
 }

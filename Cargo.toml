@@ -9,6 +9,10 @@ members = [
     "crates/mtg-sim",
     "crates/mtg-arena",
     "crates/mtg-cli",
+    "crates/mtg-py",
+    "crates/mtg-mcp",
+    "crates/mtg-review",
+    "crates/mtg-bench",
 ]
 
 [workspace.package]
@@ -31,8 +35,11 @@ slotmap = { version = "1", features = ["serde"] }
 smallvec = { version = "1", features = ["union", "const_generics", "serde"] }
 rand = "0.9"
 rand_chacha = "0.9"
+regex = "1"
 rayon = "1"
 thiserror = "2"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+numpy = "0.30"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

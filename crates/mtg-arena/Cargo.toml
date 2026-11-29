@@ -10,7 +10,7 @@ description = "Records MTG Arena matches from the client log and translates them
 [dependencies]
 anyhow.workspace = true
 flate2.workspace = true
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde.workspace = true
 serde_json.workspace = true
 

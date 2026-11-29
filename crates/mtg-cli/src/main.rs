@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use mtg_core::card::m1_pool;
 use mtg_core::record::GameRecord;
+use mtg_dsl::builtin_pool;
 
 mod arena;
 mod play;
@@ -41,6 +41,10 @@ enum Command {
         /// Agent for player 2.
         #[arg(long, default_value = "random")]
         agent2: String,
+        /// Write each game's record (JSON) into this directory, for
+        /// `mtg-review`.
+        #[arg(long)]
+        record_dir: Option<PathBuf>,
     },
     /// Play a game in the terminal against a baseline agent.
     Play {
@@ -58,6 +62,12 @@ enum Command {
     },
     /// Re-simulate a game record (JSON) and print its event log.
     Replay { record: PathBuf },
+    /// Print a deck list: a built-in deck, or `random` / `random:<seed>`.
+    Deck {
+        name: String,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+    },
     /// List built-in decks.
     Decks,
     /// Run scenario files (or directories of them). Defaults to the
@@ -79,6 +89,7 @@ enum Command {
     },
 }
 
+#[allow(clippy::too_many_lines)]
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
@@ -95,6 +106,20 @@ fn main() -> Result<()> {
             agent,
             seed,
         } => play::run(&deck, &opponent, &agent, seed)?,
+        Command::Deck { name, seed } => {
+            let pool = builtin_pool();
+            let Some(deck) = mtg_sim::decks::by_name_seeded(&pool, &name, seed) else {
+                bail!("unknown deck {name}");
+            };
+            let mut counts: std::collections::BTreeMap<&str, usize> =
+                std::collections::BTreeMap::new();
+            for r in &deck {
+                *counts.entry(&pool.get(*r).name).or_insert(0) += 1;
+            }
+            for (n, c) in &counts {
+                println!("{c:>2} {n}");
+            }
+        }
         Command::Sim {
             deck1,
             deck2,
@@ -103,12 +128,13 @@ fn main() -> Result<()> {
             logging,
             agent1,
             agent2,
+            record_dir,
         } => {
-            let pool = Arc::new(m1_pool());
-            let Some(d1) = mtg_sim::decks::by_name(&pool, &deck1) else {
+            let pool = Arc::new(builtin_pool());
+            let Some(d1) = mtg_sim::decks::by_name_seeded(&pool, &deck1, seed) else {
                 bail!("unknown deck {deck1}");
             };
-            let Some(d2) = mtg_sim::decks::by_name(&pool, &deck2) else {
+            let Some(d2) = mtg_sim::decks::by_name_seeded(&pool, &deck2, seed + 1) else {
                 bail!("unknown deck {deck2}");
             };
             for a in [&agent1, &agent2] {
@@ -116,7 +142,36 @@ fn main() -> Result<()> {
                     bail!("unknown agent {a} (random, greedy, first)");
                 }
             }
-            let stats = mtg_sim::batch(&pool, &[d1, d2], games, seed, logging, [&agent1, &agent2]);
+            if let Some(dir) = &record_dir {
+                std::fs::create_dir_all(dir)
+                    .with_context(|| format!("creating {}", dir.display()))?;
+            }
+            let (a1, a2, dk1, dk2) = (agent1.clone(), agent2.clone(), deck1.clone(), deck2.clone());
+            let on_game = |s: &mtg_sim::GameSummary| {
+                let Some(dir) = &record_dir else {
+                    return;
+                };
+                let mut rec = s.record.clone();
+                rec.meta.extend([
+                    ("agent_a".to_string(), a1.clone()),
+                    ("agent_b".to_string(), a2.clone()),
+                    ("deck_a".to_string(), dk1.clone()),
+                    ("deck_b".to_string(), dk2.clone()),
+                    ("source".to_string(), "mtg sim".to_string()),
+                ]);
+                if let Ok(text) = serde_json::to_string(&rec) {
+                    let _ = std::fs::write(dir.join(format!("sim-{}.json", s.seed)), text);
+                }
+            };
+            let stats = mtg_sim::batch_with(
+                &pool,
+                &[d1, d2],
+                games,
+                seed,
+                logging,
+                [&agent1, &agent2],
+                &on_game,
+            );
             println!(
                 "{deck1} ({agent1}) vs {deck2} ({agent2}): {} games, seeds {seed}..",
                 stats.games
@@ -149,7 +204,7 @@ fn main() -> Result<()> {
         }
         Command::Scenario { paths, verbose } => run_scenarios(paths, verbose),
         Command::Bench { warmup, iterations } => {
-            let pool = Arc::new(m1_pool());
+            let pool = Arc::new(builtin_pool());
             let decks = [
                 mtg_sim::decks::by_name(&pool, "mono-red").unwrap(),
                 mtg_sim::decks::by_name(&pool, "mono-green").unwrap(),
@@ -161,7 +216,7 @@ fn main() -> Result<()> {
             let text = std::fs::read_to_string(&record)
                 .with_context(|| format!("reading {}", record.display()))?;
             let rec: GameRecord = serde_json::from_str(&text).context("parsing record")?;
-            let pool = Arc::new(m1_pool());
+            let pool = Arc::new(builtin_pool());
             let engine = rec.replay(pool, true)?;
             for (i, e) in engine.state().log.iter().enumerate() {
                 println!("{i:5} {e:?}");
@@ -173,7 +228,7 @@ fn main() -> Result<()> {
 }
 
 fn run_scenarios(paths: Vec<PathBuf>, verbose: bool) {
-    let pool = Arc::new(m1_pool());
+    let pool = Arc::new(builtin_pool());
     let paths = if paths.is_empty() {
         vec![mtg_scenario::corpus_dir()]
     } else {

@@ -5,8 +5,8 @@ use mtg_core::turn::Step;
 use thiserror::Error;
 
 use crate::ast::{
-    Action, Assertion, CardSpec, ObjRef, Position, RunTarget, Scenario, ScriptedAction, SetupSpec,
-    Statement, TargetRef, ZoneSpec, step_by_name, zone_by_name,
+    Action, Assertion, CardSpec, ObjRef, Pick, Position, RunTarget, Scenario, ScriptedAction,
+    SetupSpec, Statement, TargetRef, ZoneSpec, step_by_name, zone_by_name,
 };
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -75,9 +75,18 @@ fn lex_line(line_no: usize, text: &str) -> Result<Vec<Tok>, ParseError> {
                 }
                 out.push(Tok::Str(s));
             }
-            '+' | '-' if text[i..].starts_with("+1/+1") || text[i..].starts_with("-1/-1") => {
-                out.push(Tok::Ident(text[i..i + 5].to_string()));
-                for _ in 0..4 {
+            // A power/toughness counter kind: "+1/+1", "-0/-1", "+1/+2".
+            '+' | '-'
+                if mtg_core::card::CounterKind::PT
+                    .iter()
+                    .any(|(n, ..)| text[i..].starts_with(n)) =>
+            {
+                let len = mtg_core::card::CounterKind::PT
+                    .iter()
+                    .find(|(n, ..)| text[i..].starts_with(n))
+                    .map_or(0, |(n, ..)| n.len());
+                out.push(Tok::Ident(text[i..i + len].to_string()));
+                for _ in 1..len {
                     chars.next();
                 }
             }
@@ -190,6 +199,19 @@ impl Line {
             .or_else(|_| self.fail(format!("expected a non-negative number, found {n}")))
     }
 
+    /// `mode N` (1-based), if present.
+    fn mode(&mut self) -> Result<Option<usize>, ParseError> {
+        if !self.peek_ident("mode") {
+            return Ok(None);
+        }
+        self.pos += 1;
+        let n = self.count()?;
+        if n == 0 {
+            return self.fail("modes are numbered from 1");
+        }
+        Ok(Some(n))
+    }
+
     fn count(&mut self) -> Result<usize, ParseError> {
         let n = self.number()?;
         usize::try_from(n).or_else(|_| self.fail(format!("expected a count, found {n}")))
@@ -240,18 +262,36 @@ impl Line {
     }
 
     /// `"name"` or `A "name"`.
+    /// `[oldest|newest] [A|B] "name"`.
     fn obj_ref(&mut self) -> Result<ObjRef, ParseError> {
+        let pick = if self.peek_ident("oldest") {
+            self.pos += 1;
+            Some(Pick::Oldest)
+        } else if self.peek_ident("newest") {
+            self.pos += 1;
+            Some(Pick::Newest)
+        } else {
+            None
+        };
         let player = if self.peek_player() {
             Some(self.player()?)
         } else {
             None
         };
         let name = self.string()?;
-        Ok(ObjRef { player, name })
+        Ok(ObjRef { player, name, pick })
     }
 
     /// `player A` | `"name"` | `A "name"`.
     fn target_ref(&mut self) -> Result<TargetRef, ParseError> {
+        if self.peek_ident("auto") {
+            self.pos += 1;
+            return Ok(TargetRef::Auto);
+        }
+        if self.peek_ident("none") {
+            self.pos += 1;
+            return Ok(TargetRef::None);
+        }
         if self.peek_ident("player") {
             self.pos += 1;
             return Ok(TargetRef::Player(self.player()?));
@@ -345,6 +385,7 @@ pub fn parse(text: &str) -> Result<Vec<Scenario>, ParseError> {
     Ok(scenarios)
 }
 
+#[allow(clippy::too_many_lines)] // one arm per statement
 fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError> {
     let head = line.ident()?;
     match head.as_str() {
@@ -354,11 +395,33 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
         "seed" => {
             sc.setup.seed = Some(u64::from(line.unsigned()?));
         }
+        "opening" => {
+            line.keyword("hand")?;
+            sc.setup.opening_hand = true;
+        }
         "life" => {
             let p = line.player()?;
             let n = line.number()?;
             let total = i32::try_from(n).or_else(|_| line.fail("life out of range"))?;
             sc.setup.life[p.index()] = Some(total);
+        }
+        "poison" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.poison[p.index()] =
+                u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?;
+        }
+        "speed" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.speed[p.index()] =
+                u8::try_from(line.number()?).or_else(|_| line.fail("speed out of range"))?;
+        }
+        "energy" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.energy[p.index()] =
+                u32::try_from(line.number()?).or_else(|_| line.fail("energy out of range"))?;
         }
         "battlefield" | "hand" | "graveyard" | "library" | "exile" => {
             let zone = zone_by_name(&head).expect("matched zone name");
@@ -440,6 +503,12 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
     } else {
         None
     };
+    let combat = if line.peek_ident("combat") {
+        line.pos += 1;
+        Some(u8::try_from(line.unsigned()?).unwrap_or(u8::MAX))
+    } else {
+        None
+    };
     let player = line.player()?;
     line.colon()?;
     let verb = line.ident()?;
@@ -447,6 +516,178 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "play" => (Action::Play(line.string()?), Some(Step::PrecombatMain)),
         "cast" => {
             let name = line.string()?;
+            let from_graveyard = if line.peek_ident("from") {
+                line.pos += 1;
+                line.keyword("graveyard")?;
+                true
+            } else {
+                false
+            };
+            let evoked = if line.peek_ident("evoked") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let sneaked = if line.peek_ident("sneaked") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let impending = if line.peek_ident("impending") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let webslung = if line.peek_ident("webslung") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let warped = if line.peek_ident("warped") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let free = if line.peek_ident("free") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let dashed = if line.peek_ident("dashed") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            // `prototyped` (CR 702.160), `blitzed` (CR 702.152), and
+            // `prowled` (CR 702.76) name the card's own alternative cost.
+            let alternative = if ["alternative", "prototyped", "blitzed", "prowled"]
+                .iter()
+                .any(|k| line.peek_ident(k))
+            {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let bestowed = if line.peek_ident("bestowed") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let overloaded = if line.peek_ident("overloaded") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let awakened = if line.peek_ident("awakened") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let disturbed = if line.peek_ident("disturbed") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let harmonized = if line.peek_ident("harmonized") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let tapping = if harmonized && line.peek_ident("tapping") {
+                line.pos += 1;
+                Some(line.string()?)
+            } else {
+                None
+            };
+            // A promised gift is kept as the kicker flag (CR 702.174): its
+            // targets count like a kicked spell's.
+            let gift = line.peek_ident("gift");
+            let conspired = if line.peek_ident("conspired") || line.peek_ident("teamwork") || gift {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let other_cost = if line.peek_ident("other_cost") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let face_down = if line.peek_ident("face_down") {
+                line.pos += 1;
+                true
+            } else {
+                false
+            };
+            let kicked = if line.peek_ident("kicked") {
+                line.pos += 1;
+                true
+            } else {
+                gift
+            };
+            let mode = if line.peek_ident("mode") {
+                line.pos += 1;
+                let n = line.count()?;
+                if n == 0 {
+                    return line.fail("modes are numbered from 1");
+                }
+                Some(n)
+            } else {
+                None
+            };
+            let x = if line.peek_ident("x")
+                || line.peek_ident("replicated")
+                || line.peek_ident("multikicked")
+            {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
+            let life_paid = if line.peek_ident("paying_life") {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
+            let sacrifice = if line.peek_ident("sacrificing") {
+                line.pos += 1;
+                Some(line.string()?)
+            } else {
+                None
+            };
+            let discard = if line.peek_ident("discarding") {
+                line.pos += 1;
+                Some(line.string()?)
+            } else {
+                None
+            };
+            let mut splice = Vec::new();
+            if line.peek_ident("splicing") {
+                line.pos += 1;
+                loop {
+                    splice.push(line.string()?);
+                    if line.peek() == Some(&Tok::Comma) {
+                        line.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
             let mut targets = Vec::new();
             if line.peek_ident("targeting") {
                 line.pos += 1;
@@ -459,19 +700,61 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
+            let mut divide = Vec::new();
+            if line.peek_ident("dividing") {
+                line.pos += 1;
+                loop {
+                    divide.push(line.unsigned()?);
+                    if line.peek() == Some(&Tok::Comma) {
+                        line.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
             let respond_to = if line.peek_ident("in") {
                 line.pos += 1;
                 line.keyword("response")?;
                 line.keyword("to")?;
-                Some(line.string()?)
+                let trigger = line.peek_ident("trigger");
+                if trigger {
+                    line.pos += 1;
+                }
+                Some((line.string()?, trigger))
             } else {
                 None
             };
             (
                 Action::Cast {
                     name,
+                    from_graveyard,
+                    evoked,
+                    dashed,
+                    warped,
+                    free,
+                    sneaked,
+                    webslung,
+                    impending,
+                    alternative,
+                    bestowed,
+                    overloaded,
+                    awakened,
+                    disturbed,
+                    harmonized,
+                    tapping,
+                    conspired,
+                    splice,
+                    other_cost,
+                    face_down,
+                    kicked,
+                    mode,
+                    x,
+                    sacrifice,
+                    discard,
                     targets,
+                    divide,
                     respond_to,
+                    life: life_paid,
                 },
                 Some(Step::PrecombatMain),
             )
@@ -479,7 +762,14 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "attack" => {
             let mut names = Vec::new();
             loop {
-                names.push(line.string()?);
+                let name = line.string()?;
+                let at = if line.peek_ident("at") {
+                    line.pos += 1;
+                    Some(line.target_ref()?)
+                } else {
+                    None
+                };
+                names.push((name, at));
                 if !line.comma_or_end()? {
                     break;
                 }
@@ -512,6 +802,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         "discard" => (Action::Discard(line.string()?), Some(Step::Cleanup)),
         "trigger" => {
             let source = line.string()?;
+            let mode = line.mode()?;
             let mut targets = Vec::new();
             if line.peek_ident("targeting") {
                 line.pos += 1;
@@ -524,12 +815,94 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
-            (Action::Trigger { source, targets }, None)
+            let mut divide = Vec::new();
+            if line.peek_ident("dividing") {
+                line.pos += 1;
+                loop {
+                    divide.push(line.unsigned()?);
+                    if line.peek() == Some(&Tok::Comma) {
+                        line.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            (
+                Action::Trigger {
+                    source,
+                    mode,
+                    targets,
+                    divide,
+                },
+                None,
+            )
+        }
+        "surveil" | "scry" => {
+            let mut cards = Vec::new();
+            if line.peek_ident("none") {
+                line.pos += 1;
+            } else {
+                loop {
+                    cards.push(line.string()?);
+                    if line.peek() == Some(&Tok::Comma) {
+                        line.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            (
+                Action::Down {
+                    surveil: verb == "surveil",
+                    cards,
+                },
+                None,
+            )
         }
         "apply" => (Action::Apply(line.string()?), None),
+        "unmorph" => (Action::TurnFaceUp(line.string()?), None),
+        "suspend" => (Action::Suspend(line.string()?), None),
+        "foretell" => (Action::Foretell(line.string()?), None),
+        "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),
+        "unlock" => (Action::Unlock(line.string()?), Some(Step::PrecombatMain)),
+        "wait" => (Action::Wait, Some(Step::PrecombatMain)),
         "activate" => {
+            let of = if line.peek_player() {
+                Some(line.player()?)
+            } else {
+                None
+            };
             let source = line.string()?;
+            let ability = if line.peek_ident("ability") {
+                line.pos += 1;
+                let n = line.count()?;
+                if n == 0 {
+                    return line.fail("abilities are numbered from 1");
+                }
+                Some(n)
+            } else {
+                None
+            };
+            let mode = line.mode()?;
+            let x = if line.peek_ident("x") {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
+            let life_paid = if line.peek_ident("paying_life") {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
             let sacrifice = if line.peek_ident("sacrificing") {
+                line.pos += 1;
+                Some(line.string()?)
+            } else {
+                None
+            };
+            let discard = if line.peek_ident("discarding") {
                 line.pos += 1;
                 Some(line.string()?)
             } else {
@@ -549,12 +922,41 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             }
             (
                 Action::Activate {
+                    of,
                     source,
+                    ability,
+                    mode,
+                    x,
+                    life: life_paid,
                     sacrifice,
+                    discard,
                     targets,
                 },
                 Some(Step::PrecombatMain),
             )
+        }
+        "accept" | "decline" => (
+            Action::YouMay {
+                name: line.string()?,
+                accept: verb == "accept",
+            },
+            None,
+        ),
+        "choose" => {
+            let what = if matches!(line.peek(), Some(Tok::Str(_))) {
+                line.string()?
+            } else {
+                line.ident()?
+            };
+            (Action::Choose(what), None)
+        }
+        "copy" => {
+            if line.peek_ident("nothing") {
+                line.pos += 1;
+                (Action::Copy(None), None)
+            } else {
+                (Action::Copy(Some(line.obj_ref()?)), None)
+            }
         }
         "keep" => {
             let which = line.ident()?;
@@ -577,6 +979,7 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
         line: line.no,
         turn,
         step: explicit_step.or(default_step),
+        combat,
         player,
         action,
         illegal,
@@ -587,6 +990,46 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
 fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
     let what = line.ident()?;
     Ok(match what.as_str() {
+        "monarch" | "initiative" | "daynight" => {
+            let Some(Tok::Ident(want) | Tok::Str(want)) = line.next() else {
+                return line.fail("expected A, B, none, day, night, or neither");
+            };
+            Assertion::Designation {
+                key: what,
+                player: None,
+                want,
+            }
+        }
+        "speed" | "tempted" | "ring_bearer" | "blessing" | "story" | "dungeon" | "completed" => {
+            let p = line.player()?;
+            let mut parts = Vec::new();
+            while let Some(t) = line.next() {
+                parts.push(match t {
+                    Tok::Ident(s) | Tok::Str(s) => s,
+                    Tok::Num(n) => n.to_string(),
+                    _ => return line.fail("expected a value"),
+                });
+            }
+            Assertion::Designation {
+                key: what,
+                player: Some(p),
+                want: parts.join(" / "),
+            }
+        }
+        "energy" => {
+            let p = line.player()?;
+            Assertion::Energy(
+                p,
+                u32::try_from(line.number()?).or_else(|_| line.fail("energy out of range"))?,
+            )
+        }
+        "poison" => {
+            let p = line.player()?;
+            Assertion::Poison(
+                p,
+                u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?,
+            )
+        }
         "life" => {
             let p = line.player()?;
             let n = line.number()?;
@@ -650,7 +1093,12 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
             Assertion::Damage(r, line.unsigned()?)
         }
         "tapped" => Assertion::Tapped(line.obj_ref()?, true),
+        "known" | "unknown" => {
+            let p = line.player()?;
+            Assertion::Known(p, line.string()?, what == "known")
+        }
         "untapped" => Assertion::Tapped(line.obj_ref()?, false),
+        "face_down" | "face_up" => Assertion::ExiledFaceDown(line.string()?, what == "face_down"),
         "winner" => Assertion::Winner(line.player()?),
         "draw" => Assertion::Draw,
         "game_over" => Assertion::GameOver(true),

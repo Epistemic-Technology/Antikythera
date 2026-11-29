@@ -4,18 +4,21 @@
 //! or necessary. Deterministic. Useful as a stronger baseline than random
 //! and as the default opponent in human play.
 
-use mtg_core::card::{AbilityDef, AbilityId, Effect, Keyword, Modification};
+use mtg_core::card::{AbilityDef, AbilityId, CounterKind, Effect, Keyword, Modification};
 use mtg_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use mtg_core::ids::{ObjId, PlayerId};
 use mtg_core::state::{Characteristics, GameState, Target};
 
-use crate::Agent;
+use crate::{ActivationGuard, Agent};
 
-pub struct GreedyAgent;
+#[derive(Default)]
+pub struct GreedyAgent {
+    guard: ActivationGuard,
+}
 
 /// Rough worth of a creature for trade decisions.
 fn value(c: &Characteristics) -> i32 {
-    c.power + c.toughness + i32::try_from(c.keywords.iter().count()).unwrap_or(0)
+    c.power() + c.toughness() + i32::try_from(c.keywords.iter().count()).unwrap_or(0)
 }
 
 /// Whether `a` deals lethal damage to `b` in combat, ignoring first strike.
@@ -23,10 +26,10 @@ fn kills(a: &Characteristics, b: &Characteristics, b_damage: u32) -> bool {
     if b.has(Keyword::Indestructible) {
         return false;
     }
-    if a.power <= 0 {
+    if a.power() <= 0 {
         return false;
     }
-    a.has(Keyword::Deathtouch) || a.power >= b.toughness - i32::try_from(b_damage).unwrap_or(0)
+    a.has(Keyword::Deathtouch) || a.power() >= b.toughness() - i32::try_from(b_damage).unwrap_or(0)
 }
 
 /// Whether `blocker` could legally block `attacker` (evasion only).
@@ -70,7 +73,7 @@ impl GreedyAgent {
             c.attackers
                 .iter()
                 .filter_map(|at| state.characteristics(at.id))
-                .map(|a| a.power.max(0))
+                .map(|a| a.power().max(0))
                 .sum()
         });
         let mut score = 0;
@@ -82,7 +85,7 @@ impl GreedyAgent {
         }
         if incoming >= life {
             // Chump when it keeps us alive.
-            score += a.power.max(0) * 3;
+            score += a.power().max(0) * 3;
         }
         score
     }
@@ -127,21 +130,33 @@ impl GreedyAgent {
         let helps_target = effects.iter().any(|e| {
             matches!(
                 e,
-                Effect::Pump { .. } | Effect::AddCounters { .. } | Effect::Attach { .. }
+                Effect::Pump { .. }
+                    | Effect::AddCounters { .. }
+                    | Effect::Attach { .. }
+                    | Effect::Regenerate { .. }
+                    | Effect::DistributeCounters {
+                        kind: CounterKind::PlusOnePlusOne,
+                        ..
+                    }
             )
         }) || aura_delta.is_some_and(|d| d > 0);
         let destroys_aura = aura_delta.is_some_and(|d| d < 0);
         let damage: u32 = effects
             .iter()
             .map(|e| match e {
-                Effect::DealDamage { amount, .. } => *amount,
+                Effect::DealDamage { amount, .. } | Effect::DealDamageDivided { amount, .. } => {
+                    amount.hint()
+                }
                 _ => 0,
             })
             .sum();
         let destroys = effects.iter().any(|e| {
             matches!(
                 e,
-                Effect::Destroy { .. } | Effect::GainControl { .. } | Effect::Tap { .. }
+                Effect::Destroy { .. }
+                    | Effect::DestroyNoRegen { .. }
+                    | Effect::GainControl { .. }
+                    | Effect::Tap { .. }
             )
         });
         match t {
@@ -178,7 +193,7 @@ impl GreedyAgent {
                     || (damage > 0
                         && !c.has(Keyword::Indestructible)
                         && i32::try_from(damage + state.objects[id].damage).unwrap_or(0)
-                            >= c.toughness)
+                            >= c.toughness())
                 {
                     value(&c) + 2
                 } else {
@@ -187,6 +202,57 @@ impl GreedyAgent {
                 }
             }
         }
+    }
+
+    /// Worth of a division of damage or counters among `spell`'s
+    /// targets (CR 601.2d): kills and face damage for harm, counters on
+    /// our own creatures for help.
+    fn division_score(state: &GameState, me: PlayerId, spell: ObjId, parts: &[u32]) -> i64 {
+        let effects = state.effects_of(spell);
+        let Some(help) = effects.iter().find_map(|e| match e {
+            Effect::DealDamageDivided { .. } => Some(false),
+            Effect::DistributeCounters { kind, .. } => Some(*kind == CounterKind::PlusOnePlusOne),
+            _ => None,
+        }) else {
+            return 0;
+        };
+        let targets = &state.objects[spell].targets;
+        let first = targets.len().saturating_sub(parts.len());
+        let opp = state.opponent(me);
+        let mut score = 0i64;
+        for (t, n) in targets[first..].iter().zip(parts) {
+            let n = i64::from(*n);
+            score += match *t {
+                Target::Player(p) if p == opp && !help => {
+                    if n >= i64::from(state.player(p).life) {
+                        100_000
+                    } else {
+                        n
+                    }
+                }
+                Target::Player(_) => -10 * n,
+                Target::Object(id) => {
+                    let Some(c) = state.characteristics(id) else {
+                        continue;
+                    };
+                    let mine = state.objects[id].controller == me;
+                    if help {
+                        if mine { n * 2 } else { -10 * n }
+                    } else if mine {
+                        -10 * n
+                    } else {
+                        let lethal = i64::from(c.toughness()) - i64::from(state.objects[id].damage);
+                        if n >= lethal && !c.has(Keyword::Indestructible) {
+                            // A kill; less overkill is better.
+                            i64::from(value(&c) + 2) * 100 - (n - lethal)
+                        } else {
+                            0
+                        }
+                    }
+                }
+            };
+        }
+        score
     }
 
     fn best_by<F: Fn(&Choice) -> i64>(d: &Decision, score: F) -> ChoiceId {
@@ -202,17 +268,125 @@ impl GreedyAgent {
 }
 
 impl Agent for GreedyAgent {
-    #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn choose(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
+        let choice = self.choose_inner(state, d);
+        if let Some(c) = d.options.get(choice as usize) {
+            self.guard.note(c);
+        }
+        choice
+    }
+}
+
+impl GreedyAgent {
+    #[allow(clippy::too_many_lines)] // one arm per decision kind
+    fn choose_inner(&mut self, state: &GameState, d: &Decision) -> ChoiceId {
         let me = d.player;
+        let blocked: Vec<bool> = d
+            .options
+            .iter()
+            .map(|c| !self.guard.allows(state, c))
+            .collect();
         match d.kind {
             DecisionKind::Mulligan => Self::best_by(d, |c| i64::from(*c == Choice::Keep)),
+            // "You may": yes (the first option).
+            // Scry keeps, surveil keeps, and a counter's ransom is paid.
             DecisionKind::Bottom
             | DecisionKind::AssignCombatDamage { .. }
             | DecisionKind::OrderTriggers
-            | DecisionKind::ChooseReplacement => 0,
+            | DecisionKind::ChooseReplacement
+            | DecisionKind::YouMay { .. }
+            | DecisionKind::CastFromExile { .. }
+            | DecisionKind::Scry { .. }
+            | DecisionKind::Surveil { .. }
+            | DecisionKind::ChooseColor
+            | DecisionKind::ChooseType
+            | DecisionKind::SearchLibrary
+            | DecisionKind::PayOrCounter { .. }
+            | DecisionKind::TopOrBottom { .. }
+            | DecisionKind::Kicker { .. }
+            | DecisionKind::Buyback { .. }
+            | DecisionKind::ChooseCard
+            | DecisionKind::ChooseOption { .. }
+            | DecisionKind::Offspring { .. }
+            | DecisionKind::Bargain { .. }
+            | DecisionKind::Casualty { .. }
+            | DecisionKind::Teamwork { .. }
+            | DecisionKind::Gift { .. }
+            | DecisionKind::OptionalCost { .. }
+            | DecisionKind::Splice { .. }
+            | DecisionKind::Conspire { .. }
+            | DecisionKind::CopyTarget { .. }
+            | DecisionKind::FormBand { .. }
+            | DecisionKind::ChooseAdditionalCost { .. }
+            // Phyrexian symbols paid with mana where it can.
+            | DecisionKind::PhyrexianLife { .. }
+            | DecisionKind::PutFromHand => 0,
             // Keep the newest (the engine lists them oldest first).
-            DecisionKind::LegendRule => u32::try_from(d.options.len() - 1).unwrap_or(0),
+            // The newest legend, and the largest X the mana allows.
+            DecisionKind::LegendRule
+            | DecisionKind::ChooseX { .. }
+            | DecisionKind::Replicate { .. }
+            | DecisionKind::Multikicker { .. } => u32::try_from(d.options.len() - 1).unwrap_or(0),
+            // Attack a planeswalker the attacker can finish; otherwise the player.
+            DecisionKind::ChooseAttackTarget { attacker } => Self::best_by(d, |c| match c {
+                Choice::AttackTarget(Target::Player(_)) => 5,
+                Choice::AttackTarget(Target::Object(pw)) => {
+                    let power = Self::chars(state, attacker).power.max(0);
+                    let loyalty = state
+                        .objects
+                        .get(*pw)
+                        .map_or(0, |o| o.counters(CounterKind::Loyalty));
+                    if u32::try_from(power).unwrap_or(0) >= loyalty {
+                        10
+                    } else {
+                        2
+                    }
+                }
+                _ => i64::MIN,
+            }),
+            // Sacrifice the cheapest permanent.
+            DecisionKind::ChooseSacrifice { .. } | DecisionKind::Edict => {
+                Self::best_by(d, |c| match c {
+                    Choice::Sacrifice(id) => {
+                        let def = state.def_of(*id).expect("permanent");
+                        -i64::from(def.mana_cost.mana_value())
+                    }
+                    _ => i64::MIN,
+                })
+            }
+            // Copy the biggest creature on offer.
+            DecisionKind::ChooseCopy => Self::best_by(d, |c| match c {
+                Choice::CopyOf { def, .. } => {
+                    let p = state.printed(*def);
+                    i64::from(value(&p))
+                }
+                Choice::NoCopy => -1,
+                _ => i64::MIN,
+            }),
+            // A mode with a worthwhile target beats one without; untargeted
+            // modes are fine.
+            DecisionKind::ChooseMode { spell } => Self::best_by(d, |c| match c {
+                Choice::Mode(i) => {
+                    let def = state.def_of(spell).expect("spell on the stack");
+                    let Some((specs, effects)) = def.spell_variants().get(*i).copied() else {
+                        return i64::MIN;
+                    };
+                    if specs.is_empty() {
+                        return 5;
+                    }
+                    let best = state
+                        .battlefield
+                        .iter()
+                        .map(|o| Target::Object(*o))
+                        .chain(state.players_in_game().map(Target::Player))
+                        .filter(|t| specs.iter().any(|s| state.is_legal_target(me, *s, *t)))
+                        .map(|t| Self::score_target(state, me, effects, None, t))
+                        .max()
+                        .unwrap_or(i32::MIN);
+                    if best > 0 { 10 + i64::from(best) } else { -1 }
+                }
+                _ => i64::MIN,
+            }),
             DecisionKind::PriorityAction => Self::best_by(d, |c| match c {
                 Choice::PlayLand(_) => 1_000,
                 Choice::Cast(id) => {
@@ -238,12 +412,21 @@ impl Agent for GreedyAgent {
                 Choice::Activate {
                     source, ability, ..
                 } => {
+                    if d.options.iter().zip(&blocked).any(|(o, b)| *b && o == c) {
+                        return -100;
+                    }
                     // Targeted abilities with a worthwhile target are worth
                     // using (damage, destruction, equipping); untargeted
                     // ones (firebreathing, sacrifice outlets) are left alone.
                     let specs = state.pool.ability(*ability).targets();
+                    // Loyalty abilities are free value; use the untargeted
+                    // ones every turn.
+                    let loyalty = matches!(
+                        state.pool.ability(*ability),
+                        AbilityDef::Activated(a) if a.is_loyalty()
+                    );
                     if specs.is_empty() {
-                        return -5;
+                        return if loyalty { 10 } else { -5 };
                     }
                     let good = state
                         .battlefield
@@ -266,8 +449,24 @@ impl Agent for GreedyAgent {
                 Choice::Pass => 0,
                 _ => -10,
             }),
-            DecisionKind::ChooseTarget { spell, .. } => Self::best_by(d, |c| match c {
-                Choice::Target(t) => i64::from(Self::target_score(state, me, spell, *t)),
+            DecisionKind::ChooseTarget { spell, .. } => {
+                // A divided spell spreads thinner with each target: stop
+                // unless the next one is worth it.
+                let divided = state.effects_of(spell).iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::DealDamageDivided { .. } | Effect::DistributeCounters { .. }
+                    )
+                });
+                Self::best_by(d, |c| match c {
+                    Choice::Target(t) => i64::from(Self::target_score(state, me, spell, *t)),
+                    // Declining an optional target ("up to two").
+                    Choice::Done => i64::from(divided),
+                    _ => i64::MIN,
+                })
+            }
+            DecisionKind::Divide { spell } => Self::best_by(d, |c| match c {
+                Choice::Divide(parts) => Self::division_score(state, me, spell, parts),
                 _ => i64::MIN,
             }),
             DecisionKind::DeclareAttackers => {
@@ -283,7 +482,7 @@ impl Agent for GreedyAgent {
                     .collect();
                 let total_power: i32 = eligible
                     .iter()
-                    .map(|id| Self::chars(state, *id).power.max(0))
+                    .map(|id| Self::chars(state, *id).power().max(0))
                     .sum();
                 let alpha = total_power >= state.player(opp).life
                     && Self::untapped_creatures(state, opp).is_empty();
@@ -322,17 +521,19 @@ impl Agent for GreedyAgent {
                 Choice::Done => 0,
                 _ => i64::MIN,
             }),
-            DecisionKind::Discard => Self::best_by(d, |c| match c {
-                Choice::Discard(id) => {
-                    let def = state.def_of(*id).expect("card in hand");
-                    if def.is_land() {
-                        10
-                    } else {
-                        -i64::from(def.mana_cost.mana_value())
+            DecisionKind::Discard | DecisionKind::ChooseDiscardCost { .. } => {
+                Self::best_by(d, |c| match c {
+                    Choice::Discard { def, .. } => {
+                        let def = state.pool.get(*def);
+                        if def.is_land() {
+                            10
+                        } else {
+                            -i64::from(def.mana_cost.mana_value())
+                        }
                     }
-                }
-                _ => i64::MIN,
-            }),
+                    _ => i64::MIN,
+                })
+            }
         }
     }
 }

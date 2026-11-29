@@ -36,6 +36,8 @@ pub struct GameSummary {
     pub turns: u32,
     pub decisions: u32,
     pub elapsed: Duration,
+    /// The game's record (design §4.8), for the review store.
+    pub record: GameRecord,
 }
 
 /// Play one game between two agents.
@@ -55,7 +57,7 @@ pub fn play(
                     if decisions >= MAX_DECISIONS {
                         return Outcome::Unfinished;
                     }
-                    let choice = agents[d.player.index()].choose(engine.state(), d);
+                    let choice = agents[d.player.index()].choose_in(&engine, d);
                     engine.step(choice).expect("agent chose a legal option");
                     decisions += 1;
                 }
@@ -82,6 +84,7 @@ pub fn play(
         turns: engine.state().turn_number,
         decisions,
         elapsed: start.elapsed(),
+        record: GameRecord::from_engine(&engine, pool, config),
     }
 }
 
@@ -142,6 +145,23 @@ pub fn batch(
     logging: bool,
     agent_names: [&str; 2],
 ) -> BatchStats {
+    batch_with(pool, decks, games, base_seed, logging, agent_names, &|_| {})
+}
+
+/// `batch`, calling `on_game` with each finished game's summary (from
+/// the thread that played it; the callback must be `Sync`).
+///
+/// # Panics
+/// If an agent name is unknown.
+pub fn batch_with(
+    pool: &Arc<CardPool>,
+    decks: &[Vec<CardRef>; 2],
+    games: usize,
+    base_seed: u64,
+    logging: bool,
+    agent_names: [&str; 2],
+    on_game: &(dyn Fn(&GameSummary) + Sync),
+) -> BatchStats {
     for n in agent_names {
         assert!(mtg_agents::by_name(n, 0).is_some(), "unknown agent {n}");
     }
@@ -162,7 +182,9 @@ pub fn batch(
                 mtg_agents::by_name(agent_names[1], seed.wrapping_mul(31).wrapping_add(2))
                     .expect("checked above"),
             ];
-            play(pool, &config, &mut agents)
+            let summary = play(pool, &config, &mut agents);
+            on_game(&summary);
+            summary
         })
         .collect();
     let mut stats = BatchStats {
@@ -205,7 +227,7 @@ pub fn clone_cost(
         match engine.current() {
             StepResult::Over(_) => break,
             StepResult::Decision(d) => {
-                let c = agent.choose(engine.state(), d);
+                let c = agent.choose_in(&engine, d);
                 engine.step(c).expect("legal");
             }
         }
@@ -225,13 +247,13 @@ pub fn clone_cost(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mtg_core::card::m1_pool;
+    use mtg_dsl::builtin_pool;
 
     /// Fuzz: every built-in deck pair, a few dozen seeded random games each,
     /// must finish without panics. Release CI runs far more via `mtg sim`.
     #[test]
     fn random_games_finish_without_panics() {
-        let pool = Arc::new(m1_pool());
+        let pool = Arc::new(builtin_pool());
         let games = if cfg!(debug_assertions) { 12 } else { 200 };
         for a in crate::decks::NAMES {
             for b in crate::decks::NAMES {
@@ -247,6 +269,30 @@ mod tests {
         }
     }
 
+    /// A mana-boost Aura that asks for colors (Market Festival, CR 605.1b)
+    /// resolves inside any payment, including "unless its controller pays"
+    /// (Mana Tithe): those payments need the mid-event snapshot too. Found
+    /// by random-deck fuzzing.
+    #[test]
+    fn mana_boost_color_choice_during_any_payment() {
+        let pool = Arc::new(builtin_pool());
+        let spec: &[(&str, usize)] = &[
+            ("Plains", 12),
+            ("Forest", 12),
+            ("Market Festival", 8),
+            ("Mana Tithe", 8),
+            ("Grizzly Bears", 10),
+            ("Savannah Lions", 10),
+        ];
+        let deck: Vec<_> = spec
+            .iter()
+            .flat_map(|(n, k)| std::iter::repeat_n(pool.lookup(n).expect(n), *k))
+            .collect();
+        let games = if cfg!(debug_assertions) { 12 } else { 100 };
+        let stats = random_batch(&pool, &[deck.clone(), deck], games, 5, false);
+        assert_eq!(stats.panics.len(), 0, "{:?}", stats.panics);
+    }
+
     /// Decisions taken in the middle of an event (which of several
     /// replacement effects applies first, CR 616.1; which legend to keep,
     /// CR 704.5j) make the engine roll an action back and replay it. A
@@ -255,11 +301,19 @@ mod tests {
     fn games_with_mid_event_decisions_replay_identically() {
         use mtg_core::decision::{DecisionKind, StepResult};
         use mtg_core::engine::Engine;
+        use mtg_core::ids::ObjId;
         use mtg_core::record::GameRecord;
-        let pool = Arc::new(m1_pool());
+        let pool = Arc::new(builtin_pool());
         for (deck_name, kind) in [
             ("replacement", DecisionKind::ChooseReplacement),
             ("activated", DecisionKind::LegendRule),
+            ("copy", DecisionKind::ChooseCopy),
+            (
+                "slice6",
+                DecisionKind::ChooseAttackTarget {
+                    attacker: ObjId::default(),
+                },
+            ),
         ] {
             let deck = crate::decks::by_name(&pool, deck_name).unwrap();
             let mut mid_decisions = 0;
@@ -273,10 +327,10 @@ mod tests {
                 let mut agents = [RandomAgent::new(seed), RandomAgent::new(seed + 1)];
                 let mut engine = Engine::new(pool.clone(), &config);
                 while let StepResult::Decision(d) = engine.current() {
-                    if d.kind == kind {
+                    if std::mem::discriminant(&d.kind) == std::mem::discriminant(&kind) {
                         mid_decisions += 1;
                     }
-                    let choice = agents[d.player.index()].choose(engine.state(), d);
+                    let choice = agents[d.player.index()].choose_in(&engine, d);
                     engine.step(choice).unwrap();
                 }
                 let record = GameRecord::from_engine(&engine, &pool, &config);
@@ -311,7 +365,7 @@ mod tests {
     /// means a heuristic broke (or the engine started offering bad options).
     #[test]
     fn greedy_beats_random() {
-        let pool = Arc::new(m1_pool());
+        let pool = Arc::new(builtin_pool());
         let games = if cfg!(debug_assertions) { 40 } else { 200 };
         let decks = [
             crate::decks::by_name(&pool, "mono-green").unwrap(),
@@ -324,5 +378,26 @@ mod tests {
             "greedy won only {} of {games}",
             stats.wins[0]
         );
+    }
+
+    /// The search agent plays complete games with legal choices and, in
+    /// release builds, beats greedy over both seats (M5 acceptance; the
+    /// full matchup set is `scripts/mcts-vs-greedy.sh`).
+    #[test]
+    fn mcts_plays_and_beats_greedy() {
+        let pool = Arc::new(builtin_pool());
+        let games = if cfg!(debug_assertions) { 2 } else { 60 };
+        let decks = [
+            crate::decks::by_name(&pool, "mono-red").unwrap(),
+            crate::decks::by_name(&pool, "mono-green").unwrap(),
+        ];
+        let a = batch(&pool, &decks, games, 11, false, ["mcts", "greedy"]);
+        let b = batch(&pool, &decks, games, 12, false, ["greedy", "mcts"]);
+        assert_eq!(a.panics.len() + b.panics.len(), 0);
+        assert_eq!(a.unfinished + b.unfinished, 0);
+        if !cfg!(debug_assertions) {
+            let won = a.wins[0] + b.wins[1];
+            assert!(won * 2 > games * 2, "mcts won only {won} of {}", games * 2);
+        }
     }
 }

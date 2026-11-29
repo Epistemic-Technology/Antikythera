@@ -6,7 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use mtg_core::card::CardPool;
-use mtg_core::card::{CardType, CounterKind, Keyword, Supertype};
+use mtg_core::card::{AbilityDef, AbilityId, CardType, CounterKind, Keyword, Supertype};
 use mtg_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
 use mtg_core::engine::{Engine, PlayerSetup, Setup, SetupPermanent};
 use mtg_core::event::Event;
@@ -15,8 +15,8 @@ use mtg_core::state::{GameResult, GameState, ObjKind, Target, Zone};
 use mtg_core::turn::Step;
 
 use crate::ast::{
-    Action, Assertion, ObjRef, Position, RunTarget, Scenario, ScriptedAction, Statement, TargetRef,
-    player_name, step_name,
+    Action, Assertion, ObjRef, Pick, Position, RunTarget, Scenario, ScriptedAction, Statement,
+    TargetRef, expand_auto, player_name, step_name,
 };
 
 /// Safety valve against scenarios that never end.
@@ -116,6 +116,7 @@ pub fn run(pool: &Arc<CardPool>, sc: &Scenario) -> Report {
     }
 }
 
+#[allow(clippy::struct_excessive_bools)] // one flag per scripted cost choice
 struct Runner {
     engine: Engine,
     actions: Vec<ScriptedAction>,
@@ -123,10 +124,49 @@ struct Runner {
     decisions: u32,
     /// Targets still to be chosen for the spell being cast.
     pending_targets: Option<Vec<TargetRef>>,
+    /// The `trigger` line supplying `pending_targets` is `illegal`: its
+    /// target must be refused.
+    pending_illegal: bool,
+    /// With `pending_illegal`, a later legal `trigger` line of the same
+    /// source at the same point: once the refusal is checked, it supplies
+    /// the ability's targets (`illegal trigger "X" targeting "Y"` then
+    /// `trigger "X" targeting "Z"`).
+    legal_after_illegal: Option<usize>,
+    /// The scripted mode of the modal spell being cast (1-based).
+    pending_mode: Option<usize>,
+    /// The scripted X, sacrifice, and discard of the spell being cast.
+    pending_x: Option<u32>,
+    pending_sacrifice: Option<String>,
+    pending_discard: Option<String>,
+    /// Whether the spell being cast is scripted `kicked`.
+    pending_kicked: bool,
+    /// `paying_life N` on the cast being made (CR 601.2b).
+    pending_life: Option<u32>,
+    /// `conspired` on the cast being made (CR 702.78a).
+    pending_conspired: bool,
+    /// `other_cost` on the cast being made.
+    pending_other_cost: bool,
+    /// Cards still to splice onto the spell being cast (`splicing`).
+    pending_splice: Vec<String>,
+    /// `splicing` cards scripted `illegal`: they must not be offered.
+    refused_splice: Vec<String>,
+    /// The ability whose scripted targets have all been chosen.
+    targets_done: Option<ObjId>,
+    /// The scripted division (`dividing 2, 1`) of the spell being cast
+    /// (CR 601.2d).
+    pending_division: Vec<u32>,
     /// Attackers still to be added in an incremental declaration.
     attack_queue: Option<Vec<ObjId>>,
+    /// Scripted `at` targets for attackers (CR 508.1a).
+    attack_targets: Vec<(ObjId, TargetRef, bool)>,
     /// Blocks still to be added in an incremental declaration.
     block_queue: Option<Vec<(ObjId, ObjId)>>,
+}
+
+/// An engine at the scenario's starting position, its scripted actions
+/// not taken (the benchmark's puzzle track plays them itself).
+pub fn start_engine(pool: &Arc<CardPool>, sc: &Scenario) -> Result<Engine, Failure> {
+    Runner::new(pool, sc).map(|r| r.engine)
 }
 
 impl Runner {
@@ -137,6 +177,9 @@ impl Runner {
         let mut library_given = [false; 2];
         for (i, p) in players.iter_mut().enumerate() {
             p.life = sc.setup.life[i].unwrap_or(20);
+            p.poison = sc.setup.poison[i];
+            p.energy = sc.setup.energy[i];
+            p.speed = sc.setup.speed[i];
         }
         for z in &sc.setup.zones {
             let ps = &mut players[z.player.index()];
@@ -149,7 +192,7 @@ impl Runner {
                         Zone::Battlefield => {
                             let mut counters = Vec::new();
                             for (kind, n) in &card.counters {
-                                let Some(k) = counter_kind_by_name(kind) else {
+                                let Some(k) = CounterKind::by_name(&kind.replace('_', " ")) else {
                                     return fail(z.line, format!("unknown counter kind `{kind}`"));
                                 };
                                 counters.push((k, *n));
@@ -165,7 +208,7 @@ impl Runner {
                         Zone::Graveyard => ps.graveyard.push(def),
                         Zone::Exile => ps.exile.push(def),
                         Zone::Library => ps.library.push(def),
-                        Zone::Stack | Zone::Command => {
+                        Zone::Stack | Zone::Command | Zone::PhasedOut => {
                             return fail(z.line, "cannot set up the stack or command zone");
                         }
                     }
@@ -194,6 +237,7 @@ impl Runner {
             step,
             seed: sc.setup.seed.unwrap_or(0),
             logging: true,
+            opening_hand: sc.setup.opening_hand,
         };
         let actions: Vec<ScriptedAction> = sc
             .statements
@@ -209,7 +253,22 @@ impl Runner {
             actions,
             decisions: 0,
             pending_targets: None,
+            pending_illegal: false,
+            legal_after_illegal: None,
+            pending_mode: None,
+            pending_x: None,
+            pending_division: Vec::new(),
+            targets_done: None,
+            pending_sacrifice: None,
+            pending_discard: None,
+            pending_kicked: false,
+            pending_life: None,
+            pending_conspired: false,
+            pending_other_cost: false,
+            pending_splice: Vec::new(),
+            refused_splice: Vec::new(),
             attack_queue: None,
+            attack_targets: Vec::new(),
             block_queue: None,
         })
     }
@@ -226,7 +285,12 @@ impl Runner {
                 Statement::Assert { line, assertion } => self.check(*line, assertion)?,
             }
         }
-        if let Some(i) = self.fired.iter().position(|f| !*f) {
+        if let Some(i) = self
+            .fired
+            .iter()
+            .enumerate()
+            .position(|(i, f)| !*f && !matches!(self.actions[i].action, Action::Wait))
+        {
             let a = &self.actions[i];
             return fail(
                 a.line,
@@ -285,10 +349,20 @@ impl Runner {
                 continue;
             }
             let a = &self.actions[i];
-            let overdue = match a.step {
+            let mut overdue = match a.step {
                 Some(step) => Position { turn: a.turn, step } < pos,
                 None => a.turn < pos.turn,
             };
+            // `combat N`: not before that combat phase, and past it once a
+            // later one has begun or the turn's ending phase has.
+            if let Some(n) = a.combat
+                && a.turn == pos.turn
+            {
+                let combats = self.state().combats_this_turn;
+                overdue = combats > n
+                    || (combats == n && overdue)
+                    || pos.step >= mtg_core::turn::Step::End;
+            }
             if overdue && a.illegal {
                 self.fired[i] = true;
                 continue;
@@ -327,6 +401,7 @@ impl Runner {
                 !self.fired[*i]
                     && a.player == player
                     && a.turn == pos.turn
+                    && a.combat.is_none_or(|n| self.state().combats_this_turn == n)
                     && (if any_step {
                         a.step.is_none() || a.step == Some(pos.step)
                     } else {
@@ -338,15 +413,66 @@ impl Runner {
             .collect()
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per decision kind
     fn decide(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         match d.kind {
             DecisionKind::Mulligan => Ok(index_of(d, &Choice::Keep).unwrap_or(0)),
+            // Bottom nothing; keep everything on top; put nothing in the
+            // graveyard; pay a counter's ransom.
+            DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => self.choose_down(d, pos),
             DecisionKind::Bottom => Ok(0),
+            // What to sacrifice or return for an effect ("return another
+            // permanent you control to its owner's hand", "sacrifice a
+            // creature"), and the card a library search finds: `choose
+            // "Hill Giant"`; unscripted, the first option.
+            // "You may put a creature card from your hand onto the
+            // battlefield": `choose "Hill Giant"`, `choose done`.
+            DecisionKind::Edict | DecisionKind::SearchLibrary | DecisionKind::PutFromHand => {
+                Ok(self.choose_offered(d, pos))
+            }
+            // `decline "Owlin Shieldmage"`: don't pay its ward cost.
+            DecisionKind::PayOrCounter { def } => Ok(self.you_may(d, pos, def)),
+            DecisionKind::CastFromExile { card } => Ok(self.cast_from_exile(d, pos, card)),
             DecisionKind::PriorityAction => self.priority_action(d, pos),
             DecisionKind::ChooseTarget { spell, index } => {
+                // Optional targets ("up to two") past the scripted ones are
+                // declined.
+                if let Some(done) = index_of(d, &Choice::Done)
+                    && self.state().objects[spell].kind != ObjKind::Ability
+                    && self
+                        .pending_targets
+                        .as_ref()
+                        .is_none_or(|t| index >= t.len() || matches!(t[index], TargetRef::None))
+                {
+                    // `none`: declined; the rest stay scripted.
+                    if self
+                        .pending_targets
+                        .as_ref()
+                        .is_some_and(|t| index + 1 < t.len())
+                    {
+                        return Ok(done);
+                    }
+                    self.pending_targets = None;
+                    return Ok(done);
+                }
+                // A variable group of a triggered ability past its scripted
+                // targets (CR 601.2c): no more.
+                if let Some(done) = index_of(d, &Choice::Done)
+                    && self.targets_done == Some(spell)
+                {
+                    return Ok(done);
+                }
                 if self.state().objects[spell].kind == ObjKind::Ability {
                     self.choose_ability_target(d, spell, index, pos)
                 } else {
+                    // A spell an effect chose to cast ("you may cast an
+                    // artifact, instant, or sorcery spell from your
+                    // graveyard": `choose "Shock"`): a `cast "Shock"
+                    // targeting ...` line at this point gives its targets.
+                    if index == 0 && self.pending_targets.is_none() {
+                        let name = self.state().name_of(spell).to_string();
+                        self.cast_chosen(d, pos, &name);
+                    }
                     self.choose_target(d, index)
                 }
             }
@@ -357,7 +483,521 @@ impl Runner {
             DecisionKind::OrderTriggers => Ok(self.order_triggers(d, pos)),
             DecisionKind::ChooseReplacement => Ok(self.choose_replacement(d, pos)),
             DecisionKind::LegendRule => Ok(self.keep_legend(d, pos)),
+            DecisionKind::ChooseMode { .. } => self.choose_mode(d, pos),
+            // X chosen as an effect resolves ("you may pay {X}"):
+            // `choose "3"`.
+            DecisionKind::ChooseX { .. }
+                if self.pending_x.is_none()
+                    && !self
+                        .matching(d.player, pos, true, |a| matches!(a, Action::Choose(_)))
+                        .is_empty() =>
+            {
+                self.choose_named(d, pos)
+            }
+            DecisionKind::ChooseX { .. }
+            | DecisionKind::Replicate { .. }
+            | DecisionKind::Multikicker { .. } => self.choose_x(d),
+            DecisionKind::Divide { .. } => self.choose_division(d),
+            DecisionKind::PhyrexianLife { .. } => self.choose_life(d),
+            DecisionKind::ChooseSacrifice { .. } => self.choose_cost(d, "sacrifice"),
+            DecisionKind::ChooseDiscardCost { .. } => self.choose_cost(d, "discard"),
+            DecisionKind::ChooseAttackTarget { attacker } => self.choose_attack_target(d, attacker),
+            // "On their choice of the top or bottom": `accept` is the top.
+            DecisionKind::YouMay { def } | DecisionKind::TopOrBottom { def } => {
+                Ok(self.you_may(d, pos, def))
+            }
+            DecisionKind::ChooseCopy => self.choose_copy(d, pos),
+            // "Ward—Sacrifice a creature.", "... unless they sacrifice a
+            // nonland permanent": `accept "Vein Ripper"` sacrifices (the
+            // permanent is then `choose "X"`), `decline` takes the
+            // penalty; unscripted, the first option.
+            DecisionKind::ChooseOption { def }
+                if d.options.first() == Some(&Choice::Mode(0))
+                    && d.options.last() == Some(&Choice::Mode(2))
+                    && self.has_you_may(d.player, pos, def) =>
+            {
+                let accept = self.you_may_answer(d.player, pos, def);
+                let want = if accept { Choice::Mode(0) } else { Choice::Mode(2) };
+                Ok(index_of(d, &want).unwrap_or(0))
+            }
+            DecisionKind::ChooseColor
+            | DecisionKind::ChooseType
+            | DecisionKind::ChooseCard
+            | DecisionKind::ChooseOption { .. }
+            // A copy's new targets (CR 707.10c): `choose "Hill Giant"`;
+            // unscripted, it keeps the copied ones.
+            | DecisionKind::CopyTarget { .. }
+            // An attacker joins the band being formed (CR 702.22c):
+            // `choose "Grizzly Bears"`; unscripted, no band.
+            | DecisionKind::FormBand { .. } => self.choose_named(d, pos),
+            // "Buyback—Sacrifice a land.": `kicked sacrificing "Forest"`.
+            DecisionKind::Buyback { .. }
+                if self.pending_kicked
+                    && d.options.iter().any(|c| matches!(c, Choice::Sacrifice(_))) =>
+            {
+                self.pending_kicked = false;
+                self.choose_cost(d, "sacrifice")
+            }
+            // `kicked` also pays buyback (an optional additional cost).
+            DecisionKind::Kicker { .. }
+            | DecisionKind::Buyback { .. }
+            | DecisionKind::Offspring { .. }
+            // ... and an optional additional cost ("you may collect
+            // evidence 6").
+            | DecisionKind::OptionalCost { .. } => Ok(self.choose_kicker(d)),
+            DecisionKind::ChooseAdditionalCost { .. } => {
+                let want = Choice::Mode(usize::from(std::mem::take(&mut self.pending_other_cost)));
+                Ok(index_of(d, &want).unwrap_or(0))
+            }
+            DecisionKind::Bargain { .. } | DecisionKind::Casualty { .. } => self.choose_bargain(d),
+            DecisionKind::Splice { .. } => self.choose_splice(d),
+            DecisionKind::Conspire { .. }
+            | DecisionKind::Teamwork { .. }
+            | DecisionKind::Gift { .. } => {
+                let want = if std::mem::take(&mut self.pending_conspired) {
+                    Choice::Accept
+                } else {
+                    Choice::Decline
+                };
+                Ok(index_of(d, &want).unwrap_or(0))
+            }
         }
+    }
+
+    /// Whether to kick the spell being cast: yes if scripted `kicked`,
+    /// otherwise no.
+    fn choose_kicker(&mut self, d: &Decision) -> ChoiceId {
+        let want = if std::mem::take(&mut self.pending_kicked) {
+            Choice::Accept
+        } else {
+            Choice::Decline
+        };
+        index_of(d, &want).unwrap_or(0)
+    }
+
+    /// What an attacker attacks: the scripted `at` target, else the player
+    /// (the engine's first option).
+    fn choose_attack_target(&mut self, d: &Decision, attacker: ObjId) -> Res<ChoiceId> {
+        let Some(i) = self
+            .attack_targets
+            .iter()
+            .position(|(a, ..)| *a == attacker)
+        else {
+            return Ok(0);
+        };
+        let (_, tr, illegal) = self.attack_targets.remove(i);
+        let line = self.line_of_kind(self.position(), d.player, "attack");
+        let t = self.resolve_target(line, &tr)?;
+        // `illegal attack "X" at "Y"`: X attacks, but not Y.
+        if illegal {
+            if index_of(d, &Choice::AttackTarget(t)).is_some() {
+                return fail(
+                    line,
+                    format!(
+                        "{} attacking {} was legal but the scenario says it must not be",
+                        self.state().name_of(attacker),
+                        self.describe_target(t)
+                    ),
+                );
+            }
+            return Ok(0);
+        }
+        index_of(d, &Choice::AttackTarget(t)).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "{} cannot attack {}; options: {}",
+                self.state().name_of(attacker),
+                self.describe_target(t),
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// The division of the spell being cast (CR 601.2d): the scripted
+    /// `dividing N, M`, else the engine's first.
+    fn choose_division(&mut self, d: &Decision) -> Res<ChoiceId> {
+        let parts = std::mem::take(&mut self.pending_division);
+        if parts.is_empty() {
+            return Ok(0);
+        }
+        let line = self.current_cast_line();
+        index_of(d, &Choice::Divide(parts.clone())).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "dividing {parts:?} is not legal; options: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// How many Phyrexian symbols of the spell being cast are paid with
+    /// life: the scripted `paying_life N`, else the fewest.
+    fn choose_life(&mut self, d: &Decision) -> Res<ChoiceId> {
+        let Some(n) = self.pending_life.take() else {
+            return Ok(0);
+        };
+        let line = self.current_cast_line();
+        index_of(d, &Choice::X(n)).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "{n} Phyrexian symbol(s) cannot be paid with life; available: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// X for the spell being cast: the scripted `x N`, else 0.
+    fn choose_x(&mut self, d: &Decision) -> Res<ChoiceId> {
+        let Some(x) = self.pending_x.take() else {
+            return Ok(0);
+        };
+        let line = self.current_cast_line();
+        index_of(d, &Choice::X(x)).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "X = {x} cannot be paid for; available: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// The permanent to sacrifice or the card to discard as an additional
+    /// cost of the spell being cast: the scripted one, else the engine's
+    /// first option.
+    fn choose_cost(&mut self, d: &Decision, what: &str) -> Res<ChoiceId> {
+        let pending = if what == "sacrifice" {
+            self.pending_sacrifice.take()
+        } else {
+            self.pending_discard.take()
+        };
+        let Some(name) = pending else {
+            return Ok(0);
+        };
+        let line = self.current_cast_line();
+        let found = d.options.iter().position(|c| match c {
+            Choice::Sacrifice(id) => self.state().name_of(*id) == name,
+            Choice::Discard { def, .. } => self.state().pool.get(*def).name == name,
+            _ => false,
+        });
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "cannot {what} \"{name}\"; available: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// The next scripted `splicing` card, else no (more) splicing.
+    fn choose_splice(&mut self, d: &Decision) -> Res<ChoiceId> {
+        if !self.refused_splice.is_empty() {
+            let names = std::mem::take(&mut self.refused_splice);
+            let st = self.state();
+            for name in names {
+                if d.options.iter().any(
+                    |c| matches!(c, Choice::Discard { def, .. } if st.pool.get(*def).name == name),
+                ) {
+                    return fail(
+                        self.current_cast_line(),
+                        format!("\"{name}\" could be spliced but the scenario says it must not be"),
+                    );
+                }
+            }
+            return Ok(index_of(d, &Choice::Done).unwrap_or(0));
+        }
+        if self.pending_splice.is_empty() {
+            return Ok(index_of(d, &Choice::Done).unwrap_or(0));
+        }
+        let name = self.pending_splice.remove(0);
+        let st = self.state();
+        d.options
+            .iter()
+            .position(
+                |c| matches!(c, Choice::Discard { def, .. } if st.pool.get(*def).name == name),
+            )
+            .map(|i| ChoiceId::try_from(i).unwrap_or(0))
+            .ok_or_else(|| Failure {
+                line: self.current_cast_line(),
+                message: format!(
+                    "\"{name}\" cannot be spliced; options: {}",
+                    self.describe_options(d)
+                ),
+            })
+    }
+
+    /// Whether to bargain the spell being cast (CR 702.166a): with the
+    /// scripted `sacrificing` permanent; unscripted, not.
+    fn choose_bargain(&mut self, d: &Decision) -> Res<ChoiceId> {
+        if self.pending_sacrifice.is_some() {
+            return self.choose_cost(d, "sacrifice");
+        }
+        Ok(index_of(d, &Choice::Decline).unwrap_or(0))
+    }
+
+    /// The mode of the modal spell being cast: the one scripted with
+    /// `mode N`, else the engine's first option.
+    fn choose_mode(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        if self.pending_mode.is_none()
+            && let DecisionKind::ChooseMode { spell } = d.kind
+        {
+            self.pending_mode = self.trigger_mode(d, spell, pos);
+        }
+        let Some(m) = self.pending_mode.take() else {
+            return Ok(0);
+        };
+        let line = self.current_cast_line();
+        index_of(d, &Choice::Mode(m - 1)).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "mode {m} is not available (it may lack a target); available: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// The mode scripted for a modal triggered ability put on the stack
+    /// without an ordering decision: its `trigger "Source" mode N` line's
+    /// (fired now if it scripts no targets; otherwise as its targets are
+    /// chosen).
+    fn trigger_mode(&mut self, d: &Decision, ability: ObjId, pos: Position) -> Option<usize> {
+        let st = self.state();
+        let o = st.objects.get(ability)?;
+        if o.kind != ObjKind::Ability {
+            return None;
+        }
+        let source = o
+            .ability
+            .map(|a| st.name_of_or_lki(a.source).to_string())
+            .unwrap_or_default();
+        let idxs = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::Trigger { source: s, .. } if *s == source),
+        );
+        let i = *idxs.first()?;
+        let Action::Trigger { mode, targets, .. } = &self.actions[i].action else {
+            unreachable!()
+        };
+        let mode = *mode;
+        if targets.is_empty() {
+            self.fired[i] = true;
+        }
+        mode
+    }
+
+    /// A "you may" of `def`: the first unfired scripted `accept`/`decline`
+    /// naming the card decides; otherwise yes.
+    fn you_may(&mut self, d: &Decision, pos: Position, def: mtg_core::card::CardRef) -> ChoiceId {
+        let card = self.state().pool.get(def).name.clone();
+        let idxs = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::YouMay { name, .. } if *name == card),
+        );
+        if let Some(&i) = idxs.first() {
+            self.fired[i] = true;
+            let Action::YouMay { accept, .. } = &self.actions[i].action else {
+                unreachable!()
+            };
+            let want = if *accept {
+                Choice::Accept
+            } else {
+                Choice::Decline
+            };
+            return index_of(d, &want).unwrap_or(0);
+        }
+        0
+    }
+
+    /// Whether an unfired `accept`/`decline` of that card is scripted here.
+    fn has_you_may(&self, player: PlayerId, pos: Position, def: mtg_core::card::CardRef) -> bool {
+        let card = self.state().pool.get(def).name.clone();
+        !self
+            .matching(
+                player,
+                pos,
+                true,
+                |a| matches!(a, Action::YouMay { name, .. } if *name == card),
+            )
+            .is_empty()
+    }
+
+    /// Fires the first such `accept`/`decline` and returns whether it
+    /// accepts.
+    fn you_may_answer(
+        &mut self,
+        player: PlayerId,
+        pos: Position,
+        def: mtg_core::card::CardRef,
+    ) -> bool {
+        let card = self.state().pool.get(def).name.clone();
+        let idxs = self.matching(
+            player,
+            pos,
+            true,
+            |a| matches!(a, Action::YouMay { name, .. } if *name == card),
+        );
+        let Some(&i) = idxs.first() else {
+            return true;
+        };
+        self.fired[i] = true;
+        matches!(self.actions[i].action, Action::YouMay { accept: true, .. })
+    }
+
+    /// A color or type: the first unfired scripted `choose` decides;
+    /// otherwise the engine's first option.
+    fn choose_named(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Choose(_)));
+        let Some(&i) = idxs.first() else {
+            return Ok(0);
+        };
+        self.fired[i] = true;
+        let a = self.actions[i].clone();
+        let Action::Choose(want) = &a.action else {
+            unreachable!()
+        };
+        let found = d.options.iter().position(|c| {
+            self.describe_choice(c).eq_ignore_ascii_case(want)
+                || self.choice_name(c).is_some_and(|n| n == want.as_str())
+        });
+        // `illegal ... choose X`: X must not be offered; the engine's first
+        // option is taken instead.
+        if a.illegal {
+            return match found {
+                None => Ok(0),
+                Some(_) => Err(Failure {
+                    line: a.line,
+                    message: format!("\"{want}\" can be chosen here"),
+                }),
+            };
+        }
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line: a.line,
+            message: format!(
+                "\"{want}\" cannot be chosen here; options: {}",
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// `choose "X"` where the engine would otherwise take its first option:
+    /// the first unfired scripted `choose` naming one of the options
+    /// fires; one naming none of them is left for a later decision. With
+    /// none, the first option.
+    fn choose_offered(&mut self, d: &Decision, pos: Position) -> ChoiceId {
+        let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Choose(_)));
+        for i in idxs {
+            let Action::Choose(want) = &self.actions[i].action else {
+                unreachable!()
+            };
+            let found = d.options.iter().position(|c| {
+                self.describe_choice(c).eq_ignore_ascii_case(want)
+                    || self.choice_name(c).is_some_and(|n| n == want.as_str())
+            });
+            if let Some(k) = found {
+                self.fired[i] = true;
+                return idx_u32(k);
+            }
+        }
+        0
+    }
+
+    /// Scry or surveil (CR 701.18a, 701.42a): the first unfired scripted
+    /// `scry`/`surveil` line of that kind names the cards that go down,
+    /// in any order; unscripted, all stay on top.
+    fn choose_down(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        let surveil = matches!(d.kind, DecisionKind::Surveil { .. });
+        let scripted = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::Down { surveil: s, .. } if *s == surveil),
+        );
+        let Some(&i) = scripted.first() else {
+            return Ok(0);
+        };
+        self.fired[i] = true;
+        let a = self.actions[i].clone();
+        let Action::Down { cards, .. } = &a.action else {
+            unreachable!()
+        };
+        let mut want: Vec<String> = cards.clone();
+        want.sort();
+        let found = d.options.iter().position(|c| match c {
+            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => {
+                let mut names: Vec<String> = ids
+                    .iter()
+                    .map(|id| self.state().name_of(*id).to_string())
+                    .collect();
+                names.sort();
+                names == want
+            }
+            _ => false,
+        });
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line: a.line,
+            message: format!(
+                "{} {cards:?} is not possible here; options: {}",
+                a.action.kind_name(),
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// What `choose` may name besides the option's description: the card
+    /// an effect acts on ("Grizzly Bears"), or an alternative's number
+    /// ("2" for `Mode(1)`).
+    fn choice_name(&self, c: &Choice) -> Option<String> {
+        let st = self.state();
+        match c {
+            // A permanent chosen as an effect resolves (bolster, populate).
+            Choice::Sacrifice(id)
+            | Choice::AddAttacker(id)
+            | Choice::Target(mtg_core::state::Target::Object(id)) => {
+                Some(st.name_of(*id).to_string())
+            }
+            Choice::Discard { def, .. } => Some(st.pool.get(*def).name.clone()),
+            Choice::Mode(i) => Some((i + 1).to_string()),
+            Choice::X(n) => Some(n.to_string()),
+            _ => None,
+        }
+    }
+
+    /// What to enter as a copy of: the first unfired scripted `copy`
+    /// decides; otherwise the engine's first option.
+    fn choose_copy(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Copy(_)));
+        let Some(&i) = idxs.first() else {
+            return Ok(0);
+        };
+        self.fired[i] = true;
+        let a = self.actions[i].clone();
+        let Action::Copy(what) = &a.action else {
+            unreachable!()
+        };
+        let Some(r) = what else {
+            return index_of(d, &Choice::NoCopy)
+                .ok_or_else(|| self.unexpected(d, "no NoCopy option"));
+        };
+        let st = self.state();
+        let found = d.options.iter().position(|c| match c {
+            Choice::CopyOf { obj, def } => {
+                st.pool.get(*def).name == r.name
+                    && r.player
+                        .is_none_or(|p| st.obj(*obj).is_some_and(|o| o.controller == p))
+            }
+            _ => false,
+        });
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line: a.line,
+            message: format!(
+                "\"{}\" cannot be copied here; options: {}",
+                r.name,
+                self.describe_options(d)
+            ),
+        })
     }
 
     /// The legend rule asks which permanent to keep: the first unfired
@@ -423,7 +1063,13 @@ impl Runner {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
         for i in idxs {
             let a = self.actions[i].clone();
-            let Action::Trigger { source, targets } = &a.action else {
+            let Action::Trigger {
+                source,
+                targets,
+                mode,
+                divide,
+            } = &a.action
+            else {
                 unreachable!()
             };
             let found = d.options.iter().position(|c| match c {
@@ -437,6 +1083,10 @@ impl Runner {
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
+                self.pending_division.clone_from(divide);
+                if mode.is_some() {
+                    self.pending_mode = *mode;
+                }
                 return idx_u32(idx);
             }
         }
@@ -446,6 +1096,7 @@ impl Runner {
     /// Targets for a triggered ability on the stack: those scripted with its
     /// `trigger` line (fired now if the engine put the ability on the stack
     /// without an ordering decision), else the first legal option.
+    #[allow(clippy::too_many_lines)] // the scripted, illegal, and default paths
     fn choose_ability_target(
         &mut self,
         d: &Decision,
@@ -467,11 +1118,18 @@ impl Runner {
             );
             if let Some(&i) = idxs.first() {
                 self.fired[i] = true;
-                let Action::Trigger { targets, .. } = &self.actions[i].action else {
+                let Action::Trigger {
+                    targets, divide, ..
+                } = &self.actions[i].action
+                else {
                     unreachable!()
                 };
-                let needed = self.state().targets_of(ability).len();
-                if targets.len() != needed {
+                self.pending_division.clone_from(divide);
+                let specs = self.state().targets_of(ability);
+                let (needed, optional, more) =
+                    (specs.len(), optional_count(specs), unbounded(specs));
+                let targets = expand_auto(targets, needed);
+                if (targets.len() > needed && !more) || targets.len() + optional < needed {
                     return fail(
                         self.actions[i].line,
                         format!(
@@ -481,6 +1139,14 @@ impl Runner {
                     );
                 }
                 self.pending_targets = Some(targets.clone());
+                self.pending_illegal = self.actions[i].illegal;
+                self.legal_after_illegal = if self.pending_illegal {
+                    idxs.iter()
+                        .copied()
+                        .find(|&j| j != i && !self.actions[j].illegal)
+                } else {
+                    None
+                };
             } else {
                 return Ok(0);
             }
@@ -490,6 +1156,7 @@ impl Runner {
         if index + 1 >= targets.len() {
             // Last target of this ability: the next ability starts afresh.
             self.pending_targets = None;
+            self.targets_done = Some(ability);
         }
         let Some(tr) = targets.get(index) else {
             return fail(
@@ -501,7 +1168,68 @@ impl Runner {
                 ),
             );
         };
-        let t = self.resolve_target(line, tr)?;
+        if matches!(tr, TargetRef::Auto) {
+            if index + 1 == targets.len() {
+                self.pending_targets = None;
+            }
+            return Ok(0);
+        }
+        if matches!(tr, TargetRef::None) {
+            return index_of(d, &Choice::Done).ok_or_else(|| Failure {
+                line,
+                message: format!("target #{} can't be declined", index + 1),
+            });
+        }
+        let t = self.target_for(d, line, tr)?;
+        if index + 1 == targets.len() {
+            // All chosen: a trigger that fires while the costs are paid
+            // (a sacrifice, CR 601.2h) must not inherit them.
+            self.pending_targets = None;
+        }
+        // `illegal trigger ... targeting X`: X must be refused; the first
+        // legal target is taken instead. With several (`targeting X, Y`),
+        // one of them must be: a legal one is taken and the next checked.
+        if self.pending_illegal {
+            if let Some(i) = index_of(d, &Choice::Target(t))
+                && index + 1 < targets.len()
+            {
+                return Ok(i);
+            }
+            self.pending_illegal = false;
+            if index_of(d, &Choice::Target(t)).is_some() {
+                return fail(
+                    line,
+                    format!(
+                        "{} was a legal target but the scenario says it must not be",
+                        self.describe_target(t)
+                    ),
+                );
+            }
+            // Refused as required: a later legal line of the same source
+            // gives the targets instead of the engine's first.
+            let Some(j) = self.legal_after_illegal.take() else {
+                return Ok(0);
+            };
+            self.fired[j] = true;
+            let Action::Trigger { targets, .. } = &self.actions[j].action else {
+                unreachable!()
+            };
+            let targets = targets.clone();
+            let line = self.actions[j].line;
+            self.pending_targets = (index + 1 < targets.len()).then(|| targets.clone());
+            let Some(tr) = targets.get(index) else {
+                return fail(line, format!("trigger needs target #{}", index + 1));
+            };
+            let t = self.target_for(d, line, tr)?;
+            return index_of(d, &Choice::Target(t)).ok_or_else(|| Failure {
+                line,
+                message: format!(
+                    "{} is not a legal target; legal targets: {}",
+                    self.describe_target(t),
+                    self.describe_options(d)
+                ),
+            });
+        }
         index_of(d, &Choice::Target(t)).ok_or_else(|| Failure {
             line,
             message: format!(
@@ -525,6 +1253,7 @@ impl Runner {
             .unwrap_or(0)
     }
 
+    #[allow(clippy::too_many_lines)] // one block per outcome of a scripted action
     fn priority_action(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         self.pending_targets = None;
         let stack_names: Vec<String> = self
@@ -533,42 +1262,317 @@ impl Runner {
             .iter()
             .map(|id| self.state().name_of(*id).to_string())
             .collect();
+        // The sources of the abilities on the stack (`in response to
+        // trigger "X"`).
+        let stack_abilities: Vec<String> = self
+            .state()
+            .stack
+            .iter()
+            .filter(|id| self.state().objects[**id].kind == ObjKind::Ability)
+            .map(|id| self.state().name_of(*id).to_string())
+            .collect();
+        let special = self.matching(d.player, pos, true, |a| {
+            matches!(
+                a,
+                Action::TurnFaceUp(_)
+                    | Action::Suspend(_)
+                    | Action::Foretell(_)
+                    | Action::Plot(_)
+                    | Action::Unlock(_)
+            )
+        });
+        for i in special {
+            let (Action::TurnFaceUp(name)
+            | Action::Suspend(name)
+            | Action::Foretell(name)
+            | Action::Plot(name)
+            | Action::Unlock(name)) = &self.actions[i].action
+            else {
+                unreachable!()
+            };
+            let action = &self.actions[i].action;
+            let found = d.options.iter().position(|c| match (c, action) {
+                (Choice::TurnFaceUp(id), Action::TurnFaceUp(_))
+                | (Choice::Suspend(id), Action::Suspend(_))
+                | (Choice::Foretell(id), Action::Foretell(_))
+                | (Choice::Plot(id), Action::Plot(_)) => {
+                    self.state().pool.get(self.state().objects[*id].card).name == *name
+                }
+                (Choice::Unlock { obj, door }, Action::Unlock(_)) => {
+                    let st = self.state();
+                    st.pool
+                        .get(st.objects[*obj].def)
+                        .doors
+                        .as_deref()
+                        .is_some_and(|d| st.pool.get(d.half(*door)).name == *name)
+                }
+                _ => false,
+            });
+            // `illegal unmorph "X"`: not offered here, as required.
+            if self.actions[i].illegal {
+                if found.is_some() {
+                    return fail(
+                        self.actions[i].line,
+                        format!(
+                            "{} \"{name}\" was legal for {} but the scenario says it must not be",
+                            self.actions[i].action.kind_name(),
+                            player_name(d.player)
+                        ),
+                    );
+                }
+                self.fired[i] = true;
+                continue;
+            }
+            if let Some(k) = found {
+                self.fired[i] = true;
+                return Ok(idx_u32(k));
+            }
+        }
         let candidates = self.matching(d.player, pos, false, |a| match a {
-            Action::Play(_) | Action::Activate { .. } => true,
-            Action::Cast { respond_to, .. } => {
-                respond_to.as_ref().is_none_or(|n| stack_names.contains(n))
+            Action::Play(_) | Action::Activate { .. } | Action::Wait => true,
+            // A card waiting in exile (suspend, rebound) is cast by its
+            // trigger, not at priority.
+            Action::Cast {
+                respond_to,
+                name,
+                from_graveyard,
+                harmonized,
+                disturbed,
+                alternative,
+                ..
+            } => {
+                // A graveyard cast of its own (flashback, harmonize,
+                // disturb, an alternative cost) is made at priority.
+                let own = *from_graveyard || *harmonized || *disturbed || *alternative;
+                respond_to.as_ref().is_none_or(|(n, trigger)| {
+                    if *trigger {
+                        stack_abilities.contains(n)
+                    } else {
+                        stack_names.contains(n)
+                    }
+                }) && !self.waiting_in_exile(d.player, name)
+                    && (own || !self.waiting_in_graveyard(d, name))
             }
             _ => false,
         });
         for i in candidates {
             let a = self.actions[i].clone();
+            if matches!(a.action, Action::Wait) {
+                if stack_names.is_empty() {
+                    self.fired[i] = true;
+                    continue;
+                }
+                return index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no pass"));
+            }
             if let Action::Activate {
+                of,
                 source,
+                ability,
+                mode,
+                x,
+                life,
                 sacrifice,
+                discard,
                 targets,
             } = &a.action
             {
-                match self.activation(d, &a, source, sacrifice.as_deref(), targets)? {
-                    Some(idx) => return Ok(idx),
+                match self.activation(
+                    d,
+                    &a,
+                    (*of, source),
+                    (*ability, *mode, *x),
+                    sacrifice.as_deref(),
+                    discard.as_deref(),
+                    targets,
+                )? {
+                    Some(idx) => {
+                        self.pending_life = *life;
+                        return Ok(idx);
+                    }
                     None => continue,
                 }
             }
-            let (name, option, targets) = match &a.action {
+            let (name, option, targets, mode, costs) = match &a.action {
                 Action::Play(name) => {
-                    let id = self.in_hand(a.line, d.player, name)?;
-                    (name, Choice::PlayLand(id), None)
+                    // `play "Murkwater Pathway"`: a modal double-faced
+                    // card's back face (CR 712.12).
+                    let choice = if let Some(c) = self.face_in_hand(d.player, name) {
+                        c
+                    } else {
+                        Choice::PlayLand(
+                            match self
+                                .playable_in_exile(d.player, name, true)
+                                .or_else(|| self.top_of_library(d.player, name))
+                                .or_else(|| self.in_graveyard(a.line, d.player, name).ok())
+                            {
+                                Some(id) if self.in_hand(a.line, d.player, name).is_err() => id,
+                                _ => self.in_hand(a.line, d.player, name)?,
+                            },
+                        )
+                    };
+                    (name, choice, None, None, (None, None, None, false))
                 }
-                Action::Cast { name, targets, .. } => {
-                    let id = self.in_hand(a.line, d.player, name)?;
-                    (name, Choice::Cast(id), Some(targets.clone()))
+                Action::Cast {
+                    name,
+                    from_graveyard,
+                    kicked,
+                    targets,
+                    mode,
+                    x,
+                    sacrifice,
+                    discard,
+                    face_down,
+                    evoked,
+                    dashed,
+                    warped,
+                    free,
+                    sneaked,
+                    webslung,
+                    impending,
+                    alternative,
+                    bestowed,
+                    overloaded,
+                    awakened,
+                    disturbed,
+                    harmonized,
+                    tapping,
+                    ..
+                } => {
+                    let choice = if *face_down {
+                        Choice::CastFaceDown(self.in_hand(a.line, d.player, name)?)
+                    } else if *evoked {
+                        Choice::CastEvoke(self.in_hand(a.line, d.player, name)?)
+                    } else if *dashed {
+                        Choice::CastDash(self.in_hand(a.line, d.player, name)?)
+                    } else if *warped {
+                        Choice::CastWarp(self.in_hand(a.line, d.player, name)?)
+                    } else if *free {
+                        Choice::CastFree(self.in_hand(a.line, d.player, name)?)
+                    } else if *sneaked && *from_graveyard {
+                        // "You may cast creature spells from your graveyard
+                        // using their sneak abilities." (Ninja Teen).
+                        Choice::CastSneak(self.in_graveyard(a.line, d.player, name)?)
+                    } else if *sneaked {
+                        Choice::CastSneak(self.in_hand(a.line, d.player, name)?)
+                    } else if *impending {
+                        Choice::CastImpending(self.in_hand(a.line, d.player, name)?)
+                    } else if *webslung {
+                        Choice::CastWebSlinging(self.in_hand(a.line, d.player, name)?)
+                    } else if *bestowed {
+                        Choice::CastBestow(self.in_hand(a.line, d.player, name)?)
+                    } else if *overloaded {
+                        Choice::CastOverload(self.in_hand(a.line, d.player, name)?)
+                    } else if *awakened {
+                        Choice::CastAwaken(self.in_hand(a.line, d.player, name)?)
+                    } else if *harmonized {
+                        Choice::CastHarmonize {
+                            card: self.in_graveyard(a.line, d.player, name)?,
+                            tap: match tapping {
+                                Some(t) => Some(self.creature_of(a.line, d.player, t, &[])?),
+                                None => None,
+                            },
+                        }
+                    } else if *disturbed {
+                        Choice::CastDisturb(self.in_graveyard(a.line, d.player, name)?)
+                    } else if *alternative {
+                        // A card exiled with a permission to play it, cast
+                        // for an alternative cost a permanent gives it
+                        // ("... for a spell you cast from exile").
+                        match self.in_hand(a.line, d.player, name) {
+                            Err(_) if self.playable_in_exile(d.player, name, false).is_some() => {
+                                Choice::CastAlt(
+                                    self.playable_in_exile(d.player, name, false)
+                                        .expect("checked"),
+                                )
+                            }
+                            r => Choice::CastAlt(r?),
+                        }
+                    } else if *from_graveyard {
+                        // An Adventure half named from the graveyard ("you
+                        // may cast it from your graveyard as an Adventure").
+                        match self.face_in_graveyard(d.player, name) {
+                            Some(c) => c,
+                            None => Choice::Cast(self.in_graveyard(a.line, d.player, name)?),
+                        }
+                    } else if let Some(c) = self.face_in_hand(d.player, name) {
+                        c
+                    } else if let Some(id) = self.on_adventure(d.player, name) {
+                        Choice::Cast(id)
+                    } else {
+                        match self.in_hand(a.line, d.player, name) {
+                            Ok(id) => Choice::Cast(id),
+                            Err(e) => match self.prepared_face(d.player, name) {
+                                Some(c) => c,
+                                None => Choice::Cast(
+                                    self.playable_in_exile(d.player, name, true)
+                                        .or_else(|| self.top_of_library(d.player, name))
+                                        .ok_or(e)?,
+                                ),
+                            },
+                        }
+                    };
+                    (
+                        name,
+                        choice,
+                        Some(targets.clone()),
+                        *mode,
+                        (*x, sacrifice.clone(), discard.clone(), *kicked),
+                    )
                 }
                 _ => unreachable!("filtered to play/cast"),
             };
-            let (Choice::PlayLand(id) | Choice::Cast(id)) = option else {
+            let (Choice::PlayLand(id)
+            | Choice::Cast(id)
+            | Choice::CastFace { card: id, .. }
+            | Choice::CastFaceDown(id)
+            | Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastWarp(id)
+            | Choice::CastFree(id)
+            | Choice::CastSneak(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastImpending(id)
+            | Choice::CastAlt(id)
+            | Choice::CastBestow(id)
+            | Choice::CastOverload(id)
+            | Choice::CastAwaken(id)
+            | Choice::CastDisturb(id)
+            | Choice::CastHarmonize { card: id, .. }) = option
+            else {
                 unreachable!()
             };
             let found = index_of(d, &option);
-            match (a.illegal, found) {
+            // "illegal cast ... splicing X": the cast is made, and X must
+            // not be offered for splicing onto it.
+            let splice_refusal =
+                a.illegal && matches!(&a.action, Action::Cast { splice, .. } if !splice.is_empty());
+            let illegal = a.illegal && !splice_refusal;
+            let refused = match (illegal, found, &targets) {
+                (true, Some(idx), Some(ts)) if !ts.is_empty() => {
+                    // A scripted `paying_life N` not offered counts as
+                    // refused (CR 601.2b).
+                    self.pending_life = match &a.action {
+                        Action::Cast { life, .. } => *life,
+                        _ => None,
+                    };
+                    // A scripted `kicked` or `gift` is taken on the copy too.
+                    let promised = costs.3
+                        || matches!(
+                            &a.action,
+                            Action::Cast {
+                                conspired: true,
+                                ..
+                            }
+                        );
+                    self.scripted_target_refused(idx, ts, costs.0, promised, a.line)?
+                }
+                _ => false,
+            };
+            match (illegal, found) {
+                // "illegal cast ... targeting X": castable, but not at X.
+                (true, Some(_)) if refused => {
+                    self.fired[i] = true;
+                }
                 (true, Some(_)) => {
                     return fail(
                         a.line,
@@ -606,11 +1610,130 @@ impl Runner {
                 (false, Some(idx)) => {
                     self.fired[i] = true;
                     if let Some(targets) = targets {
-                        let needed = self
-                            .state()
-                            .def_of(id)
-                            .map_or(0, |def| def.cast_targets().len());
-                        if targets.len() != needed {
+                        // A disturbed spell is its back face (CR 712.8c).
+                        let back;
+                        let name = if matches!(
+                            &a.action,
+                            Action::Cast {
+                                disturbed: true,
+                                ..
+                            }
+                        ) && let Some(f) =
+                            self.state().def_of(id).and_then(|d| d.faces.first())
+                        {
+                            back = self.state().pool.get(*f).name.clone();
+                            back.as_str()
+                        } else {
+                            name
+                        };
+                        let ((mut needed, optional, variable), pending_mode) = self.cast_needs(
+                            a.line,
+                            id,
+                            name,
+                            mode,
+                            // A promised gift is kept as the kicker flag.
+                            matches!(&a.action, Action::Cast { kicked: true, .. })
+                                || (matches!(
+                                    &a.action,
+                                    Action::Cast {
+                                        conspired: true,
+                                        ..
+                                    }
+                                ) && self
+                                    .state()
+                                    .def_of(id)
+                                    .is_some_and(|d| d.gift.is_some() || d.teamwork > 0))
+                                // A bargained spell (`sacrificing` names
+                                // what is bargained) has the targets "If
+                                // this spell was bargained, target ..."
+                                // gives it.
+                                || (matches!(
+                                    &a.action,
+                                    Action::Cast {
+                                        sacrifice: Some(_),
+                                        ..
+                                    }
+                                ) && self
+                                    .state()
+                                    .def_of(id)
+                                    .is_some_and(|d| d.bargain && d.unkicked_targets.is_some())),
+                        )?;
+                        // A bestowed spell targets what it enchants; spliced
+                        // cards' targets follow the spell's (CR 702.47a).
+                        if let Action::Cast {
+                            bestowed,
+                            overloaded,
+                            awakened,
+                            splice,
+                            kicked,
+                            ..
+                        } = &a.action
+                        {
+                            if *bestowed || *awakened {
+                                needed += 1;
+                            }
+                            // "If this spell was kicked, return another
+                            // target ...": targets only a kicked spell has.
+                            if *kicked {
+                                let def = self.state().def_of(id).expect("card in hand");
+                                if def.kicker_targets.is_some()
+                                    && let Some((t, _)) = def.spell_ability()
+                                {
+                                    needed = t.len();
+                                }
+                            }
+                            if *overloaded {
+                                needed = 0;
+                            }
+                            if !splice_refusal {
+                                let pool = &self.state().pool;
+                                needed += splice
+                                    .iter()
+                                    .filter_map(|n| pool.lookup(n))
+                                    .map(|r| pool.get(r).cast_targets().len())
+                                    .sum::<usize>();
+                            }
+                            if splice_refusal {
+                                self.pending_splice.clear();
+                                self.refused_splice.clone_from(splice);
+                            } else {
+                                self.refused_splice.clear();
+                                self.pending_splice.clone_from(splice);
+                            }
+                        }
+                        self.pending_division = match &a.action {
+                            Action::Cast { divide, .. } => divide.clone(),
+                            _ => Vec::new(),
+                        };
+                        self.pending_life = match &a.action {
+                            Action::Cast { life, .. } => *life,
+                            _ => None,
+                        };
+                        self.pending_mode = pending_mode;
+                        self.pending_other_cost = matches!(
+                            &a.action,
+                            Action::Cast {
+                                other_cost: true,
+                                ..
+                            }
+                        );
+                        self.pending_conspired = matches!(
+                            &a.action,
+                            Action::Cast {
+                                conspired: true,
+                                ..
+                            }
+                        );
+                        (
+                            self.pending_x,
+                            self.pending_sacrifice,
+                            self.pending_discard,
+                            self.pending_kicked,
+                        ) = costs;
+                        let targets = expand_auto(&targets, needed);
+                        if (targets.len() > needed && !variable)
+                            || targets.len() + optional < needed
+                        {
                             return fail(
                                 a.line,
                                 format!(
@@ -619,7 +1742,11 @@ impl Runner {
                                 ),
                             );
                         }
-                        self.pending_targets = Some(targets);
+                        // An untargeted spell leaves the script free for
+                        // the triggers its cast causes.
+                        if !targets.is_empty() {
+                            self.pending_targets = Some(targets);
+                        }
                     }
                     return Ok(idx);
                 }
@@ -628,36 +1755,124 @@ impl Runner {
         index_of(d, &Choice::Pass).ok_or_else(|| self.unexpected(d, "no Pass option"))
     }
 
+    /// How many targets a scripted cast of `id` takes, and the mode to
+    /// choose for a modal spell (`mode N`, default the first).
+    fn cast_needs(
+        &self,
+        line: usize,
+        id: ObjId,
+        name: &str,
+        mode: Option<usize>,
+        kicked: bool,
+    ) -> Res<((usize, usize, bool), Option<usize>)> {
+        let st = self.state();
+        let mut def = st.def_of(id).expect("card in hand");
+        // `cast "Stomp"`: the named face of the card.
+        if def.name != name
+            && let Some(f) = def.faces.iter().find(|f| st.pool.get(**f).name == name)
+        {
+            def = st.pool.get(*f);
+        }
+        let Some(modes) = def.modes() else {
+            if mode.is_some() {
+                return fail(line, format!("\"{name}\" is not modal"));
+            }
+            let mut t = def.cast_targets();
+            // CR 601.2c: targets only a kicked spell has.
+            if let Some(n) = def.unkicked_targets
+                && !kicked
+            {
+                t = &t[..usize::from(n).min(t.len())];
+            }
+            // "If the gift was promised, instead ... target ...": a kicked
+            // spell's own targets replace the others.
+            if kicked {
+                t = def.kicked_cast_targets();
+            }
+            return Ok(((t.len(), optional_count(t), unbounded(t)), None));
+        };
+        let m = mode.unwrap_or(1);
+        let Some(chosen) = modes.get(m - 1) else {
+            return fail(
+                line,
+                format!("\"{name}\" has {} modes, not {m}", modes.len()),
+            );
+        };
+        Ok((
+            (
+                chosen.targets.len(),
+                optional_count(&chosen.targets),
+                unbounded(&chosen.targets),
+            ),
+            Some(m),
+        ))
+    }
+
     /// A scripted `activate`: the option activating an ability of the named
     /// permanent (with the named sacrifice, if any). `Ok(None)` means the
     /// action did not fire this time (illegal as required, or waiting for
     /// an empty stack).
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        clippy::many_single_char_names
+    )] // the parts of one `activate` line
     fn activation(
         &mut self,
         d: &Decision,
         a: &ScriptedAction,
-        source: &str,
+        (of, source): (Option<PlayerId>, &str),
+        (nth, scripted_mode, x): (Option<usize>, Option<usize>, Option<u32>),
         sacrifice: Option<&str>,
+        discard: Option<&str>,
         targets: &[TargetRef],
     ) -> Res<Option<ChoiceId>> {
         let found = {
             let st = self.state();
-            d.options.iter().position(|c| match c {
+            let names_match = |want: Option<&str>, have: &Option<ObjId>| match (want, have) {
+                (Some(want), Some(have)) => st.name_of(*have) == want,
+                (None, _) => true,
+                (Some(_), None) => false,
+            };
+            // `ability N`: the Nth activated ability the permanent has.
+            let nth_match = |s: ObjId, ability: AbilityId| match nth {
+                None => true,
+                Some(n) => st.characteristics(s).is_some_and(|c| {
+                    c.abilities
+                        .iter()
+                        .copied()
+                        .filter(|a| matches!(st.pool.ability(*a), AbilityDef::Activated(_)))
+                        .nth(n - 1)
+                        == Some(ability)
+                }),
+            };
+            let fits = |c: &Choice| match c {
                 Choice::Activate {
                     source: s,
+                    ability,
                     sacrifice: sac,
-                    ..
+                    discard: dis,
                 } => {
-                    st.objects[*s].controller == d.player
+                    st.objects[*s].controller == of.unwrap_or(d.player)
                         && st.name_of(*s) == source
-                        && match (sacrifice, sac) {
-                            (Some(want), Some(have)) => st.name_of(*have) == want,
-                            (None, _) => true,
-                            (Some(_), None) => false,
-                        }
+                        && nth_match(*s, *ability)
+                        && names_match(sacrifice, sac)
+                        && names_match(discard, dis)
                 }
                 _ => false,
-            })
+            };
+            // Without `ability N`, an ability that isn't a mana ability
+            // first (a land's "{T}: Add {R}" offered beside its other
+            // abilities, Restless Spire), then any.
+            let mana = |c: &Choice| {
+                matches!(c, Choice::Activate { ability, .. }
+                    if matches!(st.pool.ability(*ability),
+                        AbilityDef::Activated(a) if a.is_mana_ability()))
+            };
+            nth.is_none()
+                .then(|| d.options.iter().position(|c| fits(c) && !mana(c)))
+                .flatten()
+                .or_else(|| d.options.iter().position(fits))
         };
         let stack_empty = self.state().stack.is_empty();
         let step = self.state().step;
@@ -667,6 +1882,13 @@ impl Runner {
             .position(|x| x.line == a.line)
             .expect("action exists");
         match (a.illegal, found) {
+            // "illegal ... targeting X": legal to activate, but not at X.
+            (true, Some(idx))
+                if self.scripted_target_refused(idx_u32(idx), targets, x, false, a.line)? =>
+            {
+                self.fired[i] = true;
+                Ok(None)
+            }
             (true, Some(_)) => fail(
                 a.line,
                 format!(
@@ -699,8 +1921,33 @@ impl Runner {
                 let Choice::Activate { ability, .. } = &d.options[idx] else {
                     unreachable!()
                 };
-                let needed = self.state().pool.ability(*ability).targets().len();
-                if targets.len() != needed {
+                // A modal ability's targets are the chosen mode's (the
+                // first, unscripted).
+                let st = self.state();
+                let specs = match st.pool.ability(*ability).effects() {
+                    [mtg_core::card::Effect::Modes(modes)] => {
+                        let Some(m) = modes.get(scripted_mode.unwrap_or(1) - 1) else {
+                            return fail(
+                                a.line,
+                                format!("\"{source}\"'s ability has {} modes", modes.len()),
+                            );
+                        };
+                        // Unscripted targets: the engine's first options.
+                        if targets.is_empty() {
+                            &[]
+                        } else {
+                            m.targets.as_slice()
+                        }
+                    }
+                    _ if scripted_mode.is_some() => {
+                        return fail(a.line, format!("\"{source}\"'s ability is not modal"));
+                    }
+                    _ => st.pool.ability(*ability).targets(),
+                };
+                let (needed, optional, more) =
+                    (specs.len(), optional_count(specs), unbounded(specs));
+                let targets = expand_auto(targets, needed);
+                if (targets.len() > needed && !more) || targets.len() + optional < needed {
                     return fail(
                         a.line,
                         format!(
@@ -710,8 +1957,10 @@ impl Runner {
                     );
                 }
                 if needed > 0 {
-                    self.pending_targets = Some(targets.to_vec());
+                    self.pending_targets = Some(targets.clone());
                 }
+                self.pending_x = x;
+                self.pending_mode = scripted_mode;
                 Ok(Some(idx_u32(idx)))
             }
         }
@@ -735,7 +1984,24 @@ impl Runner {
                 ),
             );
         };
-        let t = self.resolve_target(line, tr)?;
+        if matches!(tr, TargetRef::Auto) {
+            if index + 1 == targets.len() {
+                self.pending_targets = None;
+            }
+            return Ok(0);
+        }
+        if matches!(tr, TargetRef::None) {
+            return index_of(d, &Choice::Done).ok_or_else(|| Failure {
+                line,
+                message: format!("target #{} can't be declined", index + 1),
+            });
+        }
+        let t = self.target_for(d, line, tr)?;
+        if index + 1 == targets.len() {
+            // All chosen: a trigger that fires while the costs are paid
+            // (a sacrifice, CR 601.2h) must not inherit them.
+            self.pending_targets = None;
+        }
         index_of(d, &Choice::Target(t)).ok_or_else(|| Failure {
             line,
             message: format!(
@@ -747,6 +2013,124 @@ impl Runner {
     }
 
     /// Line of the most recently fired cast, for target errors.
+    /// "You may cast it": yes. A scripted `cast "X"` at this point (in any
+    /// step) supplies the spell's targets.
+    fn cast_from_exile(&mut self, d: &Decision, pos: Position, card: ObjId) -> ChoiceId {
+        let name = self.state().name_of(card).to_string();
+        // `decline "X"`: an effect's "you may cast that card" not taken
+        // (Breaching Dragonstorm's "If you don't, ...").
+        let declines = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::YouMay { name: n, accept: false } if *n == name),
+        );
+        if let Some(&i) = declines.first() {
+            self.fired[i] = true;
+            return index_of(d, &Choice::Decline).unwrap_or(0);
+        }
+        let idxs = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::Cast { name: n, .. } if *n == name),
+        );
+        if let Some(&i) = idxs.first() {
+            self.fired[i] = true;
+            if let Action::Cast { targets, .. } = &self.actions[i].action
+                && !targets.is_empty()
+            {
+                self.pending_targets = Some(targets.clone());
+            }
+        }
+        index_of(d, &Choice::Accept).unwrap_or(0)
+    }
+
+    /// `cast "X" targeting ...` at this point, for a spell an effect chose
+    /// to cast, asking for targets with none scripted: its targets.
+    fn cast_chosen(&mut self, d: &Decision, pos: Position, name: &str) {
+        let idxs = self.matching(
+            d.player,
+            pos,
+            true,
+            |a| matches!(a, Action::Cast { name: n, .. } if *n == name),
+        );
+        if let Some(&i) = idxs.first() {
+            self.fired[i] = true;
+            if let Action::Cast { targets, .. } = &self.actions[i].action
+                && !targets.is_empty()
+            {
+                self.pending_targets = Some(targets.clone());
+            }
+        }
+    }
+
+    /// A card named only in the graveyard, cast by an effect ("you may
+    /// cast target instant or sorcery card from your graveyard without
+    /// paying its mana cost") rather than at priority.
+    /// Only while nothing offers to cast it now.
+    fn waiting_in_graveyard(&self, d: &Decision, name: &str) -> bool {
+        let st = self.state();
+        let ps = st.player(d.player);
+        if ps.hand.iter().any(|id| st.name_of(*id) == name) {
+            return false;
+        }
+        // A prepared permanent's spell of that name is cast at priority
+        // (Emeritus of Conflict's Lightning Bolt, with another Lightning
+        // Bolt already in the graveyard).
+        if self
+            .prepared_face(d.player, name)
+            .is_some_and(|c| d.options.contains(&c))
+        {
+            return false;
+        }
+        let in_gy: Vec<ObjId> = ps
+            .graveyard
+            .iter()
+            .copied()
+            .filter(|id| st.name_of(*id) == name)
+            .collect();
+        let offered = |pred: &dyn Fn(ObjId) -> bool| {
+            d.options.iter().any(|c| match c {
+                Choice::Cast(id)
+                | Choice::CastFace { card: id, .. }
+                | Choice::CastAlt(id)
+                | Choice::CastDisturb(id)
+                | Choice::CastHarmonize { card: id, .. } => pred(*id),
+                _ => false,
+            })
+        };
+        if !in_gy.is_empty() {
+            return !offered(&|id| in_gy.contains(&id));
+        }
+        // Another player's graveyard ("target instant or sorcery card from
+        // an opponent's graveyard"): only while no card of that name can
+        // be cast now from anywhere.
+        st.players_in_game().filter(|q| *q != d.player).any(|q| {
+            st.player(q)
+                .graveyard
+                .iter()
+                .any(|id| st.name_of(*id) == name)
+        }) && !offered(&|id| st.name_of(id) == name)
+            && self.playable_in_exile(d.player, name, false).is_none()
+            && self.top_of_library(d.player, name).is_none()
+    }
+
+    fn waiting_in_exile(&self, p: PlayerId, name: &str) -> bool {
+        let st = self.state();
+        st.player(p).exile.iter().any(|id| {
+            // A card encoded on a creature (cipher) is cast as a copy by
+            // its trigger.
+            (matches!(
+                st.objects[*id].alt,
+                mtg_core::state::AltCast::Suspended
+                    | mtg_core::state::AltCast::Rebounding
+                    | mtg_core::state::AltCast::MadnessExiled
+            ) || st.encoded.iter().any(|(card, _)| card == id))
+                && st.name_of(*id) == name
+        })
+    }
+
     fn current_cast_line(&self) -> usize {
         self.actions
             .iter()
@@ -768,10 +2152,13 @@ impl Runner {
                 let Action::Attack(names) = &a.action else {
                     unreachable!()
                 };
-                for name in names {
+                for (name, at) in names {
                     let used: Vec<ObjId> = legal.iter().chain(&illegal).copied().collect();
                     let id = self.creature_of(a.line, d.player, name, &used)?;
-                    if a.illegal {
+                    if let Some(tr) = at {
+                        self.attack_targets.push((id, tr.clone(), a.illegal));
+                    }
+                    if a.illegal && at.is_none() {
                         illegal.push(id);
                     } else {
                         legal.push(id);
@@ -804,6 +2191,11 @@ impl Runner {
                 Choice::Attackers(set) => same_set(set, &queue),
                 _ => false,
             });
+            // Unscripted, declare no attackers; when a creature must attack
+            // (CR 508.1d) that is not offered, so take the first declaration.
+            if idx.is_none() && queue.is_empty() {
+                return Ok(0);
+            }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,
                 message: format!(
@@ -816,7 +2208,8 @@ impl Runner {
         // Incremental mode.
         let Some(next) = queue.first().copied() else {
             self.attack_queue = None;
-            return index_of(d, &Choice::Done).ok_or_else(|| self.unexpected(d, "no Done option"));
+            // No `Done` means a creature must attack: add the first offered.
+            return Ok(index_of(d, &Choice::Done).unwrap_or(0));
         };
         self.attack_queue = Some(queue[1..].to_vec());
         index_of(d, &Choice::AddAttacker(next)).ok_or_else(|| Failure {
@@ -840,7 +2233,11 @@ impl Runner {
                     unreachable!()
                 };
                 let used: Vec<ObjId> = legal.iter().chain(&illegal).map(|(b, _)| *b).collect();
-                let b = self.creature_of(a.line, d.player, blocker, &used)?;
+                // A distinct creature per line while there is one; then the
+                // same one again (a creature blocking several attackers).
+                let b = self
+                    .creature_of(a.line, d.player, blocker, &used)
+                    .or_else(|_| self.creature_of(a.line, d.player, blocker, &[]))?;
                 let at = self.attacker_named(a.line, attacker)?;
                 if a.illegal {
                     illegal.push((b, at));
@@ -878,6 +2275,12 @@ impl Runner {
                 Choice::Blocks(set) => same_set(set, &queue),
                 _ => false,
             });
+            // Unscripted, declare no blockers; when a requirement forces a
+            // block (CR 509.1c) that is not offered, so take the first
+            // declaration.
+            if idx.is_none() && queue.is_empty() {
+                return Ok(0);
+            }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,
                 message: format!(
@@ -889,7 +2292,9 @@ impl Runner {
         }
         let Some((blocker, attacker)) = queue.first().copied() else {
             self.block_queue = None;
-            return index_of(d, &Choice::Done).ok_or_else(|| self.unexpected(d, "no Done option"));
+            // No `Done` means a requirement forces another block (CR
+            // 509.1c): add the first offered.
+            return Ok(index_of(d, &Choice::Done).unwrap_or(0));
         };
         self.block_queue = Some(queue[1..].to_vec());
         index_of(d, &Choice::AddBlock { blocker, attacker }).ok_or_else(|| Failure {
@@ -917,16 +2322,28 @@ impl Runner {
         let Action::Assign { parts, .. } = &a.action else {
             unreachable!()
         };
+        // The creatures it's dividing damage among: an attacker's blockers,
+        // or the attackers a blocker blocks (CR 510.1d).
         let blockers: Vec<ObjId> = self
             .state()
             .combat
             .as_ref()
-            .and_then(|c| c.attacker(attacker))
-            .map(|at| at.blockers.to_vec())
+            .map(|c| match c.attacker(attacker) {
+                Some(at) => at.blockers.to_vec(),
+                None => c
+                    .attackers
+                    .iter()
+                    .filter(|at| at.blockers.contains(&attacker))
+                    .map(|at| at.id)
+                    .collect(),
+            })
             .unwrap_or_default();
         let mut division: Vec<(Target, u32)> = Vec::new();
         for (tr, amount) in parts {
             let t = match tr {
+                TargetRef::Auto | TargetRef::None => {
+                    return fail(a.line, "`auto` and `none` are not damage recipients");
+                }
                 TargetRef::Player(p) => Target::Player(*p),
                 TargetRef::Object(r) => {
                     let id = blockers
@@ -935,7 +2352,7 @@ impl Runner {
                         .find(|b| self.state().name_of(*b) == r.name)
                         .ok_or_else(|| Failure {
                             line: a.line,
-                            message: format!("\"{}\" is not blocking \"{name}\"", r.name),
+                            message: format!("\"{}\" is not in combat with \"{name}\"", r.name),
                         })?;
                     Target::Object(id)
                 }
@@ -974,6 +2391,18 @@ impl Runner {
     }
 
     fn discard(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
+        // "Discard two cards unless you discard an artifact card" (CR
+        // 608.2d): `choose done` declines the one matching card, so the
+        // player discards the others instead.
+        if let Some(done) = d.options.iter().position(|c| matches!(c, Choice::Done)) {
+            let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Choose(_)));
+            if let Some(&i) = idxs.iter().find(|i| {
+                matches!(&self.actions[**i].action, Action::Choose(w) if w.eq_ignore_ascii_case("done"))
+            }) {
+                self.fired[i] = true;
+                return Ok(idx_u32(done));
+            }
+        }
         let idxs = self.matching(d.player, pos, false, |a| matches!(a, Action::Discard(_)));
         let Some(&i) = idxs.first() else {
             return Ok(0);
@@ -983,8 +2412,28 @@ impl Runner {
         let Action::Discard(name) = &a.action else {
             unreachable!()
         };
-        let id = self.in_hand(a.line, d.player, name)?;
-        let found = index_of(d, &Choice::Discard(id));
+        // The card may be in another player's hand ("You choose a nonland
+        // card from it. That player discards that card.").
+        let st = self.state();
+        let found = d
+            .options
+            .iter()
+            // By the card's definition: a card drawn earlier in the same
+            // resolution (recruit's draw, then discard) isn't in the state
+            // the decision is asked from, which is rolled back to before
+            // the resolution until it is answered.
+            .position(
+                |c| matches!(c, Choice::Discard { def, .. } if st.pool.get(*def).name == *name),
+            )
+            .map(idx_u32);
+        if found.is_none()
+            && !st
+                .players
+                .iter()
+                .any(|p| p.hand.iter().any(|id| st.name_of(*id) == *name))
+        {
+            self.in_hand(a.line, d.player, name)?;
+        }
         match (a.illegal, found) {
             (true, Some(_)) => fail(
                 a.line,
@@ -997,6 +2446,117 @@ impl Runner {
     }
 
     // ----- name resolution ---------------------------------------------------
+
+    /// `cast "Stomp"`: a card in hand one of whose other faces has that
+    /// name (an adventure, a split card's half).
+    fn face_in_hand(&self, p: PlayerId, name: &str) -> Option<Choice> {
+        let st = self.state();
+        st.player(p).hand.iter().find_map(|id| {
+            let def = st.pool.get(st.objects[*id].def);
+            def.faces
+                .iter()
+                .position(|f| st.pool.get(*f).name == name)
+                .map(|i| Choice::CastFace {
+                    card: *id,
+                    face: u8::try_from(i).unwrap_or(0),
+                })
+        })
+    }
+
+    /// `cast "Dread Whispers" from graveyard`: that face of a card in
+    /// `p`'s graveyard.
+    fn face_in_graveyard(&self, p: PlayerId, name: &str) -> Option<Choice> {
+        let st = self.state();
+        st.player(p).graveyard.iter().find_map(|id| {
+            let def = st.pool.get(st.objects[*id].def);
+            if def.layout != mtg_core::card::Layout::Adventure {
+                return None;
+            }
+            def.faces
+                .iter()
+                .position(|f| st.pool.get(*f).name == name)
+                .map(|i| Choice::CastFace {
+                    card: *id,
+                    face: u8::try_from(i).unwrap_or(0),
+                })
+        })
+    }
+
+    /// `cast "Rampant Growth"`: a copy of the prepare spell of that name
+    /// of a permanent `p` controls (CR 722.3c), offered while it is
+    /// prepared.
+    fn prepared_face(&self, p: PlayerId, name: &str) -> Option<Choice> {
+        let st = self.state();
+        st.permanents_of(p)
+            .filter(|id| {
+                let def = st.pool.get(st.objects[*id].def);
+                def.layout == mtg_core::card::Layout::Prepare
+                    && def
+                        .faces
+                        .first()
+                        .is_some_and(|f| st.pool.get(*f).name == name)
+            })
+            .max_by_key(|id| st.objects[*id].prepared())
+            .map(|id| Choice::CastFace { card: id, face: 0 })
+    }
+
+    /// A card of this name on an adventure in `p`'s exile (CR 715.3d).
+    fn on_adventure(&self, p: PlayerId, name: &str) -> Option<ObjId> {
+        let st = self.state();
+        st.player(p)
+            .exile
+            .iter()
+            .copied()
+            .find(|id| {
+                (st.objects[*id].cast.adventure()
+                    || matches!(
+                        st.objects[*id].alt,
+                        mtg_core::state::AltCast::Foretold | mtg_core::state::AltCast::Plotted
+                    ))
+                    && st.name_of(*id) == name
+            })
+            .or_else(|| self.playable_in_exile(p, name, false))
+    }
+
+    /// An exiled card `p` may play (impulse draw); failing that, with
+    /// `any`, any card in exile by that name (an `illegal` line checks it
+    /// can't be played).
+    fn playable_in_exile(&self, p: PlayerId, name: &str, any: bool) -> Option<ObjId> {
+        let st = self.state();
+        st.exile_casts
+            .as_ref()
+            .and_then(|e| {
+                e.playable
+                    .iter()
+                    .find(|pe| {
+                        pe.player == p
+                            && st.objects.get(pe.card).is_some_and(|o| {
+                                o.zone == Zone::Exile && st.name_of(pe.card) == name
+                            })
+                    })
+                    .map(|pe| pe.card)
+            })
+            .or_else(|| {
+                if !any {
+                    return None;
+                }
+                st.objects
+                    .iter()
+                    .find(|(id, o)| o.zone == Zone::Exile && st.name_of(*id) == name)
+                    .map(|(id, _)| id)
+            })
+    }
+
+    /// The top card of `p`'s library, if it has this name: "You may cast
+    /// creature spells from the top of your library" (CR 601.3).
+    fn top_of_library(&self, p: PlayerId, name: &str) -> Option<ObjId> {
+        let st = self.state();
+        st.player(p)
+            .library
+            .last()
+            .copied()
+            .filter(|id| st.name_of(*id) == name)
+    }
 
     fn in_hand(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
         self.state()
@@ -1011,6 +2571,23 @@ impl Runner {
                     "\"{name}\" is not in {}'s hand (hand: {})",
                     player_name(p),
                     self.describe_ids(&self.state().player(p).hand)
+                ),
+            })
+    }
+
+    fn in_graveyard(&self, line: usize, p: PlayerId, name: &str) -> Res<ObjId> {
+        self.state()
+            .player(p)
+            .graveyard
+            .iter()
+            .copied()
+            .find(|id| self.state().name_of(*id) == name)
+            .ok_or_else(|| Failure {
+                line,
+                message: format!(
+                    "\"{name}\" is not in {}'s graveyard (graveyard: {})",
+                    player_name(p),
+                    self.describe_ids(&self.state().player(p).graveyard)
                 ),
             })
     }
@@ -1050,36 +2627,194 @@ impl Runner {
     /// Resolve an object reference against the battlefield. One match is
     /// required unless the reference names a controller, in which case the
     /// first match under that controller is used.
+    /// A named object on the battlefield (or, failing that, a spell on the
+    /// stack, or a card in a graveyard, for "target creature card in your
+    /// graveyard").
     fn resolve_obj(&self, line: usize, r: &ObjRef) -> Res<ObjId> {
         let st = self.state();
-        let matches: Vec<ObjId> = st
+        let mut matches: Vec<ObjId> = st
             .battlefield
             .iter()
             .copied()
             .filter(|id| r.player.is_none_or(|p| st.objects[*id].controller == p))
             .filter(|id| st.name_of(*id) == r.name)
             .collect();
-        match (matches.len(), r.player) {
-            (0, None) => fail(line, format!("no \"{}\" on the battlefield", r.name)),
-            (0, Some(p)) => fail(
+        if matches.is_empty() {
+            // A spell on the stack, for "target spell".
+            matches = st
+                .stack
+                .iter()
+                .copied()
+                .filter(|id| st.objects[*id].kind != ObjKind::Ability)
+                .filter(|id| r.player.is_none_or(|p| st.objects[*id].controller == p))
+                .filter(|id| st.name_of(*id) == r.name)
+                .collect();
+        }
+        if matches.is_empty() {
+            matches = st
+                .players
+                .iter()
+                .flat_map(|p| p.graveyard.iter().copied())
+                .filter(|id| r.player.is_none_or(|p| st.objects[*id].owner == p))
+                .filter(|id| st.name_of(*id) == r.name)
+                .collect();
+        }
+        if matches.is_empty() {
+            // A card in exile, for "target exiled card with warp".
+            matches = st
+                .players
+                .iter()
+                .flat_map(|p| p.exile.iter().copied())
+                .filter(|id| r.player.is_none_or(|p| st.objects[*id].owner == p))
+                .filter(|id| st.name_of(*id) == r.name)
+                .collect();
+        }
+        matches.sort_by_key(|id| st.objects[*id].timestamp);
+        match (matches.len(), r.player, r.pick) {
+            (0, None, _) => fail(line, format!("no \"{}\" on the battlefield", r.name)),
+            (0, Some(p), _) => fail(
                 line,
                 format!("{} controls no \"{}\"", player_name(p), r.name),
             ),
-            (1, _) | (_, Some(_)) => Ok(matches[0]),
-            (n, None) => fail(
+            (_, _, Some(Pick::Newest)) => Ok(matches[matches.len() - 1]),
+            (_, _, Some(Pick::Oldest)) | (1, _, None) | (_, Some(_), None) => Ok(matches[0]),
+            (n, None, None) => fail(
                 line,
                 format!(
-                    "{n} objects named \"{}\" on the battlefield; qualify with A or B",
+                    "{n} objects named \"{}\" on the battlefield; qualify with A or B, or oldest/newest",
                     r.name
                 ),
             ),
         }
     }
 
+    /// For an `illegal` line with targets: on a copy of the game, take the
+    /// action and answer target choices as scripted; whether the engine
+    /// refuses one of the scripted targets (other choices take the first
+    /// option, X the scripted one; a scripted replicate count not offered
+    /// counts as refused). A scripted target the engine never
+    /// asks for (a variable group with nothing legal to choose, CR
+    /// 601.2c) counts as refused.
+    fn scripted_target_refused(
+        &self,
+        idx: ChoiceId,
+        targets: &[TargetRef],
+        x: Option<u32>,
+        promised: bool,
+        line: usize,
+    ) -> Res<bool> {
+        let mut sim = self.engine.clone();
+        if sim.step(idx).is_err() {
+            return Ok(false);
+        }
+        let mut asked = 0;
+        for _ in 0..64 {
+            let StepResult::Decision(d) = sim.current().clone() else {
+                return Ok(false);
+            };
+            let pick = match d.kind {
+                // A replicate count the mana can't pay for counts as
+                // refused (CR 702.56a).
+                DecisionKind::Replicate { .. } | DecisionKind::Multikicker { .. } => match x {
+                    Some(x) => match index_of(&d, &Choice::X(x)) {
+                        Some(i) => i,
+                        None => return Ok(true),
+                    },
+                    None => 0,
+                },
+                DecisionKind::ChooseX { .. } => {
+                    x.and_then(|x| index_of(&d, &Choice::X(x))).unwrap_or(0)
+                }
+                DecisionKind::PhyrexianLife { .. } => match self.pending_life {
+                    Some(n) => match index_of(&d, &Choice::X(n)) {
+                        Some(i) => i,
+                        None => return Ok(true),
+                    },
+                    None => 0,
+                },
+                DecisionKind::ChooseTarget { index, .. } => {
+                    let Some(tr) = targets.get(index) else {
+                        return Ok(false);
+                    };
+                    asked = asked.max(index + 1);
+                    if matches!(tr, TargetRef::Auto) {
+                        0
+                    } else if matches!(tr, TargetRef::None) {
+                        match index_of(&d, &Choice::Done) {
+                            Some(k) => k,
+                            None => return Ok(true),
+                        }
+                    } else {
+                        let t = self.target_for(&d, line, tr)?;
+                        match index_of(&d, &Choice::Target(t)) {
+                            Some(k) => k,
+                            None => return Ok(true),
+                        }
+                    }
+                }
+                // A trailing `none` the engine declined itself (nothing
+                // legal) is never asked.
+                DecisionKind::PriorityAction => {
+                    let needed = targets.len()
+                        - targets
+                            .iter()
+                            .rev()
+                            .take_while(|t| matches!(t, TargetRef::None))
+                            .count();
+                    return Ok(asked < needed);
+                }
+                // Kicked, or the gift promised, only if scripted: either
+                // changes the spell's targets (CR 601.2c, 702.174m).
+                DecisionKind::Kicker { .. } | DecisionKind::Gift { .. } => {
+                    let want = if promised {
+                        Choice::Accept
+                    } else {
+                        Choice::Decline
+                    };
+                    index_of(&d, &want).unwrap_or(0)
+                }
+                _ => 0,
+            };
+            if sim.step(pick).is_err() {
+                return Ok(false);
+            }
+        }
+        Ok(false)
+    }
+
+    /// `resolve_target` for a target decision: when the named object is
+    /// not among the options, an ability on the stack named after its
+    /// source that is ("target activated ability").
+    fn target_for(&self, d: &Decision, line: usize, tr: &TargetRef) -> Res<Target> {
+        let t = self.resolve_target(line, tr)?;
+        if index_of(d, &Choice::Target(t)).is_some() {
+            return Ok(t);
+        }
+        let TargetRef::Object(r) = tr else {
+            return Ok(t);
+        };
+        let st = self.state();
+        Ok(st
+            .stack
+            .iter()
+            .rev()
+            .copied()
+            .find(|id| {
+                st.objects[*id].kind == ObjKind::Ability
+                    && r.player.is_none_or(|p| st.objects[*id].controller == p)
+                    && st.name_of(*id) == r.name
+                    && index_of(d, &Choice::Target(Target::Object(*id))).is_some()
+            })
+            .map_or(t, Target::Object))
+    }
+
     fn resolve_target(&self, line: usize, tr: &TargetRef) -> Res<Target> {
         Ok(match tr {
             TargetRef::Player(p) => Target::Player(*p),
             TargetRef::Object(r) => Target::Object(self.resolve_obj(line, r)?),
+            TargetRef::Auto | TargetRef::None => {
+                return fail(line, "`auto` and `none` cannot name a specific target");
+            }
         })
     }
 
@@ -1112,6 +2847,26 @@ impl Runner {
             Assertion::Life(p, want) => {
                 let have = st.player(*p).life;
                 expect(line, format!("life of {}", player_name(*p)), have, *want)
+            }
+            Assertion::Poison(p, want) => {
+                let have = st.player(*p).poison;
+                expect(line, format!("poison of {}", player_name(*p)), have, *want)
+            }
+            Assertion::Energy(p, want) => {
+                let have = st.player(*p).energy;
+                expect(line, format!("energy of {}", player_name(*p)), have, *want)
+            }
+            Assertion::Designation { key, player, want } => {
+                let have = designation(st, key, *player);
+                let what = match player {
+                    Some(p) => format!("{key} of {}", player_name(*p)),
+                    None => key.clone(),
+                };
+                if have == *want {
+                    Ok(())
+                } else {
+                    fail(line, format!("{what} is {have:?}, expected {want:?}"))
+                }
             }
             Assertion::ZoneContains {
                 zone,
@@ -1171,7 +2926,7 @@ impl Runner {
             Assertion::Power(r, want) => {
                 let id = self.resolve_obj(line, r)?;
                 let c = st.characteristics(id).expect("object exists");
-                expect(line, format!("power of \"{}\"", r.name), c.power, *want)
+                expect(line, format!("power of \"{}\"", r.name), c.power(), *want)
             }
             Assertion::Toughness(r, want) => {
                 let id = self.resolve_obj(line, r)?;
@@ -1179,7 +2934,7 @@ impl Runner {
                 expect(
                     line,
                     format!("toughness of \"{}\"", r.name),
-                    c.toughness,
+                    c.toughness(),
                     *want,
                 )
             }
@@ -1200,6 +2955,51 @@ impl Runner {
                     st.objects[id].tapped,
                     *want,
                 )
+            }
+            Assertion::Known(p, name, want) => {
+                // A face-down permanent by the card it is (CR 708.5).
+                let face_down = st.battlefield.iter().any(|id| {
+                    st.face_down_card_for(*p, *id)
+                        .is_some_and(|c| st.pool.get(c).name == *name)
+                });
+                let known = face_down
+                    || st
+                        .players
+                        .iter()
+                        .flat_map(|q| q.library.iter().chain(q.hand.iter()))
+                        .any(|id| st.name_of(*id) == *name && st.knows(*p, *id))
+                    // A card in exile: face up, known to all; face down,
+                    // to those who may look (CR 406.3).
+                    || st
+                        .players
+                        .iter()
+                        .flat_map(|q| q.exile.iter())
+                        .any(|id| st.name_of(*id) == *name && st.knows(*p, *id));
+                expect(
+                    line,
+                    format!("whether {} knows \"{name}\"", player_name(*p)),
+                    known,
+                    *want,
+                )
+            }
+            Assertion::ExiledFaceDown(name, want) => {
+                let found: Vec<bool> = st
+                    .players
+                    .iter()
+                    .flat_map(|q| q.exile.iter())
+                    .filter(|id| st.name_of(**id) == *name)
+                    .map(|id| st.objects[*id].exiled_face_down())
+                    .collect();
+                if found.is_empty() {
+                    fail(line, format!("no card named \"{name}\" in exile"))
+                } else {
+                    expect(
+                        line,
+                        format!("whether \"{name}\" is exiled face down"),
+                        found.contains(want),
+                        true,
+                    )
+                }
             }
             Assertion::Winner(p) => match st.result {
                 Some(GameResult::Win { winner }) if winner == *p => Ok(()),
@@ -1283,7 +3083,7 @@ impl Runner {
             }
             Assertion::Counters(r, kind, want) => {
                 let id = self.resolve_obj(line, r)?;
-                let Some(k) = counter_kind_by_name(kind) else {
+                let Some(k) = CounterKind::by_name(&kind.replace('_', " ")) else {
                     return fail(line, format!("unknown counter kind `{kind}`"));
                 };
                 expect(
@@ -1388,6 +3188,7 @@ impl Runner {
         )
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per choice kind
     fn describe_choice(&self, c: &Choice) -> String {
         match c {
             Choice::Keep => "keep".into(),
@@ -1396,6 +3197,44 @@ impl Runner {
             Choice::Pass => "pass".into(),
             Choice::PlayLand(id) => format!("play {}", self.describe_ids(&[*id])),
             Choice::Cast(id) => format!("cast {}", self.describe_ids(&[*id])),
+            Choice::CastFace { card, face } => {
+                format!("cast face {face} of {}", self.describe_ids(&[*card]))
+            }
+            Choice::CastFaceDown(id) => format!("cast {} face down", self.describe_ids(&[*id])),
+            Choice::Unlock { .. } => c.describe(self.state()),
+            Choice::CastEvoke(id) => format!("cast {} evoked", self.describe_ids(&[*id])),
+            Choice::CastDash(id) => format!("cast {} dashed", self.describe_ids(&[*id])),
+            Choice::CastWarp(id) => format!("cast {} warped", self.describe_ids(&[*id])),
+            Choice::CastFree(id) => format!("cast {} free", self.describe_ids(&[*id])),
+            Choice::CastSneak(id) => format!("cast {} sneaked", self.describe_ids(&[*id])),
+            Choice::CastImpending(id) => {
+                format!("cast {} impending", self.describe_ids(&[*id]))
+            }
+            Choice::CastWebSlinging(id) => {
+                format!("cast {} webslung", self.describe_ids(&[*id]))
+            }
+            Choice::CastAlt(id) => format!("cast {} alternative", self.describe_ids(&[*id])),
+            Choice::CastBestow(id) => format!("cast {} bestowed", self.describe_ids(&[*id])),
+            Choice::CastOverload(id) => {
+                format!("cast {} overloaded", self.describe_ids(&[*id]))
+            }
+            Choice::CastAwaken(id) => format!("cast {} awakened", self.describe_ids(&[*id])),
+            Choice::CastDisturb(id) => format!("cast {} disturbed", self.describe_ids(&[*id])),
+            Choice::CastHarmonize { card, tap } => match tap {
+                Some(c) => format!(
+                    "cast {} harmonized tapping {}",
+                    self.describe_ids(&[*card]),
+                    self.describe_ids(&[*c])
+                ),
+                None => format!("cast {} harmonized", self.describe_ids(&[*card])),
+            },
+            Choice::Suspend(id) => format!("suspend {}", self.describe_ids(&[*id])),
+            Choice::Foretell(id) => format!("foretell {}", self.describe_ids(&[*id])),
+            Choice::Plot(id) => format!("plot {}", self.describe_ids(&[*id])),
+            Choice::TurnFaceUp(id) => {
+                let card = self.state().objects[*id].card;
+                format!("turn {} face up", self.state().pool.get(card).name)
+            }
             Choice::Target(t) => self.describe_target(*t),
             Choice::Attackers(set) => format!("attack with {}", self.describe_ids(set)),
             Choice::AddAttacker(id) => format!("add attacker {}", self.describe_ids(&[*id])),
@@ -1407,8 +3246,16 @@ impl Runner {
                 )
             }
             Choice::Done => "done".into(),
+            Choice::Color(c) => format!("{c:?}").to_lowercase(),
+            Choice::Subtype(s) => self.state().pool.subtype_name(*s).to_string(),
             Choice::Division(div) => format!("assign {}", self.describe_division(div)),
-            Choice::Discard(id) => format!("discard {}", self.describe_ids(&[*id])),
+            Choice::Divide(parts) => format!(
+                "dividing {}",
+                join(&parts.iter().map(u32::to_string).collect::<Vec<_>>())
+            ),
+            Choice::Discard { def, .. } => {
+                format!("discard {}", self.state().pool.get(*def).name)
+            }
             Choice::Trigger(i) => format!(
                 "trigger of \"{}\"",
                 self.state()
@@ -1420,18 +3267,39 @@ impl Runner {
                 format!("apply \"{}\"", self.state().pool.get(*def).name)
             }
             Choice::Activate {
-                source, sacrifice, ..
-            } => match sacrifice {
-                Some(s) => format!(
-                    "activate {} sacrificing {}",
-                    self.describe_ids(&[*source]),
-                    self.describe_ids(&[*s])
-                ),
-                None => format!("activate {}", self.describe_ids(&[*source])),
-            },
+                source,
+                sacrifice,
+                discard,
+                ..
+            } => {
+                let mut out = format!("activate {}", self.describe_ids(&[*source]));
+                if let Some(s) = sacrifice {
+                    out = format!("{out} sacrificing {}", self.describe_ids(&[*s]));
+                }
+                if let Some(c) = discard {
+                    out = format!("{out} discarding {}", self.describe_ids(&[*c]));
+                }
+                out
+            }
+            Choice::X(n) => format!("X = {n}"),
+            Choice::ScryBottom(ids) => format!("bottom {}", self.describe_ids(ids)),
+            Choice::SurveilGraveyard(ids) => format!("graveyard {}", self.describe_ids(ids)),
+            Choice::Sacrifice(id) => format!("sacrifice {}", self.describe_ids(&[*id])),
+            Choice::AttackTarget(t) => format!("attack {}", self.describe_target(*t)),
             Choice::KeepLegend { def, age, .. } => {
                 format!("keep \"{}\" #{}", self.state().pool.get(*def).name, age + 1)
             }
+            Choice::Mode(i) => format!("mode {}", i + 1),
+            Choice::Accept => "accept".into(),
+            Choice::Decline => "decline".into(),
+            Choice::CopyOf { obj, def } => {
+                let st = self.state();
+                let who = st
+                    .obj(*obj)
+                    .map_or(String::new(), |o| format!("{} ", player_name(o.controller)));
+                format!("copy {who}\"{}\"", st.pool.get(*def).name)
+            }
+            Choice::NoCopy => "copy nothing".into(),
         }
     }
 
@@ -1462,7 +3330,7 @@ impl ZoneFree for mtg_core::state::PlayerState {
             Zone::Graveyard => &self.graveyard,
             Zone::Exile => &self.exile,
             Zone::Library => &self.library,
-            Zone::Battlefield | Zone::Stack | Zone::Command => &[],
+            Zone::Battlefield | Zone::Stack | Zone::Command | Zone::PhasedOut => &[],
         }
     }
 }
@@ -1484,14 +3352,6 @@ fn join(items: &[String]) -> String {
         "nothing".to_string()
     } else {
         items.join(", ")
-    }
-}
-
-fn counter_kind_by_name(name: &str) -> Option<CounterKind> {
-    match name {
-        "+1/+1" => Some(CounterKind::PlusOnePlusOne),
-        "-1/-1" => Some(CounterKind::MinusOneMinusOne),
-        _ => None,
     }
 }
 
@@ -1547,6 +3407,36 @@ fn capitalize(s: &str) -> String {
     }
 }
 
+/// A designation's value as `Assertion::Designation` names it.
+fn designation(st: &GameState, key: &str, p: Option<PlayerId>) -> String {
+    let d = &st.desig;
+    let who = |q: Option<PlayerId>| q.map_or("none", player_name).to_string();
+    let p = p.unwrap_or(PlayerId(0));
+    match key {
+        "monarch" => who(d.monarch),
+        "initiative" => who(d.initiative),
+        "daynight" => match d.day_night {
+            mtg_core::state::DayNight::Neither => "neither",
+            mtg_core::state::DayNight::Day => "day",
+            mtg_core::state::DayNight::Night => "night",
+        }
+        .to_string(),
+        "speed" => d.speed(p).to_string(),
+        "tempted" => d.tempted(p).to_string(),
+        "ring_bearer" => st
+            .ring_bearer(p)
+            .map_or("none".to_string(), |b| st.name_of(b).to_string()),
+        "blessing" => if d.blessed(p) { "yes" } else { "no" }.to_string(),
+        "story" => if d.storied(p) { "yes" } else { "no" }.to_string(),
+        "completed" => d.completed(p).to_string(),
+        "dungeon" => d.dungeon(p).map_or("none".to_string(), |m| {
+            let def = st.pool.get(st.objects[m.obj].def);
+            format!("{} / {}", def.name, def.rooms[usize::from(m.room)].name)
+        }),
+        _ => "?".to_string(),
+    }
+}
+
 #[allow(clippy::needless_pass_by_value)] // call sites pass temporaries
 fn expect<T: PartialEq + std::fmt::Debug>(line: usize, what: String, have: T, want: T) -> Res<()> {
     if have == want {
@@ -1560,10 +3450,10 @@ fn expect<T: PartialEq + std::fmt::Debug>(line: usize, what: String, have: T, wa
 mod tests {
     use super::*;
     use crate::parse;
-    use mtg_core::card::m1_pool;
+    use mtg_dsl::builtin_pool;
 
     fn run_text(text: &str) -> Report {
-        let pool = Arc::new(m1_pool());
+        let pool = Arc::new(builtin_pool());
         let scenarios = parse(text).expect("parses");
         run(&pool, &scenarios[0])
     }
@@ -1650,4 +3540,23 @@ mod tests {
         assert_eq!(r.skipped.as_deref(), Some("not yet"));
         assert!(!r.passed());
     }
+}
+
+/// Targets that may be left unchosen ("up to two"; a variable group, CR
+/// 601.2c, counts as one).
+fn optional_count(specs: &[mtg_core::card::TargetSpec]) -> usize {
+    specs
+        .iter()
+        .filter(|s| {
+            matches!(
+                s,
+                mtg_core::card::TargetSpec::UpTo(_) | mtg_core::card::TargetSpec::Many(_)
+            )
+        })
+        .count()
+}
+
+/// Whether more targets than specs may be chosen (a variable group).
+fn unbounded(specs: &[mtg_core::card::TargetSpec]) -> bool {
+    matches!(specs.last(), Some(mtg_core::card::TargetSpec::Many(_)))
 }

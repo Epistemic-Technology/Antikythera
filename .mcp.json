@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mtg-engine": {
+      "command": "target/release/mtg-mcp",
+      "args": ["--record-dir", "data/games"]
+    }
+  }
+}

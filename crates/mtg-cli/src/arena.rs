@@ -11,7 +11,7 @@ use mtg_arena::cards::{CardDb, Names, NoNames};
 use mtg_arena::recorder::{self, Event, Recorder, Watcher};
 use mtg_arena::trace::MatchTrace;
 use mtg_arena::{log, render, service, trace};
-use mtg_core::card::m1_pool;
+use mtg_dsl::builtin_pool;
 
 #[derive(Args)]
 pub struct ArenaArgs {
@@ -252,7 +252,7 @@ fn list(store: &Store) -> Result<()> {
 }
 
 fn cards(trace: &MatchTrace) {
-    let pool = m1_pool();
+    let pool = builtin_pool();
     let all = trace.card_names();
     let (mut have, mut total) = (0, 0);
     for (name, token) in &all {

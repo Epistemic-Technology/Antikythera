@@ -5,11 +5,15 @@
 //! files into a gitignored directory and records what it fetched in
 //! `data/sources.lock`, which is committed. Nothing here runs at build time.
 
+pub mod author;
+pub mod gate;
 pub mod http;
 pub mod ingest;
+pub mod llm;
 pub mod lock;
 pub mod scryfall;
 pub mod stats;
+pub mod xmage;
 
 use std::path::{Path, PathBuf};
 
