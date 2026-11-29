@@ -78,10 +78,6 @@ pub struct StackAbility {
     pub trigger_player: Option<PlayerId>,
     /// The amount of the triggering event (damage dealt), for "that much".
     pub trigger_amount: u32,
-    /// A second object of the triggering event, when the ability refers to
-    /// both: "that Aura" of `TriggerSpec::AuraAttachedTo` (Eriette, the
-    /// Beguiler), whose triggering object is the enchanted permanent.
-    pub trigger_other: Option<ObjId>,
 }
 
 /// A player's untapped mana sources, as `mana_sources` lists them.
@@ -94,6 +90,12 @@ pub struct PendingTrigger {
     pub controller: PlayerId,
     pub ability: StackAbility,
     pub timestamp: Timestamp,
+    /// A second object of the triggering event, when the ability refers to
+    /// both: "that Aura" of `TriggerSpec::AuraAttachedTo` (Eriette, the
+    /// Beguiler), whose triggering object is the enchanted permanent. On
+    /// the stack it is kept in `GameState::trigger_others`, off
+    /// `GameObject`.
+    pub trigger_other: Option<ObjId>,
 }
 
 /// A permanent as it was just before a batch of simultaneous zone changes,
@@ -2445,6 +2447,10 @@ pub struct GameState {
     /// X as chosen for spells on the stack (CR 107.3), kept off
     /// `GameObject` so the hot struct stays at 120 bytes.
     pub x_values: Vec<(ObjId, u32)>,
+    /// An ability on the stack and the second object of the event that
+    /// triggered it (`PendingTrigger::trigger_other`); kept off
+    /// `GameObject` like `x_values`, and removed with the ability.
+    pub trigger_others: Vec<(ObjId, ObjId)>,
     /// X of the spell each permanent was as it resolved, for its own
     /// enters triggers (CR 107.3m; the permanent's own X is 0). Cleared
     /// at cleanup: such a trigger resolves the turn it triggered.

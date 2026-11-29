@@ -732,7 +732,6 @@ impl GameState {
                     def,
                     trigger_obj: Some(new),
                     trigger_player: None,
-                    trigger_other: None,
                     trigger_amount: 0,
                 },
                 this_turn: false,
@@ -2640,6 +2639,7 @@ impl GameState {
         for ability in abilities {
             let timestamp = self.tick();
             self.pending_triggers.push(crate::state::PendingTrigger {
+                trigger_other: None,
                 controller: p,
                 ability: crate::state::StackAbility {
                     ability,
@@ -2647,7 +2647,6 @@ impl GameState {
                     def,
                     trigger_obj: Some(card),
                     trigger_player: Some(p),
-                    trigger_other: None,
                     trigger_amount: 0,
                 },
                 timestamp,
@@ -2666,6 +2665,7 @@ impl GameState {
     ) {
         let timestamp = self.tick();
         self.pending_triggers.push(crate::state::PendingTrigger {
+            trigger_other: None,
             controller,
             ability: crate::state::StackAbility {
                 ability,
@@ -2673,7 +2673,6 @@ impl GameState {
                 def,
                 trigger_obj: None,
                 trigger_player: None,
-                trigger_other: None,
                 trigger_amount: 0,
             },
             timestamp,

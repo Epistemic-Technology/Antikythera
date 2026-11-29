@@ -216,6 +216,7 @@ impl GameState {
                 }
                 let first = fired.len();
                 let pending = PendingTrigger {
+                    trigger_other,
                     controller: w.controller,
                     ability: StackAbility {
                         ability,
@@ -223,7 +224,6 @@ impl GameState {
                         def: w.chars.def,
                         trigger_obj,
                         trigger_player,
-                        trigger_other,
                         trigger_amount: if batch {
                             unit
                         } else {
@@ -410,6 +410,7 @@ impl GameState {
                     self.delayed_triggers.remove(i);
                 }
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: dt.controller,
                     ability: dt.ability,
                     timestamp: 0,
@@ -515,6 +516,7 @@ impl GameState {
                 .attack_batch_amount(spec, trigger_player, &w)
                 .unwrap_or(event_amount);
             fired.push(PendingTrigger {
+                trigger_other: None,
                 controller: dt.controller,
                 ability: StackAbility {
                     trigger_obj,
@@ -560,6 +562,7 @@ impl GameState {
                 if dt.ability.source == old {
                     self.delayed_triggers.remove(i);
                     fired.push(PendingTrigger {
+                        trigger_other: None,
                         controller: dt.controller,
                         ability: dt.ability,
                         timestamp: 0,
@@ -616,6 +619,7 @@ impl GameState {
             } else if at {
                 self.delayed_triggers.remove(i);
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: dt.controller,
                     ability: dt.ability,
                     timestamp: 0,
@@ -968,6 +972,7 @@ impl GameState {
                 && t.trigger.cycles_this()
             {
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: player,
                     ability: StackAbility {
                         ability,
@@ -977,7 +982,6 @@ impl GameState {
                         trigger_player: Some(player),
                         // The X paid for cycling, for the trigger's X
                         // (`put_trigger_on_stack`).
-                        trigger_other: None,
                         trigger_amount: x,
                     },
                     timestamp: 0,
@@ -1007,6 +1011,7 @@ impl GameState {
                     || matches!(t.trigger, TriggerSpec::ThisToGraveyardFrom { from: z, .. } if z == from))
             {
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: owner,
                     ability: StackAbility {
                         ability,
@@ -1014,7 +1019,6 @@ impl GameState {
                         def,
                         trigger_obj: Some(card),
                         trigger_player: Some(owner),
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -1050,6 +1054,7 @@ impl GameState {
                     continue;
                 }
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: player,
                     ability: StackAbility {
                         ability,
@@ -1057,7 +1062,6 @@ impl GameState {
                         def,
                         trigger_obj: Some(spell),
                         trigger_player: Some(player),
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -1075,6 +1079,7 @@ impl GameState {
             let o = &self.objects[*id];
             if o.alt == crate::state::AltCast::Suspended {
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: active,
                     ability: StackAbility {
                         ability,
@@ -1082,7 +1087,6 @@ impl GameState {
                         def: o.def,
                         trigger_obj: None,
                         trigger_player: None,
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -3308,6 +3312,7 @@ impl GameState {
                     continue;
                 }
                 fired.push(PendingTrigger {
+                    trigger_other: None,
                     controller: o.controller,
                     ability: StackAbility {
                         ability,
@@ -3315,7 +3320,6 @@ impl GameState {
                         def: chars.def,
                         trigger_obj: None,
                         trigger_player: None,
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -3400,6 +3404,9 @@ impl GameState {
             sized: 0,
         });
         self.stack.push(obj);
+        if let Some(other) = t.trigger_other {
+            self.trigger_others.push((obj, other));
+        }
         // CR 107.3m: "When this creature enters, it deals X damage": the
         // ability's X is that of the spell that became the permanent, for
         // its targets ("with mana value X or less") and its effects.
@@ -3580,7 +3587,14 @@ impl GameState {
             legal,
             trigger_obj: sa.trigger_obj,
             trigger_player: sa.trigger_player,
-            trigger_other: sa.trigger_other,
+            trigger_other: if self.trigger_others.is_empty() {
+                None
+            } else {
+                self.trigger_others
+                    .iter()
+                    .find(|(s, _)| *s == id)
+                    .map(|(_, o)| *o)
+            },
             trigger_amount: sa.trigger_amount,
             // A reflexive ability's "that token" (see `Effect::Reflexive`).
             created: if reflexive { sa.trigger_obj } else { None },
@@ -4037,6 +4051,9 @@ impl GameState {
 
     /// Remove an object that ceases to exist (an ability leaving the stack).
     pub(super) fn remove_from_game(&mut self, id: ObjId) {
+        if !self.trigger_others.is_empty() {
+            self.trigger_others.retain(|(s, _)| *s != id);
+        }
         if !self.divisions.is_empty() {
             self.divisions.retain(|(s, _)| *s != id);
         }

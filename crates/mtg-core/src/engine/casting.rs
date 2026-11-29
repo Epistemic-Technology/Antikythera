@@ -8472,7 +8472,6 @@ impl GameState {
                 def,
                 trigger_obj: None,
                 trigger_player: None,
-                trigger_other: None,
                 trigger_amount: 0,
             }),
             revealed: 0,
@@ -10754,6 +10753,7 @@ impl GameState {
             if r.spells.matches(spell, caster, &c, Some(r.source), Some(p)) {
                 let timestamp = self.tick();
                 self.pending_triggers.push(crate::state::PendingTrigger {
+                    trigger_other: None,
                     controller: p,
                     ability: crate::state::StackAbility {
                         ability: r.ability,
@@ -10761,7 +10761,6 @@ impl GameState {
                         def: r.def,
                         trigger_obj: Some(spell),
                         trigger_player: None,
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp,
@@ -13315,6 +13314,7 @@ impl GameState {
                 {
                     let timestamp = self.tick();
                     self.pending_triggers.push(crate::state::PendingTrigger {
+                        trigger_other: None,
                         controller: obj.controller,
                         ability: StackAbility {
                             ability,
@@ -13322,7 +13322,6 @@ impl GameState {
                             def: self.objects[card].def,
                             trigger_obj: None,
                             trigger_player: None,
-                            trigger_other: None,
                             trigger_amount: 0,
                         },
                         timestamp,
@@ -13586,6 +13585,9 @@ impl GameState {
         self.stack.push(copy);
         if let Some(x) = self.x_chosen(of) {
             self.x_values.push((copy, x));
+        }
+        if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
+            self.trigger_others.push((copy, other));
         }
         self.cbump();
         if new_targets {
@@ -13906,7 +13908,6 @@ impl GameState {
                 def,
                 trigger_obj: None,
                 trigger_player: None,
-                trigger_other: None,
                 trigger_amount: 0,
             },
             this_turn: false,
@@ -13943,7 +13944,6 @@ impl GameState {
                 def: card,
                 trigger_obj: None,
                 trigger_player: None,
-                trigger_other: None,
                 trigger_amount: 0,
             },
             this_turn: false,
@@ -14254,6 +14254,7 @@ impl GameState {
             if let Some(ability) = reflexive {
                 let timestamp = self.tick();
                 self.pending_triggers.push(crate::state::PendingTrigger {
+                    trigger_other: None,
                     controller,
                     ability: StackAbility {
                         ability,
@@ -14261,7 +14262,6 @@ impl GameState {
                         def: card,
                         trigger_obj: Some(of),
                         trigger_player: None,
-                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp,
@@ -20469,6 +20469,7 @@ impl GameState {
                         .as_ref()
                         .and_then(|l| l.attached.last().map(|(_, h)| *h));
                     self.pending_triggers.push(crate::state::PendingTrigger {
+                        trigger_other: ctx.trigger_other,
                         controller: ctx.controller,
                         ability: StackAbility {
                             ability: *ability,
@@ -20480,7 +20481,6 @@ impl GameState {
                             // just created as its object ("that token").
                             trigger_obj: ctx.created.or(host).or(ctx.trigger_obj),
                             trigger_player: ctx.trigger_player,
-                            trigger_other: ctx.trigger_other,
                             trigger_amount: ctx.trigger_amount,
                         },
                         timestamp,
@@ -20842,7 +20842,6 @@ impl GameState {
                             def,
                             trigger_obj: Some(creature),
                             trigger_player: None,
-                            trigger_other: None,
                             trigger_amount: 0,
                         },
                         this_turn: false,
@@ -20945,7 +20944,6 @@ impl GameState {
                                     def,
                                     trigger_obj: None,
                                     trigger_player: Some(p),
-                                    trigger_other: ctx.trigger_other,
                                     trigger_amount: ctx.trigger_amount,
                                 },
                                 this_turn: *this_turn,
@@ -20977,7 +20975,6 @@ impl GameState {
                             // The remembered exile group's index when the
                             // ability counts it, else the creating
                             // ability's amount.
-                            trigger_other: None,
                             trigger_amount: if remembered != 0 {
                                 remembered
                             } else {
