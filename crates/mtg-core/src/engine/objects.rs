@@ -119,9 +119,11 @@ impl GameState {
         // A copy of a card made in exile to be cast (CR 707.12) is counted
         // there ("cards you own in exile", Crackling Drake) until it is
         // cast or ceases to exist (`remove_from_game`). A card brought
-        // from outside the game into a library changes its size.
+        // from outside the game into a library or a hand (a wish) changes
+        // what a static counting those reads.
         if (zone == Zone::Exile && self.exile_static_sources > 0)
             || (zone == Zone::Library && self.library_static_sources > 0)
+            || (zone == Zone::Hand && self.turn_static_sources > 0)
         {
             self.cbump();
         }
