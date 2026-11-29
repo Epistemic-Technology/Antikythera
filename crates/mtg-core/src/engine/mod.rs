@@ -321,6 +321,7 @@ impl Engine {
                 }
                 state.foreign_activated_sources += u32::from(def.flags().has_foreign_activated());
                 state.mana_from_watchers += u32::from(def.flags().watches_mana_from());
+                state.granted_once_sources += u32::from(def.flags().has_granted_once());
                 state.renamed |= def.flags().has_renames();
                 state.token_copy_sources += u32::from(def.flags().has_token_copies());
                 state.cant_sac_sources += u32::from(def.flags().has_cant_sac());
@@ -762,6 +763,7 @@ impl GameState {
             starting_life: 20,
             foreign_activated_sources: 0,
             mana_from_watchers: 0,
+            granted_once_sources: 0,
             cast_sources: Vec::new(),
             spell_grants: Vec::new(),
             saga_count: 0,
@@ -2295,6 +2297,7 @@ impl GameState {
                                     def,
                                     trigger_obj: None,
                                     trigger_player: None,
+                                    trigger_other: None,
                                     trigger_amount: 0,
                                 },
                                 this_turn: false,

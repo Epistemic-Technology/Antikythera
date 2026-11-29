@@ -87,6 +87,7 @@ impl GameState {
                 def,
                 trigger_obj,
                 trigger_player,
+                trigger_other: None,
                 trigger_amount: 0,
             },
             timestamp: self.tick(),

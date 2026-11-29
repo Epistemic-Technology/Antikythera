@@ -94,16 +94,6 @@ wrong thing in some case.
   `combat_mana`): spending the kept mana in an earlier step leaves other
   mana in the pool to be kept instead.
 - **Twenty-second wave, approximations in accepted cards:**
-  - Eriette, the Beguiler: "that Aura" is found as the ability resolves
-    (the newest Aura its controller controls attached to the triggering
-    permanent), since a stack ability carries one triggering object. If
-    the triggering Aura leaves while another Aura of that player's stays
-    attached, the control lasts while that other one is attached. A
-    second triggering object on `StackAbility` would fix it.
-  - Locus of Enlightenment: "only once each turn" limits the crafted
-    abilities offered as activations; crafted mana abilities are
-    activated while paying costs and aren't limited (they have {T} in
-    their cost, so this matters only if the Locus is untapped mid-turn).
   - The Legend of Yangchen, chapter I: two players may choose the same
     permanent (exiled once); no ruling found either way. Chapter I on
     another player's turn (starting with the controller, not the active
@@ -130,10 +120,6 @@ wrong thing in some case.
     marked `same off battlefield`; "Creatures you control are the
     chosen type" alone (Xenograft) still isn't applied to a creature
     about to enter.
-  - A spell that creates a stored replacement effect and then deals
-    damage in the same resolution is not seen by the snapshot gate's
-    two-replacement check (`may_need_mid_decision`; noted by
-    feature-w22, not changed; no failing game known).
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,

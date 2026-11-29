@@ -554,6 +554,7 @@ impl GameState {
                 legal: Vec::new(),
                 trigger_obj: Some(tapped),
                 trigger_player: None,
+                trigger_other: None,
                 trigger_amount: 0,
                 created: None,
                 revealed: Vec::new(),
@@ -684,6 +685,12 @@ impl GameState {
         if !plain_or_hybrid || !self.activation_allowed(ab, a, p, id) {
             return None;
         }
+        // "You may activate each of those abilities only once each turn."
+        // (Locus of Enlightenment): a crafted mana ability too.
+        let once = self.granted_once_sources > 0 && self.once_granted(id, a);
+        if once && self.activated_once.contains(&(id, a)) {
+            return None;
+        }
         let used = if ab.per_turn > 0 {
             let n = self
                 .activated_once
@@ -699,7 +706,7 @@ impl GameState {
         };
         let sac = cost.sacrifice.is_some();
         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
-        let times = if cost.tap || sac || ab.once_ever || counters {
+        let times = if cost.tap || sac || ab.once_ever || counters || once {
             1
         } else {
             used.min(MAX_TIMES)
@@ -737,7 +744,7 @@ impl GameState {
             life: cost.life,
             tap: cost.tap,
             sac,
-            per_turn: ab.per_turn > 0 || ab.counted,
+            per_turn: ab.per_turn > 0 || ab.counted || once,
             once_ever: ab.once_ever,
             remove: cost.remove_counters,
             put: cost.put_counters,
@@ -769,6 +776,7 @@ impl GameState {
             legal: Vec::new(),
             trigger_obj: None,
             trigger_player: None,
+            trigger_other: None,
             trigger_amount: 0,
             created: None,
             revealed: Vec::new(),

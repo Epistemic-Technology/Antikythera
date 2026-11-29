@@ -101,6 +101,12 @@ impl GameState {
                 let Some((trigger_obj, trigger_player)) = self.fires(&t.trigger, event, w) else {
                     continue;
                 };
+                // "that Aura" (Eriette, the Beguiler): the Aura that became
+                // attached, beside the permanent.
+                let trigger_other = match (&t.trigger, event) {
+                    (TriggerSpec::AuraAttachedTo { .. }, Event::Attached { obj, .. }) => Some(*obj),
+                    _ => None,
+                };
                 if let Some(cond) = t.condition
                     && !(matches!(cond, Condition::WhileSecond(_))
                         && matches!(&t.trigger, TriggerSpec::Either(pair)
@@ -217,6 +223,7 @@ impl GameState {
                         def: w.chars.def,
                         trigger_obj,
                         trigger_player,
+                        trigger_other,
                         trigger_amount: if batch {
                             unit
                         } else {
@@ -970,6 +977,7 @@ impl GameState {
                         trigger_player: Some(player),
                         // The X paid for cycling, for the trigger's X
                         // (`put_trigger_on_stack`).
+                        trigger_other: None,
                         trigger_amount: x,
                     },
                     timestamp: 0,
@@ -1006,6 +1014,7 @@ impl GameState {
                         def,
                         trigger_obj: Some(card),
                         trigger_player: Some(owner),
+                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -1048,6 +1057,7 @@ impl GameState {
                         def,
                         trigger_obj: Some(spell),
                         trigger_player: Some(player),
+                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -1072,6 +1082,7 @@ impl GameState {
                         def: o.def,
                         trigger_obj: None,
                         trigger_player: None,
+                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -3295,6 +3306,7 @@ impl GameState {
                         def: chars.def,
                         trigger_obj: None,
                         trigger_player: None,
+                        trigger_other: None,
                         trigger_amount: 0,
                     },
                     timestamp: 0,
@@ -3559,6 +3571,7 @@ impl GameState {
             legal,
             trigger_obj: sa.trigger_obj,
             trigger_player: sa.trigger_player,
+            trigger_other: sa.trigger_other,
             trigger_amount: sa.trigger_amount,
             // A reflexive ability's "that token" (see `Effect::Reflexive`).
             created: if reflexive { sa.trigger_obj } else { None },
