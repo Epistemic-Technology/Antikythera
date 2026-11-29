@@ -2793,6 +2793,11 @@ pub struct GameState {
     /// almost every game, and then `base_characteristics` stays a plain
     /// copy of the printed values.
     pub zone_type_sources: u32,
+    /// Permanents on the battlefield with a static ability that changes
+    /// types, subtypes or colors (`DefFlags::TYPE_STATICS`): a permanent
+    /// about to enter is then judged through the layers as it would exist
+    /// on the battlefield (CR 614.12, `entering_characteristics`).
+    pub type_static_sources: u32,
     /// Permanents on the battlefield with a static ability reading the
     /// cards their controller owns in exile (`DefFlags::EXILE_STATIC`):
     /// moves into and out of exile then bump the characteristics cache.
@@ -5333,6 +5338,22 @@ impl GameState {
             _ => return,
         };
         self.add_zone_types_for(who, c);
+    }
+
+    /// Whether battlefield permanent `id` was put there by the instruction
+    /// now being carried out ("Return all creature cards from your
+    /// graveyard to the battlefield"), with the permanents that are
+    /// entering with it: its effects don't exist yet for them (CR
+    /// 614.12, 603.2c).
+    pub fn entered_together(&self, id: ObjId) -> bool {
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.timestamp >= self.batch_from)
+            && self.this_way.as_ref().is_some_and(|log| {
+                log.moved
+                    .iter()
+                    .any(|m| m.new == id && m.to == Zone::Battlefield)
+            })
     }
 
     /// `add_zone_types` for a spell or card of `who`'s with

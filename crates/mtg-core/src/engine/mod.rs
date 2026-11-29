@@ -313,6 +313,7 @@ impl Engine {
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
                 state.zone_type_sources += u32::from(def.flags().has_zone_types());
+                state.type_static_sources += u32::from(def.flags().has_type_statics());
                 state.exile_static_sources += u32::from(def.flags().has_exile_static());
                 state.counter_play_sources += u32::from(def.flags().has_counter_play());
                 if def.flags().has_counter_play() {
@@ -752,6 +753,7 @@ impl GameState {
             top_play_sources: 0,
             top_static_sources: 0,
             zone_type_sources: 0,
+            type_static_sources: 0,
             exile_static_sources: 0,
             counter_play_sources: 0,
             exile_on_resolve: Vec::new(),

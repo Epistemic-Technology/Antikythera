@@ -915,15 +915,14 @@ impl GameState {
                         by,
                         crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
                     ) || self.effect_controller.unwrap_or(*ctl) == controller)
-                    && self.objects.get(*obj).is_some_and(|o| {
-                        on.matches(
-                            *obj,
-                            *ctl,
-                            &self.printed(o.def),
-                            Some(source),
-                            Some(controller),
-                        )
-                    })
+                    && self.objects.contains_key(*obj)
+                    && on.matches(
+                        *obj,
+                        *ctl,
+                        &self.entering_characteristics(*obj, *ctl),
+                        Some(source),
+                        Some(controller),
+                    )
             }
             // "Each Dragon you control enters with an additional +1/+1
             // counter on it" (CR 614.1c).
@@ -948,12 +947,11 @@ impl GameState {
                         // A mana value ("if its mana value is 4 or less",
                         // Thunderous Velocipede) isn't a characteristic
                         // `matches` reads: each side checks its own, by
-                        // the card's mana cost. Leyline of Transformation's
-                        // type counts: the permanent it would be (CR
-                        // 614.12; its ruling, a Warrior entering beside
-                        // Bramblewood Paragon).
-                        let mut c = self.printed(o.def);
-                        self.add_zone_types_for(*ctl, &mut c);
+                        // the card's mana cost. The rest: the permanent it
+                        // would be (CR 614.12; Leyline of Transformation's
+                        // ruling, a Warrior entering beside Bramblewood
+                        // Paragon; Xenograft's type).
+                        let c = self.entering_characteristics(*obj, *ctl);
                         let mv = self.mana_value(o);
                         let mut side = Some(what);
                         while let Some(g) = side {
@@ -988,15 +986,14 @@ impl GameState {
                 // CR 122.6: counters it enters with count as being put on it.
                 *n > 0
                     && (!*you || self.effect_controller.unwrap_or(*ctl) == controller)
-                    && self.objects.get(*obj).is_some_and(|o| {
-                        on.matches(
-                            *obj,
-                            *ctl,
-                            &self.printed(o.def),
-                            Some(source),
-                            Some(controller),
-                        )
-                    })
+                    && self.objects.contains_key(*obj)
+                    && on.matches(
+                        *obj,
+                        *ctl,
+                        &self.entering_characteristics(*obj, *ctl),
+                        Some(source),
+                        Some(controller),
+                    )
             }
             // Umbra armor (CR 702.89a) isn't regeneration: it applies to a
             // permanent that can't be regenerated, but not to one that is
@@ -2730,20 +2727,50 @@ impl GameState {
     /// Whether a land `controller` controls would enter untapped however
     /// it would enter ("Lands you control enter untapped.", Spelunking).
     pub(super) fn enters_untapped(&self, obj: ObjId, controller: PlayerId) -> bool {
-        let Some(o) = self.objects.get(obj) else {
+        if !self.objects.contains_key(obj) {
             return false;
-        };
-        let mut printed = self.printed(o.def);
-        // Leyline of Transformation (CR 614.12).
-        self.add_zone_types_for(controller, &mut printed);
+        }
+        // The land it would be (CR 614.12), worked out once, if asked.
+        let chars = std::cell::OnceCell::new();
         !self
             .event_replacements(|_, r, src, ctl| {
                 r.replacement == Replacement::EnterUntapped
                     && matches!(&r.replaces, Replaces::OthersEnter { what }
-                        if self.with_source_chosen(what, src)
-                            .matches(obj, controller, &printed, Some(src), Some(ctl)))
+                    if self.with_source_chosen(what, src).matches(
+                        obj,
+                        controller,
+                        chars.get_or_init(|| self.entering_characteristics(obj, controller)),
+                        Some(src),
+                        Some(ctl),
+                    ))
             })
             .is_empty()
+    }
+
+    /// CR 614.12: the characteristics `obj` would have on the battlefield
+    /// under `controller`, for the replacement effects of other permanents
+    /// that modify how it enters ("Each other Warrior creature you control
+    /// enters with an additional +1/+1 counter on it" beside Xenograft
+    /// naming Warrior): the continuous effects that already exist and
+    /// would apply to it there, and its own static abilities, through the
+    /// layers (`layers::compute_entering`). A permanent the same
+    /// instruction put onto the battlefield isn't there yet
+    /// (`GameState::entered_together`). With no type- or color-changing
+    /// static on the battlefield or on the card itself (`DefFlags::
+    /// TYPE_STATICS`), its printed values and the types it has off the
+    /// battlefield, without a layer pass.
+    pub(super) fn entering_characteristics(
+        &self,
+        obj: ObjId,
+        controller: PlayerId,
+    ) -> crate::state::Characteristics {
+        let o = &self.objects[obj];
+        if self.type_static_sources == 0 && !self.flags_of(o).has_type_statics() {
+            let mut c = self.printed(o.def);
+            self.add_zone_types_for(controller, &mut c);
+            return c;
+        }
+        crate::layers::compute_entering(self, obj, controller)
     }
 }
 

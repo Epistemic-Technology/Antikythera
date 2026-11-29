@@ -141,11 +141,7 @@ wrong thing in some case.
     the off-battlefield types are read from the Leyline's definition
     and its chosen type, not through the layers (which would recurse),
     so a Leyline that has lost its abilities still types cards off the
-    battlefield. An entering
-    permanent is judged with the type (CR 614.12) only through statics
-    marked `same off battlefield`; "Creatures you control are the
-    chosen type" alone (Xenograft) still isn't applied to a creature
-    about to enter.
+    battlefield.
   - A spell that creates a stored replacement effect and then deals
     damage in the same resolution is not seen by the snapshot gate's
     two-replacement check (`may_need_mid_decision`; noted by
