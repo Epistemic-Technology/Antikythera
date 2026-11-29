@@ -313,6 +313,7 @@ impl Engine {
                 state.top_play_sources += u32::from(def.flags().has_top_play());
                 state.top_static_sources += u32::from(def.flags().has_top_static());
                 state.zone_type_sources += u32::from(def.flags().has_zone_types());
+                state.type_static_sources += u32::from(def.flags().has_type_statics());
                 state.exile_static_sources += u32::from(def.flags().has_exile_static());
                 state.library_static_sources += u32::from(def.flags().has_library_static());
                 state.counter_play_sources += u32::from(def.flags().has_counter_play());
@@ -649,6 +650,7 @@ impl GameState {
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
+            cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
             exile_casts: None,
@@ -753,6 +755,7 @@ impl GameState {
             top_play_sources: 0,
             top_static_sources: 0,
             zone_type_sources: 0,
+            type_static_sources: 0,
             exile_static_sources: 0,
             library_static_sources: 0,
             counter_play_sources: 0,
@@ -4332,6 +4335,7 @@ impl GameState {
             self.sacrificed_this_turn.clear();
             self.mayhem_discarded.clear();
             self.cast_this_turn.clear();
+            self.cast_as.clear();
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();

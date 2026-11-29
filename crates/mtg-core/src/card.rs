@@ -14153,6 +14153,11 @@ impl DefFlags {
     /// spells off the battlefield then gain types
     /// (`GameState::zone_type_sources`).
     const ZONE_TYPES: u64 = 1 << 58;
+    /// A static ability with a type-, subtype- or color-changing part
+    /// (layers 4 and 5): a permanent about to enter is then judged by the
+    /// characteristics it would have on the battlefield (CR 614.12,
+    /// `GameState::type_static_sources`).
+    const TYPE_STATICS: u64 = 1 << 61;
     /// `CardDef::granted_once`: activations then check
     /// `GameState::once_granted`.
     const GRANTED_ONCE: u64 = 1 << 54;
@@ -14342,6 +14347,10 @@ impl DefFlags {
         self.has(DefFlags::ZONE_TYPES)
     }
 
+    pub const fn has_type_statics(self) -> bool {
+        self.has(DefFlags::TYPE_STATICS)
+    }
+
     pub const fn has_cant_sac(self) -> bool {
         self.has(DefFlags::CANT_SAC)
     }
@@ -14451,6 +14460,13 @@ impl DefFlags {
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s)
                     if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo)))
+            }),
+        );
+        flags.set(
+            DefFlags::TYPE_STATICS,
+            abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Static(s)
+                    if s.parts.iter().any(|m| matches!(m.layer(), Layer::L4Type | Layer::L5Color)))
             }),
         );
         flags.set(

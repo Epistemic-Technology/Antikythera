@@ -105,21 +105,9 @@ wrong thing in some case.
     mana cost has 0, a melded permanent the sum of its front faces, a
     transformed permanent its front face's) is still read from the
     definition in `mtg-agents/src/greedy.rs` and `mtg-py/src/encode.rs`
-    (heuristics and features), and by design in the spells-cast tally
-    (`TurnLog`, `cast_this_turn`), `printed_matches`, cost changes judged
-    on the face being cast, `bend_cap` and granted-cost comparisons.
-  - Leyline of Transformation (`same off battlefield`, feature-x22):
-    the off-battlefield types are read from the Leyline's definition
-    and its chosen type, not through the layers (which would recurse),
-    so a Leyline that has lost its abilities still types cards off the
-    battlefield. "The first Zombie spell you cast each turn" and other
-    readers of spells cast earlier this turn judge printed
-    characteristics: only the trigger's first-each-turn count adds the
-    type, and as of now, not as it was at the cast. An entering
-    permanent is judged with the type (CR 614.12) only through statics
-    marked `same off battlefield`; "Creatures you control are the
-    chosen type" alone (Xenograft) still isn't applied to a creature
-    about to enter.
+    (heuristics and features), and by design in `printed_matches` (a
+    ban judging a card before it is cast), cost changes judged on the
+    face being cast, `bend_cap` and granted-cost comparisons.
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,

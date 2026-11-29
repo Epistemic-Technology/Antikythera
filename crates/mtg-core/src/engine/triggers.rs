@@ -2342,23 +2342,19 @@ impl GameState {
                 // "your first Human creature spell each turn": the spells
                 // cast this turn include this one.
                 if *from == crate::card::SpellFrom::FirstEachTurn {
+                    // Each as it was cast (Leyline of Transformation: the
+                    // type it had then, `casts_this_turn`).
                     let n = self
-                        .cast_this_turn
-                        .iter()
-                        .filter(|(p, d)| {
-                            p == player
-                                && self.pool.get(*d).printed.is_some_and(|mut pc| {
-                                    // Leyline of Transformation: the type
-                                    // its spells had.
-                                    self.add_zone_types_for(*p, &mut pc);
-                                    filter.matches(
-                                        *spell,
-                                        *p,
-                                        &pc,
-                                        Some(w.source),
-                                        Some(w.controller),
-                                    )
-                                })
+                        .casts_this_turn()
+                        .filter(|s| {
+                            s.caster == *player
+                                && filter.matches(
+                                    *spell,
+                                    s.caster,
+                                    &s.chars,
+                                    Some(w.source),
+                                    Some(w.controller),
+                                )
                         })
                         .count();
                     if n != 1 {
@@ -2597,21 +2593,26 @@ impl GameState {
                     player, spell, def, ..
                 },
             ) => {
-                // The spells cast this turn include this one.
-                let kind = |d: &crate::card::CardRef| {
-                    let d = self.pool.get(*d);
+                // The spells cast this turn include this one; each as it
+                // was cast (`casts_this_turn`).
+                let kind = |c: &crate::state::Characteristics| {
                     if *nth == crate::card::SpellOrdinal::FirstNoncreature {
-                        !d.is_creature()
+                        !c.is_creature()
                     } else {
-                        d.is_instant() || d.is_sorcery()
+                        c.types.contains(crate::card::CardType::Instant)
+                            || c.types.contains(crate::card::CardType::Sorcery)
                     }
                 };
-                let n = self
-                    .cast_this_turn
-                    .iter()
-                    .filter(|(p, d)| p == player && kind(d))
-                    .count();
-                (whose_ok(*whose, *player) && kind(def) && n == 1)
+                let mut this = None;
+                let mut n = 0;
+                for (i, s) in self.casts_this_turn().enumerate() {
+                    if self.cast_this_turn[i].spell == *spell {
+                        this = Some(kind(&s.chars));
+                    }
+                    n += usize::from(s.caster == *player && kind(&s.chars));
+                }
+                let this = this.unwrap_or_else(|| kind(&self.printed(*def)));
+                (whose_ok(*whose, *player) && this && n == 1)
                     .then_some((Some(*spell), Some(*player)))
             }
             (
@@ -2665,20 +2666,28 @@ impl GameState {
                 },
             ) => {
                 let name = self.objects.get(w.source).map(|o| self.pool.get(o.def).name.as_str());
-                let first = |kind: &dyn Fn(&crate::card::CardDef) -> bool| {
-                    kind(self.pool.get(*def))
+                // Each spell as it was cast (`casts_this_turn`: an Otter
+                // by Leyline of Transformation too).
+                let this = self
+                    .cast_this_turn
+                    .iter()
+                    .rposition(|r| r.spell == *spell)
+                    .map_or_else(|| self.printed(*def), |i| self.cast_seen(i).chars);
+                let first = |kind: &dyn Fn(&crate::state::Characteristics) -> bool| {
+                    kind(&this)
                         && self
-                            .cast_this_turn
-                            .iter()
-                            .filter(|(p, d)| p == player && kind(self.pool.get(*d)))
+                            .casts_this_turn()
+                            .filter(|s| s.caster == *player && kind(&s.chars))
                             .count()
                             == 1
                 };
-                let ok = first(&|d| d.is_instant())
-                    || first(&|d| d.is_sorcery())
-                    || first(&|d| {
-                        d.subtypes.iter().any(|s| s == "Otter")
-                            && Some(d.name.as_str()) != name
+                let ok = first(&|c| c.types.contains(crate::card::CardType::Instant))
+                    || first(&|c| c.types.contains(crate::card::CardType::Sorcery))
+                    || first(&|c| {
+                        c.subtypes
+                            .iter()
+                            .any(|s| self.pool.subtype_name(*s) == "Otter")
+                            && Some(self.pool.get(c.def).name.as_str()) != name
                     });
                 (whose_ok(*whose, *player) && ok).then_some((Some(*spell), Some(*player)))
             }
