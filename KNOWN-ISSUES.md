@@ -137,11 +137,6 @@ wrong thing in some case.
     (heuristics and features), and by design in `printed_matches` (a
     ban judging a card before it is cast), cost changes judged on the
     face being cast, `bend_cap` and granted-cost comparisons.
-  - Leyline of Transformation (`same off battlefield`, feature-x22):
-    the off-battlefield types are read from the Leyline's definition
-    and its chosen type, not through the layers (which would recurse),
-    so a Leyline that has lost its abilities still types cards off the
-    battlefield.
   - A spell that creates a stored replacement effect and then deals
     damage in the same resolution is not seen by the snapshot gate's
     two-replacement check (`may_need_mid_decision`; noted by
