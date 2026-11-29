@@ -93,6 +93,35 @@ wrong thing in some case.
   player's other mana is spent first (`PlayerState::turn_mana`,
   `combat_mana`): spending the kept mana in an earlier step leaves other
   mana in the pool to be kept instead.
+- **Left by the fixes after the twenty-second wave** (fix-a24, fix-b24,
+  fix-c24; none has a corpus card that reaches it unless said):
+  - Snapshot gate (`may_need_mid_decision`): `Effect::Regenerate` is not
+    in `Effect::asks`, so a resolution that makes a regeneration shield
+    and then destroys that permanent, with another destruction
+    replacement on it, would ask without a snapshot; and
+    `shield_counters` turns on only once a shield counter has been put
+    in the game, so a resolution that puts the first one and then deals
+    damage or destroys, with another such replacement in play, would
+    too.
+  - An entering permanent judged as it would exist on the battlefield
+    (CR 614.12, `entering_characteristics`): the gate counts battlefield
+    permanents with a layer 4 or 5 static, not emblems or stored
+    effects, and not ability- or power-changing statics. A permanent
+    put onto the battlefield earlier by the same instruction is left
+    out only during a resolution, and only as a source of effects.
+  - Spells cast this turn (`casts_this_turn`, `cast_as`): a spell's
+    record is refreshed as it leaves the stack through
+    `move_object_now` only. "Another" for the permanent a spell became
+    has no link to the spell's record and is judged by its printed
+    values with a Leyline's types. A cast limit judging the spell about
+    to be cast (`spell_cant_be_cast`, `printed_matches`) reads the
+    printed card without a Leyline's types (reachable: Leyline of
+    Transformation with "can't cast more than one <type> spell each
+    turn").
+  - Cache bumps: `StaticCondition::NoCardInHand`, `EachHandEmpty` and a
+    hand condition nested in and/or/not are not in `hand_reader`, and a
+    static granted by another permanent that reads exile or a library
+    doesn't set `EXILE_STATIC` or `LIBRARY_STATIC`.
 - **Twenty-second wave, approximations in accepted cards:**
   - The Legend of Yangchen, chapter I: two players may choose the same
     permanent (exiled once); no ruling found either way. Chapter I on

@@ -3298,3 +3298,22 @@ gate 21,710 match. Throughput: 3,931 games/s on the mono-red mirror
 against 4,036 for the eighteenth wave's starting binary in the same
 run, 2.6% down; the frozen random decks 699 games/s a core against
 683.
+
+Status 2026-11-29, fixes after the twenty-second wave: three agents on
+the faults that could come up in a real game. Fixed: Eriette's "that
+Aura" follows the Aura that triggered (a second triggering object,
+kept in `GameState::trigger_others`); Locus of Enlightenment's
+once-each-turn limit holds for mana abilities; spells cast this turn
+are judged as they were cast (`casts_this_turn`, `cast_as`); an
+entering permanent is judged as it would exist on the battlefield (CR
+614.12, `entering_characteristics`); three stale characteristics
+caches (reads of exile, of a library's size, a card wished into a
+hand). Found not to be faults: a Leyline of Transformation that has
+lost its abilities still gives its type (layer 4 before layer 6), and
+the snapshot gate already covers a stored replacement made in the same
+resolution. Verification: release and debug tests (117 and 116),
+19,479 scenarios in both builds, both fuzzes clean, all 400 sweep
+pairs clean. Throughput: 3,836 games/s on the mono-red mirror against
+4,043 for the eighteenth wave's starting binary in the same run, 5.1%
+down (2.6% before these fixes), not attributed; the frozen random
+decks 678 games/s a core against 668.
