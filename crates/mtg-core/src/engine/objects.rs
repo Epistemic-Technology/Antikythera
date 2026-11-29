@@ -118,8 +118,11 @@ impl GameState {
         }
         // A copy of a card made in exile to be cast (CR 707.12) is counted
         // there ("cards you own in exile", Crackling Drake) until it is
-        // cast or ceases to exist (`remove_from_game`).
-        if zone == Zone::Exile && self.exile_static_sources > 0 {
+        // cast or ceases to exist (`remove_from_game`). A card brought
+        // from outside the game into a library changes its size.
+        if (zone == Zone::Exile && self.exile_static_sources > 0)
+            || (zone == Zone::Library && self.library_static_sources > 0)
+        {
             self.cbump();
         }
         self.objects.insert(GameObject {
@@ -834,7 +837,15 @@ impl GameState {
         // "As long as you own a card in exile that has an Adventure".
         let exile_static =
             (old.zone == Zone::Exile || to == Zone::Exile) && self.exile_static_sources > 0;
-        if affects_chars(old.zone) || affects_chars(to) || hand_static || exile_static {
+        // "As long as a library has twenty or fewer cards in it" (a draw).
+        let library_static =
+            (old.zone == Zone::Library || to == Zone::Library) && self.library_static_sources > 0;
+        if affects_chars(old.zone)
+            || affects_chars(to)
+            || hand_static
+            || exile_static
+            || library_static
+        {
             self.cbump();
         } else {
             self.bump();
@@ -1195,6 +1206,7 @@ impl GameState {
             self.top_static_sources += d(flags.has_top_static());
             self.zone_type_sources += d(flags.has_zone_types());
             self.exile_static_sources += d(flags.has_exile_static());
+            self.library_static_sources += d(flags.has_library_static());
             self.counter_play_sources += d(flags.has_counter_play());
             // "... and mana of any type can be spent to cast those
             // spells": offers and payment look for permission riders.
@@ -1235,6 +1247,7 @@ impl GameState {
             self.top_static_sources -= d(flags.has_top_static());
             self.zone_type_sources -= d(flags.has_zone_types());
             self.exile_static_sources -= d(flags.has_exile_static());
+            self.library_static_sources -= d(flags.has_library_static());
             self.counter_play_sources -= d(flags.has_counter_play());
             self.foreign_activated_sources -= d(flags.has_foreign_activated());
             self.mana_from_watchers -= d(flags.watches_mana_from());

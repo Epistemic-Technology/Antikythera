@@ -14104,6 +14104,10 @@ impl DefFlags {
     /// (`StaticCondition::reads_exile`, `CountExpr::reads_exile`): a card
     /// entering or leaving exile then bumps the characteristics cache.
     const EXILE_STATIC: u64 = 1 << 38;
+    /// A static ability whose condition reads the number of cards in a
+    /// library (`StaticCondition::reads_library`): a card entering or
+    /// leaving a library then bumps the characteristics cache.
+    const LIBRARY_STATIC: u64 = 1 << 59;
     /// A permission to play exiled cards by a counter on them rather than
     /// by a link (`PlayExiledMore::counter`, Tinybones, Bauble Burglar):
     /// offers then walk the exile zones (`GameState::counter_play_sources`).
@@ -14308,6 +14312,10 @@ impl DefFlags {
 
     pub const fn has_exile_static(self) -> bool {
         self.has(DefFlags::EXILE_STATIC)
+    }
+
+    pub const fn has_library_static(self) -> bool {
+        self.has(DefFlags::LIBRARY_STATIC)
     }
 
     pub const fn has_counter_play(self) -> bool {
@@ -14524,6 +14532,13 @@ impl DefFlags {
                             Modification::CdaPt { count, .. }
                                 | Modification::ModifyPtPer { count, .. } if count.reads_exile())
                             || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())))
+            }),
+        );
+        flags.set(
+            DefFlags::LIBRARY_STATIC,
+            abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Static(sa)
+                    if sa.condition.as_ref().is_some_and(StaticCondition::reads_library))
             }),
         );
         flags.set(

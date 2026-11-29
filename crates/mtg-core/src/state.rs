@@ -2769,6 +2769,10 @@ pub struct GameState {
     /// cards their controller owns in exile (`DefFlags::EXILE_STATIC`):
     /// moves into and out of exile then bump the characteristics cache.
     pub exile_static_sources: u32,
+    /// Permanents on the battlefield with a static ability reading the
+    /// number of cards in a library (`DefFlags::LIBRARY_STATIC`): moves
+    /// into and out of libraries then bump the characteristics cache.
+    pub library_static_sources: u32,
     /// Permissions to play from the top of a library until end of turn
     /// (`Effect::TopPermission`), by player.
     pub top_grants: Vec<(PlayerId, crate::card::TopPlay)>,

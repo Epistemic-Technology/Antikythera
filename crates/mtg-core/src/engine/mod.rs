@@ -314,6 +314,7 @@ impl Engine {
                 state.top_static_sources += u32::from(def.flags().has_top_static());
                 state.zone_type_sources += u32::from(def.flags().has_zone_types());
                 state.exile_static_sources += u32::from(def.flags().has_exile_static());
+                state.library_static_sources += u32::from(def.flags().has_library_static());
                 state.counter_play_sources += u32::from(def.flags().has_counter_play());
                 if def.flags().has_counter_play() {
                     state.exile_casts.get_or_insert_with(Box::default).riders = true;
@@ -752,6 +753,7 @@ impl GameState {
             top_static_sources: 0,
             zone_type_sources: 0,
             exile_static_sources: 0,
+            library_static_sources: 0,
             counter_play_sources: 0,
             exile_on_resolve: Vec::new(),
             top_grants: Vec::new(),
