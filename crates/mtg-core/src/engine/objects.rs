@@ -1198,6 +1198,7 @@ impl GameState {
             }
             self.foreign_activated_sources += d(flags.has_foreign_activated());
             self.mana_from_watchers += d(flags.watches_mana_from());
+            self.granted_once_sources += d(flags.has_granted_once());
         } else {
             self.token_copy_sources -= d(flags.has_token_copies());
             self.cant_sac_sources -= d(flags.has_cant_sac());
@@ -1233,6 +1234,7 @@ impl GameState {
             self.counter_play_sources -= d(flags.has_counter_play());
             self.foreign_activated_sources -= d(flags.has_foreign_activated());
             self.mana_from_watchers -= d(flags.watches_mana_from());
+            self.granted_once_sources -= d(flags.has_granted_once());
             // Whatever it controlled goes back (CR 611.2c does not apply to
             // static abilities).
             self.control_dirty |= flags.has_control_static();

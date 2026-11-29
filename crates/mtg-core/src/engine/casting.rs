@@ -10293,6 +10293,9 @@ impl GameState {
             }
             let other_use =
                 c.is_creature() || (self.activated_sources > 0 && self.flags_of(o).has_activated());
+            // Locus of Enlightenment: a crafted mana ability already
+            // activated this turn makes no more mana.
+            let once = self.granted_once_sources > 0 && self.flags_of(o).has_granted_once();
             let list = if other_use { &mut later } else { &mut out };
             if c.is_land() {
                 for s in &c.subtypes {
@@ -10302,6 +10305,9 @@ impl GameState {
                 }
             }
             for a in &c.abilities {
+                if once && self.once_granted(id, *a) && self.activated_once.contains(&(id, *a)) {
+                    continue;
+                }
                 match self.pool.ability(*a) {
                     // The color chosen as it entered; none, no mana.
                     AbilityDef::TapForMana(Mana::Chosen) => {
@@ -11865,6 +11871,9 @@ impl GameState {
             }
             self.tap(id);
             self.player_mut(p).mana_pool.add(mana);
+            if self.granted_once_sources > 0 {
+                self.note_once_mana(id, mana);
+            }
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
             }
@@ -11890,6 +11899,53 @@ impl GameState {
         }
         for obj in for_mana {
             self.emit(Event::TappedForMana { obj });
+        }
+    }
+
+    /// "You may activate each of those abilities only once each turn."
+    /// (Locus of Enlightenment, `CardDef::granted_once`): `id`, tapped as a
+    /// plain mana source for `mana`, used the first of its crafted mana
+    /// abilities making that mana not yet activated this turn, unless one
+    /// of its own makes it (`mana_sources` lists the unused ones only).
+    #[cold]
+    #[inline(never)]
+    fn note_once_mana(&mut self, id: ObjId, mana: Mana) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if !self.flags_of(o).has_granted_once() {
+            return;
+        }
+        let chosen = o.chosen.color();
+        let Some(c) = self.characteristics(id) else {
+            return;
+        };
+        let makes = |m: Mana| match m {
+            Mana::Chosen => chosen.map(Mana::Colored) == Some(mana),
+            m => m == mana,
+        };
+        let mut used = None;
+        for a in &c.abilities {
+            let m = match self.pool.ability(*a) {
+                AbilityDef::TapForMana(m) => *m,
+                AbilityDef::Activated(ab) => match ab.plain_tap_mana() {
+                    Some(m) => m,
+                    None => continue,
+                },
+                _ => continue,
+            };
+            if !makes(m) {
+                continue;
+            }
+            if !self.once_granted(id, *a) {
+                return;
+            }
+            if used.is_none() && !self.activated_once.contains(&(id, *a)) {
+                used = Some(*a);
+            }
+        }
+        if let Some(a) = used {
+            self.activated_once.push((id, a));
         }
     }
 

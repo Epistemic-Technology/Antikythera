@@ -2795,6 +2795,11 @@ pub struct GameState {
     /// this" (`DefFlags::MANA_FROM_WATCH`): payment records its sources
     /// only then.
     pub mana_from_watchers: u32,
+    /// Battlefield permanents whose abilities from the cards exiled with
+    /// them may be activated only once each turn (`CardDef::granted_once`,
+    /// Locus of Enlightenment): mana sources and payment check
+    /// `GameState::once_granted` only then.
+    pub granted_once_sources: u32,
     /// The permanents tapped for mana (or whose mana abilities were
     /// activated) while the last spell whose payment was recorded was
     /// paid for, with that spell (null while it is paid for); only while

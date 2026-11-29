@@ -113,10 +113,6 @@ wrong thing in some case.
   The seeds give other decks on another pool: check out those commits
   to reproduce.
 - **Twenty-second wave, approximations in accepted cards:**
-  - Locus of Enlightenment: "only once each turn" limits the crafted
-    abilities offered as activations; crafted mana abilities are
-    activated while paying costs and aren't limited (they have {T} in
-    their cost, so this matters only if the Locus is untapped mid-turn).
   - The Legend of Yangchen, chapter I: two players may choose the same
     permanent (exiled once); no ruling found either way. Chapter I on
     another player's turn (starting with the controller, not the active
