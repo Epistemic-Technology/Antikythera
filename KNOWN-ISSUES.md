@@ -139,10 +139,6 @@ wrong thing in some case.
     marked `same off battlefield`; "Creatures you control are the
     chosen type" alone (Xenograft) still isn't applied to a creature
     about to enter.
-  - A spell that creates a stored replacement effect and then deals
-    damage in the same resolution is not seen by the snapshot gate's
-    two-replacement check (`may_need_mid_decision`; noted by
-    feature-w22, not changed; no failing game known).
 
 - **Restricted mana in the pool** (CR 106.6; `GameState::restricted_pool`):
   payment spends unrestricted floating mana before restricted units,
