@@ -93,25 +93,6 @@ wrong thing in some case.
   player's other mana is spent first (`PlayerState::turn_mana`,
   `combat_mana`): spending the kept mana in an earlier step leaves other
   mana in the pool to be kept instead.
-- **Stale characteristics caches (found by the twenty-second wave's
-  sweeps, not caused by it).** Two debug-build panics at the check in
-  `GameState::characteristics` ("a change that affects characteristics
-  did not cbump"); both also happen on the twenty-first wave's debug
-  binary with the same ordered deck lists, and neither pair of decks
-  has a card from the wave. In release the value is stale until the
-  next bump. Neither is traced.
-  - Crackling Drake (power counts instant and sorcery cards its
-    controller owns in exile and their graveyard): cached power 4,
-    fresh 5, read from `crew_power` while listing actions. At ebc905d4,
-    `mtg sim --deck1 random:478 --deck2 random:1478 --games 16 --seed
-    478`, the game with seed 490. Some move of an instant or sorcery
-    card to exile or a graveyard doesn't `cbump`.
-  - Isleback Spawn ("+4/+8 as long as a library has twenty or fewer
-    cards"). At 11fc8648, `mtg sim --deck1 random:397 --deck2
-    random:1397 --games 16 --seed 397`, the game with seed 400. Some
-    change of a library's size doesn't `cbump`.
-  The seeds give other decks on another pool: check out those commits
-  to reproduce.
 - **Twenty-second wave, approximations in accepted cards:**
   - Eriette, the Beguiler: "that Aura" is found as the ability resolves
     (the newest Aura its controller controls attached to the triggering

@@ -4022,8 +4022,18 @@ impl GameState {
             self.x_values.retain(|(s, _)| *s != id);
         }
         self.remove_from_zone_list(id);
-        self.objects.remove(id);
-        self.bump();
+        // A copy of a card made in exile and not cast (CR 707.12) leaves
+        // the cards an exile-reading static counts (`new_object`).
+        if self
+            .objects
+            .remove(id)
+            .is_some_and(|o| o.zone == Zone::Exile)
+            && self.exile_static_sources > 0
+        {
+            self.cbump();
+        } else {
+            self.bump();
+        }
         // CR 714.4: a Saga waits for its chapter abilities to leave the
         // stack, which changes nothing else a state-based action sees.
         if self.saga_count > 0 {
