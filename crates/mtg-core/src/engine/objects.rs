@@ -116,6 +116,12 @@ impl GameState {
         }) {
             self.own_graveyard_replacers += 1;
         }
+        // A copy of a card made in exile to be cast (CR 707.12) is counted
+        // there ("cards you own in exile", Crackling Drake) until it is
+        // cast or ceases to exist (`remove_from_game`).
+        if zone == Zone::Exile && self.exile_static_sources > 0 {
+            self.cbump();
+        }
         self.objects.insert(GameObject {
             def,
             card: def,

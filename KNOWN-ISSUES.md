@@ -100,12 +100,6 @@ wrong thing in some case.
   binary with the same ordered deck lists, and neither pair of decks
   has a card from the wave. In release the value is stale until the
   next bump. Neither is traced.
-  - Crackling Drake (power counts instant and sorcery cards its
-    controller owns in exile and their graveyard): cached power 4,
-    fresh 5, read from `crew_power` while listing actions. At ebc905d4,
-    `mtg sim --deck1 random:478 --deck2 random:1478 --games 16 --seed
-    478`, the game with seed 490. Some move of an instant or sorcery
-    card to exile or a graveyard doesn't `cbump`.
   - Isleback Spawn ("+4/+8 as long as a library has twenty or fewer
     cards"). At 11fc8648, `mtg sim --deck1 random:397 --deck2
     random:1397 --games 16 --seed 397`, the game with seed 400. Some

@@ -1,0 +1,10 @@
+scenario "Crackling Drake counts a flashback spell exiled as it leaves the stack" {
+  battlefield A: "Crackling Drake", 3 "Island"
+  graveyard A: "Think Twice"
+  library A: 3 "Island"
+  turn 1 A: cast "Think Twice" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Think Twice"
+  assert power "Crackling Drake" 1
+}
+

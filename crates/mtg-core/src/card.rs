@@ -3095,6 +3095,32 @@ impl CountExpr {
         }
     }
 
+    /// Whether the count reads cards in exile ("the number of instant and
+    /// sorcery cards you own in exile and in your graveyard", Crackling
+    /// Drake; "cards exiled with it"), so a static ability using it must
+    /// be recomputed as cards enter or leave exile
+    /// (`DefFlags::EXILE_STATIC`).
+    pub fn reads_exile(&self) -> bool {
+        match self {
+            CountExpr::CardsInExile { .. }
+            | CountExpr::ExiledWith(_)
+            | CountExpr::ExiledStat(_)
+            | CountExpr::ExiledColors
+            | CountExpr::ExiledCardManaValue
+            | CountExpr::LastChosen
+            | CountExpr::ThoseStillExiled => true,
+            CountExpr::Times(_, c)
+            | CountExpr::Plus(_, c)
+            | CountExpr::Difference(_, c)
+            | CountExpr::Less(_, c)
+            | CountExpr::AtLeast(_, c)
+            | CountExpr::Prime(c) => c.reads_exile(),
+            CountExpr::Divided { inner, .. } => inner.reads_exile(),
+            CountExpr::Sum(a, b) | CountExpr::Minus(a, b) => a.reads_exile() || b.reads_exile(),
+            _ => false,
+        }
+    }
+
     /// Whether the count reads the turn's history, so a static ability
     /// using it must be recomputed as that changes (`history_static`).
     pub fn reads_history(&self) -> bool {
@@ -4598,6 +4624,42 @@ impl StaticCondition {
                 a.reads_life() || b.reads_life()
             }
             StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_life(),
+            _ => false,
+        }
+    }
+
+    /// Whether the condition reads cards in exile, alone or inside "and",
+    /// "or" or "not": a card entering or leaving exile must then
+    /// invalidate the characteristics cache (`DefFlags::EXILE_STATIC`).
+    #[must_use]
+    pub fn reads_exile(&self) -> bool {
+        match self {
+            StaticCondition::OwnCardInExile
+            | StaticCondition::OwnInExile(_)
+            | StaticCondition::ExiledWith(_)
+            | StaticCondition::TypesExiledWith(_) => true,
+            StaticCondition::CountAtLeast(c, _) => c.reads_exile(),
+            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
+                a.reads_exile() || b.reads_exile()
+            }
+            StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_exile(),
+            _ => false,
+        }
+    }
+
+    /// Whether the condition reads the number of cards in a library ("as
+    /// long as a library has twenty or fewer cards in it", Isleback
+    /// Spawn), alone or inside "and", "or" or "not": a card entering or
+    /// leaving a library must then invalidate the characteristics cache
+    /// (`DefFlags::LIBRARY_STATIC`).
+    #[must_use]
+    pub fn reads_library(&self) -> bool {
+        match self {
+            StaticCondition::LibraryAtMost(_) | StaticCondition::LibraryEmpty => true,
+            StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
+                a.reads_library() || b.reads_library()
+            }
+            StaticCondition::Not(a) | StaticCondition::AsCast(a) => a.reads_library(),
             _ => false,
         }
     }
@@ -14038,9 +14100,9 @@ impl DefFlags {
     /// card of a library (`StaticCondition::TopCard`, `CountExpr::LibraryTop`):
     /// the characteristics cache then keys on the top cards.
     const TOP_STATIC: u64 = 1_073_741_824;
-    /// A static ability whose condition reads the cards its controller
-    /// owns in exile (`StaticCondition::OwnInExile`): a card entering or
-    /// leaving exile then bumps the characteristics cache.
+    /// A static ability whose condition or count reads cards in exile
+    /// (`StaticCondition::reads_exile`, `CountExpr::reads_exile`): a card
+    /// entering or leaving exile then bumps the characteristics cache.
     const EXILE_STATIC: u64 = 1 << 38;
     /// A permission to play exiled cards by a counter on them rather than
     /// by a link (`PlayExiledMore::counter`, Tinybones, Bauble Burglar):
@@ -14457,7 +14519,11 @@ impl DefFlags {
             DefFlags::EXILE_STATIC,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(sa)
-                    if matches!(sa.condition, Some(StaticCondition::OwnInExile(_))))
+                    if sa.condition.as_ref().is_some_and(StaticCondition::reads_exile)
+                        || sa.parts.iter().any(|m| matches!(m,
+                            Modification::CdaPt { count, .. }
+                                | Modification::ModifyPtPer { count, .. } if count.reads_exile())
+                            || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())))
             }),
         );
         flags.set(
