@@ -2293,6 +2293,7 @@ impl GameState {
                                     def,
                                     trigger_obj: None,
                                     trigger_player: None,
+                                    trigger_other: None,
                                     trigger_amount: 0,
                                 },
                                 this_turn: false,

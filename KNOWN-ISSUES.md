@@ -113,12 +113,6 @@ wrong thing in some case.
   The seeds give other decks on another pool: check out those commits
   to reproduce.
 - **Twenty-second wave, approximations in accepted cards:**
-  - Eriette, the Beguiler: "that Aura" is found as the ability resolves
-    (the newest Aura its controller controls attached to the triggering
-    permanent), since a stack ability carries one triggering object. If
-    the triggering Aura leaves while another Aura of that player's stays
-    attached, the control lasts while that other one is attached. A
-    second triggering object on `StackAbility` would fix it.
   - Locus of Enlightenment: "only once each turn" limits the crafted
     abilities offered as activations; crafted mana abilities are
     activated while paying costs and aren't limited (they have {T} in

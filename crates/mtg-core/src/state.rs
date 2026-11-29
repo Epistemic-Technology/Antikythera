@@ -78,6 +78,10 @@ pub struct StackAbility {
     pub trigger_player: Option<PlayerId>,
     /// The amount of the triggering event (damage dealt), for "that much".
     pub trigger_amount: u32,
+    /// A second object of the triggering event, when the ability refers to
+    /// both: "that Aura" of `TriggerSpec::AuraAttachedTo` (Eriette, the
+    /// Beguiler), whose triggering object is the enchanted permanent.
+    pub trigger_other: Option<ObjId>,
 }
 
 /// A player's untapped mana sources, as `mana_sources` lists them.
