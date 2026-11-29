@@ -647,6 +647,7 @@ impl GameState {
             granted_harmonize: Vec::new(),
             granted_embalm: Vec::new(),
             cast_this_turn: smallvec::SmallVec::new(),
+            cast_as: Vec::new(),
             turn_log: crate::state::TurnLog::default(),
             desig: crate::state::Designations::default(),
             exile_casts: None,
@@ -4327,6 +4328,7 @@ impl GameState {
             self.sacrificed_this_turn.clear();
             self.mayhem_discarded.clear();
             self.cast_this_turn.clear();
+            self.cast_as.clear();
             self.turn_log = crate::state::TurnLog::default();
             if let Some(e) = &mut self.exile_casts {
                 e.foretold_this_turn.clear();

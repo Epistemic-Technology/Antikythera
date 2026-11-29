@@ -1845,6 +1845,26 @@ pub struct ThisWayLog {
     pub repeat_asked: Option<bool>,
 }
 
+/// A spell cast this turn (`GameState::cast_this_turn`): who cast it, its
+/// card (the face cast), and its id on the stack.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct CastRecord {
+    pub caster: PlayerId,
+    pub def: crate::card::CardRef,
+    pub spell: ObjId,
+}
+
+/// A spell cast this turn as the readers of spells cast this turn judge it
+/// (`GameState::casts_this_turn`): its characteristics and mana value as
+/// it last existed on the stack.
+#[derive(Copy, Clone, Debug)]
+pub struct CastSeen {
+    pub caster: PlayerId,
+    pub def: crate::card::CardRef,
+    pub chars: Characteristics,
+    pub mana_value: u32,
+}
+
 /// A copy effect that ends (`GameState::temp_copies`).
 #[derive(Copy, Clone, Debug)]
 pub struct TempCopy {
@@ -2568,7 +2588,15 @@ pub struct GameState {
     pub granted_embalm: Vec<ObjId>,
     /// The spells cast this turn, by caster ("if you've cast a noncreature
     /// spell this turn"); inline, so copying the state rarely allocates.
-    pub cast_this_turn: SmallVec<[(PlayerId, crate::card::CardRef); 4]>,
+    /// Read through `casts_this_turn`, which adds `cast_as`.
+    pub cast_this_turn: SmallVec<[CastRecord; 4]>,
+    /// The spells of `cast_this_turn` (by position) whose characteristics
+    /// or mana value on the stack differed from their card's printed ones
+    /// (CR 601.2i, 608.2h: a creature spell Leyline of Transformation gave
+    /// a type, a spell cast transformed with its front face's mana value,
+    /// CR 712.8c, a spell with X, CR 202.3e): those values, as the spell
+    /// last existed on the stack. Empty in almost every game.
+    pub cast_as: Vec<(u16, Characteristics, u32)>,
     /// More of what happened this turn, reset as each turn begins.
     pub turn_log: TurnLog,
     /// The monarch, the initiative, day and night, speed, the Ring, and
@@ -3074,13 +3102,19 @@ impl GameState {
     }
 
     /// Whether `source` is a spell `you` cast this turn, or the permanent
-    /// such a spell became, matching (`TurnCount::other` of spells cast).
+    /// such a spell became, matching (`TurnCount::other` of spells cast):
+    /// a spell as its cast was recorded, a permanent by its card's printed
+    /// values with the types `you`'s spells are given (`add_zone_types_for`).
     fn own_cast(
         &self,
         you: PlayerId,
         source: ObjId,
-        matches: impl Fn(crate::card::CardRef) -> bool,
+        matches: impl Fn(&Characteristics, u32) -> bool,
     ) -> bool {
+        if let Some(i) = self.cast_this_turn.iter().rposition(|r| r.spell == source) {
+            let seen = self.cast_seen(i);
+            return seen.caster == you && matches(&seen.chars, seen.mana_value);
+        }
         self.objects
             .get(source)
             .or_else(|| self.lki.get(&source).map(|l| &l.object))
@@ -3088,8 +3122,83 @@ impl GameState {
                 o.cast.cast_from().is_some()
                     && o.controller == you
                     && (o.zone == Zone::Stack || o.timestamp >= self.turn_started_at)
-                    && matches(o.def)
+                    && {
+                        let mut c = self.printed(o.def);
+                        self.add_zone_types_for(you, &mut c);
+                        matches(&c, self.mana_value(o))
+                    }
             })
+    }
+
+    /// The spells cast this turn, in order, each as it last existed on the
+    /// stack (CR 601.2i, 608.2h): its finished characteristics there (the
+    /// type Leyline of Transformation gave it) and mana value (a spell cast
+    /// transformed has its front face's, CR 712.8c; X counts, CR 202.3e).
+    /// What every reader of spells cast this turn judges.
+    pub fn casts_this_turn(&self) -> impl DoubleEndedIterator<Item = CastSeen> + '_ {
+        (0..self.cast_this_turn.len()).map(|i| self.cast_seen(i))
+    }
+
+    /// `casts_this_turn`'s `i`th spell.
+    pub fn cast_seen(&self, i: usize) -> CastSeen {
+        let r = self.cast_this_turn[i];
+        if !self.cast_as.is_empty()
+            && let Some((_, chars, mv)) = self.cast_as.iter().find(|(j, ..)| usize::from(*j) == i)
+        {
+            return CastSeen {
+                caster: r.caster,
+                def: r.def,
+                chars: *chars,
+                mana_value: *mv,
+            };
+        }
+        CastSeen {
+            caster: r.caster,
+            def: r.def,
+            chars: self.printed(r.def),
+            mana_value: self.pool.get(r.def).mana_cost.mana_value(),
+        }
+    }
+
+    /// Records the spell `spell` of `cast_this_turn` as it is on the stack
+    /// with characteristics `chars` (as it is cast, and again as it leaves
+    /// the stack: CR 608.2h, the spell as it last existed there), in
+    /// `cast_as` only where that differs from its card's printed values.
+    pub fn note_cast_as(&mut self, spell: ObjId, chars: Characteristics) {
+        let Some(i) = self.cast_this_turn.iter().rposition(|r| r.spell == spell) else {
+            return;
+        };
+        let def = self.cast_this_turn[i].def;
+        let mv = self.spell_mana_value(spell);
+        let at = u16::try_from(i).unwrap_or(u16::MAX);
+        let same = chars == self.printed(def) && mv == self.pool.get(def).mana_cost.mana_value();
+        match (self.cast_as.iter().position(|(j, ..)| *j == at), same) {
+            (Some(k), true) => {
+                self.cast_as.remove(k);
+            }
+            (Some(k), false) => self.cast_as[k] = (at, chars, mv),
+            (None, false) => self.cast_as.push((at, chars, mv)),
+            (None, true) => {}
+        }
+    }
+
+    /// A spell's mana value on the stack: `mana_value`, with X as chosen
+    /// (CR 202.3e).
+    pub fn spell_mana_value(&self, spell: ObjId) -> u32 {
+        let Some(o) = self.objects.get(spell) else {
+            return 0;
+        };
+        let mut mv = self.mana_value(o);
+        let cost = &self.pool.get(o.def).mana_cost;
+        if o.zone == Zone::Stack && cost.has_x() {
+            let xs = cost
+                .symbols()
+                .iter()
+                .filter(|s| **s == crate::mana::ManaSymbol::X)
+                .count();
+            mv += u32::try_from(xs).unwrap_or(1) * self.x_of(spell);
+        }
+        mv
     }
 
     /// A filtered turn count (`TurnCount::filter`) of `p`'s events, or with
@@ -3167,18 +3276,16 @@ impl GameState {
                 .count(),
             TurnEvent::Cast => {
                 // "a spell with mana value 4 or greater": the mana value
-                // `matches_characteristics` leaves to the caller, judged
-                // from the card's mana cost.
-                let matches = |def: crate::card::CardRef| {
-                    f.matches_characteristics(&self.printed(def))
-                        && f.mana_value.is_none_or(|(cmp, n)| {
-                            cmp.holds(self.pool.get(def).mana_cost.mana_value(), u32::from(n))
-                        })
+                // `matches_characteristics` leaves to the caller, the
+                // spell's as it was on the stack (`casts_this_turn`).
+                let matches = |c: &Characteristics, mv: u32| {
+                    f.matches_characteristics(c)
+                        && f.mana_value
+                            .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                 };
                 let n = self
-                    .cast_this_turn
-                    .iter()
-                    .filter(|(q, def)| whose(*q) && matches(*def))
+                    .casts_this_turn()
+                    .filter(|s| whose(s.caster) && matches(&s.chars, s.mana_value))
                     .count();
                 // "Another": the source's own cast (as a spell, or as the
                 // permanent it became) is not counted.
@@ -3217,7 +3324,7 @@ impl GameState {
                             && self.base_characteristics(o).is_creature()
                     })
                 }
-                crate::card::TurnEvent::Cast => self.own_cast(p, source, |_| true),
+                crate::card::TurnEvent::Cast => self.own_cast(p, source, |_, _| true),
                 _ => false,
             };
         n.saturating_sub(u32::from(own))
@@ -4327,10 +4434,10 @@ impl GameState {
                         if self.rule_players_include(players, who, src, p) =>
                     {
                         return self.printed_matches(spells, def, src)
-                            && self
-                                .cast_this_turn
-                                .iter()
-                                .any(|(q, d)| *q == p && self.printed_matches(spells, *d, src));
+                            && self.casts_this_turn().any(|s| {
+                                s.caster == p
+                                    && self.chars_match(spells, &s.chars, s.mana_value, src)
+                            });
                     }
                     _ => return false,
                 };
@@ -4343,13 +4450,18 @@ impl GameState {
     /// filter: the mana value from the printed cost, X as 0 off the stack,
     /// CR 202.3e; the filter's other alternatives whole).
     fn printed_matches(&self, spells: u16, def: crate::card::CardRef, src: ObjId) -> bool {
+        let mv = self.pool.get(def).mana_cost.mana_value();
+        self.chars_match(spells, &self.printed(def), mv, src)
+    }
+
+    /// `printed_matches` for characteristics `c` with mana value `mv` (a
+    /// spell cast this turn, `casts_this_turn`).
+    fn chars_match(&self, spells: u16, c: &Characteristics, mv: u32, src: ObjId) -> bool {
         let f = self.with_source_chosen_filter(self.pool.filter(spells), src);
-        let d = self.pool.get(def);
-        let c = self.printed(def);
         let side = |g: &crate::card::ObjFilter| {
-            g.matches_characteristics(&c)
+            g.matches_characteristics(c)
                 && g.mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(d.mana_cost.mana_value(), u32::from(n)))
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
         };
         let mut alt = Some(&*f);
         while let Some(g) = alt {

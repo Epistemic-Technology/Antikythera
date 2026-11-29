@@ -1703,11 +1703,6 @@ impl GameState {
                     .unwrap_or(0);
             }
             CountExpr::OtherInstantSorceryCast { before } => {
-                let pool = &self.pool;
-                let instant_or_sorcery = |d: crate::card::CardRef| {
-                    let d = pool.get(d);
-                    d.is_instant() || d.is_sorcery()
-                };
                 // The spell itself: the triggering spell, or the source.
                 let spell = ctx.trigger_obj.unwrap_or(ctx.source);
                 let def = self
@@ -1716,16 +1711,25 @@ impl GameState {
                     .map(|o| o.def)
                     .or_else(|| self.lki.get(&spell).map(|l| l.object.def));
                 let casts = &self.cast_this_turn;
-                // Its own cast, the latest of that card by you.
-                let own = def.and_then(|d| casts.iter().rposition(|(p, c)| *p == you && *c == d));
+                // Its own cast: that spell's, else the latest of that card
+                // by you.
+                let own = casts.iter().rposition(|r| r.spell == spell).or_else(|| {
+                    def.and_then(|d| casts.iter().rposition(|r| r.caster == you && r.def == d))
+                });
                 let upto = if *before {
                     own.unwrap_or(casts.len())
                 } else {
                     casts.len()
                 };
-                let n = casts[..upto]
-                    .iter()
-                    .filter(|(p, d)| *p == you && instant_or_sorcery(*d))
+                // As each was cast (`casts_this_turn`).
+                let n = self
+                    .casts_this_turn()
+                    .take(upto)
+                    .filter(|s| {
+                        s.caster == you
+                            && (s.chars.types.contains(crate::card::CardType::Instant)
+                                || s.chars.types.contains(crate::card::CardType::Sorcery))
+                    })
                     .count();
                 let n = if *before {
                     n
@@ -2007,11 +2011,10 @@ impl GameState {
             }
             CountExpr::CardTypesCastThisTurn => {
                 return self
-                    .cast_this_turn
-                    .iter()
-                    .filter(|(p, _)| *p == you)
-                    .fold(crate::card::TypeSet::default(), |acc, (_, d)| {
-                        acc.union(self.pool.get(*d).types)
+                    .casts_this_turn()
+                    .filter(|s| s.caster == you)
+                    .fold(crate::card::TypeSet::default(), |acc, s| {
+                        acc.union(s.chars.types)
                     })
                     .len();
             }
@@ -5263,9 +5266,14 @@ impl GameState {
             && let Some(filter) = &count.filter
         {
             let cast = self
-                .cast_this_turn
-                .iter()
-                .filter(|(q, def)| *q == p && filter.matches_characteristics(&self.printed(*def)))
+                .casts_this_turn()
+                .filter(|s| {
+                    s.caster == p
+                        && filter.matches_characteristics(&s.chars)
+                        && filter
+                            .mana_value
+                            .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
+                })
                 .count();
             cmp.holds(u32::try_from(cast).unwrap_or(u32::MAX), *n)
         } else {
@@ -5524,18 +5532,16 @@ impl GameState {
             .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)));
         // "The first creature spell you cast each turn": none cast before
         // it this turn (the spell being cast isn't cast until its costs
-        // are paid, CR 601.2i).
+        // are paid, CR 601.2i); each judged as it was cast
+        // (`casts_this_turn`).
         let first_ok = !cc.first
-            || !self.cast_this_turn.iter().any(|(q, d)| {
-                *q == p && {
-                    let pd = self.pool.get(*d);
-                    pd.printed.as_ref().is_some_and(|c| {
-                        cc.spells.matches_characteristics(c)
-                            && cc.spells.mana_value.is_none_or(|(cmp, n)| {
-                                cmp.holds(pd.mana_cost.mana_value(), u32::from(n))
-                            })
-                    })
-                }
+            || !self.casts_this_turn().any(|s| {
+                s.caster == p
+                    && spells.matches_characteristics(&s.chars)
+                    && cc
+                        .spells
+                        .mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
             });
         // "Permanent spells you cast that have an Adventure".
         let card_ok = !(cc.spells.status.x_in_cost || cc.spells.status.adventure)
@@ -12636,7 +12642,16 @@ impl GameState {
             self.next_uncounterable &= !bit;
             self.uncounterable_spells.push(spell);
         }
-        self.cast_this_turn.push((caster, def_ref));
+        self.cast_this_turn.push(crate::state::CastRecord {
+            caster,
+            def: def_ref,
+            spell,
+        });
+        // The spell as it was cast (CR 601.2i): what "spells cast this
+        // turn" judge, where it differs from the card's printed values.
+        if let Some(chars) = self.characteristics(spell) {
+            self.note_cast_as(spell, chars);
+        }
         self.log_event(crate::card::TurnEvent::Cast, caster, 1);
         // CR 701.67c: a waterbend cost in the spell's total cost was paid.
         {

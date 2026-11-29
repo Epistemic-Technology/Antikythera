@@ -367,6 +367,14 @@ impl GameState {
         let characteristics = self
             .characteristics(id)
             .expect("moving an object that exists");
+        // A spell cast this turn, as it last existed on the stack (CR
+        // 608.2h): a type Leyline of Transformation gave it or took away
+        // while it was there. Only then can it differ from the cast.
+        if self.objects[id].zone == Zone::Stack
+            && (self.zone_type_sources > 0 || !self.cast_as.is_empty())
+        {
+            self.note_cast_as(id, characteristics);
+        }
         let characteristics_is_land = characteristics.is_land();
         let characteristics_is_artifact = characteristics
             .types
