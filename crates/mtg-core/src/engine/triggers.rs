@@ -2661,8 +2661,7 @@ impl GameState {
                     .cast_this_turn
                     .iter()
                     .rposition(|r| r.spell == *spell)
-                    .map(|i| self.cast_seen(i).chars)
-                    .unwrap_or_else(|| self.printed(*def));
+                    .map_or_else(|| self.printed(*def), |i| self.cast_seen(i).chars);
                 let first = |kind: &dyn Fn(&crate::state::Characteristics) -> bool| {
                     kind(&this)
                         && self
