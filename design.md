@@ -1516,6 +1516,29 @@ has no Node dependency at all; SolidJS and Vite are deferred until the
 commentary panel and richer filters need component state. Checked in a
 browser (Playwright) against six `mtg sim` records.
 
+Status 2026-11-29: the page was rewritten for inspecting real games.
+`mtg-review show [record file | directory | game id]` serves it and
+opens a browser, in the manner of `playwright show-report`: no target
+lists the store, a file opens that game directly, and a file or
+directory outside the store is indexed in memory so nothing is written
+beside it. The index is brought up to date on every list request
+(`Store::refresh`, by file modification time), so a game recorded while
+the server runs appears without a restart. Re-simulation now returns a
+`Replay`: a `kind` (only `game` so far; the page picks its timeline and
+board by kind, which is where a draft view goes when drafts have a
+record), a table of every card the game names (cost, type line,
+power/toughness, Oracle text, other faces), and the steps, whose objects
+carry their `#n` label, current power and toughness, counters, keywords,
+attachment, targets, and a type line when it differs from the printed
+one. The endpoint is `/api/games/{id}/replay`. The page shows each card
+as text with its cost, a detail panel with the Oracle text and a
+Scryfall link, a timeline of every decision (passes and forced choices
+hidden by default), step, action, and turn movement on the arrow and
+page keys, the whole turn's events with the current step marked, a
+model's recorded reasoning and token counts beside its decision, and
+marks for what is new in a zone since the step before. The address
+carries the game and step (`#g=<id>&s=<n>`).
+
 **Milestones.** The `GameRecord` format and deterministic re-simulation
 land in M1, since that is when determinism exists and when the CLI
 replay needs it. `mtg-review` v1 (store, list, playback with event log)

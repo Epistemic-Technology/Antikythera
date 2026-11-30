@@ -76,14 +76,22 @@ cargo run --release -p mtg-mcp -- --http 127.0.0.1:8765   # http://127.0.0.1:876
 claude -p --mcp-config .mcp.json "play a game of mono-red vs mono-green with the mtg-engine tools"
 ```
 
-Review: `mtg-review` indexes game records and serves a playback page
-(board, decision and options, events, timeline) at
-http://127.0.0.1:8780/ by re-simulating each record:
+Review: `mtg-review show` serves a playback page for recorded games and
+opens it in a browser: pick a game from the list, then step through it
+(the board with each card's cost, type line, and Oracle text, the
+decision and its options, a model's reasoning where the record has it,
+the events, a timeline). It re-simulates each record, and games recorded
+while it runs appear in the list:
 
 ```
 cargo run --release -p mtg-cli -- sim --games 10 --agent1 greedy --record-dir data/games
-cargo run --release -p mtg-review -- --store data/games serve
+cargo run --release -p mtg-review -- show                     # the games in data/games
+cargo run --release -p mtg-review -- show path/to/game.json   # one record, opened directly
+cargo run --release -p mtg-review -- show path/to/records/    # another directory
 ```
+
+`show` prints its address (`--host`, `--port`, `--no-open`); over ssh,
+forward the port and open the address yourself.
 
 Benchmark: `mtg-bench` plays a model against the agent ladder in
 mirrored pairs and on win-this-turn puzzles, logs its reasoning, tokens,
