@@ -69,6 +69,22 @@ enum Command {
     },
     /// List built-in decks.
     Decks,
+    /// Check a deck list file against a format's rules, and against what
+    /// the engine implements. Fails if the deck is not legal.
+    DeckCheck {
+        /// The deck list (`4 Lightning Bolt` lines, then `Sideboard`).
+        deck: PathBuf,
+        /// standard, pioneer, modern, legacy, vintage, pauper, historic,
+        /// timeless, or limited.
+        #[arg(long)]
+        format: String,
+        /// For limited: the cards opened or drafted, as a deck list.
+        #[arg(long)]
+        pool: Option<PathBuf>,
+        /// Fail on cards the engine doesn't implement, too.
+        #[arg(long)]
+        playable: bool,
+    },
     /// Run scenario files (or directories of them). Defaults to the
     /// repository corpus.
     Scenario {
@@ -96,6 +112,12 @@ fn main() -> Result<()> {
                 println!("{n}");
             }
         }
+        Command::DeckCheck {
+            deck,
+            format,
+            pool,
+            playable,
+        } => deck_check(&deck, &format, pool.as_deref(), playable)?,
         Command::Play {
             deck,
             opponent,
@@ -278,4 +300,64 @@ fn run_scenarios(paths: Vec<PathBuf>, verbose: bool) {
 
 fn rayon_threads() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
+}
+
+fn read_deck(path: &std::path::Path) -> Result<mtg_formats::Deck> {
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    mtg_formats::Deck::parse(&text).with_context(|| path.display().to_string())
+}
+
+fn deck_check(
+    path: &std::path::Path,
+    format: &str,
+    pool: Option<&std::path::Path>,
+    playable: bool,
+) -> Result<()> {
+    use mtg_formats::{Format, LegalityTable};
+    let deck = read_deck(path)?;
+    let table = LegalityTable::builtin();
+    let rules = if format.eq_ignore_ascii_case("limited") {
+        let cards = match pool {
+            Some(p) => {
+                let d = read_deck(p)?;
+                [d.main, d.sideboard].concat()
+            }
+            // With no pool given, only the deck's size is checked.
+            None => [deck.main.clone(), deck.sideboard.clone()].concat(),
+        };
+        mtg_formats::check_limited(&deck, &cards, Some(table))
+    } else {
+        let Some(f) = Format::from_key(format) else {
+            bail!("unknown format {format}");
+        };
+        mtg_formats::check_constructed(&deck, f, table)
+    };
+    let engine = mtg_formats::check_implemented(&deck, &builtin_pool(), Some(table));
+    println!(
+        "{}: {} main, {} sideboard; {format} as of {}",
+        path.display(),
+        deck.main_count(),
+        deck.sideboard_count(),
+        table.snapshot()
+    );
+    for p in &rules {
+        println!("illegal: {p}");
+    }
+    for p in &engine {
+        println!("engine:  {p}");
+    }
+    if rules.is_empty() {
+        println!("legal in {format}");
+    }
+    if engine.is_empty() {
+        println!("playable on the engine");
+    }
+    if !rules.is_empty() {
+        bail!("deck is not legal in {format}");
+    }
+    if playable && !engine.is_empty() {
+        bail!("{} cards are not implemented", engine.len());
+    }
+    Ok(())
 }

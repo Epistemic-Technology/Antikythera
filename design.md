@@ -25,8 +25,13 @@ of chessbench.org (§9.5): leaderboards of LLMs playing Magic on this
 engine, with replays of their games. It is a consumer of the engine, the
 MCP server, and the review tool, not part of the engine itself.
 
-Everything else is secondary: no play GUI, no matchmaking, no deck
-builder, no card images.
+Everything else is secondary: no play GUI, no card images.
+
+Since 2026-11-24 the scope also covers what surrounds a game: format
+legality, matches, tournaments, limited play, and deck building by
+agents (§9.6, M8). These are consumers of the engine, in crates of
+their own; `mtg-core` only grows what a game itself needs from them (a
+sideboard a card can reach).
 
 ### Non-goals (for now)
 
@@ -113,6 +118,7 @@ mtg-engine/
     mtg-core/      rules engine: state, events, layers, turn structure, decisions
     mtg-dsl/       card DSL: lexer, parser, AST, pretty-printer (round-trip)
     mtg-cards/     card database: Scryfall/MTGJSON ingest, DSL corpus, loader
+    mtg-formats/   deck lists, format legality, deck validation (§9.6)
     mtg-agents/    baseline agents: random, greedy, flat MC, IS-MCTS
     mtg-sim/       batch simulation, fuzzing harness, benchmarks
     mtg-scenario/  scenario test DSL and runner
@@ -122,6 +128,7 @@ mtg-engine/
     mtg-cli/       human/debug CLI
   data/
     sources.lock   pinned Scryfall and MTGJSON snapshot (committed)
+    formats/       format legality table from the snapshot (committed)
     scryfall/      fetched bulk data (gitignored)
     mtgjson/       fetched enumerations (gitignored)
     cr/            Comprehensive Rules txt (pinned version)
@@ -1597,6 +1604,66 @@ out of scope (decided 2026-11-17): model-backed opponents are too
 expensive to offer, and a hosted place to play Magic carries more
 licensing exposure than a benchmark does (§10).
 
+### 9.6 Formats, matches, and events
+
+**Deck validation (`mtg-formats`, built 2026-11-24).** A deck list is a
+main deck and a sideboard by card name (`Deck::parse` reads the text
+form Magic Online, Arena, and deck sites export). Validation answers two
+questions and keeps them apart:
+
+- *Is the deck legal in the format?* `check_constructed` applies deck
+  size (60 or more), sideboard size (15 or fewer), the format's card
+  pool and ban list, and the copy limit over main deck and sideboard
+  together: four, one for a restricted card, any number for basic lands
+  and "a deck can have any number of cards named", seven and nine for
+  Seven Dwarves and Nazgûl. `check_limited` applies the 40-card minimum
+  and checks the deck against the cards the player opened or drafted,
+  with the five basic lands free.
+- *Can the engine play it?* `check_implemented` lists the cards with no
+  definition in the pool; `resolve` turns a deck into `CardRef`s.
+
+Every check returns all its problems, each worded with the card and the
+numbers, because the consumer that matters is an agent in a
+submit-and-fix loop.
+
+Card legality is a table, `data/formats/legality.tsv`, generated from
+the Scryfall snapshot by `mtg-cards legality` and committed (about 1 MB:
+a name, a status letter per format, a copy limit), so validation needs
+no snapshot at run time. Formats: Standard, Pioneer, Modern, Legacy,
+Vintage, Pauper, Historic, Timeless. A table describes one date, the
+snapshot's. An event of another date needs another table: Scryfall
+gives only current legality, so a past Standard has to be built from
+set lists and that date's ban list, which waits for the printing-level
+data limited play needs anyway. `mtg deck-check <file> --format <f>` is
+the command-line front.
+
+Not built yet: a companion's deck-building condition (it belongs with
+declaring a companion, in the match layer).
+
+**Still to build, in order** (M8):
+
+1. *Matches.* Best-of-N between two decks with sideboards: sideboarding
+   between games as a decision, play/draw choice by the loser, a draw
+   result, and a turn or decision cap that ends a game that would not
+   end. `mtg-core` gains the sideboard as cards outside the game that
+   wishes, companion, and learn can reach.
+2. *Tournaments.* An event is a sequence of stages (Swiss rounds, a cut,
+   single elimination), each with its own format, so a Pro Tour (draft
+   and constructed rounds, a day-two cut, a seeded top 8) is data, not
+   code. Pairings, byes, drops, tiebreakers (match points, opponents'
+   match-win %, game-win %, opponents' game-win %). Seeded, and the
+   state is saved after every match so a run with model players can
+   stop and resume.
+3. *Deck building.* An agent is given a format and submits a deck until
+   it validates: a card-search tool over the playable pool and the
+   checks above as the reply.
+4. *Sealed*, then 5. *booster draft.* Both need per-set printings,
+   rarities, and pack contents (MTGJSON set files; today's snapshot is
+   one record per Oracle card), and every card of a set implemented. A
+   cube of implemented cards needs neither and can come first. Draft
+   also needs a pick interface for agents, apart from the in-game
+   `Agent::choose`.
+
 ## 10. Data, licensing, and attribution
 
 - **Our code:** MIT (decided 2026-10-29), with an explicit statement in
@@ -2445,6 +2512,16 @@ panics, 0 unfinished; throughput 1% below slice 8.
 - Accept: at least five models rated on both tracks with published
   methodology; every rated game opens as a replay; a second run of the
   same model lands within the stated rating interval.
+
+**M8: Formats and events (started 2026-11-24, alongside M5)**
+- §9.6: deck validation, then matches, tournaments, deck building by
+  agents, sealed, and booster draft.
+- Done: deck validation (`mtg-formats`, `mtg deck-check`, `mtg-cards
+  legality`).
+- Accept: a seeded 32-player Swiss with a top 8, best-of-three with
+  sideboards, runs to a final standings table with baseline agents and
+  reproduces from its seed; the same event structure runs a draft stage
+  when a fully implemented set (or cube) is available.
 
 ## 12. Open questions
 

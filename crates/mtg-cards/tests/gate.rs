@@ -42,3 +42,21 @@ fn corpus_round_trips_to_oracle_text() {
         .count();
     assert!(matched >= 100, "only {matched} matched");
 }
+
+/// The committed legality table is what the snapshot gives, so a new
+/// `ingest` can't leave it behind unnoticed.
+#[test]
+fn legality_table_matches_the_snapshot() {
+    let data = DataDir::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data"));
+    if !gate::snapshot_present(&data) {
+        eprintln!("no Scryfall snapshot; skipping the legality table check");
+        return;
+    }
+    let committed = std::fs::read_to_string(mtg_cards::legality::table_path(&data)).unwrap();
+    let stamp = mtg_formats::LegalityTable::builtin().snapshot().to_string();
+    let built = mtg_cards::legality::build(&data, &stamp).unwrap();
+    assert!(
+        built.to_text() == committed,
+        "data/formats/legality.tsv is out of date; run `mtg-cards legality`"
+    );
+}

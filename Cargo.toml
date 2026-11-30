@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/mtg-core",
     "crates/mtg-dsl",
+    "crates/mtg-formats",
     "crates/mtg-cards",
     "crates/mtg-scenario",
     "crates/mtg-agents",
