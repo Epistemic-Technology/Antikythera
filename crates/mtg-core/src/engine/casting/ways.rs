@@ -673,6 +673,11 @@ impl GameState {
         let mut all = restricted.unwrap_or_else(|| sources.clone());
         if helped {
             all.extend(self.helper_sources(p, keywords, bend));
+            // CR 601.2a: a card cast from the graveyard is on the stack
+            // by the time costs are paid, so it can't be exiled for its
+            // own delve (Dig Through Time under Lier, Disciple of the
+            // Drowned).
+            all.retain(|(id, _)| *id != b.id);
         }
         Some(all)
     }

@@ -402,3 +402,21 @@ scenario "Dream Devourer: foretell only during your turn" {
   run_to turn 2 end
   assert hand A contains "Hill Giant"
 }
+
+scenario "Lier: a delve spell cast from the graveyard can't exile itself to pay" {
+  battlefield A: "Lier, Disciple of the Drowned", 7 "Island"
+  graveyard A: "Dig Through Time"
+  illegal turn 1 A: cast "Dig Through Time" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dig Through Time"
+}
+
+scenario "Lier: a delve spell cast from the graveyard exiles the other cards" {
+  battlefield A: "Lier, Disciple of the Drowned", 7 "Island"
+  graveyard A: "Dig Through Time", "Lightning Bolt"
+  library A: 7 "Island"
+  turn 1 A: cast "Dig Through Time" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Dig Through Time"
+}
