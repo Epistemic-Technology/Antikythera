@@ -16868,6 +16868,16 @@ impl GameState {
         }) {
             self.attack_rule_sources += 1;
         }
+        // A gained player-level static ability ("You may play lands from
+        // your graveyard", Nog, Ambitious Cadet) applies from now on:
+        // counted for good, as for "can't attack unless" above.
+        if parts.iter().any(|m| {
+            matches!(m, Modification::AddAbility(a)
+                if matches!(self.pool.ability(*a), AbilityDef::PlayerStatic { .. }))
+        }) {
+            self.granted_player_statics += 1;
+            self.player_static_sources += 1;
+        }
         let timestamp = self.tick();
         self.effects.push(ContinuousEffect {
             source: Some(ctx.source),
