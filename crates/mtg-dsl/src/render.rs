@@ -21645,6 +21645,7 @@ fn mind_meld_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> Option<S
     ))
 }
 
+#[allow(clippy::too_many_lines)] // one joining pass per pair of sentences
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
     let mut skip = false;
@@ -21652,7 +21653,6 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         if std::mem::take(&mut skip) {
             continue;
         }
-        // Vulcan Mind-Meld's two face-down exiles, one passage.
         if let Some(t) = mind_meld_text(s, ss.get(i + 1), ctx) {
             if i > 0 {
                 out.push(if s.para { '\n' } else { ' ' });
