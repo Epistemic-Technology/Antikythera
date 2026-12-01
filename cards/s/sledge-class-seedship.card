@@ -5,5 +5,5 @@ card "Sledge-Class Seedship" {
   pt 4/5
   station
   station 7: flying
-  triggered whenever this attacks: you may put creature card from hand onto battlefield
+  station 7: triggered whenever this attacks: you may put creature card from hand onto battlefield
 }

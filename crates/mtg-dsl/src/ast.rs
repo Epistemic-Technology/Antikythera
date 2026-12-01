@@ -975,6 +975,10 @@ pub enum CountExpr {
     /// `card types among other nonland permanent you control`: "the number
     /// of card types among other nonland permanents you control".
     CardTypesAmong(Filter),
+    /// `creature types among non-Borg creature you control`: "the number
+    /// of creature types among non-Borg creatures you control"
+    /// (federation).
+    CreatureTypesAmong(Filter),
     /// `planeswalker types among planeswalker you control`: "the number of
     /// planeswalker types among planeswalkers you control".
     PlaneswalkerTypesAmong(Filter),
@@ -4554,6 +4558,9 @@ pub enum StaticCond {
     CompletedDungeon,
     /// `city's blessing`: "you have the city's blessing" (CR 702.131c).
     CityBlessing,
+    /// `not begun extra turn this game`: "you haven't begun an extra turn
+    /// this game" (H.M.S. Bounty).
+    NoExtraTurnBegun,
     /// `enduring story`: "you have an enduring story" (CR 702.195b).
     EnduringStory,
     /// `no enduring story`: "you don't have an enduring story"; after a
@@ -6823,6 +6830,15 @@ pub enum Effect {
     },
     Regenerate {
         to: Recipient,
+    },
+    /// `assimilate target creature card from a graveyard`, `assimilate 1
+    /// creature card exiled with this`: "To assimilate a card, put it onto
+    /// the battlefield under your control with a +1/+1 counter. It's a
+    /// Borg artifact creature and loses all other creature types." (the
+    /// Star Trek set; `Effect::ReturnToBattlefield` then
+    /// `CoreEffect::Assimilated`).
+    Assimilate {
+        what: Recipient,
     },
     Exile {
         what: Vec<Recipient>,
@@ -9512,6 +9528,9 @@ pub enum ThisWayWording {
     /// `you drew cards this way`: "If you draw one or more cards this way"
     /// (Transcendent Archaic): a card put into the hand, from the library.
     Drew,
+    /// `you drew 3 or more cards this way`: "If you draw three or more
+    /// cards this way" (Sarek, Federation Ambassador).
+    DrewAtLeast(u8),
     /// "If the sacrificed creature was a Human": the noun.
     The(String),
     /// `the exiled card is mana value 1 or less`: "If the card's mana

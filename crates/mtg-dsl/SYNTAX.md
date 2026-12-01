@@ -3455,6 +3455,10 @@ among Ally you control` ("for each color among Allies you control", "the
 number of colors among other artifacts you control"; colorless adds
 none), `card types among other nonland permanent you control` ("the
 number of card types among other nonland permanents you control"),
+`creature types among non-Borg creature you control` ("the number of
+creature types among non-Borg creatures you control", federation: each
+creature type once however many have it, CR 205.3m; a changeling counts
+every creature type),
 `+1/+1 counters on land you control` ("the number of +1/+1 counters on
 lands you control"; `counters on creature you control` counts every
 kind), `counter kinds among creature you control` ("different kinds of
@@ -5882,7 +5886,8 @@ a card the resolution put from the library into the graveyard, still
 there), `if you returned Squirrel card to hand this
 way, ...` ("If you returned a Squirrel card to your hand this way"), `if
 you drew cards this way, ...` ("If you draw one or more cards this way":
-cards put into your hand, Transcendent Archaic), `if you discard land card
+cards put into your hand, Transcendent Archaic; `if you drew 3 or more
+cards this way` "If you draw three or more cards this way", Sarek), `if you discard land card
 this way, put it from graveyard onto battlefield tapped` ("If you discard
 a land card this way, put it from your graveyard onto the battlefield
 tapped.": the present tense, and the card discarded this way if it is
@@ -6450,7 +6455,9 @@ dungeons (CR 309):
 - Conditions (static conditions anywhere they are accepted): `you are
   monarch` ("you're the monarch"), `completed dungeon` ("you've completed
   a dungeon"), `city's blessing` ("you have the city's blessing"), `max
-  speed` ("you have max speed").
+  speed` ("you have max speed"), `not begun extra turn this game` ("you
+  haven't begun an extra turn this game", CR 500.7; after `you control
+  Whale and`, "you control a Whale and haven't begun ...").
 - Ability lines: `ascend` ("Ascend": on a permanent, the city's blessing
   once its controller controls ten or more permanents; on an instant or
   sorcery, checked first as it resolves), `start your engines` ("Start
@@ -6603,12 +6610,31 @@ when the card has `pt`, is an artifact creature), and `station 2: <ability
 line>` ("2+ | Other creatures you control get +1/+1."; any static,
 activated, mana, or triggered ability, CR 721.2a: the permanent has it
 only while it has that many charge counters, and it never makes the
-permanent a creature). A Planet (a land with `station`) has no `pt` and
+permanent a creature, except on a card with `pt` whose last level is an
+ability line: "12+ | Artifact creatures you control have flying." (Borg
+Cube) makes it a creature at twelve, CR 721.2b). Several lines at one
+level are one striation: `station 8: flying` then `station 8: triggered
+whenever this deals combat damage to a player: ...` prints "8+ |
+Flying" and the trigger on the next line without the symbol, and the
+trigger too needs eight counters (H.M.S. Bounty, The Seriema). A Planet (a land with `station`) has no `pt` and
 never becomes a creature. "this Spacecraft" is
 the self-noun; the plural is "Spacecraft". A cost's tapped creature is
 recorded for the resolution (`ThisWay::Tapped`). Static condition:
 `attacked with Spacecraft this turn` ("you attacked with a Spacecraft
 this turn"; any filter).
+Trigger: `whenever one or more charge counters put on this if first
+time charge counters this turn` ("Whenever one or more charge counters
+are put on U.S.S. Enterprise-D for the first time each turn"): the first
+instruction each turn that puts charge counters on it (other kinds don't
+count). Assimilate: `assimilate target creature card from a graveyard`,
+`assimilate 1 creature card exiled with it` ("To assimilate a card, put
+it onto the battlefield under your control with a +1/+1 counter. It's a
+Borg artifact creature and loses all other creature types."): its other
+card types, supertypes, and noncreature subtypes stay (an enchantment
+creature stays an enchantment), for as long as it stays on the
+battlefield; the types apply once it is there, so its own "enters"
+abilities see the card as it was; `if you cant, ...` after the second
+form happens if no such card was exiled with the source (Borg Cube).
 
 Vehicles (CR 702.122): `crews using toughness` ("This creature crews
 Vehicles using its toughness rather than its power."), `saddles and

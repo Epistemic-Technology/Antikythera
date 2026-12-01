@@ -8162,6 +8162,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("card type among {}", filter_phrase(f, card, true)),
             format!("card types among {}", filter_phrase(f, card, true)),
         ),
+        // Federation: "the number of creature types among non-Borg
+        // creatures you control".
+        CountExpr::CreatureTypesAmong(f) => (
+            format!("creature type among {}", filter_phrase(f, card, true)),
+            format!("creature types among {}", filter_phrase(f, card, true)),
+        ),
         // "the number of planeswalker types among planeswalkers you
         // control" (Tam, the Possibility).
         CountExpr::PlaneswalkerTypesAmong(f) => (
@@ -13565,6 +13571,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Regenerate all Werewolf creatures you control" (`all`).
             let o = ctx.obj_flagged_all(*to);
             Clause::imperative(format!("regenerate {o}"))
+        }
+        // "assimilate target creature card from a graveyard", "assimilate
+        // a creature card exiled with it".
+        Effect::Assimilate { what } => {
+            Clause::imperative(format!("assimilate {}", ctx.obj(*what)))
         }
         // "Whenever you discard a card, you may exile that card from your
         // graveyard." (Moonstone, Harsh Mistress).
@@ -20435,6 +20446,10 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             )
         }
         ThisWayWording::Drew => "you draw one or more cards this way".to_string(),
+        ThisWayWording::DrewAtLeast(n) => format!(
+            "you draw {} or more cards this way",
+            number_word(u32::from(*n))
+        ),
         // "If that card is an enchantment card" (Summoner's Grimoire).
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
         // "If it's an Equipment" (The Invincible Iron Man).
@@ -23484,6 +23499,9 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
                 mtg_core::card::ObjEvent::Tapped => "that creature has become tapped this turn",
                 mtg_core::card::ObjEvent::CountersPut => {
                     "counters have been put on that creature this turn"
+                }
+                mtg_core::card::ObjEvent::ChargeCountersPut => {
+                    "charge counters have been put on it this turn"
                 }
             }
         ),
@@ -27229,6 +27247,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 // "if you control no permanents other than this
                 // enchantment and have no cards in hand" (Barren Glory).
                 format!("{a} and have no {y}")
+            } else if a.starts_with("you control ")
+                && let Some(y) = b.strip_prefix("you haven't ")
+            {
+                // "If you control a Whale and haven't begun an extra turn
+                // this game" (H.M.S. Bounty).
+                format!("{a} and haven't {y}")
             } else {
                 format!("{a} and {b}")
             }
@@ -28123,6 +28147,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Monarch => "you're the monarch".to_string(),
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
         StaticCond::CityBlessing => "you have the city's blessing".to_string(),
+        StaticCond::NoExtraTurnBegun => "you haven't begun an extra turn this game".to_string(),
         StaticCond::EnduringStory => "you have an enduring story".to_string(),
         StaticCond::NoEnduringStory => "you don't have an enduring story".to_string(),
         StaticCond::MaxSpeed => "you have max speed".to_string(),
@@ -28463,6 +28488,11 @@ fn conditional_static(
             );
             cond = cond.replace("it's", &format!("{} is", this_ref(card)));
             cond = cond.replace("it entered", &format!("{} entered", this_ref(card)));
+            // "As long as this Spacecraft isn't a creature, it has
+            // hexproof." (Romulan Bird-of-Prey).
+            if matches!(c, StaticCond::Isnt(_)) && cond.starts_with("it isn't ") {
+                cond = format!("{}{}", this_ref(card), &cond["it".len()..]);
+            }
             // "As long as this creature's power is 5 or greater, ..."
             cond = cond.replace("its power", &format!("{}'s power", this_ref(card)));
             it_after_cond(&body[this.len()..])
@@ -29064,6 +29094,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "Whenever a creature you control becomes tapped during
                 // your turn, if it's the first time ...": the trigger
                 // condition before the intervening "if".
+                // "Whenever one or more charge counters are put on U.S.S.
+                // Enterprise-D for the first time each turn".
+                Some(crate::ast::TrigCond::Core(Condition::FirstTime {
+                    what: mtg_core::card::ObjEvent::ChargeCountersPut,
+                    your_turn: false,
+                })) => out.push_str(" for the first time each turn"),
                 Some(crate::ast::TrigCond::Core(c @ Condition::FirstTime { your_turn, .. })) => {
                     let cond = condition_text(*c, &mut ctx);
                     if *your_turn {
@@ -29299,6 +29335,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if first_name {
                         cond = format!("{} is {}", this_ref(card), &cond["it's ".len()..]);
                     }
+                    // "Whenever you cast a noncreature spell, if this
+                    // Spacecraft isn't a creature, put two charge counters
+                    // on it." (Romulan Bird-of-Prey): a trigger that hasn't
+                    // named the source names it here, "it" after.
+                    let isnt_named = !ctx.source_mentioned
+                        && matches!(c, StaticCond::Isnt(_))
+                        && cond.starts_with("it isn't ");
+                    if isnt_named {
+                        cond = format!("{} isn't {}", this_ref(card), &cond["it isn't ".len()..]);
+                    }
                     // "Whenever this creature deals combat damage to a
                     // player, if it has fewer than four +1/+1 counters on
                     // it" (Ayara's Oathsworn): named by the trigger.
@@ -29323,6 +29369,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         || names_source
                         || (has_keyword && matches!(c, StaticCond::Is(_)))
                         || first_name
+                        || isnt_named
                         || matches!(c, StaticCond::And(_, b)
                             if matches!(**b, StaticCond::SourceLacksCounter(_)))
                         // "if it has fewer than four +1/+1 counters on it,
@@ -32307,6 +32354,20 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                     *last = format!("{who} can't block or be blocked by {by}");
                     i += 1;
                     continue;
+                }
+                false
+            }
+            // "8+ | Flying\nWhenever H.M.S. Bounty deals combat damage to a
+            // player, ...": a second ability of the same striation (CR
+            // 721.2a) prints without the station symbol again.
+            Ability::StationAbility { n, .. }
+                if i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::StationLevel { n: m, .. } | Ability::StationAbility { n: m, .. }
+                            if m == n) =>
+            {
+                if let Some(rest) = text.strip_prefix(&format!("{n}+ | ")) {
+                    text = rest.to_string();
                 }
                 false
             }

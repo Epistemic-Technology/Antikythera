@@ -5372,6 +5372,10 @@ impl P {
                         mtg_core::card::ObjEvent::Tapped
                     } else if p.eat_words(&["if", "first", "time", "counters", "this", "turn"]) {
                         mtg_core::card::ObjEvent::CountersPut
+                    } else if p
+                        .eat_words(&["if", "first", "time", "charge", "counters", "this", "turn"])
+                    {
+                        mtg_core::card::ObjEvent::ChargeCountersPut
                     } else {
                         p.pos = at;
                         return None;
@@ -7441,6 +7445,9 @@ impl P {
         if self.eat_words(&["city's", "blessing"]) {
             return Ok(StaticCond::CityBlessing);
         }
+        if self.eat_words(&["not", "begun", "extra", "turn", "this", "game"]) {
+            return Ok(StaticCond::NoExtraTurnBegun);
+        }
         if self.eat_words(&["enduring", "story"]) {
             return Ok(StaticCond::EnduringStory);
         }
@@ -8060,8 +8067,10 @@ impl P {
                 1
             };
             let filter = self.filter()?;
-            // "you control an Urza's Mine and an Urza's Power-Plant".
-            if at_least == 1 && self.at_word("and") {
+            // "you control an Urza's Mine and an Urza's Power-Plant"; not
+            // "you control a Whale and haven't begun an extra turn this
+            // game", where a condition follows (`static_cond` joins it).
+            if at_least == 1 && self.at_word("and") && !self.at_words(&["and", "not", "begun"]) {
                 let mut all = vec![filter];
                 while self.eat_word("and") {
                     all.push(self.filter()?);
@@ -10520,6 +10529,20 @@ impl P {
         }
         // `you drew cards this way`: "If you draw one or more cards this
         // way".
+        // `you drew 3 or more cards this way`: "If you draw three or more
+        // cards this way".
+        if self.at_words(&["you", "drew"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_words(&["or", "more", "cards", "this", "way"])?;
+            return Ok(Some(ThisWayCond {
+                verb: mtg_core::card::ThisWay::PutInHand,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::DrewAtLeast(n),
+            }));
+        }
         if self.eat_words(&["you", "drew", "cards", "this", "way"]) {
             return Ok(Some(ThisWayCond {
                 verb: mtg_core::card::ThisWay::PutInHand,
@@ -16923,6 +16946,19 @@ impl P {
                 let to = self.recipient()?;
                 Ok(Effect::Regenerate { to })
             }
+            // "assimilate a creature card exiled with it": `it` after is
+            // the permanent it became, as after "put ... onto the
+            // battlefield".
+            "assimilate" => {
+                let what = self.recipient()?;
+                if matches!(
+                    what,
+                    Recipient::OneExiledWith(..) | Recipient::RandomExiledWith(_)
+                ) {
+                    self.created_at = Some(self.targets.len());
+                }
+                Ok(Effect::Assimilate { what })
+            }
             "exile" => {
                 if self.eat_words(&["all", "graveyards"]) {
                     return Ok(Effect::ExileAllGraveyards);
@@ -19848,6 +19884,9 @@ impl P {
             };
             self.pos += 1;
             return Ok(CountExpr::ItsCreatureTypes(n));
+        }
+        if self.eat_words(&["creature", "types", "among"]) {
+            return Ok(CountExpr::CreatureTypesAmong(self.filter()?));
         }
         if self.eat_words(&["card", "types", "among"]) {
             if self.eat_words(&["spells", "cast", "this", "turn"]) {
@@ -25723,7 +25762,11 @@ impl P {
             };
             return Ok(if each { Trigger::Each(Box::new(t)) } else { t });
         }
-        if self.at_words(&["one", "or", "more"]) && matches!(self.peek_at(3), Some(Tok::Pt { .. }))
+        // "one or more charge counters are put on U.S.S. Enterprise-D".
+        if self.at_words(&["one", "or", "more"])
+            && (matches!(self.peek_at(3), Some(Tok::Pt { .. }))
+                || (self.word_at(4).as_deref() == Some("counters")
+                    && self.word_at(5).as_deref() == Some("put")))
         {
             self.pos += 3;
             let kind = self.counter_kind()?;

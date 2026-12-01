@@ -367,6 +367,7 @@ impl Decompiler<'_> {
             C::ColorsAmongPermanents => A::ColorsAmongPermanents,
             C::ColorsAmong(f) => A::ColorsAmong(self.filter(f)),
             C::CardTypesAmong(f) => A::CardTypesAmong(self.filter(f)),
+            C::CreatureTypesAmong(f) => A::CreatureTypesAmong(self.filter(f)),
             C::PlaneswalkerTypesAmong(f) => A::PlaneswalkerTypesAmong(self.filter(f)),
             C::ColorPairsAmong(f) => A::ColorPairsAmong(self.filter(f)),
             C::OpponentsControlling(f) => A::OpponentsControlling(self.filter(f)),
@@ -1133,6 +1134,7 @@ impl Decompiler<'_> {
             StaticCondition::Monarch => StaticCond::Monarch,
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
             StaticCondition::CityBlessing => StaticCond::CityBlessing,
+            StaticCondition::NoExtraTurnBegun => StaticCond::NoExtraTurnBegun,
             StaticCondition::EnduringStory => StaticCond::EnduringStory,
             StaticCondition::NoEnduringStory => StaticCond::NoEnduringStory,
             StaticCondition::MaxSpeed => StaticCond::MaxSpeed,
@@ -1570,6 +1572,8 @@ impl Decompiler<'_> {
                 no_zone: false,
             },
             CoreEffect::Regenerate { to } => Effect::Regenerate { to: r(*to) },
+            // The second half of assimilate, after the move.
+            CoreEffect::Assimilated { to, .. } => Effect::Assimilate { what: r(*to) },
             CoreEffect::Exile { what } | CoreEffect::ExileLinked { what, until: false } => {
                 Effect::Exile {
                     what: vec![r(*what)],
@@ -3245,7 +3249,9 @@ impl Decompiler<'_> {
                 ThisWay::Discarded | ThisWay::Milled | ThisWay::PutInHand
             ),
             negated: c.negated,
-            wording: if c.at_least > 1 {
+            wording: if c.at_least > 1 && c.verb == ThisWay::PutInHand && c.filter.is_none() {
+                crate::ast::ThisWayWording::DrewAtLeast(c.at_least)
+            } else if c.at_least > 1 {
                 crate::ast::ThisWayWording::YouAtLeast {
                     n: c.at_least,
                     late: false,

@@ -2889,6 +2889,7 @@ impl Fmt {
                 s
             }
             Effect::Regenerate { to } => format!("regenerate {}", self.recipient(*to, t)),
+            Effect::Assimilate { what } => format!("assimilate {}", self.recipient(*what, t)),
             Effect::Exile { what } => format!("exile {}", self.recipients(what, t)),
             Effect::Airbend { what } => format!("airbend {}", self.recipients(what, t)),
             Effect::ExchangeControl { what } => {
@@ -6121,6 +6122,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
+        ThisWayWording::DrewAtLeast(n) => format!("you drew {n} or more cards this way"),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it put is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
@@ -6530,6 +6532,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
         CountExpr::CardTypesAmong(f) => format!("card types among {}", filter(f)),
+        CountExpr::CreatureTypesAmong(f) => format!("creature types among {}", filter(f)),
         CountExpr::PlaneswalkerTypesAmong(f) => format!("planeswalker types among {}", filter(f)),
         CountExpr::ColorPairsAmong(f) => format!("color pairs among {}", filter(f)),
         CountExpr::OpponentsControlling(f) => format!("opponents controlling {}", filter(f)),
@@ -10453,6 +10456,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Monarch => "you are monarch".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
         StaticCond::CityBlessing => "city's blessing".to_string(),
+        StaticCond::NoExtraTurnBegun => "not begun extra turn this game".to_string(),
         StaticCond::EnduringStory => "enduring story".to_string(),
         StaticCond::NoEnduringStory => "no enduring story".to_string(),
         StaticCond::MaxSpeed => "max speed".to_string(),
@@ -11053,6 +11057,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         mtg_core::card::ObjEvent::Tapped => " if first time tapped this turn",
                         mtg_core::card::ObjEvent::CountersPut => {
                             " if first time counters this turn"
+                        }
+                        mtg_core::card::ObjEvent::ChargeCountersPut => {
+                            " if first time charge counters this turn"
                         }
                     });
                 }

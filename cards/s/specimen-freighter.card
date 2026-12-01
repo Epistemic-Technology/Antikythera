@@ -6,5 +6,5 @@ card "Specimen Freighter" {
   triggered when this enters: return up to 2 target non-Spacecraft creature to hand
   station
   station 9: flying
-  triggered whenever this attacks: defending player mills 4 cards
+  station 9: triggered whenever this attacks: defending player mills 4 cards
 }

@@ -6,5 +6,5 @@ card "Debris Field Crusher" {
   triggered when this enters: deal 3 damage to any target
   station
   station 8: flying
-  activated {1}{R}: this gets +2/+0
+  station 8: activated {1}{R}: this gets +2/+0
 }

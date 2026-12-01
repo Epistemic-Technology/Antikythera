@@ -2023,6 +2023,7 @@ fn per_count(
         // creature types are set before power and toughness, CR 613.4).
         CountExpr::ColorsAmong(f)
         | CountExpr::CardTypesAmong(f)
+        | CountExpr::CreatureTypesAmong(f)
         | CountExpr::PlaneswalkerTypesAmong(f)
         | CountExpr::ColorPairsAmong(f)
         | CountExpr::CountersAmong(_, f)

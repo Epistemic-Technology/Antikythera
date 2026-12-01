@@ -684,6 +684,7 @@ impl GameState {
                     adventures_in_exile: 0,
                     lands_played_this_turn: 0,
                     turns_begun: 0,
+                    began_extra_turn: false,
                     extra_land_plays: 0,
                     flashback_in_graveyard: 0,
                     max_hand_size: 7,
@@ -4050,6 +4051,7 @@ impl GameState {
             }
             if self.player(p).lost.is_none() {
                 self.no_powerup_turn = banned.is_some();
+                self.player_mut(p).began_extra_turn = true;
                 return Some(p);
             }
         }
