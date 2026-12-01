@@ -682,11 +682,13 @@ impl GameState {
                     poison: 0,
                     energy: 0,
                     adventures_in_exile: 0,
+                    exile_cast_cards: 0,
                     lands_played_this_turn: 0,
                     turns_begun: 0,
                     extra_land_plays: 0,
                     flashback_in_graveyard: 0,
                     max_hand_size: 7,
+                    no_max_hand_until: None,
                     drew_from_empty_library: false,
                     lost: None,
                     mulligans_taken: 0,
@@ -3689,7 +3691,8 @@ impl GameState {
     /// abilities that change it (`usize::MAX` for none).
     fn max_hand_size(&self, p: PlayerId) -> usize {
         // "You have no maximum hand size for the rest of the game."
-        if self.player(p).max_hand_size == usize::MAX {
+        if self.player(p).max_hand_size == usize::MAX || self.player(p).no_max_hand_until.is_some()
+        {
             return usize::MAX;
         }
         let mut n = i64::try_from(self.player(p).max_hand_size).unwrap_or(7);
@@ -4419,6 +4422,12 @@ impl GameState {
             self.player_mut(self.active_player).turns_begun += 1;
             // CR 611.2b: "until your next turn" ends as that turn begins.
             let ends = Duration::UntilYourNextTurn(self.active_player);
+            let ap = self.active_player;
+            for ps in &mut self.players {
+                if ps.no_max_hand_until == Some(ap) {
+                    ps.no_max_hand_until = None;
+                }
+            }
             if let Some(e) = &mut self.exile_casts
                 && !e.playable.is_empty()
             {

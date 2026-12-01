@@ -407,6 +407,10 @@ pub enum Keyword {
     /// or battle no creature may attack. A restriction kept with the
     /// keywords.
     CantBeAttacked,
+    /// "can't be beamed up" (Marooned): not returned to its owner's hand
+    /// to pay a beam me up cost (`CardDef::beam_me_up`). A restriction
+    /// kept with the keywords.
+    CantBeBeamedUp,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -702,7 +706,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 84] = [
+    pub const ALL: [Keyword; 85] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -787,6 +791,7 @@ impl Keyword {
         Keyword::StationsToughness,
         Keyword::CantBeSuspected,
         Keyword::CantBeAttacked,
+        Keyword::CantBeBeamedUp,
     ];
 
     /// The keyword as Oracle prints it.
@@ -875,6 +880,7 @@ impl Keyword {
             Keyword::CantBeEquipped => "can't be equipped",
             Keyword::CantBeSuspected => "can't become suspected",
             Keyword::CantBeAttacked => "can't be attacked",
+            Keyword::CantBeBeamedUp => "can't be beamed up",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -3947,11 +3953,15 @@ pub enum TurnEvent {
     Earthbent,
     Firebent,
     Airbent,
+    /// Permanents put into the player's hand from the battlefield, by
+    /// owner ("if a permanent was returned to your hand from the
+    /// battlefield this turn", Miles O'Brien, Transporter Ops).
+    ReturnedToHand,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 54;
+    pub const COUNT: usize = 55;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -4013,6 +4023,7 @@ impl TurnEvent {
             | TurnEvent::Entered
             | TurnEvent::Cast
             | TurnEvent::CastFromHand
+            | TurnEvent::ReturnedToHand
             | TurnEvent::CreatureExiled => false,
         }
     }
@@ -7748,9 +7759,14 @@ pub enum Effect {
         who: Recipient,
     },
     /// "You have no maximum hand size for the rest of the game" (CR
-    /// 402.2): each recipient player's maximum hand size is gone.
+    /// 402.2): each recipient player's maximum hand size is gone; with
+    /// `next_turn`, "... until your next turn" (Live Long and Prosper),
+    /// until the controller's next turn begins
+    /// (`PlayerState::no_max_hand_until`).
     NoMaxHandSize {
         who: Recipient,
+        #[serde(default)]
+        next_turn: bool,
     },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
@@ -9563,6 +9579,14 @@ pub enum GrantedWay {
     /// Jump-start (CR 702.133a), in a graveyard: cast for its mana cost
     /// and a card discarded, then exiled (`AltCast::JumpStart`).
     JumpStart,
+    /// Beam me up, in a graveyard: "During your main phase, each card in
+    /// your graveyard has beam me up. The beam me up cost is equal to
+    /// that spell's mana cost. Scotty can't be beamed up to cast a spell
+    /// this way." (Scotty, Miracle Worker): an instant or sorcery card
+    /// cast for its mana cost and a creature its caster controls, other
+    /// than a permanent giving this, returned to its owner's hand; then
+    /// exiled (`AltCast::BeamMeUp`).
+    BeamMeUp,
     /// Foretell (CR 702.143a), in a hand, for a card without foretell of
     /// its own: "Its foretell cost is equal to its mana cost reduced by
     /// {2}." (Dream Devourer). A card foretold so keeps that cost in exile
@@ -11654,6 +11678,11 @@ pub struct Cost {
     /// "Exile this card from your graveyard" (an ability activated from
     /// the graveyard).
     pub exile_self: bool,
+    /// With `exile_self`: "Put this card from your graveyard on the bottom
+    /// of your library" (Daniels, Temporal Agent) moves it there instead
+    /// of exiling it.
+    #[serde(default)]
+    pub bottom_self: bool,
     /// "The embalm cost is equal to its mana cost." (CR 702.128a, a
     /// granted embalm): the source card's mana cost is paid besides
     /// `mana`.
@@ -11970,6 +11999,22 @@ pub struct AltCost {
     pub others_gain: u32,
 }
 
+/// Beam me up's cost besides its mana: "return a creature you control to
+/// its owner's hand" (the creature chosen as the cost is paid; one that
+/// can't be beamed up isn't offered).
+#[must_use]
+pub fn beam_me_up_cost() -> Cost {
+    Cost {
+        sacrifice: Some(SacCost::Filter(ObjFilter {
+            who: Some(Who::You),
+            types: TypeSet::of([CardType::Creature]),
+            ..ObjFilter::default()
+        })),
+        chosen: ChosenCost::Return,
+        ..Cost::default()
+    }
+}
+
 impl Cost {
     pub fn parse(mana: &str) -> Cost {
         Cost {
@@ -11978,6 +12023,7 @@ impl Cost {
             uncopyable: false,
             discard_self: false,
             exile_self: false,
+            bottom_self: false,
             own_mana: false,
             exile_this: false,
             exile_hand: false,
@@ -13833,6 +13879,17 @@ pub struct CardDef {
     /// card discarded, and the spell isn't exiled as it leaves the stack.
     #[serde(default)]
     pub retrace: bool,
+    /// Beam me up (Star Trek): `flashback` is the beam me up cost and
+    /// "return a creature you control to its owner's hand" (a creature
+    /// without "can't be beamed up", `Keyword::CantBeBeamedUp`); the spell
+    /// is exiled as it leaves the stack, as with flashback.
+    #[serde(default)]
+    pub beam_me_up: bool,
+    /// "You may cast this card from exile." (Khan, Vengeful Heart; CR
+    /// 601.3): its owner may cast it from exile, face up, for its costs
+    /// and with its usual timing (`PlayerState::exile_cast_cards`).
+    #[serde(default)]
+    pub exile_cast: bool,
     /// "You may cast this card from your graveyard [as long as ...] [by
     /// paying {2}{W} rather than paying its mana cost | by discarding a
     /// card in addition to paying its other costs]" (CR 601.3): `flashback`
@@ -16911,6 +16968,8 @@ impl Builder {
             fading: 0,
             flashback: None,
             retrace: false,
+            beam_me_up: false,
+            exile_cast: false,
             graveyard_cast: None,
             graveyard_alias: None,
             watch_mask: 0,
@@ -17724,6 +17783,26 @@ impl Builder {
         self.0.flashback = Some(Box::new(cost));
         self.0.retrace = true;
         self.0.graveyard_cast = Some(Box::new(how));
+        self
+    }
+
+    /// "You may cast this card from exile." (CR 601.3).
+    #[must_use]
+    pub fn exile_cast(mut self) -> Self {
+        self.0.exile_cast = true;
+        self
+    }
+
+    /// Beam me up (Star Trek): "You may cast this card from your graveyard
+    /// for [cost] if you also return a creature you control to its owner's
+    /// hand. Then exile this spell." Flashback's casting and exile.
+    #[must_use]
+    pub fn beam_me_up(mut self, mana: ManaCost) -> Self {
+        self.0.flashback = Some(Box::new(Cost {
+            mana,
+            ..beam_me_up_cost()
+        }));
+        self.0.beam_me_up = true;
         self
     }
 

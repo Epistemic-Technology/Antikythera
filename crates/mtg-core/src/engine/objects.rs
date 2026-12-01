@@ -86,6 +86,9 @@ impl GameState {
         if zone == Zone::Graveyard && self.pool.get(def).graveyard_active() {
             self.player_mut(owner).flashback_in_graveyard += 1;
         }
+        if zone == Zone::Exile && self.pool.get(def).exile_cast {
+            self.player_mut(owner).exile_cast_cards += 1;
+        }
         if zone == Zone::Graveyard && self.pool.get(def).flags().has_graveyard_trigger() {
             self.graveyard_trigger_cards += 1;
         }
@@ -424,6 +427,11 @@ impl GameState {
                 if characteristics_is_artifact {
                     self.log_event(TurnEvent::ArtifactToGraveyard, old.controller, 1);
                 }
+            }
+            // "if a permanent was returned to your hand from the
+            // battlefield this turn": by its owner.
+            if to == Zone::Hand {
+                self.log_event(TurnEvent::ReturnedToHand, old.owner, 1);
             }
         }
         // CR 700.11: its owner descended if a permanent card went to their
@@ -796,6 +804,15 @@ impl GameState {
             }
             if to == Zone::Graveyard {
                 self.player_mut(old.owner).flashback_in_graveyard += 1;
+            }
+        }
+        if old.kind == ObjKind::Card && self.pool.get(old.card).exile_cast {
+            if old.zone == Zone::Exile {
+                let n = &mut self.player_mut(old.owner).exile_cast_cards;
+                *n = n.saturating_sub(1);
+            }
+            if to == Zone::Exile {
+                self.player_mut(old.owner).exile_cast_cards += 1;
             }
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).flags().has_graveyard_trigger() {

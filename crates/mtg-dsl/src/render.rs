@@ -249,6 +249,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "noncombat damage red sources you controlled dealt this turn",
             "noncombat damage red sources you controlled dealt this turn",
         ),
+        Tally::ReturnedToHand => (
+            "permanent returned to your hand from the battlefield this turn",
+            "permanents returned to your hand from the battlefield this turn",
+        ),
     }
 }
 
@@ -288,6 +292,12 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         Tally::LibraryToGraveyard => {
             format!("{k} cards were put into your graveyard from your library this turn")
+        }
+        Tally::ReturnedToHand if n == 1 => {
+            "a permanent was returned to your hand from the battlefield this turn".to_string()
+        }
+        Tally::ReturnedToHand => {
+            format!("{k} permanents were returned to your hand from the battlefield this turn")
         }
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
@@ -504,6 +514,7 @@ pub fn is_restriction(k: Keyword) -> bool {
             | Keyword::CantTransform
             | Keyword::CantBeSuspected
             | Keyword::CantBeAttacked
+            | Keyword::CantBeBeamedUp
     )
 }
 
@@ -587,6 +598,7 @@ fn restriction_phrase(ks: &[Keyword]) -> String {
                 | Keyword::StationsToughness
                 | Keyword::CantBeSuspected
                 | Keyword::CantBeAttacked
+                | Keyword::CantBeBeamedUp
         ) || is_block_rule(*k)
         {
             parts.push(keyword_name(*k).to_string());
@@ -5542,6 +5554,23 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
             with_article(&filter_phrase(g, card, false))
         );
     }
+    // `Plains card or nonland permanent with mana value 3 or less card`:
+    // "a Plains card or nonland permanent card with mana value 3 or less"
+    // (There's Coffee in that Nebula).
+    if let Some(alt) = &f.or
+        && f.alt_card
+    {
+        let base = Filter {
+            or: None,
+            alt_card: false,
+            ..f.clone()
+        };
+        return format!(
+            "{} or {}",
+            card_filter_a(&base, card),
+            cards_phrase(alt, card, false)
+        );
+    }
     // `Mount creature or a Plains card`: "a Mount creature card or a
     // Plains card", each alternative its own noun.
     if let Some(alt) = &f.or
@@ -6120,7 +6149,12 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 }
             }
             CostItem::Exile => {
-                if cost.exile_self {
+                if cost.bottom_self {
+                    parts.push(
+                        "Put this card from your graveyard on the bottom of your library"
+                            .to_string(),
+                    );
+                } else if cost.exile_self {
                     parts.push("Exile this card from your graveyard".to_string());
                 } else if cost.exile_hand {
                     parts.push("Exile this card from your hand".to_string());
@@ -11593,9 +11627,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     DIG_SHUFFLE.to_string()
                 } else if *rest_graveyard {
                     format!("{word} into your graveyard")
-                } else if *random && *short && onto.is_some() {
+                } else if *random && *short && (onto.is_some() || filter.is_some()) {
                     // "Put the rest on the bottom in a random order."
-                    // (Kaslem's Stonetree).
+                    // (Kaslem's Stonetree; There's Coffee in that Nebula).
                     format!("{word} on the bottom in a random order")
                 } else if *random {
                     format!("{word} on the bottom of your library in a random order")
@@ -15646,6 +15680,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "it" | "them" => "their".to_string(),
                     o => format!("{o}'s"),
                 };
+                if *joined {
+                    let may = if *may { "You may choose" } else { "Choose" };
+                    return Clause::imperative(format!(
+                        "look at {whose} hand. {may} {what} from it. That player exiles that card"
+                    ));
+                }
                 let may = if *may { "You may exile" } else { "Exile" };
                 return Clause::imperative(format!(
                     "look at {whose} hand. {may} {what} from it{until}"
@@ -17016,14 +17056,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EnterTappedAttacking => {
             Clause::imperative("they enter tapped and attacking".to_string())
         }
-        Effect::NoMaxHandSize { who } => {
+        Effect::NoMaxHandSize { who, next_turn } => {
             let s = ctx.subj(*who);
             let v = ctx.verb(*who, "has", "have");
-            Clause::with_subject(
-                *who,
-                s,
-                format!("{v} no maximum hand size for the rest of the game"),
-            )
+            let until = if *next_turn {
+                "until your next turn"
+            } else {
+                "for the rest of the game"
+            };
+            Clause::with_subject(*who, s, format!("{v} no maximum hand size {until}"))
         }
         Effect::LifeBecomesHalfStarting { .. } => Clause::imperative(
             "your life total becomes half your starting life total, rounded up".to_string(),
@@ -20651,8 +20692,18 @@ fn card_grant_text(
         } else {
             format!("{kind} spell")
         };
+        // "If you cast a spell this way, that artifact creature enters with
+        // a finality counter on it." (Overflow Submatrix).
+        let finality = if r.finality {
+            format!(
+                " If you cast a spell this way, that {} enters with a finality counter on it.",
+                if kind.is_empty() { "permanent" } else { kind }
+            )
+        } else {
+            String::new()
+        };
         return format!(
-            "Once during each of your turns, you may cast {} from your graveyard.{}",
+            "Once during each of your turns, you may cast {} from your graveyard.{finality}{}",
             with_article(&noun),
             if r.exile {
                 " If a spell cast this way would be put into your graveyard, exile it instead."
@@ -20730,6 +20781,10 @@ fn card_grant_text(
             lowercase_first(&cards_phrase(filter, card, false)).trim_end_matches(" card")
         ),
         Granted::JumpStart => "jump-start".to_string(),
+        Granted::BeamMeUp => format!(
+            "beam me up. The beam me up cost is equal to that spell's mana cost. {} can't be beamed up to cast a spell this way",
+            capitalize(&this_ref(card))
+        ),
         Granted::Cast(_) => unreachable!("worded above"),
         Granted::Ability(a) => lowercase_first(ability_text(card, a, lookup).trim_end_matches('.')),
     };
@@ -20749,6 +20804,9 @@ fn card_grant_text(
         None => capitalize(&s),
         Some(StaticCond::DuringYourTurn) => format!("During your turn, {s}"),
         Some(StaticCond::NotYourTurn) => format!("During turns other than yours, {s}"),
+        Some(StaticCond::During(t @ mtg_core::card::TurnTime::YourMain)) => {
+            format!("{}, {s}", capitalize(turn_time_text(*t)))
+        }
         Some(c) => format!("As long as {}, {s}", static_cond_text(c, card)),
     }
 }
@@ -21551,16 +21609,20 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         {
             let head = sentence(&sentence_text(s, ctx));
             let next = sentence(&sentence_text(n, ctx));
-            if let Some(h) = head.strip_suffix(" That player discards that card.")
+            let verb = if head.ends_with(" That player exiles that card.") {
+                "exiles"
+            } else {
+                "discards"
+            };
+            if let Some(h) = head
+                .strip_suffix(" That player discards that card.")
+                .or_else(|| head.strip_suffix(" That player exiles that card."))
                 && let Some(t) = next.strip_prefix("If you do, that player ")
             {
                 if i > 0 {
                     out.push(if s.para { '\n' } else { ' ' });
                 }
-                let _ = write!(
-                    out,
-                    "{h} If you do, that player discards that card, then {t}"
-                );
+                let _ = write!(out, "{h} If you do, that player {verb} that card, then {t}");
                 skip = true;
                 continue;
             }
@@ -30413,6 +30475,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Ingest => "Ingest".to_string(),
             crate::ast::Mechanic::Reinforce(n, c) => format!("Reinforce {n}\u{2014}{c}"),
             crate::ast::Mechanic::JumpStart => "Jump-start".to_string(),
+            crate::ast::Mechanic::BeamMeUp(c) => format!("Beam me up {c}"),
             crate::ast::Mechanic::Surge(c) => format!("Surge {c}"),
             crate::ast::Mechanic::Freerunning(c) => format!("Freerunning {c}"),
             crate::ast::Mechanic::Spectacle(c) => format!("Spectacle {c}"),
@@ -30666,6 +30729,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             more,
         } => {
             let lead = match &more.cond {
+                // "Once during each of your turns, you may cast an artifact
+                // spell from the top of your library." (Zefram Cochrane):
+                // one a turn, in the controller's turns only.
+                Some(StaticCond::YourTurn | StaticCond::DuringYourTurn) if *once => {
+                    "Once during each of your turns, you".to_string()
+                }
                 Some(c) => format!("As long as {}, you", static_cond_text(c, card)),
                 None if *once => "Once each turn, you".to_string(),
                 None => "You".to_string(),
@@ -32302,6 +32371,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             let _ = write!(line, " If you do, it enters with {what} on it.");
         }
         lines.push(line);
+    }
+    if card.exile_cast {
+        lines.push("You may cast this card from exile.".to_string());
     }
     // Oracle prints rebound after the spell's effect.
     if card.keywords.contains(&Keyword::Rebound) {

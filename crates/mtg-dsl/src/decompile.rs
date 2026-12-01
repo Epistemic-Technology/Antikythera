@@ -74,6 +74,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
                     | TurnEvent::RedNoncombatDamage
+                    | TurnEvent::ReturnedToHand
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -155,7 +156,8 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard
-            | TurnEvent::ArtifactToGraveyard,
+            | TurnEvent::ArtifactToGraveyard
+            | TurnEvent::ReturnedToHand,
             ..,
         ) => unreachable!("worded as a tally"),
     }
@@ -248,6 +250,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .filter(|_| def.graveyard_cast.is_none())
             .map(|c| d.cost(c)),
         graveyard_alias: def.graveyard_alias.clone(),
+        exile_cast: def.exile_cast,
         graveyard_cast: def.graveyard_cast.as_deref().map(|g| {
             let fb = def.flashback.as_deref().cloned().unwrap_or_default();
             let mut rest = fb.clone();
@@ -719,6 +722,7 @@ impl Decompiler<'_> {
             sorcery: false,
             from_graveyard: false,
             exile_self: c.exile_self,
+            bottom_self: c.bottom_self,
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
             exile_this_joined: false,
@@ -2591,7 +2595,10 @@ impl Decompiler<'_> {
                 to: *to,
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
-            CoreEffect::NoMaxHandSize { who } => Effect::NoMaxHandSize { who: r(*who) },
+            CoreEffect::NoMaxHandSize { who, next_turn } => Effect::NoMaxHandSize {
+                who: r(*who),
+                next_turn: *next_turn,
+            },
             CoreEffect::Earthbend { count, to } => Effect::Earthbend {
                 count: *count,
                 to: r(*to),
@@ -4109,6 +4116,7 @@ impl Decompiler<'_> {
                     mtg_core::card::GrantedWay::Foretell => crate::ast::Granted::Foretell,
                     mtg_core::card::GrantedWay::Sneak(c) => crate::ast::Granted::Sneak(c.clone()),
                     mtg_core::card::GrantedWay::JumpStart => crate::ast::Granted::JumpStart,
+                    mtg_core::card::GrantedWay::BeamMeUp => crate::ast::Granted::BeamMeUp,
                     mtg_core::card::GrantedWay::Cast(r) => crate::ast::Granted::Cast(r.clone()),
                     mtg_core::card::GrantedWay::Ability(a) => {
                         crate::ast::Granted::Ability(Box::new(self.ability(self.pool.ability(*a))))

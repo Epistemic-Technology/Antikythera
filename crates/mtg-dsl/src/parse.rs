@@ -232,6 +232,7 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     ),
     (&["can't", "be", "equipped"], Keyword::CantBeEquipped),
     (&["can't", "be", "attacked"], Keyword::CantBeAttacked),
+    (&["can't", "be", "beamed", "up"], Keyword::CantBeBeamedUp),
     (
         &[
             "assigns",
@@ -1441,6 +1442,7 @@ impl P {
             kicker_targets: None,
             flashback: None,
             graveyard_cast: None,
+            exile_cast: false,
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
@@ -1812,6 +1814,11 @@ impl P {
                 self.expect_words(&["in", "graveyard"])?;
                 self.end_stmt()
             }
+            "cast" if self.at_words(&["cast", "from", "exile"]) => {
+                self.pos += 3;
+                card.exile_cast = true;
+                self.end_stmt()
+            }
             "cast" if self.at_words(&["cast", "from", "graveyard"]) => {
                 self.pos += 3;
                 let mut g = crate::ast::GraveyardCast::default();
@@ -2118,6 +2125,10 @@ impl P {
             Some("jump") if self.word_at(1).as_deref() == Some("start") => {
                 self.pos += 2;
                 crate::ast::Granted::JumpStart
+            }
+            Some("beam") if self.at_words(&["beam", "me", "up"]) => {
+                self.pos += 3;
+                crate::ast::Granted::BeamMeUp
             }
             Some(w @ ("cast" | "play")) if zone == mtg_core::state::Zone::Graveyard => {
                 let lands = w == "play";
@@ -4433,6 +4444,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Retrace))
             }
+            "beam" if self.at_words(&["beam", "me", "up"]) => {
+                self.pos += 3;
+                let c = self.mana_cost()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BeamMeUp(c)))
+            }
             "jump" if self.at_words(&["jump", "start"]) => {
                 self.pos += 2;
                 self.end_stmt()?;
@@ -5870,6 +5887,13 @@ impl P {
                     condition = Some(StaticCond::During(mtg_core::card::TurnTime::YourEnd));
                     cond_first = true;
                     self.expect(&Tok::Comma)?;
+                } else if self.at_words(&["during", "your", "main", "phase", ","]) {
+                    // `during your main phase, each card in your graveyard:
+                    // has beam me up` (Scotty, Miracle Worker).
+                    self.pos += 4;
+                    condition = Some(StaticCond::During(mtg_core::card::TurnTime::YourMain));
+                    cond_first = true;
+                    self.expect(&Tok::Comma)?;
                 }
                 if condition.is_some() && self.at_word("spells") {
                     return self.cost_change(condition);
@@ -5878,6 +5902,11 @@ impl P {
                 // graveyard.": any card (`card in your graveyard: has play`).
                 if self.at_words(&["card", "in", "your", "graveyard"]) {
                     return self.card_grant(Filter::default(), false, condition);
+                }
+                // "Each card in your graveyard has beam me up."
+                if self.at_words(&["each", "card", "in", "your", "graveyard"]) {
+                    self.pos += 1;
+                    return self.card_grant(Filter::default(), true, condition);
                 }
                 let each = self.at_word("each");
                 let plural = !each && self.eat_word("plural");
@@ -13560,8 +13589,14 @@ impl P {
             // game".
             "have" if self.at_words(&["no", "maximum", "hand", "size"]) => {
                 self.pos += 4;
-                self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
-                Ok(Effect::NoMaxHandSize { who: subject })
+                let next_turn = self.eat_words(&["until", "your", "next", "turn"]);
+                if !next_turn {
+                    self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
+                }
+                Ok(Effect::NoMaxHandSize {
+                    who: subject,
+                    next_turn,
+                })
             }
             "has" | "have" => {
                 self.expect_words(&["base", "power", "and", "toughness"])?;
@@ -17382,8 +17417,21 @@ impl P {
                     self.card_filter = true;
                     let f = self.filter();
                     self.card_filter = false;
-                    let f = f?;
+                    let mut f = f?;
                     self.expect_word("card")?;
+                    // `take Plains card or nonland permanent with mana
+                    // value 3 or less card`: "a Plains card or nonland
+                    // permanent card with mana value 3 or less".
+                    if f.or.is_none() && self.at_word("or") {
+                        self.pos += 1;
+                        self.card_filter = true;
+                        let alt = self.filter();
+                        self.card_filter = false;
+                        let alt = alt?;
+                        self.expect_word("card")?;
+                        f.or = Some(Box::new(alt));
+                        f.alt_card = true;
+                    }
                     Some(f)
                 };
                 // `with total mana value 6 or less` (Michelangelo's
@@ -17728,13 +17776,18 @@ impl P {
                         Some(f)
                     };
                     let until = self.eat_words(&["until", "this", "leaves"]);
+                    // `exiling may nonland card they exile`: "You may
+                    // choose a nonland card from it. That player exiles
+                    // that card." (Salt Vampire, with the "if you do" draw
+                    // after it).
+                    let they = !until && self.eat_words(&["they", "exile"]);
                     return Ok(Effect::DiscardChosen {
                         reveal: None,
                         who,
                         filter,
                         may,
                         look: true,
-                        exile: Some(false),
+                        exile: Some(they),
                         until,
                         and_choose: false,
                         top: false,
@@ -27048,6 +27101,23 @@ impl P {
                     "exile" if self.at_words(&["exile", "this", "from", "graveyard"]) => {
                         self.pos += 4;
                         cost.exile_self = true;
+                        cost.order.push(CostItem::Exile);
+                    }
+                    "put"
+                        if self.at_words(&[
+                            "put",
+                            "this",
+                            "from",
+                            "graveyard",
+                            "on",
+                            "bottom",
+                            "of",
+                            "library",
+                        ]) =>
+                    {
+                        self.pos += 8;
+                        cost.exile_self = true;
+                        cost.bottom_self = true;
                         cost.order.push(CostItem::Exile);
                     }
                     "exile" if self.at_words(&["exile", "this", "from", "hand"]) => {
