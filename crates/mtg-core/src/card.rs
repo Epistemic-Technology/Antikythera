@@ -7763,6 +7763,15 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// "For each opponent, choose a land card that player owns exiled this
+    /// way. You may play the chosen cards for as long as they remain
+    /// exiled." (Ensign Pavel Chekov): of the cards this resolution
+    /// exiled, still in exile and matching the filter, the controller
+    /// chooses one each opponent owns, and may play it while it stays
+    /// exiled (CR 608.2d: chosen as it resolves, not targeted).
+    ChooseExiledPlay {
+        filter: ObjFilter,
+    },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
     Firebend(Num),
@@ -8608,6 +8617,7 @@ impl Effect {
                 | Effect::IfExcessDamage(_)
                 | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
+                | Effect::ChooseExiledPlay { .. }
                 | Effect::Forage
                 | Effect::OneOf(_)
                 | Effect::DiscardUnless { .. }

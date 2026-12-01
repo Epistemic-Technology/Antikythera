@@ -2869,7 +2869,9 @@ impl Compiler<'_> {
             StaticCond::CountBelow(c, n) => StaticCondition::Not(Box::new(
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n),
             )),
-            StaticCond::CountAtLeast(c, n) => {
+            // `x where <count> 6 or more`: the earlier sentence's X,
+            // counted again.
+            StaticCond::CountAtLeast(c, n) | StaticCond::XWhereAtLeast(c, n) => {
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n)
             }
             StaticCond::CardTypesInGraveyard(n) => StaticCondition::CardTypesInGraveyard(*n),
@@ -3230,9 +3232,7 @@ impl Compiler<'_> {
                     *n,
                 )
             }
-            StaticCond::XWhereAtLeast(c, n) => {
-                StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n)
-            }
+
             StaticCond::CameFrom { zone, wording } => StaticCondition::CameFrom {
                 zone: *zone,
                 wording: *wording,
@@ -5972,6 +5972,9 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
+            Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
+                filter: self.filter(f),
+            }),
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,

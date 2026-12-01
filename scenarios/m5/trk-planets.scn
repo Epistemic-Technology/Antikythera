@@ -408,3 +408,20 @@ scenario "Captain Janeway: an additional land each turn" {
   run_to turn 1 end
   assert battlefield A contains "Island"
 }
+
+scenario "Ensign Chekov exiles X of the opponent's cards; the chosen land may be played" {
+  battlefield A: "Island", "Island", "Forest", "Mountain"
+  hand A: "Ensign Pavel Chekov"
+  library B: "Grizzly Bears", "Island", "Swamp", "Shock"
+  turn 1 A: cast "Ensign Pavel Chekov"
+  turn 1 A: choose "Swamp"
+  turn 1 A: wait
+  turn 1 A: play "Swamp"
+  run_to turn 1 end
+  assert battlefield A contains "Swamp"
+  assert exile B contains "Island"
+  assert exile B contains "Grizzly Bears"
+  assert library B contains "Shock"
+  illegal turn 3 A: play "Island"
+  run_to turn 3 end
+}

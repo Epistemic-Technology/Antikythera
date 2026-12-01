@@ -7700,6 +7700,11 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// `choose per opponent land card to play remains`: "For each
+    /// opponent, choose a land card that player owns exiled this way. You
+    /// may play the chosen cards for as long as they remain exiled."
+    /// (Ensign Pavel Chekov).
+    ChooseExiledPlay(Filter),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,

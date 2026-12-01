@@ -4413,6 +4413,9 @@ impl Fmt {
                 self.recipient(*to, t)
             ),
             Effect::EnterTappedAttacking => "they enter tapped and attacking".to_string(),
+            Effect::ChooseExiledPlay(f) => {
+                format!("choose per opponent {} card to play remains", filter(f))
+            }
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,

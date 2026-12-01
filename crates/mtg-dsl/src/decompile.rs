@@ -2593,6 +2593,9 @@ impl Decompiler<'_> {
                 to: *to,
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
+            CoreEffect::ChooseExiledPlay { filter } => {
+                Effect::ChooseExiledPlay(self.filter(filter))
+            }
             CoreEffect::NoMaxHandSize {
                 who,
                 until_next_turn,

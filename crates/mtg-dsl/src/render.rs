@@ -17040,6 +17040,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EnterTappedAttacking => {
             Clause::imperative("they enter tapped and attacking".to_string())
         }
+        Effect::ChooseExiledPlay(f) => Clause::imperative(format!(
+            "for each opponent, choose {} that player owns exiled this way. You may play the \
+             chosen cards for as long as they remain exiled",
+            card_filter_a(f, ctx.card)
+        )),
         Effect::NoMaxHandSize {
             who,
             until_next_turn,

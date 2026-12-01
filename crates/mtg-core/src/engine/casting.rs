@@ -22707,6 +22707,65 @@ impl GameState {
                     }
                 }
             }
+            Effect::ChooseExiledPlay { filter } => {
+                let you = ctx.controller;
+                // The cards this resolution exiled, still in exile.
+                let exiled: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects.get(*id).is_some_and(|o| {
+                                o.zone == Zone::Exile && {
+                                    let c = self.base_characteristics(o);
+                                    filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
+                                }
+                            })
+                        })
+                        .collect()
+                });
+                let opponents: Vec<PlayerId> =
+                    self.players_in_game().filter(|p| *p != you).collect();
+                for p in opponents {
+                    let theirs: Vec<ObjId> = exiled
+                        .iter()
+                        .copied()
+                        .filter(|id| self.objects[*id].owner == p)
+                        .collect();
+                    if theirs.is_empty() {
+                        continue;
+                    }
+                    // CR 608.2d: chosen as it resolves.
+                    let k = if theirs.len() == 1 {
+                        0
+                    } else {
+                        let options: Vec<Choice> = theirs
+                            .iter()
+                            .map(|id| Choice::Discard {
+                                card: *id,
+                                def: self.objects[*id].def,
+                            })
+                            .collect();
+                        self.choose_mid(you, DecisionKind::ChooseCard, options)
+                    };
+                    let card = theirs[k.min(theirs.len() - 1)];
+                    let own_ends = if self.active_player == you { 2 } else { 1 };
+                    let e = self.exile_casts.get_or_insert_with(Box::default);
+                    e.playable.push(crate::state::PlayableExile {
+                        card,
+                        player: you,
+                        until: crate::card::PlayUntil::Forever,
+                        cond: None,
+                        own_ends,
+                        cast_only: false,
+                        free: false,
+                        source: ctx.source,
+                        adventure: false,
+                        rider: crate::card::CastRider::default(),
+                    });
+                }
+            }
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,

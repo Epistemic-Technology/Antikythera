@@ -15807,6 +15807,15 @@ impl P {
                 self.expect_words(&["as", "it", "resolves"])?;
                 Ok(Effect::PlotOnResolve { what })
             }
+            // "For each opponent, choose a land card that player owns
+            // exiled this way. You may play the chosen cards for as long
+            // as they remain exiled." (Ensign Pavel Chekov).
+            "choose" if self.at_words(&["per", "opponent"]) => {
+                self.pos += 2;
+                let filter = self.filter()?;
+                self.expect_words(&["card", "to", "play", "remains"])?;
+                Ok(Effect::ChooseExiledPlay(filter))
+            }
             // "Choose a creature type." as the effect resolves.
             "choose"
                 if (matches!(
