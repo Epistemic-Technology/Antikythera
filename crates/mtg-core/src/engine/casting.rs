@@ -1980,6 +1980,7 @@ impl GameState {
             }
             CountExpr::ColorsAmong(_)
             | CountExpr::CardTypesAmong(_)
+            | CountExpr::CreatureTypesAmong(_)
             | CountExpr::PlaneswalkerTypesAmong(_)
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::CountersAmong(..)
@@ -1988,6 +1989,7 @@ impl GameState {
             | CountExpr::SharingCreatureType(_) => {
                 let (CountExpr::ColorsAmong(f)
                 | CountExpr::CardTypesAmong(f)
+                | CountExpr::CreatureTypesAmong(f)
                 | CountExpr::PlaneswalkerTypesAmong(f)
                 | CountExpr::ColorPairsAmong(f)
                 | CountExpr::CountersAmong(_, f)
@@ -19469,6 +19471,24 @@ impl GameState {
                         continue;
                     };
                     self.effect_on(ctx, id, parts.clone(), duration);
+                }
+            }
+            // Assimilate: "It's a Borg artifact creature and loses all
+            // other creature types." Other card types, supertypes, and
+            // noncreature subtypes stay (its rulings: a Dryad Arbor is an
+            // Artifact Land Creature — Forest Borg).
+            Effect::Assimilated { to, borg } => {
+                let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![
+                    Modification::AddTypes(crate::card::TypeSet::of([
+                        crate::card::CardType::Artifact,
+                        crate::card::CardType::Creature,
+                    ])),
+                    Modification::SetCreatureType(*borg),
+                ];
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_on(ctx, id, parts.clone(), Duration::Permanent);
+                    }
                 }
             }
             Effect::BecomeColor {

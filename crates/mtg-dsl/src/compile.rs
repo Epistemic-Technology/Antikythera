@@ -1559,6 +1559,37 @@ impl Compiler<'_> {
             .abilities
             .iter()
             .any(|a| matches!(a, Ability::Mechanic(Mechanic::Haunt)));
+        // CR 721.2b: the P/T box is in the last striation. When that one
+        // holds an ability rather than keywords ("12+ | Artifact creatures
+        // you control have flying.", Borg Cube), it still makes the
+        // Spacecraft a creature at that many charge counters (a keyword
+        // level does so itself).
+        if card.pt.is_some() {
+            let top = card
+                .abilities
+                .iter()
+                .filter_map(|a| match a {
+                    Ability::StationAbility { n, .. } => Some((*n, false)),
+                    Ability::StationLevel { n, .. } => Some((*n, true)),
+                    _ => None,
+                })
+                .max_by_key(|(n, keywords)| (*n, *keywords));
+            if let Some((n, false)) = top {
+                let creature = self.ability(&Ability::Static {
+                    filter: crate::ast::Filter::this(),
+                    mods: vec![Mod::AddTypes(vec![mtg_core::card::CardType::Creature])],
+                    condition: Some(StaticCond::SourceCounters {
+                        kind: mtg_core::card::CounterKind::Charge,
+                        n,
+                        at_least: true,
+                    }),
+                    cond_first: false,
+                    cond_if: false,
+                    otherwise: Vec::new(),
+                })?;
+                b = b.ability(creature);
+            }
+        }
         for a in &card.abilities {
             // CR 702.55a: "When this creature dies, exile it haunting
             // target creature." ("When this spell card is put into a
@@ -3450,6 +3481,7 @@ impl Compiler<'_> {
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
+            StaticCond::NoExtraTurnBegun => StaticCondition::NoExtraTurnBegun,
             StaticCond::EnduringStory => StaticCondition::EnduringStory,
             StaticCond::NoEnduringStory => StaticCondition::NoEnduringStory,
             StaticCond::MaxSpeed => StaticCondition::MaxSpeed,
@@ -3720,6 +3752,7 @@ impl Compiler<'_> {
             A::ManaSpentTarget(n) => C::TargetSpent(target_index(self.tmap, *n)),
             A::ColorsAmong(f) => C::ColorsAmong(self.filter(f)),
             A::CardTypesAmong(f) => C::CardTypesAmong(self.filter(f)),
+            A::CreatureTypesAmong(f) => C::CreatureTypesAmong(self.filter(f)),
             A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
             A::ColorPairsAmong(f) => C::ColorPairsAmong(self.filter(f)),
             A::OpponentsControlling(f) => C::OpponentsControlling(self.filter(f)),
@@ -4393,10 +4426,12 @@ impl Compiler<'_> {
                     | crate::ast::ThisWayWording::YouNow
                     | crate::ast::ThisWayWording::Returned
                     | crate::ast::ThisWayWording::Drew
+                    | crate::ast::ThisWayWording::DrewAtLeast(_)
                     | crate::ast::ThisWayWording::YouAtLeast { .. }
             ),
             at_least: match c.wording {
-                crate::ast::ThisWayWording::YouAtLeast { n, .. } => n,
+                crate::ast::ThisWayWording::YouAtLeast { n, .. }
+                | crate::ast::ThisWayWording::DrewAtLeast(n) => n,
                 _ => 0,
             },
             shared_type: c.wording == crate::ast::ThisWayWording::TwoShareType,
@@ -4898,6 +4933,37 @@ impl Compiler<'_> {
                 }
             }
             Effect::Regenerate { to } => out.push(CoreEffect::Regenerate { to: r(*to) }),
+            // Assimilate: put it onto the battlefield under your control
+            // with a +1/+1 counter, then it's a Borg artifact creature
+            // (the permanent it became, `CreatedObject`).
+            Effect::Assimilate { what } => {
+                let put = Effect::ReturnToBattlefield {
+                    what: *what,
+                    counters: Some((mtg_core::card::CounterKind::PlusOnePlusOne, 1)),
+                    tapped: false,
+                    under_you: true,
+                    under_opponent: false,
+                    attached: None,
+                    put: true,
+                    attacking: false,
+                    additional: false,
+                    more: None,
+                    if_creature: false,
+                    if_creature_late: false,
+                    if_creature_way: false,
+                    transformed: false,
+                    front_up: false,
+                    first: false,
+                    enters_attacking: false,
+                    no_zone: false,
+                };
+                self.effect(&put, out)?;
+                let borg = self.pool.subtype("Borg");
+                out.push(CoreEffect::Assimilated {
+                    to: CoreRecipient::CreatedObject,
+                    borg,
+                });
+            }
             Effect::Exile { what } => {
                 for w in what {
                     out.push(CoreEffect::Exile { what: r(*w) });

@@ -1127,6 +1127,9 @@ pub struct PlayerState {
     /// Turns of the game the player has begun ("your first, second, or
     /// third turn of the game"): counted as each of their turns begins.
     pub turns_begun: u32,
+    /// The player has begun an extra turn this game (CR 500.7; "if you
+    /// haven't begun an extra turn this game", H.M.S. Bounty).
+    pub began_extra_turn: bool,
     /// Additional land plays granted this turn by resolved effects ("You
     /// may play an additional land this turn", CR 305.2).
     pub extra_land_plays: u32,
@@ -5041,6 +5044,29 @@ impl GameState {
         .unwrap_or(u32::MAX)
     }
 
+    /// Federation: "the number of creature types among non-Borg creatures
+    /// you control" (CR 205.3m), each type once; a changeling has every
+    /// creature type the pool knows.
+    fn creature_types_among(&self, group: &[(ObjId, Characteristics)]) -> u32 {
+        if group
+            .iter()
+            .any(|(_, c)| crate::layers::creature_type_count(c) == u32::MAX)
+        {
+            let first = 5 + crate::card::NONCREATURE_SUBTYPES.len();
+            let all = self.pool.subtype_count().saturating_sub(first);
+            return u32::try_from(all).unwrap_or(u32::MAX);
+        }
+        let mut seen: SmallVec<[crate::card::Subtype; 16]> = SmallVec::new();
+        for (_, c) in group {
+            for s in &c.subtypes {
+                if s.is_creature_type() && !seen.contains(s) {
+                    seen.push(*s);
+                }
+            }
+        }
+        u32::try_from(seen.len()).unwrap_or(u32::MAX)
+    }
+
     /// A count over a group of permanents with their characteristics
     /// (`CountExpr::ColorsAmong` and the like): colors, card types,
     /// counters, kinds of counters, different powers, or the most that
@@ -5061,6 +5087,9 @@ impl GameState {
                 }
                 seen.iter().count()
             }
+            // Federation: "the number of creature types among non-Borg
+            // creatures you control" (CR 205.3m), each type once.
+            CountExpr::CreatureTypesAmong(_) => return self.creature_types_among(group),
             CountExpr::CardTypesAmong(_) => {
                 return group
                     .iter()
@@ -7438,6 +7467,7 @@ impl GameState {
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
             C::CityBlessing => self.desig.blessed(you),
+            C::NoExtraTurnBegun => !self.player(you).began_extra_turn,
             C::EnduringStory => self.desig.storied(you),
             C::NoEnduringStory => !self.desig.storied(you),
             C::MaxSpeed => self.desig.speed(you) >= 4,

@@ -6,5 +6,5 @@ card "The Seriema" {
   triggered when this enters: search legendary creature card reveal to hand
   station
   station 7: flying
-  static other tapped legendary creature you control: has indestructible
+  station 7: static other tapped legendary creature you control: has indestructible
 }

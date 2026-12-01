@@ -2907,6 +2907,11 @@ pub enum CountExpr {
     /// number of card types among other nonland permanents you control",
     /// CR 205.2a).
     CardTypesAmong(ObjFilter),
+    /// Creature types (CR 205.3m) among battlefield permanents matching
+    /// the filter ("the number of creature types among non-Borg creatures
+    /// you control", federation): each counted once however many have
+    /// it; a changeling counts every creature type the pool knows.
+    CreatureTypesAmong(ObjFilter),
     /// Planeswalker types (CR 205.3j) among battlefield permanents
     /// matching the filter ("the number of planeswalker types among
     /// planeswalkers you control", Tam, the Possibility): the subtypes
@@ -3198,6 +3203,7 @@ impl CountExpr {
             | CountExpr::Speed
             | CountExpr::ColorsAmong(_)
             | CountExpr::CardTypesAmong(_)
+            | CountExpr::CreatureTypesAmong(_)
             | CountExpr::PlaneswalkerTypesAmong(_)
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::UnlockedDoors
@@ -4434,6 +4440,9 @@ pub enum StaticCondition {
     CompletedDungeon,
     /// "you have the city's blessing" (CR 702.131c).
     CityBlessing,
+    /// "you haven't begun an extra turn this game" (H.M.S. Bounty; CR
+    /// 500.7, `PlayerState::began_extra_turn`).
+    NoExtraTurnBegun,
     /// "you have an enduring story" (CR 702.195b).
     EnduringStory,
     /// "unless you have an enduring story": the controller doesn't have
@@ -6680,6 +6689,16 @@ pub enum Effect {
         /// name it has instead of its own (CR 201.1).
         #[serde(default)]
         name: Option<NameId>,
+    },
+    /// Assimilate's second half ("It's a Borg artifact creature and loses
+    /// all other creature types.", the Star Trek set): the recipient is an
+    /// artifact creature in addition to its other card types, and Borg
+    /// replaces its creature types (layer 4), for as long as it stays on
+    /// the battlefield. The card language puts it after a
+    /// `ReturnToBattlefield` with a +1/+1 counter under your control.
+    Assimilated {
+        to: Recipient,
+        borg: Subtype,
     },
     /// "becomes blue until end of turn", "becomes colorless" (layer 5).
     BecomeColor {
@@ -11083,6 +11102,10 @@ pub enum ObjEvent {
     Tapped,
     /// Counters were put on it (CR 122.6), one event per instruction.
     CountersPut,
+    /// Charge counters were put on it ("Whenever one or more charge
+    /// counters are put on U.S.S. Enterprise-D for the first time each
+    /// turn"), one event per instruction.
+    ChargeCountersPut,
 }
 
 /// The event whose triggers an `AbilityDef::TriggerAgain` with a cause
