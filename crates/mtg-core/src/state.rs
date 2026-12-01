@@ -5928,6 +5928,16 @@ impl GameState {
                 return false;
             }
         }
+        // "with a Communicator attached to it": a permanent of that subtype.
+        if let Some(sub) = q.attached_sub
+            && !(o.zone == Zone::Battlefield
+                && self.battlefield.iter().any(|a| {
+                    self.objects[*a].attached_to == Some(id)
+                        && self.characteristics(*a).is_some_and(|c| c.has_subtype(sub))
+                }))
+        {
+            return false;
+        }
         // CR 301.5: an Equipment attached to it.
         if q.equipped
             && !(o.zone == Zone::Battlefield
@@ -7497,6 +7507,7 @@ impl GameState {
             }),
             C::ExiledWith(n) => self.count_exiled_with(source, None, you) >= *n as usize,
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
+            C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
             C::CityBlessing => self.desig.blessed(you),

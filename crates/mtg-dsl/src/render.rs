@@ -3542,6 +3542,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per target kind
     fn plural_target_noun(&self, i: usize) -> String {
         match self.targets[i].base() {
             Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
@@ -3635,6 +3636,13 @@ impl<'a> Ctx<'a> {
                 let mut filter = filter.clone();
                 filter.that_player = None;
                 filter.their = false;
+                // "Choose up to two target cards in graveyards." (Those
+                // Old Scientists).
+                let from = if std::mem::take(&mut filter.in_zone) {
+                    "in"
+                } else {
+                    "from"
+                };
                 let there = put_there_suffix(&mut filter, true);
                 let whose = format!("{whose}{there}");
                 let each = std::mem::take(&mut filter.each);
@@ -3644,14 +3652,14 @@ impl<'a> Ctx<'a> {
                     // "... cards each with mana value 3 or less".
                     match p.split_once(" with ") {
                         Some((kind, quality)) => {
-                            format!("{kind} cards each with {quality} from {whose}")
+                            format!("{kind} cards each with {quality} {from} {whose}")
                         }
-                        None => format!("{p} cards from {whose}"),
+                        None => format!("{p} cards {from} {whose}"),
                     }
                 } else {
                     // "one or two target permanent cards from your graveyard",
                     // as one is "target permanent card".
-                    format!("{} from {whose}", cards_phrase(filter, self.card, true))
+                    format!("{} {from} {whose}", cards_phrase(filter, self.card, true))
                 }
             }
         }
@@ -4941,6 +4949,19 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     };
     if f.status.enchanted == Some(false) {
         that(&mut s, " that isn't enchanted", " that aren't enchanted");
+    }
+    // "another creature with a Communicator attached to it" (Combadge).
+    if let Some(sub) = &f.attached_sub {
+        let _ = write!(
+            s,
+            " with {} {sub} attached to {}",
+            if sub.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                "an"
+            } else {
+                "a"
+            },
+            if plural_form { "them" } else { "it" }
+        );
     }
     // "each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or
     // Serpent" (Summon: Leviathan).
@@ -8109,6 +8130,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "cards in their graveyard".to_string(),
             ),
             mtg_core::card::PlayerCount::Life => return "their life".to_string(),
+            mtg_core::card::PlayerCount::LifeLostThisTurn => {
+                return "the life that player lost this turn".to_string();
+            }
         },
         // "For each opponent who didn't discard two nonland cards this
         // way", "For each of those opponents who didn't discard a card
@@ -12147,34 +12171,44 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             to,
             abilities,
             indefinite,
+            keeps,
         } => {
             let s = ctx.subj(*to);
+            let last = abilities.len().saturating_sub(1);
             let parts: Vec<String> = abilities
                 .iter()
-                .map(|a| {
+                .enumerate()
+                .map(|(i, a)| {
+                    // The last quotation ending the sentence keeps its
+                    // period ("... on each of your turns.\"").
+                    let end = *keeps && i == last;
                     // "\"Equipped creature gets +3/+3\"": the holder is
                     // the Equipment it became, and the quote ends mid-sentence.
                     granted_keyword(a, ctx.card).unwrap_or_else(|| {
-                        quoted_with(
+                        let q = quoted_with(
                             a,
                             ctx.card,
                             &[CardType::Artifact],
                             &["Equipment"],
                             ctx.lookup,
-                        )
-                        .replace(".\"", "\"")
+                        );
+                        if end { q } else { q.replace(".\"", "\"") }
                     })
                 })
                 .collect();
             let c = Clause::with_subject(
                 *to,
                 s,
-                format!(
-                    "{} {} and {} all other abilities",
-                    ctx.verb(*to, "gains", "gain"),
-                    parts.join(" and "),
-                    ctx.verb(*to, "loses", "lose")
-                ),
+                if *keeps {
+                    format!("{} {}", ctx.verb(*to, "gains", "gain"), parts.join(" and "))
+                } else {
+                    format!(
+                        "{} {} and {} all other abilities",
+                        ctx.verb(*to, "gains", "gain"),
+                        parts.join(" and "),
+                        ctx.verb(*to, "loses", "lose")
+                    )
+                },
             );
             if *indefinite { c } else { c.until_eot() }
         }
@@ -14666,6 +14700,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let many = ctx.is_many(*of);
             let mut text = match (of, o.strip_prefix("each ")) {
                 (Recipient::Batch(_), _) => format!("for each of them, create {copies} it"),
+                // "Choose X target creatures your opponents control. For
+                // each of them, create a token that's a copy of that
+                // creature" (Dominion Infiltration): targets named before.
+                (Recipient::ThoseTargets(..), None) if o.starts_with("those ") => {
+                    format!("for each of them, create {copies} that {}", noun(&o))
+                }
                 // "For each card exiled this way, create a token that's a
                 // copy of that card" (Hour of Eternity); "For each creature
                 // card exiled this way, ... a copy of it" (Foggy Swamp
@@ -15111,6 +15151,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     _ => "put this card from your graveyard on the bottom of your library"
                         .to_string(),
                 });
+            }
+            // "The owners of those cards shuffle them into their
+            // libraries." (Those Old Scientists).
+            if *wording == W::Owners {
+                return Clause::imperative(format!(
+                    "the owners of {} shuffle them into their libraries",
+                    ctx.obj(*what)
+                ));
             }
             // "Target player shuffles up to three target cards from their
             // graveyard into their library."
@@ -20166,6 +20214,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Rule(RuleKind::NoDrawOrLifeGain) => {
             Clause::imperative("players can't draw cards or gain life this turn".to_string())
         }
+        Effect::Rule(RuleKind::NoPhaseIn) => {
+            Clause::imperative("permanents can't phase in this turn".to_string())
+        }
         Effect::Rule(RuleKind::DamageCantBePrevented) => {
             Clause::imperative("damage can't be prevented this turn".to_string())
         }
@@ -22070,6 +22121,12 @@ fn mana_trigger_body(trigger: &Trigger, mut text: String, card: &Card) -> String
 /// trigger's "the next end step".
 #[allow(clippy::too_many_lines)] // one arm per trigger kind
 fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
+    // "At the beginning of the next combat this turn" (The Wrath of Khan).
+    if let Trigger::When(inner) = t
+        && matches!(&**inner, Trigger::Next(n) if matches!(**n, Trigger::BeginningOfStep { .. }))
+    {
+        return "at the beginning of the next combat".to_string();
+    }
     if let Trigger::When(inner) = t {
         return trigger_text(inner, ctx, next).replacen("whenever", "when", 1);
     }
@@ -23620,8 +23677,13 @@ fn controller_first(f: &Filter, s: String) -> String {
     let ctl = match f.who {
         Some(Who::You) => " you control",
         Some(Who::Opponents) if f.dont_control => " you don't control",
+        Some(Who::Opponents) if f.your_opponents && f.per_opponent => " that opponent controls",
         Some(Who::Opponents) if f.your_opponents => " your opponents control",
         Some(Who::Opponents) if f.they_control => " they control",
+        // "for each opponent, gain control of up to one target creature
+        // that player controls with mana value 3 or less" (Worf,
+        // Intelligence Contractor).
+        Some(Who::Opponents) if f.per_opponent => " that player controls",
         // "target creature defending player controls with power less
         // than this creature's power" (Radha's Firebrand).
         Some(Who::Opponents) if f.defending => " defending player controls",
@@ -28378,6 +28440,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             or_more(*n),
             this_ref(card)
         ),
+        StaticCond::ExiledWithShareType => {
+            format!("all cards exiled with {} share a card type", this_ref(card))
+        }
         StaticCond::Monarch => "you're the monarch".to_string(),
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
         StaticCond::CityBlessing => "you have the city's blessing".to_string(),
@@ -31323,6 +31388,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "Each power-up ability of permanents you control can be activated an additional time."
                 .to_string()
         }
+        Ability::YouCantSacrifice(f) => {
+            format!("You can't sacrifice {}.", filter_phrase(f, card, true))
+        }
         Ability::ExhaustAgain => "During your turn, as long as you haven't activated an exhaust \
                                   ability this turn, you may activate exhaust abilities as though \
                                   they haven't been activated."
@@ -31875,6 +31943,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::Rule(mtg_core::card::RuleKind::NoPlayFromHand) => {
                     "players can't play cards from their hand".to_string()
                 }
+                K::Rule(mtg_core::card::RuleKind::NoPhaseIn) => "permanents can't phase in".to_string(),
                 K::Rule(mtg_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()
                 }
@@ -32878,9 +32947,12 @@ fn alone_abilities(card: &Card, i: usize) -> Option<String> {
 /// whitespace tidied. Apply to both sides before comparing.
 pub fn normalize(text: &str) -> String {
     let mut out = Vec::new();
+    // Reminder text broken across lines in the snapshot ("(As this Saga
+    // enters and after your draw\nstep, ...)", Those Old Scientists) is
+    // removed to its closing parenthesis.
+    let mut depth = 0usize;
     for raw in text.lines() {
         let mut line = String::new();
-        let mut depth = 0usize;
         for c in raw.chars() {
             match c {
                 '(' => depth += 1,

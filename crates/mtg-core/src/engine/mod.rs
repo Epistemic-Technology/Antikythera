@@ -1100,10 +1100,21 @@ impl GameState {
                         continue;
                     };
                     let player = obj.controller;
+                    let mut options = self.linked_cost_options(spell);
+                    // "If this spell was kicked, instead ... target ...":
+                    // without targets for the spell unkicked, it must be
+                    // kicked (CR 601.2c).
+                    let def = self.pool.get(obj.def);
+                    if def.kicked_drops.is_some()
+                        && options.contains(&Choice::Accept)
+                        && !self.targets_available(player, def.unkicked_cast_targets(), Some(spell))
+                    {
+                        options.retain(|c| *c == Choice::Accept);
+                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Kicker { spell },
-                        options: self.linked_cost_options(spell),
+                        options,
                     });
                 }
                 Flow::ChoosingBuyback { spell } => {
@@ -3422,11 +3433,12 @@ impl GameState {
     /// judged before any untaps ("for as long as this creature remains
     /// tapped"). `keep` stay tapped by their controller's choice.
     fn untap_all(&mut self, active: PlayerId, keep: &[ObjId], no_creatures: bool) {
-        let phased_in = if self.phased_out.is_empty() {
-            smallvec::SmallVec::new()
-        } else {
-            self.phase_in_all(active)
-        };
+        let phased_in =
+            if self.phased_out.is_empty() || self.rule_in_force(crate::card::RuleKind::NoPhaseIn) {
+                smallvec::SmallVec::new()
+            } else {
+                self.phase_in_all(active)
+            };
         // Sized up front: a filtered iterator would grow it push by push.
         let mut perms: Vec<(ObjId, bool, bool)> = Vec::with_capacity(self.battlefield.len());
         perms.extend(self.permanents_of(active).map(|id| {

@@ -519,6 +519,10 @@ impl Decompiler<'_> {
                 }
             }),
             that_player: f.that_player,
+            attached_sub: f
+                .status
+                .attached_sub
+                .map(|s| self.pool.subtype_name(s).to_string()),
             that_opponent: false,
             their: false,
             in_zone: false,
@@ -1135,6 +1139,7 @@ impl Decompiler<'_> {
             StaticCondition::OwnInExile(f) => StaticCond::OwnInExile(self.filter(f)),
             StaticCondition::ExiledWith(n) => StaticCond::ExiledWith(*n),
             StaticCondition::TypesExiledWith(n) => StaticCond::TypesExiledWith(*n),
+            StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
             StaticCondition::CityBlessing => StaticCond::CityBlessing,

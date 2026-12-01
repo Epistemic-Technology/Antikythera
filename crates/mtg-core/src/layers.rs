@@ -804,6 +804,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
+        StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
         // Permanents still on the battlefield are judged with the
         // characteristics worked out so far, the rest as they last existed.
         StaticCondition::Happened { count, cmp, n }

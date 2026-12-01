@@ -1427,6 +1427,9 @@ impl GameState {
                     crate::card::PlayerCount::Life => {
                         return u32::try_from(ps.life.max(0)).unwrap_or(0);
                     }
+                    crate::card::PlayerCount::LifeLostThisTurn => {
+                        return self.tallied(crate::card::TurnEvent::LifeLost, p);
+                    }
                 }
             }
             // "the number of nonbasic lands that player controls": the
@@ -9218,6 +9221,13 @@ impl GameState {
                 && def.kicked_drops.is_some()
                 && self.teamwork_tappers(p, def.teamwork).is_some()
                 && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+            // "If this spell was kicked, instead counter target spell"
+            // (Highly Illogical): kicking is chosen before targets (CR
+            // 601.2b-c), so the kicked targets alone make it castable.
+            || (def.kicker.is_some()
+                && def.kicked_drops.is_some()
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id))
+                && self.kicker_payable(id))
     }
 
     /// Whether every one of `specs` has a legal target for `p` (for an
@@ -10434,6 +10444,9 @@ impl GameState {
                     || (self.player_static_sources > 0
                         && (self.name_cant_activate(id, true)
                             || self.activation_silenced(p, id, true)))
+                    // "You can't sacrifice Treasure tokens." (Quark,
+                    // Humble Proprietor; CR 701.21, 602.2b).
+                    || !self.can_be_sacrificed(id)
                 {
                     continue;
                 }
