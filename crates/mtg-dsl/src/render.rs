@@ -2804,6 +2804,15 @@ impl<'a> Ctx<'a> {
             {
                 "that permanent's controller".to_string()
             }
+            // "Choose target noncreature spell an opponent controls. That
+            // player may exile it." (Brazen Bluff): a spell an opponent
+            // controls names its controller as that player.
+            Recipient::ThatControllerOf(i)
+                if self.target_noun[i] == "spell"
+                    && self.target_phrase_of(i).ends_with(" an opponent controls") =>
+            {
+                "that player".to_string()
+            }
             Recipient::ThatControllerOf(i) => format!("that {}'s controller", self.target_noun[i]),
             Recipient::TheControllerOf(i) => format!("the {}'s controller", self.target_noun[i]),
             Recipient::TheTriggeringController => "the creature's controller".to_string(),
@@ -21995,6 +22004,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::Either(a, b) => {
             let a = trigger_text(a, ctx, next);
             let b = trigger_text(b, ctx, next);
+            // "Whenever an opponent casts a spell with the chosen name or
+            // activates an ability of a source with the chosen name" (Kai
+            // Winn): two events of one player, the subject printed once.
+            if let (Some(_), Some(rest)) = (
+                a.strip_prefix("whenever an opponent casts "),
+                b.strip_prefix("whenever an opponent activates "),
+            ) {
+                return format!("{a} or activates {rest}");
+            }
             // "When this creature enters and whenever it attacks": the
             // second names it again as "it".
             let named = this_ref(ctx.card);

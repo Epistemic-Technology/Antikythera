@@ -3178,6 +3178,10 @@ impl GameState {
                     }
                     // The source as it is, or as it last existed (a
                     // creature sacrificed to pay the cost).
+                    crate::card::ActivationKind::OfChosenName => {
+                        let d = self.objects.get(w.source)?.chosen.card_ref()?;
+                        self.name_of_or_lki(*source) == self.pool.get(d).name
+                    }
                     crate::card::ActivationKind::OfCreature => self
                         .characteristics(*source)
                         .or_else(|| self.lki.get(source).map(|l| l.characteristics))

@@ -11141,6 +11141,10 @@ pub enum ActivationKind {
     OfCreature,
     /// "an exhaust ability" (CR 702.177).
     Exhaust,
+    /// "an ability of a source with the chosen name" (Kai Winn, Faithless
+    /// Leader): the source's name, as it is or last existed, is the name
+    /// the trigger's source chose as it entered.
+    OfChosenName,
     /// "a loyalty ability" (CR 606.3).
     Loyalty,
     /// "a loyalty ability, if you removed two or more loyalty counters to

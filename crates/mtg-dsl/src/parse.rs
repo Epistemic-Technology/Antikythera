@@ -13219,6 +13219,8 @@ impl P {
                         // creature" (Cheering Crowd).
                         || (self.at_word("put") && matches!(self.peek_at(1), Some(Tok::Num(_))))
                         || self.at_word("impulse")
+                        // "That player may exile it." (Brazen Bluff).
+                        || self.at_words(&["exile", "target"])
                         || self.at_words(&["have", "you"])
                         // "That creature's controller may have this
                         // artifact deal 1 damage to it." (Requiem
@@ -25080,6 +25082,10 @@ impl P {
             };
             let kind = if self.eat_words(&["an", "ability", "of", "a", "creature"]) {
                 ActivationKind::OfCreature
+            } else if self.eat_words(&[
+                "an", "ability", "of", "a", "source", "with", "the", "chosen", "name",
+            ]) {
+                ActivationKind::OfChosenName
             } else if self.eat_words(&[
                 "an", "exhaust", "ability", "that", "isn't", "a", "mana", "ability",
             ]) {

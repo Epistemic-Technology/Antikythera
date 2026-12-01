@@ -8265,6 +8265,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
     };
     let what = match kind {
         K::OfCreature => "an ability of a creature",
+        K::OfChosenName => "an ability of a source with the chosen name",
         K::Exhaust => "an exhaust ability",
         K::Loyalty => "a loyalty ability",
         K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
