@@ -14170,6 +14170,7 @@ impl GameState {
     /// (CR 614.1c, 614.12); the copy effect is set on the object so that
     /// it enters with the copied values (and the copied card's "enters"
     /// effects). Whether it copied something.
+    #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         let card = self.objects[obj].card;
         let Some((filter, way)) = self

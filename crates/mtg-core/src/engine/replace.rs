@@ -38,6 +38,7 @@ use crate::state::{Chosen, GameState, LossReason, Target, Zone};
 /// How a permanent enters the battlefield, as modified by replacement
 /// effects (CR 614.1c, 614.12).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // independent ways of entering
 pub(crate) struct Enter {
     pub tapped: bool,
     pub counters: Option<(CounterKind, u32)>,

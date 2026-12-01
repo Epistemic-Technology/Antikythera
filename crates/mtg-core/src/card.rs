@@ -10275,7 +10275,7 @@ pub enum Replacement {
     UmbraArmor,
     /// "If another creature you control with a +1/+1 counter on it would
     /// be destroyed, instead remove all +1/+1 counters from it and all
-    /// damage already dealt to it is healed." (Dr. McCoy, Surly Surgeon;
+    /// damage already dealt to it is healed." (`Dr. McCoy, Surly Surgeon`;
     /// CR 614.8): not regeneration, so it applies to a permanent that
     /// can't be regenerated, and the permanent isn't tapped or removed
     /// from combat.
@@ -12819,6 +12819,7 @@ pub struct CopyExcept {
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent printed options
 pub struct EntersCopy {
     /// "You may have this land enter tapped as a copy of ..." (Vesuva):
     /// it enters tapped if it copies something.

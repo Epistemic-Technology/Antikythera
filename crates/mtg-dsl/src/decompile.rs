@@ -3723,6 +3723,7 @@ impl Decompiler<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per replaced event
     fn replacement(&self, r: &ReplacementAbility) -> Replacement {
         Replacement {
             event: match &r.replaces {
