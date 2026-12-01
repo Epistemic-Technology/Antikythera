@@ -268,6 +268,11 @@ impl GameState {
                 }
             }
         }
+        // Activated abilities granted to cards in exile (Q, Stacking the
+        // Deck).
+        if !self.exile_abilities.is_empty() {
+            self.exile_ability_options(p, sorcery_timing, &sources, &mut options);
+        }
         // CR 715.3d: a card on an adventure may be cast from exile (its
         // main face).
         if ps.adventures_in_exile > 0 {
@@ -18511,6 +18516,18 @@ impl GameState {
                             id,
                             smallvec::smallvec![Modification::AddAbility(*ability)],
                         );
+                    } else if let Target::Object(id) = t
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile)
+                        && matches!(self.pool.ability(*ability), AbilityDef::Activated(_))
+                    {
+                        // An activated ability granted to a card in exile
+                        // (Q, Stacking the Deck): it has it for as long as
+                        // it stays there (CR 400.7).
+                        let objects = &self.objects;
+                        self.exile_abilities.retain(|(c, _)| {
+                            objects.get(*c).is_some_and(|o| o.zone == Zone::Exile)
+                        });
+                        self.exile_abilities.push((id, *ability));
                     }
                 }
             }

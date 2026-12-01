@@ -766,6 +766,7 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            exile_abilities: Vec::new(),
             face_down_count: 0,
             room_count: 0,
             top_play_sources: 0,

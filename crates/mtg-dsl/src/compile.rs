@@ -3400,6 +3400,7 @@ impl Compiler<'_> {
                 }
             }
             StaticCond::EarlyTurn => StaticCondition::EarlyTurn(3),
+            StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
                 StaticCondition::LostLifeLastTurn(if *opponent {
@@ -4265,6 +4266,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThatToken
             | Recipient::CreatedThatLand
             | Recipient::CreatedThatCard
+            | Recipient::CreatedThatNonland
             | Recipient::CreatedIt
             | Recipient::CreatedExiledCard
             | Recipient::Blighted => CoreRecipient::CreatedObject,
@@ -9133,9 +9135,6 @@ impl Compiler<'_> {
             }
             Ability::Activated { cost, .. } if cost.discard_x => {
                 return self.err("`discard X cards` is only a spell's additional cost");
-            }
-            Ability::Activated { cost, .. } if cost.discard_exile => {
-                return self.err("`exile ... from hand` is only an alternative cost");
             }
             // The first of the two equip abilities; the card's ability list
             // gets the second (`equip_or_second`).

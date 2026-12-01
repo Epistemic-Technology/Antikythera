@@ -780,6 +780,10 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
     (&["that", "created", "token"], Recipient::CreatedThatToken),
     (&["that", "created", "land"], Recipient::CreatedThatLand),
     (&["that", "created", "card"], Recipient::CreatedThatCard),
+    (
+        &["that", "created", "nonland", "card"],
+        Recipient::CreatedThatNonland,
+    ),
     (&["that", "created", "it"], Recipient::CreatedIt),
     (&["that", "exiled", "card"], Recipient::CreatedExiledCard),
     (&["blighted", "creature"], Recipient::Blighted),
@@ -6812,6 +6816,10 @@ impl P {
         }
         if self.eat_words(&["early", "turn"]) {
             return Ok(StaticCond::EarlyTurn);
+        }
+        if self.at_word("exiled") && !matches!(self.peek_at(1), Some(Tok::Word(_))) {
+            self.pos += 1;
+            return Ok(StaticCond::SourceExiled);
         }
         if self.eat_words(&["opponent", "dealt", "noncombat", "damage", "last", "turn"]) {
             return Ok(StaticCond::OpponentNoncombatLastTurn);
@@ -18904,6 +18912,20 @@ impl P {
                 Ok(Effect::Counter { to, dest })
             }
             // `creates` after a subject (`its controller creates ...`).
+            // `create copy of this may cast [free]`: "Create a copy of this
+            // card. You may cast the copy." (CR 707.12).
+            "create" if self.at_words(&["copy", "of"]) => {
+                self.pos += 2;
+                let what = self.recipient()?;
+                self.expect_words(&["may", "cast"])?;
+                let free = self.eat_word("free");
+                Ok(Effect::CastCopy {
+                    what,
+                    free,
+                    wording: crate::ast::CopyCastWording::Create,
+                    many: crate::ast::CopyMany::One,
+                })
+            }
             "create" | "creates" => {
                 // `create tapped [and attacking] token copy of ...`.
                 let entry = |p: &Self, at: usize| -> Option<(usize, bool)> {

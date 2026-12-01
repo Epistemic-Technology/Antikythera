@@ -1502,6 +1502,9 @@ pub enum CopyCastWording {
     /// `copy those cards`: "Copy those cards. You may cast ..." (Uldaros
     /// Theorix); the recipient is `Those::Exiled`.
     ThoseCards,
+    /// `create copy of this may cast`: "Create a copy of this card. You
+    /// may cast the copy." (Q, Stacking the Deck's granted ability).
+    Create,
 }
 
 /// How many of the copies `Effect::CastCopy` lets its controller cast.
@@ -4469,6 +4472,10 @@ pub enum StaticCond {
     },
     /// `early turn`: "it's your first, second, or third turn of the game".
     EarlyTurn,
+    /// `exiled`: "this card is exiled" (Q, Stacking the Deck's granted
+    /// ability: "Activate only during your turn and only if this card is
+    /// exiled.").
+    SourceExiled,
     /// `opponent dealt noncombat damage last turn`: "an opponent was dealt
     /// noncombat damage last turn".
     OpponentNoncombatLastTurn,
@@ -6466,6 +6473,10 @@ pub enum Recipient {
     /// creature card from your graveyard. If you do, create a token that's
     /// a copy of that card", God-Pharaoh's Gift).
     CreatedThatCard,
+    /// `that created nonland card`: `CreatedThatCard` printed "that
+    /// nonland card" ("... until you exile a nonland card. That nonland
+    /// card gains ...", Q, Stacking the Deck).
+    CreatedThatNonland,
     /// `that created it`: `CreatedThatCard` printed "it" ("you may choose
     /// a creature card from among them. Until end of turn, target token
     /// you control becomes a copy of it", Kaya, Spirits' Justice).

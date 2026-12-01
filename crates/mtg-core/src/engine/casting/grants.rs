@@ -647,6 +647,78 @@ impl GameState {
         ps.sideboard.remove(i);
     }
 
+    /// The options to activate the abilities granted to `p`'s cards in
+    /// exile (`GameState::exile_abilities`; Q, Stacking the Deck): its
+    /// owner activates it (CR 602.2), with its conditions, timing, costs
+    /// (mana, cards from the hand) and targets.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn exile_ability_options(
+        &self,
+        p: PlayerId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        for &(id, a) in &self.exile_abilities {
+            if !self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Exile && o.owner == p)
+            {
+                continue;
+            }
+            let AbilityDef::Activated(ab) = self.pool.ability(a) else {
+                continue;
+            };
+            if !((!ab.sorcery_speed || sorcery_timing)
+                && self.activation_allowed(ab, a, p, id)
+                && (ab.per_turn == 0
+                    || self
+                        .activated_once
+                        .iter()
+                        .filter(|x| **x == (id, a))
+                        .count()
+                        < usize::from(ab.per_turn))
+                && self.payable_for(
+                    p,
+                    sources,
+                    &self.activation_mana(id, ab, p),
+                    Spend::Ability(
+                        self.characteristics(id).as_ref(),
+                        crate::card::SpendWays::of_ability(ab),
+                    ),
+                )
+                && self.targets_available(p, &ab.targets, Some(id)))
+            {
+                continue;
+            }
+            // "Exile a card from your hand": one option per card that
+            // could be exiled, none without enough of them.
+            if ab.cost.discard > 0 {
+                let c = self.discard_candidates(p, ab.cost.discard_filter.as_ref(), id);
+                if c.len() < ab.cost.discard as usize {
+                    continue;
+                }
+                for d in c {
+                    options.push(Choice::Activate {
+                        source: id,
+                        ability: a,
+                        sacrifice: None,
+                        discard: Some(d),
+                    });
+                }
+                continue;
+            }
+            options.push(Choice::Activate {
+                source: id,
+                ability: a,
+                sacrifice: None,
+                discard: None,
+            });
+        }
+    }
+
     /// `p` plays the land `card` from their graveyard: a "Once during each
     /// of your turns, you may play ... from your graveyard" permission it
     /// is played by is used (The Holodeck), unless a permission without

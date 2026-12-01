@@ -106,3 +106,90 @@ scenario "The Holodeck: not from the hand" {
   run_to turn 1 postcombat_main
   assert battlefield A count 2
 }
+
+# Q, Stacking the Deck: "When Q enters, shuffle your library, then exile
+# cards from the top of your library until you exile a nonland card. That
+# nonland card gains "Exile a card from your hand: Create a copy of this
+# card. You may cast the copy. Activate only during your turn and only if
+# this card is exiled.""
+scenario "Q: the exiled card's ability makes a copy, cast for its cost" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Forest", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Island"
+  assert hand A count 0
+}
+
+scenario "Q: again while it stays exiled, a card from the hand each time" {
+  battlefield A: 4 "Mountain", 4 "Forest"
+  hand A: "Q, Stacking the Deck", "Island", "Plains"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  turn 1 A: activate "Grizzly Bears" discarding "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert exile A count 3
+}
+
+scenario "Q: without a card in hand it can't be activated" {
+  battlefield A: 6 "Mountain"
+  hand A: "Q, Stacking the Deck"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  illegal turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Q: not during an opponent's turn" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  library B: 3 "Island"
+  turn 1 A: cast "Q, Stacking the Deck"
+  illegal turn 2 upkeep A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 2 end
+  assert hand A contains "Island"
+  assert battlefield A count 7
+}
+
+scenario "Q: without the mana the copy isn't cast" {
+  battlefield A: 4 "Mountain"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Island"
+  assert battlefield A count 5
+}
+
+scenario "Q: a sorcery copied and cast" {
+  battlefield A: 4 "Mountain", 3 "Island"
+  hand A: "Q, Stacking the Deck", "Plains"
+  library A: "Divination", "Forest", "Forest", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Divination" discarding "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile A contains "Divination"
+}
+
+scenario "Q: lands are exiled past, the nonland card gains the ability" {
+  battlefield A: 4 "Mountain", 2 "Forest"
+  hand A: "Q, Stacking the Deck", "Island"
+  library A: "Forest", "Forest", "Grizzly Bears", "Forest"
+  turn 1 A: cast "Q, Stacking the Deck"
+  turn 1 A: activate "Grizzly Bears" discarding "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Grizzly Bears"
+  assert hand A count 0
+}

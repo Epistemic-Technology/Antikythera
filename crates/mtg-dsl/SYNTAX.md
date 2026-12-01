@@ -232,6 +232,7 @@ like the card; either half may still be cast alone.
 | `protection from artifact`, `protection from Goblin`, `protection from multicolored`, `protection from everything`, `protection from creature your opponents control` | Protection from a quality other than a color (CR 702.16); colors are keywords. A controller in the quality is judged from the protected object's controller ("protection from creatures your opponents control": its own creatures still may block and target it). Consecutive protections print as one line, "Protection from Spirits and from Arcane" (the gate splits such a line into one protection each, CR 702.16g); in a list of granted keywords, "has protection from green and from blue". A quality `of chosen type` is an error (the protection would be judged without the permanent that chose). |
 | `gains protection from white, protection from blue, protection from black, protection from red, protection from green` | The five color protections together print "protection from each color" ("target creature you control gains protection from each color until your next turn", Sygg, Wanderbrine Shield; CR 702.16). |
 | `this gains ability { static creature you control: has ability { mana {R} or {G} or {W} } } indefinitely` | A quotation inside a quotation takes single quotes: This Saga gains "Creatures you control have '{T}: Add {R}, {G}, or {W}.'" (Roar of the Fifth People), with no period after it. A granted mana ability with several choices is one ability per choice (as on a card). |
+| `shuffle library then exile until nonland card; that created nonland card gains ability { activated exile 1 card from hand, during your turn, if exiled: create copy of this may cast } indefinitely` | "When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains \"Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.\"" (Q, Stacking the Deck): an activated ability granted to a card in exile stays with it while it stays exiled (CR 400.7; `GameState::exile_abilities`), offered to its owner at priority with its conditions, costs and targets; inside the quotation the card is "this card". `exile N card from hand` (any filter before `card`) is the activated ability's cost "Exile a card from your hand" (the card chosen with the activation: `discarding "Island"` in scenarios). |
 | `activated {2}{U}, {T}, if this has no time counters, sorcery: transform this` | With another restriction after it, "Activate only if it has no time counters on it and only as a sorcery." (Temple of Cyclical Time); alone, "Activate only if there are no charge counters on this artifact." |
 | `spells each legendary colored you cast have alternative cost {G}{W}{U}, return tapped creature you control` | "Each legendary spell you cast that's one or more colors has web-slinging {G}{W}{U}." (Amazing Spider-Man; CR 702.188a): a granted alternative cost of mana and returning a tapped creature you control is web-slinging; the creature is chosen as the spell is cast (`alternative sacrificing "Grizzly Bears"` in scenarios). |
 | `loyalty -6: choose creature type; emblem "Oko, Shadowmoor Scion emblem"` | "Choose a creature type. You get an emblem with ..." (CR 114): the emblem keeps the type chosen as the ability resolved, which its `of chosen type` filters read. |
@@ -1378,7 +1379,8 @@ damage` ("it hasn't dealt damage yet", since it became this object),
 `this not dealt combat damage` ("they haven't dealt combat damage yet"
 with `pronoun they`); `this not entered this turn` ("this creature didn't
 enter the battlefield this turn"; "it" after); `this attacked this combat`
-("Tolsimir attacked this combat"). `early turn`: "it's your first,
+("Tolsimir attacked this combat"). `exiled`: "this card is exiled" (the
+source is in exile). `early turn`: "it's your first,
 second, or third turn of the game" (CR 500.1; a set-up position counts
 the turns as if the players had taken them in order from turn 1);
 `opponent dealt noncombat damage last turn`: "an opponent was dealt
@@ -4134,7 +4136,8 @@ creature card from a graveyard. Create a token that's a copy of it,
 except ..." (The Scarab God), `you may exile 1 creature card from your
 graveyard chosen; if you do, create token copy of that created card`
 "... create a token that's a copy of that card" (God-Pharaoh's Gift;
-`that created card` is the card the effect before it moved; `exile x
+`that created card` is the card the effect before it moved, `that
+created nonland card` the same printed "that nonland card"; `exile x
 target creature card from your graveyard; create token copy of each card
 exiled this way` "For each card exiled this way, create a token that's a
 copy of that card" (Hour of Eternity: each target, found in exile; `each
@@ -4237,7 +4240,7 @@ it to another legal for the spell, judged for its controller; `choose
 "Hill Giant"` in scenarios, unscripted they stay; new ones become targeted),
 `counter target spell, activated ability, or triggered ability` (the
 listed wording of `spell or ability`), `copy target 1 may cast [free]` (CR 707.12: "Copy it. You
-may cast the copy [without paying its mana cost]."; `copy target 1 then
+may cast the copy [without paying its mana cost]."; `create copy of this may cast` "Create a copy of this card. You may cast the copy."; `copy target 1 then
 may cast free` "Copy it, then you may cast the copy without paying its
 mana cost."; after `exile up to one target black card from your
 graveyard and`, Kaervek's "... and copy it. You may cast the copy."): a

@@ -4628,6 +4628,9 @@ pub enum StaticCondition {
     UnspentMana(u32),
     /// What the source did or had done to it (`SourceHistory`).
     SourceHistory(SourceHistory),
+    /// "only if this card is exiled" (Q, Stacking the Deck's granted
+    /// ability): the source is a card in exile.
+    SourceExiled,
     /// "it's your first, second, or third turn of the game": it's your
     /// turn, and one of your first `n` (`PlayerState::turns_begun`).
     EarlyTurn(u32),
