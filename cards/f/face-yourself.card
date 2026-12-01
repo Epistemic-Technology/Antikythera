@@ -3,7 +3,7 @@ card "Face Yourself" {
   cost {5}{R}{R}
   type Sorcery
   except {
-    noun creature
+    noun token
     keywords haste
     triggered at the beginning of each end step if you don't control planeswalker: sacrifice this creature
   }

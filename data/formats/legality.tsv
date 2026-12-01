@@ -1,9 +1,11 @@
-# snapshot 2026-10-29T09:02:02.225+00:00
+# snapshot 2026-12-01T10:02:05.146+00:00
 # formats standard pioneer modern legacy vintage pauper historic timeless
 "Lifetime" Pass Holder	---BB---	4
 "Name Sticker" Goblin	---BBB--	4
 +2 Mace	-LLLLLLL	4
+70,000 Light-Years from Home	LLLLL-LL	4
 A Golden Opportunity	------LL	4
+A Good Day to Die	LLLLLLLL	4
 A Good Day to Pie	---LLL--	4
 A Killer Among Us	LLLLL-LL	4
 A Little Chat	-LLLL-LL	4
@@ -122,10 +124,11 @@ Abzan Monument	LLLLL-LL	4
 Abzan Runemark	-LLLLL--	4
 Abzan Skycaptain	-LLLLL--	4
 Academic Ascent	LLLLLLLL	4
-Academic Dispute	-LLLL-LL	4
+Academic Dispute	-BLLL-LL	4
 Academic Probation	-LLLL-LL	4
 Academy Drake	-LLLLLLL	4
 Academy Elite	---LL---	4
+Academy Instructor	LLLLL-LL	4
 Academy Journeymage	-LLLLLLL	4
 Academy Loremaster	-LLLL-LL	4
 Academy Manufactor	--LLL-LL	4
@@ -249,6 +252,7 @@ Adventurers' Guildhouse	---LL---	4
 Adventuring Gear	LLLLLLLL	4
 Adventurous Eater // Have a Bite	LLLLLLLL	4
 Adventurous Impulse	-LLLLLLL	4
+Adversary by Algorithm	LLLLL-LL	4
 Adverse Conditions	-LLLL---	4
 Advice from the Fae	--LLL---	4
 Advocate of the Beast	-LLLLLLL	4
@@ -602,6 +606,7 @@ Alesha's Vanguard	-LLLLL--	4
 Alesha, Who Laughs at Fate	LLLLL-LL	4
 Alesha, Who Smiles at Death	-LLLL-LL	4
 Alex Wilder, Runaway	---LL-LL	4
+Alexander, Ship's Fool	---LL---	4
 Alexi's Cloak	---LLL--	4
 Alexi, Zephyr Mage	---LL---	4
 Alexios, Deimos of Kosmos	--LLL---	4
@@ -623,6 +628,7 @@ Alirios, Enraptured	-LLLL-LL	4
 Alisaie Leveilleur	---LL---	4
 Alistair, the Brigadier	---LL---	4
 Alive // Well	-LLLL-LL	4
+All Good Things...	LLLLL-LL	4
 All Hallow's Eve	---LL---	4
 All Is Dust	--LLL---	4
 All Suns' Dawn	--LLL---	4
@@ -704,7 +710,8 @@ Alter Reality	---LL---	4
 Altered Ego	-LLLL-LL	4
 Aluren	---LL---	4
 Always Watching	-LLLL-LL	4
-Amalia Benavides Aguirre	LBLLL-LL	4
+Amalia Benavides Aguirre	LLLLL-LL	4
+Amanda Grayson, Logic's Link	---LL---	4
 Amarant Coral	---LL---	4
 Amaranthine Wall	-LLLL-LL	4
 Amareth, the Lustrous	---LL---	4
@@ -714,6 +721,7 @@ Amazing Acrobatics	LLLLLLLL	4
 Amazing Alliance	---LL---	4
 Amazing Spider-Girl	---LL-LL	4
 Ambassador Blorpityblorpboop	---BB---	4
+Ambassador K'Ehleyr	---LL---	4
 Ambassador Laquatus	--LLL---	4
 Ambassador Oak	--LLLLLL	4
 Ambassador of Evendo	------LL	4
@@ -730,6 +738,7 @@ Ambitious Farmhand // Seasoned Cathar	-LLLL-LL	4
 Ambling Stormshell	LLLLL-LL	4
 Ambrosia Whiteheart	LLLLL-LL	4
 Ambulatory Edifice	-LLLL-LL	4
+Ambulatory Reactor	---LL---	4
 Ambuscade	-LLLLL--	4
 Ambuscade Shaman	-LLLL---	4
 Ambush	---LLL--	4
@@ -748,6 +757,7 @@ Ammit Eternal	-LLLL-LL	4
 Amnesia	---LL---	4
 Amoeboid Changeling	--LLLL--	4
 Amok	---LL---	4
+Amok Time	LLLLL-LL	4
 Amonkhet Raceway	LLLLL-LL	4
 Amorphous Axe	--LLLLLL	4
 Amped Raptor	--BLL-LL	4
@@ -850,7 +860,9 @@ Ancient Tomb	---LL-BL	4
 Ancient Vendetta	LLLLL-LL	4
 Ancient Ziggurat	--LLL-LL	4
 And They Shall Know No Fear	---LL---	4
+Andoria	LLLLLLLL	4
 Andradite Leech	---LL---	4
+Andromedan Automatons	LLLLLLLL	4
 Andúril, Flame of the West	--LLL-LL	4
 Andúril, Narsil Reforged	---LL-LL	4
 Anep, Vizier of Hazoret	---LL-LL	4
@@ -999,12 +1011,14 @@ Ant-Man, Elusive Avenger	---LL---	4
 Ant-Man, Reformed Rogue	---LL-LL	4
 Ant-Man, Scott Lang	---LLLLL	4
 Antagonism	---LL---	4
+Antagonist Incorporator	LLLLL-LL	4
 Antagonize	-LLLLLLL	4
 Anthem of Champions	LLLLL-LL	4
 Anthem of Rakdos	--LLL---	4
 Anthousa, Setessan Hero	-LLLL---	4
 Anthropede	LLLLLLLL	4
 Anthroplasm	---LL---	4
+Anthropological Mission	LLLLL-LL	4
 Anti-Magic Aura	---LLL--	4
 Anti-Venom, Horrifying Healer	LLLLL-LL	4
 Anticausal Vestige	LLLLL-LL	4
@@ -1269,7 +1283,7 @@ Arctic Merfolk	---LLL--	4
 Arctic Nishoba	--LLL---	4
 Arctic Treeline	-LLLLLLL	4
 Arctic Wolves	---LL---	4
-Arcum Dagsson	--LLL---	4
+Arcum Dagsson	--LLL-LL	4
 Arcum's Astrolabe	--BBLB--	4
 Arcum's Sleigh	---LL---	4
 Arcum's Weathervane	---LL---	4
@@ -1391,6 +1405,7 @@ Arms Dealer	--LLL---	4
 Arms Race	-LLLL-LL	4
 Arms Scavenger	------LL	4
 Arms of Hadar	---LLL--	4
+Armus, Skin of Evil	LLLLL-LL	4
 Army Ants	---LL---	4
 Army of Allah	---LLL--	4
 Army of the Damned	--LLL-LL	4
@@ -1433,6 +1448,7 @@ Artificer's Dragon	-LLLL-LL	4
 Artificer's Epiphany	-LLLLL--	4
 Artificer's Hex	-LLLL---	4
 Artificer's Intuition	--LLL---	4
+Artificial Anomaly	LLLLL-LL	4
 Artificial Evolution	---LL---	4
 Artifist Acumen	LLLLLLLL	4
 Artillerize	--LLLL--	4
@@ -1539,6 +1555,7 @@ Assassin's Strike	-LLLL-LL	4
 Assassin's Trophy	LLLLL-LL	4
 Assassinate	--LLLL--	4
 Assault // Battery	--LLL---	4
+Assault Drone	LLLLLLLL	4
 Assault Formation	-LLLL-LL	4
 Assault Griffin	-LLLLL--	4
 Assault Intercessor	---LL---	4
@@ -1555,11 +1572,14 @@ Assemble the Rank and Vile	---BBB--	4
 Assemble the Team	------LL	4
 Assembled Alphas	-LLLL-LL	4
 Assembly Hall	---LL---	4
+Assembly Specialist	LLLLL-LL	4
 Assembly-Worker	--LLLL--	4
 Assert Authority	--LLL---	4
 Assert Perfection	LLLLLLLL	4
 Assimilate Essence	-LLLLLLL	4
+Assimilate the Wounded	---LL---	4
 Assimilation Aegis	LLLLL-LL	4
+Assimilation Assessor	---LL---	4
 Assure // Assemble	-LLLL-LL	4
 Astarion's Thirst	---LL---	4
 Astarion, the Decadent	---LL-LL	4
@@ -1576,6 +1596,7 @@ Astral Wingspan	-LLLL-LL	4
 Astrid Peth	---LL---	4
 Astrolabe	---LLL--	4
 Astrologian's Planisphere	LLLLL-LL	4
+Astute Terraformer	LLLLLLLL	4
 Asylum Visitor	-LLLL-LL	4
 Asymmetry Sage	------LL	4
 At Knifepoint	LLLLL-LL	4
@@ -1708,6 +1729,7 @@ Authority of the Consuls	LLLLL-LL	4
 Autochthon Wurm	--LLL---	4
 Automated Artificer	-LLLLLLL	4
 Automated Assembly Line	---LL---	4
+Automated Warfare System	LLLLLLLL	4
 Automatic Librarian	-LLLLLLL	4
 Auton Soldier	---LL---	4
 Autonomous Assembler	-LLLL-LL	4
@@ -1899,6 +1921,7 @@ Azure Fleet Admiral	---LLL--	4
 Azure Mage	--LLL---	4
 Azusa's Many Journeys // Likeness of the Seeker	-LLLL-LL	4
 Azusa, Lost but Seeking	-LLLL-LL	4
+B'Elanna Torres, Scrapper	---LL---	4
 Ba Sing Se	LLLLL-LL	4
 Baaallerina	---BB---	4
 Baba Lysaga, Night Witch	---LL-LL	4
@@ -1924,7 +1947,8 @@ Bad Deal	-LLLL-LL	4
 Bad Moon	--LLL---	4
 Bad River	---LL---	4
 Badgermole	LLLLLLLL	4
-Badgermole Cub	BLLLL-LL	4
+Badgermole Cub	BBLLL-LL	4
+Badgey, Malicious Glitch	---LL-LL	4
 Badlands	---LL---	4
 Badlands Revival	LLLLL-LL	4
 Baeloth Barrityl, Entertainer	---LL---	4
@@ -1940,6 +1964,7 @@ Bail Out	------LL	4
 Baird, Argivian Recruiter	-LLLL-LL	4
 Baird, Steward of Argive	-LLLL-LL	4
 Baithook Angler // Hook-Haunt Drifter	-LLLLLLL	4
+Bajor	LLLLLLLL	4
 Bake into a Pie	LLLLLLLL	4
 Bakersbane Duo	LLLLLLLL	4
 Baki's Curse	---LL---	4
@@ -1952,6 +1977,7 @@ Balamb T-Rexaur	LLLLLLLL	4
 Balan, Wandering Knight	---LL---	4
 Balance	---BR---	4
 Balance of Power	--LLL---	4
+Balance of Terror	---LL---	4
 Balancing Act	---LL---	4
 Baldin, Century Herdmaster	---LL---	4
 Baldur's Gate	---LL-LL	4
@@ -2177,7 +2203,7 @@ Basilica Stalker	LLLLLLLL	4
 Basilisk Collar	LLLLL-LL	4
 Basilisk Gate	---LLL--	4
 Basim Ibn Ishaq	--LLL---	4
-Basking Broodscale	--LLLBLL	4
+Basking Broodscale	--BLLBLL	4
 Basking Capybara	LLLLLLLL	4
 Basking Rootwalla	---LLL--	4
 Basri Ket	-LLLL-LL	4
@@ -2196,6 +2222,7 @@ Bastion Protector	---LL---	4
 Bastion of Remembrance	-LLLL-LL	4
 Bat Colony	LLLLL-LL	4
 Bat Whisperer	-LLLLLLL	4
+Bat'leth	LLLLL-LL	4
 Bathe in Dragonfire	-LLLLLLL	4
 Bathe in Light	--LLL---	4
 Baton of Courage	--LLLL--	4
@@ -2235,10 +2262,12 @@ Battle for Bretagard	-LLLL-LL	4
 Battle of Frost and Fire	-LLLL-LL	4
 Battle of Hoover Dam	---LL---	4
 Battle of Wits	--LLL---	4
+Battle of Wolf 359	---LL-LL	4
 Battle-Mad Ronin	--LLLL--	4
 Battle-Rage Blessing	-LLLLLLL	4
 Battle-Rattle Shaman	LLLLLLLL	4
 Battle-Scarred Goblin	--LLLLLL	4
+Battle-Scarred Survivalist	LLLLLLLL	4
 Battlefield Butcher	-LLLL-LL	4
 Battlefield Forge	-LLLL-LL	4
 Battlefield Improvisation	--LLLL--	4
@@ -2327,6 +2356,7 @@ Bebop & Rocksteady	LLLLL-LL	4
 Bebop, Skull & Crossbones	---LL-LL	4
 Bebop, Warthog Warrior	LLLLLLLL	4
 Beck // Call	-LLLL---	4
+Beckett Mariner, Impetuous Ensign	LLLLL-LL	4
 Beckon Apparition	-LLLLL--	4
 Beckoning Will-o'-Wisp	---LL---	4
 Become Anonymous	--LLL---	4
@@ -2431,6 +2461,7 @@ Benevolent Hydra	---LL---	4
 Benevolent Offering	---LL---	4
 Benevolent River Spirit	LLLLL-LL	4
 Benevolent Unicorn	---LLL--	4
+Benjamin Sisko, Besieged	---LL-LL	4
 Bennie Bracks, Zoologist	---LL---	4
 Benthic Anomaly	---LL---	4
 Benthic Behemoth	---LL---	4
@@ -2478,6 +2509,7 @@ Betrayal of Flesh	--LLL---	4
 Betrayer's Bargain	LLLLL-LL	4
 Betrothed of Fire	---LLL--	4
 Better Offer	------LL	4
+Beverly Crusher, Ship's Doctor	---LL---	4
 Bewilder	--LLLL--	4
 Bewildering Blizzard	LLLLL-LL	4
 Bewitching Leechcraft	--LLLLLL	4
@@ -2533,6 +2565,7 @@ Binding Grasp	---LL---	4
 Binding Mummy	-LLLLLLL	4
 Binding Negotiation	LLLLL-LL	4
 Binding the Old Gods	-LLLL-LL	4
+Bio-Asset Allocator	---LL-LL	4
 Bioengineered Future	LLLLL-LL	4
 Bioessence Hydra	-LLLL-LL	4
 Biogenic Ooze	-LLLL-LL	4
@@ -2690,6 +2723,7 @@ Blaster, Combat DJ // Blaster, Morale Booster	---LL---	4
 Blastfire Bolt	-LLLLL--	4
 Blasting Station	--LLL---	4
 Blastoderm	---LLL--	4
+Blastoneuron	LLLLL-LL	4
 Blatant Thievery	---LL---	4
 Blaze	--LLL---	4
 Blaze Commando	-LLLL---	4
@@ -2885,6 +2919,7 @@ Blood on the Snow	-LLLL-LL	4
 Blood-Chin Fanatic	-LLLL---	4
 Blood-Chin Rager	-LLLL---	4
 Blood-Cursed Knight	-LLLL---	4
+Blood-Sport Champion	---LL---	4
 Blood-Toll Harpy	-LLLLL--	4
 Bloodboil Sorcerer	---LL---	4
 Bloodbond March	--LLL---	4
@@ -3024,6 +3059,7 @@ Boar Umbra	--LLL---	4
 Boar-q-pine	LLLLLLLL	4
 Board the Weatherlight	-LLLL-LL	4
 Boarded Window	-LLLL-LL	4
+Boarding Action	LLLLLLLL	4
 Boarding Party	---LLL--	4
 Boareskyr Tollkeeper	------LL	4
 Boartusk Liege	--LLL---	4
@@ -3227,6 +3263,10 @@ Boreal Griffin	--LLLL--	4
 Boreal Outrider	-LLLL-LL	4
 Boreal Shelf	--LLL---	4
 Boreas Charger	---LL---	4
+Borg Cube	LLLLL-LL	4
+Borg Incursion	---LL---	4
+Borg Queen, Perfection Manifest	---LL-LL	4
+Borg Scout Sphere	---LL---	4
 Boris Devilboon	---LL---	4
 Born to Drive	-LLLL-LL	4
 Borne Upon a Wind	--LLL-LL	4
@@ -3318,6 +3358,7 @@ Brace for Impact	--LLL---	4
 Brackish Blunder	LLLLLLLL	4
 Brackish Trudge	-LLLL-LL	4
 Brackwater Elemental	--LLLL--	4
+Brad Boimler, Eager Ensign	LLLLL-LL	4
 Brago's Favor	---BBB--	4
 Brago's Representative	---LLL--	4
 Brago, King Eternal	---LL---	4
@@ -3363,6 +3404,7 @@ Branch of Vitu-Ghazi	LLLLL-LL	4
 Branchblight Stalker	-LLLLLLL	4
 Branching Bolt	--LLLL--	4
 Branching Evolution	--LLL-LL	4
+Branching Timeline	LLLLL-LL	4
 Branchloft Pathway // Boulderloft Pathway	-LLLL-LL	4
 Branchsnap Lorian	---LL---	4
 Brand	---LL---	4
@@ -3395,6 +3437,7 @@ Brawler's Plate	-LLLL---	4
 Brawn	---LL---	4
 Brawn, Amadeus Cho	---LL-LL	4
 Brazen Blademaster	LLLLLLLL	4
+Brazen Bluff	LLLLL-LL	4
 Brazen Boarding	------LL	4
 Brazen Borrower // Petty Theft	-LLLL-LL	4
 Brazen Buccaneers	-LLLLLLL	4
@@ -3963,6 +4006,7 @@ Canopy Stalker	-LLLL-LL	4
 Canopy Surge	---LL---	4
 Canopy Tactician	-LLLL-LL	4
 Canopy Vista	-LLLL-LL	4
+Cantankerous Captain	LLLLLLLL	4
 Cantankerous Keepers	LLLLL-LL	4
 Cantivore	---LL---	4
 Cantor of the Refrain	------LL	4
@@ -4004,14 +4048,23 @@ Captain America, Super-Soldier	LLLLL-LL	4
 Captain America, Team Leader	---LL-LL	4
 Captain America, Unbowed	---LL-LL	4
 Captain America, Wings of Freedom	LLLLL-LL	4
+Captain Benjamin Sisko	LLLLL-LL	4
 Captain Eberhart	------LL	4
 Captain Howler, Sea Scourge	LLLLL-LL	4
+Captain James T. Kirk	LLLLL-LL	4
+Captain Janeway, Endgame	---LL-LL	4
+Captain Jean-Luc Picard	LLLLL-LL	4
+Captain Jonathan Archer	LLLLL-LL	4
+Captain Kathryn Janeway	LLLLL-LL	4
+Captain Kirk, Boldly Going	---LL-LL	4
 Captain Lannery Storm	-LLLL-LL	4
 Captain Mar-Vell, Space-Born	LLLLL-LL	4
 Captain Marvel, Apex Avenger	---LL-LL	4
 Captain Marvel, Earth's Protector	LLLLL-LL	4
 Captain Marvel, Shooting Star	---LL-LL	4
+Captain Michael Burnham	LLLLL-LL	4
 Captain N'ghathrod	---LL---	4
+Captain Pike, Fullness of Time	LLLLL-LL	4
 Captain Rex Nebula	---LL---	4
 Captain Ripley Vance	--LLL-LL	4
 Captain Sisay	---LL-LL	4
@@ -4025,6 +4078,7 @@ Captain's Claws	-LLLL---	4
 Captain's Defense	---LLLLL	4
 Captain's Hook	-LLLL-LL	4
 Captain's Maneuver	---LL---	4
+Captain's Tutelage	LLLLLLLL	4
 Captivating Cave	LLLLLLLL	4
 Captivating Crew	-LLLL-LL	4
 Captivating Crossroads	------LL	4
@@ -4047,6 +4101,7 @@ Caravan Escort	--LLLL--	4
 Caravan Hurda	--LLLL--	4
 Caravan Vigil	--LLLL--	4
 Carbonize	---LLL--	4
+Cardassia Prime	LLLLLLLL	4
 Careening Mine Cart	LLLLL-LL	4
 Carefree Swinemaster	---LLL--	4
 Careful Consideration	--LLL---	4
@@ -4358,7 +4413,10 @@ Cerulean Wyvern	---LL---	4
 Cessation	---LLL--	4
 Ceta Disciple	---LLL--	4
 Ceta Sanctuary	---LL---	4
+Cetacean Ops	LLLLLLLL	4
 Cetavolver	---LL---	4
+Ceti Eel	---LLLLL	4
+Cha'DIch Investigator	LLLLLLLL	4
 Chain Assassination	--LLL---	4
 Chain Devil	---LLLLL	4
 Chain Lightning	---LLLLL	4
@@ -4424,6 +4482,7 @@ Champions of the Shoal	LLLLL-LL	4
 Chance Encounter	--LLL---	4
 Chance for Glory	-LLLL-LL	4
 Chance-Met Elves	--LLLLLL	4
+Chancellor Gorkon	---LL---	4
 Chancellor of Tales	LLLLL-LL	4
 Chancellor of the Annex	--LLL---	4
 Chancellor of the Dross	--LLL---	4
@@ -4584,6 +4643,7 @@ Cheerful Osteomancer // Raise Dead	LLLLLLLL	4
 Cheering Crowd	LLLLL-LL	4
 Cheering Fanatic	---LL---	4
 Chef's Kiss	--LLL---	4
+Chekov and McCoy	---LL---	4
 Chelonian Tackle	LLLLL-LL	4
 Chemister's Insight	-LLLL-LL	4
 Chemister's Trick	-LLLLL--	4
@@ -4591,6 +4651,9 @@ Cherished Hatchling	-LLLL-LL	4
 Chevill, Bane of Monsters	-LLLL-LL	4
 Chicken Troupe	---BBB--	4
 Chief Engineer	-LLLL---	4
+Chief Kyle, Transporter Tech	---LL---	4
+Chief Miles O'Brien	---LL---	4
+Chief Montgomery Scott	---LL---	4
 Chief Warg's Company	LLLLL-LL	4
 Chief of the Edge	-LLLL-LL	4
 Chief of the Foundry	-LLLL-LL	4
@@ -4679,6 +4742,7 @@ Chorus of the Conclave	--LLL---	4
 Chorus of the Tides	-LLLLL--	4
 Chosen by Heliod	-LLLLLLL	4
 Chosen of Markov // Markov's Servant	--LLLL--	4
+Christine Chapel, Combat Medic	---LL---	4
 Chromanticore	-LLLL-LL	4
 Chromatic Armor	---LL---	4
 Chromatic Lantern	-LLLL-LL	4
@@ -4825,6 +4889,8 @@ Clash of Realities	--LLL---	4
 Clash of Titans	-LLLL-LL	4
 Clash of Wills	-LLLL---	4
 Clash of the Eikons	LLLLL-LL	4
+Class-4 Tactical Cube	---LL---	4
+Class-F Shuttlecraft	LLLLLLLL	4
 Clattering Augur	--LLL-LL	4
 Clattering Skeletons	-LLLLLLL	4
 Claustrophobia	-LLLLL--	4
@@ -4871,6 +4937,7 @@ Cleric Class	-LLLL-LL	4
 Cleric of Chill Depths	-LLLLLLL	4
 Cleric of Life's Bond	-LLLL-LL	4
 Cleric of the Forward Order	-LLLLL--	4
+Cleveland Booker, Empath	LLLLL-LL	4
 Clever Concealment	---LL---	4
 Clever Conjurer	-LLLLLLL	4
 Clever Impersonator	-LLLL-LL	4
@@ -4896,6 +4963,7 @@ Clive's Hideaway	LLLLL-LL	4
 Clive, Ifrit's Dominant // Ifrit, Warden of Inferno	LLLLL-LL	4
 Cloak and Dagger	--LLL---	4
 Cloak and Dagger, Entwined	LLLLL-LL	4
+Cloak and Phaser	LLLLL-LL	4
 Cloak of Confusion	---LLL--	4
 Cloak of Feathers	---LLL--	4
 Cloak of Invisibility	---LLL--	4
@@ -4923,6 +4991,7 @@ Clockwork Steed	---LLL--	4
 Clockwork Swarm	---LLL--	4
 Clockwork Vorrac	--LLL---	4
 Cloister Gargoyle	-LLLL-LL	4
+Cloistered Telepath	LLLLLLLL	4
 Cloistered Youth // Unholy Fiend	--LLL---	4
 Clone	-LLLL-LL	4
 Clone Crafter	------LL	4
@@ -4984,6 +5053,8 @@ Clowning Around	---LLL--	4
 Clutch of Currents	-LLLLLLL	4
 Clutch of Undeath	---LLL--	4
 Clutch of the Undercity	--LLL---	4
+Cmdr. Troi, Outgoing Empath	---LL---	4
+Co-Option Adjutant	---LL---	4
 Coal Golem	---LLL--	4
 Coal Stoker	--LLLL--	4
 Coalborn Entity	---LL---	4
@@ -5057,6 +5128,7 @@ Coin of Mastery	---LL---	4
 Cold Case Cracker	LLLLLLLL	4
 Cold Snap	---LL---	4
 Cold Storage	---LL---	4
+Cold-Blooded Crew	LLLLLLLL	4
 Cold-Eyed Selkie	--LLL---	4
 Cold-Water Snapper	-LLLLLLL	4
 Coldsteel Heart	--LLL-LL	4
@@ -5067,14 +5139,17 @@ Coliseum Behemoth	LLLLL-LL	4
 Collapsing Borders	---LL---	4
 Collar the Culprit	-LLLLLLL	4
 Collateral Damage	-LLLLLLL	4
+Collation Trimatrix	LLLLL-LL	4
 Collected Company	-LLLL-LL	4
 Collected Conjuring	--LLL-LL	4
 Collective Blessing	-LLLL---	4
 Collective Brutality	-LLLL-LL	4
 Collective Defiance	-LLLL-LL	4
+Collective Drone	LLLLL-LL	4
 Collective Effort	-LLLL-LL	4
 Collective Inferno	LLLLL-LL	4
 Collective Nightmare	-LLLL-LL	4
+Collective Override	---LL---	4
 Collective Resistance	--LLL-LL	4
 Collective Restraint	---LL---	4
 Collective Unconscious	--LLL---	4
@@ -5094,6 +5169,7 @@ Colos Yearling	---LLL--	4
 Colossadactyl	LLLLL-LL	4
 Colossal Badger // Dig Deep	---LLL--	4
 Colossal Chorus	------LL	4
+Colossal Clone Master	---LL---	4
 Colossal Collision	---LLLLL	4
 Colossal Dreadmask	--LLLLLL	4
 Colossal Dreadmaw	-LLLLLLL	4
@@ -5115,6 +5191,7 @@ Colossus of Sardia	--LLL-LL	4
 Colossus of the Blood Age	LLLLL-LL	4
 Colossus, Steel Stalwart	---LL-LL	4
 Coma Veil	--LLLL--	4
+Combadge	LLLLL-LL	4
 Combat Calligrapher	---LL---	4
 Combat Celebrant	-LLLL-LL	4
 Combat Courier	-LLLLLLL	4
@@ -5140,7 +5217,10 @@ Coming Attraction	---BBB--	4
 Coming In Hot	-LLLLLLL	4
 Command Beacon	---LL-LL	4
 Command Bridge	LLLLLLLL	4
+Command Chair	---LL---	4
+Command Decision	LLLLLLLL	4
 Command Performance	---BBB--	4
+Command Subadjunct	LLLLL-LL	4
 Command Tower	-LLLLLLL	4
 Command of Unsummoning	---LL---	4
 Command the Dreadhorde	-LLLL-LL	4
@@ -5151,7 +5231,10 @@ Commander Eesha	---LL---	4
 Commander Greven il-Vec	---LL---	4
 Commander Liara Portyr	---LL---	4
 Commander Mustard	---LL---	4
+Commander Raffi Musiker	LLLLL-LL	4
 Commander Sofia Daguerre	---LL---	4
+Commander Spock	---LL-LL	4
+Commander William Riker	---LL-LL	4
 Commander's Authority	--LLL---	4
 Commander's Insight	---LL---	4
 Commander's Insignia	---LL---	4
@@ -5168,6 +5251,7 @@ Commodore Guff	---LL---	4
 Common Bond	-LLLLL--	4
 Common Cause	---LL---	4
 Common Crook	LLLLLLLL	4
+Common Goal	LLLLLLLL	4
 Communal Brewing	---LL---	4
 Commune with Beavers	LLLLLLLL	4
 Commune with Dinosaurs	-LLLLLLL	4
@@ -5274,6 +5358,7 @@ Conquering Manticore	--LLL---	4
 Conqueror's Flail	---LL-LL	4
 Conqueror's Galleon // Conqueror's Foothold	-LLLL-LL	4
 Conqueror's Pledge	--LLL---	4
+Conquest Mission	LLLLL-LL	4
 Conscripted Infantry	-LLLLLLL	4
 Consecrate // Consume	-LLLL-LL	4
 Consecrate Land	--LLL---	4
@@ -5282,6 +5367,7 @@ Consecrated by Blood	-LLLL---	4
 Conservator	---LL---	4
 Conservatory	---LL---	4
 Consider	-LLLLLLL	4
+Consider the Prime Directive	LLLLLLLL	4
 Consign // Oblivion	-LLLL-LL	4
 Consign to Dream	--LLLL--	4
 Consign to Dust	-LLLL---	4
@@ -5291,6 +5377,7 @@ Conspicuous Snoop	-LLLL-LL	4
 Conspiracy	--LLL---	4
 Conspiracy Theorist	-LLLL-LL	4
 Conspiracy Unraveler	LLLLL-LL	4
+Constable Odo	LLLLL-LL	4
 Constable of the Realm	--LLL---	4
 Constant Mists	---LL---	4
 Constricting Sliver	-LLLL---	4
@@ -5824,6 +5911,7 @@ Cry of Contrition	--LLLL--	4
 Cry of the Carnarium	-LLLL-LL	4
 Cryoclasm	--LLL---	4
 Cryogen Relic	LLLLLLLL	4
+Cryogenic Stasis	---LLLLL	4
 Cryoshatter	LLLLLLLL	4
 Cryotheory Adept	LLLLLLLL	4
 Crypsis	-LLLLL--	4
@@ -5881,6 +5969,7 @@ Crystal Vein	---LL---	4
 Crystal, Inhuman Princess	---LL---	4
 Crystalline Armor	---LL-LL	4
 Crystalline Crawler	---LL---	4
+Crystalline Entity	LLLLL-LL	4
 Crystalline Giant	-LLLL-LL	4
 Crystalline Nautilus	-LLLL---	4
 Crystalline Resonance	---LL---	4
@@ -5889,6 +5978,7 @@ Crystallization	--LLLL--	4
 Cuboid Colony	LLLLL-LL	4
 Cubwarden	-LLLL-LL	4
 Cudgel Troll	--LLL---	4
+Culber and Stamets, Star-Crossed	LLLLL-LL	4
 Culling Dais	--LLL---	4
 Culling Drone	-LLLLL--	4
 Culling Mark	-LLLLL--	4
@@ -6014,6 +6104,7 @@ Cursed Windbreaker	LLLLL-LL	4
 Cursed Wombat	--LLL-LL	4
 Curtain of Light	--LLLL--	4
 Curtains' Call	---LL---	4
+Curzon Dax, Bound by Blood	---LL---	4
 Custodi Lich	---LL---	4
 Custodi Peacekeeper	---LLL--	4
 Custodi Soulbinders	---LL---	4
@@ -6043,6 +6134,7 @@ Cyberdrive Awakener	---LL-LL	4
 Cyberman Patrol	---LL---	4
 Cybermat	---LL---	4
 Cybermen Squadron	---LL---	4
+Cybernetic Specialist	LLLLLLLL	4
 Cybernetica Datasmith	---LL---	4
 Cybership	---LL---	4
 Cycle of Life	---LL---	4
@@ -6076,6 +6168,10 @@ Círdan the Shipwright	---LL---	4
 D'Avenant Archer	---LLL--	4
 D'Avenant Healer	--LLLL--	4
 D'Avenant Trapper	-LLLLLLL	4
+D'Ghor Bloodletter	LLLLL-LL	4
+D'Vana Tendi, Optimistic Ensign	LLLLL-LL	4
+D-7 Battle Cruiser	LLLLL-LL	4
+DOT-7 Repair Squad	LLLLLLLL	4
 Dack Fayden	---LL-LL	4
 Dack Fayden, Helping Hand	---LL---	4
 Dack's Duplicate	---LL---	4
@@ -6090,6 +6186,7 @@ Daggerfang Duo	LLLLLLLL	4
 Daggermaw Megalodon	LLLLLLLL	4
 Daggersail Aeronaut	-LLLLLLL	4
 Daghatar the Adamant	-LLLL---	4
+Dahar Master	LLLLLLLL	4
 Dai Li Agents	LLLLL-LL	4
 Dai Li Censor	---LLLLL	4
 Dai Li Indoctrination	LLLLLLLL	4
@@ -6107,6 +6204,7 @@ Dakmor Salvage	--LLL---	4
 Dakmor Scorpion	---LLL--	4
 Dakmor Sorceress	---LL---	4
 Dakra Mystic	-LLLL---	4
+Dal R'El, Augment Orphan	LLLLL-LL	4
 Dalakos, Crafter of Wonders	-LLLL-LL	4
 Dalek Drone	---LL---	4
 Dalek Squadron	---LL---	4
@@ -6141,6 +6239,7 @@ Dancing Sword	-LLLL-LL	4
 Dancing from Dark to Dawn	LLLLL-LL	4
 Dandân	--LLLL--	4
 Dangerous Wager	--LLLL--	4
+Daniels, Temporal Agent	LLLLL-LL	4
 Danitha Capashen, Paragon	-LLLL-LL	4
 Danitha, Benalia's Hope	-LLLL-LL	4
 Danitha, New Benalia's Light	-LLLL-LL	4
@@ -6275,6 +6374,11 @@ Daru Warchief	---LL---	4
 Darwin, Adaptive Mutant	---LL-LL	4
 Dash Hopes	--LLLL--	4
 Dashing Bloodsucker	LLLLL-LL	4
+Data, Exploring Humanity	---LL-LL	4
+Data, New Life	LLLLL-LL	4
+Data, Professor of Humanities	---LL---	4
+Dathon and Picard at El-Adrel	LLLLLLLL	4
+Dathon, His Heart Open	LLLLL-LL	4
 Daughter of Autumn	---LL---	4
 Daughter of the Deep	---LL-LL	4
 Daunting Defender	---LLL--	4
@@ -6302,6 +6406,7 @@ Dauthi Slayer	--LLLL--	4
 Dauthi Trapper	---LL---	4
 Dauthi Voidwalker	--LLL-LL	4
 Dauthi Warlord	---LL---	4
+David and Carol Marcus, Creators	LLLLL-LL	4
 Davriel's Shadowfugue	-LLLLLLL	4
 Davriel's Withering	------LL	4
 Davriel, Rogue Shadowmage	-LLLL-LL	4
@@ -6371,6 +6476,7 @@ Dazzling Ramparts	-LLLL-LL	4
 Dazzling Reflection	-LLLLL--	4
 Dazzling Sphinx	---LL---	4
 Dazzling Theater // Prop Room	LLLLL-LL	4
+De-evolve	LLLLL-LL	4
 Dead // Gone	--LLLL--	4
 Dead Before Sunrise	---LL---	4
 Dead Drop	-LLLL-LL	4
@@ -6425,6 +6531,7 @@ Deafening Clarion	-LLLL-LL	4
 Deafening Silence	-LLLL-LL	4
 Deal Broker	---LL---	4
 Deal Gone Bad	-LLLLLLL	4
+Deanna Troi, Psychic Counsel	LLLLL-LL	4
 Dearly Departed	--LLL---	4
 Death Baron	LLLLL-LL	4
 Death Begets Life	LLLLL-LL	4
@@ -6435,6 +6542,7 @@ Death Cultist	--LLLL--	4
 Death Denied	--LLLL--	4
 Death Frenzy	-LLLL-LL	4
 Death Grasp	---LL---	4
+Death Is Irrelevant	LLLLL-LL	4
 Death Kiss	---LL---	4
 Death Match	---LL---	4
 Death Mutation	---LL---	4
@@ -6551,7 +6659,7 @@ Decoy Gambit	---LL---	4
 Decoy Ploy	LLLLLLLL	4
 Decree of Annihilation	---LL---	4
 Decree of Justice	--LLL-LL	4
-Decree of Pain	---LL---	4
+Decree of Pain	---LL-LL	4
 Decree of Savagery	---LL---	4
 Decree of Silence	---LL---	4
 Dedicated Commons	LLLLLLLL	4
@@ -6568,6 +6676,8 @@ Deep Freeze	-LLLLLLL	4
 Deep Gnome Terramancer	---LL---	4
 Deep Goblin Skulltaker	LLLLLLLL	4
 Deep Reconnaissance	---LL---	4
+Deep Space 9	LLLLL-LL	4
+Deep Space Scan	LLLLL-LL	4
 Deep Spawn	---LL---	4
 Deep Water	---LLL--	4
 Deep Wood	---LL---	4
@@ -6618,6 +6728,7 @@ Defender of the Order	---LL---	4
 Defenders of Humanity	---LL---	4
 Defenestrate	-LLLLLLL	4
 Defenestrated Phantom	LLLLLLLL	4
+Defense Force Aggressor	---LLLLL	4
 Defense Grid	--LLL-LL	4
 Defense of the Heart	---LL-LL	4
 Defensive Formation	---LL---	4
@@ -6676,6 +6787,7 @@ Delina, Wild Mage	-LLLL-LL	4
 Delirium	---LL---	4
 Delirium Skeins	--LLLL--	4
 Deliver Unto Evil	-LLLL-LL	4
+Deliver from Chaos	---LL---	4
 Delivery Moogle	LLLLL-LL	4
 Delney, Streetwise Lookout	LLLLL-LL	4
 Delraich	---LL---	4
@@ -7036,6 +7148,7 @@ Dire Wolf Prowler	-LLLLLLL	4
 Dire Wolves	---LLL--	4
 Dire-Strain Rampage	-LLLL-LL	4
 Direct Current	-LLLLLLL	4
+Direct Hit	---LLLLL	4
 Director Nick Fury	---LL-LL	4
 Diregraf Captain	--LLL-LL	4
 Diregraf Colossus	-LLLL-LL	4
@@ -7144,6 +7257,7 @@ Disruptive Pitmage	---LLL--	4
 Disruptive Stormbrood // Petty Revenge	LLLLL-LL	4
 Disruptive Student	---LLL--	4
 Disruptor Flute	--LLL-LL	4
+Disruptor Pistol	---LLLLL	4
 Disruptor Wanderglyph	LLLLLLLL	4
 Disruptor of Currents	LLLLL-LL	4
 Dissatisfied Customer	---LLL--	4
@@ -7273,6 +7387,10 @@ Dominating Vampire	-LLLL-LL	4
 Dominator Drone	-LLLLL--	4
 Domineer	--LLL---	4
 Domineering Will	---LL---	4
+Dominion Assault Force	LLLLLLLL	4
+Dominion Infiltration	LLLLL-LL	4
+Dominion Saboteur	LLLLL-LL	4
+Dominion Supervisor	LLLLLLLL	4
 Dominus of Fealty	--LLL---	4
 Domri Rade	-LLLL-LL	4
 Domri's Ambush	-LLLL-LL	4
@@ -7382,8 +7500,13 @@ Downwind Ambusher	LLLLL-LL	4
 Dowsing Dagger // Lost Vale	-LLLL-LL	4
 Dowsing Device // Geode Grotto	LLLLL-LL	4
 Dowsing Shaman	--LLL---	4
+Dr. Beverly Crusher	LLLLL-LL	4
 Dr. Eggman	---LL---	4
+Dr. Joseph M'Benga	LLLLL-LL	4
+Dr. Leonard "Bones" McCoy	LLLLL-LL	4
 Dr. Madison Li	---LL---	4
+Dr. McCoy, Surly Surgeon	LLLLL-LL	4
+Dr. Pulaski, Cynical Clinician	---LL---	4
 Drach'Nyen	---LL---	4
 Draco	---LL---	4
 Dracogenesis	LLLLL-LL	4
@@ -7957,6 +8080,7 @@ Earth Surge	--LLL---	4
 Earth Tremor	---LLL--	4
 Earth Village Ruffians	LLLLLLLL	4
 Earth's Mightiest Heroes	LLLLL-LL	4
+Earth, Sector 001	LLLLLLLL	4
 Earth-Cult Elemental	-LLLLLLL	4
 Earth-Origin Yak	---LLL--	4
 Earthbender Ascension	LLLLL-LL	4
@@ -8106,6 +8230,7 @@ Eirdu, Carrier of Dawn // Isilu, Carrier of Twilight	LLLLL-LL	4
 Eivor, Battle-Ready	--LLL---	4
 Eivor, Wolf-Kissed	--LLL---	4
 Eject	LLLLL-LL	4
+Eject the Warp Core	LLLLLLLL	4
 Ekundu Cyclops	---LLL--	4
 Ekundu Griffin	---LLL--	4
 El-Hajjâj	---LL---	4
@@ -8217,6 +8342,7 @@ Elfsworn Giant	LLLLLLLL	4
 Elgaud Inquisitor	--LLLL--	4
 Elgaud Shieldmate	--LLLL--	4
 Eligeth, Crossroads Augur	---LL---	4
+Elim Garak, Simple Tailor	LLLLL-LL	4
 Eliminate	-LLLL-LL	4
 Eliminate the Competition	-LLLL---	4
 Eliminate the Impossible	LLLLL-LL	4
@@ -8390,8 +8516,11 @@ Emerge Unscathed	--LLLL--	4
 Emerge from the Cocoon	LLLLLLLL	4
 Emergence Zone	-LLLL-LL	4
 Emergency Eject	LLLLL-LL	4
+Emergency Holographic Crew	LLLLLLLL	4
+Emergency Medical Hologram	LLLLLLLL	4
 Emergency Phytomedic // Seed Suture	LLLLLLLL	4
 Emergency Powers	-LLLL-LL	4
+Emergency Regeneration	---LL---	4
 Emergency Weld	-LLLLLLL	4
 Emergent Growth	-LLLL-LL	4
 Emergent Haunting	LLLLL-LL	4
@@ -8432,7 +8561,7 @@ Emperor of Bones	--LLL-LL	4
 Emperor's Vanguard	-LLLL-LL	4
 Emporium Thopterist	------LL	4
 Empowered Autogenerator	---LL---	4
-Empress Galina	---LL---	4
+Empress Galina	---LL-LL	4
 Emptiness	LLLLL-LL	4
 Empty City Ruse	---LL-LL	4
 Empty the Catacombs	--LLL---	4
@@ -8468,6 +8597,7 @@ Enchantress's Presence	--LLL-LL	4
 Encircling Fissure	-LLLL---	4
 Enclave Cryptologist	--LLL---	4
 Enclave Elite	--LLLL--	4
+Encounter the Unknown	LLLLL-LL	4
 Encouraging Aviator // Jump	LLLLL-LL	4
 Encroach	---LL---	4
 Encroaching Dragonstorm	LLLLL-LL	4
@@ -8522,6 +8652,7 @@ Enduring Victory	-LLLLL--	4
 Enduring Vitality	LLLLL-LL	4
 Enemy of Enlightenment	-LLLL-LL	4
 Enemy of the Guildpact	--LLLL--	4
+Energize	LLLLL-LL	4
 Energizer	---LL---	4
 Energy Arc	---LL---	4
 Energy Bolt	---LL---	4
@@ -8537,7 +8668,7 @@ Enervate	---LLL--	4
 Enfeeblement	--LLLL--	4
 Enforcer Griffin	-LLLLLLL	4
 Engine Rat	LLLLLLLL	4
-Engineered Explosives	--LLL---	4
+Engineered Explosives	LLLLL-LL	4
 Engineered Might	-LLLL-LL	4
 Engineered Plague	---LL---	4
 Engulf the Shore	-LLLL---	4
@@ -8571,6 +8702,8 @@ Enraged Revolutionary	---LLL--	4
 Enraging Licid	---LL---	4
 Enshrined Memories	--LLL---	4
 Enshrouding Mist	-LLLLL--	4
+Ensign Harry Kim, Operations	---LL---	4
+Ensign Pavel Chekov	LLLLL-LL	4
 Enslave	--LLL---	4
 Enslaved Dwarf	---LLL--	4
 Enslaved Horror	---LL---	4
@@ -8591,6 +8724,7 @@ Enter the Eternities	------LL	4
 Enter the God-Eternals	-LLLL-LL	4
 Enter the Infinite	-LLLL-LL	4
 Enter the Unknown	-LLLL-LL	4
+Enterprise NX-01	LLLLL-LL	4
 Enterprising Scallywag	LLLLL-LL	4
 Enthralling Hold	-LLLL-LL	4
 Enthralling Victor	-LLLL---	4
@@ -8662,6 +8796,7 @@ Erebos, God of the Dead	-LLLL-LL	4
 Erestor of the Council	---LL---	4
 Erg Raiders	---LLL--	4
 Erhnam Djinn	---LL---	4
+Erica Ortegas, Plucky Pilot	LLLLL-LL	4
 Eriette of the Charmed Apple	LLLLL-LL	4
 Eriette's Lullaby	LLLLLLLL	4
 Eriette's Tempting Apple	LLLLL-LL	4
@@ -8839,6 +8974,7 @@ Evangel of Synthesis	-LLLL-LL	4
 Evangelize	--LLL---	4
 Evaporate	---LL---	4
 Evasive Action	---LL---	4
+Evasive Maneuvers	---LLLLL	4
 Evelyn, the Covetous	-LLLL-LL	4
 Even the Odds	--LLL---	4
 Even the Score	-LLLL-LL	4
@@ -8896,6 +9032,7 @@ Exalted Dragon	---LL---	4
 Exalted Flamer of Tzeentch	---LL---	4
 Exalted Sunborn	LLLLL-LL	4
 Exava, Rakdos Blood Witch	-LLLL---	4
+Excalbian Gamemaster	LLLLL-LL	4
 Excalibur II	LLLLL-LL	4
 Excalibur, Sword of Eden	--LLL---	4
 Excava, the Risen Past	---LL-LL	4
@@ -8936,6 +9073,7 @@ Exile into Darkness	--LLL---	4
 Exiled Boggart	--LLLL--	4
 Exiled Doomsayer	---LL---	4
 Exit Specialist	LLLLL-LL	4
+Exocomp	---LLLLL	4
 Exocrine	---LL---	4
 Exorcise	LLLLL-LL	4
 Exorcist	---LL---	4
@@ -8985,6 +9123,7 @@ Exploding Barrel	---LL---	4
 Exploding Borders	--LLLL--	4
 Exploration	---LL-LL	4
 Exploration Broodship	---LL---	4
+Exploratory Mission	LLLLL-LL	4
 Explore	--LLLLLL	4
 Explore the Underdark	---LL---	4
 Explorer's Cache	LLLLL-LL	4
@@ -9035,6 +9174,7 @@ Extract Power	---LL---	4
 Extract a Confession	LLLLLLLL	4
 Extract from Darkness	---LL---	4
 Extract the Truth	-LLLLLLL	4
+Extraction Integrant	---LL---	4
 Extraction Specialist	-LLLL-LL	4
 Extractor Demon	--LLL---	4
 Extraordinary Journey	LLLLL-LL	4
@@ -9085,6 +9225,7 @@ Ezekiel Sims, Spider-Totem	LLLLL-LL	4
 Ezio Auditore da Firenze	--LLL---	4
 Ezio, Blade of Vengeance	--LLL---	4
 Ezio, Brash Novice	--LLL---	4
+Ezri Dax, Newly Joined	---LL---	4
 Ezrim, Agency Chief	LLLLL-LL	4
 Ezuri's Archers	--LLLL--	4
 Ezuri's Brigade	--LLL---	4
@@ -9420,6 +9561,10 @@ Feather, the Redeemed	-LLLL-LL	4
 Featherbrained Filcher	LLLLL-LL	4
 Fecund Greenshell	LLLLL-LL	4
 Fecundity	--LLL---	4
+Federation Field Medic	LLLLLLLL	4
+Federation Outpost	LLLLL-LL	4
+Federation Probe	LLLLLLLL	4
+Federation Resupply	LLLLL-LL	4
 Feebleness	--LLLL--	4
 Feed the Bog	------LL	4
 Feed the Cauldron	LLLLLLLL	4
@@ -9505,8 +9650,10 @@ Feral Roar	------LL	4
 Feral Shadow	---LLL--	4
 Feral Thallid	---LLL--	4
 Feral Throwback	---LL---	4
+Ferenginar	LLLLLLLL	4
 Ferocification	LLLLL-LL	4
 Ferocious Charge	--LLLL--	4
+Ferocious Colonist	---LL---	4
 Ferocious Pup	-LLLLLLL	4
 Ferocious Tigorilla	-LLLLLLL	4
 Ferocious Werefox // Guard Change	LLLLLLLL	4
@@ -9645,6 +9792,7 @@ Final Death	-LLLLLLL	4
 Final Flare	-LLLLLLL	4
 Final Flourish	-LLLLLLL	4
 Final Fortune	---LL---	4
+Final Frontier	LLLLLLLL	4
 Final Judgment	--LLL---	4
 Final Parting	-LLLL-LL	4
 Final Payment	-LLLLLLL	4
@@ -9773,6 +9921,7 @@ Firja's Retribution	-LLLL-LL	4
 Firja, Judge of Valor	-LLLL-LL	4
 Firkraag, Cunning Instigator	---LL---	4
 Firmament Sage	-LLLL-LL	4
+First Contact	LLLLLLLL	4
 First Day of Class	-LLLLLLL	4
 First Family	---LL---	4
 First Little Pig	------LL	4
@@ -9916,6 +10065,7 @@ Fledgling Imp	---LLL--	4
 Fledgling Mawcor	--LLL---	4
 Fledgling Osprey	---LLL--	4
 Fleecemane Lion	-LLLL-LL	4
+Fleet Captain Christopher Pike	---LL---	4
 Fleet Swallower	-LLLL-LL	4
 Fleet-Footed Monk	---LLL--	4
 Fleetfeather Cockatrice	-LLLL---	4
@@ -10321,6 +10471,7 @@ Fraying Line	---LL-LL	4
 Fraying Omnipotence	-LLLL-LL	4
 Fraying Sanity	-LLLL-LL	4
 Frazzle	--LLL---	4
+Free Borg Revolutionaries	LLLLLLLL	4
 Free from Flesh	-LLLLLLL	4
 Freed from the Real	--LLLL--	4
 Freedom Fighter Recruit	---LLLLL	4
@@ -10452,6 +10603,7 @@ Fuel the Flames	LLLLL-LL	4
 Fugitive Codebreaker	LLLLL-LL	4
 Fugitive Droid	LLLLL-LL	4
 Fugitive Druid	---LL---	4
+Fugitive Listener	LLLLLLLL	4
 Fugitive Wizard	-LLLLL--	4
 Fugitive of the Judoon	---LL---	4
 Fugue	---LL---	4
@@ -10550,6 +10702,7 @@ Fíli the Pathfinder	LLLLL-LL	4
 G'raha Tia	LLLLL-LL	4
 G'raha Tia, Scion Reborn	---LL-LL	4
 Gabriel Angelfire	---LL---	4
+Gabriel Lorca, Mirror Menace	LLLLL-LL	4
 Gaddock Teeg	--LLL---	4
 Gadget Technician	LLLLLLLL	4
 Gadrak, the Crown-Scourge	-LLLL-LL	4
@@ -10573,6 +10726,7 @@ Gaea's Skyfolk	---LLL--	4
 Gaea's Touch	---LLL--	4
 Gaea's Will	--LLL---	4
 Gaelicat	LLLLLLLL	4
+Gagh Slinger	---LL---	4
 Gahiji, Honored One	---LL---	4
 Gainsay	-LLLL---	4
 Gaius van Baelsar	LLLLL-LL	4
@@ -10633,6 +10787,7 @@ Galvanic Key	--LLLL--	4
 Galvanic Relay	--LLLBLL	4
 Galvanize	LLLLLLLL	4
 Galvanizing Sawship	LLLLL-LL	4
+Galvanizing Tenor	---LL---	4
 Galvanoth	--LLL---	4
 Gamble	---LL-LL	4
 Game Over	---LL---	4
@@ -10707,6 +10862,7 @@ Gary Clone	---LL---	4
 Garza Zol, Plague Queen	--LLL---	4
 Garza's Assassin	--LLL---	4
 Gas Guzzler	LLLLL-LL	4
+Gaseous Anomaly	LLLLL-LL	4
 Gaseous Form	---LLL--	4
 Gastal Blockbuster	LLLLLLLL	4
 Gastal Raider	LLLLL-LL	4
@@ -10811,6 +10967,7 @@ Genasi Enforcers	---LLL--	4
 Genasi Rabble-Rouser	------LL	4
 Gene Pollinator	LLLLLLLL	4
 Genemorph Imago	LLLLL-LL	4
+General Chang, Cold Warrior	LLLLL-LL	4
 General Ferrous Rokiric	--LLL---	4
 General Jarkeld	---LL---	4
 General Kreat, the Boltbringer	---LL-LL	4
@@ -10834,6 +10991,8 @@ Generous Stray	-LLLLLLL	4
 Generous Visitor	-LLLL-LL	4
 Genesis	--LLL---	4
 Genesis Chamber	--LLL---	4
+Genesis Device	LLLLL-LL	4
+Genesis Effect	LLLLLLLL	4
 Genesis Hydra	-LLLL---	4
 Genesis Storm	---LL---	4
 Genesis Ultimatum	-LLLL-LL	4
@@ -10857,6 +11016,8 @@ Geology Enthusiast	-LLLL-LL	4
 Geomancer's Gambit	--LLLLLL	4
 Geometer's Arthropod	LLLLL-LL	4
 Geometric Nexus	---LL---	4
+Geordi La Forge, Innovator	---LL---	4
+Georgiou, Terran Emperor	LLLLL-LL	4
 Geosurge	--LLL---	4
 Geothermal Bog	-LLLLLLL	4
 Geothermal Crevice	---LLL--	4
@@ -10947,6 +11108,7 @@ Ghost Tactician	--LLLL--	4
 Ghost Town	---LL---	4
 Ghost Vacuum	LLLLL-LL	4
 Ghost Warden	--LLLL--	4
+Ghost of Illyria	LLLLL-LL	4
 Ghost of Ramirez DePietro	---LL---	4
 Ghost, Spectral Saboteur	LLLLL-LL	4
 Ghost-Lit Drifter	--LLL-LL	4
@@ -11022,6 +11184,7 @@ Giant Scorpion	--LLLL--	4
 Giant Shark	---LLL--	4
 Giant Slug	---LLL--	4
 Giant Solifuge	--LLL---	4
+Giant Space Amoeba	---LL---	4
 Giant Spectacle	-LLLLL--	4
 Giant Spider	-LLLLLLL	4
 Giant Strength	---LLL--	4
@@ -11072,6 +11235,7 @@ Gift of Growth	-LLLLLLL	4
 Gift of Immortality	-LLLL---	4
 Gift of Orzhova	-LLLLLLL	4
 Gift of Paradise	-LLLLLLL	4
+Gift of Perfection	---LL---	4
 Gift of Strands	--LLL-LL	4
 Gift of Strength	-LLLLLLL	4
 Gift of Tusks	-LLLL---	4
@@ -11127,6 +11291,7 @@ Gimli's Fury	--LLLLLL	4
 Gimli's Reckless Might	---LL---	4
 Gimli, Counter of Kills	--LLL-LL	4
 Gimli, Mournful Avenger	--LLL-LL	4
+Gin'tak Charge	---LLLLL	4
 Ginger, Queen of Sweets	---LL-LL	4
 Gingerbread Cabin	-LLLLLLL	4
 Gingerbread Hunter // Puny Snack	LLLLL-LL	4
@@ -11323,6 +11488,7 @@ Glory	---LL---	4
 Glory Bearers	-LLLLLLL	4
 Glory Seeker	-LLLLL--	4
 Glory of Warfare	--LLL---	4
+Glory to the Empire!	---LL---	4
 Glory-Bound Initiate	-LLLL-LL	4
 Glorybringer	-LLLL-LL	4
 Gloryheath Lynx	LLLLL-LL	4
@@ -11360,6 +11526,7 @@ Gnarled Sage	-LLLLLLL	4
 Gnarled Scarhide	-LLLL---	4
 Gnarlid Colony	LLLLLLLL	4
 Gnarlid Pack	--LLLL--	4
+Gnarling Targ	---LL---	4
 Gnarlroot Pallbearer	-LLLLLLL	4
 Gnarlroot Trapper	-LLLL---	4
 Gnarlwood Dryad	-LLLL-LL	4
@@ -11715,6 +11882,7 @@ Goring Warplow	-LLLLLLL	4
 Gorion, Wise Mentor	---LL-LL	4
 Gorm the Great	---LL---	4
 Gorma, the Gullet	---LL-LL	4
+Gorn Captain	---LLLLL	4
 Gornog, the Red Reaper	---LL-LL	4
 Goro-Goro and Satoru	---LL-LL	4
 Goro-Goro, Disciple of Ryusei	-LLLL-LL	4
@@ -11727,6 +11895,7 @@ Gothmog, Morgul Lieutenant	--LLL-LL	4
 Gouged Zealot	--LLLLLL	4
 Gourmand's Talent	---LL---	4
 Govern the Guildless	--LLL---	4
+Gowron, Eager for Battle	LLLLL-LL	4
 Graaz, Unstoppable Juggernaut	-LLLL-LL	4
 Grab the Prize	LLLLLLLL	4
 Grab the Reins	--LLL---	4
@@ -11765,6 +11934,7 @@ Grand Crescendo	---LL---	4
 Grand Entryway // Elegant Rotunda	LLLLLLLL	4
 Grand Master of Flowers	-LLLL-LL	4
 Grand Melee	---LL---	4
+Grand Nagus Zek	LLLLL-LL	4
 Grand Warlord Radha	-LLLL-LL	4
 Grandmother Sengir	---LL---	4
 Granger Guildmage	---LLL--	4
@@ -11867,6 +12037,7 @@ Gray Harbor Merfolk	---LLL--	4
 Gray Merchant of Asphodel	-LLLLLLL	4
 Gray Ogre	---LLL--	4
 Gray Slaad // Entropic Decay	---LLLLL	4
+Gray and Adira, Forever Joined	LLLLL-LL	4
 Graypelt Hunter	--LLLL--	4
 Graypelt Refuge	--LLL---	4
 Grayscaled Gharial	--LLLL--	4
@@ -11980,6 +12151,7 @@ Griffin Rider	--LLLL--	4
 Griffin Sentinel	-LLLLLLL	4
 Griffnaut Tracker	LLLLLLLL	4
 Grifter's Blade	--LLL---	4
+Grilka, Widowed Warrior	---LL-LL	4
 Grim Affliction	--LLLL--	4
 Grim Backwoods	--LLL---	4
 Grim Bauble	LLLLLLLL	4
@@ -12187,6 +12359,7 @@ Gudul Lurker	-LLLL---	4
 Guerrilla Gorilla	LLLLLLLL	4
 Guerrilla Tactics	--LLLL--	4
 Guff Rewrites History	---LL---	4
+Guidance Failure	LLLLLLLL	4
 Guide of Souls	--LLL-BL	4
 Guided Passage	---LL---	4
 Guided Strike	---LLL--	4
@@ -12212,10 +12385,13 @@ Guildsworn Prowler	---LLLLL	4
 Guile	--LLL---	4
 Guiltfeeder	---LL---	4
 Guilty Conscience	---LLL--	4
+Guinan, Ancient Advisor	---LL---	4
 Guise of Fire	--LLLL--	4
+Gul Dukat, Colonial Prefect	LLLLL-LL	4
 Gulf Squid	---LLL--	4
 Gulping Scraptrap	-LLLLLLL	4
 Guma	---LL---	4
+Gumato	---LL-LL	4
 Gumdrop Poisoner // Tempt with Treats	LLLLL-LL	4
 Gundabad Opportunist	LLLLLLLL	4
 Gunner Conscript	---LL---	4
@@ -12267,6 +12443,7 @@ Gwendlyn Di Corci	---LL---	4
 Gwenna, Eyes of Gaea	-LLLL-LL	4
 Gwenom, Remorseless	LLLLL-LL	4
 Gwyllion Hedge-Mage	--LLL---	4
+Gwyndala, the Progeny	LLLLL-LL	4
 Gylwain, Casting Director	---LL---	4
 Gyome, Master Chef	---LL---	4
 Gyox, Brutal Carnivora	------LL	4
@@ -12277,6 +12454,7 @@ Gyrus, Waker of Corpses	---LL---	4
 Gysahl Greens	LLLLLLLL	4
 H.E.R.B.I.E. Scout Unit	LLLLLLLL	4
 H.E.R.B.I.E., Lovable Robot	---LL---	4
+H.M.S. Bounty, Unlikely Timeship	LLLLL-LL	4
 HELIOS One	---LL---	4
 HULK SMASH!	LLLLLLLL	4
 HYDRA Assault Robot	LLLLLLLL	4
@@ -12597,7 +12775,9 @@ Hazoret's Undying Fury	-LLLL---	4
 Hazoret, Godseeker	LLLLL-LL	4
 Hazy Homunculus	---LLL--	4
 He Who Hungers	--LLL---	4
+He's Dead, Jim	LLLLLLLL	4
 Head Games	--LLL---	4
+Head of Security	---LLLLL	4
 Head of the Class	------LL	4
 Head of the Homestead	LLLLLLLL	4
 Head of the Hunt	LLLLL-LL	4
@@ -12787,6 +12967,7 @@ Helvault	--LLL---	4
 Hematite Golem	--LLLL--	4
 Hematite Talisman	---LL---	4
 Hemlock Vial	--LLL---	4
+Hemmer, Fixing What Is Broken	LLLLL-LL	4
 Hemosymbic Mite	LLLLL-LL	4
 Henchbots	LLLLL-LL	4
 Henchfiend of Ukor	--LLLL--	4
@@ -12977,6 +13158,7 @@ Highland Game	-LLLLLLL	4
 Highland Giant	---LLL--	4
 Highland Lake	-LLLLLLL	4
 Highland Weald	--LLL---	4
+Highly Illogical	LLLLL-LL	4
 Highspire Artisan	-LLLLLLL	4
 Highspire Bell-Ringer	LLLLLLLL	4
 Highspire Infusion	-LLLLLLL	4
@@ -13027,12 +13209,14 @@ Historian's Boon	---LL---	4
 Historian's Wisdom	-LLLL-LL	4
 History of Benalia	-LLLL-LL	4
 Hit // Run	--LLL---	4
+Hit It!	LLLLL-LL	4
 Hit the Mother Lode	LLLLL-LL	4
 Hit-Monkey	---LL-LL	4
 Hitchclaw Recluse	-LLLLLLL	4
 Hithlain Knots	--LLLLLL	4
 Hithlain Rope	---LL---	4
 Hive Mind	--LLL---	4
+Hive Mind Coprocessor	LLLLL-LL	4
 Hive Stirrings	-LLLLLLL	4
 Hive of the Eye Tyrant	-LLLL-LL	4
 Hiveheart Shaman	-LLLL-LL	4
@@ -13088,6 +13272,9 @@ Hollowhenge Spirit	--LLL---	4
 Hollowhenge Wrangler	------LL	4
 Hollowmurk Siege	LLLLL-LL	4
 Hollowsage	--LLL---	4
+Holo-Engineer	LLLLL-LL	4
+Hologram Janeway	LLLLL-LL	4
+Hologram Stalker	LLLLL-LL	4
 Holographic Double	------LL	4
 Holy Armor	---LLL--	4
 Holy Avenger	---LL---	4
@@ -13220,6 +13407,8 @@ Horror of the Broken Lands	-LLLLLLL	4
 Horror of the Dim	-LLLLL--	4
 Horses of the Bruinen	--LLL-LL	4
 Horseshoe Crab	--LLLL--	4
+Horta	LLLLLLLL	4
+Hoshi Sato, Exolinguist	LLLLL-LL	4
 Host of the Hereafter	LLLLL-LL	4
 Hostage Taker	-LLLL-LL	4
 Hostile Desert	-LLLL---	4
@@ -13295,6 +13484,7 @@ Huatli, Warrior Poet	-LLLL-LL	4
 Huatli, the Sun's Heart	-LLLL-LL	4
 Hubris	-LLLLL--	4
 Huddle Up	---LLL--	4
+Hugh, First of Many	---LL---	4
 Hugs, Grisly Guardian	LLLLL-LL	4
 Hulk's Thunderclap	---LL-LL	4
 Hulk, Always Angry	---LL-LL	4
@@ -13312,7 +13502,7 @@ Hulking Ogre	---LLL--	4
 Hulking Raptor	LLLLL-LL	4
 Hulkling, Burgeoning Bruiser	LLLLL-LL	4
 Hulkling, Young Avenger	---LL-LL	4
-Hull Breach	---LLL--	4
+Hull Breach	---LLLLL	4
 Hullbreacher	---LL---	4
 Hullbreaker Horror	-LLLL-LL	4
 Hullcarver	LLLLLLLL	4
@@ -13331,6 +13521,7 @@ Humbling Elder	LLLLLLLL	4
 Humiliate	-LLLL-LL	4
 Humility	---LL---	4
 Humongulus	-LLLLLLL	4
+Humpback Whales	LLLLLLLL	4
 Hunding Gjornersen	---LL---	4
 Hundred-Battle Veteran	LLLLL-LL	4
 Hundred-Handed One	-LLLL---	4
@@ -13457,6 +13648,8 @@ Hysterical Blindness	--LLLL--	4
 Hystrodon	---LL---	4
 Hythonia the Cruel	-LLLL---	4
 I Am Iron Man	LLLLLLLL	4
+I'm a Doctor, Not a . . .	LLLLLLLL	4
+I.K.S. Negh'Var, Imperial Flagship	---LL---	4
 Ian Chesterton	---LL---	4
 Ian Malcolm, Chaotician	---LL---	4
 Ian the Reckless	---LL---	4
@@ -13661,6 +13854,7 @@ Imperial Ceratops	-LLLL-LL	4
 Imperial Cosmographer	---LL-LL	4
 Imperial Edict	---LLL--	4
 Imperial Hellkite	---LL---	4
+Imperial Hullbreachers	---LL---	4
 Imperial Lancer	-LLLL-LL	4
 Imperial Mask	--LLL---	4
 Imperial Oath	-LLLLLLL	4
@@ -13692,6 +13886,7 @@ Imposing Grandeur	---LL---	4
 Imposing Sovereign	-LLLL-LL	4
 Imposing Vantasaur	-LLLLLLL	4
 Imposing Visage	---LLL--	4
+Impossible Choice	LLLLL-LL	4
 Impossible Inferno	LLLLLLLL	4
 Impossible Man	---LL-LL	4
 Imposter Mech	---LL---	4
@@ -13722,6 +13917,7 @@ In Thrall to the Pit	-LLLLLLL	4
 In Too Deep	---LL---	4
 In the Darkness Bind Them	---LL---	4
 In the Eye of Chaos	---LL---	4
+In the Pale Moonlight	LLLLL-LL	4
 In the Presence of Ages	LLLLLLLL	4
 In the Trenches	-LLLL-LL	4
 In the Web of War	--LLL---	4
@@ -13769,6 +13965,7 @@ Indatha Crystal	-LLLL-LL	4
 Indatha Triome	-LLLL-LL	4
 Indebted Samurai	--LLL---	4
 Indebted Spirit	--LLL-LL	4
+Indelicate Healer	---LL---	4
 Indentured Djinn	---LL---	4
 Indentured Oaf	--LLL---	4
 Independent Troops	---LLL--	4
@@ -13858,6 +14055,7 @@ Infiltrator il-Kor	--LLLL--	4
 Infiltrator's Magemark	--LLLL--	4
 Infinite Authority	---LL---	4
 Infinite Coursework	LLLLLLLL	4
+Infinite Diversity	LLLLL-LL	4
 Infinite Guideline Station	LLLLL-LL	4
 Infinite Hourglass	---LL---	4
 Infinite Obliteration	-LLLL---	4
@@ -14024,6 +14222,7 @@ Interjection	LLLLLLLL	4
 Intermediate Chirography	---LL---	4
 Interplanar Beacon	-LLLL-LL	4
 Interpret the Signs	-LLLL---	4
+Interstellar Effigy	LLLLLLLL	4
 Intervene	---LLL--	4
 Intervention Pact	--LLL---	4
 Intet, the Dreamer	--LLL---	4
@@ -14269,6 +14468,7 @@ Isolated Watchtower	---LL---	4
 Isolation Cell	--LLL---	4
 Isolation Zone	-LLLLL--	4
 Isolation at Orthanc	--LLLLLL	4
+Isolinear Processor	LLLLL-LL	4
 Isperia the Inscrutable	--LLL---	4
 Isperia's Skywatch	-LLLLL--	4
 Isperia, Supreme Judge	-LLLL---	4
@@ -14393,6 +14593,7 @@ Jadelight Ranger	-LLLL-LL	4
 Jadelight Spelunker	LLLLL-LL	4
 Jadzi, Oracle of Arcavios // Journey to the Oracle	-LLLL-LL	4
 Jadzi, Steward of Fate // Oracle's Gift	LLLLL-LL	4
+Jadzia Dax, Living Legacy	LLLLL-LL	4
 Jagged Barrens	LLLLLLLL	4
 Jagged Lightning	---LL---	4
 Jagged Poppet	--LLL---	4
@@ -14403,6 +14604,7 @@ Jaheira, Friend of the Forest	---LL---	4
 Jaheira, Harper Emissary	------LL	4
 Jailbreak	---LL---	4
 Jailbreak Scheme	LLLLLLLL	4
+Jake Sisko, War Correspondent	LLLLL-LL	4
 Jalira, Master Polymorphist	-LLLL---	4
 Jalum Tome	---LLLLL	4
 James, Wandering Dad // Follow Him	---LL---	4
@@ -14412,6 +14614,7 @@ Jan Jansen, Chaos Crafter	---LL-LL	4
 Jandor's Ring	---LL---	4
 Jandor's Saddlebags	---LL---	4
 Jangling Automaton	---LLL--	4
+Janice Rand, Essential Aide	---LL---	4
 Janjeet Sentry	-LLLL---	4
 Jar of Eyeballs	--LLL---	4
 Jarad's Orders	-LLLL-LL	4
@@ -14445,6 +14648,8 @@ Jaya, Fiery Negotiator	-LLLL-LL	4
 Jaya, Venerated Firemage	-LLLL-LL	4
 Jayemdae Tome	-LLLL---	4
 Jazal Goldmane	LLLLL-LL	4
+Jean-Luc Picard, Luminary	---LL-LL	4
+Jean-Luc, Mon Capitaine	---LL---	4
 Jecht, Reluctant Guardian // Braska's Final Aeon	LLLLL-LL	4
 Jedit Ojanen	---LLL--	4
 Jedit Ojanen of Efrava	--LLL---	4
@@ -14452,6 +14657,7 @@ Jedit Ojanen, Mercenary	---LL---	4
 Jedit's Dragoons	--LLLL--	4
 Jeering Homunculus	---LLL--	4
 Jeering Instigator	-LLLL-LL	4
+Jefferies Tube	---LL---	4
 Jegantha, the Wellspring	-BBLL-LL	4
 Jelenn Sphinx	-LLLL---	4
 Jeleva, Nephalia's Scourge	---LL---	4
@@ -14500,6 +14706,7 @@ Jetfire, Ingenious Scientist // Jetfire, Air Guardian	---LL---	4
 Jetmir's Fixer	-LLLLLLL	4
 Jetmir's Garden	-LLLL-LL	4
 Jetmir, Nexus of Revels	-LLLL-LL	4
+Jett Reno, Problem Solver	LLLLL-LL	4
 Jetting Glasskite	--LLL---	4
 Jewel Mine Overseer	------LL	4
 Jewel Thief	-LLLLLLL	4
@@ -14557,6 +14764,7 @@ Johann, Apprentice Sorcerer	LLLLL-LL	4
 Johtull Wurm	---LL---	4
 Join Forces	-LLLL-LL	4
 Join Shields	-LLLL-LL	4
+Join the Collective	---LL---	4
 Join the Dance	-LLLL-LL	4
 Join the Dead	LLLLLLLL	4
 Join the Maestros	-LLLLLLL	4
@@ -14634,6 +14842,7 @@ Jukai Messenger	--LLLL--	4
 Jukai Naturalist	-LLLL-LL	4
 Jukai Preserver	-LLLLLLL	4
 Jukai Trainee	-LLLLLLL	4
+Julian Bashir, Frontier Doctor	---LL---	4
 Jumbo Cactuar	LLLLL-LL	4
 Jump	--LLLL--	4
 Jump Scare	LLLLLLLL	4
@@ -14673,6 +14882,7 @@ Junkyard Scrapper	------LL	4
 Junkyo Bell	--LLL---	4
 Juntu Stakes	---LL---	4
 Junún Efreet	---LL---	4
+Jurati, Cordial Queen	---LL---	4
 Juri, Master of the Revue	---LL-LL	4
 Jurin, Leading the Charge	---LL---	4
 Jushi Apprentice // Tomoya the Revealer	--LLL---	4
@@ -14694,7 +14904,9 @@ Jwari Shapeshifter	--LLL---	4
 Jyoti, Moag Ancient	---LL-LL	4
 Jötun Grunt	--LLL---	4
 Jötun Owl Keeper	--LLL---	4
+K'Vort-Class Raider	---LL---	4
 K'rrik, Son of Yawgmoth	--LLL-LL	4
+K't'inga-Class Battle Cruiser	---LL---	4
 K'un-Lun Warrior	LLLLLLLL	4
 K-9, Mark I	---LL---	4
 Ka-Zar of the Savage Land	LLLLL-LL	4
@@ -14721,6 +14933,7 @@ Kagemaro, First to Suffer	--LLL---	4
 Kagha, Shadow Archdruid	---LL-LL	4
 Kaheera, the Orphanguard	-LLLL-LL	4
 Kaho, Minamo Historian	--LLL---	4
+Kai Winn, Faithless Leader	LLLLL-LL	4
 Kaijin of the Vanishing Touch	--LLL---	4
 Kaima, the Fractured Calm	---LL---	4
 Kain, Traitorous Dragoon	LLLLL-LL	4
@@ -14789,6 +15002,7 @@ Kamiz, Obscura Oculus	---LL---	4
 Kang Dynasty	---LL---	4
 Kang Prime	---LL---	4
 Kang the Conqueror	LLLLL-LL	4
+Kang, Suspicious Captain	---LL---	4
 Kang, Temporal Tyrant	LLLLL-LL	4
 Kangee's Lieutenant	---LL---	4
 Kangee, Aerie Keeper	---LL---	4
@@ -15027,6 +15241,7 @@ Kentaro, the Smiling Cat	--LLL---	4
 Keral Keep Disciples	-LLLL-LL	4
 Keranos, God of Storms	-LLLL-LL	4
 Keruga, the Macrosage	-LLLL-LL	4
+Kes, Evolving Telepath	---LL---	4
 Keskit, the Flesh Sculptor	---LL---	4
 Kess, Dissident Mage	--LLL---	4
 Kessig Cagebreakers	--LLL---	4
@@ -15052,12 +15267,15 @@ Key to the Side-Door	LLLLL-LL	4
 Keymaster Rogue	-LLLLL--	4
 Keys to the House	LLLLL-LL	4
 Kezzerdrix	---LL---	4
+Khaaaaaaaaaaaannn!	LLLLL-LL	4
 Khabál Ghoul	---LL---	4
 Khalni Ambush // Khalni Territory	-LLLL-LL	4
 Khalni Garden	--LLLLLL	4
 Khalni Gem	--LLL---	4
 Khalni Heart Expedition	--LLLL--	4
 Khalni Hydra	--LLL---	4
+Khan, Despot by Design	LLLLL-LL	4
+Khan, Vengeful Heart	LLLLL-LL	4
 Khenra Charioteer	-LLLL-LL	4
 Khenra Eternal	-LLLLLLL	4
 Khenra Scrapper	-LLLLLLL	4
@@ -15170,10 +15388,14 @@ Kiora, Sovereign of the Deep	-LLLL-LL	4
 Kiora, the Crashing Wave	-LLLL-LL	4
 Kiora, the Rising Tide	LLLLL-LL	4
 Kiora, the Tide's Fury	------LL	4
+Kira Nerys, Firebrand	LLLLL-LL	4
 Kira, Great Glass-Spinner	--LLL-LL	4
 Kird Ape	--LLLL--	4
 Kird Chieftain	-LLLL---	4
 Kiri-Onna	--LLL---	4
+Kirk, Commanding Officer	LLLLL-LL	4
+Kirk, Enterprising Captain	---LL-LL	4
+Kirk, Man of Action	---LL---	4
 Kirol, Attentive First-Year	LLLLL-LL	4
 Kirol, History Buff // Pack a Punch	LLLLL-LL	4
 Kirri, Talented Sprout	---LL---	4
@@ -15250,6 +15472,7 @@ Klauth, Unrivaled Ancient	---LL---	4
 Klaw, Master of Sound	---LL---	4
 Klaw, Sonic Subjugator	LLLLL-LL	4
 Klement, Novice Acolyte	------LL	4
+Klingon Strike Force	---LL-LL	4
 Klothys's Design	-LLLL-LL	4
 Klothys, God of Destiny	-LLLL-LL	4
 Knacksaw Clique	--LLL---	4
@@ -15320,6 +15543,7 @@ Knowledge and Power	-LLLL---	4
 Knucklebone Witch	--LLL---	4
 Knuckles the Echidna	---LL---	4
 Koala-Sheep	---LLLLL	4
+Kobayashi Maru Scenario	LLLLL-LL	4
 Kobold Drill Sergeant	---LL---	4
 Kobold Overlord	---LL---	4
 Kobold Taskmaster	--LLLL--	4
@@ -15345,8 +15569,10 @@ Kolaghan Stormsinger	-LLLLL--	4
 Kolaghan Warmonger	-LLLL-LL	4
 Kolaghan's Command	-LLLL-LL	4
 Kolaghan, the Storm's Fury	-LLLL---	4
+Kolinahr Priest	---LLLLL	4
 Koll, the Forgemaster	-LLLL-LL	4
 Kolodin, Triumph Caster	LLLLL-LL	4
+Koloth, Tribble Hunter	---LL---	4
 Kolvori, God of Kinship // The Ringhart Crest	-LLLL-LL	4
 Koma's Faithful	-LLLLLLL	4
 Koma, Cosmos Serpent	-LLLL-LL	4
@@ -15385,9 +15611,11 @@ Kor Scythemaster	-LLLLL--	4
 Kor Sky Climber	-LLLLL--	4
 Kor Skyfisher	--LLLLLL	4
 Kor Spiritdancer	--LLL-LL	4
+Kor, Cause of Vengeance	---LL-LL	4
 Korlash, Heir to Blackblade	--LLL---	4
 Korlessa, Scale Singer	---LL-LL	4
 Kormus Bell	---LL---	4
+Korok, Liberated Rage	---LL---	4
 Korozda Gorgon	-LLLL---	4
 Korozda Guildmage	-LLLL---	4
 Korozda Monitor	-LLLLL--	4
@@ -15501,6 +15729,7 @@ Krovikan Whispers	--LLL---	4
 Krovod Haunch	LLLLL-LL	4
 Kroxa and Kunoros	-LLLL-LL	4
 Kroxa, Titan of Death's Hunger	-LLLL-LL	4
+Kruge, Genesis Seeker	---LL-LL	4
 Kruin Outlaw // Terror of Kruin Pass	--LLL-LL	4
 Kruin Striker	--LLLLLL	4
 Krumar Bond-Kin	-LLLLLLL	4
@@ -15537,6 +15766,7 @@ Kura, the Boundless Sky	-LLLL-LL	4
 Kurbis, Harvest Celebrant	---LL---	4
 Kurgadon	---LL---	4
 Kurkesh, Onakke Ancient	-LLLL---	4
+Kurn, Son of Mogh	---LL---	4
 Kuro's Taken	--LLLL--	4
 Kuro, Pitlord	--LLL-LL	4
 Kusari-Gama	--LLL---	4
@@ -15571,6 +15801,10 @@ Kytheon's Irregulars	-LLLL---	4
 Kytheon's Tactics	-LLLLL--	4
 Kytheon, Hero of Akros // Gideon, Battle-Forged	-LLLL-LL	4
 Kíli the Resourceful	LLLLL-LL	4
+L'Rell, Fierce Visionary	LLLLL-LL	4
+La Forge, Perceptive Engineer	---LL-LL	4
+La Forge, Thoughtful as Ever	---LL---	4
+La'An Noonien-Singh, Security	LLLLL-LL	4
 Lab Rats	---LLL--	4
 Laboratory Brute	-LLLLLLL	4
 Laboratory Drudge	---LL---	4
@@ -15978,7 +16212,10 @@ Liege of the Tangle	--LLL---	4
 Lier, Disciple of the Drowned	-LLLL-LL	4
 Liesa, Forgotten Archangel	-LLLL-LL	4
 Liesa, Shroud of Dusk	---LL---	4
+Lieutenant Commander Data	LLLLL-LL	4
+Lieutenant Hikaru Sulu	---LL---	4
 Lieutenant Kirtar	---LL---	4
+Lieutenant Nyota Uhura	---LL---	4
 Lieutenants of the Guard	---LLL--	4
 Life // Death	---LL-LL	4
 Life Burst	---LLL--	4
@@ -16174,6 +16411,7 @@ Liturgy of Blood	-LLLLL--	4
 Liu Bei, Lord of Shu	---LL---	4
 Livaan, Cultist of Tiamat	---LL---	4
 Live Fast	-LLLLLLL	4
+Live Long and Prosper	LLLLL-LL	4
 Live or Die	LLLLL-LL	4
 Lively Dirge	LLLLL-LL	4
 Livewire Lash	--LLL---	4
@@ -16274,6 +16512,8 @@ Locthwain Paladin	-LLLLLLL	4
 Locust Miser	--LLL---	4
 Locust Spray	LLLLL-LL	4
 Locust Swarm	---LL---	4
+Locutus of Borg	---LL-LL	4
+Locutus, the One Who Speaks	LLLLL-LL	4
 Lodestone Bauble	---LL---	4
 Lodestone Golem	--LLR-LL	4
 Lodestone Myr	--LLL---	4
@@ -16363,6 +16603,7 @@ Lore Broker	--LLL---	4
 Lore Drakkis	-LLLL-LL	4
 Lore Seeker	---LL---	4
 Lore Weaver	---LL---	4
+Lore, Positronic Provocateur	LLLLL-LL	4
 Lorehold Apprentice	-LLLL-LL	4
 Lorehold Archivist // Restore Relic	---LL---	4
 Lorehold Campus	-LLLLLLL	4
@@ -16463,6 +16704,8 @@ Loyal Tutor	LLLLL-LL	4
 Loyal Unicorn	---LL---	4
 Loyal Warhound	-LLLL-LL	4
 Lozhan, Dragons' Legacy	---LL-LL	4
+Lt. Arex, Ever-Adapting	---LL---	4
+Lt. Cmdr. Geordi La Forge	LLLLL-LL	4
 Lu Bu, Master-at-Arms	---LL---	4
 Lu Meng, Wu General	---LL---	4
 Lu Su, Wu Advisor	---LL---	4
@@ -16570,6 +16813,7 @@ Luxknight Breacher	LLLLLLLL	4
 Luxurious Libation	-LLLL-LL	4
 Luxurious Locomotive	LLLLL-LL	4
 Luxury Suite	---LL---	4
+Lwaxana Troi, Charming Guest	LLLLL-LL	4
 Lychguard	---LL---	4
 Lydia Frye	--LLL---	4
 Lyev Decree	-LLLLL--	4
@@ -16590,9 +16834,11 @@ Lyse Hext	---LL---	4
 Lyzolda, the Blood Witch	--LLL---	4
 Lórien Revealed	--LLLLLL	4
 M'Baku, Jabari Chieftain	---LL---	4
+M'Ress, Crew Coordinator	---LL---	4
 M.O.D.O.K.	LLLLL-LL	4
 M.O.D.O.K., Evil Intellect	---LL-LL	4
 MACH-1, Swooping Scoundrel	---LLLLL	4
+MACO Strike Team	LLLLL-LL	4
 MJ, Rising Star	---LL-LL	4
 Ma Chao, Western Warrior	---LL---	4
 Maalfeld Twins	LLLLLLLL	4
@@ -16766,6 +17012,7 @@ Majestic Metamorphosis	-LLLLLLL	4
 Majestic Myriarch	-LLLL-LL	4
 Major Teroh	---LL---	4
 Make Disappear	-LLLLLLL	4
+Make It So	LLLLLLLL	4
 Make Mischief	-LLLLLLL	4
 Make Obsolete	-LLLL-LL	4
 Make Your Mark	-LLLLLLL	4
@@ -16813,11 +17060,12 @@ Malevolent Awakening	---LL---	4
 Malevolent Chandelier	LLLLLLLL	4
 Malevolent Hermit // Benevolent Geist	-LLLL-LL	4
 Malevolent Noble	-LLLLLLL	4
-Malevolent Rumble	--LLLLLL	4
+Malevolent Rumble	--BLLLLL	4
 Malevolent Whispers	-LLLL---	4
 Malevolent Witchkite	LLLLL-LL	4
 Malfegor	--LLL---	4
 Malfunction	-LLLLLLL	4
+Malfunctioning Holodeck	LLLLLLLL	4
 Malicious Advice	---LLL--	4
 Malicious Affliction	---LL---	4
 Malicious Eclipse	LLLLL-LL	4
@@ -17032,6 +17280,7 @@ Markov Waltzer	-LLLL-LL	4
 Markov Warlord	--LLL-LL	4
 Marneus Calgar	---LL---	4
 Maro	--LLL---	4
+Marooned	LLLLLLLL	4
 Marrow Bats	--LLL---	4
 Marrow Chomper	--LLL---	4
 Marrow Shards	--LLL---	4
@@ -17062,6 +17311,7 @@ Martial Coup	--LLL---	4
 Martial Glory	-LLLLLLL	4
 Martial Impetus	---LLL--	4
 Martial Law	-LLLL---	4
+Martok, Hero of the Empire	---LL---	4
 Martyr for the Cause	-LLLLLLL	4
 Martyr of Ashes	--LLLL--	4
 Martyr of Bones	--LLLL--	4
@@ -17184,6 +17434,7 @@ Matsu-Tribe Sniper	--LLLL--	4
 Matt Murdock, Justice Seeker	---LL-LL	4
 Matter Reshaper	-LLLL-LL	4
 Matterbending Mage	LLLLL-LL	4
+Maturation Chamber	---LL---	4
 Matzalantli, the Great Door // The Core	LLLLL-LL	4
 Mauhúr, Uruk-hai Captain	--LLL-LL	4
 Maul Splicer	--LLLL--	4
@@ -17227,6 +17478,7 @@ Maze's Mantle	-LLLLLLL	4
 Mazemind Tome	LLLLL-LL	4
 Mazirek, Kraul Death Priest	---LL---	4
 Mazzy, Truesword Paladin	---LL-LL	4
+McCoy, Not a Bricklayer	---LL-LL	4
 Me, the Immortal	---LL---	4
 Meadowboon	--LLL---	4
 Meandering River	-LLLLLLL	4
@@ -17271,6 +17523,7 @@ Megatron, Tyrant // Megatron, Destructive Force	---LL---	4
 Meglonoth	--LLL---	4
 Megrim	--LLL---	4
 Meishin, the Mind Cage	--LLL---	4
+Mek'leth Berserker	---LLLLL	4
 Melancholic Poet	LLLLLLLL	4
 Melancholy	--LLLL--	4
 Melded Moxite	LLLLLLLL	4
@@ -17285,6 +17538,7 @@ Meletis Charlatan	-LLLL---	4
 Melira's Keepers	--LLL---	4
 Melira, Sylvok Outcast	--LLL---	4
 Melira, the Living Cure	-LLLL-LL	4
+Melkotian Adjudicator	LLLLLLLL	4
 Meloku the Clouded Mirror	--LLL---	4
 Melt Terrain	--LLLL--	4
 Melt Through	------LL	4
@@ -17363,6 +17617,7 @@ Merchant of Truth	---LL---	4
 Merchant of Venom	---LL---	4
 Merchant of the Vale // Haggle	-LLLLLLL	4
 Merchant's Dockhand	-LLLL-LL	4
+Merciful Mandate	---LL---	4
 Merciless Enforcers	LLLLLLLL	4
 Merciless Eternal	-LLLL---	4
 Merciless Eviction	-LLLL---	4
@@ -17557,6 +17812,7 @@ Mila, Crafty Companion // Lukka, Wayward Bonder	-LLLL-LL	4
 Mild-Mannered Librarian	LLLLL-LL	4
 Miles "Tails" Prower	---LL---	4
 Miles Morales // Ultimate Spider-Man	LLLLL-LL	4
+Miles O'Brien, Transporter Ops	LLLLL-LL	4
 Militant Angel	---LL---	4
 Militant Inquisitor	-LLLLLLL	4
 Militant Monk	---LLL--	4
@@ -17578,7 +17834,7 @@ Mina and Denn, Wildborn	-LLLL---	4
 Minamo Scrollkeeper	--LLLL--	4
 Minamo Sightbender	--LLL---	4
 Minamo's Meddling	--LLLL--	4
-Minamo, School at Water's Edge	--LLL---	4
+Minamo, School at Water's Edge	--LLL-LL	4
 Minas Morgul, Dark Fortress	---LL-LL	4
 Minas Tirith	--LLL-LL	4
 Minas Tirith Garrison	--LLL-LL	4
@@ -17766,6 +18022,7 @@ Mirror Sheen	--LLL---	4
 Mirror Shield	-LLLL-LL	4
 Mirror Strike	---LL---	4
 Mirror Universe	---LL---	4
+Mirror Universe Intrusion	LLLLL-LL	4
 Mirror Wall	---LLL--	4
 Mirror of Fate	--LLL---	4
 Mirror of Galadriel	--LLL-LL	4
@@ -18084,7 +18341,7 @@ Monstrous Emergence	LLLLLLLL	4
 Monstrous Growth	--LLLL--	4
 Monstrous Hound	---LL---	4
 Monstrous Onslaught	-LLLL-LL	4
-Monstrous Rage	BLLLL-LL	4
+Monstrous Rage	BBLLL-LL	4
 Monstrous Step	-LLLL-LL	4
 Monstrous Vortex	--LLL-LL	4
 Monstrous War-Leech	-LLLL-LL	4
@@ -18137,6 +18394,7 @@ Moonstone, Harsh Mistress	LLLLL-LL	4
 Moonveil Dragon	--LLL---	4
 Moonveil Regent	-LLLL-LL	4
 Moonwing Moth	--LLLL--	4
+Moopsy	LLLLLLLL	4
 Moor Fiend	---LLL--	4
 Moorish Cavalry	--LLLL--	4
 Moorland Drifter	-LLLLL--	4
@@ -18277,6 +18535,7 @@ Moxite Refinery	---LL---	4
 Mr. Foxglove	---LL---	4
 Mr. House, President and CEO	---LL---	4
 Mr. Orfeo, the Boulder	-LLLL-LL	4
+Mr. Spock, Science Officer	LLLLL-LL	4
 Ms. Bumbleflower	---LL---	4
 Ms. Marvel, Elastic Ally	---LL-LL	4
 Ms. Marvel, Kamala Khan	LLLLL-LL	4
@@ -18300,6 +18559,7 @@ Mudflat Village	LLLLL-LL	4
 Mudhole	---LL---	4
 Mudslide	---LL---	4
 Muerra, Trash Tactician	LLLLL-LL	4
+Mugato	LLLLL-LL	4
 Mugging	-LLLLLLL	4
 Mukotai Ambusher	-LLLLLLL	4
 Mukotai Soulripper	-LLLL-LL	4
@@ -18325,6 +18585,7 @@ Munda's Vanguard	-LLLL---	4
 Munda, Ambush Leader	-LLLL---	4
 Mundungu	---LL---	4
 Mungha Wurm	---LL---	4
+Munitions Enthusiast	LLLLL-LL	4
 Munitions Expert	--LLL-LL	4
 Muraganda Petroglyphs	--LLL---	4
 Muraganda Raceway	LLLLL-LL	4
@@ -18725,6 +18986,7 @@ Needlethorn Drake	-LLLLLLL	4
 Needletooth Pack	LLLLL-LL	4
 Needletooth Raptor	-LLLL-LL	4
 Needleverge Pathway // Pillarverge Pathway	-LLLL-LL	4
+Neelix, Moral Support	LLLLL-LL	4
 Neera, Wild Mage	---LL-LL	4
 Neerdiv, Devious Diver	---LL-LL	4
 Nef-Crop Entangler	-LLLLLLL	4
@@ -18860,6 +19122,7 @@ Nezumi Prowler	-LLLL-LL	4
 Nezumi Ronin	--LLLL--	4
 Nezumi Shadow-Watcher	--LLL---	4
 Nezumi Shortfang // Stabwhisker the Odious	--LLL---	4
+Ni'Var Science Academy	LLLLL-LL	4
 Niall Silvain	---LL---	4
 Niambi, Beloved Protector	------LL	4
 Niambi, Esteemed Speaker	-LLLL-LL	4
@@ -19077,6 +19340,7 @@ Nocturnal Feeder	---LLLLL	4
 Nocturnal Hunger	LLLLLLLL	4
 Nocturnal Raid	---LL---	4
 Noetic Scales	---LL---	4
+Nog, Ambitious Cadet	LLLLL-LL	4
 Noggin Whack	--LLL---	4
 Noggle Bandit	--LLLL--	4
 Noggle Bridgebreaker	--LLLL--	4
@@ -19212,6 +19476,7 @@ Nylea's Presence	-LLLLLLL	4
 Nylea, God of the Hunt	-LLLL-LL	4
 Nylea, Keen-Eyed	-LLLL-LL	4
 Nymris, Oona's Trickster	---LL---	4
+Nyota Uhura, Communications	LLLLL-LL	4
 Nyssa of Traken	---LL---	4
 Nyx Herald	-LLLL-LL	4
 Nyx Infusion	-LLLLL--	4
@@ -19292,6 +19557,7 @@ Obelisk of Jund	--LLLL--	4
 Obelisk of Naya	--LLLL--	4
 Obelisk of Undoing	---LL---	4
 Obelisk of Urd	-LLLL---	4
+Oberth-Class Starship	LLLLLLLL	4
 Oblation	---LL---	4
 Obliterate	--LLL---	4
 Obliterating Bolt	LLLLL-LL	4
@@ -19330,6 +19596,7 @@ Obsidian Charmaw	--LLL---	4
 Obsidian Fireheart	--LLL---	4
 Obsidian Giant	---LL---	4
 Obsidian Obelisk	---LL---	4
+Obsidian Order Operative	LLLLLLLL	4
 Obstinate Baloth	-LLLL-LL	4
 Obstinate Familiar	---LL---	4
 Obstinate Gargoyle	--LLLLLL	4
@@ -19510,6 +19777,7 @@ On Serra's Wings	-LLLL-LL	4
 On Thin Ice	--LLL---	4
 On Wings of Gold	---LL---	4
 On the Job	LLLLLLLL	4
+On the Shoulders of Giants	---LL---	4
 On the Trail	---LL---	4
 Onakke Javelineer	-LLLLLLL	4
 Onakke Oathkeeper	---LL---	4
@@ -19536,6 +19804,7 @@ One with the Kami	---LL---	4
 One with the Machine	-LLLL-LL	4
 One with the Multiverse	-LLLL-LL	4
 One with the Stars	-LLLL-LL	4
+One, Borg Evolved	---LL---	4
 One-Clown Band	---LLL--	4
 One-Eyed Scarecrow	--LLLL--	4
 Oneirophage	--LLL-LL	4
@@ -19573,6 +19842,7 @@ Opalescence	---LL---	4
 Opaline Bracers	--LLLL--	4
 Opaline Sliver	--LLL---	4
 Opaline Unicorn	-LLLLL--	4
+Open Communications	LLLLLLLL	4
 Open Fire	-LLLLLLL	4
 Open into Wonder	-LLLL---	4
 Open the Armory	-LLLL-LL	4
@@ -19582,6 +19852,7 @@ Open the Omenpaths	-LLLLLLL	4
 Open the Vaults	--LLL---	4
 Open the Way	-LLLL-LL	4
 Opera Love Song	LLLLL-LL	4
+Operations Officer	---LL-LL	4
 Ophidian	---LLL--	4
 Ophidian Eye	--LLLL--	4
 Ophiomancer	--LLL-LL	4
@@ -19595,6 +19866,7 @@ Oppressive Rays	-LLLLL--	4
 Oppressive Will	--LLLL--	4
 Opt	LLLLLLLL	4
 Optimistic Scavenger	LLLLL-LL	4
+Optimization Annex	---LL---	4
 Optimus Prime, Hero // Optimus Prime, Autobot Leader	---LL---	4
 Opulent Clomper	------LL	4
 Opulent Palace	LLLLL-LL	4
@@ -19692,6 +19964,7 @@ Oreskos Sun Guide	-LLLLL--	4
 Oreskos Swiftclaw	-LLLLLLL	4
 Organ Grinder	---LLL--	4
 Organ Hoarder	-LLLLLLL	4
+Organic Avulsion Unit	LLLLL-LL	4
 Organic Extinction	---LL---	4
 Orgg	--LLL---	4
 Ori, Keeper of Songs	LLLLLLLL	4
@@ -19712,6 +19985,7 @@ Orim's Prayer	---LL---	4
 Orim's Thunder	---LLL--	4
 Orim's Touch	---LLL--	4
 Orim, Samite Healer	---LL---	4
+Orion	LLLLLLLL	4
 Oriq Loremage	-LLLL-LL	4
 Oriss, Samite Guardian	--LLL---	4
 Ormos, Archive Keeper	---LL-LL	4
@@ -19829,6 +20103,7 @@ Overcome	-LLLL-LL	4
 Overcooked	------LL	4
 Overeager Apprentice	---LLL--	4
 Overencumbered	---LL---	4
+Overflow Submatrix	LLLLL-LL	4
 Overflowing Basin	---LL---	4
 Overflowing Insight	-LLLL-LL	4
 Overgrown Arch	-LLLL-LL	4
@@ -19889,6 +20164,7 @@ Owlbear Shepherd	---LL-LL	4
 Owlin Historian	LLLLLLLL	4
 Owlin Shieldmage	-LLLLLLL	4
 Owlin Spiralmancer	---LL---	4
+Own the Day	---LL---	4
 Ox Drover	---LL---	4
 Ox of Agonas	-LLLL-LL	4
 Oxidda Daredevil	--LLLL--	4
@@ -19922,6 +20198,7 @@ Pact of the Titan	--LLL---	4
 Pactdoll Terror	LLLLLLLL	4
 Padeem, Consul of Innovation	-LLLL-LL	4
 Page, Loose Leaf	LLLLLLLL	4
+Pah-Wraith	LLLLL-LL	4
 Pain // Suffering	---LL---	4
 Pain 101	LLLLLLLL	4
 Pain Distributor	---LL---	4
@@ -20142,10 +20419,12 @@ Patron of the Orochi	--LLL---	4
 Patron of the Valiant	-LLLL-LL	4
 Patron of the Vein	---LL---	4
 Patron of the Wild	---LLL--	4
+Pattern Buffer Preservation	LLLLLLLL	4
 Pattern Matcher	-LLLL-LL	4
 Pattern of Rebirth	---LL---	4
 Paupers' Cage	---LL---	4
 Pause for Reflection	-LLLLLLL	4
+Pavel Chekov, First Posting	---LL---	4
 Pavel Maliki	---LL---	4
 Pawn of Ulamog	--LLL---	4
 Pawpatch Formation	LLLLL-LL	4
@@ -20154,6 +20433,7 @@ Pay No Heed	-LLLLL--	4
 Peace Strider	--LLLL--	4
 Peace Talks	---LL---	4
 Peace and Quiet	---LL---	4
+Peace in Our Time	LLLLL-LL	4
 Peace of Mind	-LLLL---	4
 Peacekeeper	---LL---	4
 Peacewalker Colossus	-LLLL-LL	4
@@ -20194,6 +20474,7 @@ Peggy Carter, Secret Agent	---LL-LL	4
 Pelakka Predation // Pelakka Caverns	-LLLL-LL	4
 Pelakka Wurm	LLLLL-LL	4
 Pelargir Survivor	--LLLLLL	4
+Pelia, Immortal Innovator	---LL-LL	4
 Pelt Collector	-LLLL-LL	4
 Pemmin's Aura	---LL---	4
 Penance	---LL---	4
@@ -20247,6 +20528,7 @@ Perilous Shadow	-LLLLL--	4
 Perilous Snare	LLLLL-LL	4
 Perilous Vault	-LLLL-LL	4
 Perilous Voyage	-LLLL-LL	4
+Perils of the Past	LLLLLLLL	4
 Perimeter Captain	--LLL---	4
 Perimeter Enforcer	LLLLL-LL	4
 Perimeter Patrol	-LLLLLLL	4
@@ -20295,6 +20577,7 @@ Pestilent Syphoner	-LLLLLLL	4
 Pestilent Wolf	-LLLLLLL	4
 Pests of Honor	LLLLL-LL	4
 Pet Avengers	LLLLLLLL	4
+Pet Sehlat	LLLLLLLL	4
 Petalmane Baku	--LLLL--	4
 Petals of Insight	--LLLL--	4
 Peter Parker // Amazing Spider-Man	LLLLL-LL	4
@@ -20374,6 +20657,7 @@ Pheres-Band Tromper	-LLLLL--	4
 Pheres-Band Warchief	-LLLL---	4
 Phial of Galadriel	--LLL-LL	4
 Phlage, Titan of Fire's Fury	--BLL-LL	4
+Phlox, Unorthodox Doctor	LLLLL-LL	4
 Phobian Phantasm	--LLL---	4
 Phoenix Chick	-LLLL-LL	4
 Phoenix Down	LLLLL-LL	4
@@ -20384,6 +20668,7 @@ Phosphorescent Feast	--LLL---	4
 Photon Blast Barrage	LLLLL-LL	4
 Photon, Lady of Light	---LL-LL	4
 Photon, Mighty Marvel	---LL-LL	4
+Photosynthetic Physician	LLLLLLLL	4
 Phthisis	--LLL---	4
 Phylactery Lich	-LLLL-LL	4
 Phylath, World Sculptor	-LLLL-LL	4
@@ -20478,6 +20763,8 @@ Pia's Revolution	-LLLL---	4
 Pia, Aether Ascetic	LLLLL-LL	4
 Pia, Determined Rebuilder	LLLLL-LL	4
 Pianna, Nomad Captain	---LL---	4
+Picard, Leading by Example	LLLLL-LL	4
+Picard, Steadfast Captain	---LL-LL	4
 Pick Up the Pace	---LL-LL	4
 Pick Your Poison	LLLLLLLL	4
 Pick the Brain	-LLLL-LL	4
@@ -20651,14 +20938,18 @@ Planeswalker's Fury	---LL---	4
 Planeswalker's Mirth	---LL---	4
 Planeswalker's Mischief	---LL---	4
 Planeswalker's Scorn	---LL---	4
+Planet Killer	---LL---	4
 Planetarium of Wan Shi Tong	LLLLL-LL	4
 Planetary Annihilation	---LL---	4
+Planetary Bombardment	LLLLLLLL	4
+Planetary Patrol	LLLLLLLL	4
 Planewide Celebration	-LLLL-LL	4
 Plant Elemental	---LL---	4
 Plargg and Nassari	-LLLL-LL	4
 Plargg, Dean of Chaos // Augusta, Dean of Order	-LLLL-LL	4
 Plasm Capture	-LLLL---	4
 Plasma Bolt	LLLLLLLL	4
+Plasma Cascade	LLLLLLLL	4
 Plasma Caster	---LL---	4
 Plasma Elemental	--LLL---	4
 Plasma Jockey	-LLLLLLL	4
@@ -20981,6 +21272,7 @@ Primalcrux	--LLL---	4
 Primaris Chaplain	---LL---	4
 Primaris Eliminator	---LL---	4
 Primary Research	LLLLL-LL	4
+Primary Unimatrix Adjunct	LLLLL-LL	4
 Prime Speaker Vannifar	-LLLL-LL	4
 Prime Speaker Zegana	LLLLL-LL	4
 Primeval Bounty	LLLLL-LL	4
@@ -21282,6 +21574,7 @@ Puppet's Verdict	---LL---	4
 Puppeteer	--LLL---	4
 Puppeteer Clique	--LLL---	4
 Pure // Simple	--LLL---	4
+Pure Energy	LLLLLLLL	4
 Pure Intentions	--LLL---	4
 Pure Reflection	---LL---	4
 Purelace	---LL---	4
@@ -21384,6 +21677,9 @@ Pyrrhic Revival	--LLL---	4
 Pyrrhic Strike	LLLLL-LL	4
 Python	---LLL--	4
 Pyxis of Pandemonium	-LLLL---	4
+Q Continuum	LLLLL-LL	4
+Q, Stacking the Deck	LLLLL-LL	4
+Q, Your Illustrious Host	---LL---	4
 Qal Sisma Behemoth	-LLLL---	4
 Qala, Ajani's Pridemate	---LL-LL	4
 Qarsi Deceiver	-LLLL---	4
@@ -21395,6 +21691,8 @@ Qasali Pridemage	--LLLLLL	4
 Qasali Slingers	---LL---	4
 Qilin's Blessing	---LLL--	4
 Qiqirn Merchant	LLLLLLLL	4
+Qo'noS	LLLLLLLL	4
+Qo'noS Quartermaster	---LL---	4
 Quag Feast	LLLLL-LL	4
 Quag Sickness	-LLLLL--	4
 Quag Vampires	--LLLL--	4
@@ -21419,6 +21717,8 @@ Quantum Misalignment	---LL---	4
 Quantum Reduction	---LLLLL	4
 Quantum Riddler	LLLLL-LL	4
 Quarantine Field	-LLLL---	4
+Quark's Bar	LLLLL-LL	4
+Quark, Humble Proprietor	LLLLL-LL	4
 Quarrel	LLLLLLLL	4
 Quarrel's End	--LLLLLL	4
 Quarry Beetle	-LLLL---	4
@@ -21438,6 +21738,7 @@ Queen's Agent	-LLLLLLL	4
 Queen's Bay Paladin	LLLLL-LL	4
 Queen's Bay Soldier	-LLLLLLL	4
 Queen's Commission	-LLLLLLL	4
+Queen's Diamond	---LL---	4
 Quench	-LLLLLLL	4
 Quenchable Fire	--LLLL--	4
 Quest for Ancient Secrets	--LLL---	4
@@ -21910,6 +22211,7 @@ Ravenous Baboons	---LL---	4
 Ravenous Baloth	---LL-LL	4
 Ravenous Bloodseeker	-LLLL-LL	4
 Ravenous Chupacabra	-LLLL-LL	4
+Ravenous Cosmozoan	LLLLL-LL	4
 Ravenous Daggertooth	-LLLLLLL	4
 Ravenous Demon // Archdemon of Greed	--LLL---	4
 Ravenous Giant	LLLLL-LL	4
@@ -22080,7 +22382,7 @@ Reckless Endeavor	---LL---	4
 Reckless Fireweaver	-LLLLLLL	4
 Reckless Handling	-LLLL-LL	4
 Reckless Imp	-LLLLL--	4
-Reckless Impulse	-LLLLLLL	4
+Reckless Impulse	LLLLLLLL	4
 Reckless Lackey	LLLLLLLL	4
 Reckless Ogre	---LLL--	4
 Reckless One	---LL---	4
@@ -22105,6 +22407,7 @@ Reclaim the Wastes	-LLLLLLL	4
 Reclaiming Vines	-LLLLL--	4
 Reclamation	---LL---	4
 Reclamation Sage	LLLLL-LL	4
+Reclamation Specialist	---LL---	4
 Reclusive Artificer	-LLLL---	4
 Reclusive Taxidermist	-LLLL-LL	4
 Reclusive Wight	---LL---	4
@@ -22114,6 +22417,7 @@ Recommission	-LLLLLLL	4
 Recon Craft Theta	---LL---	4
 Reconnaissance	--LLL---	4
 Reconnaissance Mission	-LLLL-LL	4
+Reconnaissance Partition	---LL---	4
 Reconstruct History	-LLLL-LL	4
 Reconstructed Thopter	-LLLL-LL	4
 Reconstruction	---LLL--	4
@@ -22131,6 +22435,7 @@ Recurring Insight	--LLL---	4
 Recurring Nightmare	---LL---	4
 Recursive Recruitment	LLLLL-LL	4
 Recycle	---LL---	4
+Red Alert!	LLLLL-LL	4
 Red Cliffs Armada	---LLL--	4
 Red Death, Shipwrecker	---LL---	4
 Red Dragon	-LLLL-LL	4
@@ -22202,6 +22507,7 @@ Refuse // Cooperate	-LLLL-LL	4
 Refuse to Yield	-LLLL-LL	4
 Refute	LLLLLLLL	4
 Refute Destiny	LLLLL-LL	4
+Reg Barclay, Fidgety Fantasist	---LL---	4
 Regal Behemoth	---LL---	4
 Regal Bloodlord	-LLLL-LL	4
 Regal Bunnicorn	LLLLL-LL	4
@@ -22260,6 +22566,7 @@ Release to the Wind	-LLLL-LL	4
 Relentless Advance	-LLLLLLL	4
 Relentless Assault	--LLL-LL	4
 Relentless Dead	-LLLL-LL	4
+Relentless Drednok	LLLLLLLL	4
 Relentless Hunter	-LLLL---	4
 Relentless Pursuit	-LLLLLLL	4
 Relentless Raptor	-LLLL-LL	4
@@ -22370,6 +22677,7 @@ Replicating Ring	-LLLL-LL	4
 Replicating Terror	------LL	4
 Replication Specialist	-LLLL-LL	4
 Replication Technique	---LL---	4
+Replicator	LLLLL-LL	4
 Repopulate	---LLL--	4
 Repository Skaab	-LLLLLLL	4
 Reprieve	--LLL-LL	4
@@ -22419,6 +22727,7 @@ Resilient Khenra	-LLLL-LL	4
 Resilient Roadrunner	LLLLL-LL	4
 Resilient Wanderer	---LL---	4
 Resistance Fighter	---LLL--	4
+Resistance Is Futile	LLLLL-LL	4
 Resistance Reunited	-LLLL-LL	4
 Resistance Skywarden	-LLLL-LL	4
 Resistance Squad	-LLLL-LL	4
@@ -22680,6 +22989,7 @@ Riftsweeper	--LLL---	4
 Riftwing Cloudskate	--LLL---	4
 Rig for War	LLLLLLLL	4
 Rigging Runner	-LLLL-LL	4
+Right of Vengeance	---LL---	4
 Righteous Aura	---LLL--	4
 Righteous Authority	-LLLL---	4
 Righteous Avengers	---LLL--	4
@@ -22768,6 +23078,7 @@ Riptide Replicator	---LL---	4
 Riptide Shapeshifter	---LL---	4
 Riptide Survivor	---LL---	4
 Riptide Turtle	-LLLLLLL	4
+Risa	LLLLLLLL	4
 Rise // Fall	--LLL---	4
 Rise Again	-LLLLLLL	4
 Rise and Shine	--LLL-LL	4
@@ -22810,6 +23121,7 @@ Risky Move	---LL---	4
 Risky Research	LLLLLLLL	4
 Risky Shortcut	LLLLLLLL	4
 Risona, Asari Commander	-LLLL-LL	4
+Rite of Ascension	---LL---	4
 Rite of Belzenlok	-LLLL-LL	4
 Rite of Consumption	--LLLL--	4
 Rite of Flame	--BLLL--	4
@@ -22887,6 +23199,7 @@ Riveteers Requisitioner	-LLLL-LL	4
 Rix Maadi Guildmage	-LLLL---	4
 Rix Maadi Reveler	-LLLL-LL	4
 Rix Maadi, Dungeon Palace	--LLL---	4
+Ro Laren, Double Agent	---LL---	4
 Road // Ruin	--LLL---	4
 Road Rage	LLLLL-LL	4
 Road of Return	---LL---	4
@@ -22960,6 +23273,7 @@ Rodolf Duskbringer	---LL-LL	4
 Rofellos's Gift	---LLL--	4
 Rofellos, Llanowar Emissary	---LL-LL	4
 Rograkh, Son of Rohgahh	---LL---	4
+Rogue Artificial Intelligence	LLLLLLLL	4
 Rogue Class	-LLLL-LL	4
 Rogue Elephant	---LLL--	4
 Rogue Kavu	--LLLL--	4
@@ -22985,6 +23299,7 @@ Roiling Terrain	--LLLL--	4
 Roiling Vortex	-LLLL-LL	4
 Roiling Waters	-LLLL---	4
 Roilmage's Trick	-LLLLL--	4
+Rok-Tahk, Budding Scientist	LLLLL-LL	4
 Roku's Mastery	---LL-LL	4
 Role Reversal	-LLLL-LL	4
 Roll-Roll-Roll-Roll	LLLLL-LL	4
@@ -22995,8 +23310,11 @@ Rolling Spoil	--LLL---	4
 Rolling Stones	--LLL---	4
 Rolling Temblor	--LLL---	4
 Rolling Thunder	-LLLLL--	4
+Rom and Leeta, Unlikely Pair	---LL---	4
 Romana II	---LL---	4
 Romantic Rendezvous	LLLLLLLL	4
+Romulan Bird-of-Prey	LLLLL-LL	4
+Romulus	LLLLLLLL	4
 Rona's Vortex	-LLLL-LL	4
 Rona, Disciple of Gix	-LLLL-LL	4
 Rona, Herald of Invasion // Rona, Tolarian Obliterator	-LLLL-LL	4
@@ -23194,6 +23512,7 @@ Ruins of Trokair	---LL---	4
 Rukarumel, Biologist	---LL---	4
 Rukh Egg	--LLLL--	4
 Rule of Law	-LLLL-LL	4
+Rules of Acquisition	LLLLL-LL	4
 Rulik Mons, Warren Chief	-LLLL-LL	4
 Rumble Arena	LLLLLLLL	4
 Rumbleweed	---LL---	4
@@ -23311,6 +23630,7 @@ Rustspore Ram	--LLL---	4
 Rustvale Bridge	--LLLLLL	4
 Rustvine Cultivator	-LLLLLLL	4
 Rustwing Falcon	-LLLLLLL	4
+Rutherford, Upgraded Ensign	LLLLL-LL	4
 Ruthless Cullblade	--LLLL--	4
 Ruthless Deathfang	-LLLL---	4
 Ruthless Disposal	-LLLL-LL	4
@@ -23336,8 +23656,10 @@ S.H.I.E.L.D. Deployment Drone	LLLLLLLL	4
 S.H.I.E.L.D. Flying Car	LLLLL-LL	4
 S.H.I.E.L.D. Helicarrier	LLLLL-LL	4
 S.H.I.E.L.D. Spy Kit	LLLLLLLL	4
+S.S. Botany Bay	---LL---	4
 SOLDIER Military Program	---LL---	4
 SP//dr, Piloted by Peni	LLLLL-LL	4
+Saavik, Stoic Student	LLLLL-LL	4
 Sab-Sunen, Luxa Embodied	LLLLL-LL	4
 Saber Ants	---LL---	4
 Saber-Tooth Moose-Lion	LLLLLLLL	4
@@ -23470,6 +23792,7 @@ Salt Road Packbeast	LLLLLLLL	4
 Salt Road Patrol	-LLLLLLL	4
 Salt Road Quartermasters	-LLLL---	4
 Salt Road Skirmish	LLLLL-LL	4
+Salt Vampire	LLLLL-LL	4
 Saltblast	--LLL---	4
 Saltcrusted Steppe	--LLL---	4
 Saltfield Recluse	--LLLL--	4
@@ -23489,6 +23812,7 @@ Salvaging Station	--LLL---	4
 Salvation Colossus	---LL---	4
 Salvation Engine	LLLLL-LL	4
 Salvation Swan	LLLLL-LL	4
+Sam Kirk, Xenoanthropologist	---LL---	4
 Sam's Desperate Rescue	--LLLLLL	4
 Sam, Loyal Attendant	---LL-LL	4
 Sami's Curiosity	LLLLLLLL	4
@@ -23643,8 +23967,10 @@ Sarah Jane Smith	---LL---	4
 Sarcatog	---LL---	4
 Sarcomancy	---LL---	4
 Sarcomite Myr	--LLLL--	4
+Sarcophagus, Ship of the Dead	LLLLL-LL	4
 Sardian Avenger	---LL---	4
 Sardian Cliffstomper	-LLLL-LL	4
+Sarek, Federation Ambassador	LLLLL-LL	4
 Sarevok the Usurper	------LL	4
 Sarevok's Tome	---LL---	4
 Sarevok, Deathbringer	---LL---	4
@@ -23670,6 +23996,7 @@ Sarkhan, Wanderer to Shiv	------LL	4
 Sarkhan, the Dragonspeaker	-LLLL-LL	4
 Sarpadian Empires, Vol. VII	--LLL---	4
 Sarpadian Simulacrum	--LLLLLL	4
+Saru, Unthreatened	LLLLL-LL	4
 Sarulf's Packmate	-LLLLLLL	4
 Sarulf, Realm Eater	-LLLL-LL	4
 Saruli Caretaker	-LLLLLLL	4
@@ -23695,6 +24022,7 @@ Satyr Piper	-LLLL---	4
 Satyr Rambler	-LLLLL--	4
 Satyr Wayfinder	-LLLLLLL	4
 Satyr's Cunning	-LLLLLLL	4
+Saurian Explorer	LLLLLLLL	4
 Saurian Symbiote	---LLLLL	4
 Sauroform Hybrid	-LLLLLLL	4
 Sauron's Ransom	--LLL-LL	4
@@ -23747,6 +24075,7 @@ Savor	LLLLLLLL	4
 Savor the Moment	--LLL---	4
 Savra, Queen of the Golgari	--LLL---	4
 Savvy Hunter	-LLLL-LL	4
+Savvy Profiteer	LLLLLLLL	4
 Savvy Trader	---LL---	4
 Saw	LLLLL-LL	4
 Saw It Coming	-LLLL-LL	4
@@ -23922,6 +24251,8 @@ Scornful Egotist	---LLL--	4
 Scorpion Sentinel	LLLLLLLL	4
 Scorpion's Sting	LLLLLLLL	4
 Scorpion, Seething Striker	LLLLL-LL	4
+Scotty, Chief Engineer	---LL---	4
+Scotty, Miracle Worker	LLLLL-LL	4
 Scour	--LLL---	4
 Scour All Possibilities	--LLLLLL	4
 Scour for Scrap	LLLLL-LL	4
@@ -24277,6 +24608,7 @@ Sejiri Shelter // Sejiri Glacier	-LLLL-LL	4
 Sejiri Steppe	--LLLL--	4
 Sek'Kuar, Deathkeeper	--LLL---	4
 Sekki, Seasons' Guide	--LLL---	4
+Sela, Tal Shiar Paradox	LLLLL-LL	4
 Select for Inspection	-LLLLLLL	4
 Selective Adaptation	---LL---	4
 Selective Memory	--LLL---	4
@@ -24325,7 +24657,7 @@ Semblance Anvil	--LLL-LL	4
 Semblance Scanner	------LL	4
 Semester Foreseer // Peer Review	LLLLLLLL	4
 Semester's End	-LLLL-LL	4
-Sen Triplets	--LLL---	4
+Sen Triplets	--LLL-LL	4
 Senate Courier	-LLLLLLL	4
 Senate Griffin	-LLLLLLL	4
 Senate Guildmage	-LLLL-LL	4
@@ -24459,6 +24791,7 @@ Servo Exhibition	-LLLL-LL	4
 Servo Schematic	-LLLL-LL	4
 Seshiro the Anointed	--LLL---	4
 Set Adrift	-LLLL-LL	4
+Set Phasers to . . .	LLLLLLLL	4
 Setessan Battle Priest	-LLLLL--	4
 Setessan Champion	-LLLL-LL	4
 Setessan Griffin	-LLLLL--	4
@@ -24479,6 +24812,9 @@ Settle the Wreckage	LLLLL-LL	4
 Settlement Blacksmith	--LLL---	4
 Setzer, Wandering Gambler	---LL---	4
 Seven Dwarves	-LLLLLLL	7
+Seven of Nine	LLLLL-LL	4
+Seven of Nine, Tertiary Adjunct	---LL---	4
+Seven of Nine, Unassimilated	LLLLL-LL	4
 Seven-Tail Mentor	-LLLLLLL	4
 Sever Soul	--LLLL--	4
 Sever the Bloodline	--LLL-LL	4
@@ -24739,6 +25075,7 @@ Shielding Plax	--LLLL--	4
 Shieldmage Advocate	---LLL--	4
 Shieldmage Elder	---LL---	4
 Shieldmate's Blessing	--LLLL--	4
+Shields Up!	LLLLLLLL	4
 Shields of Velis Vel	--LLLL--	4
 Shifting Borders	--LLL---	4
 Shifting Ceratops	-LLLL-LL	4
@@ -24820,7 +25157,7 @@ Shivan Sand-Mage	--LLL---	4
 Shivan Wumpus	--LLL---	4
 Shivan Wurm	---LL---	4
 Shivan Zombie	---LLL--	4
-Shizo, Death's Storehouse	--LLL---	4
+Shizo, Death's Storehouse	--LLL-LL	4
 Shizuko, Caller of Autumn	--LLL---	4
 Shoal Kraken	-LLLL-LL	4
 Shoal Serpent	--LLLL--	4
@@ -24836,6 +25173,7 @@ Shoot Down	-LLLLLLL	4
 Shoot the Sheriff	LLLLL-LL	4
 Shopkeeper's Bane	LLLLLLLL	4
 Shore Keeper	-LLLLLLL	4
+Shore Leave Planet	---LL---	4
 Shore Lurker	LLLLLLLL	4
 Shore Snapper	--LLLL--	4
 Shore Up	LLLLLLLL	4
@@ -24928,6 +25266,9 @@ Shuri, Vibranium Technologist	---LL-LL	4
 Shuri, Wakandan Inventor	LLLLL-LL	4
 Shuri, the Black Panther	---LL-LL	4
 Shuriken	--LLL---	4
+Shuttle Ace	LLLLLLLL	4
+Shuttle Crew	---LL-LL	4
+Shuttlecraft Galileo	---LL---	4
 Shyft	---LLL--	4
 Siani, Eye of the Storm	---LL---	4
 Sibilant Spirit	---LL---	4
@@ -24940,6 +25281,8 @@ Sibsig's Artisan	------LL	4
 Sibylline Soothsayer	---LL---	4
 Sicarian Infiltrator	---LL---	4
 Sick and Tired	---LLL--	4
+Sickbay	LLLLL-LL	4
+Sickbay Orderly	---LLLLL	4
 Sicken	---LLL--	4
 Sickening Dreams	---LL---	4
 Sickening Shoal	--LLL---	4
@@ -25055,6 +25398,7 @@ Silhana Ledgewalker	--LLLL--	4
 Silhana Starfletcher	--LLLL--	4
 Silhana Wayfinder	-LLLL-LL	4
 Silhouette	---LL---	4
+Silicate Surveyor	LLLLLLLL	4
 Silk Net	---LLL--	4
 Silk, Web Weaver	LLLLL-LL	4
 Silkbind Faerie	--LLLL--	4
@@ -25186,6 +25530,7 @@ Sink into Takenuma	--LLLL--	4
 Sinkhole	---LLB--	4
 Sinkhole Surveyor	LLLLL-LL	4
 Sinking Feeling	--LLLL--	4
+Sins of the Father	---LL---	4
 Sins of the Past	--LLL---	4
 Sinstriker's Will	--LLL---	4
 Sinuous Benthisaur	LLLLL-LL	4
@@ -25210,7 +25555,7 @@ Siren's Ruse	-LLLLLLL	4
 Sirocco	---LL---	4
 Sisay's Ingenuity	---LLL--	4
 Sisay's Ring	---LLL--	4
-Sisay, Weatherlight Captain	--LLL---	4
+Sisay, Weatherlight Captain	--LLL-LL	4
 Sister Hospitaller	---LL---	4
 Sister Repentia	---LL---	4
 Sister of Silence	---LL---	4
@@ -26069,6 +26414,7 @@ Sparring Golem	---LL---	4
 Sparring Mummy	-LLLLL--	4
 Sparring Regimen	-LLLL-LL	4
 Spartan Veteran	--LLLL--	4
+Spatial Anomaly	LLLLL-LL	4
 Spatial Binding	---LL---	4
 Spatial Contortion	-LLLL---	4
 Spawn of Mayhem	-LLLL-LL	4
@@ -26094,6 +26440,7 @@ Spear of Heliod	-LLLL---	4
 Spearbreaker Behemoth	--LLL---	4
 Spearpoint Oread	-LLLLL--	4
 Special Move	---LL---	4
+Species 8472	LLLLL-LL	4
 Species Gorger	-LLLL---	4
 Species Specialist	---LL---	4
 Specimen Collector	--LLL-LL	4
@@ -26444,6 +26791,9 @@ Splitskin Doll	LLLLL-LL	4
 Splitting Headache	--LLLL--	4
 Splitting Slime	---LL---	4
 Splitting the Powerstone	-LLLL-LL	4
+Spock, Always Your Friend	LLLLL-LL	4
+Spock, Logical Choice	---LL-LL	4
+Spock, Voice of Reason	---LL---	4
 Spoils of Adventure	-LLLL-LL	4
 Spoils of Blood	---LL---	4
 Spoils of Evil	---LL---	4
@@ -26473,6 +26823,7 @@ Sporocyst	---LL---	4
 Sporogenesis	---LL---	4
 Sporogenic Infection	LLLLL-LL	4
 Sporoloth Ancient	--LLLL--	4
+Spot, Felis catus	---LL---	4
 Spotcycle Scouter	LLLLLLLL	4
 Spotlight Falcon	------LL	4
 Spotted Griffin	---LLL--	4
@@ -26567,6 +26918,7 @@ Stab	LLLLLLLL	4
 Stab Wound	-LLLLLLL	4
 Stabbing Pain	--LLLL--	4
 Stabilizer	---LL---	4
+Stable Wormhole	LLLLL-LL	4
 Stadium Headliner	LLLLL-LL	4
 Stadium Tidalmage	LLLLLLLL	4
 Stadium Vendors	---LLL--	4
@@ -26652,6 +27004,11 @@ Starfield Shepherd	LLLLL-LL	4
 Starfield Vocalist	LLLLL-LL	4
 Starfield of Nyx	-LLLL-LL	4
 Starfighter Pilot	LLLLLLLL	4
+Starfleet Academy	LLLLL-LL	4
+Starfleet Communicator	---LL---	4
+Starfleet Crew	---LLLLL	4
+Starfleet Security	LLLLLLLL	4
+Starfleet Spanner Jockey	LLLLLLLL	4
 Starforged Sword	LLLLL-LL	4
 Stargaze	LLLLL-LL	4
 Stark Industries	LLLLLLLL	4
@@ -26676,6 +27033,7 @@ Starry-Eyed Skyrider	LLLLL-LL	4
 Starscape Cleric	LLLLL-LL	4
 Starscream, Power Hungry // Starscream, Seeker Leader	---LL---	4
 Starseer Mentor	LLLLL-LL	4
+Starship Enterprise	---LL-LL	4
 Starstorm	---LL---	4
 Start // Finish	-LLLL-LL	4
 Start Your Engines	-LLLL---	4
@@ -26944,6 +27302,7 @@ Stonybrook Banneret	--LLLL--	4
 Stonybrook Schoolmaster	--LLLL--	4
 Stop Cold	LLLLLLLL	4
 Storage Matrix	--LLL---	4
+Storied Veteran	LLLLL-LL	4
 Storm Caller	-LLLLLLL	4
 Storm Cauldron	---LL---	4
 Storm Crow	--LLLL--	4
@@ -27045,6 +27404,7 @@ Strangling Soot	--LLLL--	4
 Strangling Spores	-LLLLLLL	4
 Strata Scythe	--LLL---	4
 Stratadon	---LL-LL	4
+Stratagem Emulator	---LL---	4
 Strategic Betrayal	LLLLL-LL	4
 Strategic Intervention	---LL-LL	4
 Strategic Planning	-LLLLLLL	4
@@ -27055,6 +27415,7 @@ Stratus Walk	-LLLLL--	4
 Straw Golem	---LL---	4
 Straw Soldiers	---LLL--	4
 Strax, Sontaran Nurse	---LL---	4
+Stray from History	LLLLLLLL	4
 Streaking Oilgorger	LLLLLLLL	4
 Stream Hopper	--LLLL--	4
 Stream of Acid	---LL---	4
@@ -27173,6 +27534,7 @@ Sturmgeist	--LLL---	4
 Stymied Hopes	-LLLLL--	4
 Su-Chi	---LL---	4
 Su-Chi Cave Guard	-LLLL-LL	4
+Subcommander T'Pol	LLLLL-LL	4
 Subdue	---LLL--	4
 Subira, Tulzidi Caravanner	-LLLL-LL	4
 Subjugate the Hobbits	---LL---	4
@@ -27182,6 +27544,7 @@ Sublime Epiphany	-LLLL-LL	4
 Sublime Exhalation	---LL---	4
 Submerge	---LL---	4
 Submerged Boneyard	-LLLLLLL	4
+Subspace Anomaly	LLLLL-LL	4
 Subterfuge	---LL---	4
 Subterranean Cavern	LLLLLLLL	4
 Subterranean Hangar	---LL---	4
@@ -27247,6 +27610,8 @@ Sultai Runemark	-LLLLL--	4
 Sultai Scavenger	-LLLLLLL	4
 Sultai Skullkeeper	-LLLLL--	4
 Sultai Soothsayer	-LLLL-LL	4
+Sulu, Heroic Helmsman	---LL---	4
+Sulu, Space Swashbuckler	LLLLL-LL	4
 Sumala Rumblers	---LL---	4
 Sumala Sentry	LLLLL-LL	4
 Sumala Woodshaper	-LLLLLLL	4
@@ -27424,11 +27789,13 @@ Supernatural Stamina	-LLLLLLL	4
 Suplex	LLLLLLLL	4
 Supper for Spiders	LLLLL-LL	4
 Supplant Form	-LLLL---	4
+Supplementation Node	---LL---	4
 Supply // Demand	--LLL---	4
 Supply Caravan	-LLLLLLL	4
 Supply Drop	-LLLLLLL	4
 Supply Runners	---LLLLL	4
 Supply-Line Cranes	-LLLLL--	4
+Support Mission	LLLLL-LL	4
 Support Skyforge	------LL	4
 Supportive Parents	LLLLL-LL	4
 Suppress	---LL---	4
@@ -27522,6 +27889,8 @@ Sutina, Speaker of the Tajuru	---LL-LL	4
 Suture Priest	--LLLL--	4
 Suture Spirit	--LLL---	4
 Sutured Ghoul	--LLL---	4
+Suurok-Class Science Vessel	LLLLLLLL	4
+Suus Mahna Practitioner	LLLLLLLL	4
 Svella, Ice Shaper	-LLLL-LL	4
 Svogthos, the Restless Tomb	--LLL---	4
 Svyelun of Sea and Sky	--LLL-LL	4
@@ -27666,6 +28035,7 @@ Sylvan Smite	------LL	4
 Sylvan Tutor	---LL-LL	4
 Sylvan Yeti	---LL---	4
 Sylvia Brightspear	---LL---	4
+Sylvia Tilly, Joy of Discovery	LLLLL-LL	4
 Sylvok Battle-Chair	-LLLL-LL	4
 Sylvok Explorer	--LLLL--	4
 Sylvok Lifestaff	--LLLL--	4
@@ -27693,6 +28063,7 @@ Syndicate Enforcer	-LLLLL--	4
 Syndicate Guildmage	-LLLL-LL	4
 Syndicate Heavy	---LL---	4
 Syndicate Infiltrator	-LLLL-LL	4
+Syndicate Liquidators	LLLLL-LL	4
 Syndicate Messenger	-LLLLLLL	4
 Syndicate Recruiter	------LL	4
 Syndicate Trafficker	-LLLL---	4
@@ -27733,6 +28104,8 @@ Séance	--LLL-LL	4
 Séance Board	---LL---	4
 T'Chaka, Venerable King	---LL---	4
 T'Challa, the Black Panther	---LL-LL	4
+T'Pol, Vulcan Representative	---LL-LL	4
+T'Pring, Never Parted	---LL---	4
 T-45 Power Armor	---LL---	4
 TARDIS	---LL---	4
 TCRI Building	LLLLLLLL	4
@@ -27745,6 +28118,7 @@ Tablet of the Guilds	-LLLL---	4
 Taborax, Hope's Demise	-LLLL-LL	4
 Tackle Artist	LLLLLLLL	4
 Tactical Advantage	------LL	4
+Tactical Officer	LLLLLLLL	4
 Tadeas, Juniper Ascendant	---LL---	4
 Taeko, the Patient Avalanche	---LL-LL	4
 Tah-Crop Elite	-LLLLLLL	4
@@ -27810,8 +28184,11 @@ Takeno, Samurai General	--LLL---	4
 Takenuma Bleeder	--LLLL--	4
 Takenuma, Abandoned Mire	-LLLL-LL	4
 Takklemaggot	---LL---	4
+Tal Shiar Analyst	LLLLLLLL	4
+Tal Shiar Operative	LLLLLLLL	4
 Talara's Bane	--LLLL--	4
 Talara's Battalion	--LLL---	4
+Talarian Hook Spider	---LLLLL	4
 Talas Air Ship	---LLL--	4
 Talas Explorer	---LLL--	4
 Talas Lookout	-LLLLLLL	4
@@ -27842,7 +28219,7 @@ Talisman of Unity	--LLL-LL	4
 Tall as a Beanstalk	-LLLLLLL	4
 Tallowisp	--LLL---	4
 Tallyman of Nurgle	---LL---	4
-Talon Gates of Madara	---LL---	4
+Talon Gates of Madara	---LL-LL	4
 Talon Sliver	---LLL--	4
 Talon Trooper	--LLLL--	4
 Talon of Pain	--LLL---	4
@@ -27921,6 +28298,7 @@ Tar Snare	-LLLLL--	4
 Taranika, Akroan Veteran	-LLLL-LL	4
 Tarfire	--LLLLLL	4
 Targ Nar, Demon-Fang Gnoll	-LLLL-LL	4
+Targ Wrangler	LLLLL-LL	4
 Tariel, Reckoner of Souls	---LL---	4
 Tariff	---LL---	4
 Tarkir Duneshaper // Burnished Dunestomper	-LLLLLLL	4
@@ -27932,6 +28310,7 @@ Tarox Bladewing	--LLL---	4
 Tarpan	---LLL--	4
 Tarrian's Journal // The Tomb of Aclazotz	LLLLL-LL	4
 Tarrian's Soulcleaver	LLLLL-LL	4
+Tasha Yar, Out of Time	LLLLL-LL	4
 Tasha's Hideous Laughter	-LLLL-LL	4
 Tasha, Unholy Archmage	------LL	4
 Tasha, the Witch Queen	---LL---	4
@@ -27990,6 +28369,7 @@ Tazeem Raptor	-LLLLLLL	4
 Tazeem Roilmage	-LLLLLLL	4
 Tazri, Beacon of Unity	-LLLL-LL	4
 Tazri, Stalwart Survivor	-LLLL-LL	4
+Tea, Earl Grey, Hot	LLLLLLLL	4
 Teach by Example	LLLLLLLL	4
 Teacher's Pest	LLLLL-LL	4
 Teachings of the Archaics	-LLLL-LL	4
@@ -28078,6 +28458,7 @@ Telethopter	---LLL--	4
 Telim'Tor	---LL---	4
 Telim'Tor's Darts	---LL---	4
 Telim'Tor's Edict	---LL---	4
+Tell Me What You See	LLLLL-LL	4
 Tellah, Great Sage	LLLLL-LL	4
 Teller of Tales	--LLLL--	4
 Telling Time	--LLLL--	4
@@ -28122,9 +28503,11 @@ Temple of Triumph	LLLLL-LL	4
 Temple of the Dragon Queen	-LLLL-LL	4
 Temple of the False God	---LL---	4
 Temporal Adept	--LLL---	4
+Temporal Anomaly	LLLLL-LL	4
 Temporal Aperture	---LL---	4
 Temporal Cascade	--LLL---	4
 Temporal Cleansing	LLLLLLLL	4
+Temporal Conqueror	LLLLLLLL	4
 Temporal Distortion	---LL---	4
 Temporal Eddy	--LLLL--	4
 Temporal Extortion	--LLL---	4
@@ -28137,6 +28520,7 @@ Temporal Manipulation	---LL-BL	4
 Temporal Mastery	--LLL---	4
 Temporal Spring	---LLL--	4
 Temporal Trespass	-LLLL-LL	4
+Temporal Tribulation	---LL---	4
 Temporary Insanity	---LL---	4
 Temporary Lockdown	-LLLL-LL	4
 Temporary Truce	---LL---	4
@@ -28165,9 +28549,11 @@ Temur Sabertooth	-LLLL---	4
 Temur Tawnyback	LLLLLLLL	4
 Temur War Shaman	-LLLL---	4
 Tenacious Dead	-LLLL---	4
+Tenacious Drone	LLLLLLLL	4
 Tenacious Hunter	-LLLL---	4
 Tenacious Pup	------LL	4
 Tenacious Tomeseeker	LLLLL-LL	4
+Tenacious Tosk	---LL-LL	4
 Tenacious Underdog	-LLLL-LL	4
 Tenacity	-LLLL-LL	4
 Tend the Pests	-LLLL-LL	4
@@ -28262,8 +28648,13 @@ Tersa Lightshatter	LLLLL-LL	4
 Tervigon	---LL---	4
 Tesak, Judith's Hellhound	---LL---	4
 Teshar, Ancestor's Apostle	-LLLL-LL	4
+Test of Conviction	LLLLL-LL	4
+Test of Courage	LLLLL-LL	4
 Test of Endurance	---LL---	4
 Test of Faith	--LLLL--	4
+Test of Identity	LLLLL-LL	4
+Test of Loyalty	LLLLL-LL	4
+Test of Priorities	LLLLL-LL	4
 Test of Talents	-LLLL-LL	4
 Testament Bearer	-LLLLLLL	4
 Testament of Faith	---LL---	4
@@ -28313,7 +28704,7 @@ Tezzeret, Cruel Captain	LLLLL-LL	4
 Tezzeret, Cruel Machinist	-LLLL-LL	4
 Tezzeret, Master of Metal	-LLLL---	4
 Tezzeret, Master of the Bridge	-LLLL-LL	4
-Thada Adel, Acquisitor	--LLL---	4
+Thada Adel, Acquisitor	--LLL-LL	4
 Thalakos Deceiver	---LL---	4
 Thalakos Dreamsower	---LL---	4
 Thalakos Drifters	---LL---	4
@@ -28377,10 +28768,12 @@ The Balrog, Durin's Bane	--LLL-LL	4
 The Balrog, Flame of Udûn	--LLL-LL	4
 The Bath Song	--LLL-LL	4
 The Battle of Bywater	--LLL-LL	4
+The Beacon of Kahless	---LL---	4
 The Beamtown Bullies	---LL---	4
 The Bears of Littjara	-LLLL-LL	4
 The Beast, Deathless Prince	---LL---	4
 The Belligerent	LLLLL-LL	4
+The Best of Both Worlds	---LL---	4
 The Biblioplex	-LLLL-LL	4
 The Binding of the Titans	-LLLL-LL	4
 The Birth of Meletis	-LLLL-LL	4
@@ -28393,11 +28786,13 @@ The Bloodsky Massacre	-LLLL-LL	4
 The Blue Spirit	---LL-LL	4
 The Book of Exalted Deeds	-LLLL-LL	4
 The Book of Vile Darkness	-LLLL-LL	4
+The Borg Queen	---LL-LL	4
 The Boulder, Ready to Rumble	LLLLL-LL	4
 The Brothers' War	---LL---	4
 The Brute	---LLL--	4
 The Cabbage Merchant	---LL-LL	4
 The Capitoline Triad	--LLL---	4
+The Caretaker	LLLLL-LL	4
 The Cauldron of Eternity	-LLLL-LL	4
 The Cave of Two Lovers	LLLLL-LL	4
 The Caves of Androzani	---LL---	4
@@ -28407,6 +28802,7 @@ The Chain Veil	-LLLL-LL	4
 The Chase Is On	LLLLLLLL	4
 The Chief Warg	LLLLL-LL	4
 The Circle of Loyalty	-LLLL-LL	4
+The City on the Edge of Forever	LLLLL-LL	4
 The Clone Saga	LLLLL-LL	4
 The Cloning of Shredder	LLLLL-LL	4
 The Coming of Galactus	LLLLL-LL	4
@@ -28428,10 +28824,13 @@ The Destined Black Mage	---LL---	4
 The Destined Thief	---LL---	4
 The Destined Warrior	---LL---	4
 The Destined White Mage	---LL---	4
+The Destruction of Praxis	LLLLL-LL	4
+The Doctor, EMH	LLLLL-LL	4
 The Dominion Bracelet	LLLLL-LL	4
 The Dragon-Kami Reborn // Dragon-Kami's Egg	-LLLL-LL	4
 The Dross Pits	-LLLLLLL	4
 The Duke, Rebel Sentry	---LL-LL	4
+The Duras Sisters	LLLLL-LL	4
 The Eagles Are Coming!	LLLLL-LL	4
 The Earth Crystal	LLLLL-LL	4
 The Earth King	LLLLL-LL	4
@@ -28496,8 +28895,10 @@ The Great Henge	-LLLL-LL	4
 The Great Mound	---LL---	4
 The Grey Havens	--LLL-LL	4
 The Grim Captain's Locker	---LL---	4
+The Guardian of Forever	---LL---	4
 The Haunt of Hightower	-LLLL-LL	4
 The Hive	--LLL---	4
+The Holodeck	LLLLL-LL	4
 The Horus Heresy	---LL---	4
 The Hourglass Coven	------LL	4
 The Howling Abomination	---LL---	4
@@ -28509,6 +28910,7 @@ The Immortal Sun	-LLLL-LL	4
 The Immortal Weapons	---LL-LL	4
 The Indomitable	---LL---	4
 The Infamous Cruelclaw	LLLLL-LL	4
+The Inner Light	LLLLL-LL	4
 The Irencrag	LLLLL-LL	4
 The Jolly Balloon Man	LLLLL-LL	4
 The Kami War // O-Kagachi Made Manifest	-LLLL-LL	4
@@ -28545,6 +28947,7 @@ The Master, Mesmerist	---LL---	4
 The Master, Multiplied	---LL---	4
 The Master, Transcendent	---LL---	4
 The Masters of Evil	LLLLL-LL	4
+The Measure of a Man	LLLLL-LL	4
 The Meathook Massacre	-LLLL-LL	4
 The Mechanist, Aerial Artisan	LLLLL-LL	4
 The Meep	---LL---	4
@@ -28567,7 +28970,9 @@ The Mouth of Sauron	--LLL-LL	4
 The Mycosynth Gardens	-LLLL-LL	4
 The Mycotyrant	LLLLL-LL	4
 The Mystical Archive	------LL	4
+The Naked Time	LLLLL-LL	4
 The Necrobloom	--LLL-LL	4
+The Needs of the Many	LLLLL-LL	4
 The Neutrinos	LLLLL-LL	4
 The Night of the Doctor	---LL---	4
 The Ninth Doctor	---LL---	4
@@ -28585,6 +28990,7 @@ The Pride of Hull Clade	LLLLL-LL	4
 The Prima Vista	LLLLL-LL	4
 The Princess Takes Flight	LLLLL-LL	4
 The Prismatic Piper	---LL---	4
+The Promise of Kahless	---LL---	4
 The Prydwen, Steel Flagship	---LL---	4
 The Queen of Dale	LLLLL-LL	4
 The Rack	--LLL---	4
@@ -28636,6 +29042,7 @@ The Super Hero Civil War	LLLLL-LL	4
 The Surgical Bay	-LLLLLLL	4
 The Swarmlord	---LL---	4
 The Swarmweaver	LLLLL-LL	4
+The Sword of Kahless	---LL---	4
 The Tabernacle at Pendrell Vale	---LL---	4
 The Tale of Tamiyo	LLLLL-LL	4
 The Tarrasque	-LLLL-LL	4
@@ -28652,12 +29059,14 @@ The Thirteenth Doctor	---LL---	4
 The Three Seasons	-LLLL-LL	4
 The Torment of Gollum	--LLLLLL	4
 The Toymaker's Trap	---LL---	4
+The Traveler	LLLLL-LL	4
 The Trickster-God's Heist	-LLLL-LL	4
 The Triumph of Anax	-LLLL-LL	4
 The Twelfth Doctor	---LL---	4
 The Unagi of Kyoshi Island	LLLLL-LL	4
 The Unbeatable Squirrel Girl	LLLLL-LL	4
 The Underworld Cookbook	--LLL---	4
+The Unicomplex	LLLLL-LL	4
 The Unspeakable	--LLL---	4
 The Ur-Dragon	---LL---	4
 The Ur-Sphinx	---LL-LL	4
@@ -28686,6 +29095,7 @@ The Witch's Vanity	LLLLL-LL	4
 The Wondrous Wasp	LLLLL-LL	4
 The World Spell	-LLLL-LL	4
 The World Tree	-LLLL-LL	4
+The Wrath of Khan	LLLLL-LL	4
 The Wretched	---LL---	4
 Theater of Horrors	-LLLL-LL	4
 Theft of Dreams	---LLL--	4
@@ -28707,6 +29117,7 @@ Theorix Annex	LLLLLLLL	4
 Theorix Charm	LLLLL-LL	4
 Theorix Metamage // Omit Variables	LLLLLLLL	4
 There and Back Again	--LLL-LL	4
+There's Coffee in that Nebula	LLLLL-LL	4
 Thermal Blast	---LLL--	4
 Thermal Flux	--LLLL--	4
 Thermal Glider	---LLL--	4
@@ -28812,6 +29223,7 @@ Thornweald Archer	LLLLLLLL	4
 Thornwind Faeries	---LLL--	4
 Thornwood Falls	LLLLLLLL	4
 Thorough Investigation	---LL---	4
+Those Old Scientists	LLLLL-LL	4
 Those Who Serve	-LLLLLLL	4
 Thought Collapse	-LLLLLLL	4
 Thought Courier	--LLLL--	4
@@ -29280,6 +29692,7 @@ Tolsimir, Friend to Wolves	-LLLL-LL	4
 Tolsimir, Midnight's Light	LLLLL-LL	4
 Toluz, Clever Conductor	-LLLL-LL	4
 Tom Bombadil	--LLL-LL	4
+Tom Paris, Risk-Taker	---LL---	4
 Tom, Bert, and William	LLLLL-LL	4
 Tomakul Honor Guard	-LLLLLLL	4
 Tomakul Phoenix	------LL	4
@@ -29544,7 +29957,9 @@ Transmutation	---LLL--	4
 Transmutation Font	LLLLL-LL	4
 Transmute Artifact	---LL---	4
 Transplant Theorist	-LLLL-LL	4
+Transporter Malfunction	LLLLL-LL	4
 Transpose	---LL---	4
+Transwarp Hub	---LL---	4
 Trap Digger	---LL---	4
 Trap Essence	-LLLL-LL	4
 Trap Runner	---LL---	4
@@ -29631,6 +30046,7 @@ Treetop Sentries	LLLLLLLL	4
 Treetop Snarespinner	LLLLLLLL	4
 Treetop Village	--LLL-LL	4
 Treetop Warden	------LL	4
+Trelane, Squire of Gothos	---LL-LL	4
 Trelasarra, Moon Dancer	-LLLL-LL	4
 Tremble	---LLL--	4
 Tremor	--LLLL--	4
@@ -29671,6 +30087,7 @@ Tribal Flames	--LLLLLL	4
 Tribal Forcemage	---LL---	4
 Tribal Golem	---LL---	4
 Tribal Unity	---LL---	4
+Tribble Cluster	---LL---	4
 Tribune of Rot	---LL---	4
 Tributary Instructor	---LL---	4
 Tributary Vaulter	LLLLLLLL	4
@@ -29691,6 +30108,7 @@ Trickster's Elk	--LLL-LL	4
 Trickster's Stratagem	LLLLLLLL	4
 Trickster's Talisman	-LLLL-LL	4
 Triclopean Sight	--LLLL--	4
+Tricorder	LLLLLLLL	4
 Trigon of Corruption	--LLL---	4
 Trigon of Infestation	--LLL---	4
 Trigon of Mending	--LLL---	4
@@ -29725,6 +30143,7 @@ Triumphant Chomp	LLLLL-LL	4
 Triumphant Getaway	------LL	4
 Triumphant Reckoning	---LL-LL	4
 Triumphant Surge	-LLLLLLL	4
+Troi, Winging It	---LL---	4
 Trokin High Guard	---LLL--	4
 Troll Ascetic	--LLL---	4
 Troll Negotiations	LLLLL-LL	4
@@ -29750,6 +30169,7 @@ Trouble in Pairs	---LL-LL	4
 Troubled Healer	---LLL--	4
 Troublemaker Ouphe	LLLLLLLL	4
 Troublesome Spirit	---LL---	4
+Troubling Tribbles	LLLLL-LL	4
 Trove Mage	------LL	4
 Trove Tracker	---LLL--	4
 Trove Warden	---LL---	4
@@ -29874,6 +30294,7 @@ Tusked Colossodon	-LLLLLLL	4
 Tuskeri Firewalker	-LLLLLLL	4
 Tuskguard Captain	-LLLLLLL	4
 Tuvasa the Sunlit	---LL---	4
+Tuvok, Chief Tactical Officer	---LL---	4
 Tuya Bearclaw	---LL---	4
 Tweeze	LLLLLLLL	4
 Twenty-Toed Toad	---LL---	4
@@ -29943,6 +30364,8 @@ Tymaret, Chosen from Death	-LLLL-LL	4
 Tymaret, the Murder King	-LLLL---	4
 Tymna the Weaver	---LL-LL	4
 Tymora's Invoker	---LLLLL	4
+Type-03 Borg Vessel	---LL---	4
+Type-2 Phaser	LLLLL-LL	4
 Typhoid Mary, Fractured	---LL---	4
 Typhoid Rats	-LLLLLLL	4
 Typhoon	---LL---	4
@@ -29971,6 +30394,20 @@ Tyvar, Jubilant Brawler	-LLLL-LL	4
 Tyvar, the Pummeler	LLLLL-LL	4
 Tzaangor Shaman	---LL---	4
 U.S.Agent, John Walker	LLLLL-LL	4
+U.S.S. Cerritos, Following Up	LLLLL-LL	4
+U.S.S. Defiant, Mirror Migrant	---LL---	4
+U.S.S. Defiant, Tough Little Ship	---LL---	4
+U.S.S. Discovery, at Black Alert	LLLLL-LL	4
+U.S.S. Enterprise-A, Free Spirit	LLLLL-LL	4
+U.S.S. Enterprise-C, Time-Tossed	---LL---	4
+U.S.S. Enterprise-D, Galaxy-Class	LLLLL-LL	4
+U.S.S. Enterprise-E, Sovereign	---LL---	4
+U.S.S. Excelsior, Cutting Edge	LLLLL-LL	4
+U.S.S. Farragut, Bold Explorer	---LL---	4
+U.S.S. Prometheus, Prototype	---LL---	4
+U.S.S. Reliant, From Hell's Heart	LLLLL-LL	4
+U.S.S. Stargazer, Here and There	---LL---	4
+U.S.S. Voyager, Lone Wanderer	LLLLL-LL	4
 Uba Mask	--LLL---	4
 Ubul Sar Gatekeepers	-LLLLLLL	4
 Uchbenbak, the Great Mistake	LLLLL-LL	4
@@ -29986,6 +30423,7 @@ Ugin, Eye of the Storms	LLLLL-LL	4
 Ugin, the Ineffable	-LLLL-LL	4
 Ugin, the Spirit Dragon	-LLLL-LL	4
 Uglúk of the White Hand	--LLL-LL	4
+Uhura, Xenolinguist	---LL---	4
 Ukkima, Stalking Shadow	---LL---	4
 Uktabi Drake	--LLLL--	4
 Uktabi Efreet	---LLL--	4
@@ -30054,6 +30492,7 @@ Umbris, Fear Manifest	---LL---	4
 Umezawa's Charm	--LLLL--	4
 Umezawa's Jitte	--LLL-LL	4
 Umori, the Collector	-LLLL-LL	4
+Una Chin-Riley, Number One	LLLLL-LL	4
 Unable to Scream	LLLLLLLL	4
 Unagi's Spray	---LLLLL	4
 Unassuming Sage	LLLLLLLL	4
@@ -30185,6 +30624,7 @@ Unexpectedly Absent	---LL-LL	4
 Unexplained Absence	---LL---	4
 Unexplained Disappearance	-LLLLLLL	4
 Unexplained Vision	-LLLLLLL	4
+Unexplored Territory	LLLLLLLL	4
 Unfathomable Truths	--LLLLLL	4
 Unfinished Business	---LL---	4
 Unflinching Courage	LLLLL-LL	4
@@ -30208,6 +30648,7 @@ Unholy Indenture	-LLLLLLL	4
 Unholy Officiant	-LLLLLLL	4
 Unholy Strength	--LLLL--	4
 Unidentified Hovership	LLLLL-LL	4
+Unification	---LL---	4
 Unified Front	-LLLL---	4
 Unified Strike	---LLL--	4
 Unified Will	--LLL---	4
@@ -30425,6 +30866,7 @@ Utvara Scalper	--LLLL--	4
 Uurg, Spawn of Turg	-LLLL-LL	4
 Uvilda, Dean of Perfection // Nassari, Dean of Expression	-LLLL-LL	4
 Uyo, Silent Prophet	--LLL---	4
+V'Ger, the Intruder	LLLLL-LL	4
 V.A.T.S.	---LL---	4
 Vaan, Street Thief	LLLLL-LL	4
 Vacuumelt	--LLL---	4
@@ -30525,7 +30967,7 @@ Vampiric Rites	LLLLL-LL	4
 Vampiric Sliver	--LLL---	4
 Vampiric Spirit	--LLL---	4
 Vampiric Touch	---LLL--	4
-Vampiric Tutor	---BR-BL	4
+Vampiric Tutor	---BR-BR	4
 Vampirism	---LL---	4
 Vance's Blasting Cannons // Spitfire Bastion	-LLLL-LL	4
 Vandalblast	-LLLLL--	4
@@ -30566,6 +31008,7 @@ Varina, Lich Queen	---LL---	4
 Varis, Silverymoon Ranger	-LLLL-LL	4
 Varolz, the Scar-Striped	-LLLL---	4
 Varragoth, Bloodsky Sire	-LLLL-LL	4
+Vash, Freelance Archaeologist	LLLLL-LL	4
 Vashta Nerada	---LL---	4
 Vassal Soul	-LLLLL--	4
 Vassal's Duty	--LLL---	4
@@ -30669,6 +31112,7 @@ Venerated Rotpriest	-LLLL-LL	4
 Venerated Stormsinger	LLLLL-LL	4
 Venerated Teacher	--LLLL--	4
 Vengeance	--LLL---	4
+Vengeance Mission	LLLLL-LL	4
 Vengeant Earth	-LLLLLLL	4
 Vengeant Vampire	-LLLL-LL	4
 Vengeful Ancestor	---LL---	4
@@ -30808,6 +31252,7 @@ Vexing Arcanix	--LLL---	4
 Vexing Bauble	--LBR-LL	4
 Vexing Beetle	---LL---	4
 Vexing Devil	--LLL---	4
+Vexing Drone	LLLLLLLL	4
 Vexing Gull	-LLLLLLL	4
 Vexing Puzzlebox	---LL---	4
 Vexing Radgull	---LL---	4
@@ -30855,6 +31300,7 @@ Vibranium Strike Gauntlets	---LL---	4
 Vibrant Cityscape	LLLLLLLL	4
 Vibrant Outburst	LLLLL-LL	4
 Vibrating Sphere	---LL---	4
+Vic Fontaine, One Night Only	---LL---	4
 Vicious Battlerager	---LLB--	4
 Vicious Betrayal	--LLLL--	4
 Vicious Clown	LLLLLLLL	4
@@ -31218,6 +31664,7 @@ Vona de Iedo, the Antifex	------LL	4
 Vona's Hunger	-LLLL-LL	4
 Vona, Butcher of Magan	-LLLL-LL	4
 Voodoo Doll	---LL---	4
+Voq, Torchbearer	---LL---	4
 Voracious Bibliophile	---LL---	4
 Voracious Brood	---LL-LL	4
 Voracious Cobra	---LL---	4
@@ -31286,6 +31733,8 @@ Vrondiss, Rage of Ancients	---LL---	4
 Vronos, Masked Inquisitor	---LL---	4
 Vryn Wingmare	-LLLL-LL	4
 Vug Lizard	---LL---	4
+Vulcan	LLLLLLLL	4
+Vulcan Mind-Meld	LLLLL-LL	4
 Vulpikeet	-LLLLLLL	4
 Vulpine Goliath	-LLLLL--	4
 Vulpine Harvester	---LL---	4
@@ -31306,6 +31755,7 @@ Vulture, Scheming Scavenger	LLLLL-LL	4
 Vulturous Aven	-LLLLL--	4
 Vulturous Zombie	--LLL---	4
 Vv'viza, Orbital Overseer	------LL	4
+Võx, Child of the Collective	---LL---	4
 W'Kabi, Shield of the Nation	---LL---	4
 Wagon Wrecker	------LL	4
 Wail of War	LLLLL-LL	4
@@ -31549,6 +31999,8 @@ Warmonger's Chariot	--LLL-LL	4
 Warmth	---LL---	4
 Warning	---LLL--	4
 Warp Artifact	---LLL--	4
+Warp Core	LLLLLLLL	4
+Warp Speed	LLLLL-LL	4
 Warp World	--LLL---	4
 Warpath	---LL---	4
 Warpath Ghoul	--LLLL--	4
@@ -31580,6 +32032,7 @@ Warrior's Sword	LLLLLLLL	4
 Warriors of Tiamat	------LL	4
 Warriors of Wakanda	---LLLLL	4
 Warriors' Lesson	-LLLL---	4
+Warship Flight Crew	---LLLLL	4
 Warship Scout	---LLLLL	4
 Warstorm Surge	--LLL-LL	4
 Warteye Witch	--LLLLLL	4
@@ -31805,6 +32258,7 @@ Werebear	---LLL--	4
 Werefox Bodyguard	LLLLL-LL	4
 Werewolf Pack Leader	-LLLL-LL	4
 Wernog, Rider's Chaplain	---LL---	4
+Wesley Crusher, Starfleet Cadet	LLLLL-LL	4
 West Coast Expansion	---LL---	4
 West Wind Avatar	LLLLL-LL	4
 Western Paladin	--LLL---	4
@@ -32000,7 +32454,7 @@ Wildfire Howl	LLLLL-LL	4
 Wildfire Wickerfolk	LLLLL-LL	4
 Wildgrove Summoner	------LL	4
 Wildgrowth Archaic	LLLLL-LL	4
-Wildgrowth Walker	-LLLL-LL	4
+Wildgrowth Walker	-BLLL-LL	4
 Wildheart Invoker	LLLLLLLL	4
 Wildsear, Scouring Maw	---LL---	4
 Wildsize	--LLLLLL	4
@@ -32016,6 +32470,8 @@ Wildwood Tracker	-LLLLLLL	4
 Wilfred Mott	---LL---	4
 Wilhelt, the Rotcleaver	---LL---	4
 Will Kenrith	---LL---	4
+Will Riker, Assuming Command	---LL-LL	4
+Will Riker, First in the Field	LLLLL-LL	4
 Will of the Abzan	---LL---	4
 Will of the All-Hunter	-LLLL-LL	4
 Will of the Jeskai	---LL---	4
@@ -32342,6 +32798,12 @@ Words of Wilding	---LL---	4
 Words of Wind	---LL---	4
 Words of Wisdom	---LLL--	4
 Words of Worship	---LL---	4
+Worf, Chief Tactical Officer	---LL-LL	4
+Worf, Defiant Commander	---LL-LL	4
+Worf, Honor-Bound Warrior	LLLLL-LL	4
+Worf, Intelligence Contractor	LLLLL-LL	4
+Worf, Son of Mogh	---LL---	4
+Worf, Still Not Merry	---LL---	4
 Workhorse	---LL---	4
 Workshop Assistant	-LLLLLLL	4
 Workshop Elders	-LLLL-LL	4
@@ -32481,11 +32943,13 @@ Xavier Sal, Infested Captain	---LL---	4
 Xenagos, God of Revels	-LLLL-LL	4
 Xenagos, the Reveler	-LLLL-LL	4
 Xenic Poltergeist	---LL---	4
+Xenobotanist	LLLLLLLL	4
 Xenograft	--LLL---	4
 Xenosquirrels	---LLL--	4
 Xerex Strobe-Knight	-LLLL-LL	4
 Xho Cai, Flickering Talon	------LL	4
 Xiahou Dun, the One-Eyed	---LL---	4
+Xindi Surveyors	LLLLLLLL	4
 Xira Arien	---LL---	4
 Xira, the Golden Sting	---LL---	4
 Xolatoyac, the Smiling Flood	---LL-LL	4
@@ -32543,6 +33007,7 @@ Yawgmoth's Will	---BR---	4
 Yawgmoth, Thran Physician	--LLL-LL	4
 Yawning Fissure	--LLLL--	4
 Ydwen Efreet	---LL---	4
+Year of Hell	LLLLL-LL	4
 Yedora, Grave Gardener	---LL-LL	4
 Yellow Scarves Cavalry	---LLL--	4
 Yellow Scarves General	---LL---	4
@@ -32670,6 +33135,7 @@ Zealous Persecution	--LLL---	4
 Zealous Strike	--LLLL--	4
 Zebra Unicorn	---LL---	4
 Zedruu the Greathearted	---LL---	4
+Zefram Cochrane, Warp Pioneer	LLLLL-LL	4
 Zegana, Utopian Speaker	-LLLL-LL	4
 Zektar Shrine Expedition	--LLLL--	4
 Zell Dincht	LLLLL-LL	4
@@ -32701,6 +33167,7 @@ Zephyrim	---LL---	4
 Zerapa Minotaur	---LLL--	4
 Zeriam, Golden Wind	---LL---	4
 Zero Point Ballad	LLLLL-LL	4
+Zero, Incorporeal Sensate	LLLLL-LL	4
 Zetalpa, Primal Dawn	LLLLL-LL	4
 Zethi, Arcane Blademaster	---LL---	4
 Zevlor, Elturel Exile	---LL---	4
