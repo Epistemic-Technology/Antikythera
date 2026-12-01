@@ -2360,6 +2360,18 @@ pub struct GameState {
     /// what it limits (`TurnLimit::Do`) this turn. A new object has a new
     /// id, so it starts fresh (CR 400.7).
     pub limited_this_turn: Vec<(ObjId, crate::card::AbilityId)>,
+    /// "it enters with additional counters on it equal to ... the copied
+    /// permanent has on it" (Dominion Saboteur): the entering object and
+    /// the counters it is to enter with, from its copy choice until it
+    /// enters.
+    pub copy_counters: Vec<(ObjId, crate::card::CounterKind, u32)>,
+    /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
+    /// of that creature triggers, that ability triggers an additional
+    /// time." (`Effect::TriggerAgainWhileTapped`): (the tapped source, the
+    /// creature), dropped as the source untaps; a source that has left
+    /// the battlefield is no longer that object (CR 400.7) and counts for
+    /// nothing.
+    pub trigger_again_links: Vec<(ObjId, ObjId)>,
     /// Abilities of each source resolved this turn, once per resolution
     /// ("if this is the second time this ability has resolved this turn").
     pub resolved_this_turn: Vec<(ObjId, crate::card::AbilityId)>,

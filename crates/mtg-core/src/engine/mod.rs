@@ -583,6 +583,8 @@ impl GameState {
             grave_types_used: Vec::new(),
             top_counter_spells: Vec::new(),
             resolved_this_turn: Vec::new(),
+            copy_counters: Vec::new(),
+            trigger_again_links: Vec::new(),
             resolution_number: 0,
             limited_this_turn: Vec::new(),
             doing_once: None,

@@ -14190,6 +14190,7 @@ impl GameState {
     /// (CR 614.1c, 614.12); the copy effect is set on the object so that
     /// it enters with the copied values (and the copied card's "enters"
     /// effects). Whether it copied something.
+    #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
         let card = self.objects[obj].card;
         let Some((filter, way)) = self
@@ -14245,6 +14246,21 @@ impl GameState {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
         };
+        // "If you do, it enters with additional counters on it equal to
+        // the same number and kinds of counters the copied permanent has
+        // on it." (Dominion Saboteur): taken up by
+        // `put_onto_battlefield_with`.
+        if way.counters {
+            let counters: SmallVec<[(CounterKind, u32); 2]> = self.objects[of]
+                .counters
+                .iter()
+                .filter(|(_, n)| *n > 0)
+                .map(|(k, n)| (*k, *n))
+                .collect();
+            for (k, n) in counters {
+                self.copy_counters.push((obj, k, n));
+            }
+        }
         // The copying card's own exceptions (Phantasmal Image) replace
         // those of what it copies.
         let except = if self.pool.get(card).copy_except.is_some() {
@@ -17181,6 +17197,54 @@ impl GameState {
                             break;
                         }
                         self.remove_counters(id, kinds[i], 1);
+                    }
+                }
+            }
+            // Lwaxana Troi, Charming Guest (CR 603.2d).
+            Effect::TriggerAgainWhileTapped { to } => {
+                let src = ctx.source;
+                if !self
+                    .objects
+                    .get(src)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+                {
+                    return;
+                }
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.trigger_again_links.push((src, id));
+                    }
+                }
+            }
+            // Dathon, His Heart Open: a kind among those on it, the
+            // controller's choice when there are several.
+            Effect::AddCounterChosen { to } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                        .counters
+                        .iter()
+                        .filter(|(_, n)| *n > 0)
+                        .map(|(k, _)| *k)
+                        .collect();
+                    let i = match def {
+                        _ if kinds.is_empty() => continue,
+                        Some(def) if kinds.len() > 1 => self.choose_mid(
+                            ctx.controller,
+                            DecisionKind::ChooseOption { def },
+                            (0..kinds.len()).map(Choice::Mode).collect(),
+                        ),
+                        _ => 0,
+                    };
+                    if let Some(k) = kinds.get(i) {
+                        self.add_counters(id, *k, 1);
                     }
                 }
             }
@@ -22404,6 +22468,21 @@ impl GameState {
                 };
                 self.change_life(loser, -diff);
                 self.gain_life(gainer, diff.unsigned_abs());
+            }
+            // Peace in Our Time: every other player (and so their
+            // planeswalkers, `attack_banned`).
+            Effect::CantAttackThisTurn { who } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let others: SmallVec<[PlayerId; 4]> =
+                            self.players_in_game().filter(|q| *q != p).collect();
+                        for q in others {
+                            if !self.attack_bans.contains(&(p, q)) {
+                                self.attack_bans.push((p, q));
+                            }
+                        }
+                    }
+                }
             }
             Effect::CantAttackYouThisTurn { who } => {
                 for t in self.recipients(ctx, *who) {

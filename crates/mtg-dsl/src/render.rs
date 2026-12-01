@@ -7994,8 +7994,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             }
         },
         CountExpr::SourceAllCounters { it } => {
+            // "the number of counters on her" (Jadzia Dax).
             let on = if *it {
-                "it".to_string()
+                it_obj(card).to_string()
             } else {
                 this_ref(card)
             };
@@ -9977,6 +9978,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                  it on the bottom"
             ))
         }
+        Effect::CantAttackThisTurn { who } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(*who, s, "can't attack this turn".to_string())
+        }
         Effect::CantAttackYouThisTurn { who } => {
             let s = ctx.subj(*who);
             Clause::with_subject(
@@ -10808,6 +10813,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("you may cast {what}{free}{bound}"))
         }
         Effect::ExileUntilCard { who, filter } => {
+            // Other cards named since: "... until you exile a nonland card.
+            // You may play that card this turn. If this enchantment has
+            // five or more quest counters on it, ..." (Exploratory
+            // Mission).
+            ctx.source_mentioned = false;
             let pred = card_filter_a(filter, ctx.card);
             match who {
                 None => Clause::imperative(format!(
@@ -13029,6 +13039,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::RemoveCounterChosen { to, .. } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("remove a counter from {o}"))
+        }
+        // Lwaxana Troi, Charming Guest.
+        Effect::TriggerAgainWhileTapped { to } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!(
+                "choose {o}. For as long as {} remains tapped, if a triggered ability of that creature triggers, that ability triggers an additional time",
+                this_ref(ctx.card)
+            ))
+        }
+        // Dathon, His Heart Open.
+        Effect::AddCounterChosen { to } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!(
+                "choose a counter on {o}. Put another counter of that kind on it"
+            ))
         }
         // "If that creature has haste and Super-Adaptoid doesn't, put a
         // haste counter on Super-Adaptoid. Do the same for flying, first
@@ -18088,10 +18113,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // (Cheering Crowd): the player named "they" again.
                 if matches!(
                     inner.first().and_then(|s| s.effects.first()),
-                    Some(Effect::PlayerDoes {
-                        who: Recipient::TriggeringThey,
-                        ..
-                    })
+                    Some(
+                        Effect::PlayerDoes {
+                            who: Recipient::TriggeringThey,
+                            ..
+                        }
+                        // "If they do, they can't attack this turn" (Peace
+                        // in Our Time).
+                        | Effect::CantAttackThisTurn {
+                            who: Recipient::TriggeringThey,
+                        }
+                    )
                 ) {
                     "they do"
                 } else {
@@ -18410,6 +18442,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *c == StaticCond::TheyLostLife {
                 ctx.players_they = true;
             }
+            // "If this is the second time this ability has resolved this
+            // turn, put a +1/+1 counter on Captain Burnham.": "this" is
+            // the ability there, so the source is named again.
+            if matches!(c, StaticCond::NthResolution { .. }) {
+                ctx.source_mentioned = false;
+            }
             if let StaticCond::TargetLife { n, .. } = c
                 && let Some(m) = ctx.target_mentioned.get_mut(*n)
             {
@@ -18481,9 +18519,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // seven or more time counters on it" (Cursed Recording).
                 // A legendary source is named there (Brass's
                 // Tunnel-Grinder).
+                // "on her" (Beckett Mariner).
+                let it = format!("on {}", it_obj(ctx.card));
                 static_cond_text(c, ctx.card)
-                    .replacen(&format!("on this {}", self_noun(ctx.card)), "on it", 1)
-                    .replacen(&format!("on {}", this_ref(ctx.card)), "on it", 1)
+                    .replacen(&format!("on this {}", self_noun(ctx.card)), &it, 1)
+                    .replacen(&format!("on {}", this_ref(ctx.card)), &it, 1)
             } else if (matches!(c, StaticCond::SourceCounters { at_least: true, n, .. } if *n > 1)
                 || matches!(c, StaticCond::SourceCounterParity(_) | StaticCond::SourceCountersBound { .. }))
                 && ctx.source_mentioned
@@ -18651,7 +18691,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (false, true, _) => " isn't",
             };
             let pred = status_only(f).map_or_else(|| target_predicate(f, ctx.card), str::to_string);
-            let cond = format!("{subject}{verb} {pred}");
+            let spell = if check.spell { " spell" } else { "" };
+            let cond = format!("{subject}{verb} {pred}{spell}");
             if check.after {
                 return Clause::imperative(format!("{body} if {cond}"));
             }
@@ -19685,7 +19726,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // power.": the sentence written for "you", its verbs in the third
         // person.
         Effect::PlayerDoes { who, inner } => {
-            let who = if ctx.player_they {
+            // "and you put a peace counter on this enchantment" (Peace in
+            // Our Time): the plain verb, as for "they".
+            let you = *who == crate::ast::Recipient::You;
+            let who = if you || ctx.player_they {
                 "they".to_string()
             } else {
                 ctx.subj(*who)
@@ -19732,6 +19776,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 text = format!("{a}, then {}", conj(b));
             }
+            let who = if you { "you".to_string() } else { who };
             Clause::imperative(format!("{who} {text}"))
         }
         Effect::YouMay(inner) => {
@@ -22525,6 +22570,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of each combat".to_string()
         }
         Trigger::EachPlayersEndStep => "at the beginning of each player's end step".to_string(),
+        Trigger::EachPlayersCombat => {
+            "at the beginning of combat on each player's turn".to_string()
+        }
         // "Whenever another creature or artifact you control is put into a
         // graveyard from the battlefield" (Forgehammer Centurion), "When
         // enchanted artifact is put into a graveyard" (Viridian Harvest).
@@ -24649,7 +24697,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 "permanent"
             }
         ),
-        (Replaces::AnyCounters { on, by }, Outcome::Double | Outcome::PlusOne) => {
+        (Replaces::AnyCounters { on, by, kind }, Outcome::Double | Outcome::PlusOne) => {
             use mtg_core::card::CountersBy;
             let on_text = filter_a(on, ctx.card);
             let many = if r.outcome == Outcome::Double {
@@ -24657,6 +24705,20 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             } else {
                 "that many plus one"
             };
+            // "If you would put one or more charge counters on an artifact
+            // you control, put twice that many charge counters on that
+            // artifact instead." (Lt. Cmdr. Geordi La Forge).
+            if let (Some(k), CountersBy::You) = (kind, by) {
+                let noun = match on.types.as_slice() {
+                    [t] => type_noun(*t),
+                    _ => "permanent",
+                };
+                return format!(
+                    "{}f you would put one or more {k} counters on {on_text}, put {many} {k} counters on that {noun} instead.",
+                    if this_turn { "Until end of turn, i" } else { "I" },
+                    k = counter_name(*k),
+                );
+            }
             match by {
                 // Doubling Season.
                 CountersBy::Effect => format!(
@@ -24666,13 +24728,26 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 CountersBy::YouOrPlayers => format!(
                     "If you would put one or more counters on a permanent or player, put {many} of each of those kinds of counters on that permanent or player instead."
                 ),
-                // Doc Samson.
+                // Doc Samson; "on that creature" (Dr. Joseph M'Benga).
                 CountersBy::You => format!(
-                    "If you would put one or more counters on {on_text}, put {many} of each of those kinds of counters on that permanent instead."
+                    "{}f you would put one or more counters on {on_text}, put {many} of each of those kinds of counters on that {} instead.",
+                    if this_turn { "Until end of turn, i" } else { "I" },
+                    if on.types == [CardType::Creature] {
+                        "creature"
+                    } else {
+                        "permanent"
+                    }
                 ),
-                // Loading Zone.
+                // Loading Zone; "on that permanent" with no card type
+                // named, until end of turn as an effect (Brad Boimler).
                 CountersBy::Any => format!(
-                    "If one or more counters would be put on {on_text}, {many} of each of those kinds of counters are put on it instead."
+                    "{}f one or more counters would be put on {on_text}, {many} of each of those kinds of counters are put on {} instead.",
+                    if this_turn { "Until end of turn, i" } else { "I" },
+                    if on.types.is_empty() && on.any_types.is_empty() && on.subtypes.is_empty() {
+                        "that permanent"
+                    } else {
+                        "it"
+                    }
                 ),
             }
         }
@@ -24709,6 +24784,12 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         (Replaces::OthersEnter { what, each: false }, Outcome::EnterUntapped) => format!(
             "{} enter untapped.",
             capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
+        ),
+        // Kira Nerys, Firebrand.
+        (Replaces::OthersEnter { what, .. }, Outcome::EnterTappedAttacking) => format!(
+            "If {} would enter{}, instead it enters tapped and attacking.",
+            filter_a(what, ctx.card),
+            replacement_while(r, ctx)
         ),
         (Replaces::OthersEnter { what, each }, Outcome::EnterTapped) => {
             if *each {
@@ -24947,6 +25028,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         (Replaces::FlipCoins, Outcome::WinFirstFlips) => "The first time you flip one or more coins each turn, those coins come up heads and you win those flips.".to_string(),
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
+        // Dr. McCoy, Surly Surgeon.
+        (Replaces::Destroy { to }, Outcome::ShedCountersHeal) => {
+            // "another creature you control with a +1/+1 counter on it".
+            let to = match to {
+                crate::ast::Affects::Objects(f) => filter_a(f, ctx.card),
+                to => affects_to(to, ctx),
+            };
+            format!(
+                "If {to} would be destroyed, instead remove all +1/+1 counters from it and all damage already dealt to it is healed."
+            )
+        }
         // "If damage would be dealt to Wolverine, instead that damage is
         // dealt, but all other damage already dealt to him is healed."
         (Replaces::Damage { to, .. }, Outcome::HealFirst) => {
@@ -31226,6 +31318,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 mtg_core::card::TriggerCause::Dies => "dying",
                 mtg_core::card::TriggerCause::Attacks => "attacking",
                 mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
+                mtg_core::card::TriggerCause::YouGainLife => "gaining life",
             },
         ),
         // CR 603.2d.
@@ -31243,8 +31336,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 mtg_core::card::TriggerCause::Dies => "dying",
                 mtg_core::card::TriggerCause::Attacks => "attacking",
                 mtg_core::card::TriggerCause::EntersOrDies => "entering or dying",
+                mtg_core::card::TriggerCause::YouGainLife => "gaining life",
             },
             if *battlefield { " the battlefield" } else { "" },
+            with_article(&controller_first(f, filter_phrase(f, card, false)))
+        ),
+        // Dr. Beverly Crusher.
+        Ability::TriggerAgain {
+            filter: f,
+            entering: None,
+            cause: mtg_core::card::TriggerCause::YouGainLife,
+            ..
+        } => format!(
+            "If you gaining life causes a triggered ability of {} to trigger, that ability triggers an additional time.",
             with_article(&controller_first(f, filter_phrase(f, card, false)))
         ),
         // "it" after "another Elemental" (Twinflame Travelers), "that
@@ -31743,6 +31847,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "When you do, exile that card." (Superior Spider-Man).
             if way.exile_copied {
                 return format!("{} When you do, exile that card.", sentence(&s));
+            }
+            // Dominion Saboteur.
+            if way.counters {
+                return format!(
+                    "{} If you do, it enters with additional counters on it equal to the same number and kinds of counters the copied permanent has on it.",
+                    sentence(&s)
+                );
             }
             sentence(&s)
         }

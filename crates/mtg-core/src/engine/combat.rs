@@ -23,7 +23,10 @@ impl GameState {
                 && (!c.has(Keyword::Defender) || c.has(Keyword::AttackDespiteDefender))
                 && !c.has(Keyword::CantAttack)
                 && self.unless_rules_allow(*id, &c, false)
-                && (self.player_static_sources == 0 || self.may_attack_something(*id, p))
+                // "they can't attack this turn" (`attack_bans`, Peace in
+                // Our Time) too.
+                && ((self.player_static_sources == 0 && self.attack_bans.is_empty())
+                    || self.may_attack_something(*id, p))
                 // "Only land creatures can attack during that combat
                 // phase." (Bumi, Unleashed).
                 && self

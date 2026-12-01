@@ -1531,6 +1531,10 @@ impl Decompiler<'_> {
                 from: r(*from),
                 kinds: kinds.clone(),
             },
+            CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen { to: r(*to) },
+            CoreEffect::TriggerAgainWhileTapped { to } => {
+                Effect::TriggerAgainWhileTapped { to: r(*to) }
+            }
             CoreEffect::RemoveCounterChosen { to, up_to } => Effect::RemoveCounterChosen {
                 to: r(*to),
                 up_to: *up_to,
@@ -2647,6 +2651,7 @@ impl Decompiler<'_> {
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
+            CoreEffect::CantAttackThisTurn { who } => Effect::CantAttackThisTurn { who: r(*who) },
             CoreEffect::CantAttackYouThisTurn { who } => {
                 Effect::CantAttackYouThisTurn { who: r(*who) }
             }
@@ -3740,6 +3745,7 @@ impl Decompiler<'_> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per replaced event
     fn replacement(&self, r: &ReplacementAbility) -> Replacement {
         Replacement {
             event: match &r.replaces {
@@ -3809,7 +3815,8 @@ impl Decompiler<'_> {
                 CoreReplaces::TappedForMana { what } => Replaces::TappedForMana {
                     what: self.filter(what),
                 },
-                CoreReplaces::AnyCounters { on, by } => Replaces::AnyCounters {
+                CoreReplaces::AnyCounters { on, by, kind } => Replaces::AnyCounters {
+                    kind: *kind,
                     on: self.filter(on),
                     by: *by,
                 },

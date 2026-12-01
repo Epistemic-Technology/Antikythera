@@ -4976,6 +4976,10 @@ pub enum CounterKind {
     Conqueror,
     /// Brass's Tunnel-Grinder.
     Bore,
+    /// Beckett Mariner, Impetuous Ensign.
+    Promotion,
+    /// Peace in Our Time.
+    Peace,
     /// A haste counter (CR 122.1b): the permanent has haste.
     Haste,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
@@ -5031,7 +5035,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 93] = [
+    pub const NAMED: [(&'static str, CounterKind); 95] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5124,6 +5128,8 @@ impl CounterKind {
         ("decayed", CounterKind::Decayed),
         ("conqueror", CounterKind::Conqueror),
         ("bore", CounterKind::Bore),
+        ("promotion", CounterKind::Promotion),
+        ("peace", CounterKind::Peace),
         ("haste", CounterKind::Haste),
     ];
 
@@ -5944,6 +5950,21 @@ pub enum Effect {
         to: Recipient,
         #[serde(default)]
         up_to: u8,
+    },
+    /// "Choose a counter on target enchantment you control. Put another
+    /// counter of that kind on it." (Dathon, His Heart Open): one counter
+    /// of a kind the controller chooses among those on it (none if it has
+    /// none).
+    AddCounterChosen {
+        to: Recipient,
+    },
+    /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
+    /// of that creature triggers, that ability triggers an additional
+    /// time." (CR 603.2d): from now until the source untaps or leaves the
+    /// battlefield (`GameState::trigger_again_links`); nothing if it is
+    /// untapped as this resolves (the card's ruling).
+    TriggerAgainWhileTapped {
+        to: Recipient,
     },
     /// Give the recipient a regeneration shield until end of turn (CR
     /// 701.15).
@@ -6827,6 +6848,12 @@ pub enum Effect {
     /// the players `who` names control can't attack the effect's
     /// controller or planeswalkers they control.
     CantAttackYouThisTurn {
+        who: Recipient,
+    },
+    /// "If they do, they can't attack this turn" (Peace in Our Time; CR
+    /// 508.1c): until end of turn, creatures the players `who` names
+    /// control can't attack any player or planeswalker (not a battle).
+    CantAttackThisTurn {
         who: Recipient,
     },
     /// "Two target players each reveal the top card of their library. They
@@ -8554,6 +8581,7 @@ impl Effect {
                 | Effect::Scry { .. }
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
+                | Effect::AddCounterChosen { .. }
                 // "Remove two time counters from target permanent or
                 // suspended card": the last one off lets its owner cast it
                 // (CR 702.62a).
@@ -9999,6 +10027,12 @@ pub enum Replaces {
     AnyCounters {
         on: ObjFilter,
         by: CountersBy,
+        /// Only counters of this kind ("If you would put one or more
+        /// charge counters on an artifact you control, put twice that
+        /// many charge counters on that artifact instead.", Lt. Cmdr.
+        /// Geordi La Forge).
+        #[serde(default)]
+        kind: Option<CounterKind>,
     },
     /// A permanent would be destroyed (CR 701.7); regeneration shields
     /// (CR 701.15) replace this.
@@ -10182,6 +10216,12 @@ pub enum Replacement {
     SkipDraw,
     /// Enters tapped.
     EnterTapped,
+    /// "If a creature you control would enter while you control an
+    /// attacking creature, instead it enters tapped and attacking." (Kira
+    /// Nerys, Firebrand; CR 506.3a, 508.4): it attacks what an attacking
+    /// creature its controller controls attacks (the engine's choice for
+    /// the player).
+    EnterTappedAttacking,
     /// "This creature enters prepared." (CR 722.3a).
     EnterPrepared,
     /// "As this land enters, you may pay 3 life. If you don't, it enters
@@ -10278,6 +10318,13 @@ pub enum Replacement {
     /// destroyed, all damage is removed from it and this Aura is
     /// destroyed.
     UmbraArmor,
+    /// "If another creature you control with a +1/+1 counter on it would
+    /// be destroyed, instead remove all +1/+1 counters from it and all
+    /// damage already dealt to it is healed." (`Dr. McCoy, Surly Surgeon`;
+    /// CR 614.8): not regeneration, so it applies to a permanent that
+    /// can't be regenerated, and the permanent isn't tapped or removed
+    /// from combat.
+    ShedCountersHeal,
 }
 
 /// A replacement or prevention effect (CR 614, 615), either a static
@@ -11151,6 +11198,11 @@ pub enum TriggerCause {
     /// "Creatures entering or dying don't cause abilities to trigger."
     /// (Hushbringer): either event.
     EntersOrDies,
+    /// "If you gaining life causes a triggered ability of a permanent you
+    /// control to trigger, that ability triggers an additional time." (Dr.
+    /// Beverly Crusher): the ability's controller gaining life; no cause
+    /// filter.
+    YouGainLife,
 }
 
 impl TriggerCause {
@@ -12828,6 +12880,7 @@ pub struct CopyExcept {
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent printed options
 pub struct EntersCopy {
     /// "You may have this land enter tapped as a copy of ..." (Vesuva):
     /// it enters tapped if it copies something.
@@ -12840,6 +12893,12 @@ pub struct EntersCopy {
     /// once it has entered (the card's `TriggerSpec::Reflexive` ability).
     #[serde(default)]
     pub exile_copied: bool,
+    /// "If you do, it enters with additional counters on it equal to the
+    /// same number and kinds of counters the copied permanent has on it."
+    /// (Dominion Saboteur; CR 614.1c): counters aren't copiable values
+    /// (CR 707.2), so it enters with them by this replacement.
+    #[serde(default)]
+    pub counters: bool,
 }
 
 /// What else a triggered mana ability (`AbilityDef::ManaTrigger`) says

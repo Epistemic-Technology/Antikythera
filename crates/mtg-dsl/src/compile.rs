@@ -4873,6 +4873,12 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
+            Effect::AddCounterChosen { to } => {
+                out.push(CoreEffect::AddCounterChosen { to: r(*to) });
+            }
+            Effect::TriggerAgainWhileTapped { to } => {
+                out.push(CoreEffect::TriggerAgainWhileTapped { to: r(*to) });
+            }
             Effect::RemoveCounterChosen { to, up_to } => {
                 out.push(CoreEffect::RemoveCounterChosen {
                     to: r(*to),
@@ -5020,6 +5026,9 @@ impl Compiler<'_> {
                 _ => return self.err("exchange control of two permanents"),
             },
             Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::CantAttackThisTurn { who } => {
+                out.push(CoreEffect::CantAttackThisTurn { who: r(*who) });
+            }
             Effect::CantAttackYouThisTurn { who } => {
                 out.push(CoreEffect::CantAttackYouThisTurn { who: r(*who) });
             }
@@ -8115,6 +8124,10 @@ impl Compiler<'_> {
                 step: mtg_core::turn::Step::End,
                 whose: Who::Any,
             },
+            Trigger::EachPlayersCombat => TriggerSpec::BeginningOfStep {
+                step: mtg_core::turn::Step::BeginningOfCombat,
+                whose: Who::Any,
+            },
             Trigger::NextMainPhase => TriggerSpec::Either(Box::new((
                 TriggerSpec::BeginningOfStep {
                     step: mtg_core::turn::Step::PrecombatMain,
@@ -8635,7 +8648,8 @@ impl Compiler<'_> {
             Replaces::TappedForMana { what } => CoreReplaces::TappedForMana {
                 what: self.filter(what),
             },
-            Replaces::AnyCounters { on, by } => CoreReplaces::AnyCounters {
+            Replaces::AnyCounters { on, by, kind } => CoreReplaces::AnyCounters {
+                kind: *kind,
                 on: self.filter(on),
                 by: *by,
             },

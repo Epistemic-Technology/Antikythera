@@ -155,6 +155,22 @@ impl GameState {
                         None => continue,
                     }
                 }
+                // "For as long as Lwaxana Troi remains tapped, if a
+                // triggered ability of that creature triggers, that ability
+                // triggers an additional time." (CR 603.2d).
+                if !self.trigger_again_links.is_empty() && !w.in_graveyard {
+                    copies += self
+                        .trigger_again_links
+                        .iter()
+                        .filter(|(src, of)| {
+                            *of == w.source
+                                && self
+                                    .objects
+                                    .get(*src)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield && o.tapped)
+                        })
+                        .count();
+                }
                 // CR 603.2c: "one or more ... enter", once per batch.
                 let batch = matches!(
                     t.trigger,
@@ -741,6 +757,11 @@ impl GameState {
                 } = self.pool.ability(a)
                     && condition
                         .is_none_or(|i| self.condition_now(self.pool.condition(i), controller, id))
+                    // "If you gaining life causes ..." (Dr. Beverly
+                    // Crusher): the controller's life gain only.
+                    && (*k != TriggerCause::YouGainLife
+                        || matches!(event, Event::LifeChange { player, delta, .. }
+                            if *player == controller && *delta > 0))
                     && e.as_ref().is_none_or(|e| {
                         cause.as_ref().is_some_and(|(kind, obj, ctl, c)| {
                             k.covers(*kind) && e.matches(*obj, *ctl, c, Some(id), Some(controller))
