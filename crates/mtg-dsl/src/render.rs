@@ -2766,6 +2766,7 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
                 "that card".to_string()
             }
+            Recipient::CreatedThatNonland => "that nonland card".to_string(),
             Recipient::TriggeringController { that: true } => {
                 let noun = if self.trigger_is_enchanted() {
                     enchanted_noun(self.card)
@@ -12286,6 +12287,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             );
                     }
                     format!("\"{text}\"")
+                } else if *to == Recipient::CreatedThatNonland {
+                    // A card in exile gains it: "this card" (Q, Stacking
+                    // the Deck).
+                    let mut holder = ctx.card.blank();
+                    holder.self_noun = Some("card".to_string());
+                    holder.groups.clone_from(&ctx.card.groups);
+                    holder.counts.clone_from(&ctx.card.counts);
+                    format!("\"{}\"", ability_text(&holder, ability, ctx.lookup))
                 } else if ctx.put_permanent && *to == Recipient::TriggeringObject {
                     // "That permanent gains \"When this permanent leaves the
                     // battlefield, ...\"" (Terminal Velocity).
@@ -14798,6 +14807,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 ". You"
             };
+            // "Create a copy of this card. You may cast the copy." (Q,
+            // Stacking the Deck's granted ability).
+            if *wording == crate::ast::CopyCastWording::Create {
+                return Clause::imperative(format!(
+                    "create a copy of {o}. You may cast the copy{}",
+                    if *free {
+                        " without paying its mana cost"
+                    } else {
+                        ""
+                    }
+                ));
+            }
             let one = *many == crate::ast::CopyMany::One && !several;
             let free = match (*free, one) {
                 (false, _) => "",
@@ -20892,6 +20913,28 @@ fn card_grant_text(
     // "Once during each of your turns, you may cast a Zombie creature
     // spell from your graveyard." (Gisa and Geralf; Kess's "If a spell
     // cast this way would be put into your graveyard, exile it instead.").
+    // "Once during each of your turns, you may play a permanent card you
+    // own from outside the game or from your graveyard." (The Holodeck).
+    if let Granted::Cast(r) = grant
+        && r.outside
+    {
+        let kind = card_filter_phrase(filter, card);
+        let kind = kind.trim();
+        let noun = if kind.is_empty() {
+            "card".to_string()
+        } else {
+            format!("{kind} card")
+        };
+        return format!(
+            "{}ou may play {} you own from outside the game or from your graveyard.",
+            if r.once {
+                "Once during each of your turns, y"
+            } else {
+                "Y"
+            },
+            with_article(&noun)
+        );
+    }
     if let Granted::Cast(r) = grant
         && r.once
         && cond.is_none()
@@ -28315,6 +28358,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         StaticCond::EarlyTurn => "it's your first, second, or third turn of the game".to_string(),
+        StaticCond::SourceExiled => format!("{} is exiled", this_ref(card)),
         StaticCond::OpponentNoncombatLastTurn => {
             "an opponent was dealt noncombat damage last turn".to_string()
         }

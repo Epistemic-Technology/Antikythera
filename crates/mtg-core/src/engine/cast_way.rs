@@ -342,6 +342,11 @@ impl GameState {
                     self.activated_once.push(used);
                 }
             }
+            // CR 400.11a: a card cast from outside the game leaves the
+            // sideboard, its permission used (The Holodeck).
+            Choice::Cast(id) if self.objects[id].zone == Zone::Command => {
+                self.take_from_outside(player, id);
+            }
             // "Once each turn, you may pay {0} rather than pay the mana
             // cost ...": that permanent's grant is used.
             Choice::CastAlt(card) if way.alt == AltCast::Granted => {

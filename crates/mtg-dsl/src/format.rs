@@ -579,6 +579,7 @@ impl Fmt {
             Recipient::CreatedThatToken => "that created token".to_string(),
             Recipient::CreatedThatLand => "that created land".to_string(),
             Recipient::CreatedThatCard => "that created card".to_string(),
+            Recipient::CreatedThatNonland => "that created nonland card".to_string(),
             Recipient::CreatedIt => "that created it".to_string(),
             Recipient::CreatedExiledCard => "that exiled card".to_string(),
             Recipient::Blighted => "blighted creature".to_string(),
@@ -3344,6 +3345,17 @@ impl Fmt {
                 }
                 s
             }
+            Effect::CastCopy {
+                what,
+                free,
+                wording,
+                many,
+                ..
+            } if *wording == crate::ast::CopyCastWording::Create => format!(
+                "create copy of {} may cast{}",
+                self.recipient(*what, t),
+                if *free { " free" } else { "" }
+            ),
             Effect::CastCopy {
                 what,
                 free,
@@ -10426,6 +10438,7 @@ fn static_cond(c: &StaticCond) -> String {
             }
         }
         StaticCond::EarlyTurn => "early turn".to_string(),
+        StaticCond::SourceExiled => "exiled".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "opponent dealt noncombat damage last turn".to_string()
         }
@@ -12970,6 +12983,9 @@ fn grave_rider(r: &mtg_core::card::GraveRider) -> String {
     }
     if r.once {
         s.push_str(" once");
+    }
+    if r.outside {
+        s.push_str(" outside");
     }
     if r.exile {
         s.push_str(" exile instead");

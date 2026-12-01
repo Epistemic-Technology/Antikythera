@@ -1122,6 +1122,12 @@ pub struct PlayerState {
     /// as definitions: an effect that brings one in makes it an object
     /// (`Effect::FromOutside`).
     pub sideboard: Vec<crate::card::CardRef>,
+    /// With a card in the game that lets cards be played from outside the
+    /// game (`CardPool::outside_play`, The Holodeck), the sideboard's
+    /// cards as objects, index for index: each in `Zone::Command` and in
+    /// no zone list, so the usual offers and payments can judge it. Empty
+    /// otherwise.
+    pub outside: Vec<ObjId>,
     /// Index 0 is the bottom; the last element is the top.
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
@@ -2915,6 +2921,13 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// Activated abilities granted to cards in exile, each with its card
+    /// ("That nonland card gains \"Exile a card from your hand: ...
+    /// Activate only during your turn and only if this card is
+    /// exiled.\"", Q, Stacking the Deck): offered to the card's owner at
+    /// priority while it stays exiled (a card leaving exile is a new
+    /// object, CR 400.7, and its entries are dropped as others are added).
+    pub exile_abilities: Vec<(ObjId, crate::card::AbilityId)>,
     /// Battlefield permanents with a static ability granting abilities,
     /// plus grants made this turn by effects: while nonzero, any permanent
     /// may have activated or triggered abilities its definition lacks.
@@ -7442,6 +7455,10 @@ impl GameState {
         use crate::card::StaticCondition as C;
         match cond {
             C::SourceHistory(h) => self.source_history(*h, you, source),
+            C::SourceExiled => self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Exile),
             // CR 500.1: one of your first turns, and it's your turn.
             C::EarlyTurn(n) => self.active_player == you && self.player(you).turns_begun <= *n,
             C::OpponentNoncombatLastTurn => self

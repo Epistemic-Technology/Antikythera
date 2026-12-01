@@ -1129,6 +1129,7 @@ impl Decompiler<'_> {
             },
 
             StaticCondition::EarlyTurn(_) => StaticCond::EarlyTurn,
+            StaticCondition::SourceExiled => StaticCond::SourceExiled,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
