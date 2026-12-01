@@ -9503,6 +9503,18 @@ impl P {
         {
             return true;
         }
+        // "That opponent draws three cards." after a target permanent an
+        // opponent controls (Rules of Acquisition; `Recipient::ThatOpponent`).
+        if self.at_words(&["that", "opponent"])
+            && !self.in_trigger
+            && !self.per_opponent
+            && matches!(
+                self.targets.last(),
+                Some(Target::Filter(f)) if f.who == Some(Who::Opponents)
+            )
+        {
+            return true;
+        }
         if w == "each" || w == "all" || w == "every" {
             return true;
         }
@@ -11123,6 +11135,13 @@ impl P {
                 vec![s]
             };
             return Ok(Effect::YouMay(inner));
+        }
+        // "choose one. If you have no cards in hand, choose one or more
+        // instead." (Captain James T. Kirk).
+        if self.at_words(&["choose", "one", "or", "more", "if"]) {
+            self.pos += 5;
+            let cond = self.static_cond()?;
+            return Ok(Effect::ModesIf(cond, self.modes_block()?));
         }
         // "choose one or more { ... }", "choose up to 1 { ... }", "choose
         // one unchosen { ... }".
@@ -21961,6 +21980,20 @@ impl P {
         {
             self.pos += 2;
             return Ok(Recipient::ThatController(self.targets.len() - 1));
+        }
+        // "Gain control of target nonland permanent an opponent controls.
+        // That opponent draws three cards." (Rules of Acquisition): the
+        // opponent who controlled it as it was targeted.
+        if self.at_words(&["that", "opponent"])
+            && !self.in_trigger
+            && !self.per_opponent
+            && matches!(
+                self.targets.last(),
+                Some(Target::Filter(f)) if f.who == Some(Who::Opponents)
+            )
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatOpponent(self.targets.len() - 1));
         }
         // "An opponent gains control of this artifact."
         if self.at_words(&["an", "opponent", "gains", "control"]) {

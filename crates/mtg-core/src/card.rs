@@ -12714,6 +12714,12 @@ pub struct Mode {
     /// as the modes are chosen (X of the ability or spell, a count).
     #[serde(default)]
     pub up_to: Option<(Num, u8)>,
+    /// "Choose one. If you have no cards in hand, choose one or more
+    /// instead." as an ability's effect (CR 700.2; Captain James T. Kirk):
+    /// this set of modes can be chosen only while the pooled condition
+    /// (`CardPool::condition`) holds, judged as the modes are chosen.
+    #[serde(default)]
+    pub when: Option<u16>,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).

@@ -9726,6 +9726,18 @@ impl GameState {
                     u32::from(parts) <= x
                 })
             })
+            // "Choose one. If you have no cards in hand, choose one or
+            // more instead." (CR 700.2): the larger sets only while the
+            // condition holds as the modes are chosen.
+            .filter(|(_, m)| {
+                m.when.is_none_or(|c| {
+                    self.condition_now(
+                        self.pool.condition(c),
+                        o.controller,
+                        o.ability.map_or(spell, |a| a.source),
+                    )
+                })
+            })
             .filter(|(_, m)| self.mode_targets_available(o.controller, m, source))
             .filter(|(_, m)| {
                 // "Choose one. If ..., choose both instead." (CR 700.2).
@@ -14418,10 +14430,21 @@ impl GameState {
                 }
                 if let Some(Target::Object(id)) = ctx.targets.get(i) {
                     let owner = matches!(r, Recipient::OwnerOf(_));
-                    let p = self
-                        .objects
-                        .get(*id)
-                        .map(|o| if owner { o.owner } else { o.controller })
+                    // A permanent this resolution took control of: its
+                    // controller as it was targeted ("Gain control of
+                    // target nonland permanent an opponent controls. That
+                    // opponent draws three cards.").
+                    let was = (!owner)
+                        .then(|| self.this_way.as_ref())
+                        .flatten()
+                        .and_then(|log| log.control_was.iter().find(|(o, _)| o == id))
+                        .map(|(_, p)| *p);
+                    let p = was
+                        .or_else(|| {
+                            self.objects
+                                .get(*id)
+                                .map(|o| if owner { o.owner } else { o.controller })
+                        })
                         .or_else(|| {
                             self.lki.get(id).map(|l| {
                                 if owner {
@@ -18270,6 +18293,10 @@ impl GameState {
                 };
                 for t in self.recipients(ctx, *of) {
                     if let Some(id) = on_battlefield(self, t) {
+                        let was = self.objects[id].controller;
+                        if let Some(log) = self.this_way.as_mut() {
+                            log.control_was.push((id, was));
+                        }
                         self.effect_on(
                             ctx,
                             id,

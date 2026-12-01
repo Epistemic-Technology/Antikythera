@@ -210,13 +210,36 @@ pub fn lex(text: &str) -> Result<Vec<Spanned>, ParseError> {
                     '—'.len_utf8()
                 }
                 '"' => {
-                    let Some(end) = rest[1..].find('"') else {
+                    // `\"` and `\\` escape a quote and a backslash, as the
+                    // formatter writes them (a name with quotes in it: `card
+                    // "Dr. Leonard \"Bones\" McCoy"`).
+                    let mut s = String::new();
+                    let mut end = None;
+                    let mut chars = rest[1..].char_indices();
+                    while let Some((i, ch)) = chars.next() {
+                        match ch {
+                            '"' => {
+                                end = Some(i);
+                                break;
+                            }
+                            '\\' => match chars.next() {
+                                Some((_, e @ ('"' | '\\'))) => s.push(e),
+                                Some((_, e)) => {
+                                    s.push('\\');
+                                    s.push(e);
+                                }
+                                None => s.push('\\'),
+                            },
+                            ch => s.push(ch),
+                        }
+                    }
+                    let Some(end) = end else {
                         return Err(ParseError {
                             line,
                             message: "unterminated string".to_string(),
                         });
                     };
-                    push(&mut out, Tok::Str(rest[1..=end].to_string()));
+                    push(&mut out, Tok::Str(s));
                     end + 2
                 }
                 '+' | '-' | '−' => {

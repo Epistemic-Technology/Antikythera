@@ -208,3 +208,255 @@ scenario "The Caretaker: without a dilemma it doesn't trigger" {
   assert library B contains "Hill Giant"
   assert exile B lacks "Island"
 }
+
+# Modal forms of the set: named modes, legends by their short names, an
+# activated "Choose one —", and the effects inside the modes.
+
+scenario "Impossible Choice: Surgical Separation gives the controller two Officers" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Impossible Choice"
+  turn 1 A: cast "Impossible Choice" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains 2 "Officer"
+  assert battlefield A lacks "Officer"
+}
+
+scenario "Impossible Choice: Remain Fused draws two and each player loses 2" {
+  battlefield A: 3 "Swamp", "Melkotian Adjudicator"
+  hand A: "Impossible Choice"
+  library A: "Island", "Forest", "Plains"
+  turn 1 A: cast "Impossible Choice" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life A 18
+  assert life B 18
+  assert counters "Melkotian Adjudicator" +1/+1 1
+}
+
+scenario "Rules of Acquisition: the 3rd Rule takes a permanent and that opponent draws three" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rules of Acquisition"
+  library B: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Rules of Acquisition" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B count 3
+  assert hand A count 0
+}
+
+scenario "Rules of Acquisition: the 98th Rule gives a permanent away and you draw three" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Rules of Acquisition"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Rules of Acquisition" mode 2 targeting player B, "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A count 3
+}
+
+scenario "Set Phasers to Stun: tapped with a stun counter" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Set Phasers to . . ."
+  turn 1 A: cast "Set Phasers to . . ." mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert counters "Grizzly Bears" stun 1
+}
+
+scenario "Set Phasers to Kill: an attacking creature" {
+  battlefield A: "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Set Phasers to . . ."
+  start turn 2 B precombat_main
+  turn 2 declare_attackers B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Set Phasers to . . ." mode 2 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Tea, Earl Grey, Hot: an activated Choose one is a dilemma" {
+  battlefield A: "Tea, Earl Grey, Hot", 2 "Plains", "Melkotian Adjudicator"
+  turn 1 A: activate "Tea, Earl Grey, Hot" mode 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Tea, Earl Grey, Hot"
+  assert counters "Melkotian Adjudicator" +1/+1 1
+}
+
+scenario "Tea, Earl Grey, Hot: draws as it enters, and gains 3 life" {
+  battlefield A: 4 "Plains"
+  hand A: "Tea, Earl Grey, Hot"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Tea, Earl Grey, Hot"
+  turn 1 A: activate "Tea, Earl Grey, Hot" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert life A 23
+}
+
+scenario "Test of Loyalty: Plain, Simple Garak exiles and draws" {
+  battlefield A: "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Test of Loyalty"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Test of Loyalty" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert hand A contains "Island"
+}
+
+scenario "Test of Loyalty: Of the Obsidian Order returns a creature card" {
+  battlefield A: "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Test of Loyalty"
+  turn 1 A: cast "Test of Loyalty" mode 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Dathon and Picard: Shaka, When the Walls Fell" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Ornithopter", "Grizzly Bears"
+  hand A: "Dathon and Picard at El-Adrel"
+  turn 1 A: cast "Dathon and Picard at El-Adrel" mode 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Dathon and Picard: Temba, His Arms Wide" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  hand A: "Dathon and Picard at El-Adrel"
+  turn 1 A: cast "Dathon and Picard at El-Adrel" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 combat_damage
+  assert power "Grizzly Bears" 5
+  assert has "Grizzly Bears" trample
+}
+
+scenario "Commander Musiker: exile a graveyard card and gain 2" {
+  battlefield A: 3 "Swamp"
+  graveyard B: "Grizzly Bears"
+  hand A: "Commander Raffi Musiker"
+  turn 1 A: cast "Commander Raffi Musiker"
+  turn 1 A: trigger "Commander Raffi Musiker" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "Commander Musiker: investigate and lose 2" {
+  battlefield A: 3 "Swamp"
+  hand A: "Commander Raffi Musiker"
+  turn 1 A: cast "Commander Raffi Musiker"
+  turn 1 A: trigger "Commander Raffi Musiker" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Clue"
+  assert life A 18
+}
+
+scenario "Culber and Stamets: two mana of one color, used at once" {
+  battlefield A: 4 "Forest"
+  hand A: "Culber and Stamets, Star-Crossed", "Grizzly Bears"
+  turn 1 A: cast "Culber and Stamets, Star-Crossed"
+  turn 1 A: trigger "Culber and Stamets, Star-Crossed" mode 2
+  turn 1 A: choose green
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Federation Field Medic: a counter and vigilance" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Federation Field Medic"
+  turn 1 A: cast "Federation Field Medic"
+  turn 1 A: trigger "Federation Field Medic" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert has "Grizzly Bears" vigilance
+}
+
+scenario "Federation Field Medic: draws with a counter on a permanent" {
+  battlefield A: 4 "Plains", "Grizzly Bears" with 1 +1/+1
+  hand A: "Federation Field Medic"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Federation Field Medic"
+  turn 1 A: trigger "Federation Field Medic" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Federation Field Medic: no counter, no card" {
+  battlefield A: 4 "Plains", "Grizzly Bears"
+  hand A: "Federation Field Medic"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Federation Field Medic"
+  turn 1 A: trigger "Federation Field Medic" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# Captain Kirk: "choose one. If you have no cards in hand, choose one or
+# more instead." The modes are numbered as `choose one or more`'s sets
+# (mode 3 is the first two, mode 7 all three).
+
+scenario "Captain Kirk: with cards in hand, only one mode" {
+  battlefield A: 3 "Mountain"
+  hand A: "Captain James T. Kirk", "Island"
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Officer"
+  assert hand A contains "Island"
+}
+
+scenario "Captain Kirk: with no cards in hand, all three" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Captain James T. Kirk"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Captain James T. Kirk"
+  turn 1 A: trigger "Captain James T. Kirk" mode 7
+  run_to turn 1 combat_damage
+  assert battlefield A contains "Officer"
+  assert hand A contains "Island"
+  assert power "Grizzly Bears" 3
+}
+
+scenario "Captain Kirk: attacking triggers it too, a dilemma for each" {
+  battlefield A: "Captain James T. Kirk", "Melkotian Adjudicator"
+  hand A: "Island"
+  turn 1 declare_attackers A: attack "Captain James T. Kirk"
+  turn 1 declare_attackers A: trigger "Captain James T. Kirk" mode 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Officer"
+  assert counters "Melkotian Adjudicator" +1/+1 1
+}
+
+scenario "Dr. McCoy: a creature that dies this turn returns at the next end step" {
+  battlefield A: 3 "Forest", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Dr. Leonard \"Bones\" McCoy"
+  hand B: "Shock"
+  turn 1 A: cast "Dr. Leonard \"Bones\" McCoy"
+  turn 1 A: trigger "Dr. Leonard \"Bones\" McCoy" mode 2 targeting "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Dr. McCoy: returns a non-Doctor permanent card" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Grizzly Bears"
+  hand A: "Dr. Leonard \"Bones\" McCoy"
+  turn 1 A: cast "Dr. Leonard \"Bones\" McCoy"
+  turn 1 A: trigger "Dr. Leonard \"Bones\" McCoy" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

@@ -2464,6 +2464,7 @@ impl Compiler<'_> {
                 once: mtg_core::card::ModeOnce::Any,
                 name: m.name.clone(),
                 up_to: None,
+                when: None,
             });
         }
         let pair = |a: &CoreMode, b: &CoreMode| {
@@ -2482,6 +2483,7 @@ impl Compiler<'_> {
                     once: mtg_core::card::ModeOnce::Any,
                     name: None,
                     up_to: None,
+                    when: None,
                 };
             }
             CoreMode {
@@ -2497,6 +2499,7 @@ impl Compiler<'_> {
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
                 up_to: None,
+                when: None,
             }
         };
         if two {
@@ -2763,6 +2766,7 @@ impl Compiler<'_> {
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
                 up_to: None,
+                when: None,
             };
             for (k, p) in parts.iter().enumerate() {
                 let at = (
@@ -2832,6 +2836,7 @@ impl Compiler<'_> {
                 once: mtg_core::card::ModeOnce::Any,
                 name: None,
                 up_to: None,
+                when: None,
             };
             for (k, i) in set.iter().enumerate() {
                 let p = &singles[*i];
@@ -4131,7 +4136,8 @@ impl Compiler<'_> {
             Recipient::ControllerOf(i)
             | Recipient::ThatControllerOf(i)
             | Recipient::TheControllerOf(i)
-            | Recipient::ThatController(i) => CoreRecipient::ControllerOf(ti(i)),
+            | Recipient::ThatController(i)
+            | Recipient::ThatOpponent(i) => CoreRecipient::ControllerOf(ti(i)),
             Recipient::OwnerOf(i) | Recipient::ThatOwner(i) => CoreRecipient::OwnerOf(ti(i)),
             Recipient::SourceOwner => CoreRecipient::SourceOwner,
             Recipient::EachCreature => CoreRecipient::EachCreature,
@@ -7584,6 +7590,21 @@ impl Compiler<'_> {
             }
             Effect::ModesOf(head, modes) => {
                 let modes = self.nested(|c| c.head_modes(*head, modes))?;
+                out.push(CoreEffect::Modes(modes));
+            }
+            // "choose one. If ..., choose one or more instead." (CR 700.2):
+            // `choose one or more`'s sets, those of more than one mode only
+            // while the condition holds.
+            Effect::ModesIf(cond, modes) => {
+                let mut modes =
+                    self.nested(|c| c.head_modes(crate::ast::ModeHead::OneOrMore, modes))?;
+                let c = self.static_cond(cond);
+                let c = self.pool.intern_condition(c);
+                for m in &mut modes {
+                    if m.split.is_some() {
+                        m.when = Some(c);
+                    }
+                }
                 out.push(CoreEffect::Modes(modes));
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
@@ -12141,6 +12162,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
         once: mtg_core::card::ModeOnce::Any,
         name: None,
         up_to: None,
+        when: None,
     };
     for (k, p) in parts.iter().enumerate() {
         let at = (

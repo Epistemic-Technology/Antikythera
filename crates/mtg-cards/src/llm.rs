@@ -176,7 +176,7 @@ pub fn header(s: &ScryCard) -> String {
         return single_header(s);
     }
     let layout = face_layout(s);
-    let mut text = format!("card \"{}\" {{\n", s.name);
+    let mut text = format!("card {:?} {{\n", s.name);
     if let Some(id) = &s.oracle_id {
         let _ = writeln!(text, "  oracle_id {id}");
     }
@@ -211,7 +211,7 @@ pub fn header(s: &ScryCard) -> String {
 
 /// `header` for a card of one face.
 fn single_header(s: &ScryCard) -> String {
-    let mut text = format!("card \"{}\" {{\n", s.name);
+    let mut text = format!("card {:?} {{\n", s.name);
     if let Some(id) = &s.oracle_id {
         let _ = writeln!(text, "  oracle_id {id}");
     }

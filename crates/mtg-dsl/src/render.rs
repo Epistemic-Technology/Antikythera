@@ -2750,6 +2750,7 @@ impl<'a> Ctx<'a> {
             | Recipient::AnotherPlayer
             | Recipient::ThatOwner(_)
             | Recipient::ThatController(_) => "that player".to_string(),
+            Recipient::ThatOpponent(_) => "that opponent".to_string(),
             Recipient::TriggeringCard | Recipient::SameCard | Recipient::CreatedThatCard => {
                 "that card".to_string()
             }
@@ -12030,8 +12031,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(dig_shuffle_fix(format!("{head}. {body}")))
         }
-        Effect::Modes(modes) | Effect::ModesTwo(modes) | Effect::ModesOf(_, modes) => {
+        Effect::Modes(modes)
+        | Effect::ModesTwo(modes)
+        | Effect::ModesOf(_, modes)
+        | Effect::ModesIf(_, modes) => {
             let mut out = match e {
+                // "choose one. If you have no cards in hand, choose one or
+                // more instead." (Captain James T. Kirk).
+                Effect::ModesIf(c, _) => format!(
+                    "choose one. If {}, choose one or more instead.",
+                    static_cond_text(c, ctx.card)
+                ),
                 Effect::ModesTwo(_) => "choose two —".to_string(),
                 // "choose one that hasn't been chosen this turn." (Lita).
                 Effect::ModesOf(h @ crate::ast::ModeHead::Unchosen { stop: true, .. }, _) => {

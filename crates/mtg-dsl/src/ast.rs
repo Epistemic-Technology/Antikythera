@@ -6200,6 +6200,11 @@ pub enum Recipient {
     /// controller of the `n`th target, printed "that player" (Boseiju, Who
     /// Endures: "That player may search their library ...").
     ThatController(usize),
+    /// `that opponent` after a target permanent "an opponent controls":
+    /// its controller as it was targeted, printed "that opponent" (Rules
+    /// of Acquisition: "Gain control of target nonland permanent an
+    /// opponent controls. That opponent draws three cards.").
+    ThatOpponent(usize),
     /// `controller of the target 1`: "the creature's controller".
     TheControllerOf(usize),
     /// `the target 1`: the `n`th target, "the creature" (Dark Temper's
@@ -9068,6 +9073,12 @@ pub enum Effect {
     /// `choose one or more { ... }`, `choose up to 1 { ... }`, `choose one
     /// unchosen { ... }` as a triggered or activated ability's effect.
     ModesOf(ModeHead, Vec<Mode>),
+    /// `choose one or more if hand 0 or less { ... }` as a triggered or
+    /// activated ability's effect: "choose one. If you have no cards in
+    /// hand, choose one or more instead." (Captain James T. Kirk): the
+    /// sets of more than one mode only while the condition holds as the
+    /// modes are chosen (CR 700.2).
+    ModesIf(StaticCond, Vec<Mode>),
     /// `target 1 doesn't untap next untap step`: "It doesn't untap during
     /// its controller's next untap step."; `... next untap steps`: "Those
     /// creatures don't untap during their controllers' next untap steps."
