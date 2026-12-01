@@ -1094,10 +1094,25 @@ impl GameState {
                         continue;
                     };
                     let player = obj.controller;
+                    let mut options = self.linked_cost_options(spell);
+                    // "If this spell was kicked, instead ... target ...":
+                    // without targets for the spell unkicked, it must be
+                    // kicked (CR 601.2c).
+                    let def = self.pool.get(obj.def);
+                    if def.kicked_drops.is_some()
+                        && options.contains(&Choice::Accept)
+                        && !self.targets_available(
+                            player,
+                            def.unkicked_cast_targets(),
+                            Some(spell),
+                        )
+                    {
+                        options.retain(|c| *c == Choice::Accept);
+                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Kicker { spell },
-                        options: self.linked_cost_options(spell),
+                        options,
                     });
                 }
                 Flow::ChoosingBuyback { spell } => {

@@ -1,0 +1,153 @@
+# Star Trek (trk): Sagas, copies, tokens, and the smaller forms of that
+# wave's cards.
+
+scenario "The Duras Sisters: when they die, a 2/1 Klingon Warrior with haste" {
+  battlefield A: "The Duras Sisters"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "The Duras Sisters"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "The Duras Sisters"
+  assert battlefield A contains "Klingon Warrior"
+  assert has "Klingon Warrior" haste
+  assert power "Klingon Warrior" 2
+}
+
+scenario "Georgiou: at 0 or less life she doesn't lose, and makes ten Officers" {
+  life A 2
+  battlefield A: "Georgiou, Terran Emperor"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A -1
+  assert not game_over
+  assert hand A count 1
+  assert battlefield A contains 10 "Officer"
+}
+
+scenario "Georgiou: above 0 life, no Officers" {
+  battlefield A: "Georgiou, Terran Emperor"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert life A 17
+  assert battlefield A lacks "Officer"
+}
+
+scenario "Georgiou: once she leaves, 0 life loses the game" {
+  life A 2
+  battlefield A: "Georgiou, Terran Emperor"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  turn 1 end B: cast "Murder" targeting "Georgiou, Terran Emperor" in response to trigger "Georgiou, Terran Emperor"
+  run_to turn 2 upkeep
+  assert winner B
+}
+
+scenario "Cleveland Booker: landfall makes a Worm that can't block; {8} pumps the team" {
+  battlefield A: "Cleveland Booker, Empath", 8 "Mountain"
+  hand A: "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: wait
+  turn 1 A: activate "Cleveland Booker, Empath"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Worm"
+  assert power "Worm" 4
+  assert power "Cleveland Booker, Empath" 4
+  run_to turn 2 precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Worm"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Planetary Bombardment: 2 damage when no creature died this turn" {
+  battlefield A: "Mountain"
+  hand A: "Planetary Bombardment"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Planetary Bombardment" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Planetary Bombardment: 4 damage instead once a creature died this turn" {
+  battlefield A: 2 "Mountain"
+  hand A: "Planetary Bombardment", "Shock"
+  battlefield B: "Hill Giant", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait
+  turn 1 A: cast "Planetary Bombardment" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Highly Illogical: unkicked, it can't target a spell with mana value 4" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hill Giant"
+  battlefield B: 2 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  illegal turn 1 B: cast "Highly Illogical" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Highly Illogical: kicked, it counters any spell" {
+  battlefield A: 4 "Mountain"
+  hand A: "Hill Giant"
+  battlefield B: 4 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: cast "Highly Illogical" kicked targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Highly Illogical: unkicked, it counters a two-drop" {
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Highly Illogical"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Highly Illogical" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "A Good Day to Die: +2/+0, and you draw when that creature dies this turn" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "A Good Day to Die"
+  library A: "Island"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}
+
+scenario "A Good Day to Die: the creature lives, no card" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "A Good Day to Die"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "A Good Day to Die" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+  assert hand A count 0
+}

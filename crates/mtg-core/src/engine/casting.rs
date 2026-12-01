@@ -9159,6 +9159,13 @@ impl GameState {
                 && def.kicked_drops.is_some()
                 && self.teamwork_tappers(p, def.teamwork).is_some()
                 && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+            // "If this spell was kicked, instead counter target spell"
+            // (Highly Illogical): kicking is chosen before targets (CR
+            // 601.2b-c), so the kicked targets alone make it castable.
+            || (def.kicker.is_some()
+                && def.kicked_drops.is_some()
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id))
+                && self.kicker_payable(id))
     }
 
     /// Whether every one of `specs` has a legal target for `p` (for an
