@@ -1024,6 +1024,19 @@ impl GameState {
     }
 
     /// The card types among the cards `source` exiled (CR 607.2a).
+    /// Whether the cards exiled with `source` share a card type: the card
+    /// types common to all of them aren't none (with no cards, they do).
+    pub(crate) fn exiled_with_share_type(&self, source: ObjId) -> bool {
+        let mut shared: Option<crate::card::TypeSet> = None;
+        for id in self.exiled_with(source) {
+            let t = self.base_characteristics(&self.objects[id]).types;
+            shared = Some(shared.map_or(t, |s| {
+                crate::card::TypeSet::of(s.iter().filter(|x| t.contains(*x)))
+            }));
+        }
+        shared.is_none_or(|s| !s.is_empty())
+    }
+
     pub(crate) fn types_exiled_with(&self, source: ObjId) -> u32 {
         let mut types = crate::card::TypeSet::default();
         for id in self.exiled_with(source) {

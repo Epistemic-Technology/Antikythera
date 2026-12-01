@@ -1495,6 +1495,11 @@ impl Compiler<'_> {
         }
         self.groups = Vec::new();
         self.implied = Vec::new();
+        // A group naming a kicked spell's own player target ("for each
+        // creature target opponent controls" after "If this spell was
+        // kicked, instead", Mirror Universe Intrusion) reads it where the
+        // kicked spell has it (`target_index`).
+        let outer_kicked = std::mem::replace(&mut self.tmap.kicked, card.kicked_drops);
         for g in &card.groups {
             let f = self.filter(g);
             let id = self.pool.intern_filter(f);
@@ -1505,6 +1510,7 @@ impl Compiler<'_> {
                 .map(|k| self.choice_kind(&k));
             self.implied.push(implied);
         }
+        self.tmap.kicked = outer_kicked;
         // CR 702.91a: battle cry's "each other attacking creature".
         if card
             .abilities
@@ -2421,7 +2427,24 @@ impl Compiler<'_> {
                     CombatRef::CrewedByThis => CombatWith::CrewedBy,
                 }
             }),
-            that_player: f.that_player,
+            // "for each creature target opponent controls" after "If this
+            // spell was kicked, instead" (Mirror Universe Intrusion): the
+            // player target's index in the engine's list.
+            that_player: f.that_player.map(|t| {
+                use mtg_core::card::ThatPlayer as T;
+                let ix = |n: u8| {
+                    u8::try_from(target_index(self.tmap, usize::from(n))).unwrap_or(u8::MAX)
+                };
+                match t {
+                    T::Target(n) => T::Target(ix(n)),
+                    T::ControllerOf(n) => T::ControllerOf(ix(n)),
+                    T::TargetOrController { n, planeswalker } => T::TargetOrController {
+                        n: ix(n),
+                        planeswalker,
+                    },
+                    t => t,
+                }
+            }),
             not_attached: f.not_attached,
             not_granter: f.not_granter,
             enchanted_player: f.enchanted_player,
@@ -3447,6 +3470,7 @@ impl Compiler<'_> {
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
+            StaticCond::ExiledWithShareType => StaticCondition::ExiledWithShareType,
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
@@ -7778,6 +7802,7 @@ impl Compiler<'_> {
                 to,
                 abilities,
                 indefinite,
+                keeps,
             } => {
                 let mut effects = vec![CoreEffect::Animate {
                     to: r(*to),
@@ -7792,6 +7817,9 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                 }];
+                if *keeps {
+                    effects.clear();
+                }
                 let mut grants = Vec::new();
                 for a in abilities {
                     let def = self.granted_ability(a)?;
@@ -10465,6 +10493,22 @@ impl Compiler<'_> {
             Ability::PowerUpAgain => AbilityDef::PowerUpAgain,
             Ability::ExhaustAgain => AbilityDef::ExhaustAgain,
             Ability::CantBeSacrificed { .. } => AbilityDef::CantBeSacrificed,
+            // "You can't sacrifice Treasure tokens.": the permanents its
+            // controller controls can't be sacrificed (CR 701.21a).
+            Ability::YouCantSacrifice(f) => {
+                let mut filter = f.clone();
+                filter.who = Some(mtg_core::card::Who::You);
+                self.ability(&Ability::Static {
+                    filter,
+                    mods: vec![Mod::AddAbility(Box::new(Ability::CantBeSacrificed {
+                        token: true,
+                    }))],
+                    condition: None,
+                    cond_first: false,
+                    cond_if: false,
+                    otherwise: Vec::new(),
+                })?
+            }
             Ability::HandSize { whose, delta, set } => AbilityDef::HandSize {
                 whose: *whose,
                 delta: *delta,

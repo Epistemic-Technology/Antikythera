@@ -3034,6 +3034,10 @@ pub enum PlayerCount {
     /// Cards in their graveyard ("each mill cards equal to the number of
     /// cards in their graveyard").
     Graveyard,
+    /// The life they've lost this turn ("each opponent loses life equal to
+    /// the life that player lost this turn", Gul Dukat, Colonial Prefect;
+    /// `TurnEvent::LifeLost`).
+    LifeLostThisTurn,
 }
 
 impl CountExpr {
@@ -4421,6 +4425,11 @@ pub enum StaticCondition {
     /// "there are four or more card types among cards exiled with this
     /// creature".
     TypesExiledWith(u32),
+    /// "all cards exiled with this Saga share a card type" (All Good
+    /// Things...): one card type common to every card exiled with the
+    /// source; true with one card, and with none (vacuously, per the
+    /// card's ruling).
+    ExiledWithShareType,
     /// Formidable: "creatures you control have total power 8 or greater".
     TotalPower(u32),
     /// Coven: "you control three or more creatures with different powers".
@@ -4637,7 +4646,8 @@ impl StaticCondition {
             StaticCondition::OwnCardInExile
             | StaticCondition::OwnInExile(_)
             | StaticCondition::ExiledWith(_)
-            | StaticCondition::TypesExiledWith(_) => true,
+            | StaticCondition::TypesExiledWith(_)
+            | StaticCondition::ExiledWithShareType => true,
             StaticCondition::CountAtLeast(c, _) => c.reads_exile(),
             StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
                 a.reads_exile() || b.reads_exile()
@@ -9750,6 +9760,10 @@ pub enum RuleKind {
     /// "... they can't play cards from their hand" (Memory Vessel, CR
     /// 101.2): no spell is cast and no land played from a hand.
     NoPlayFromHand,
+    /// "Permanents can't phase in." (The City on the Edge of Forever's
+    /// Human token; CR 702.26a, 101.2): phased-out permanents stay phased
+    /// out during their controllers' untap steps.
+    NoPhaseIn,
 }
 
 /// A "can't" effect on certain players until end of turn (CR 614.17):

@@ -3647,6 +3647,13 @@ impl P {
                     mtg_core::card::RuleKind::NoLifeGain,
                 ))
             }
+            // "Permanents can't phase in." (CR 702.26a).
+            "permanents" if self.at_words(&["permanents", "can't", "phase", "in"]) => {
+                self.pos += 4;
+                self.player_static(mtg_core::card::PlayerStaticKind::Rule(
+                    mtg_core::card::RuleKind::NoPhaseIn,
+                ))
+            }
             "players" if self.at_words(&["players", "can't", "search", "libraries"]) => {
                 self.pos += 4;
                 self.player_static(mtg_core::card::PlayerStaticKind::Rule(
@@ -4209,6 +4216,12 @@ impl P {
                     per,
                     cond,
                 })
+            }
+            "you" if self.at_words(&["you", "can't", "sacrifice"]) => {
+                self.pos += 3;
+                let f = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::YouCantSacrifice(f))
             }
             "cant" if self.at_words(&["cant", "be", "sacrificed"]) => {
                 self.pos += 3;
@@ -8058,6 +8071,11 @@ impl P {
                 ));
             }
             return Ok(StaticCond::YouControl { filter, at_least });
+        }
+        if self.eat_words(&[
+            "all", "cards", "exiled", "with", "this", "share", "a", "card", "type",
+        ]) {
+            return Ok(StaticCond::ExiledWithShareType);
         }
         let n = self.number()?;
         if self.eat_words(&["cards", "in", "your", "graveyard"]) {
@@ -12183,7 +12201,9 @@ impl P {
                             abilities.push(self.nested_ability()?);
                         }
                     }
-                    self.expect_words(&["and", "loses", "all", "other", "abilities"])?;
+                    // "and gains \"...\" and \"...\"" (Nog, Ambitious
+                    // Cadet): several abilities, the others kept.
+                    let keeps = !self.eat_words(&["and", "loses", "all", "other", "abilities"]);
                     let indefinite = self.eat_word("indefinitely");
                     if !indefinite {
                         self.until_end_of_turn();
@@ -12192,6 +12212,7 @@ impl P {
                         to: subject,
                         abilities,
                         indefinite,
+                        keeps,
                     });
                 }
                 self.until_end_of_turn();
@@ -15857,6 +15878,9 @@ impl P {
                     // "Choose any number of target creatures." (Nature's
                     // Panoply).
                     || self.at_words(&["any", "number", "of", "target"])
+                    // "Choose X target creatures your opponents control."
+                    // (Dominion Infiltration).
+                    || self.at_words(&["x", "target"])
                     || (matches!(self.peek(), Some(Tok::Num(2)))
                         && self.word_at(1).as_deref() == Some("target")) =>
             {
@@ -16446,6 +16470,19 @@ impl P {
             {
                 self.pos += 1;
                 self.may_play(true)
+            }
+            // "The owners of those cards shuffle them into their
+            // libraries." (Those Old Scientists).
+            "owners" if self.at_word("of") => {
+                self.pos += 1;
+                let what = self.recipient()?;
+                self.expect_words(&["shuffle", "them"])?;
+                let place = self.library_place(true)?;
+                Ok(Effect::PutInLibrary {
+                    what,
+                    place,
+                    wording: LibraryWording::Owners,
+                })
             }
             "owner" => {
                 let of = self.eat_word("of");
@@ -19762,6 +19799,12 @@ impl P {
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
         }
+        // "the life that player lost this turn": the acting player's.
+        if self.eat_words(&["life", "that", "player", "lost", "this", "turn"]) {
+            return Ok(CountExpr::Their(
+                mtg_core::card::PlayerCount::LifeLostThisTurn,
+            ));
+        }
         if self.eat_words(&["colors", "among", "exiled", "cards", "used", "to", "craft"]) {
             return Ok(CountExpr::CraftColors);
         }
@@ -22568,6 +22611,7 @@ impl P {
             || self.at_words(&["card", "from"])
             || self.at_words(&["cards", "from"])
             || self.at_words(&["card", "in", "a", "graveyard"])
+            || self.at_words(&["card", "in", "graveyards"])
         {
             // "target nonland card in a graveyard" (wording).
             f.in_zone = !named && !mv_after && !kw_after && self.at_words(&["card", "in"]);
@@ -24760,6 +24804,17 @@ impl P {
                     step: Step::BeginningOfCombat,
                     whose: Who::Any,
                 })));
+            }
+            // `the next combat`: the same, worded "at the beginning of the
+            // next combat this turn" (The Wrath of Khan); wrapped in
+            // `Trigger::When` for the wording only.
+            if self.eat_words(&["the", "next", "combat"]) {
+                return Ok(Trigger::When(Box::new(Trigger::Next(Box::new(
+                    Trigger::BeginningOfStep {
+                        step: Step::BeginningOfCombat,
+                        whose: Who::Any,
+                    },
+                )))));
             }
             // `your next main phase`: "at the beginning of your next main
             // phase" (a delayed trigger, Mana Sculpt).

@@ -2402,6 +2402,7 @@ impl Fmt {
                 to,
                 abilities,
                 indefinite,
+                keeps,
             } => {
                 let parts: Vec<String> = abilities
                     .iter()
@@ -2411,9 +2412,14 @@ impl Fmt {
                     })
                     .collect();
                 format!(
-                    "{} gains {} and loses all other abilities{}",
+                    "{} gains {}{}{}",
                     self.recipient(*to, t),
                     parts.join(" and "),
+                    if *keeps {
+                        ""
+                    } else {
+                        " and loses all other abilities"
+                    },
                     if *indefinite { " indefinitely" } else { "" }
                 )
             }
@@ -3509,6 +3515,7 @@ impl Fmt {
                     W::Put => format!("{put} {what} {place}"),
                     W::Owner => format!("owner {puts} {what} {place}"),
                     W::OwnerOf => format!("owner of {what} {puts} it {place}"),
+                    W::Owners => format!("owners of {what} {put} them {place}"),
                     W::By(who) => format!("{} {puts} {what} {place}", self.recipient(*who, t)),
                 }
             }
@@ -5777,6 +5784,7 @@ impl Fmt {
             Effect::Rule(RuleKind::NoDrawOrLifeGain) => {
                 "players can't draw cards or gain life this turn".to_string()
             }
+            Effect::Rule(RuleKind::NoPhaseIn) => "permanents can't phase in this turn".to_string(),
             Effect::Rule(RuleKind::DamageCantBePrevented) => {
                 "damage can't be prevented this turn".to_string()
             }
@@ -6474,6 +6482,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             mtg_core::card::PlayerCount::Library => "their library",
             mtg_core::card::PlayerCount::Life => "their life",
             mtg_core::card::PlayerCount::Graveyard => "their graveyard",
+            mtg_core::card::PlayerCount::LifeLostThisTurn => "life that player lost this turn",
         }
         .to_string(),
         CountExpr::OpponentsControlledThisWay { verb, filter: f } => format!(
@@ -8338,6 +8347,11 @@ pub fn discards_words(whose: Who) -> &'static str {
 }
 
 pub fn trigger_text(t: &Trigger, next: bool) -> String {
+    if let Trigger::When(inner) = t
+        && matches!(&**inner, Trigger::Next(n) if matches!(**n, Trigger::BeginningOfStep { .. }))
+    {
+        return "at beginning of the next combat".to_string();
+    }
     if let Trigger::When(inner) = t {
         return trigger_text(inner, next).replacen("whenever", "when", 1);
     }
@@ -10413,6 +10427,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
+        StaticCond::ExiledWithShareType => {
+            "all cards exiled with this share a card type".to_string()
+        }
         StaticCond::Monarch => "you are monarch".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
         StaticCond::CityBlessing => "city's blessing".to_string(),
@@ -12139,6 +12156,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::PowerUpAgain => {
             let _ = writeln!(out, "{indent}power-up again");
         }
+        Ability::YouCantSacrifice(f) => {
+            let _ = writeln!(out, "{indent}you can't sacrifice {}", filter(f));
+        }
         Ability::ExhaustAgain => {
             let _ = writeln!(out, "{indent}exhaust again");
         }
@@ -12452,6 +12472,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::Rule(mtg_core::card::RuleKind::NoPlayFromHand) => {
                     "players can't play cards from hand".to_string()
+                }
+                K::Rule(mtg_core::card::RuleKind::NoPhaseIn) => {
+                    "permanents can't phase in".to_string()
                 }
                 K::Rule(mtg_core::card::RuleKind::NoDrawOrLifeGain) => {
                     "players can't draw cards or gain life".to_string()

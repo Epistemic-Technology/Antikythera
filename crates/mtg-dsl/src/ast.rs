@@ -278,6 +278,10 @@ pub enum LibraryWording {
     /// `owner of ... puts it ...`: "The owner of target nonland permanent
     /// puts it ...".
     OwnerOf,
+    /// `owners of those targets shuffle them into library`: "The owners of
+    /// those cards shuffle them into their libraries." (Those Old
+    /// Scientists, after "Choose up to two target cards in graveyards.").
+    Owners,
     /// `target player shuffles up to 3 target card from their graveyard
     /// into library`: "Target player shuffles up to three target cards
     /// from their graveyard into their library" (the player names the
@@ -2928,6 +2932,11 @@ pub enum Ability {
     CantBeSacrificed {
         token: bool,
     },
+    /// `you can't sacrifice Treasure token`: "You can't sacrifice Treasure
+    /// tokens." (Quark, Humble Proprietor; CR 701.21a: only a permanent's
+    /// controller sacrifices it, so it is "can't be sacrificed" given to
+    /// the matching permanents its controller controls).
+    YouCantSacrifice(Filter),
     /// `hand size none`, `hand size +1`, `hand size opponents -1`: "You
     /// have no maximum hand size.", "Your maximum hand size is increased
     /// by one.", "Each opponent's maximum hand size is reduced by one."
@@ -4543,6 +4552,9 @@ pub enum StaticCond {
     /// `4 card types exiled with this`: "there are four or more card types
     /// among cards exiled with this creature".
     TypesExiledWith(u32),
+    /// `all cards exiled with this share a card type`: "all cards exiled
+    /// with this Saga share a card type" (All Good Things...).
+    ExiledWithShareType,
     /// `you are monarch`: "you're the monarch" (CR 725).
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
@@ -9145,10 +9157,15 @@ pub enum Effect {
     /// creature gets +3/+3\" and loses all other abilities" (The
     /// Irencrag): its abilities are removed, then these granted (layer 6,
     /// by timestamp), until end of turn or with `indefinitely` for good.
+    /// `keeps`: written without `and loses all other abilities` ("he ...
+    /// gains \"You may play lands from your graveyard\" and \"You may
+    /// play an additional land on each of your turns.\"", Nog, Ambitious
+    /// Cadet): only the grants.
     GainsAndLoses {
         to: Recipient,
         abilities: Vec<Ability>,
         indefinite: bool,
+        keeps: bool,
     },
     /// `<what> loses all land types [and abilities] [and has ability { ...
     /// }]`: "it loses all land types and abilities and has \"{T}: Add

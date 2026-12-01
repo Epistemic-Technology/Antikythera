@@ -7435,6 +7435,7 @@ impl GameState {
             }),
             C::ExiledWith(n) => self.count_exiled_with(source, None, you) >= *n as usize,
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
+            C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
             C::CityBlessing => self.desig.blessed(you),
