@@ -9652,6 +9652,7 @@ impl GameState {
 
     /// The modes of a modal spell being cast that have their targets
     /// (CR 601.2b).
+    #[allow(clippy::too_many_lines)] // one filter per kind of modal head
     pub(super) fn mode_options(&self, spell: ObjId) -> Vec<Choice> {
         let o = &self.objects[spell];
         let Some(modes) = self.modes_of(spell) else {
@@ -14435,7 +14436,7 @@ impl GameState {
                     // target nonland permanent an opponent controls. That
                     // opponent draws three cards.").
                     let was = (!owner)
-                        .then(|| self.this_way.as_ref())
+                        .then_some(self.this_way.as_ref())
                         .flatten()
                         .and_then(|log| log.control_was.iter().find(|(o, _)| o == id))
                         .map(|(_, p)| *p);
