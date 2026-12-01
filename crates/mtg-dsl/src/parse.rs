@@ -3146,7 +3146,11 @@ impl P {
                 let (mut entering, mut battlefield) = (None, false);
                 let mut emblems = false;
                 let mut cause = mtg_core::card::TriggerCause::Enters;
-                if self.eat_word("when") {
+                // `trigger again permanent you control when you gain life`
+                // (Dr. Beverly Crusher).
+                if !suppress && self.eat_words(&["when", "you", "gain", "life"]) {
+                    cause = mtg_core::card::TriggerCause::YouGainLife;
+                } else if self.eat_word("when") {
                     entering = Some(self.filter()?);
                     if self.eat_word("dies") {
                         cause = mtg_core::card::TriggerCause::Dies;
@@ -5563,6 +5567,14 @@ impl P {
                     self.pos += 1;
                     self.expect_words(&["when", "you", "do", "exile", "that", "card"])?;
                 }
+                // `, with counters` (Dominion Saboteur).
+                let counters = !graveyard
+                    && self.peek() == Some(&Tok::Comma)
+                    && self.word_at(1).as_deref() == Some("with")
+                    && self.word_at(2).as_deref() == Some("counters");
+                if counters {
+                    self.pos += 3;
+                }
                 self.end_stmt()?;
                 Ok(Ability::EntersAsCopy(
                     f,
@@ -5570,6 +5582,7 @@ impl P {
                         tapped,
                         graveyard,
                         exile_copied,
+                        counters,
                     },
                 ))
             }
@@ -10167,6 +10180,8 @@ impl P {
         let was = matches!(verb.as_str(), "was" | "wasnt");
         let filter = self.filter()?;
         Self::no_host_check(&filter).or_else(|m| self.fail(m))?;
+        // `if it is Saga spell` (wording only).
+        let spell = self.eat_word("spell");
         let tense = match (was, noun.is_some()) {
             (false, false) => crate::ast::TargetTense::Is,
             (false, true) => crate::ast::TargetTense::ThatIs,
@@ -10179,6 +10194,7 @@ impl P {
                 tense,
                 negated,
                 noun,
+                spell,
                 ..crate::ast::TargetCheck::default()
             },
         ))
@@ -10845,6 +10861,18 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per clause form
     fn clause(&mut self) -> R<Effect> {
+        // `put another counter of chosen kind on target enchantment you
+        // control` (Dathon, His Heart Open).
+        if self.eat_words(&["put", "another", "counter", "of", "chosen", "kind", "on"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddCounterChosen { to });
+        }
+        // `trigger again while tapped another target creature you control`
+        // (Lwaxana Troi, Charming Guest).
+        if self.eat_words(&["trigger", "again", "while", "tapped"]) {
+            let to = self.recipient()?;
+            return Ok(Effect::TriggerAgainWhileTapped { to });
+        }
         if self.eat_words(&[
             "put",
             "it",
@@ -12900,6 +12928,10 @@ impl P {
             {
                 Ok(Effect::CantAttackYouThisTurn { who: subject })
             }
+            // "they can't attack this turn" (Peace in Our Time).
+            "can't" if self.eat_words(&["attack", "this", "turn"]) => {
+                Ok(Effect::CantAttackThisTurn { who: subject })
+            }
             "cross" if self.eat_words(&["reveal", "top", "card"]) => {
                 Ok(Effect::CrossReveal { who: subject })
             }
@@ -13231,7 +13263,9 @@ impl P {
             // `controller of that target 1 does amass Goblins ...`: "Its
             // controller amasses Goblins X, ..." (`PlayerDoes`: the player
             // does the sentence written for "you").
-            "does" if subject != Recipient::You => {
+            // `you does put ...` after another player's sentence: "and you
+            // put a peace counter on this enchantment" (Peace in Our Time).
+            "does" => {
                 let saved = self.subject.take();
                 let s = self.sentence()?;
                 self.subject = saved;
@@ -24749,6 +24783,10 @@ impl P {
                 self.eat_word("step");
                 return Ok(Trigger::EachPlayersEndStep);
             }
+            if self.at_words(&["each", "player's", "combat"]) {
+                self.pos += 3;
+                return Ok(Trigger::EachPlayersCombat);
+            }
             // `next upkeep`: "at the beginning of the next upkeep".
             if self.eat_words(&["next", "upkeep"]) {
                 return Ok(Trigger::NextUpkeep);
@@ -27901,7 +27939,25 @@ impl P {
                 you,
             });
         }
-        // Counters of any kind (CR 122.6).
+        // Counters of any kind (CR 122.6), or of one named kind:
+        // `charge counters you put on artifact you control`.
+        let mut kind = None;
+        {
+            let at = self.pos;
+            // (`counter_kind` takes the word "counters" too: step back to
+            // it.)
+            match self.counter_kind() {
+                Ok(k)
+                    if k != mtg_core::card::CounterKind::Any
+                        && (self.at_words(&["put", "on"])
+                            || self.at_words(&["you", "put", "on"])) =>
+                {
+                    kind = Some(k);
+                    self.pos -= 1;
+                }
+                _ => self.pos = at,
+            }
+        }
         if self.at_words(&["counters", "put", "on"])
             || self.at_words(&["counters", "put", "by", "effect", "on"])
             || self.at_words(&["counters", "you", "put", "on"])
@@ -27914,6 +27970,7 @@ impl P {
                 return Ok(Replaces::AnyCounters {
                     on: Filter::default(),
                     by: mtg_core::card::CountersBy::YouOrPlayers,
+                    kind,
                 });
             } else if self.eat_words(&["you", "put", "on"]) {
                 mtg_core::card::CountersBy::You
@@ -27924,6 +27981,7 @@ impl P {
             return Ok(Replaces::AnyCounters {
                 on: self.filter()?,
                 by,
+                kind,
             });
         }
         let combat = if self.eat_word("combat") {
@@ -28135,6 +28193,7 @@ impl P {
                 self.eat_words(&["that", "draw"]);
                 Outcome::SkipDraw
             }
+            "tapped" if self.eat_words(&["and", "attacking"]) => Outcome::EnterTappedAttacking,
             "tapped" => Outcome::EnterTapped,
             "untapped" => Outcome::EnterUntapped,
             // `replace other Spider you control enter: riot`: "Other
@@ -28159,6 +28218,14 @@ impl P {
             "umbra" => {
                 self.expect_word("armor")?;
                 Outcome::UmbraArmor
+            }
+            // `remove +1/+1 counters and heal` (Dr. McCoy, Surly Surgeon).
+            "remove" => {
+                if self.counter_kind()? != mtg_core::card::CounterKind::PlusOnePlusOne {
+                    return self.fail("`remove` takes `+1/+1 counters and heal`");
+                }
+                self.expect_words(&["and", "heal"])?;
+                Outcome::ShedCountersHeal
             }
             "redirect" => {
                 let next = if self.eat_words(&["next", "time"]) {
@@ -28696,6 +28763,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         Trigger::State(_)
         | Trigger::EveryStep(_)
         | Trigger::EachPlayersEndStep
+        | Trigger::EachPlayersCombat
         | Trigger::BeginningOfStep { .. }
         | Trigger::NextUpkeep
         | Trigger::NextMainPhase

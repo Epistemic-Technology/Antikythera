@@ -1049,8 +1049,9 @@ impl Fmt {
                 by: mtg_core::card::CountersBy::YouOrPlayers,
                 ..
             } => "counters you put on permanent or player".to_string(),
-            Replaces::AnyCounters { on, by } => format!(
-                "counters {} {}",
+            Replaces::AnyCounters { on, by, kind } => format!(
+                "{}counters {} {}",
+                kind.map_or(String::new(), |k| format!("{} ", k.name())),
                 match by {
                     mtg_core::card::CountersBy::Any => "put on",
                     mtg_core::card::CountersBy::Effect => "put by effect on",
@@ -2758,6 +2759,15 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
+            Effect::TriggerAgainWhileTapped { to } => {
+                format!("trigger again while tapped {}", self.recipient(*to, t))
+            }
+            Effect::AddCounterChosen { to } => {
+                format!(
+                    "put another counter of chosen kind on {}",
+                    self.recipient(*to, t)
+                )
+            }
             Effect::RemoveCounterChosen { to, up_to: 0 } => {
                 format!("remove 1 counter from {}", self.recipient(*to, t))
             }
@@ -2892,6 +2902,9 @@ impl Fmt {
                 "owner may top {} dealing {damage} damage else bottom",
                 self.recipient(*what, t)
             ),
+            Effect::CantAttackThisTurn { who } => {
+                format!("{} can't attack this turn", self.recipient(*who, t))
+            }
             Effect::CantAttackYouThisTurn { who } => format!(
                 "{} can't attack you or planeswalkers this turn",
                 self.recipient(*who, t)
@@ -4913,10 +4926,19 @@ impl Fmt {
                     (false, false) => "is",
                     (false, true) => "isnt",
                 };
+                let spell = if check.spell { " spell" } else { "" };
                 if check.after {
-                    format!("{} if {subject} {verb} {}", self.line(inner, t), filter(f))
+                    format!(
+                        "{} if {subject} {verb} {}{spell}",
+                        self.line(inner, t),
+                        filter(f)
+                    )
                 } else {
-                    format!("if {subject} {verb} {}, {}", filter(f), self.line(inner, t))
+                    format!(
+                        "if {subject} {verb} {}{spell}, {}",
+                        filter(f),
+                        self.line(inner, t)
+                    )
                 }
             }
             Effect::IfTarget(_, f, inner, check)
@@ -6692,6 +6714,7 @@ fn outcome(o: &Outcome) -> String {
             unreachable!("an AST ability of its own")
         }
         Outcome::EnterTapped => "tapped".to_string(),
+        Outcome::EnterTappedAttacking => "tapped and attacking".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),
         Outcome::EnterWithCounters { kind, n } => {
@@ -6700,6 +6723,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::Regenerate => "regenerate".to_string(),
         Outcome::HealFirst => "heal".to_string(),
         Outcome::UmbraArmor => "umbra armor".to_string(),
+        Outcome::ShedCountersHeal => "remove +1/+1 counters and heal".to_string(),
         Outcome::RedirectToAttached => "redirect to attached".to_string(),
         Outcome::PreventNextTime => "prevent next time".to_string(),
         Outcome::DestroyNextTime => "destroy next time".to_string(),
@@ -8111,6 +8135,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::State(_)
             | Trigger::EveryStep(_)
             | Trigger::EachPlayersEndStep
+            | Trigger::EachPlayersCombat
             | Trigger::Cycles { this: true, .. }
             | Trigger::DiscardsThis
             | Trigger::CastThis { .. }
@@ -8443,6 +8468,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             }
         ),
         Trigger::EachPlayersEndStep => "at beginning of each player's end step".to_string(),
+        Trigger::EachPlayersCombat => "at beginning of each player's combat".to_string(),
         Trigger::DiesOrExiled(o) => {
             format!("whenever {} dies or is put into exile", trigger_obj(o))
         }
@@ -11263,7 +11289,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::EntersAsCopy(f, way) => {
             let _ = writeln!(
                 out,
-                "{indent}enters {}as copy of {}{}{}",
+                "{indent}enters {}as copy of {}{}{}{}",
                 if way.tapped { "tapped " } else { "" },
                 filter(f),
                 if way.graveyard {
@@ -11275,7 +11301,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     ", when you do exile that card"
                 } else {
                     ""
-                }
+                },
+                if way.counters { ", with counters" } else { "" }
             );
         }
         Ability::BecomesChoice { forms, in_addition } => {
@@ -12219,7 +12246,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let when = entering.as_ref().map_or(String::new(), |e| {
                 let verb = match cause {
                     mtg_core::card::TriggerCause::Enters
-                    | mtg_core::card::TriggerCause::EntersOrDies => "enters",
+                    | mtg_core::card::TriggerCause::EntersOrDies
+                    | mtg_core::card::TriggerCause::YouGainLife => "enters",
                     mtg_core::card::TriggerCause::Dies => "dies",
                     mtg_core::card::TriggerCause::Attacks => "attacks",
                 };
@@ -12235,6 +12263,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *emblems { " and emblems you own" } else { "" }
                 )
             });
+            let when = if *cause == mtg_core::card::TriggerCause::YouGainLife {
+                " when you gain life".to_string()
+            } else {
+                when
+            };
             let cond = condition
                 .as_ref()
                 .map_or(String::new(), |c| format!(" as long as {}", static_cond(c)));

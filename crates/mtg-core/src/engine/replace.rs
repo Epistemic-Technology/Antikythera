@@ -48,6 +48,9 @@ pub(crate) struct Enter {
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
     pub prepared: bool,
+    /// "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
+    /// CR 506.3a).
+    pub attacking: bool,
     /// The counters it enters with by its own rules (a planeswalker's
     /// loyalty, a Saga's lore counter, modular's +1/+1 counters, ...),
     /// doubled this many times and then `plus` added to each kind, by
@@ -880,8 +883,14 @@ impl GameState {
             }
             // "If one or more counters would be put on a permanent you
             // control" (Doubling Season, Loading Zone): any kind.
-            (Replaces::AnyCounters { on, by }, Proposed::AddCounters { obj, n, .. }) => {
+            (
+                Replaces::AnyCounters { on, by, kind },
+                Proposed::AddCounters {
+                    obj, n, kind: k, ..
+                },
+            ) => {
                 *n > 0
+                    && kind.is_none_or(|kind| kind == *k)
                     && match by {
                         crate::card::CountersBy::Any => true,
                         crate::card::CountersBy::Effect => self.effect_controller.is_some(),
@@ -894,7 +903,7 @@ impl GameState {
                     && self.filter_matches(on, *obj, source, controller)
             }
             (
-                Replaces::AnyCounters { on, by },
+                Replaces::AnyCounters { on, by, kind },
                 Proposed::ZoneChange {
                     obj,
                     to: Zone::Battlefield,
@@ -906,15 +915,24 @@ impl GameState {
                 // CR 122.6: counters it enters with count as being put on
                 // it, by the replacement effect that has it enter so (or
                 // by its own rules: a planeswalker's loyalty).
-                (enter.counters.is_some_and(|(_, n)| n > 0)
-                    || self
-                        .objects
-                        .get(*obj)
-                        .is_some_and(|o| self.enters_with_own_counters(o.def)))
-                    && (!matches!(
-                        by,
-                        crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
-                    ) || self.effect_controller.unwrap_or(*ctl) == controller)
+                (match kind {
+                    // One kind only (Lt. Cmdr. Geordi La Forge): the
+                    // counters a replacement has it enter with.
+                    Some(k) => [enter.counters, enter.more]
+                        .into_iter()
+                        .flatten()
+                        .any(|(c, n)| c == *k && n > 0),
+                    None => {
+                        enter.counters.is_some_and(|(_, n)| n > 0)
+                            || self
+                                .objects
+                                .get(*obj)
+                                .is_some_and(|o| self.enters_with_own_counters(o.def))
+                    }
+                }) && (!matches!(
+                    by,
+                    crate::card::CountersBy::You | crate::card::CountersBy::YouOrPlayers
+                ) || self.effect_controller.unwrap_or(*ctl) == controller)
                     && self.objects.contains_key(*obj)
                     && on.matches(
                         *obj,
@@ -999,7 +1017,10 @@ impl GameState {
             // permanent that can't be regenerated, but not to one that is
             // indestructible (it wouldn't be destroyed).
             (Replaces::Destroy { to }, Proposed::Destroy { obj, .. })
-                if r.replacement == Replacement::UmbraArmor =>
+                if matches!(
+                    r.replacement,
+                    Replacement::UmbraArmor | Replacement::ShedCountersHeal
+                ) =>
             {
                 self.characteristics(*obj)
                     .is_some_and(|c| !c.has(Keyword::Indestructible))
@@ -1552,6 +1573,24 @@ impl GameState {
                     by_rule: false,
                 })
             }
+            // Dr. McCoy, Surly Surgeon: remove all +1/+1 counters from
+            // it and heal it instead (CR 614.8: not regeneration).
+            (Replacement::ShedCountersHeal, Proposed::Destroy { obj, .. }) => {
+                let n = self
+                    .objects
+                    .get(obj)
+                    .map_or(0, |o| o.counters(CounterKind::PlusOnePlusOne));
+                if n > 0 {
+                    self.remove_counters(obj, CounterKind::PlusOnePlusOne, n);
+                }
+                if let Some(o) = self.objects.get_mut(obj) {
+                    o.damage = 0;
+                    o.deathtouch_damage = false;
+                }
+                self.sba_touch();
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Nothing
+            }
             (Replacement::Regenerate, Proposed::Destroy { obj, .. }) => {
                 // CR 701.15a: remove all damage, tap, remove from combat.
                 if let Key::Stored(i) = c.key {
@@ -1707,16 +1746,35 @@ impl GameState {
                 },
             ) => {
                 self.emit(Event::Replaced { by: c.def });
+                // One kind only (Lt. Cmdr. Geordi La Forge): the others,
+                // and its own rules' counters, stay as they are.
+                let only = match c.ability.replaces {
+                    Replaces::AnyCounters { kind, .. } => kind,
+                    _ => None,
+                };
+                let double = |(k, n): (CounterKind, u32)| {
+                    (
+                        k,
+                        if only.is_none_or(|o| o == k) {
+                            n.saturating_mul(2)
+                        } else {
+                            n
+                        },
+                    )
+                };
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
                     enter: Enter {
-                        counters: enter.counters.map(|(k, n)| (k, n.saturating_mul(2))),
-                        more: enter.more.map(|(k, n)| (k, n.saturating_mul(2))),
+                        counters: enter.counters.map(double),
+                        more: enter.more.map(double),
                         intrinsic_doubled: enter.intrinsic_doubled
-                            + u8::from(matches!(c.ability.replaces, Replaces::AnyCounters { .. })),
+                            + u8::from(matches!(
+                                c.ability.replaces,
+                                Replaces::AnyCounters { kind: None, .. }
+                            )),
                         ..enter
                     },
                 })
@@ -1777,7 +1835,10 @@ impl GameState {
                             enter.more
                         },
                         intrinsic_plus: enter.intrinsic_plus
-                            + u8::from(matches!(c.ability.replaces, Replaces::AnyCounters { .. })),
+                            + u8::from(matches!(
+                                c.ability.replaces,
+                                Replaces::AnyCounters { kind: None, .. }
+                            )),
                         ..enter
                     },
                 })
@@ -2027,6 +2088,29 @@ impl GameState {
                     ..enter
                 },
             }),
+            (
+                Replacement::EnterTappedAttacking,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter: Enter {
+                        tapped: true,
+                        attacking: true,
+                        ..enter
+                    },
+                })
+            }
             (
                 Replacement::EnterWithCounters { kind, n },
                 Proposed::ZoneChange {
@@ -2507,10 +2591,14 @@ impl GameState {
     fn commute(candidates: &[Candidate]) -> bool {
         candidates.iter().all(|c| {
             c.ability.then.is_empty()
-                && matches!(c.ability.replaces, crate::card::Replaces::Enters)
+                && matches!(
+                    c.ability.replaces,
+                    crate::card::Replaces::Enters | crate::card::Replaces::OthersEnter { .. }
+                )
                 && matches!(
                     c.ability.replacement,
                     crate::card::Replacement::EnterTapped
+                        | crate::card::Replacement::EnterTappedAttacking
                         | crate::card::Replacement::EnterTappedUnless(_)
                         | crate::card::Replacement::EnterPrepared
                         | crate::card::Replacement::EnterWithCounters { .. }

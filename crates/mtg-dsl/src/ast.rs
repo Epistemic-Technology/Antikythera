@@ -120,6 +120,9 @@ pub struct TargetCheck {
     /// check declares its target ("If target attacking creature token is
     /// the chosen type, ...", A Killer Among Us).
     pub declared: bool,
+    /// `if it is Saga spell, ...`: "If it's a Saga spell, ..." (Dathon,
+    /// His Heart Open: the triggering spell). Wording only.
+    pub spell: bool,
 }
 
 /// `Effect::IfTarget`'s index for a check of the triggering object, not a
@@ -5176,6 +5179,10 @@ pub enum Replaces {
     AnyCounters {
         on: Filter,
         by: mtg_core::card::CountersBy,
+        /// `charge counters you put on artifact you control`: one kind
+        /// only ("If you would put one or more charge counters on an
+        /// artifact you control", Lt. Cmdr. Geordi La Forge).
+        kind: Option<mtg_core::card::CounterKind>,
     },
     Destroy {
         to: Affects,
@@ -5284,6 +5291,10 @@ pub enum Trigger {
     /// player's end step" (`each end step` prints "the end step"); the
     /// same trigger.
     EachPlayersEndStep,
+    /// `at beginning of each player's combat`: "At the beginning of combat
+    /// on each player's turn" (Peace in Our Time); the same trigger as
+    /// `each combat`.
+    EachPlayersCombat,
     /// `whenever creature or artifact you control is put into a graveyard
     /// from the battlefield`, `when enchanted artifact is put into a
     /// graveyard`: the `Dies` trigger worded so whatever the filter
@@ -6719,6 +6730,19 @@ pub enum Effect {
     RemoveCounterChosen {
         to: Recipient,
         up_to: u8,
+    },
+    /// `put another counter of chosen kind on target enchantment you
+    /// control`: "Choose a counter on target enchantment you control. Put
+    /// another counter of that kind on it." (Dathon, His Heart Open).
+    AddCounterChosen {
+        to: Recipient,
+    },
+    /// `trigger again while tapped another target creature you control`:
+    /// "Choose another target creature you control. For as long as
+    /// Lwaxana Troi remains tapped, if a triggered ability of that
+    /// creature triggers, that ability triggers an additional time."
+    TriggerAgainWhileTapped {
+        to: Recipient,
     },
     ReturnToHand {
         what: Vec<Recipient>,
@@ -8346,6 +8370,11 @@ pub enum Effect {
     /// attack you or planeswalkers you control this turn" (Sandswirl
     /// Wanderglyph).
     CantAttackYouThisTurn {
+        who: Recipient,
+    },
+    /// `they can't attack this turn`: "they can't attack this turn" (Peace
+    /// in Our Time).
+    CantAttackThisTurn {
         who: Recipient,
     },
     /// `owner may top target 1 dealing 2 damage else bottom`: "Its owner

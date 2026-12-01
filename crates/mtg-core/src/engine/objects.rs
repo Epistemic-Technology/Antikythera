@@ -217,6 +217,15 @@ impl GameState {
                 enter.tapped = true;
             }
         }
+        // Dominion Saboteur: the copied permanent's counters
+        // (`choose_copy_on_entering`); an entering permanent carries at
+        // most two kinds (`Enter::add_counters`).
+        if !self.copy_counters.is_empty() {
+            for (_, k, n) in self.copy_counters.iter().filter(|c| c.0 == id) {
+                enter = enter.add_counters(*k, *n);
+            }
+            self.copy_counters.retain(|c| c.0 != id);
+        }
         self.propose(Proposed::ZoneChange {
             obj: id,
             to: Zone::Battlefield,
@@ -647,6 +656,25 @@ impl GameState {
         });
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
+        }
+        // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
+        // CR 506.3a): attacking what an attacking creature its controller
+        // controls attacks (the player's choice in the rules; the engine
+        // takes the first such creature's).
+        if enter.attacking
+            && to == Zone::Battlefield
+            && let Some(c) = &self.combat
+            && let Some(at) = c
+                .attackers
+                .iter()
+                .find(|a| {
+                    self.objects
+                        .get(a.id)
+                        .is_some_and(|o| o.controller == controller)
+                })
+                .map(|a| a.attacking)
+        {
+            self.enter_attacking(new, at);
         }
         // CR 714.3a: its controller put a lore counter on the Saga as it
         // entered ("During any turn you put a lore counter on this Saga").
@@ -1940,6 +1968,13 @@ impl GameState {
             && o.tapped
         {
             o.tapped = false;
+            // "For as long as Lwaxana Troi remains tapped": over.
+            if !self.trigger_again_links.is_empty() {
+                self.trigger_again_links.retain(|l| l.0 != id);
+            }
+            let Some(o) = self.objects.get_mut(id) else {
+                return;
+            };
             let who = o.controller.index();
             self.bump();
             if let Some(e) = self.tap_epoch.get_mut(who) {
