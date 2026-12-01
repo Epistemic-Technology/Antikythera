@@ -28383,6 +28383,11 @@ fn conditional_static(
             );
             cond = cond.replace("it's", &format!("{} is", this_ref(card)));
             cond = cond.replace("it entered", &format!("{} entered", this_ref(card)));
+            // "As long as this Spacecraft isn't a creature, it has
+            // hexproof." (Romulan Bird-of-Prey).
+            if matches!(c, StaticCond::Isnt(_)) && cond.starts_with("it isn't ") {
+                cond = format!("{}{}", this_ref(card), &cond["it".len()..]);
+            }
             // "As long as this creature's power is 5 or greater, ..."
             cond = cond.replace("its power", &format!("{}'s power", this_ref(card)));
             it_after_cond(&body[this.len()..])
@@ -29219,6 +29224,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if first_name {
                         cond = format!("{} is {}", this_ref(card), &cond["it's ".len()..]);
                     }
+                    // "Whenever you cast a noncreature spell, if this
+                    // Spacecraft isn't a creature, put two charge counters
+                    // on it." (Romulan Bird-of-Prey): a trigger that hasn't
+                    // named the source names it here, "it" after.
+                    let isnt_named = !ctx.source_mentioned
+                        && matches!(c, StaticCond::Isnt(_))
+                        && cond.starts_with("it isn't ");
+                    if isnt_named {
+                        cond = format!("{} isn't {}", this_ref(card), &cond["it isn't ".len()..]);
+                    }
                     // "Whenever this creature deals combat damage to a
                     // player, if it has fewer than four +1/+1 counters on
                     // it" (Ayara's Oathsworn): named by the trigger.
@@ -29243,6 +29258,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         || names_source
                         || (has_keyword && matches!(c, StaticCond::Is(_)))
                         || first_name
+                        || isnt_named
                         || matches!(c, StaticCond::And(_, b)
                             if matches!(**b, StaticCond::SourceLacksCounter(_)))
                         // "if it has fewer than four +1/+1 counters on it,
