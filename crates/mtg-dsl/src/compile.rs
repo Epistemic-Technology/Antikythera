@@ -1181,6 +1181,20 @@ impl Compiler<'_> {
                 // CR 702.81a: retrace, "You may cast this card from your
                 // graveyard by discarding a land card in addition to paying
                 // its other costs." (It isn't exiled.)
+                // Beam me up: "You may cast this card from your graveyard
+                // for [cost] if you also return a creature you control to
+                // its owner's hand. Then exile this spell." Flashback's
+                // casting and exile, the creature chosen as the cost is
+                // paid.
+                Ability::Mechanic(Mechanic::BeamMeUp(c)) => {
+                    if card.flashback.is_some() {
+                        return self.err("beam me up and flashback together");
+                    }
+                    if card.additional.is_some() || card.additional_or.is_some() {
+                        return self.err("beam me up with an additional cost");
+                    }
+                    b = b.beam_me_up(c.clone());
+                }
                 Ability::Mechanic(Mechanic::Retrace) => {
                     if card.flashback.is_some() {
                         return self.err("retrace and flashback together");
@@ -1457,6 +1471,9 @@ impl Compiler<'_> {
         }
         if let Some(n) = &card.graveyard_alias {
             b = b.graveyard_alias(n.clone());
+        }
+        if card.exile_cast {
+            b = b.exile_cast();
         }
         // CR 601.3: "You may cast this card from your graveyard ...".
         if let Some(g) = &card.graveyard_cast {
@@ -1985,6 +2002,7 @@ impl Compiler<'_> {
                             | Mechanic::Nightbound
                             | Mechanic::Retrace
                             | Mechanic::JumpStart
+                            | Mechanic::BeamMeUp(_)
                             | Mechanic::Surge(_)
                             | Mechanic::Freerunning(_)
                             | Mechanic::Spectacle(_)
@@ -3984,6 +4002,7 @@ impl Compiler<'_> {
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             exile_self: c.exile_self,
+            bottom_self: c.bottom_self,
             own_mana: false,
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
@@ -10697,6 +10716,7 @@ impl Compiler<'_> {
                     crate::ast::Granted::Foretell if hand => GrantedWay::Foretell,
                     crate::ast::Granted::Sneak(c) if !hand => GrantedWay::Sneak(c.clone()),
                     crate::ast::Granted::JumpStart if !hand => GrantedWay::JumpStart,
+                    crate::ast::Granted::BeamMeUp if !hand => GrantedWay::BeamMeUp,
                     crate::ast::Granted::Cast(r) if !hand => GrantedWay::Cast(r.clone()),
                     crate::ast::Granted::Ability(a) => {
                         let def = self.ability(a)?;
@@ -11863,6 +11883,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Ingest
         | Mechanic::Enlist
         | Mechanic::JumpStart
+        | Mechanic::BeamMeUp(_)
         | Mechanic::Surge(_)
         | Mechanic::Freerunning(_)
         | Mechanic::Spectacle(_)

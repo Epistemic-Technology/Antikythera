@@ -52,6 +52,10 @@ static JUMP_START_COST: std::sync::LazyLock<Cost> = std::sync::LazyLock::new(|| 
     ..Cost::default()
 });
 
+/// Beam me up's creature returned (`AltCast::BeamMeUp`).
+static BEAM_ME_UP_COST: std::sync::LazyLock<Cost> =
+    std::sync::LazyLock::new(crate::card::beam_me_up_cost);
+
 /// The additional cost of a way a grant gives (`AltCast::Retrace`,
 /// `AltCast::JumpStart`), `None` for any other way.
 pub(in crate::engine) fn granted_way_additional(alt: AltCast) -> Option<&'static Cost> {
@@ -60,6 +64,7 @@ pub(in crate::engine) fn granted_way_additional(alt: AltCast) -> Option<&'static
         // "by discarding a card rather than paying its mana cost": the
         // same discard (CR 118.9).
         AltCast::JumpStart | AltCast::DiscardCost => Some(&JUMP_START_COST),
+        AltCast::BeamMeUp => Some(&BEAM_ME_UP_COST),
         _ => None,
     }
 }
@@ -358,12 +363,23 @@ impl GameState {
 
     /// The way to cast from a graveyard by discarding a card a grant gives
     /// `card`: `AltCast::JumpStart` or `AltCast::Retrace` (jump-start
-    /// first, with both).
+    /// first, with both); or by returning a creature, `AltCast::BeamMeUp`
+    /// (an instant or sorcery card only).
     pub(in crate::engine) fn granted_discard_way(&self, card: ObjId) -> Option<AltCast> {
         let mut way = None;
         for g in self.grants_of(card) {
             match g {
                 GrantedWay::JumpStart => return Some(AltCast::JumpStart),
+                // "(Only instant and sorcery spells can be cast this
+                // way.)"
+                GrantedWay::BeamMeUp
+                    if self.objects.get(card).is_some_and(|o| {
+                        let d = self.pool.get(o.def);
+                        d.is_instant() || d.is_sorcery()
+                    }) =>
+                {
+                    way = Some(AltCast::BeamMeUp);
+                }
                 GrantedWay::Retrace => way = Some(AltCast::Retrace),
                 _ => {}
             }
@@ -498,16 +514,19 @@ impl GameState {
                 && let Some(alt) = self.granted_discard_way(id)
             {
                 let add = granted_way_additional(alt).expect("a discard way");
-                if self
-                    .discard_candidates(p, add.discard_filter.as_ref(), id)
-                    .is_empty()
-                {
+                let none = if alt == AltCast::BeamMeUp {
+                    !self.beam_candidate_exists(p, id)
+                } else {
+                    self.discard_candidates(p, add.discard_filter.as_ref(), id)
+                        .is_empty()
+                };
+                if none {
                     continue;
                 }
                 if self.granted_castable(
                     p,
                     &CostBasis {
-                        flashback: alt == AltCast::JumpStart,
+                        flashback: matches!(alt, AltCast::JumpStart | AltCast::BeamMeUp),
                         ..self.offer_basis(p, id, def, alt)
                     },
                     sorcery_timing,

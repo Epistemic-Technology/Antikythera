@@ -252,6 +252,22 @@ impl GameState {
         if self.room_count > 0 && sorcery_timing {
             self.unlock_options(p, &sources, &mut options);
         }
+        // "You may cast this card from exile." (Khan, Vengeful Heart; CR
+        // 601.3): a face-up card its owner may cast, for its costs.
+        if ps.exile_cast_cards > 0 {
+            for id in &ps.exile {
+                let o = &self.objects[*id];
+                let def = self.pool.get(o.def);
+                if def.exile_cast
+                    && o.kind == crate::state::ObjKind::Card
+                    && !o.exiled_face_down()
+                    && !options.contains(&Choice::Cast(*id))
+                    && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::Cast(*id));
+                }
+            }
+        }
         // CR 715.3d: a card on an adventure may be cast from exile (its
         // main face).
         if ps.adventures_in_exile > 0 {
@@ -8668,6 +8684,8 @@ impl GameState {
         } else {
             f
         };
+        // Beam me up's creature (`CardDef::beam_me_up`).
+        let beam = self.beams_up(source);
         self.permanents_of(p)
             .filter(|s| {
                 let sc = &self.objects[*s];
@@ -8675,12 +8693,51 @@ impl GameState {
                     .is_some_and(|c| f.matches(*s, sc.controller, &c, Some(source), Some(p)))
                     && self.status_ok(f, *s)
                     && self.can_be_sacrificed(*s)
+                    && !beam.is_some_and(|granted| self.cant_be_beamed_up(*s, granted))
                     // "a permanent other than that creature or this
                     // Equipment" (Saw): not the source's host.
                     && !(f.not_attached
                         && self.objects.get(source).and_then(|o| o.attached_to) == Some(*s))
             })
             .collect()
+    }
+
+    /// Whether `source` is a spell paying a beam me up cost (or a card in
+    /// a graveyard offered with one): `Some(true)` for one a permanent
+    /// gives it (`AltCast::BeamMeUp`, Scotty), `Some(false)` for its own.
+    pub(super) fn beams_up(&self, source: ObjId) -> Option<bool> {
+        let o = self.objects.get(source)?;
+        if o.alt == AltCast::BeamMeUp {
+            return Some(true);
+        }
+        (self.pool.get(o.def).beam_me_up && (o.zone == Zone::Graveyard || o.cast.flashback()))
+            .then_some(false)
+    }
+
+    /// Whether `p` controls a creature they could return for beam me up
+    /// a permanent gives `card` (`AltCast::BeamMeUp`).
+    pub(super) fn beam_candidate_exists(&self, p: PlayerId, card: ObjId) -> bool {
+        let _ = card;
+        self.permanents_of(p).any(|s| {
+            self.characteristics(s).is_some_and(|c| c.is_creature())
+                && !self.cant_be_beamed_up(s, true)
+        })
+    }
+
+    /// Whether permanent `id` can't be returned to pay a beam me up cost:
+    /// it "can't be beamed up" (Marooned), or (`granted`) it is a
+    /// permanent giving cards beam me up ("Scotty can't be beamed up to
+    /// cast a spell this way.").
+    pub(super) fn cant_be_beamed_up(&self, id: ObjId, granted: bool) -> bool {
+        let Some(c) = self.characteristics(id) else {
+            return false;
+        };
+        c.has(crate::card::Keyword::CantBeBeamedUp)
+            || granted
+                && c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a),
+                        AbilityDef::CardGrant(g) if matches!(g.grant, crate::card::GrantedWay::BeamMeUp))
+                })
     }
 
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
@@ -9918,7 +9975,11 @@ impl GameState {
                 self.move_object(s, Zone::Hand, false);
             }
         }
-        if ab.cost.exile_self && self.objects[sa.source].zone == Zone::Graveyard
+        if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
+            // "Put this card from your graveyard on the bottom of your
+            // library" (CR 401.1: the bottom).
+            self.move_object(sa.source, Zone::Library, false);
+        } else if ab.cost.exile_self && self.objects[sa.source].zone == Zone::Graveyard
             || ab.cost.exile_this && self.objects[sa.source].zone == Zone::Battlefield
             || ab.cost.exile_hand && self.objects[sa.source].zone == Zone::Hand
         {
@@ -12394,9 +12455,15 @@ impl GameState {
             self.pay_other_costs(caster, fb, spell, pick, card);
         }
         // The card discarded for granted jump-start or retrace.
+        // The creature returned for granted beam me up.
         if let Some(c) = grants::granted_way_additional(self.objects[spell].alt) {
             let card = discard.take();
-            self.pay_other_costs(caster, c, spell, None, card);
+            let pick = if c.sacrifice.is_some() {
+                sacrifice.take()
+            } else {
+                None
+            };
+            self.pay_other_costs(caster, c, spell, pick, card);
         }
         // "by paying 3 life", "by foraging" in addition to its other costs
         // (the permission it was cast from a graveyard by, CR 601.3).

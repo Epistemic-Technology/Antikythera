@@ -192,6 +192,9 @@ fn format_inner(card: &Card) -> String {
     if let Some(n) = &card.graveyard_alias {
         let _ = writeln!(out, "  counts as named {n:?} in graveyard");
     }
+    if card.exile_cast {
+        let _ = writeln!(out, "  cast from exile");
+    }
     if let Some(g) = &card.graveyard_cast {
         let mut line = "  cast from graveyard".to_string();
         if g.max_speed {
@@ -4000,8 +4003,9 @@ impl Fmt {
                 let until = if *until { " until this leaves" } else { "" };
                 if *look {
                     let may = if *may { "may " } else { "" };
+                    let they = if *joined { " they exile" } else { "" };
                     return format!(
-                        "look at hand of {} exiling {may}{what}{until}",
+                        "look at hand of {} exiling {may}{what}{until}{they}",
                         self.recipient(*who, t)
                     );
                 }
@@ -8313,6 +8317,7 @@ pub fn activates_words(whose: Who, kind: mtg_core::card::ActivationKind) -> Stri
     };
     let what = match kind {
         K::OfCreature => "an ability of a creature",
+        K::OfChosenName => "an ability of a source with the chosen name",
         K::Exhaust => "an exhaust ability",
         K::Loyalty => "a loyalty ability",
         K::LoyaltyRemoving(n) => return format!("{who} a loyalty ability removing {n}"),
@@ -9333,7 +9338,9 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Exile => {
-                if c.exile_self {
+                if c.bottom_self {
+                    parts.push("put this from graveyard on bottom of library".to_string());
+                } else if c.exile_self {
                     parts.push("exile this from graveyard".to_string());
                 } else if c.exile_hand {
                     parts.push("exile this from hand".to_string());
@@ -11786,6 +11793,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Ingest => "ingest".to_string(),
                 crate::ast::Mechanic::Reinforce(n, c) => format!("reinforce {n} {c}"),
                 crate::ast::Mechanic::JumpStart => "jump start".to_string(),
+                crate::ast::Mechanic::BeamMeUp(c) => format!("beam me up {c}"),
                 crate::ast::Mechanic::Surge(c) => format!("surge {c}"),
                 crate::ast::Mechanic::Freerunning(c) => format!("freerunning {c}"),
                 crate::ast::Mechanic::Spectacle(c) => format!("spectacle {c}"),
@@ -11988,6 +11996,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 None => String::new(),
                 Some(StaticCond::DuringYourTurn) => "during your turn, ".to_string(),
                 Some(StaticCond::NotYourTurn) => "during turns other than yours, ".to_string(),
+                Some(StaticCond::During(mtg_core::card::TurnTime::YourMain)) => {
+                    "during your main phase, ".to_string()
+                }
                 Some(c) => format!("as long as {}, ", static_cond(c)),
             };
             let cards = match &f.or {
@@ -12027,6 +12038,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     grave_rider(r)
                 ),
                 crate::ast::Granted::JumpStart => "jump start".to_string(),
+                crate::ast::Granted::BeamMeUp => "beam me up".to_string(),
                 crate::ast::Granted::Ability(a) => {
                     let mut tmp = String::new();
                     self::ability(&mut tmp, a, "", groups);

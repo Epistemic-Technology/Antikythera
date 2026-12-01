@@ -441,6 +441,9 @@ pub struct Card {
     /// `cast from graveyard ...`: "You may cast this card from your
     /// graveyard ..." (CR 601.3).
     pub graveyard_cast: Option<GraveyardCast>,
+    /// `cast from exile`: "You may cast this card from exile." (Khan,
+    /// Vengeful Heart; CR 601.3).
+    pub exile_cast: bool,
     /// `counts as named "Flame Burst" in graveyard`: "If this card is in a
     /// graveyard, effects from spells named Flame Burst count it as a card
     /// named Flame Burst."
@@ -510,6 +513,7 @@ impl Card {
             kicker_targets: None,
             flashback: None,
             graveyard_cast: None,
+            exile_cast: false,
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
@@ -1306,6 +1310,9 @@ pub struct Cost {
     /// `exile this from graveyard`: "Exile this card from your graveyard"
     /// (activated from the graveyard).
     pub exile_self: bool,
+    /// `put this from graveyard on bottom of library` (with `exile_self`):
+    /// "Put this card from your graveyard on the bottom of your library".
+    pub bottom_self: bool,
     /// `exile this`: "Exile this artifact" (from the battlefield).
     pub exile_this: bool,
     /// `exile this from hand`: "Exile this card from your hand" (an
@@ -2359,6 +2366,10 @@ pub enum Granted {
     Retrace,
     /// `jump start` ("has jump-start", in a graveyard).
     JumpStart,
+    /// `beam me up`, in a graveyard: "has beam me up. The beam me up cost
+    /// is equal to that spell's mana cost. Scotty can't be beamed up to
+    /// cast a spell this way." (Scotty, Miracle Worker).
+    BeamMeUp,
     /// `foretell`, in a hand: "Each nonland card in your hand without
     /// foretell has foretell. Its foretell cost is equal to its mana cost
     /// reduced by {2}."
@@ -3667,6 +3678,10 @@ pub enum Mechanic {
     /// `jump-start` (CR 702.133): cast from your graveyard by discarding a
     /// card in addition to its other costs; then exiled.
     JumpStart,
+    /// `beam me up {3}{G}` (Star Trek): cast from your graveyard for this
+    /// cost and a creature you control returned to its owner's hand; then
+    /// exiled.
+    BeamMeUp(ManaCost),
     /// `surge {1}{R}` (CR 702.117): an alternative cost if you've cast
     /// another spell this turn.
     Surge(ManaCost),
@@ -3812,11 +3827,15 @@ pub enum Tally {
     RedNoncombatDamage,
     /// "dilemmas you've faced this turn".
     Dilemmas,
+    /// "a permanent was returned to your hand from the battlefield this
+    /// turn" (permanents you own).
+    ReturnedToHand,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 14] = [
+    pub const ALL: [Tally; 15] = [
         Tally::Dilemmas,
+        Tally::ReturnedToHand,
         Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
@@ -3870,6 +3889,15 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::ReturnedToHand => &[
+                "permanents",
+                "returned",
+                "to",
+                "your",
+                "hand",
+                "this",
+                "turn",
+            ],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -3914,6 +3942,7 @@ impl Tally {
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
+            Tally::ReturnedToHand => TurnCount::of(E::ReturnedToHand, W::You),
         }
     }
 

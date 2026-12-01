@@ -259,6 +259,7 @@ const TEMPLATED_TAGS: &[&str] = &[
     "Monstrosity",
     "Retrace",
     "Jump-start",
+    "Beam me up",
     "Surge",
     "Spectacle",
     "Ingest",
@@ -8590,6 +8591,14 @@ impl Builder<'_> {
         {
             self.statements
                 .push(format!("impending {} {}", cap(&c, 1), cap(&c, 2)));
+            return Ok(());
+        }
+        // "Beam me up {3}{G}" (Star Trek).
+        if let Some(c) = cached_regex(r"^Beam me up ((?:\{[0-9WUBRGCX/]+\})+)$")
+            .unwrap()
+            .captures(line)
+        {
+            self.statements.push(format!("beam me up {}", cap(&c, 1)));
             return Ok(());
         }
         // CR 702.188: "Web-slinging {W}".

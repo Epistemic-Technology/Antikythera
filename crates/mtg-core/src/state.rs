@@ -537,6 +537,11 @@ pub enum AltCast {
     /// 702.133a, 113.6b): its mana cost and a card discarded; exiled as
     /// it leaves the stack (`CastInfo::flashback`).
     JumpStart,
+    /// Cast from the graveyard with beam me up a permanent gives it
+    /// (Scotty, Miracle Worker; CR 113.6b): its mana cost and a creature
+    /// returned to its owner's hand; exiled as it leaves the stack
+    /// (`CastInfo::flashback`).
+    BeamMeUp,
     /// Cast from the top of the library paying life equal to its mana
     /// value rather than its mana cost (Bolas's Citadel, Gwenom; CR 118.9,
     /// 119.4): X is 0.
@@ -1139,6 +1144,10 @@ pub struct PlayerState {
     /// Cards this player owns that are on an adventure in exile (CR
     /// 715.3d), so priority options skip the exile scan when there are none.
     pub adventures_in_exile: u32,
+    /// Cards this player owns in exile that say "You may cast this card
+    /// from exile." (`CardDef::exile_cast`), so priority options skip the
+    /// exile scan when there are none.
+    pub exile_cast_cards: u32,
     pub max_hand_size: usize,
     /// "You have no maximum hand size until your next turn" (Deep Space
     /// Scan): none while `turns_begun` is below this.

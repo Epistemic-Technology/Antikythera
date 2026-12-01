@@ -684,6 +684,7 @@ impl GameState {
                     poison: 0,
                     energy: 0,
                     adventures_in_exile: 0,
+                    exile_cast_cards: 0,
                     lands_played_this_turn: 0,
                     turns_begun: 0,
                     began_extra_turn: false,

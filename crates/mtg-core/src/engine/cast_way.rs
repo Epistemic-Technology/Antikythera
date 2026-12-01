@@ -195,7 +195,7 @@ impl GameState {
             && let Some(alt) = self.granted_discard_way(id)
         {
             return CastWay {
-                flashback: alt == AltCast::JumpStart,
+                flashback: matches!(alt, AltCast::JumpStart | AltCast::BeamMeUp),
                 ..CastWay::new(id, alt)
             };
         }
