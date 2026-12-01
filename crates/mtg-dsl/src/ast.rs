@@ -4687,6 +4687,17 @@ pub enum StaticCond {
     WasntCastFromHand,
     /// `you cast it`: "you cast it" (from any zone).
     WasCast,
+    /// `first spell this game`: "this spell is the first spell you've
+    /// cast this game" (First Contact).
+    FirstSpellThisGame,
+    /// `you control 5 differently named land`: "you control five or more
+    /// differently named lands" (Seven of Nine, Unassimilated; the filter
+    /// without its controller).
+    DifferentlyNamedAtLeast(Filter, u32),
+    /// `x where differently named land you control 6 or more`: "X is 6 or
+    /// more", where an earlier sentence said "where X is the number of
+    /// ..." (The Destruction of Praxis): the count again, as it resolves.
+    XWhereAtLeast(Box<CountExpr>, u32),
     /// `that creature entered from graveyard or you cast it from
     /// graveyard` (0), `they entered or were cast from graveyard` (1),
     /// `one or more of them entered from exile or was cast from exile`
@@ -6425,6 +6436,13 @@ pub enum Recipient {
     /// (`SameTokens`, the core `SameObject`).
     CreatedTokens,
     SameTokens,
+    /// `those lands`: the permanents this resolution put onto the
+    /// battlefield (Will Riker, First in the Field: "Put those land cards
+    /// onto the battlefield ... Sacrifice those lands at the beginning of
+    /// your next end step."); inside a delayed trigger about them, each in
+    /// turn (`SameLands`, the core `SameObject`).
+    PutLands,
+    SameLands,
     /// `those cards` inside a delayed trigger about several targets: each
     /// in turn (the core `SameObject`), printed "those cards" ("Return
     /// those cards to the battlefield under their owner's control at the
@@ -7692,10 +7710,17 @@ pub enum Effect {
     /// with an `instead`).
     EnterTappedAttacking,
     /// `you have no maximum hand size for the rest of the game` (CR
-    /// 402.2; Spirit Water Revival).
+    /// 402.2; Spirit Water Revival); `... until your next turn` (Deep
+    /// Space Scan).
     NoMaxHandSize {
         who: Recipient,
+        until_next_turn: bool,
     },
+    /// `choose per opponent land card to play remains`: "For each
+    /// opponent, choose a land card that player owns exiled this way. You
+    /// may play the chosen cards for as long as they remain exiled."
+    /// (Ensign Pavel Chekov).
+    ChooseExiledPlay(Filter),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,

@@ -6898,6 +6898,19 @@ impl P {
         if self.eat_words(&["you", "cast", "it"]) {
             return Ok(StaticCond::WasCast);
         }
+        if self.eat_words(&["first", "spell", "this", "game"]) {
+            return Ok(StaticCond::FirstSpellThisGame);
+        }
+        // `x where differently named land you control 6 or more`.
+        if self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x"))
+            && self.word_at(1).as_deref() == Some("where")
+        {
+            self.pos += 2;
+            let c = self.count_expr()?;
+            let n = self.number()?;
+            self.expect_words(&["or", "more"])?;
+            return Ok(StaticCond::XWhereAtLeast(Box::new(c), n));
+        }
         // "if that creature entered from a graveyard or you cast it from a
         // graveyard", "if they entered or were cast from a graveyard", "if
         // one or more of them entered from exile or was cast from exile".
@@ -8026,6 +8039,14 @@ impl P {
             return Ok(StaticCond::TeamControls(self.filter()?));
         }
         if self.eat_words(&["you", "control"]) {
+            // `you control 5 differently named land`.
+            if matches!(self.peek(), Some(Tok::Num(_)))
+                && self.word_at(1).as_deref() == Some("differently")
+            {
+                let n = self.number()?;
+                self.expect_words(&["differently", "named"])?;
+                return Ok(StaticCond::DifferentlyNamedAtLeast(self.filter()?, n));
+            }
             if matches!(self.peek(), Some(Tok::Num(1)))
                 && self.word_at(1).as_deref() == Some("or")
                 && self.word_at(2).as_deref() == Some("more")
@@ -13581,8 +13602,15 @@ impl P {
             // game".
             "have" if self.at_words(&["no", "maximum", "hand", "size"]) => {
                 self.pos += 4;
-                self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
-                Ok(Effect::NoMaxHandSize { who: subject })
+                // "until your next turn" (Deep Space Scan).
+                let until_next_turn = self.eat_words(&["until", "your", "next", "turn"]);
+                if !until_next_turn {
+                    self.expect_words(&["for", "the", "rest", "of", "the", "game"])?;
+                }
+                Ok(Effect::NoMaxHandSize {
+                    who: subject,
+                    until_next_turn,
+                })
             }
             "has" | "have" => {
                 self.expect_words(&["base", "power", "and", "toughness"])?;
@@ -15799,6 +15827,15 @@ impl P {
                 let what = self.recipient()?;
                 self.expect_words(&["as", "it", "resolves"])?;
                 Ok(Effect::PlotOnResolve { what })
+            }
+            // "For each opponent, choose a land card that player owns
+            // exiled this way. You may play the chosen cards for as long
+            // as they remain exiled." (Ensign Pavel Chekov).
+            "choose" if self.at_words(&["per", "opponent"]) => {
+                self.pos += 2;
+                let filter = self.filter()?;
+                self.expect_words(&["card", "to", "play", "remains"])?;
+                Ok(Effect::ChooseExiledPlay(filter))
             }
             // "Choose a creature type." as the effect resolves.
             "choose"
@@ -21623,6 +21660,16 @@ impl P {
                 }
             })?));
         }
+        // "Sacrifice those lands at the beginning of your next end step."
+        // (Will Riker, First in the Field): the permanents put onto the
+        // battlefield this way.
+        if self.eat_words(&["those", "lands"]) {
+            return Ok(if self.in_delayed {
+                Recipient::SameLands
+            } else {
+                Recipient::PutLands
+            });
+        }
         // "Sacrifice those tokens at the beginning of the next end step."
         if self.eat_words(&["those", "tokens"]) {
             return Ok(if self.in_delayed {
@@ -22730,6 +22777,11 @@ impl P {
             abilities = true;
             if self.eat_word("from") {
                 colors(self, &mut from);
+                // "abilities from artifact sources your opponents control"
+                // (Species 8472).
+                if self.eat_word("artifact") {
+                    from.types.push(CardType::Artifact);
+                }
                 self.expect_word("sources")?;
             }
             opponents = self.eat_words(&["your", "opponents", "control"]);

@@ -3201,6 +3201,7 @@ impl CountExpr {
             | CountExpr::PlaneswalkerTypesAmong(_)
             | CountExpr::ColorPairsAmong(_)
             | CountExpr::UnlockedDoors
+            | CountExpr::DifferentlyNamed(_)
             | CountExpr::ItsCreatureTypes(_)
             | CountExpr::PermanentTypesInGraveyard
             | CountExpr::GraveyardsWithAtLeast(_)
@@ -3231,7 +3232,6 @@ impl CountExpr {
             | CountExpr::CardManaValue
             | CountExpr::ExiledCardManaValue
             | CountExpr::GreatestPower(_)
-            | CountExpr::DifferentlyNamed(_)
             | CountExpr::Devoured(_)
             | CountExpr::Party(_)
             | CountExpr::SourceToughness
@@ -4555,6 +4555,10 @@ pub enum StaticCondition {
     /// you control enters, if you cast it", `GameState::condition_for`);
     /// so for `CastFrom`.
     WasCast,
+    /// "If this spell is the first spell you've cast this game" (First
+    /// Contact): the source is the first spell its controller cast this
+    /// game (`PlayerState::first_spell`; a copy wasn't cast).
+    FirstSpellThisGame,
     /// "if that creature entered from a graveyard or you cast it from a
     /// graveyard" (0), "if they entered or were cast from a graveyard"
     /// (1), "if one or more of them entered from exile or was cast from
@@ -5547,6 +5551,10 @@ pub enum Recipient {
     /// resolution created ("Sacrifice those tokens at the beginning of the
     /// next end step"), those still on the battlefield.
     CreatedTokens,
+    /// The permanents this resolution put onto the battlefield, still
+    /// there ("Sacrifice those lands at the beginning of your next end
+    /// step.", Will Riker, First in the Field; `ThisWay::PutOntoBattlefield`).
+    PutOntoBattlefieldThisWay,
     /// Every battlefield object matching the pool's `n`th interned filter
     /// ("all artifacts", "each creature with flying", "white creatures you
     /// control").
@@ -7753,9 +7761,21 @@ pub enum Effect {
         who: Recipient,
     },
     /// "You have no maximum hand size for the rest of the game" (CR
-    /// 402.2): each recipient player's maximum hand size is gone.
+    /// 402.2): each recipient player's maximum hand size is gone; with
+    /// `until_next_turn`, "... until your next turn" (Deep Space Scan):
+    /// until that player's next turn begins.
     NoMaxHandSize {
         who: Recipient,
+        until_next_turn: bool,
+    },
+    /// "For each opponent, choose a land card that player owns exiled this
+    /// way. You may play the chosen cards for as long as they remain
+    /// exiled." (Ensign Pavel Chekov): of the cards this resolution
+    /// exiled, still in exile and matching the filter, the controller
+    /// chooses one each opponent owns, and may play it while it stays
+    /// exiled (CR 608.2d: chosen as it resolves, not targeted).
+    ChooseExiledPlay {
+        filter: ObjFilter,
     },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
@@ -8602,6 +8622,7 @@ impl Effect {
                 | Effect::IfExcessDamage(_)
                 | Effect::FixAmount { .. }
                 | Effect::ChooseAct { .. }
+                | Effect::ChooseExiledPlay { .. }
                 | Effect::Forage
                 | Effect::OneOf(_)
                 | Effect::DiscardUnless { .. }

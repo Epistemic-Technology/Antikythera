@@ -952,6 +952,7 @@ impl Decompiler<'_> {
             StaticCondition::NotYourMainPhase => StaticCond::NotYourMainPhase,
             StaticCondition::NotCastFrom(_) => StaticCond::NotCastFromHand,
             StaticCondition::WasCast => StaticCond::WasCast,
+            StaticCondition::FirstSpellThisGame => StaticCond::FirstSpellThisGame,
             StaticCondition::CameFrom { zone, wording } => StaticCond::CameFrom {
                 zone: *zone,
                 wording: *wording,
@@ -1185,6 +1186,7 @@ impl Decompiler<'_> {
             CoreRecipient::SameObject => Recipient::SameObject,
             CoreRecipient::CreatedObject => Recipient::CreatedObject,
             CoreRecipient::CreatedTokens => Recipient::CreatedTokens,
+            CoreRecipient::PutOntoBattlefieldThisWay => Recipient::PutLands,
             CoreRecipient::Group(i) => Recipient::Group(i),
             CoreRecipient::TargetsWhere(a, i) => Recipient::ThoseTargetsWhere(usize::from(a), i),
             CoreRecipient::GroupExceptTarget(t, i) => {
@@ -2595,7 +2597,16 @@ impl Decompiler<'_> {
                 to: *to,
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
-            CoreEffect::NoMaxHandSize { who } => Effect::NoMaxHandSize { who: r(*who) },
+            CoreEffect::ChooseExiledPlay { filter } => {
+                Effect::ChooseExiledPlay(self.filter(filter))
+            }
+            CoreEffect::NoMaxHandSize {
+                who,
+                until_next_turn,
+            } => Effect::NoMaxHandSize {
+                who: r(*who),
+                until_next_turn: *until_next_turn,
+            },
             CoreEffect::Earthbend { count, to } => Effect::Earthbend {
                 count: *count,
                 to: r(*to),

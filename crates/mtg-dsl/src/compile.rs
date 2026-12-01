@@ -2874,7 +2874,9 @@ impl Compiler<'_> {
             StaticCond::CountBelow(c, n) => StaticCondition::Not(Box::new(
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n),
             )),
-            StaticCond::CountAtLeast(c, n) => {
+            // `x where <count> 6 or more`: the earlier sentence's X,
+            // counted again.
+            StaticCond::CountAtLeast(c, n) | StaticCond::XWhereAtLeast(c, n) => {
                 StaticCondition::CountAtLeast(Box::new(self.count_expr(c)), *n)
             }
             StaticCond::CardTypesInGraveyard(n) => StaticCondition::CardTypesInGraveyard(*n),
@@ -3226,6 +3228,16 @@ impl Compiler<'_> {
                 StaticCondition::CastFrom(mtg_core::state::Zone::Hand),
             )),
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
+            StaticCond::FirstSpellThisGame => StaticCondition::FirstSpellThisGame,
+            StaticCond::DifferentlyNamedAtLeast(f, n) => {
+                let mut f = self.filter(f);
+                f.who = Some(mtg_core::card::Who::You);
+                StaticCondition::CountAtLeast(
+                    Box::new(mtg_core::card::CountExpr::DifferentlyNamed(f)),
+                    *n,
+                )
+            }
+
             StaticCond::CameFrom { zone, wording } => StaticCondition::CameFrom {
                 zone: *zone,
                 wording: *wording,
@@ -4150,6 +4162,7 @@ impl Compiler<'_> {
             | Recipient::SameToken
             | Recipient::SameTheToken
             | Recipient::SameTokens
+            | Recipient::SameLands
             | Recipient::SameCards
             | Recipient::SameExiledCards
             | Recipient::SameExiledCard
@@ -4159,6 +4172,7 @@ impl Compiler<'_> {
             | Recipient::CreatedThem
             | Recipient::CreatedThose
             | Recipient::CreatedCreatures => CoreRecipient::CreatedTokens,
+            Recipient::PutLands => CoreRecipient::PutOntoBattlefieldThisWay,
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
             // Chosen first (`Compiler::effect`), then "it".
@@ -5966,7 +5980,16 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
-            Effect::NoMaxHandSize { who } => out.push(CoreEffect::NoMaxHandSize { who: r(*who) }),
+            Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
+                filter: self.filter(f),
+            }),
+            Effect::NoMaxHandSize {
+                who,
+                until_next_turn,
+            } => out.push(CoreEffect::NoMaxHandSize {
+                who: r(*who),
+                until_next_turn: *until_next_turn,
+            }),
             Effect::EnterTappedAttacking => {
                 return self.err(
                     "`they enter tapped and attacking` follows a sentence creating tokens, after `if <condition>,`",

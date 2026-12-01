@@ -2036,6 +2036,24 @@ fn per_count(
                 .collect();
             return i32::try_from(state.group_count(count, &group)).unwrap_or(i32::MAX);
         }
+        // "the number of differently named lands you control" (Captain
+        // Pike, Fullness of Time): names as layer 1 left them (copiable
+        // values, CR 613.2), each counted once.
+        CountExpr::DifferentlyNamed(f) => {
+            let f = same_filled(work, f, source);
+            let mut names: SmallVec<[&str; 8]> = SmallVec::new();
+            for id in work.matching(&f, source, Some(you)) {
+                let c = &work.chars[work.index[&id]];
+                let name = c.name.map_or_else(
+                    || state.obj_name(&state.objects[id]),
+                    |n| state.pool.name_text(n),
+                );
+                if !name.is_empty() && !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            names.len()
+        }
         CountExpr::PermanentTypesInGraveyard => state.permanent_types_in_graveyard(you) as usize,
         CountExpr::UnlockedDoors => state.unlocked_doors(you) as usize,
         CountExpr::Prime(inner) => {
@@ -2076,7 +2094,6 @@ fn per_count(
         | CountExpr::CardManaValue
         | CountExpr::ExiledCardManaValue
         | CountExpr::GreatestPower(_)
-        | CountExpr::DifferentlyNamed(_)
         | CountExpr::Devoured(_)
         | CountExpr::Party(_)
         | CountExpr::SourceToughness

@@ -583,6 +583,7 @@ impl Fmt {
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
+            Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
             Recipient::CreatedThem => "each of them".to_string(),
             Recipient::CreatedThose => "those copies".to_string(),
             Recipient::Manifested => "manifested creature".to_string(),
@@ -4421,9 +4422,20 @@ impl Fmt {
                 self.recipient(*to, t)
             ),
             Effect::EnterTappedAttacking => "they enter tapped and attacking".to_string(),
-            Effect::NoMaxHandSize { who } => format!(
-                "{} have no maximum hand size for the rest of the game",
-                self.recipient(*who, t)
+            Effect::ChooseExiledPlay(f) => {
+                format!("choose per opponent {} card to play remains", filter(f))
+            }
+            Effect::NoMaxHandSize {
+                who,
+                until_next_turn,
+            } => format!(
+                "{} have no maximum hand size {}",
+                self.recipient(*who, t),
+                if *until_next_turn {
+                    "until your next turn"
+                } else {
+                    "for the rest of the game"
+                }
             ),
             Effect::LifeBecomesHalfStarting { .. } => {
                 "your life total becomes half starting".to_string()
@@ -8013,7 +8025,7 @@ pub(crate) fn untargetable_words(
     opponents: bool,
 ) -> String {
     let name = |c: &mtg_core::mana::Color| format!("{c:?}").to_ascii_lowercase();
-    let colors = if let Some(cs) = &from.colors {
+    let mut colors = if let Some(cs) = &from.colors {
         cs.iter().map(name).collect::<Vec<_>>().join(" or ")
     } else {
         from.not_colors
@@ -8022,6 +8034,14 @@ pub(crate) fn untargetable_words(
             .collect::<Vec<_>>()
             .join(" ")
     };
+    // "abilities from artifact sources your opponents control" (Species
+    // 8472).
+    if from.types.contains(&mtg_core::card::CardType::Artifact) {
+        if !colors.is_empty() {
+            colors.push(' ');
+        }
+        colors.push_str("artifact");
+    }
     let opp = if opponents {
         " your opponents control"
     } else {
@@ -10136,6 +10156,13 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotCastFromHand => "cast from anywhere other than hand".to_string(),
         StaticCond::WasntCastFromHand => "not cast from hand".to_string(),
         StaticCond::WasCast => "you cast it".to_string(),
+        StaticCond::FirstSpellThisGame => "first spell this game".to_string(),
+        StaticCond::DifferentlyNamedAtLeast(f, n) => {
+            format!("you control {n} differently named {}", filter(f))
+        }
+        StaticCond::XWhereAtLeast(c, n) => {
+            format!("x where {} {n} or more", count_expr_text(c))
+        }
         StaticCond::NoneCastWithMana => "none of them cast with mana".to_string(),
         StaticCond::CameFrom { zone, wording } => {
             let z = if *zone == mtg_core::state::Zone::Exile {
