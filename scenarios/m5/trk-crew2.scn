@@ -1,0 +1,38 @@
+# Star Trek (trk), the last of the set: Captain Jonathan Archer (Porthos,
+# a legendary named token; a Federation pump), Infinite Diversity ("Copy
+# that card X times", CR 707.12), Nog, Ambitious Cadet (player-level
+# statics an effect grants, CR 613.1f), Sela, Tal Shiar Paradox.
+
+scenario "Captain Archer: entering, he creates Porthos, a legendary 1/1 green Dog" {
+  battlefield A: 3 "Forest"
+  hand A: "Captain Jonathan Archer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Captain Jonathan Archer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Porthos"
+  assert is "Porthos" Dog
+  assert is "Porthos" legendary
+  assert is "Porthos" green
+  assert power "Porthos" 1
+  assert toughness "Porthos" 1
+}
+
+scenario "Captain Archer: Federation, +X/+X for the creature types among non-Borg creatures" {
+  battlefield A: "Captain Jonathan Archer", "Grizzly Bears", "Tenacious Drone", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Captain Jonathan Archer" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  # Human, Officer, Bear; the Borg Drone not at all.
+  assert power "Grizzly Bears" 5
+  assert toughness "Grizzly Bears" 5
+}
+
+scenario "Captain Archer: Federation is activated only as a sorcery" {
+  battlefield A: "Captain Jonathan Archer", "Grizzly Bears", "Forest"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 declare_attackers A: activate "Captain Jonathan Archer" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert power "Grizzly Bears" 2
+}
