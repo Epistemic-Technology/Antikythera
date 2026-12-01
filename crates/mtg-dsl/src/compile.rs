@@ -5439,10 +5439,15 @@ impl Compiler<'_> {
                 }
             }
             Effect::CastCopy {
-                what, free, many, ..
+                what,
+                free,
+                many,
+                times,
+                ..
             } => out.push(CoreEffect::CastCopy {
                 what: r(*what),
                 free: *free,
+                times: *times,
                 among: match many {
                     crate::ast::CopyMany::One | crate::ast::CopyMany::Any => {
                         mtg_core::card::CopyAmong::Each

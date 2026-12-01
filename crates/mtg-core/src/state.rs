@@ -2898,6 +2898,12 @@ pub struct GameState {
     /// (`AbilityDef::PlayerStatic`): land plays, player targeting, and
     /// casting look for them only when there are any.
     pub player_static_sources: u32,
+    /// Player-level static abilities an effect has granted to a permanent
+    /// ("he ... gains \"You may play lands from your graveyard\"", Nog,
+    /// Ambitious Cadet), counted for good as each is granted (each also
+    /// counts in `player_static_sources`): `player_statics_of` looks past
+    /// printed abilities only while there are any.
+    pub granted_player_statics: u32,
     /// Battlefield permanents with a permission to play exiled cards by a
     /// counter on them (`DefFlags::COUNTER_PLAY`): offers walk the exile
     /// zones for such cards only while there are any.
@@ -4161,6 +4167,44 @@ impl GameState {
                         _ => None,
                     })
             })
+            .chain(
+                (self.granted_player_statics > 0)
+                    .then(|| self.granted_player_statics_of())
+                    .into_iter()
+                    .flatten(),
+            )
+    }
+
+    /// The player-level static abilities effects granted to permanents
+    /// (CR 613.1f: an ability gained in layer 6; one printed on the
+    /// permanent is `player_statics_of`'s own).
+    #[cold]
+    #[inline(never)]
+    fn granted_player_statics_of(
+        &self,
+    ) -> SmallVec<[(PlayerId, crate::card::PlayerStaticKind, ObjId); 2]> {
+        let mut out = SmallVec::new();
+        for &id in &self.battlefield {
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            let o = &self.objects[id];
+            let printed = &self.pool.get(o.def).ability_ids;
+            for a in &c.abilities {
+                if printed.contains(a) {
+                    continue;
+                }
+                if let crate::card::AbilityDef::PlayerStatic { kind, condition } =
+                    self.pool.ability(*a)
+                    && condition.is_none_or(|c| {
+                        self.condition_now(self.pool.condition(c), o.controller, id)
+                    })
+                {
+                    out.push((o.controller, *kind, id));
+                }
+            }
+        }
+        out
     }
 
     /// Whether `caster`, choosing targets for a spell they cast or an

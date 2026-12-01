@@ -1502,6 +1502,10 @@ pub enum CopyCastWording {
     /// `copy those cards`: "Copy those cards. You may cast ..." (Uldaros
     /// Theorix); the recipient is `Those::Exiled`.
     ThoseCards,
+    /// `copy that card`: "Copy that card [X times]. You may cast ..."
+    /// (Infinite Diversity, Mnemonic Deluge: the card the effect before
+    /// exiled); the recipient is `Those::Exiled`.
+    ThatCard,
 }
 
 /// How many of the copies `Effect::CastCopy` lets its controller cast.
@@ -7226,12 +7230,15 @@ pub enum Effect {
     /// `copy target 1 may cast [free]`: "Copy it. You may cast the copy
     /// [without paying its mana cost]." (CR 707.12); `then`: "Copy it,
     /// then you may cast the copy ..."; `may copy`: "You may copy the
-    /// exiled card. If you do, you may cast the copy ...".
+    /// exiled card. If you do, you may cast the copy ..."; `copy target 1
+    /// times <n> may cast`: "Copy that card X times, where X is .... You
+    /// may cast the copies ..." (Infinite Diversity).
     CastCopy {
         what: Recipient,
         free: bool,
         wording: CopyCastWording,
         many: CopyMany,
+        times: Num,
     },
     /// `this becomes a copy of <what> [with exceptions]`; another subject
     /// (`target artifact becomes ...`, `each other creature becomes ...`)

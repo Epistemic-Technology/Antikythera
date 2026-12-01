@@ -1740,9 +1740,15 @@ impl Decompiler<'_> {
                 each_opponent: false,
                 alt_except: except_from.is_some(),
             },
-            CoreEffect::CastCopy { what, free, among } => Effect::CastCopy {
+            CoreEffect::CastCopy {
+                what,
+                free,
+                among,
+                times,
+            } => Effect::CastCopy {
                 what: r(*what),
                 free: *free,
+                times: *times,
                 wording: crate::ast::CopyCastWording::Sentences,
                 many: match among {
                     mtg_core::card::CopyAmong::Each => crate::ast::CopyMany::One,

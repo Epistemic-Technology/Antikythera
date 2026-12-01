@@ -18777,6 +18777,8 @@ impl P {
                     Some(crate::ast::CopyCastWording::ThoseExiledCards)
                 } else if self.eat_words(&["those", "cards"]) {
                     Some(crate::ast::CopyCastWording::ThoseCards)
+                } else if self.eat_words(&["that", "card"]) {
+                    Some(crate::ast::CopyCastWording::ThatCard)
                 } else {
                     None
                 };
@@ -18785,8 +18787,15 @@ impl P {
                 } else {
                     self.recipient()?
                 };
-                // `copy target 1 [then] may cast [any number | up to N |
-                // total mana value N] [free]` (CR 707.12).
+                // `copy ... times N`: copies of a card (CR 707.12) or
+                // of a spell (CR 707.10).
+                let times = if self.eat_word("times") {
+                    self.num()?
+                } else {
+                    Num::N(1)
+                };
+                // `copy target 1 [times N] [then] may cast [any number |
+                // up to N | total mana value N] [free]` (CR 707.12).
                 let then = self.at_words(&["then", "may", "cast"]);
                 if then || self.at_words(&["may", "cast"]) {
                     self.pos += if then { 3 } else { 2 };
@@ -18813,16 +18822,12 @@ impl P {
                             crate::ast::CopyCastWording::Sentences
                         },
                         many,
+                        times,
                     });
                 }
                 if those.is_some() {
                     return self.unexpected("`may cast`");
                 }
-                let times = if self.eat_word("times") {
-                    self.num()?
-                } else {
-                    Num::N(1)
-                };
                 let and_may = self.eat_words(&["and", "new", "targets"]);
                 let new_targets = and_may || self.eat_words(&["new", "targets"]);
                 let targets_at = if !new_targets || and_may {
