@@ -2834,6 +2834,7 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
+            Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
             Recipient::CreatedThem
             | Recipient::SameThem
             | Recipient::TriggeringThey
@@ -3670,6 +3671,8 @@ impl<'a> Ctx<'a> {
                 | Recipient::CreatedThose
                 | Recipient::CreatedCreatures
                 | Recipient::SameTokens
+                | Recipient::PutLands
+                | Recipient::SameLands
                 | Recipient::SameCards
                 | Recipient::SameExiledCards
                 | Recipient::SameThem
@@ -6585,6 +6588,10 @@ fn token_description_plain(
     if tapped {
         words.push("tapped".to_string());
     }
+    // "a tapped Planet land token named New Planet with \"{T}: Add one
+    // mana of any color.\"" (David and Carol Marcus, Creators): a land
+    // token is colorless without saying so (CR 105.2c), and named.
+    let land_only = token.types == [CardType::Land] && token.pt.is_none();
     let has_cda_pt = token.abilities.iter().any(|a| {
         matches!(a, Ability::Static { mods, .. } if mods.iter().any(|m| matches!(m, Mod::CdaPt { .. })))
     });
@@ -6624,7 +6631,7 @@ fn token_description_plain(
                     .join(" and "),
             );
         }
-    } else if !all_colors {
+    } else if !all_colors && !land_only {
         words.push("colorless".to_string());
     }
     words.extend(token.subtypes.iter().cloned());
@@ -6653,9 +6660,10 @@ fn token_description_plain(
     // colorless artifact token named Munitions with ..." (Weapons
     // Manufacturing).
     let unnamed_type = token.subtypes.is_empty() && !token.types.contains(&CardType::Creature);
-    let mut named = ((token.types.contains(&CardType::Creature) || equipment || unnamed_type)
-        && shown != token.subtypes.join(" "))
-    .then(|| format!(" named {shown}"));
+    let mut named =
+        ((token.types.contains(&CardType::Creature) || equipment || unnamed_type || land_only)
+            && shown != token.subtypes.join(" "))
+        .then(|| format!(" named {shown}"));
     let mut equip_last: Vec<String> = Vec::new();
     // Keywords and keyword abilities print bare ("with flying", "with
     // toxic 1"); restrictions and other abilities print quoted ("with
@@ -11815,12 +11823,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // onto the battlefield tapped. ..."; `reword` prints "You may
             // put up to two ...".
             if let Some(tapped) = onto {
-                let w = what.unwrap_or_else(|| "one of them".to_string());
                 let field = if *tapped {
                     "onto the battlefield tapped"
                 } else {
                     "onto the battlefield"
                 };
+                // "Put all permanent cards revealed this way onto the
+                // battlefield tapped and the rest on the bottom of your
+                // library in a random order." (Branching Timeline).
+                if *all
+                    && !*optional
+                    && let Some(w) = what.as_deref()
+                {
+                    let plural = w
+                        .trim_start_matches("a ")
+                        .trim_start_matches("an ")
+                        .replacen(" card", " cards", 1);
+                    return Clause::imperative(format!(
+                        "{head}. Put all {plural} revealed this way {field} and {}",
+                        rest("the rest")
+                    ));
+                }
+                let w = what.unwrap_or_else(|| "one of them".to_string());
                 // "You may reveal a creature card ... from among them and
                 // put it onto the battlefield. Put the rest ..." (Loot,
                 // Exuberant Explorer).
@@ -17016,14 +17040,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::EnterTappedAttacking => {
             Clause::imperative("they enter tapped and attacking".to_string())
         }
-        Effect::NoMaxHandSize { who } => {
+        Effect::NoMaxHandSize {
+            who,
+            until_next_turn,
+        } => {
             let s = ctx.subj(*who);
             let v = ctx.verb(*who, "has", "have");
-            Clause::with_subject(
-                *who,
-                s,
-                format!("{v} no maximum hand size for the rest of the game"),
-            )
+            let until = if *until_next_turn {
+                "until your next turn"
+            } else {
+                "for the rest of the game"
+            };
+            Clause::with_subject(*who, s, format!("{v} no maximum hand size {until}"))
         }
         Effect::LifeBecomesHalfStarting { .. } => Clause::imperative(
             "your life total becomes half your starting life total, rounded up".to_string(),
@@ -27228,6 +27256,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         // "if you cast them" (Ran and Shaw, `pronoun they`).
         StaticCond::WasCast => format!("you cast {}", it_obj(card)),
+        StaticCond::FirstSpellThisGame => {
+            "this spell is the first spell you've cast this game".to_string()
+        }
+        // "you control five or more differently named lands".
+        StaticCond::DifferentlyNamedAtLeast(f, n) => format!(
+            "you control {} differently named {}",
+            or_more(*n),
+            filter_phrase(f, card, true)
+        ),
+        StaticCond::XWhereAtLeast(_, n) => format!("X is {n} or more"),
         // "if that creature entered from a graveyard or you cast it from a
         // graveyard" (Breathless Knight).
         StaticCond::NoneCastWithMana => {

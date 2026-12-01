@@ -687,6 +687,8 @@ impl GameState {
                     extra_land_plays: 0,
                     flashback_in_graveyard: 0,
                     max_hand_size: 7,
+                    no_max_hand_until: 0,
+                    first_spell: None,
                     drew_from_empty_library: false,
                     lost: None,
                     mulligans_taken: 0,
@@ -3688,8 +3690,11 @@ impl GameState {
     /// CR 402.2, 514.1: the hand size `p` discards down to, after static
     /// abilities that change it (`usize::MAX` for none).
     fn max_hand_size(&self, p: PlayerId) -> usize {
-        // "You have no maximum hand size for the rest of the game."
-        if self.player(p).max_hand_size == usize::MAX {
+        // "You have no maximum hand size for the rest of the game." (or
+        // "... until your next turn", Deep Space Scan).
+        if self.player(p).max_hand_size == usize::MAX
+            || self.player(p).turns_begun < self.player(p).no_max_hand_until
+        {
             return usize::MAX;
         }
         let mut n = i64::try_from(self.player(p).max_hand_size).unwrap_or(7);

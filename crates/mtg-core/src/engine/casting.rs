@@ -12713,6 +12713,11 @@ impl GameState {
             def: def_ref,
             spell,
         });
+        // "If this spell is the first spell you've cast this game" (First
+        // Contact).
+        if self.player(caster).first_spell.is_none() {
+            self.player_mut(caster).first_spell = Some(spell);
+        }
         // The spell as it was cast (CR 601.2i): what "spells cast this
         // turn" judge, where it differs from the card's printed values.
         if let Some(chars) = self.characteristics(spell) {
@@ -14699,6 +14704,21 @@ impl GameState {
             Recipient::CreatedObject => {
                 if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
                     out.push(Target::Object(id));
+                }
+            }
+            Recipient::PutOntoBattlefieldThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.moved
+                            .iter()
+                            .filter(|m| m.is(crate::card::ThisWay::PutOntoBattlefield))
+                            .filter(|m| {
+                                self.objects
+                                    .get(m.new)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                            .map(|m| Target::Object(m.new)),
+                    );
                 }
             }
             Recipient::CreatedTokens => {
@@ -22687,10 +22707,20 @@ impl GameState {
                     }
                 }
             }
-            Effect::NoMaxHandSize { who } => {
+            Effect::NoMaxHandSize {
+                who,
+                until_next_turn,
+            } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        self.player_mut(p).max_hand_size = usize::MAX;
+                        let pl = self.player_mut(p);
+                        if *until_next_turn {
+                            // Until that player's next turn begins (its
+                            // `turns_begun` passes this one).
+                            pl.no_max_hand_until = pl.turns_begun + 1;
+                        } else {
+                            pl.max_hand_size = usize::MAX;
+                        }
                     }
                 }
             }

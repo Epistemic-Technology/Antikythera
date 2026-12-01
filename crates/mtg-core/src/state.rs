@@ -1137,6 +1137,13 @@ pub struct PlayerState {
     /// 715.3d), so priority options skip the exile scan when there are none.
     pub adventures_in_exile: u32,
     pub max_hand_size: usize,
+    /// "You have no maximum hand size until your next turn" (Deep Space
+    /// Scan): none while `turns_begun` is below this.
+    pub no_max_hand_until: u32,
+    /// The first spell this player cast this game, while it is the same
+    /// object ("If this spell is the first spell you've cast this game",
+    /// First Contact).
+    pub first_spell: Option<ObjId>,
     pub drew_from_empty_library: bool,
     /// Poison counters (CR 122.1f); ten or more lose the game (704.5c).
     pub poison: u32,
@@ -7456,6 +7463,7 @@ impl GameState {
             }
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
+            C::FirstSpellThisGame => self.player(you).first_spell == Some(source),
             C::WasCast => self
                 .objects
                 .get(source)
