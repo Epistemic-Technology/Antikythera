@@ -67,3 +67,19 @@ scenario "Kai Winn: another name's spells and abilities don't trigger" {
   run_to turn 2 end
   assert life B 20
 }
+
+# Vulcan Mind-Meld: each player may play the cards they exiled face down,
+# with mana of any type.
+scenario "Vulcan Mind-Meld: each player plays a card they exiled" {
+  battlefield A: "Island", 2 "Swamp"
+  hand A: "Vulcan Mind-Meld"
+  library A: "Memnite", 3 "Plains"
+  library B: "Grizzly Bears", "Hill Giant", 3 "Island"
+  turn 1 A: cast "Vulcan Mind-Meld" targeting player B
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  turn 2 B: cast "Memnite"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Memnite"
+  assert exile B contains "Hill Giant"
+}

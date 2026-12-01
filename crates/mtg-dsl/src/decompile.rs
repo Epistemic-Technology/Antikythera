@@ -56,6 +56,7 @@ fn card_types(t: TypeSet) -> Vec<CardType> {
 
 /// A turn count's condition (`StaticCondition::Happened`) as the card
 /// language words it.
+#[allow(clippy::too_many_lines)] // one tally list
 fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
     use mtg_core::card::Cmp;
     // A count the card language words by its own phrase: the new kinds,

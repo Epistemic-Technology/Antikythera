@@ -6474,6 +6474,7 @@ dungeons (CR 309):
   another".
 - Trigger: `whenever day becomes night or night becomes day` (CR 731.1a;
   not the first time it becomes day).
+- `impulse 1 remains look face down from you by target opponent any type; impulse 2 remains look face down from that player any type`: "Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way." (Vulcan Mind-Meld): the pair prints as one passage; `from you` is the controller's library, `by` the player who exiles and may play.
 - `impulse 2 forever`: "Exile the top two cards of your library. You may
   play them." with no time limit.
 

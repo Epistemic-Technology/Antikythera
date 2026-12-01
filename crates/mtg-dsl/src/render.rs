@@ -21591,11 +21591,74 @@ fn copies_later(s: &Sentence) -> bool {
     s.effects.iter().any(later)
 }
 
+/// "Target opponent looks at the top card of your library, then exiles it
+/// face down. You look at the top two cards of their library, then exile
+/// them face down. For each card exiled this way, the player who exiled it
+/// may play it for as long as it remains exiled. Mana of any type can be
+/// spent to cast spells this way." (Vulcan Mind-Meld): two face-down
+/// exiles in a row, the first by an opponent from your library, the second
+/// by you from theirs.
+fn mind_meld_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> Option<String> {
+    let t = t?;
+    let (
+        [
+            Effect::ExilePlayable {
+                count: n1,
+                by: Some(by),
+                from: Some(Recipient::You),
+                face_down: true,
+                remains: true,
+                rider: Some(_),
+                ..
+            },
+        ],
+        [
+            Effect::ExilePlayable {
+                count: n2,
+                by: None,
+                from: Some(_),
+                face_down: true,
+                remains: true,
+                rider: Some(_),
+                ..
+            },
+        ],
+    ) = (s.effects.as_slice(), t.effects.as_slice())
+    else {
+        return None;
+    };
+    if s.label.is_some() || t.label.is_some() || t.para {
+        return None;
+    }
+    let who = capitalize(&ctx.obj(*by));
+    let card = |n: &Num, it: bool| {
+        if *n == Num::N(1) {
+            ("the top card".to_string(), if it { "it" } else { "them" })
+        } else {
+            (format!("the top {} cards", count_words(*n, "one")), "them")
+        }
+    };
+    let (a, a_it) = card(n1, true);
+    let (b, b_it) = card(n2, false);
+    Some(format!(
+        "{who} looks at {a} of your library, then exiles {a_it} face down. You look at {b} of their library, then exile {b_it} face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way."
+    ))
+}
+
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
     let mut skip = false;
     for (i, s) in ss.iter().enumerate() {
         if std::mem::take(&mut skip) {
+            continue;
+        }
+        // Vulcan Mind-Meld's two face-down exiles, one passage.
+        if let Some(t) = mind_meld_text(s, ss.get(i + 1), ctx) {
+            if i > 0 {
+                out.push(if s.para { '\n' } else { ' ' });
+            }
+            out.push_str(&t);
+            skip = true;
             continue;
         }
         // "Look at target player's hand. You may choose a card from it. If
