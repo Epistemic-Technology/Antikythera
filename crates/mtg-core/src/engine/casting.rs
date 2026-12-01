@@ -11444,6 +11444,14 @@ impl GameState {
                         smallvec::smallvec![first]
                     };
                     for s in picks {
+                        // The mana payment may have sacrificed the pick
+                        // for its own mana (a Treasure chosen for
+                        // Disappearing Act's "return a permanent you
+                        // control"): nothing is left to move. See
+                        // KNOWN-ISSUES section 1.
+                        if !self.objects.contains_key(s) {
+                            continue;
+                        }
                         match cost.chosen {
                             crate::card::ChosenCost::Sacrifice => self.sacrifice(s),
                             crate::card::ChosenCost::Return => {

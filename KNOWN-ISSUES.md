@@ -905,6 +905,76 @@ wrong thing in some case.
   the card's open types in `CardType` order; an agent sees only
   numbers, and a decision kind naming the types would read better.
 
+- **Star Trek wave (snapshot of 2026-12-01), a cost that changes as
+  the spell leaves its zone:** a cast is offered at the cost the card
+  has while still in hand, and paid at the cost it has on the stack (CR
+  601.2f). Molten Monstrosity ("costs {X} less, where X is the greatest
+  power among creatures you control") with an Empyrial Plate on the
+  biggest creature is offered a mana short and panics in payment
+  ("cast was offered only when payable"; random:312 vs random:1312,
+  seed 322, debug or release). The same fault for delve from the
+  graveyard is fixed (Dig Through Time under Lier). A fix costs every
+  offer as if the card had left its zone, which is the priority
+  listing's hot path.
+- **A permanent chosen for a cost can also pay its mana by sacrificing
+  itself.** Mana is paid before the chosen permanent is sacrificed,
+  returned or exiled, and the payment doesn't keep that permanent's
+  sacrifice-for-mana ability out: a Treasure chosen for Disappearing
+  Act's "return a permanent you control to its owner's hand" is
+  sacrificed for mana and the return then finds nothing (it used to
+  panic with "invalid SlotMap key used"; random:205 vs random:255, seed
+  893). The cost is treated as paid. Right: such a permanent may be
+  tapped for mana first, but not sacrificed for it.
+- **Star Trek wave, approximations in new cards:**
+  - Beam me up picks its creature with the sacrifice machinery, so a
+    creature that "can't be sacrificed" can't be returned for it; the
+    same holds for every `ChosenCost::Return` cost (web-slinging,
+    sneak).
+  - "Scotty can't be beamed up" excludes every permanent that grants
+    beam me up, not only the one that gave the spell its way.
+  - Salt Vampire's look at the hand is logged as a reveal.
+  - Kira Nerys, Firebrand: the engine picks what the entering creature
+    attacks (whatever the controller's first attacker attacks); the
+    ruling lets the player choose.
+  - A one-kind counter replacement under "plus one" adds one to every
+    kind a permanent enters with (only doubling is limited to its
+    kind; no card has a one-kind "that many plus one").
+  - Dominion Saboteur enters with at most two kinds of the copied
+    permanent's counters.
+  - "They can't attack this turn" (Peace in Our Time) doesn't stop an
+    attack on a battle.
+  - Assimilate makes the card a Borg artifact creature once it is on
+    the battlefield, so "enters" abilities see the plain card (Borg
+    Cube, Death Is Irrelevant); it acts on one card at a time.
+  - "Tap N untapped <filter> you control" costs: the engine picks the
+    permanents and may tap the source itself (Worf, Honor-Bound
+    Warrior). Part of the engine-picks entry above.
+  - A dig's `take all ... onto battlefield` puts the cards there one at
+    a time (Branching Timeline, Will Riker, First in the Field).
+  - `x where <count> N or more` (The Destruction of Praxis) counts
+    again as the condition is checked.
+  - Warp Speed's "Lands you control enter untapped" always wins, as The
+    Wandering Minstrel's does (CR 616.1 gives the player the order).
+  - A spell cast from outside the game (The Holodeck) or under a
+    graveyard permission and rewound for want of a legal target goes
+    to the hand, and its once-a-turn use stays spent.
+  - Sideboard objects are made at game setup, and only when the pool
+    has The Holodeck (`CardPool::outside_play`); an effect adding a
+    card to a sideboard mid-game would need to make its object.
+  - An ability that applies to a player works when an effect grants it
+    (Nog, Ambitious Cadet) but not when a static ability grants it; and
+    after one such grant every `player_statics_of` call walks the
+    battlefield (the count is never lowered).
+  - A modal spell cast while another spell resolves (The Caretaker's or
+    Captain Sisko's free casts) faces its dilemma as any cast does; no
+    scenario covers it.
+- **Star Trek wave, the scenario runner:** an `illegal` line with `mode
+  N` doesn't check the mode (it reports "was legal" or "mode N is not
+  available"), so a mode that can't be chosen can't be tested as a
+  refusal (Captain James T. Kirk, Set Phasers to . . .). Dathon, His
+  Heart Open's counter choice is `choose "N"` by the order of the
+  permanent's counter list, not by kind name.
+
 ## 2. Forms that pass the gate with the wrong meaning
 
 The renderer prints the right Oracle text for these, but the compiled
@@ -1175,6 +1245,20 @@ by rejecting the form at compile time or by binding it correctly.
   compile, so a reflexive `target N` equal to it compiles as "the group
   to the end of the list" of the reflexive's own targets. Harmless with
   one reflexive target; no card known.
+
+- **Star Trek wave (trk-modes):** `tap target creature and put 1 stun
+  counter on it` in a spell's mode gates Match ("Tap target creature and
+  put a stun counter on it.") and puts no counter on the target (`it`
+  is not the target there); `... on target 1` works (Set Phasers to
+  . . . is written that way). Not checked outside a mode.
+- **Star Trek wave, wording keyed on the shape of the text (render
+  only):** Kai Winn's "casts ... or activates ..." joins any
+  `Trigger::Either` of the two opponent triggers; Brazen Bluff's "That
+  player" is any `ThatControllerOf` a "spell an opponent controls";
+  Vulcan Mind-Meld's passage is any pair of face-down `ExilePlayable`
+  sentences. `count that many land sacrificed this way` (Genesis
+  Device) counts cost sacrifices too; its `land` filter is what keeps
+  the Device itself out.
 
 ## 3. Missing features, by cards reported
 
@@ -2628,7 +2712,11 @@ named the feature; a card may need more than one.
 - **Wording near-misses left after the seventeenth wave: 327 cards**
   (`w19/render-left.tsv`; 88 are new from this wave's batches). The
   list is regenerated from the batch reports' `RENDER:` lines each wave.
-- **Standard is complete** (5,164 of 5,164, twenty-second wave). Near
+- **Standard is complete** (5,164 of 5,164, twenty-second wave; 5,460
+  of 5,460 on the snapshot of 2026-12-01, which added Star Trek). Left
+  out by the template author on that snapshot: Graven Abomination
+  ("exile target card from defending player's graveyard" fails the
+  format round trip: the filter formats as `permanent card`). Near
   the last cards: Angel of Serenity (not Standard) needs only `until
   this leaves` after Aurelia's Vindicator's target group.
 - **Mechanics not yet in:** harness, epic,
@@ -2997,3 +3085,16 @@ named the feature; a card may need more than one.
   other per-type casting rules may be missing the same way.
 - **The census scripts** (`scripts/coverage/census/`) still name Pauper
   and have not been run over the union of the three pools.
+- **A new set (Star Trek, 2026-12-01).** Refresh the snapshot
+  (`mtg-cards ingest`, then `mtg-cards legality`), run the gate (one
+  old card's Oracle text had changed), run `author --write` for every
+  format (168 cards, 130 of the set's 294), then partition what is left
+  by mechanic for feature agents: six Opus agents took 156 of 162 in
+  one round (22 to 32 cards each, 300 to 465k tokens), two more took
+  the last six. A new set's cards come in groups by mechanic, unlike a
+  format's tail, so one round does most of it. Two branches still
+  built the same form ("no maximum hand size until your next turn"),
+  each for one card on its own list. Do not share the main checkout's
+  `target/` with a scratch worktree: a build script left pointing at a
+  deleted worktree embeds an empty card pool until `cargo clean -p
+  mtg-dsl`.

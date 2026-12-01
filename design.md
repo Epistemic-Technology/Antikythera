@@ -3417,3 +3417,31 @@ pairs clean. Throughput: 3,836 games/s on the mono-red mirror against
 4,043 for the eighteenth wave's starting binary in the same run, 5.1%
 down (2.6% before these fixes), not attributed; the frozen random
 decks 678 games/s a core against 668.
+
+Status 2026-12-01, a new set (Star Trek): the snapshot of 2026-10-29
+predated the set's release (2026-11-13), so its 294 new cards were
+legal nowhere and no coverage figure counted them. With the snapshot of
+2026-12-01 Standard is 5,460 cards and stood at 5,167 (94.6%). The
+template author wrote 168 cards (97.0%); six Opus agents, one per group
+of mechanics, wrote 156 of the 162 left in one round, and two more the
+last six. New in the engine: beam me up (flashback's casting with a
+creature returned to hand), face a dilemma (a trigger and a turn count
+on choosing modes), assimilate, the New Planet land token and the count
+of differently named lands, the Federation count (creature types among
+non-Borg creatures), counter replacements limited to one kind, triggers
+that trigger again, "enters tapped and attacking", "Permanents can't
+phase in", a permanent card played from outside the game (sideboard
+cards are objects in the command zone when the pool has The Holodeck),
+an activated ability granted to a card in exile, and abilities that
+apply to a player granted by an effect. Six older Spacecraft had the
+abilities after their keyword level written as unconditional lines and
+are station lines now. The sweep and the fuzz found three older faults
+in casting: a delve spell cast from the graveyard counted itself as
+payment (fixed), a permanent chosen for a cost could be sacrificed for
+mana first (no longer panics; `KNOWN-ISSUES.md` section 1), and a cost
+reduction that changes as the spell leaves the hand is offered a mana
+short (open, same section). Standard 100.0% (5,460 of 5,460), Pioneer
+86.1% (13,248 of 15,378), Modern 83.6% (19,247 of 23,010), Pauper 96.7%
+(10,627 of 10,987); 22,548 card files, gate 22,036 match, 19,795
+scenarios in both builds, release and debug tests, both fuzzes clean,
+all 400 sweep pairs clean before the last fix. No bench was run.
