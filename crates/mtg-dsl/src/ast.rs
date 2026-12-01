@@ -3803,10 +3803,13 @@ pub enum Tally {
     /// "red sources you controlled dealt 4 or more noncombat damage this
     /// turn" (in damage).
     RedNoncombatDamage,
+    /// "dilemmas you've faced this turn".
+    Dilemmas,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 13] = [
+    pub const ALL: [Tally; 14] = [
+        Tally::Dilemmas,
         Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
@@ -3841,6 +3844,7 @@ impl Tally {
             Tally::DamageSources => &["sources", "dealt", "damage", "this", "turn"],
             Tally::LoyaltyActivated => &["loyalty", "abilities", "activated", "this", "turn"],
             Tally::CreaturesAttacked => &["creatures", "attacked", "this", "turn"],
+            Tally::Dilemmas => &["dilemmas", "faced", "this", "turn"],
             Tally::ArtifactsToGraveyards => &[
                 "artifacts",
                 "to",
@@ -3902,6 +3906,7 @@ impl Tally {
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
+            Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
         }
     }
 
@@ -5717,6 +5722,9 @@ pub enum Trigger {
     SolvesCase,
     /// `whenever you forage` (CR 701.61).
     Forages,
+    /// `whenever you face a dilemma`: you chose one or more modes for a
+    /// spell or ability.
+    FacesDilemma,
     /// `whenever an opponent searches their library` (CR 701.19; `you
     /// search your library`, `a player searches their library`).
     Searches {
@@ -6192,6 +6200,11 @@ pub enum Recipient {
     /// controller of the `n`th target, printed "that player" (Boseiju, Who
     /// Endures: "That player may search their library ...").
     ThatController(usize),
+    /// `that opponent` after a target permanent "an opponent controls":
+    /// its controller as it was targeted, printed "that opponent" (Rules
+    /// of Acquisition: "Gain control of target nonland permanent an
+    /// opponent controls. That opponent draws three cards.").
+    ThatOpponent(usize),
     /// `controller of the target 1`: "the creature's controller".
     TheControllerOf(usize),
     /// `the target 1`: the `n`th target, "the creature" (Dark Temper's
@@ -7624,6 +7637,9 @@ pub enum Effect {
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).
     AddManaCraftColors,
     Surveil(Num),
+    /// `you surveil 1`: "... and you surveil 1" after another player's
+    /// clause (Tell Me What You See), `Surveil` with an explicit "you".
+    SurveilYou(Num),
     /// `learn` (CR 701.48): there is no sideboard here, so "you may
     /// discard a card; if you do, draw a card" (CR 701.48a's other
     /// choice; no Lesson card is ever outside the game).
@@ -9057,6 +9073,12 @@ pub enum Effect {
     /// `choose one or more { ... }`, `choose up to 1 { ... }`, `choose one
     /// unchosen { ... }` as a triggered or activated ability's effect.
     ModesOf(ModeHead, Vec<Mode>),
+    /// `choose one or more if hand 0 or less { ... }` as a triggered or
+    /// activated ability's effect: "choose one. If you have no cards in
+    /// hand, choose one or more instead." (Captain James T. Kirk): the
+    /// sets of more than one mode only while the condition holds as the
+    /// modes are chosen (CR 700.2).
+    ModesIf(StaticCond, Vec<Mode>),
     /// `target 1 doesn't untap next untap step`: "It doesn't untap during
     /// its controller's next untap step."; `... next untap steps`: "Those
     /// creatures don't untap during their controllers' next untap steps."

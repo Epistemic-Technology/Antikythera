@@ -44,7 +44,7 @@ fn format_inner(card: &Card) -> String {
         Kind::Token => "token",
         Kind::Emblem => "emblem",
     };
-    let _ = writeln!(out, "{kind} \"{}\" {{", card.name);
+    let _ = writeln!(out, "{kind} {:?} {{", card.name);
     if let Some(n) = &card.display_name {
         let _ = writeln!(out, "  name {n:?}");
     }
@@ -530,6 +530,7 @@ impl Fmt {
             Recipient::TriggeringPlayer
             | Recipient::ThatOwner(_)
             | Recipient::ThatController(_) => "that player".to_string(),
+            Recipient::ThatOpponent(_) => "that opponent".to_string(),
             Recipient::TriggeringThey => "they".to_string(),
             Recipient::DefendingPlayer => "defending player".to_string(),
             Recipient::AttackingPlayer => "attacking player".to_string(),
@@ -2320,8 +2321,15 @@ impl Fmt {
                 s.push_str("  }");
                 s
             }
-            Effect::ModesOf(head, modes) => {
-                let mut s = format!("{} {{\n", mode_head_dsl(*head));
+            Effect::ModesOf(..) | Effect::ModesIf(..) => {
+                let (head, modes) = match effect {
+                    Effect::ModesOf(h, m) => (mode_head_dsl(*h), m),
+                    Effect::ModesIf(c, m) => {
+                        (format!("choose one or more if {}", static_cond(c)), m)
+                    }
+                    _ => unreachable!(),
+                };
+                let mut s = format!("{head} {{\n");
                 for m in modes {
                     let mut inner = String::new();
                     body(
@@ -4376,6 +4384,7 @@ impl Fmt {
                 t
             }
             Effect::Surveil(n) => format!("surveil {}", num(*n)),
+            Effect::SurveilYou(n) => format!("you surveil {}", num(*n)),
             Effect::Learn => "learn".to_string(),
             Effect::DoublePt {
                 to,
@@ -8962,6 +8971,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::Discovers => "whenever you discover".to_string(),
         Trigger::SolvesCase => "whenever you solve a Case".to_string(),
         Trigger::Forages => "whenever you forage".to_string(),
+        Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
         Trigger::PlaysLand {
             whose,

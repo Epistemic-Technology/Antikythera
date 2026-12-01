@@ -3947,11 +3947,15 @@ pub enum TurnEvent {
     Earthbent,
     Firebent,
     Airbent,
+    /// Dilemmas the player faced: times they chose one or more modes for
+    /// a spell or ability (one however many modes; none chosen is none;
+    /// "for each dilemma you've faced this turn", The Caretaker).
+    Dilemmas,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 54;
+    pub const COUNT: usize = 55;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -3985,7 +3989,8 @@ impl TurnEvent {
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard
-            | TurnEvent::TurnedFaceUp => true,
+            | TurnEvent::TurnedFaceUp
+            | TurnEvent::Dilemmas => true,
             TurnEvent::TokenEvents
             | TurnEvent::Waterbent
             | TurnEvent::Earthbent
@@ -10465,6 +10470,11 @@ pub enum TriggerSpec {
     SolvesCase { whose: Who },
     /// "Whenever you forage" (CR 701.61).
     Forages { whose: Who },
+    /// "Whenever you face a dilemma": the player chose one or more modes
+    /// for a spell or ability (the set's rule; Melkotian Adjudicator's
+    /// rulings: once however many modes, not for no mode, whether or not
+    /// the spell or ability then resolves).
+    FacesDilemma { whose: Who },
     /// "Whenever you play a land" (CR 305.1; not a land put onto the
     /// battlefield otherwise), `from`: "a land from exile", "from anywhere
     /// other than your hand". The land is the triggering object, its
@@ -11419,6 +11429,7 @@ impl TriggerSpec {
             | TriggerSpec::Discovers { .. }
             | TriggerSpec::SolvesCase { .. }
             | TriggerSpec::Forages { .. }
+            | TriggerSpec::FacesDilemma { .. }
             | TriggerSpec::Searches { .. }
             | TriggerSpec::OpponentGainsControl
             | TriggerSpec::YouLoseControl(_)
@@ -12703,6 +12714,12 @@ pub struct Mode {
     /// as the modes are chosen (X of the ability or spell, a count).
     #[serde(default)]
     pub up_to: Option<(Num, u8)>,
+    /// "Choose one. If you have no cards in hand, choose one or more
+    /// instead." as an ability's effect (CR 700.2; Captain James T. Kirk):
+    /// this set of modes can be chosen only while the pooled condition
+    /// (`CardPool::condition`) holds, judged as the modes are chosen.
+    #[serde(default)]
+    pub when: Option<u16>,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).

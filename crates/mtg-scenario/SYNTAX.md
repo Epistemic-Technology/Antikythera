@@ -8,7 +8,7 @@ An action that is not legal fails the scenario; so does an action whose point
 in the game is never reached.
 
 Players are `A` (index 0) and `B` (index 1). Comments start with `#` or
-`//`. Card names are quoted. One statement per line.
+`//`. Card names are quoted (a quote inside a name is `\"`: `"Dr. Leonard \"Bones\" McCoy"`). One statement per line.
 
 ```
 scenario "name" {

@@ -1849,6 +1849,11 @@ pub struct ThisWayLog {
     /// "repeat this process" was reached this pass, and whether it was
     /// "repeat this process once" (`Effect::RepeatProcessAgain`).
     pub repeat_asked: Option<bool>,
+    /// The permanents the resolution gained control of, each with its
+    /// controller before (`Effect::GainControl`): "Gain control of target
+    /// nonland permanent an opponent controls. That opponent draws three
+    /// cards." (Rules of Acquisition; `Recipient::ControllerOf`).
+    pub control_was: Vec<(ObjId, PlayerId)>,
 }
 
 /// A spell cast this turn (`GameState::cast_this_turn`): who cast it, its

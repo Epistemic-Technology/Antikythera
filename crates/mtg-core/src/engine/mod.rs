@@ -2519,6 +2519,16 @@ impl GameState {
                 self.objects[spell]
                     .cast
                     .set_mode(u8::try_from(i).unwrap_or(0));
+                // Choosing one or more modes is facing a dilemma (the
+                // Star Trek set's rule; none chosen is none), once however
+                // many modes, whether or not the spell or ability goes on
+                // to resolve. A trigger on it waits for the next priority
+                // (CR 117.5), so it resolves first.
+                if self.modes_chosen_of(spell) > 0 {
+                    let p = self.objects[spell].controller;
+                    self.log_event(crate::card::TurnEvent::Dilemmas, p, 1);
+                    self.emit(Event::FacedDilemma { player: p });
+                }
                 // "Choose one that hasn't been chosen [this turn]" (CR
                 // 700.2): remembered for the source's ability.
                 if let Some(a) = self.objects[spell].ability

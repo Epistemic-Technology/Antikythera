@@ -63,7 +63,22 @@ fn lex_line(line_no: usize, text: &str) -> Result<Vec<Tok>, ParseError> {
             '"' => {
                 let mut s = String::new();
                 let mut closed = false;
+                // `\"` is a quote inside the name ("Dr. Leonard \"Bones\"
+                // McCoy"), `\\` a backslash.
+                let mut escaped = false;
                 for (_, c) in chars.by_ref() {
+                    if escaped {
+                        if c != '"' && c != '\\' {
+                            s.push('\\');
+                        }
+                        s.push(c);
+                        escaped = false;
+                        continue;
+                    }
+                    if c == '\\' {
+                        escaped = true;
+                        continue;
+                    }
                     if c == '"' {
                         closed = true;
                         break;
