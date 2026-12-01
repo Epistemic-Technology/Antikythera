@@ -13128,6 +13128,8 @@ impl P {
                 count: self.num()?,
                 you: true,
             }),
+            // "... and you surveil 1": an explicit "you".
+            "surveil" if subject == Recipient::You => Ok(Effect::SurveilYou(self.num()?)),
             // "... and you scry 2": an explicit "you".
             "scries" | "scry" if w == "scries" || subject == Recipient::You => {
                 let count = self.num()?;
@@ -25240,6 +25242,9 @@ impl P {
         if self.eat_words(&["you", "forage"]) {
             return Ok(Trigger::Forages);
         }
+        if self.eat_words(&["you", "face", "a", "dilemma"]) {
+            return Ok(Trigger::FacesDilemma);
+        }
         // CR 305.1: "you play a land [from exile] [or cast a spell [from
         // exile]]".
         for (words, whose) in [
@@ -28716,6 +28721,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::Discovers
         | Trigger::SolvesCase
         | Trigger::Forages
+        | Trigger::FacesDilemma
         | Trigger::Acts { .. }
         | Trigger::Searches { .. }
         | Trigger::PlayerDealtDamage { .. }

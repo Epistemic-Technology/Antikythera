@@ -663,6 +663,7 @@ onto the battlefield if it is still there.
 | `whenever a source you control deals noncombat damage to an opponent`, `whenever an opponent is dealt noncombat damage`, `whenever one or more opponents are dealt noncombat damage` | damage other than combat damage (CR 120.2) to an opponent, from a source you control (a spell as it resolves, as it last existed) or any source; the last once for the damage dealt to each opponent at once. The opponent is `that player`, `that much` the damage |
 | `whenever source an opponent controls deals damage to you`, `whenever source deals damage to this`, `whenever source you control other than this deals damage to an opponent`, `whenever creature deals combat damage to you`, `whenever permanent deals damage to you`, `... to you or a permanent you control` | "Whenever a source an opponent controls deals damage to you", "Whenever a source deals damage to this creature", "Whenever a source you control other than this artifact deals damage to an opponent", "Whenever a creature deals combat damage to you" (`whenever creature deals combat damage to one of your opponents`: "... to one of your opponents", an opponent of the controller; `that player` is the opponent and `its controller` the creature's) (CR 120.3): once per damage event from a matching source (a spell, a permanent, or one that has left, judged as it last existed) to that recipient; `combat`: combat damage only. The source is `it` (`destroy it`, `return it to hand`); its controller is `that player` or `controller of that source` ("that source's controller"), except after `to an opponent`, where `that player` is the opponent; the damage is `that much` ("that many"). `source` with no type matches any source; any other filter (`creature`, `Human`, `permanent`) is a source of that kind |
 | `whenever you commit a crime`, `whenever you commit a crime during your turn` | "Whenever you commit a crime" (CR 700.13): as you finish casting a spell, activating an ability, or putting a triggered ability on the stack that targets an opponent, something an opponent controls, or a card in an opponent's graveyard; once per spell or ability. A copy put on the stack commits none. `during your turn` (Overzealous Muscle) only on your turn |
+| `whenever you face a dilemma`, `triggered from graveyard whenever you face a dilemma: ...` | "Whenever you face a dilemma" (the Star Trek set; reminder "(You face a dilemma as you choose one or more modes for a spell or ability.)"): as you choose one or more modes for a spell or ability (CR 700.2): a modal spell as it is cast, a modal triggered ability as it is put on the stack, a modal activated ability as it is activated, spree and tiered included. Once however many modes are chosen; choosing no mode ("choose up to one") is none, nor is a copy keeping its original's mode. The trigger goes on the stack at the next priority, above the spell or ability, and it was a dilemma whether or not that resolves. The turn log counts them: `1 dilemmas faced this turn` ("you faced a dilemma this turn"; with more, "you faced two or more dilemmas this turn") and the count `count each dilemmas faced this turn` ("for each dilemma you've faced this turn"; `count where ...`: "the number of dilemmas you've faced this turn"). |
 | `whenever you gain life first time each turn` | "Whenever you gain life for the first time each turn": the gain that starts the life you gained this turn (one of several simultaneous lifelink gains); with `during your turn` after it, "Whenever you gain life for the first time during each of your turns" |
 | `whenever you lose life first time each turn` | "Whenever you lose life for the first time each turn" (CR 119.3; Vengeful Warchief): the life-losing event, damage included, that starts the life you lost this turn; `that much` is the amount lost |
 | `whenever this or creature you control leaves the battlefield without dying`, `whenever one or more other creature you control leave the battlefield without dying` | to any zone but a graveyard (CR 700.4), judged as it last existed; the second batched (CR 603.2c) |
@@ -3615,7 +3616,10 @@ filter first:
 `any number andor instant or sorcery spell`, "any number of instant
 and/or sorcery spells"; with a plural form, `with mana value up to count
 where ...` of the count that named X before prints "any number of spells
-with mana value X or less from among them", Kotis): each card the resolution exiled that is still
+with mana value X or less from among them", Kotis, and a `count equal`
+count prints "any number of spells with mana value less than or equal
+to the number of Officers you control from among those cards", Captain
+Benjamin Sisko): each card the resolution exiled that is still
 in exile and could be cast is offered in turn (scenarios: `decline "X"`
 skips one), up to the number. `if you dont, ...` after any of these
 happens if none will be cast ("If you don't, Chandra deals 2 damage to
@@ -4788,7 +4792,8 @@ you control, chosen), `incubate 3` (CR 701.53: the token "Incubator", a
 transforming token whose back face is the 0/0 Phyrexian artifact creature,
 entering with three +1/+1 counters; `you incubate 2` prints "you
 incubate 2" after another player's choice: "If they do, you incubate
-2."; `incubate count where power` prints "incubate X, where X is its
+2."; `you surveil 1` likewise prints "you surveil 1": "If they don't,
+they lose 4 life and you surveil 1."; `incubate count where power` prints "incubate X, where X is its
 power", Bloated Processor), `<what> connives` (CR 701.50), `<what> becomes prepared` (CR 722.3a), `dig 4 take creature
 card may revealing rest bottom` ("Look at the top four cards of your
 library. You may reveal a creature card from among them and put it into

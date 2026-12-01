@@ -4376,6 +4376,7 @@ impl Fmt {
                 t
             }
             Effect::Surveil(n) => format!("surveil {}", num(*n)),
+            Effect::SurveilYou(n) => format!("you surveil {}", num(*n)),
             Effect::Learn => "learn".to_string(),
             Effect::DoublePt {
                 to,
@@ -8962,6 +8963,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::Discovers => "whenever you discover".to_string(),
         Trigger::SolvesCase => "whenever you solve a Case".to_string(),
         Trigger::Forages => "whenever you forage".to_string(),
+        Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
         Trigger::PlaysLand {
             whose,

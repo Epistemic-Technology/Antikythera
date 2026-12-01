@@ -245,6 +245,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "artifact that was put into a graveyard from the battlefield this turn",
             "artifacts that were put into graveyards from the battlefield this turn",
         ),
+        Tally::Dilemmas => (
+            "dilemma you've faced this turn",
+            "dilemmas you've faced this turn",
+        ),
         Tally::RedNoncombatDamage => (
             "noncombat damage red sources you controlled dealt this turn",
             "noncombat damage red sources you controlled dealt this turn",
@@ -277,6 +281,8 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         Tally::LoyaltyActivated => format!("you've activated {k} loyalty abilities this turn"),
         Tally::CreaturesAttacked => format!("{k} creatures attacked this turn"),
+        Tally::Dilemmas if n == 1 => "you faced a dilemma this turn".to_string(),
+        Tally::Dilemmas => format!("you faced {k} dilemmas this turn"),
         Tally::LegendaryCombatDamaged if n == 1 => {
             "an opponent was dealt combat damage by a legendary creature this turn".to_string()
         }
@@ -7013,6 +7019,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::Scry(n)
         | Effect::Surveil(n)
+        | Effect::SurveilYou(n)
         | Effect::LookAtTop { count: n, .. }
         | Effect::DigSplit { count: n, .. }
         | Effect::Piles { count: n, .. }
@@ -10734,10 +10741,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "any number of spells with mana value X or less from
                     // among them" (Kotis): X named before by a `where`
                     // count.
-                    let x = if !*below && named_x(*mv, ctx) {
-                        " with mana value X or less"
-                    } else {
-                        ""
+                    let x = match mv {
+                        _ if *below => String::new(),
+                        _ if named_x(*mv, ctx) => " with mana value X or less".to_string(),
+                        // "any number of spells with mana value less than
+                        // or equal to the number of Officers you control
+                        // from among those cards" (Captain Benjamin Sisko).
+                        Some(Num::Count(i)) => format!(
+                            " with mana value less than or equal to {}",
+                            count_phrase_in(&ctx.card.counts[usize::from(*i)].expr, ctx, false)
+                        ),
+                        _ => String::new(),
                     };
                     format!("{many} {kind}spells{x} from among {among}")
                 }
@@ -10753,7 +10767,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // gained this turn".
             let bound = match (mv, below) {
                 (None, _) => String::new(),
-                _ if words.many() && !*below && named_x(*mv, ctx) => String::new(),
+                _ if words.many()
+                    && !*below
+                    && (named_x(*mv, ctx) || matches!(mv, Some(Num::Count(_)))) =>
+                {
+                    String::new()
+                }
                 (Some(Num::N(n)), false) => format!(" if that spell's mana value is {n} or less"),
                 (Some(Num::N(n)), true) => format!(" if that spell's mana value is less than {n}"),
                 (Some(n), below) => {
@@ -16948,6 +16967,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             })
         }
         Effect::Surveil(n) => Clause::imperative(format!("surveil {}", digits(*n))),
+        // "If they don't, they lose 4 life and you surveil 1." (Tell Me
+        // What You See).
+        Effect::SurveilYou(n) => Clause::with_subject(
+            Recipient::You,
+            "you".to_string(),
+            format!("surveil {}", digits(*n)),
+        ),
         Effect::Learn => Clause::imperative("learn".to_string()),
         Effect::DoublePt {
             to,
@@ -22092,6 +22118,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::Discovers => "whenever you discover".to_string(),
         Trigger::SolvesCase => "whenever you solve a Case".to_string(),
         Trigger::Forages => "whenever you forage".to_string(),
+        Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => crate::format::searches_words(*whose).to_string(),
         Trigger::PlaysLand {
             whose,

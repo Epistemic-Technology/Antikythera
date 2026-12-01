@@ -1976,6 +1976,7 @@ impl GameState {
             | (TriggerSpec::RollsDice { whose }, Event::RolledDie { player, .. })
             | (TriggerSpec::CollectsEvidence { whose }, Event::CollectedEvidence { player })
             | (TriggerSpec::Forages { whose }, Event::Foraged { player })
+            | (TriggerSpec::FacesDilemma { whose }, Event::FacedDilemma { player })
             | (TriggerSpec::Searches { whose }, Event::Searched { player })
             | (TriggerSpec::Discovers { whose }, Event::Discovered { player, .. })
             | (TriggerSpec::GivesGift { whose }, Event::GaveGift { player }) => {

@@ -108,6 +108,11 @@ pub enum Event {
     Foraged {
         player: PlayerId,
     },
+    /// A player faced a dilemma: they chose one or more modes for a spell
+    /// or ability (CR 700.2).
+    FacedDilemma {
+        player: PlayerId,
+    },
     /// A player searched their own library (CR 701.19).
     Searched {
         player: PlayerId,
@@ -491,6 +496,7 @@ impl Event {
             | Event::GaveGift { .. }
             | Event::Discovered { .. }
             | Event::Foraged { .. }
+            | Event::FacedDilemma { .. }
             | Event::Searched { .. }
             | Event::ControlChanged { .. } => WATCH_DESIG,
             Event::Sacrificed { .. } => WATCH_SACRIFICE,

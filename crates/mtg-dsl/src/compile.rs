@@ -5918,7 +5918,9 @@ impl Compiler<'_> {
                     attached: None,
                 });
             }
-            Effect::Surveil(n) => out.push(CoreEffect::Surveil { count: *n }),
+            Effect::Surveil(n) | Effect::SurveilYou(n) => {
+                out.push(CoreEffect::Surveil { count: *n });
+            }
             // CR 701.48a: with no Lesson outside the game, "discard a card
             // to draw a card", which the player may do.
             Effect::Learn => {
@@ -8276,6 +8278,7 @@ impl Compiler<'_> {
             Trigger::Discovers => TriggerSpec::Discovers { whose: Who::You },
             Trigger::SolvesCase => TriggerSpec::SolvesCase { whose: Who::You },
             Trigger::Forages => TriggerSpec::Forages { whose: Who::You },
+            Trigger::FacesDilemma => TriggerSpec::FacesDilemma { whose: Who::You },
             Trigger::Searches { whose } => TriggerSpec::Searches { whose: *whose },
             Trigger::PlaysLand {
                 whose,

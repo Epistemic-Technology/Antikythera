@@ -74,6 +74,7 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
                     | TurnEvent::RedNoncombatDamage
+                    | TurnEvent::Dilemmas
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -92,7 +93,9 @@ fn happened(count: &TurnCount, cmp: mtg_core::card::Cmp, n: u32) -> StaticCond {
         (TurnEvent::Damaged, ..) => StaticCond::OpponentDamagedThisTurn,
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
-        (TurnEvent::RedNoncombatDamage, ..) => unreachable!("only as a tally"),
+        (TurnEvent::RedNoncombatDamage | TurnEvent::Dilemmas, ..) => {
+            unreachable!("only as a tally")
+        }
         (
             TurnEvent::Waterbent | TurnEvent::Earthbent | TurnEvent::Firebent | TurnEvent::Airbent,
             ..,
@@ -3481,6 +3484,7 @@ impl Decompiler<'_> {
             TriggerSpec::Discovers { .. } => Trigger::Discovers,
             TriggerSpec::SolvesCase { .. } => Trigger::SolvesCase,
             TriggerSpec::Forages { .. } => Trigger::Forages,
+            TriggerSpec::FacesDilemma { .. } => Trigger::FacesDilemma,
             TriggerSpec::Searches { whose } => Trigger::Searches { whose: *whose },
             TriggerSpec::PlaysLand { whose, from } => Trigger::PlaysLand {
                 whose: *whose,

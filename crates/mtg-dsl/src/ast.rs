@@ -3803,10 +3803,13 @@ pub enum Tally {
     /// "red sources you controlled dealt 4 or more noncombat damage this
     /// turn" (in damage).
     RedNoncombatDamage,
+    /// "dilemmas you've faced this turn".
+    Dilemmas,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 13] = [
+    pub const ALL: [Tally; 14] = [
+        Tally::Dilemmas,
         Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
@@ -3841,6 +3844,7 @@ impl Tally {
             Tally::DamageSources => &["sources", "dealt", "damage", "this", "turn"],
             Tally::LoyaltyActivated => &["loyalty", "abilities", "activated", "this", "turn"],
             Tally::CreaturesAttacked => &["creatures", "attacked", "this", "turn"],
+            Tally::Dilemmas => &["dilemmas", "faced", "this", "turn"],
             Tally::ArtifactsToGraveyards => &[
                 "artifacts",
                 "to",
@@ -3902,6 +3906,7 @@ impl Tally {
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
+            Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
         }
     }
 
@@ -5717,6 +5722,9 @@ pub enum Trigger {
     SolvesCase,
     /// `whenever you forage` (CR 701.61).
     Forages,
+    /// `whenever you face a dilemma`: you chose one or more modes for a
+    /// spell or ability.
+    FacesDilemma,
     /// `whenever an opponent searches their library` (CR 701.19; `you
     /// search your library`, `a player searches their library`).
     Searches {
@@ -7624,6 +7632,9 @@ pub enum Effect {
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).
     AddManaCraftColors,
     Surveil(Num),
+    /// `you surveil 1`: "... and you surveil 1" after another player's
+    /// clause (Tell Me What You See), `Surveil` with an explicit "you".
+    SurveilYou(Num),
     /// `learn` (CR 701.48): there is no sideboard here, so "you may
     /// discard a card; if you do, draw a card" (CR 701.48a's other
     /// choice; no Lesson card is ever outside the game).
