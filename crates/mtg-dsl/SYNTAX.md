@@ -4250,7 +4250,14 @@ number` ("Copy them. You may cast any number of the copies.", The Tale
 of Tamiyo, after `exile any number of target ...`), `copy those exiled
 cards may cast up to 3 free` ("Copy those exiled cards. You may cast up
 to three of the copies without paying their mana costs.", Baron Helmut
-Zemo: the cards its cost exiled; at most that many cast), `copy those
+Zemo: the cards its cost exiled; at most that many cast), `copy that
+card [times N] may cast free` after `exile target ...` ("Copy that card.
+...", Arcane Proxy's wording; with `times 3`, "Copy that card three
+times. You may cast the copies without paying their mana costs.",
+Mnemonic Deluge; with `times count where creature types among non-Borg
+creature you control`, "Copy that card X times, where X is .... You may
+cast the copies ...", Infinite Diversity: X once, as it resolves; the
+card exiled before it, each copy made and offered in turn), `copy those
 cards may cast total mana value 6 free` ("Copy those cards. You may cast
 any number of spells with total mana value 6 or less from among the
 copies without paying their mana costs.", Uldaros Theorix: a copy is

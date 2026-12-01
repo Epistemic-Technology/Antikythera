@@ -3349,14 +3349,21 @@ impl Fmt {
                 free,
                 wording,
                 many,
+                times,
             } => format!(
-                "copy {}{} may cast{}{}",
+                "copy {}{}{} may cast{}{}",
                 match wording {
                     crate::ast::CopyCastWording::ThoseExiledCards => {
                         "those exiled cards".to_string()
                     }
                     crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
+                    crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
                     _ => self.recipient(*what, t),
+                },
+                if *times == Num::N(1) {
+                    String::new()
+                } else {
+                    format!(" times {}", num(*times))
                 },
                 if *wording == crate::ast::CopyCastWording::Then {
                     " then"

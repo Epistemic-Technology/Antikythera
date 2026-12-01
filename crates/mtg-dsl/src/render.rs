@@ -7087,7 +7087,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         // types among planeswalkers you control." (Tam, the Possibility).
         | Effect::Proliferate { times: Some(n) } => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
-        Effect::CopySpells { times, .. } => vec![*times],
+        Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::Scry(n)
@@ -9216,6 +9216,16 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             }
         }
+    }
+    // "Copy that card X times, where X is .... You may cast the copies
+    // ..." (Infinite Diversity): the count follows the copying.
+    if let Effect::CastCopy { times, .. } = e
+        && *times != Num::N(1)
+        && !c.tail.is_empty()
+        && let Some(i) = c.text.find(". You may cast")
+    {
+        let rest = c.text.split_off(i);
+        c.tail.push_str(&rest);
     }
     // CR 707.10c: "You may choose new targets for the copy."
     if let Effect::CopySpells {
@@ -14765,24 +14775,37 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             free,
             wording,
             many,
+            times,
         } => {
-            let o = match wording {
+            let mut o = match wording {
                 crate::ast::CopyCastWording::ThoseExiledCards => "those exiled cards".to_string(),
                 crate::ast::CopyCastWording::ThoseCards => "those cards".to_string(),
+                crate::ast::CopyCastWording::ThatCard => "that card".to_string(),
                 _ => ctx.obj(*what),
             };
+            // "Copy that card X times" (Infinite Diversity): then "the
+            // copies".
+            let several = *times != Num::N(1);
+            match times {
+                Num::N(1) => {}
+                Num::N(2) => o.push_str(" twice"),
+                n => {
+                    let _ = write!(o, " {} times", count_words(*n, "one"));
+                }
+            }
             let join = if *wording == crate::ast::CopyCastWording::Then {
                 ", then you"
             } else {
                 ". You"
             };
-            let one = *many == crate::ast::CopyMany::One;
+            let one = *many == crate::ast::CopyMany::One && !several;
             let free = match (*free, one) {
                 (false, _) => "",
                 (true, true) => " without paying its mana cost",
                 (true, false) => " without paying their mana costs",
             };
             let which = match many {
+                crate::ast::CopyMany::One if several => "the copies".to_string(),
                 crate::ast::CopyMany::One => "the copy".to_string(),
                 crate::ast::CopyMany::Any => "any number of the copies".to_string(),
                 crate::ast::CopyMany::UpTo(n) => {

@@ -8153,12 +8153,16 @@ pub enum Effect {
     /// ceases to exist. "If you do" sees whether one will be cast.
     /// `among` bounds how many of the copies may be cast ("up to three of
     /// the copies", "any number of spells with total mana value 6 or less
-    /// from among the copies").
+    /// from among the copies"). `times` copies are made of each card
+    /// ("Copy that card X times", Infinite Diversity), each offered in
+    /// turn.
     CastCopy {
         what: Recipient,
         free: bool,
         #[serde(default)]
         among: CopyAmong,
+        #[serde(default = "Num::one")]
+        times: Num,
     },
     /// Blight N (CR 701.68a): the controller puts N -1/-1 counters on a
     /// creature they control; without one, nothing happens and it isn't

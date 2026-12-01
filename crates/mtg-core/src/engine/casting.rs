@@ -13540,9 +13540,16 @@ impl GameState {
         what: Recipient,
         free: bool,
         among: crate::card::CopyAmong,
+        times: crate::card::Num,
     ) {
         use crate::card::CopyAmong;
         let p = ctx.controller;
+        // "Copy that card X times": X as the effect happens.
+        let times = if times == crate::card::Num::N(1) {
+            1
+        } else {
+            self.eval_num(times, ctx)
+        };
         let alt = if free { AltCast::Free } else { AltCast::None };
         let mut any = false;
         // "up to three of the copies": how many more may be cast; "with
@@ -13567,12 +13574,7 @@ impl GameState {
             }
             // CR 202.3: its mana value, X 0 (CR 107.3) when cast free.
             let mv = self.mana_value(o);
-            if mv > mv_left {
-                continue;
-            }
-            let copy = self.new_object(o.def, p, Zone::Exile);
-            self.objects[copy].cast = self.objects[copy].cast.copied();
-            self.player_mut(p).exile.push(copy);
+            let def = o.def;
             // The decision names the card as it was before this resolution
             // moved it ("exile target card ... and copy it"), an object
             // that exists while the decision is asked.
@@ -13596,12 +13598,21 @@ impl GameState {
                     })
                     .unwrap_or(card),
             };
-            if self.offer_exile_cast_shown(copy, alt, p, shown) {
-                any = true;
-                left -= 1;
-                mv_left = mv_left.saturating_sub(mv);
-            } else {
-                self.remove_from_game(copy);
+            // CR 707.12: each copy is made, then may be cast, in turn.
+            for _ in 0..times {
+                if left == 0 || mv > mv_left {
+                    break;
+                }
+                let copy = self.new_object(def, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                if self.offer_exile_cast_shown(copy, alt, p, shown) {
+                    any = true;
+                    left -= 1;
+                    mv_left = mv_left.saturating_sub(mv);
+                } else {
+                    self.remove_from_game(copy);
+                }
             }
         }
         ctx.did = any;
@@ -22317,7 +22328,12 @@ impl GameState {
                     self.remove_from_game(copy);
                 }
             }
-            Effect::CastCopy { what, free, among } => self.cast_copy(ctx, *what, *free, *among),
+            Effect::CastCopy {
+                what,
+                free,
+                among,
+                times,
+            } => self.cast_copy(ctx, *what, *free, *among, *times),
             Effect::CastExiled(kind) => {
                 // CR 702.94a: a miracle card is cast from the hand.
                 let from = if *kind == crate::card::ExileCast::Miracle {

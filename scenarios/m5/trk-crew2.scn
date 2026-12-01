@@ -36,3 +36,57 @@ scenario "Captain Archer: Federation is activated only as a sorcery" {
   run_to turn 2 postcombat_main
   assert power "Grizzly Bears" 2
 }
+
+scenario "Infinite Diversity: X copies of the exiled card, cast free" {
+  battlefield A: 9 "Mountain", "Grizzly Bears", "Hill Giant", "Tenacious Drone"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  # Bear and Giant: two copies; the Borg Drone adds none.
+  assert life B 14
+  assert exile A contains "Lightning Bolt"
+  assert exile A contains "Infinite Diversity"
+}
+
+scenario "Infinite Diversity: a copy not cast ceases to exist" {
+  battlefield A: 9 "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A count 2
+}
+
+scenario "Infinite Diversity: with only Borg creatures, X is 0 and nothing is copied" {
+  battlefield A: 9 "Mountain", "Tenacious Drone"
+  hand A: "Infinite Diversity"
+  graveyard A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Infinite Diversity" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Lightning Bolt"
+  assert exile A count 2
+}
+
+scenario "Mnemonic Deluge: three copies of a card from any graveyard" {
+  battlefield A: 9 "Island"
+  hand A: "Mnemonic Deluge"
+  graveyard B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mnemonic Deluge" targeting "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert exile B contains "Lightning Bolt"
+}

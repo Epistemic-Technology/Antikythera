@@ -124,6 +124,11 @@ struct Runner {
     decisions: u32,
     /// Targets still to be chosen for the spell being cast.
     pending_targets: Option<Vec<TargetRef>>,
+    /// Targets of further spells an effect will cast as it finishes,
+    /// accepted while an earlier one's are still pending ("You may cast
+    /// the copies", Infinite Diversity): each taken in turn once
+    /// `pending_targets` is used up.
+    queued_targets: std::collections::VecDeque<Vec<TargetRef>>,
     /// The `trigger` line supplying `pending_targets` is `illegal`: its
     /// target must be refused.
     pending_illegal: bool,
@@ -264,6 +269,7 @@ impl Runner {
             actions,
             decisions: 0,
             pending_targets: None,
+            queued_targets: std::collections::VecDeque::new(),
             pending_illegal: false,
             legal_after_illegal: None,
             pending_mode: None,
@@ -446,6 +452,13 @@ impl Runner {
             DecisionKind::CastFromExile { card } => Ok(self.cast_from_exile(d, pos, card)),
             DecisionKind::PriorityAction => self.priority_action(d, pos),
             DecisionKind::ChooseTarget { spell, index } => {
+                // The next spell an effect casts as it finishes.
+                if index == 0
+                    && self.pending_targets.is_none()
+                    && let Some(next) = self.queued_targets.pop_front()
+                {
+                    self.pending_targets = Some(next);
+                }
                 // Optional targets ("up to two") past the scripted ones are
                 // declined.
                 if let Some(done) = index_of(d, &Choice::Done)
@@ -2059,7 +2072,13 @@ impl Runner {
             if let Action::Cast { targets, .. } = &self.actions[i].action
                 && !targets.is_empty()
             {
-                self.pending_targets = Some(targets.clone());
+                // An earlier accepted spell's targets still wait: these
+                // are the next spell's.
+                if self.pending_targets.is_some() {
+                    self.queued_targets.push_back(targets.clone());
+                } else {
+                    self.pending_targets = Some(targets.clone());
+                }
             }
         }
         index_of(d, &Choice::Accept).unwrap_or(0)
