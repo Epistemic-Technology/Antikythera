@@ -551,3 +551,32 @@ scenario "Dominion Infiltration: X copies with changeling and haste, exiled at t
   assert battlefield A lacks "Hill Giant"
   assert battlefield B contains "Hill Giant"
 }
+
+scenario "Combadge: casting it copies it, the copy a token Combadge" {
+  battlefield A: 3 "Mountain"
+  hand A: "Combadge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Combadge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Combadge"
+}
+
+scenario "Combadge: attacking while another creature has a Communicator, it can't be blocked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Combadge" on "Grizzly Bears", "Combadge" on "Hill Giant"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Combadge: with no other Communicator, it can be blocked" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Combadge" on "Hill Giant"
+  battlefield B: "Colossal Dreadmaw"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Colossal Dreadmaw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}

@@ -1563,6 +1563,10 @@ pub struct StatusQuals {
     /// doesn't restrict.
     #[serde(default)]
     pub protector: Option<Who>,
+    /// "another creature with a Communicator attached to it" (Combadge):
+    /// a permanent of this subtype is attached to it (CR 301.5, 303.4).
+    #[serde(default)]
+    pub attached_sub: Option<Subtype>,
     /// "If that creature was cast for its warp cost" (Full Bore, CR
     /// 702.185): a permanent that was a spell cast for its warp cost.
     /// Judged only by a check of a target (`Effect::IfTarget`); elsewhere
@@ -1808,6 +1812,7 @@ impl StatusQuals {
             || self.commander.is_some()
             || self.protector.is_some()
             || self.mana_value_range.is_some()
+            || self.attached_sub.is_some()
             || self.greatest.is_some()
             || self.except_your_tokens
             || self.x_in_cost

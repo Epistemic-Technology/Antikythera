@@ -23376,6 +23376,14 @@ impl P {
                     f.status.toxic = true;
                     self.pos += 2;
                 }
+                // "with a Communicator attached to it" (Combadge).
+                "with"
+                    if self.word_at(1).as_deref() == Some("attached")
+                        && f.attached_sub.is_none() =>
+                {
+                    self.pos += 2;
+                    f.attached_sub = Some(self.word()?);
+                }
                 // "with a morph ability" (CR 702.37).
                 "with" if self.word_at(1).as_deref() == Some("morph") && !f.status.morph => {
                     f.status.morph = true;

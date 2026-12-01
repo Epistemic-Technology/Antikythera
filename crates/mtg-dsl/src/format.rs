@@ -7323,6 +7323,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("of all".to_string());
         }
     }
+    if let Some(s) = &f.attached_sub {
+        words.push(format!("with attached {s}"));
+    }
     if let Some(e) = f.status.enchanted {
         words.push(
             match (e, f.enchanted_late) {

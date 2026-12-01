@@ -1819,6 +1819,9 @@ pub struct Filter {
     /// opponent controls") rather than before them ("target creature an
     /// opponent controls with flying"). Wording only.
     pub control_late: bool,
+    /// `with attached Communicator`: "with a Communicator attached to it"
+    /// (Combadge; `StatusQuals::attached_sub`).
+    pub attached_sub: Option<String>,
     /// `1/1 creature`: exactly that power and toughness (`power` and
     /// `toughness` both `Exactly`), printed before the noun ("Target 1/1
     /// creature gets +1/+2"). Wording only.

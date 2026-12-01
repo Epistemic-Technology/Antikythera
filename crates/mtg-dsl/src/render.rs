@@ -3513,6 +3513,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per target kind
     fn plural_target_noun(&self, i: usize) -> String {
         match self.targets[i].base() {
             Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
@@ -4917,6 +4918,19 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     };
     if f.status.enchanted == Some(false) {
         that(&mut s, " that isn't enchanted", " that aren't enchanted");
+    }
+    // "another creature with a Communicator attached to it" (Combadge).
+    if let Some(sub) = &f.attached_sub {
+        let _ = write!(
+            s,
+            " with {} {sub} attached to {}",
+            if sub.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                "an"
+            } else {
+                "a"
+            },
+            if plural_form { "them" } else { "it" }
+        );
     }
     // "each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or
     // Serpent" (Summon: Leviathan).

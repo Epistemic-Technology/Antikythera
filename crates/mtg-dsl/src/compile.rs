@@ -2400,7 +2400,11 @@ impl Compiler<'_> {
             attacking: f.attacking,
             blocking: f.blocking,
             damaged: f.damaged,
-            status: self.bound_x(f.status),
+            status: {
+                let mut q = self.bound_x(f.status);
+                q.attached_sub = f.attached_sub.as_deref().map(|s| self.pool.subtype(s));
+                q
+            },
             // "equal to the chosen number" is filled in with the choice.
             chosen: f.chosen.is_some() || f.status.equal_chosen.is_some(),
             attached_to: f.attached_to.map(|a| {
