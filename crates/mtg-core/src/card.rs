@@ -9763,6 +9763,14 @@ pub struct GraveRider {
     /// it stays on the battlefield (CR 613.1d, layer 4).
     #[serde(default)]
     pub subtype: Option<Subtype>,
+    /// "Once during each of your turns, you may play a permanent card you
+    /// own from outside the game or from your graveyard." (The Holodeck;
+    /// CR 400.11a, 601.3, 305.1): the controller's matching sideboard
+    /// cards may be played too (`PlayerState::outside`), with their usual
+    /// timing and costs; with `once`, one card in all each turn from
+    /// either place.
+    #[serde(default)]
+    pub outside: bool,
 }
 
 /// The rest of a permission to play from the top of the library
@@ -15186,6 +15194,10 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card lets cards be played from outside the game
+    /// (`GraveRider::outside`): only then are sideboard cards made into
+    /// objects as the game begins (`PlayerState::outside`).
+    pub outside_play: bool,
     /// Whether some card lets mana be spent as though it were of any color
     /// for a class of spells (`SpellGrant::spend`).
     pub spend_grants: bool,
@@ -15324,6 +15336,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            outside_play: false,
             spend_grants: false,
             cost_floors: false,
             alt_grants: false,
@@ -16209,6 +16222,9 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.outside_play |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
+        });
         self.powerup_again |= def
             .abilities
             .iter()

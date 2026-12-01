@@ -2049,6 +2049,9 @@ impl P {
         // (a static grant's only); `exile instead`: "If a spell cast this
         // way would be put into your graveyard, exile it instead."
         r.once = self.eat_word("once");
+        // `outside`: "... play a permanent card you own from outside the
+        // game or from your graveyard." (The Holodeck).
+        r.outside = self.eat_word("outside");
         r.exile = self.eat_words(&["exile", "instead"]);
         // `each type`: "During each of your turns, you may play a land and
         // cast a permanent spell of each permanent type from your

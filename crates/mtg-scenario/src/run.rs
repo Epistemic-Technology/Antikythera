@@ -1419,6 +1419,7 @@ impl Runner {
                                 .playable_in_exile(d.player, name, true)
                                 .or_else(|| self.top_of_library(d.player, name))
                                 .or_else(|| self.in_graveyard(a.line, d.player, name).ok())
+                                .or_else(|| self.outside_card(d.player, name))
                             {
                                 Some(id) if self.in_hand(a.line, d.player, name).is_err() => id,
                                 _ => self.in_hand(a.line, d.player, name)?,
@@ -1525,6 +1526,7 @@ impl Runner {
                                 None => Choice::Cast(
                                     self.playable_in_exile(d.player, name, true)
                                         .or_else(|| self.top_of_library(d.player, name))
+                                        .or_else(|| self.outside_card(d.player, name))
                                         .ok_or(e)?,
                                 ),
                             },
@@ -2520,6 +2522,17 @@ impl Runner {
             })
             .max_by_key(|id| st.objects[*id].prepared())
             .map(|id| Choice::CastFace { card: id, face: 0 })
+    }
+
+    /// A card of this name outside the game (`p`'s sideboard, as an
+    /// object while a card lets such cards be played: The Holodeck).
+    fn outside_card(&self, p: PlayerId, name: &str) -> Option<ObjId> {
+        let st = self.state();
+        st.player(p)
+            .outside
+            .iter()
+            .copied()
+            .find(|id| st.name_of(*id) == name)
     }
 
     /// A card of this name on an adventure in `p`'s exile (CR 715.3d).

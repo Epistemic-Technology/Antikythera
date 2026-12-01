@@ -229,6 +229,14 @@ impl Engine {
                 state.player_mut(p).exile.push(id);
             }
             state.player_mut(p).sideboard.clone_from(&ps.sideboard);
+            // CR 400.11a: cards outside the game a permission may play
+            // (The Holodeck) as objects, judged as any other card.
+            if state.pool.outside_play {
+                for def in &ps.sideboard {
+                    let id = state.new_object(*def, p, Zone::Command);
+                    state.player_mut(p).outside.push(id);
+                }
+            }
             for perm in &ps.battlefield {
                 // A Room set up by its full name has neither door unlocked,
                 // as one put onto the battlefield by an effect (CR 709.5d).
@@ -676,6 +684,7 @@ impl GameState {
                 .map(|life| PlayerState {
                     life: *life,
                     sideboard: Vec::new(),
+                    outside: Vec::new(),
                     library: Vec::new(),
                     hand: Vec::new(),
                     graveyard: Vec::new(),
@@ -2380,6 +2389,15 @@ impl GameState {
                     && !self.lands_from_graveyard(player)
                 {
                     self.use_grave_type(player, id);
+                    // "Once during each of your turns, you may play a
+                    // permanent card ... from your graveyard" (The
+                    // Holodeck): that permission is used.
+                    self.use_grave_land_once(player, id);
+                }
+                // CR 400.11a: a land played from outside the game leaves
+                // the sideboard (The Holodeck).
+                if from == Zone::Command {
+                    self.take_from_outside(player, id);
                 }
                 // "Each land played this way enters tapped." (a
                 // permission's rider, CR 614.1c).

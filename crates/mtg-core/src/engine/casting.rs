@@ -9699,6 +9699,11 @@ impl GameState {
         gone.sort_unstable_by(|a, b| b.cmp(a));
         for i in gone {
             self.player_mut(p).sideboard.remove(i);
+            // Its object, if sideboard cards are objects (The Holodeck).
+            if i < self.player(p).outside.len() {
+                let id = self.player_mut(p).outside.remove(i);
+                self.remove_from_game(id);
+            }
         }
         for c in &kept {
             if c.side == usize::MAX {

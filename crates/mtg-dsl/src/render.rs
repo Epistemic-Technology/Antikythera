@@ -20869,6 +20869,28 @@ fn card_grant_text(
     // "Once during each of your turns, you may cast a Zombie creature
     // spell from your graveyard." (Gisa and Geralf; Kess's "If a spell
     // cast this way would be put into your graveyard, exile it instead.").
+    // "Once during each of your turns, you may play a permanent card you
+    // own from outside the game or from your graveyard." (The Holodeck).
+    if let Granted::Cast(r) = grant
+        && r.outside
+    {
+        let kind = card_filter_phrase(filter, card);
+        let kind = kind.trim();
+        let noun = if kind.is_empty() {
+            "card".to_string()
+        } else {
+            format!("{kind} card")
+        };
+        return format!(
+            "{}ou may play {} you own from outside the game or from your graveyard.",
+            if r.once {
+                "Once during each of your turns, y"
+            } else {
+                "Y"
+            },
+            with_article(&noun)
+        );
+    }
     if let Granted::Cast(r) = grant
         && r.once
         && cond.is_none()

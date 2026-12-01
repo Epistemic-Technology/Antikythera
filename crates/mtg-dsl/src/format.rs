@@ -12964,6 +12964,9 @@ fn grave_rider(r: &mtg_core::card::GraveRider) -> String {
     if r.once {
         s.push_str(" once");
     }
+    if r.outside {
+        s.push_str(" outside");
+    }
     if r.exile {
         s.push_str(" exile instead");
     }

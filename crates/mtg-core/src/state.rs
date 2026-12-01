@@ -1122,6 +1122,12 @@ pub struct PlayerState {
     /// as definitions: an effect that brings one in makes it an object
     /// (`Effect::FromOutside`).
     pub sideboard: Vec<crate::card::CardRef>,
+    /// With a card in the game that lets cards be played from outside the
+    /// game (`CardPool::outside_play`, The Holodeck), the sideboard's
+    /// cards as objects, index for index: each in `Zone::Command` and in
+    /// no zone list, so the usual offers and payments can judge it. Empty
+    /// otherwise.
+    pub outside: Vec<ObjId>,
     /// Index 0 is the bottom; the last element is the top.
     pub library: Vec<ObjId>,
     pub hand: Vec<ObjId>,
