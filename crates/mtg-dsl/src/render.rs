@@ -162,6 +162,7 @@ fn creature_types_only(f: &Filter) -> Option<Vec<String>> {
             or: None,
             that_are: false,
             and_or: false,
+            or_list: false,
             ..a.clone()
         };
         if rest != Filter::default() {
@@ -4096,7 +4097,13 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else {
             ""
         };
-        let each: Vec<String> = subs.iter().map(|s| with_article(s)).collect();
+        // `orlist`: "that's a Fungus or Saproling" (Sporecrown Thallid),
+        // one article.
+        let each: Vec<String> = subs
+            .iter()
+            .enumerate()
+            .map(|(i, s)| if i > 0 && f.or_list { s.clone() } else { with_article(s) })
+            .collect();
         return format!("creature{you} that's {}", or_list(&each));
     }
     // "two target creatures controlled by the same opponent": the
@@ -4124,7 +4131,11 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             alt = a.or.as_deref_mut();
         }
         if let Some(subs) = creature_types_only(&g) {
-            let names: Vec<String> = subs.iter().map(|s| with_article(s)).collect();
+            let names: Vec<String> = subs
+                .iter()
+                .enumerate()
+                .map(|(i, s)| if i > 0 && f.or_list { s.clone() } else { with_article(s) })
+                .collect();
             return format!(
                 "{}creature you control that's {}",
                 if other { "other " } else { "" },
@@ -13660,7 +13671,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     (Recipient::Source, Some(crate::ast::Pronoun::She)) => "her",
                     _ => "its",
                 };
-                format!("return {o} to the battlefield{tapped} under {its} owner's control")
+                // "When this creature leaves the battlefield, return all
+                // cards exiled with it to the battlefield under their
+                // owners' control." (Admonition Angel).
+                if o.starts_with("all ")
+                    && matches!(ctx.trigger, Some(Trigger::Leaves(TriggerObj::This)))
+                {
+                    let o = o.replacen(
+                        &format!(" exiled with {}", this_ref(ctx.card)),
+                        " exiled with it",
+                        1,
+                    );
+                    format!("return {o} to the battlefield{tapped} under their owners' control")
+                } else {
+                    format!("return {o} to the battlefield{tapped} under {its} owner's control")
+                }
             };
             if let Some((kind, n)) = c {
                 let mut what = if *n == mtg_core::card::RETURN_ONE_FEWER {
@@ -17545,6 +17570,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Recipient::You,
                 "you".to_string(),
                 match text {
+                    // "You get an emblem with \"Artifact creatures you
+                    // control get +1/+1\" and \"Artifact spells you cast
+                    // cost {1} less to cast.\"" (Saheeli, Filigree Master):
+                    // two abilities, quoted each, the first without its
+                    // period.
+                    Some(t) if t.lines().count() == 2 => {
+                        let (a, b) = t.split_once('\n').expect("two lines");
+                        format!(
+                            "get an emblem with \"{}\" and \"{b}\"",
+                            a.strip_suffix('.').unwrap_or(a)
+                        )
+                    }
                     Some(t) => format!("get an emblem with \"{t}\""),
                     None => "get an emblem".to_string(),
                 },
@@ -17633,6 +17670,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     return Clause::imperative(format!(
                         "each of them is a {p}/{q} {}{with} in addition to its other types",
                         subtypes.join(" ")
+                    ));
+                }
+                // "Each of those creatures is a black Zombie in addition to
+                // its other colors and types." (Ever After): the returned
+                // targets one at a time.
+                if plural
+                    && *in_addition
+                    && pt.is_none()
+                    && !colors.is_empty()
+                    && types.is_empty()
+                    && ability.is_none()
+                    && keywords.is_empty()
+                    && !*loses_abilities
+                    && !*bare
+                    && s == "those creatures"
+                {
+                    let mut words: Vec<String> =
+                        colors.iter().map(|c| color_name(*c).to_string()).collect();
+                    words.extend(subtypes.iter().cloned());
+                    return Clause::imperative(format!(
+                        "each of those creatures is {} in addition to its other colors and types",
+                        with_article(&words.join(" "))
                     ));
                 }
                 let mut words: Vec<String> = Vec::new();
@@ -27836,14 +27895,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 .to_string()
         }
         StaticCond::NotYourMainPhase => "it isn't your main phase".to_string(),
-        StaticCond::WasntCastFromHand => format!(
-            "{} wasn't cast from your hand",
-            if is_instant_or_sorcery(card) {
-                "this spell"
-            } else {
-                "it"
-            }
-        ),
+        StaticCond::WasntCastFromHand if is_instant_or_sorcery(card) => {
+            "this spell wasn't cast from your hand".to_string()
+        }
+        // "When Phage enters, if you didn't cast it from your hand, you
+        // lose the game." (Phage the Untouchable).
+        StaticCond::WasntCastFromHand => {
+            format!("you didn't cast {} from your hand", it_obj(card))
+        }
         StaticCond::NotCastFromHand => format!(
             "{} was cast from anywhere other than your hand",
             if is_instant_or_sorcery(card) {

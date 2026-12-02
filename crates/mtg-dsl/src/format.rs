@@ -7072,13 +7072,6 @@ pub fn filter(f: &Filter) -> String {
         };
         return format!("andor {}", filter(&g));
     }
-    if f.or_list {
-        let g = Filter {
-            or_list: false,
-            ..f.clone()
-        };
-        return format!("orlist {}", filter(&g));
-    }
     if f.that_are {
         // `each other thatare Wolf creature or ...` (Immerwolf): `each`
         // stays first.
@@ -7097,6 +7090,14 @@ pub fn filter(f: &Filter) -> String {
             Some(rest) => format!("each thatare {rest}"),
             None => format!("thatare {inner}"),
         };
+    }
+    // `thatare orlist ...` (after `each thatare`, Sporecrown Thallid).
+    if f.or_list {
+        let g = Filter {
+            or_list: false,
+            ..f.clone()
+        };
+        return format!("orlist {}", filter(&g));
     }
     // "Aura or Equipment attached to target creature": after both sides.
     if f.attached_to.is_some() && f.or.is_some() {

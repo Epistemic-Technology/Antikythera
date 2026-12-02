@@ -23220,7 +23220,9 @@ impl P {
                     f.and_list = true;
                     self.pos += 1;
                 }
-                "orlist" if consumed == 0 && !f.or_list => {
+                // (After `thatare` too: `each thatare orlist other Fungus
+                // or Saproling creature you control`.)
+                "orlist" if !f.or_list => {
                     f.or_list = true;
                     self.pos += 1;
                 }
