@@ -16615,7 +16615,11 @@ impl P {
             }
             "owner"
                 if self.at_words(&["of", "this"])
-                    && !matches!(self.word_at(2).as_deref(), Some("puts" | "shuffles")) =>
+                    && (!matches!(self.word_at(2).as_deref(), Some("puts" | "shuffles"))
+                        // `owner of this shuffles graveyard into library`:
+                        // "its owner shuffles their graveyard into their
+                        // library" (Kozilek, Butcher of Truth).
+                        || self.at_words(&["of", "this", "shuffles", "graveyard"])) =>
             {
                 self.pos += 2;
                 self.subject = Some(Recipient::SourceOwner);
@@ -23216,6 +23220,10 @@ impl P {
                     f.and_list = true;
                     self.pos += 1;
                 }
+                "orlist" if consumed == 0 && !f.or_list => {
+                    f.or_list = true;
+                    self.pos += 1;
+                }
                 // "other than enchanted creature": not the source's host.
                 "other" if self.at_words(&["other", "than", "enchanted"]) => {
                     f.not_attached = true;
@@ -24152,7 +24160,8 @@ impl P {
                             || self.at_words(&["blocking", "it"])
                             || self.at_words(&["blocked", "by", "this"])
                             || self.at_words(&["blocked", "by", "it"])
-                            || self.at_words(&["blocking", "or", "blocked", "by", "this"])) =>
+                            || self.at_words(&["blocking", "or", "blocked", "by", "this"])
+                            || self.at_words(&["blocking", "or", "blocked", "by", "it"])) =>
                 {
                     let (r, n) = if self.at_words(&["blocking", "this"]) {
                         (crate::ast::CombatRef::BlockingThis, 2)
@@ -24162,6 +24171,8 @@ impl P {
                         (crate::ast::CombatRef::BlockedByThis, 3)
                     } else if self.at_words(&["blocked", "by", "it"]) {
                         (crate::ast::CombatRef::BlockedByIt, 3)
+                    } else if self.at_words(&["blocking", "or", "blocked", "by", "it"]) {
+                        (crate::ast::CombatRef::BlockingOrBlockedByIt, 5)
                     } else {
                         (crate::ast::CombatRef::BlockingOrBlockedByThis, 5)
                     };
@@ -27929,7 +27940,7 @@ impl P {
     }
 
     fn replacement_inline(&mut self) -> R<Replacement> {
-        let event = self.replaces()?;
+        let mut event = self.replaces()?;
         // `while this has 1 or more +1/+1 counters` (Ugin's Conjurant).
         let cond = if self.eat_word("while") {
             Some(Box::new(self.static_cond()?))
@@ -27962,7 +27973,17 @@ impl P {
                 token: mtg_core::card::CardRef::default(),
             }
         } else {
-            self.outcome()?
+            let o = self.outcome()?;
+            // `double on it`, `plus one on that creature`: the other
+            // wording of the +1/+1 counters' recipient (rendering only).
+            if let Replaces::PlusCounters { named, .. } = &mut event {
+                *named = match o {
+                    Outcome::Double => self.eat_words(&["on", "it"]),
+                    Outcome::PlusOne => self.eat_words(&["on", "that", "creature"]),
+                    _ => false,
+                };
+            }
+            o
         };
         Ok(Replacement {
             event,
@@ -28234,6 +28255,7 @@ impl P {
             return Ok(Replaces::PlusCounters {
                 on: self.filter()?,
                 you,
+                named: false,
             });
         }
         // Counters of any kind (CR 122.6), or of one named kind:

@@ -1045,10 +1045,12 @@ impl Fmt {
                 if *artifact { "artifact " } else { "" },
                 if *effect { " by an effect" } else { "" }
             ),
-            Replaces::PlusCounters { on, you: false } => {
+            Replaces::PlusCounters {
+                on, you: false, ..
+            } => {
                 format!("+1/+1 counters put on {}", filter(on))
             }
-            Replaces::PlusCounters { on, you: true } => {
+            Replaces::PlusCounters { on, you: true, .. } => {
                 format!("+1/+1 counters you put on {}", filter(on))
             }
             Replaces::AnyCounters {
@@ -7070,6 +7072,13 @@ pub fn filter(f: &Filter) -> String {
         };
         return format!("andor {}", filter(&g));
     }
+    if f.or_list {
+        let g = Filter {
+            or_list: false,
+            ..f.clone()
+        };
+        return format!("orlist {}", filter(&g));
+    }
     if f.that_are {
         // `each other thatare Wolf creature or ...` (Immerwolf): `each`
         // stays first.
@@ -7566,6 +7575,7 @@ fn filter_one(f: &Filter) -> String {
                 crate::ast::CombatRef::BlockedByThis => "blocked by this",
                 crate::ast::CombatRef::BlockedByIt => "blocked by it",
                 crate::ast::CombatRef::BlockingOrBlockedByThis => "blocking or blocked by this",
+                crate::ast::CombatRef::BlockingOrBlockedByIt => "blocking or blocked by it",
                 crate::ast::CombatRef::CrewedIt => "crewed it",
                 crate::ast::CombatRef::SaddledIt => "saddled it",
                 crate::ast::CombatRef::CrewedByThis => "crewed by this",
@@ -11214,7 +11224,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         .as_ref()
                         .map(|c| format!(" while {}", static_cond(c)))
                         .unwrap_or_default();
-                    format!("replace {}{cond}: {}", fmt.replaces(event, &[]), outcome(o))
+                    let named = match (event, o) {
+                        (Replaces::PlusCounters { named: true, .. }, Outcome::Double) => " on it",
+                        (Replaces::PlusCounters { named: true, .. }, Outcome::PlusOne) => {
+                            " on that creature"
+                        }
+                        _ => "",
+                    };
+                    format!(
+                        "replace {}{cond}: {}{named}",
+                        fmt.replaces(event, &[]),
+                        outcome(o)
+                    )
                 }
             };
             if rep.then.is_empty() {

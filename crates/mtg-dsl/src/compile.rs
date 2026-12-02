@@ -2474,7 +2474,9 @@ impl Compiler<'_> {
                 match r {
                     CombatRef::BlockingThis | CombatRef::BlockingIt => CombatWith::Blocking,
                     CombatRef::BlockedByThis | CombatRef::BlockedByIt => CombatWith::BlockedBy,
-                    CombatRef::BlockingOrBlockedByThis => CombatWith::BlockingOrBlockedBy,
+                    CombatRef::BlockingOrBlockedByThis | CombatRef::BlockingOrBlockedByIt => {
+                        CombatWith::BlockingOrBlockedBy
+                    }
                     CombatRef::CrewedIt => CombatWith::Crewed,
                     CombatRef::SaddledIt => CombatWith::Saddled,
                     CombatRef::CrewedByThis => CombatWith::CrewedBy,
@@ -8699,7 +8701,7 @@ impl Compiler<'_> {
                 artifact: *artifact,
                 you: *you,
             },
-            Replaces::PlusCounters { on, you } => CoreReplaces::PlusCounters {
+            Replaces::PlusCounters { on, you, .. } => CoreReplaces::PlusCounters {
                 on: self.filter(on),
                 you: *you,
             },
