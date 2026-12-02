@@ -89,23 +89,54 @@ pub const JACE_TOKEN: &str = "Jace planeswalker";
 /// each group by name.
 pub fn compile_order(cards: &mut [Card]) {
     // A token whose ability creates a token ("When this token dies, create
-    // a Food token") comes after the tokens that don't.
-    let makes_tokens = |c: &Card| {
-        c.abilities.iter().any(|a| match a {
-            Ability::Triggered { effects, .. }
-            | Ability::Activated { effects, .. }
-            | Ability::Spell { effects, .. } => effects
+    // a Food token") comes after the tokens it creates; one that creates a
+    // token that creates a token after both (Reef Worm's Fish, Whale and
+    // Kraken).
+    let created = |c: &Card| -> Vec<String> {
+        c.abilities
+            .iter()
+            .flat_map(|a| match a {
+                Ability::Triggered { effects, .. }
+                | Ability::Activated { effects, .. }
+                | Ability::Spell { effects, .. } => effects.as_slice(),
+                _ => &[],
+            })
+            .flat_map(|s| &s.effects)
+            .filter_map(|e| match e {
+                Effect::CreateToken { token, .. } => Some(token.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let makes: HashMap<String, Vec<String>> = cards
+        .iter()
+        .filter(|c| c.kind == Kind::Token)
+        .map(|c| (c.name.clone(), created(c)))
+        .filter(|(_, v)| !v.is_empty())
+        .collect();
+    // How many tokens deep a token's creations go (0: it makes none).
+    let depth = |name: &str| -> u8 {
+        let mut d = 0u8;
+        let mut level: Vec<&str> = vec![name];
+        while d < 8 {
+            let next: Vec<&str> = level
                 .iter()
-                .flat_map(|s| &s.effects)
-                .any(|e| matches!(e, Effect::CreateToken { .. })),
-            _ => false,
-        })
+                .filter_map(|n| makes.get(*n))
+                .flatten()
+                .map(String::as_str)
+                .collect();
+            if level.iter().all(|n| !makes.contains_key(*n)) {
+                break;
+            }
+            d += 1;
+            level = next;
+        }
+        d
     };
     let rank = |c: &Card| match c.kind {
-        Kind::Token if makes_tokens(c) => 1,
-        Kind::Token => 0,
-        Kind::Emblem => 2,
-        Kind::Card => 3,
+        Kind::Token => depth(&c.name),
+        Kind::Emblem => 9,
+        Kind::Card => 10,
     };
     // A `Card` is large, and a sort moves each one many times; with the
     // whole corpus that was a quarter of start-up. Sort the positions,

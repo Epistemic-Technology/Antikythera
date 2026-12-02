@@ -23593,6 +23593,13 @@ impl GameState {
                 let filled_also = fill_x(also.as_ref(), bound_also).map(Some);
                 let filter = filled.as_ref().unwrap_or(filter);
                 let also = filled_also.as_ref().unwrap_or(also);
+                // "a creature card of the chosen type" (Icon of Ancestry):
+                // the choice filled in (CR 607.2a).
+                let chosen_filled = filter
+                    .as_ref()
+                    .filter(|f| f.chosen)
+                    .map(|f| Some(self.chosen_filter(f, ctx).into_owned()));
+                let filter = chosen_filled.as_ref().unwrap_or(filter);
                 let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
                     f.is_none_or(|f| {
                         let c = s.base_characteristics(&s.objects[id]);

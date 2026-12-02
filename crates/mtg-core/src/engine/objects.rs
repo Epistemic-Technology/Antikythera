@@ -2621,7 +2621,13 @@ impl GameState {
         self.objects[id].kind = ObjKind::Emblem;
         self.emblems.push(id);
         // An emblem never leaves the command zone (CR 114.1).
-        self.cost_change_sources += u32::from(self.pool.get(def).flags().has_cost_change());
+        let flags = self.pool.get(def).flags();
+        self.cost_change_sources += u32::from(flags.has_cost_change());
+        // "Islands you control have '{T}: Draw a card.'" (Mu Yanling, Sky
+        // Dancer's emblem): a grant from the command zone gates the same
+        // slow paths a permanent's does.
+        self.grant_sources += u32::from(flags.grants_abilities());
+        self.trigger_grant_sources += u32::from(flags.grants_triggers());
         self.cbump();
         self.emit(Event::EmblemCreated {
             obj: id,
