@@ -9600,6 +9600,10 @@ pub enum ThisWayWording {
     /// `at least one creature card was exiled this way`: "If at least one
     /// creature card was exiled this way" (Soul-Shackled Zombie).
     AtLeastOne,
+    /// `at least one Angel card is milled this way`: "If at least one
+    /// Angel card is milled this way" (Renegade Reaper), the present
+    /// tense.
+    AtLeastOneIs,
     /// "If an artifact is destroyed this way".
     Is,
     /// `... is milled this way late`: `Is` printed after the sentence it

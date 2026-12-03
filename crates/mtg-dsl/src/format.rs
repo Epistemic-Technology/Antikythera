@@ -6151,6 +6151,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         }
         ThisWayWording::Was => format!("{what} was {verb} this way"),
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
+        ThisWayWording::AtLeastOneIs => format!("at least one {what} is {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
         ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
         ThisWayWording::YouAtLeast { n, late } => format!(
@@ -6177,7 +6178,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::Drew => "you drew cards this way".to_string(),
         ThisWayWording::DrewAtLeast(n) => format!("you drew {n} or more cards this way"),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
-        ThisWayWording::ItIs => format!("it put is {what}"),
+        ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -7431,6 +7432,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("with counters".to_string());
         }
         Some(mtg_core::card::CounterQual::Any) => words.push("with counter".to_string()),
+        Some(mtg_core::card::CounterQual::Kind(k)) if f.counter_many => {
+            words.push(format!("with {} counters", k.name()));
+        }
         Some(mtg_core::card::CounterQual::Kind(k)) => {
             words.push(format!("with {} counter", k.name()));
         }

@@ -10410,6 +10410,29 @@ impl P {
         // `that card put is enchantment card`: "If that card is an
         // enchantment card" (Summoner's Grimoire): the card the resolution
         // just put onto the battlefield.
+        // `it exiled is creature card`: "If it's a creature card"
+        // (Graveyard Shovel): the one card the resolution moved so.
+        if self.at_word("it")
+            && self.word_at(2).as_deref() == Some("is")
+            && self
+                .word_at(1)
+                .and_then(|w| this_way_verb(&w))
+                .is_some_and(|v| v != mtg_core::card::ThisWay::PutOntoBattlefield)
+        {
+            let verb = self
+                .word_at(1)
+                .and_then(|w| this_way_verb(&w))
+                .expect("checked");
+            self.pos += 3;
+            let (filter, card) = self.this_way_what()?;
+            return Ok(ThisWayCond {
+                verb,
+                filter,
+                card,
+                negated: false,
+                wording: ThisWayWording::ItIs,
+            });
+        }
         let it = self.at_words(&["it", "put", "is"]);
         if it || self.eat_words(&["that", "card", "put", "is"]) {
             if it {
@@ -10529,8 +10552,12 @@ impl P {
         let at_least_one = self.eat_words(&["at", "least", "one"]);
         let (filter, card) = self.this_way_what()?;
         let wording = if at_least_one {
-            self.expect_word("was")?;
-            ThisWayWording::AtLeastOne
+            if self.eat_word("is") {
+                ThisWayWording::AtLeastOneIs
+            } else {
+                self.expect_word("was")?;
+                ThisWayWording::AtLeastOne
+            }
         } else if self.eat_word("is") {
             // `creature an opponent controls is excess damaged this way`
             // (The Last Agni Kai).
@@ -11824,7 +11851,12 @@ impl P {
         if self.at_word("if")
             && (self.this_way_ahead()
                 || self.at_words(&["if", "that", "card", "put", "is"])
-                || self.at_words(&["if", "it", "put", "is"]))
+                || self.at_words(&["if", "it", "put", "is"])
+                || (self.word_at(1).as_deref() == Some("it")
+                    && self.word_at(3).as_deref() == Some("is")
+                    && self
+                        .word_at(2)
+                        .is_some_and(|w| crate::ast::this_way_verb(&w).is_some())))
         {
             self.pos += 1;
             let cond = self.this_way_cond()?;
@@ -20957,6 +20989,14 @@ impl P {
             && (self.word_at(1).as_deref() == Some("counter")
                 || (matches!(self.peek_at(1), Some(Tok::Pt { signed: true, .. }))
                     && self.word_at(2).as_deref() == Some("counter"))
+                // `with -1/-1 counters`, `with oil counters`: "with oil
+                // counters on it" (`counter_many`).
+                || (matches!(self.peek_at(1), Some(Tok::Pt { signed: true, .. }))
+                    && self.word_at(2).as_deref() == Some("counters"))
+                || (self.word_at(2).as_deref() == Some("counters")
+                    && self.word_at(1).is_some_and(|w| {
+                        w != "loyalty" && CounterKind::NAMED.iter().any(|(n, _)| *n == w)
+                    }))
                 // "with an oil counter on it": a named kind.
                 || (self.word_at(2).as_deref() == Some("counter")
                     && self.word_at(1).is_some_and(|w| {
@@ -23604,7 +23644,15 @@ impl P {
                     f.status.counter = Some(if self.eat_word("counter") {
                         mtg_core::card::CounterQual::Any
                     } else {
-                        mtg_core::card::CounterQual::Kind(self.counter_kind()?)
+                        let k = self.counter_kind()?;
+                        // `with oil counters`: "with oil counters on it"
+                        // (Cinderslash Ravager); wording only.
+                        if self.pos > 0
+                            && matches!(&self.toks[self.pos - 1].tok, Tok::Word(w) if w == "counters")
+                        {
+                            f.counter_many = true;
+                        }
+                        mtg_core::card::CounterQual::Kind(k)
                     });
                 }
                 // "with toxic" (CR 702.164), not "with toxic 1".

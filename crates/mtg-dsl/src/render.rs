@@ -4083,6 +4083,22 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         let each: Vec<String> = subs.iter().map(|s| with_article(s)).collect();
         return format!("creature{you} that's {}", or_list(&each));
     }
+    // `thatare legendary artifact or creature or enchantment`: "legendary
+    // permanent that's an artifact, creature, or enchantment" (Bounty
+    // Agent).
+    if f.that_are && !plural_form && f.supertypes == [Supertype::Legendary] {
+        let g = Filter {
+            that_are: false,
+            ..f.clone()
+        };
+        let p = filter_phrase(&g, card, false);
+        if let Some(rest) = p.strip_prefix("legendary ")
+            && rest.contains(" or ")
+            && !rest.contains("legendary")
+        {
+            return format!("legendary permanent that's {}", with_article(rest));
+        }
+    }
     // "two target creatures controlled by the same opponent": the
     // opponent is in the relation.
     if f.same == Some(SameRef::SameOpponent) && f.who.is_some() {
@@ -4926,7 +4942,14 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             mtg_core::card::CounterQual::Kind(k) => format!("{} ", counter_name(k)),
         };
         if plural_form {
-            let _ = write!(s, " with {kind}counters on them");
+            // `thatare creature with -1/-1 counter`: "creatures that have
+            // -1/-1 counters on them" (Dust).
+            let with = if f.that_are { "that have" } else { "with" };
+            let _ = write!(s, " {with} {kind}counters on them");
+        } else if f.counter_many {
+            // `with oil counters`: "with oil counters on it" (Cinderslash
+            // Ravager).
+            let _ = write!(s, " with {kind}counters on it");
         } else {
             let a = if article(&kind) == "an" { "an" } else { "a" };
             // `thatare creature with -1/-1 counter`: "creature that has a
@@ -5636,7 +5659,15 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
             || f.not_types == [CardType::Land, CardType::Instant, CardType::Sorcery])
         && f.types.is_empty()
     {
-        return with_article(&format!("{} card", card_filter_phrase(f, card)));
+        let p = card_filter_phrase(f, card);
+        // "a nonland permanent card with mana value X or less" (Genesis
+        // Hydra): the quality after the noun.
+        if let Some((kind, quality)) = p.split_once(" with ")
+            && let Some(q) = quality.strip_suffix(" permanent")
+        {
+            return with_article(&format!("{kind} permanent card with {q}"));
+        }
+        return with_article(&format!("{p} card"));
     }
     let p = filter_phrase(f, card, false);
     let p = p.strip_suffix(" permanent").unwrap_or(&p);
@@ -5657,6 +5688,11 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
     {
         // "a card with a kicker ability" (Coralhelm Chronicler): no type.
         format!("a card with {quality}")
+    } else if f.or.is_none()
+        && let Some(kind) = p.strip_suffix(" of the chosen type")
+    {
+        // "a creature card of the chosen type" (Icon of Ancestry).
+        with_article(&format!("{kind} card of the chosen type"))
     } else if f.or.is_none()
         && let Some((kind, quality)) = p.split_once(" with ")
     {
@@ -8837,6 +8873,16 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if matches!(e, Effect::Amass { .. }) {
                     ctx.source_mentioned = false;
                 }
+                // "When Elenda dies, create X ... tokens with lifelink,
+                // where X is Elenda's power": a legendary card that died
+                // is named again ("its" would be the tokens').
+                if matches!(e, Effect::CreateToken { .. })
+                    && matches!(ctx.trigger, Some(Trigger::Dies(TriggerObj::This)))
+                    && ctx.card.pronoun.is_none()
+                    && !this_ref(ctx.card).starts_with("this ")
+                {
+                    ctx.source_mentioned = false;
+                }
                 // "{T}, Put a stun counter on Jessica Jones: Exile the top X
                 // cards of your library, where X is Jessica Jones's power":
                 // named only in the cost, the source is named again.
@@ -9511,6 +9557,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && (objs == "that player" || objs.starts_with("that player and "))
                 {
                     objs.replace_range(..11, "that player or planeswalker");
+                }
+                // "deals 1 damage to each of up to one target creature, up
+                // to one target player, and/or up to one target
+                // planeswalker" (Volatile Arsonist): three optional single
+                // targets of different kinds.
+                if to.len() >= 3
+                    && objs.starts_with("up to one target ")
+                    && objs.matches("up to one target ").count() == to.len()
+                    && let Some(i) = objs.rfind(", and up to one target ")
+                {
+                    objs.replace_range(i..i + ", and".len(), ", and/or");
+                    objs.insert_str(0, "each of ");
                 }
                 objs
             };
@@ -11710,7 +11768,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     word
                 };
-                if *shuffle {
+                if *shuffle && *rest_revealed {
+                    // `rest shuffle revealed`: "Then shuffle the rest into
+                    // your library." (Genesis Hydra); fixed up below.
+                    format!("{DIG_SHUFFLE}\u{1}")
+                } else if *shuffle {
                     // "Then shuffle.": fixed up below.
                     DIG_SHUFFLE.to_string()
                 } else if *rest_graveyard {
@@ -12299,12 +12361,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "That permanent gains \"When this permanent leaves the
                     // battlefield, ...\"" (Terminal Velocity).
                     quoted_as(ability, ctx.card, &[], ctx.lookup)
+                } else if *to == Recipient::EachPermanentYouControl
+                    || matches!(*to, Recipient::Group(i)
+                        if ctx.card.groups.get(usize::from(i)).is_some_and(|g| {
+                            g.types.is_empty() && g.any_types.is_empty() && g.subtypes.is_empty()
+                        }))
+                {
+                    // "Until end of turn, permanents you control gain
+                    // \"{T}: This permanent deals 1 damage to any target.\""
+                    // (Flame Fusillade).
+                    quoted_as(ability, ctx.card, &[], ctx.lookup)
                 } else {
                     quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
                 }
             });
-            Clause::with_subject(*to, s, format!("{} {q}", ctx.verb(*to, "gains", "gain")))
-                .until_eot()
+            // "Until end of turn, any number of target creatures each gain
+            // \"Whenever this creature attacks, ...\"" (Launch the Fleet).
+            let verb = if s.starts_with("any number of target ") && q.starts_with('"') {
+                "each gain"
+            } else {
+                ctx.verb(*to, "gains", "gain")
+            };
+            Clause::with_subject(*to, s, format!("{verb} {q}")).until_eot()
         }
         Effect::ReturnChosen { count, filter, who } => {
             let what = if *count == Num::N(1) {
@@ -12489,10 +12567,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     count_words(Num::N(u32::from(*combats)), "one")
                 )
             };
-            let then = if *main {
-                " followed by an additional main phase"
-            } else {
+            // "there is an additional combat phase after this phase,
+            // followed by an additional main phase" in a spell's text
+            // (Overpowering Attack); a trigger's runs on (All-Out Assault).
+            let then = if !*main {
                 ""
+            } else if !*leading && ctx.trigger.is_none() {
+                ", followed by an additional main phase"
+            } else {
+                " followed by an additional main phase"
             };
             if *leading {
                 let m = if *main_phase { "main " } else { "" };
@@ -20330,11 +20413,20 @@ fn dig_shuffle_fix(text: String) -> String {
     if !text.contains(DIG_SHUFFLE) {
         return text;
     }
-    text.replace(". Then put \u{0}", ". Then shuffle")
-        .replace(". Put \u{0}", ". Then shuffle")
-        .replace(" and \u{0}", ", then shuffle")
-        .replace(", then put \u{0}", ", then shuffle")
-        .replace('\u{0}', "shuffle")
+    text.replace(
+        ". Then put \u{0}\u{1}",
+        ". Then shuffle the rest into your library",
+    )
+    .replace(
+        ". Put \u{0}\u{1}",
+        ". Then shuffle the rest into your library",
+    )
+    .replace('\u{1}', "")
+    .replace(". Then put \u{0}", ". Then shuffle")
+    .replace(". Put \u{0}", ". Then shuffle")
+    .replace(" and \u{0}", ", then shuffle")
+    .replace(", then put \u{0}", ", then shuffle")
+    .replace('\u{0}', "shuffle")
 }
 
 /// What an `instead` sentence checks, as printed after "If".
@@ -20598,13 +20690,18 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             format!("{what} is {verb} this way")
         }
         // "If at least one creature card was exiled this way".
-        ThisWayWording::AtLeastOne => {
+        ThisWayWording::AtLeastOne | ThisWayWording::AtLeastOneIs => {
             let what = match (&c.filter, c.card) {
                 (None, _) => "card".to_string(),
                 (Some(f), true) => cards_phrase(f, card, false),
                 (Some(f), false) => filter_phrase(f, card, false),
             };
-            format!("at least one {what} was {verb} this way")
+            let tense = if c.wording == ThisWayWording::AtLeastOne {
+                "was"
+            } else {
+                "is"
+            };
+            format!("at least one {what} {tense} {verb} this way")
         }
         ThisWayWording::You if c.verb == mtg_core::card::ThisWay::PutInHand && c.negated => {
             "you put no cards into your hand this way".to_string()
@@ -21605,8 +21702,12 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             && c.subject.is_none()
             && clauses[i - 1].subject.is_none()
             && s.joins.get(i - 1) == Some(&Join::And)
-            && clauses[i - 1].text.starts_with("exile target ")
-            && c.text.starts_with("exile the top ")
+            && (clauses[i - 1].text.starts_with("exile target ")
+                && c.text.starts_with("exile the top ")
+                // "Exile this artifact and all cards from all graveyards."
+                // (Silent Gravestone).
+                || clauses[i - 1].text.starts_with("exile this ")
+                    && c.text == "exile all cards from all graveyards")
         {
             // "Exile target nonland permanent and the top card of your
             // library." (Suspend Aggression).
@@ -21615,7 +21716,18 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             && c.text.starts_with("gains \"")
             && clauses[i - 1].text.starts_with("gains ")
         {
-            // "gains deathtouch and \"When this creature dies, ...\"".
+            // "gains deathtouch and \"When this creature dies, ...\"";
+            // after two keywords a list: "gains trample, wither, and
+            // \"When this creature attacks, ...\"" (Tower Above).
+            let prev = &clauses[i - 1].text;
+            if let Some((_, b)) = prev.split_once(" and ")
+                && !b.contains(" and ")
+                && !prev.contains([',', '"'])
+                && out.ends_with(&format!(" and {b} and "))
+            {
+                out.truncate(out.len() - format!(" and {b} and ").len());
+                let _ = write!(out, ", {b}, and ");
+            }
             &c.text["gains ".len()..]
         } else if same_subject
             && c.text.starts_with("gain \"")
@@ -28657,6 +28769,14 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
                         t = t.replace("its power", &format!("{}'s power", this_ref(card)));
                         // "Activate only if this land entered this turn".
                         t = t.replace("it entered", &format!("this {noun} entered"));
+                        // "Activate only if this creature doesn't have
+                        // defender" (Surge Engine).
+                        t = t.replace("it doesn't", &format!("this {noun} doesn't"));
+                    }
+                    // "Activate only if you have exactly seven cards in
+                    // hand." (Magus of the Library).
+                    if matches!(c, StaticCond::HandExactly(_)) {
+                        t = t.replace(" cards in your hand", " cards in hand");
                     }
                     if *c == StaticCond::BeingBlocked {
                         t = t.replace("blocking it", &format!("blocking this {noun}"));
@@ -32859,7 +32979,51 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if card.keywords.contains(&Keyword::Fuse) {
         lines.push("Fuse".to_string());
     }
-    lines.join("\n")
+    lines
+        .iter()
+        .map(|l| nest_quotes(l))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// A quotation inside a quotation takes single quotes ("create a 3/3
+/// blue Fish creature token with "When this token dies, create a 6/6
+/// blue Whale creature token with 'When this token dies, ...'"", Reef
+/// Worm; "You get an emblem with "Islands you control have '{T}: Draw a
+/// card.'"", Mu Yanling, Sky Dancer). A quoted ability renders its own
+/// quotes as double ones; this turns those inside another into single
+/// ones, and drops the sentence's period after the outer quotation the
+/// inner one already closed ("...token.'"").
+fn nest_quotes(line: &str) -> String {
+    if line.matches('"').count() < 4 {
+        return line.to_string();
+    }
+    let mut out = String::with_capacity(line.len());
+    let mut depth = 0usize;
+    let mut nested = false;
+    let mut prev: Option<char> = None;
+    for c in line.chars() {
+        if c == '"' {
+            // A quote after a space (or at the start) opens; any other
+            // closes the innermost open quotation.
+            let opens = depth == 0 || prev.is_none_or(|p| p.is_whitespace() || p == '(');
+            if opens {
+                depth += 1;
+                out.push(if depth >= 2 { '\'' } else { '"' });
+                nested |= depth >= 2;
+            } else {
+                out.push(if depth >= 2 { '\'' } else { '"' });
+                depth = depth.saturating_sub(1);
+            }
+        } else {
+            out.push(c);
+        }
+        prev = Some(c);
+    }
+    if nested {
+        out = out.replace(".'\".", ".'\"");
+    }
+    out
 }
 
 /// Cleave (CR 702.148a): `full` with the words `cut` lacks in square

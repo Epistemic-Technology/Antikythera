@@ -1807,6 +1807,20 @@ impl Runner {
         {
             def = st.pool.get(*f);
         }
+        // `cast "Grind // Dust" from graveyard targeting ...`: a split card
+        // in the graveyard is cast as its aftermath half (CR 702.127a).
+        if def.name == name
+            && st
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Graveyard)
+            && let Some(f) = def
+                .faces
+                .iter()
+                .find(|f| st.pool.get(**f).keywords.contains(Keyword::Aftermath))
+        {
+            def = st.pool.get(*f);
+        }
         let Some(modes) = def.modes() else {
             if mode.is_some() {
                 return fail(line, format!("\"{name}\" is not modal"));
