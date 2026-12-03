@@ -1045,9 +1045,7 @@ impl Fmt {
                 if *artifact { "artifact " } else { "" },
                 if *effect { " by an effect" } else { "" }
             ),
-            Replaces::PlusCounters {
-                on, you: false, ..
-            } => {
+            Replaces::PlusCounters { on, you: false, .. } => {
                 format!("+1/+1 counters put on {}", filter(on))
             }
             Replaces::PlusCounters { on, you: true, .. } => {

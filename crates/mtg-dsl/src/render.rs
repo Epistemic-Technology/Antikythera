@@ -2835,9 +2835,7 @@ impl<'a> Ctx<'a> {
             Recipient::OwnerOf(_) => "its owner".to_string(),
             // "When Kozilek is put into a graveyard from anywhere, its owner
             // shuffles their graveyard into their library."
-            Recipient::SourceOwner
-                if matches!(self.trigger, Some(Trigger::ThisToGraveyard)) =>
-            {
+            Recipient::SourceOwner if matches!(self.trigger, Some(Trigger::ThisToGraveyard)) => {
                 "its owner".to_string()
             }
             // "Gandalf's owner".
@@ -4102,7 +4100,13 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         let each: Vec<String> = subs
             .iter()
             .enumerate()
-            .map(|(i, s)| if i > 0 && f.or_list { s.clone() } else { with_article(s) })
+            .map(|(i, s)| {
+                if i > 0 && f.or_list {
+                    s.clone()
+                } else {
+                    with_article(s)
+                }
+            })
             .collect();
         return format!("creature{you} that's {}", or_list(&each));
     }
@@ -4134,7 +4138,13 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             let names: Vec<String> = subs
                 .iter()
                 .enumerate()
-                .map(|(i, s)| if i > 0 && f.or_list { s.clone() } else { with_article(s) })
+                .map(|(i, s)| {
+                    if i > 0 && f.or_list {
+                        s.clone()
+                    } else {
+                        with_article(s)
+                    }
+                })
                 .collect();
             return format!(
                 "{}creature you control that's {}",
@@ -24179,7 +24189,11 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
             // "Whenever this creature blocks, prevent all combat damage
             // that would be dealt to and dealt by it this turn." (Goblin
             // Snowman): the source the trigger named.
-            if this_turn && ctx.trigger.is_some() && ctx.source_mentioned && what == this_ref(ctx.card) {
+            if this_turn
+                && ctx.trigger.is_some()
+                && ctx.source_mentioned
+                && what == this_ref(ctx.card)
+            {
                 what = it_obj(ctx.card).to_string();
             }
             format!("Prevent all {kind} that would be dealt to and dealt by {what}{turn}.")
@@ -25972,8 +25986,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // subjects, the plural verb.
         let body = if filter.and_you
             && f.relation == Relation::This
-            && let Some(rest) = body
-                .strip_prefix(&format!("{} has ", this_ref(card)))
+            && let Some(rest) = body.strip_prefix(&format!("{} has ", this_ref(card)))
         {
             format!("{} have {rest}", this_ref(card))
         } else {
