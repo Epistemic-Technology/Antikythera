@@ -540,6 +540,7 @@ impl Decompiler<'_> {
             and_this: false,
             and_or: false,
             and_list: false,
+            or_list: false,
             that_are: false,
             all_word: false,
             exiled_it: false,
@@ -3827,6 +3828,7 @@ impl Decompiler<'_> {
                 CoreReplaces::PlusCounters { on, you } => Replaces::PlusCounters {
                     on: self.filter(on),
                     you: *you,
+                    named: false,
                 },
                 CoreReplaces::TappedForMana { what } => Replaces::TappedForMana {
                     what: self.filter(what),

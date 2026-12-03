@@ -1814,6 +1814,11 @@ pub struct Filter {
     /// after "each" ("put a +1/+1 counter on each Pest, Bat, and Spider
     /// you control"); wording only.
     pub and_list: bool,
+    /// `orlist Ninja or Rogue creature you control`: in the plural, the
+    /// alternatives joined "or" as adjectives of the shared type ("one or
+    /// more Ninja or Rogue creatures you control", Prosperous Thief);
+    /// wording only.
+    pub or_list: bool,
     /// `thatare andor creature or Vehicle you control` in a count: "the
     /// number of permanents you control that are creatures and/or
     /// Vehicles" (Collision Course); wording only.
@@ -2077,6 +2082,9 @@ pub enum CombatRef {
     /// `blocking or blocked by this`: "blocking or blocked by this
     /// creature".
     BlockingOrBlockedByThis,
+    /// `blocking or blocked by it`: "blocking or blocked by it" (the
+    /// source, named before: Steadfast Armasaur).
+    BlockingOrBlockedByIt,
     /// `crewed it`: "that crewed it this turn" (CR 702.122).
     CrewedIt,
     /// `saddled it`: "that saddled it this turn" (CR 702.171).
@@ -5249,6 +5257,12 @@ pub enum Replaces {
     PlusCounters {
         on: Filter,
         you: bool,
+        /// `: double on it`, `: plus one on that creature` (rendering
+        /// only): the other of the two ways Oracle names the creature,
+        /// "twice that many +1/+1 counters are put on it instead"
+        /// (Corpsejack Menace), "that many plus one +1/+1 counters are put
+        /// on that creature instead" (Conclave Mentor).
+        named: bool,
     },
     /// `counters put on permanent you control` ("If one or more counters
     /// would be put on ..."), `counters put by effect on ...` ("If an
