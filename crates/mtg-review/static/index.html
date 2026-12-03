@@ -174,11 +174,6 @@
     <div id="pos"></div>
     <label><input type="checkbox" id="showText"> card text</label>
     <label title="The board as text, as the model in seat 1 is given it"><input type="checkbox" id="showModel"> model's view</label>
-    <select id="redact" title="Whose hidden cards to show">
-      <option value="">both hands</option>
-      <option value="0">as P1 sees it</option>
-      <option value="1">as P2 sees it</option>
-    </select>
     </div>
   </div>
   <div id="board"></div>
@@ -238,8 +233,7 @@ async function openGame(id, step) {
   gameId = id;
   for (const e of $("games").querySelectorAll(".game")) e.classList.toggle("sel", e.dataset.id === id);
   $("board").textContent = "Replaying…";
-  const redact = $("redact").value;
-  const r = await fetch(`/api/games/${encodeURIComponent(id)}/replay${redact ? "?redact=" + redact : ""}`);
+  const r = await fetch(`/api/games/${encodeURIComponent(id)}/replay`);
   if (!r.ok) {
     replay = null; steps = [];
     $("title").textContent = id;
@@ -326,7 +320,7 @@ function zone(label, objs, before, html, empty) {
 
 function findObj(id) {
   const b = steps[i].board;
-  const all = [...b.battlefield, ...b.stack, ...b.command, ...b.players.flatMap(p => [...(p.hand || []), ...p.graveyard, ...p.exile])];
+  const all = [...b.battlefield, ...b.stack, ...b.command, ...b.players.flatMap(p => [...p.hand, ...p.graveyard, ...p.exile])];
   return all.find(o => o.id === id);
 }
 
@@ -374,7 +368,7 @@ function seatHtml(n, s, prev) {
     ${s.decision && s.decision.player === n ? `<span class="tag hot">deciding</span>` : ""}
     ${p.lost ? `<span class="tag hot">lost</span>` : ""}</div>`;
   const zones = [
-    p.hand ? zone("hand", p.hand, was && was.hand, cardHtml, "empty") : zone("hand", [], null, cardHtml, `${p.hand_count} hidden`),
+    zone("hand", p.hand, was && was.hand, cardHtml, "empty"),
     zone("lands", mine.filter(isLand), before, miniHtml),
     zone("permanents", mine.filter(o => !isLand(o)), before, cardHtml),
   ];
@@ -493,7 +487,6 @@ $("nextTurn").onclick = () => turnStep(1);
 $("scrub").oninput = (e) => go(+e.target.value);
 $("showText").onchange = () => go(i);
 $("showModel").onchange = () => go(i);
-$("redact").onchange = () => gameId && openGame(gameId, i);
 $("hideQuiet").onchange = (e) => $("timeline").classList.toggle("hideQuiet", e.target.checked);
 $("tabGames").onclick = () => showTab("games");
 $("tabTimeline").onclick = () => showTab("timeline");

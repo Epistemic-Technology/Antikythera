@@ -10,7 +10,6 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Json};
 use axum::routing::get;
 use mtg_core::card::CardPool;
-use mtg_core::ids::PlayerId;
 
 use crate::{ReplayCache, Store};
 
@@ -70,16 +69,7 @@ async fn game(State(app): State<Arc<App>>, Path(id): Path<String>) -> impl IntoR
     }
 }
 
-async fn replay(
-    State(app): State<Arc<App>>,
-    Path(id): Path<String>,
-    Query(q): Query<HashMap<String, String>>,
-) -> impl IntoResponse {
-    let redact = q
-        .get("redact")
-        .and_then(|s| s.parse::<u8>().ok())
-        .filter(|p| *p < 2)
-        .map(PlayerId);
+async fn replay(State(app): State<Arc<App>>, Path(id): Path<String>) -> impl IntoResponse {
     refresh(&app);
     let (meta, rec) = match app.store.get(&id) {
         Ok(Some(found)) => found,
@@ -88,8 +78,7 @@ async fn replay(
     };
     let pool = app.pool.clone();
     let built = tokio::task::spawn_blocking(move || {
-        app.cache
-            .get_or_build(&id, redact, || crate::replay(&pool, &rec, redact))
+        app.cache.get_or_build(&id, || crate::replay(&pool, &rec))
     })
     .await;
     match built {

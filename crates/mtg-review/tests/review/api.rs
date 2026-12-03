@@ -106,7 +106,7 @@ async fn a_game_is_its_row_and_its_record() {
 }
 
 #[tokio::test]
-async fn a_replay_is_served_whole_or_from_one_seat() {
+async fn a_replay_is_served_with_both_hands() {
     let (_dir, app) = served("replay");
     let rec = &games()[0];
     let full = json(&app, "/api/games/game-0/replay").await;
@@ -119,19 +119,9 @@ async fn a_replay_is_served_whole_or_from_one_seat() {
     assert!(steps[0]["board"]["players"][1]["hand"].is_array());
     assert!(!full["replay"]["cards"].as_object().unwrap().is_empty());
 
-    for (seat, hidden) in [(0, 1), (1, 0)] {
-        let one = json(&app, &format!("/api/games/game-0/replay?redact={seat}")).await;
-        for step in one["replay"]["steps"].as_array().unwrap() {
-            assert!(step["board"]["players"][seat]["hand"].is_array());
-            assert!(step["board"]["players"][hidden]["hand"].is_null());
-        }
-    }
-    // A seat that does not exist, or no seat, redacts nothing.
-    for query in ["redact=2", "redact=", "redact=both"] {
-        let one = json(&app, &format!("/api/games/game-0/replay?{query}")).await;
-        assert_eq!(one, full, "{query}");
-    }
-    // The second request for a view is the cached one, and the same.
+    // The page has no seat's view to ask for; a query changes nothing.
+    assert_eq!(json(&app, "/api/games/game-0/replay?redact=0").await, full);
+    // The second request is the cached replay, and the same.
     assert_eq!(json(&app, "/api/games/game-0/replay").await, full);
 
     let (status, _, _) = get(&app, "/api/games/game-9/replay").await;

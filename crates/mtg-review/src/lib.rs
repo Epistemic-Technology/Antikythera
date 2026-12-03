@@ -342,8 +342,7 @@ pub struct Seat {
     pub life: i32,
     pub library: usize,
     pub hand_count: usize,
-    /// `None` when this seat's hand is redacted.
-    pub hand: Option<Vec<Obj>>,
+    pub hand: Vec<Obj>,
     pub graveyard: Vec<Obj>,
     pub exile: Vec<Obj>,
     /// Mana in the pool, as cost symbols (`{R}{R}{C}`).
@@ -363,7 +362,7 @@ pub struct Board {
 }
 
 /// What a reviewer sees at one step: the decision taken from this state
-/// and the state itself (both hands unless redacted).
+/// and the state itself, with both hands: a reviewer sees everything.
 #[derive(Clone, Debug, Serialize)]
 pub struct Snapshot {
     pub index: usize,
@@ -536,23 +535,20 @@ fn obj(state: &GameState, v: &ObjectView) -> Obj {
     out
 }
 
-fn board(state: &GameState, redact: Option<PlayerId>) -> Board {
-    let viewer = redact.unwrap_or(PlayerId(0));
-    let view = state.observe(viewer);
-    // A reviewer who redacts nothing sees the other hand too.
-    let other = redact.is_none().then(|| state.observe(PlayerId(1)));
+fn board(state: &GameState) -> Board {
+    let view = state.observe(PlayerId(0));
+    // A view holds its own seat's hand; the other hand is in the other's.
+    let other = state.observe(PlayerId(1));
     let objs = |list: &[ObjectView]| list.iter().map(|v| obj(state, v)).collect::<Vec<_>>();
     let players = view
         .players
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let hand = p.hand.as_ref().or_else(|| {
-                other
-                    .as_ref()
-                    .and_then(|o| o.players.get(i))
-                    .and_then(|o| o.hand.as_ref())
-            });
+            let hand = p
+                .hand
+                .as_ref()
+                .or_else(|| other.players.get(i).and_then(|o| o.hand.as_ref()));
             let mut mana = mana_text(&p.mana_pool);
             if p.restricted_mana.total() > 0 {
                 mana.push_str(" restricted ");
@@ -562,7 +558,7 @@ fn board(state: &GameState, redact: Option<PlayerId>) -> Board {
                 life: p.life,
                 library: p.library_count,
                 hand_count: p.hand_count,
-                hand: hand.map(|h| objs(h)),
+                hand: hand.map(|h| objs(h)).unwrap_or_default(),
                 graveyard: objs(&p.graveyard),
                 exile: objs(&p.exile),
                 mana,
@@ -614,10 +610,9 @@ fn snapshot(
     chosen: Option<u32>,
     note: Option<&DecisionNote>,
     cursor: &mut usize,
-    redact: Option<PlayerId>,
 ) -> Snapshot {
     let state = engine.state();
-    let viewer = redact.unwrap_or(PlayerId(0));
+    let viewer = PlayerId(0);
     let events: Vec<String> = state.log[*cursor..]
         .iter()
         .filter_map(|e| mtg_core::event_text::describe(state, e, viewer))
@@ -644,7 +639,7 @@ fn snapshot(
         priority: state.priority.0,
         decision,
         events,
-        board: board(state, redact),
+        board: board(state),
         text: state.describe(viewer),
         over,
     }
@@ -658,7 +653,7 @@ fn card_table(pool: &CardPool, steps: &[Snapshot]) -> BTreeMap<u32, CardInfo> {
         let seats = b
             .players
             .iter()
-            .flat_map(|p| p.hand.iter().flatten().chain(&p.graveyard).chain(&p.exile));
+            .flat_map(|p| p.hand.iter().chain(&p.graveyard).chain(&p.exile));
         for o in seats
             .chain(&b.battlefield)
             .chain(&b.stack)
@@ -681,9 +676,8 @@ fn card_table(pool: &CardPool, steps: &[Snapshot]) -> BTreeMap<u32, CardInfo> {
 }
 
 /// Re-simulate a record into one snapshot per recorded action plus the
-/// final state. `redact` hides one seat's hidden information from the
-/// other.
-pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord, redact: Option<PlayerId>) -> Result<Replay> {
+/// final state.
+pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord) -> Result<Replay> {
     let config = rec
         .config(pool, true)
         .context("the record names a card not in the corpus")?;
@@ -698,7 +692,6 @@ pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord, redact: Option<PlayerId>) 
             Some(*a),
             notes.get(&i).copied(),
             &mut cursor,
-            redact,
         ));
         engine
             .step(*a)
@@ -710,7 +703,6 @@ pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord, redact: Option<PlayerId>) 
         None,
         None,
         &mut cursor,
-        redact,
     ));
     Ok(Replay {
         kind: "game",
@@ -719,33 +711,32 @@ pub fn replay(pool: &Arc<CardPool>, rec: &GameRecord, redact: Option<PlayerId>) 
     })
 }
 
-type CacheKey = (String, Option<u8>);
-
-/// Replays cached per game id (and redaction).
+/// Replays cached per game id.
 #[derive(Default)]
 pub struct ReplayCache {
-    inner: Mutex<HashMap<CacheKey, Arc<Replay>>>,
+    inner: Mutex<HashMap<String, Arc<Replay>>>,
 }
 
 impl ReplayCache {
     pub fn get_or_build(
         &self,
         id: &str,
-        redact: Option<PlayerId>,
         build: impl FnOnce() -> Result<Replay>,
     ) -> Result<Arc<Replay>> {
-        let key = (id.to_string(), redact.map(|p| p.0));
-        if let Some(v) = self.inner.lock().expect("cache").get(&key) {
+        if let Some(v) = self.inner.lock().expect("cache").get(id) {
             return Ok(v.clone());
         }
         let v = Arc::new(build()?);
-        self.inner.lock().expect("cache").insert(key, v.clone());
+        self.inner
+            .lock()
+            .expect("cache")
+            .insert(id.to_string(), v.clone());
         Ok(v)
     }
 
     /// Forget a game whose record file changed.
     pub fn forget(&self, id: &str) {
-        self.inner.lock().expect("cache").retain(|k, _| k.0 != id);
+        self.inner.lock().expect("cache").remove(id);
     }
 }
 
@@ -784,7 +775,7 @@ mod tests {
         assert_eq!(store.list("nothing", 10).unwrap().len(), 0);
         let (_, again) = store.get("g1").unwrap().unwrap();
         assert_eq!(again.actions, rec.actions);
-        let played = replay(&pool, &rec, None).unwrap();
+        let played = replay(&pool, &rec).unwrap();
         let snaps = &played.steps;
         assert_eq!(snaps.len(), rec.actions.len() + 1);
         assert!(snaps.last().unwrap().over.is_some());
@@ -793,9 +784,9 @@ mod tests {
             Some(rec.actions[0])
         );
         // Both hands are visible to a reviewer.
-        assert!(snaps[0].board.players[1].hand.is_some());
+        assert_eq!(snaps[0].board.players[1].hand.len(), 7);
         // Every card on the board is in the table, with its printed text.
-        let hand = snaps[0].board.players[0].hand.as_ref().unwrap();
+        let hand = &snaps[0].board.players[0].hand;
         assert!(hand.iter().all(|o| played.cards.contains_key(&o.card)));
         assert!(
             played

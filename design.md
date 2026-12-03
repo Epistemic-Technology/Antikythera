@@ -1465,9 +1465,9 @@ sequence of step snapshots for a game. Snapshots are produced by
 re-simulating the record with `mtg-core`, which is deterministic, so
 nothing but the record is persisted. Each snapshot is the full public
 state plus, for the review view, both players' hidden information (a
-reviewer is allowed to see everything; a `redact` flag hides one side for
-reviewing play from a single seat). Snapshots for a game are cached in
-memory after first request.
+reviewer is allowed to see everything; the single-seat view this section
+first planned was removed on 2026-12-03, see the status below). Snapshots
+for a game are cached in memory after first request.
 
 **Playback UI.** A single-page app served by the same binary:
 
@@ -1545,6 +1545,15 @@ page keys, the whole turn's events with the current step marked, a
 model's recorded reasoning and token counts beside its decision, and
 marks for what is new in a zone since the step before. The address
 carries the game and step (`#g=<id>&s=<n>`).
+
+Status 2026-12-03: tests, and no redaction. The router is in the library
+(`mtg_review::server::router`) so `tests/review` calls the API without a
+socket; the tests cover the replay, the store, and the API over three
+sim games, and `replay-shape.txt` lists the replay's field paths, which
+the page reads by name. The `redact` option is gone from `replay`, the
+`/replay` endpoint, and the page: its test showed a seat's view still
+listing every option the other seat had, and a reviewer has no use for a
+one-seat view. A replay always holds both hands.
 
 **Milestones.** The `GameRecord` format and deterministic re-simulation
 land in M1, since that is when determinism exists and when the CLI

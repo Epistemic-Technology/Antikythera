@@ -2,9 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use mtg_core::ids::PlayerId;
 use mtg_core::record::DecisionNote;
-use mtg_review::{Obj, Replay, Snapshot, replay};
+use mtg_review::{Obj, Snapshot, replay};
 use serde_json::Value;
 
 use crate::{games, pool};
@@ -14,7 +13,7 @@ fn objects(s: &Snapshot) -> impl Iterator<Item = &Obj> {
     let b = &s.board;
     b.players
         .iter()
-        .flat_map(|p| p.hand.iter().flatten().chain(&p.graveyard).chain(&p.exile))
+        .flat_map(|p| p.hand.iter().chain(&p.graveyard).chain(&p.exile))
         .chain(&b.battlefield)
         .chain(&b.stack)
         .chain(&b.command)
@@ -23,7 +22,7 @@ fn objects(s: &Snapshot) -> impl Iterator<Item = &Obj> {
 #[test]
 fn one_step_per_action_and_the_final_state() {
     for rec in games() {
-        let played = replay(&pool(), rec, None).unwrap();
+        let played = replay(&pool(), rec).unwrap();
         assert_eq!(played.kind, "game");
         assert_eq!(played.steps.len(), rec.actions.len() + 1);
         for (i, (s, action)) in played.steps.iter().zip(&rec.actions).enumerate() {
@@ -54,7 +53,7 @@ fn one_step_per_action_and_the_final_state() {
 #[test]
 fn steps_are_in_game_order() {
     for rec in games() {
-        let played = replay(&pool(), rec, None).unwrap();
+        let played = replay(&pool(), rec).unwrap();
         // Mulligans are decided before the first turn.
         assert!(played.steps[0].turn <= 1);
         for pair in played.steps.windows(2) {
@@ -71,7 +70,7 @@ fn steps_are_in_game_order() {
 #[test]
 fn every_card_named_is_in_the_table() {
     for rec in games() {
-        let played = replay(&pool(), rec, None).unwrap();
+        let played = replay(&pool(), rec).unwrap();
         for s in &played.steps {
             for o in objects(s) {
                 let card = played
@@ -98,13 +97,13 @@ fn every_card_named_is_in_the_table() {
 #[test]
 fn the_board_is_consistent_at_every_step() {
     for rec in games() {
-        let played = replay(&pool(), rec, None).unwrap();
+        let played = replay(&pool(), rec).unwrap();
         for s in &played.steps {
             let b = &s.board;
             assert_eq!(b.players.len(), 2);
             for p in &b.players {
-                let hand = p.hand.as_ref().expect("a reviewer sees both hands");
-                assert_eq!(hand.len(), p.hand_count, "step {}", s.index);
+                // A reviewer sees both hands.
+                assert_eq!(p.hand.len(), p.hand_count, "step {}", s.index);
             }
             let mut ids = BTreeSet::new();
             for o in objects(s) {
@@ -136,8 +135,8 @@ fn the_board_is_consistent_at_every_step() {
 #[test]
 fn replaying_twice_gives_the_same_replay() {
     let rec = &games()[0];
-    let a = serde_json::to_value(replay(&pool(), rec, None).unwrap()).unwrap();
-    let b = serde_json::to_value(replay(&pool(), rec, None).unwrap()).unwrap();
+    let a = serde_json::to_value(replay(&pool(), rec).unwrap()).unwrap();
+    let b = serde_json::to_value(replay(&pool(), rec).unwrap()).unwrap();
     assert_eq!(a, b);
 }
 
@@ -153,7 +152,7 @@ fn a_models_note_is_beside_its_decision() {
         output_tokens: 40,
         ..DecisionNote::default()
     });
-    let played = replay(&pool(), &rec, None).unwrap();
+    let played = replay(&pool(), &rec).unwrap();
     for s in &played.steps {
         let note = s.decision.as_ref().and_then(|d| d.note.as_ref());
         if s.index == at {
@@ -170,130 +169,13 @@ fn a_models_note_is_beside_its_decision() {
 fn a_record_that_does_not_replay_is_an_error() {
     let mut rec = games()[0].clone();
     rec.actions[4] = 9999;
-    let err = replay(&pool(), &rec, None).unwrap_err();
+    let err = replay(&pool(), &rec).unwrap_err();
     assert!(format!("{err:#}").contains("action 4 rejected"), "{err:#}");
 
     let mut rec = games()[0].clone();
     rec.decks[0][0] = "No Such Card".to_string();
-    let err = replay(&pool(), &rec, None).unwrap_err();
+    let err = replay(&pool(), &rec).unwrap_err();
     assert!(format!("{err:#}").contains("not in the corpus"), "{err:#}");
-}
-
-/// The names of cards that only ever appear in `seat`'s hand: the ones a
-/// replay from the other seat has no way to know.
-fn held_only(full: &Replay, seat: usize) -> BTreeSet<String> {
-    let mut held = BTreeSet::new();
-    let mut seen = BTreeSet::new();
-    for s in &full.steps {
-        let b = &s.board;
-        for (i, p) in b.players.iter().enumerate() {
-            let hand = p.hand.iter().flatten();
-            if i == seat {
-                held.extend(hand.map(|o| o.name.clone()));
-            } else {
-                seen.extend(hand.map(|o| o.name.clone()));
-            }
-            seen.extend(p.graveyard.iter().chain(&p.exile).map(|o| o.name.clone()));
-        }
-        seen.extend(
-            b.battlefield
-                .iter()
-                .chain(&b.stack)
-                .chain(&b.command)
-                .map(|o| o.name.clone()),
-        );
-    }
-    held.difference(&seen).cloned().collect()
-}
-
-#[test]
-fn a_redacted_replay_shows_one_hand() {
-    for rec in games() {
-        let full = replay(&pool(), rec, None).unwrap();
-        for seat in 0..2u8 {
-            let other = usize::from(1 - seat);
-            let seen = replay(&pool(), rec, Some(PlayerId(seat))).unwrap();
-            assert_eq!(seen.steps.len(), full.steps.len());
-            for (s, f) in seen.steps.iter().zip(&full.steps) {
-                let mine = &s.board.players[usize::from(seat)];
-                let theirs = &s.board.players[other];
-                assert!(mine.hand.is_some());
-                assert!(theirs.hand.is_none(), "step {}: the other hand", s.index);
-                // What is public is the same as in the full replay.
-                assert_eq!(theirs.hand_count, f.board.players[other].hand_count);
-                assert_eq!(theirs.library, f.board.players[other].library);
-                assert_eq!(s.board.battlefield.len(), f.board.battlefield.len());
-                assert_eq!(
-                    s.decision.as_ref().map(|d| d.chosen),
-                    f.decision.as_ref().map(|d| d.chosen)
-                );
-            }
-        }
-    }
-}
-
-/// Each seat's view of each game, with the names it should not hold.
-fn seat_views() -> Vec<(u8, BTreeSet<String>, Replay)> {
-    let mut views = Vec::new();
-    for rec in games() {
-        let full = replay(&pool(), rec, None).unwrap();
-        for seat in 0..2u8 {
-            let hidden = held_only(&full, usize::from(1 - seat));
-            let seen = replay(&pool(), rec, Some(PlayerId(seat))).unwrap();
-            views.push((seat, hidden, seen));
-        }
-    }
-    let held: usize = views.iter().map(|v| v.1.len()).sum();
-    assert!(held > 0, "no game left a card in hand unplayed");
-    views
-}
-
-#[test]
-fn a_redacted_replay_does_not_name_the_hidden_hand() {
-    for (seat, hidden, seen) in seat_views() {
-        for card in seen.cards.values() {
-            assert!(
-                !hidden.contains(&card.name),
-                "seat {seat}: the card table has {}",
-                card.name
-            );
-        }
-        for s in &seen.steps {
-            for name in &hidden {
-                assert!(
-                    !s.text.contains(name.as_str()),
-                    "seat {seat}, step {}: the board text names {name}",
-                    s.index
-                );
-                assert!(
-                    !s.events.iter().any(|e| e.contains(name.as_str())),
-                    "seat {seat}, step {}: an event names {name}",
-                    s.index
-                );
-            }
-        }
-    }
-}
-
-/// Fails: the other seat's decisions list every option it had, which names
-/// the cards it could cast or discard.
-#[test]
-#[ignore = "known leak: a redacted replay lists the other seat's options"]
-fn a_redacted_replay_does_not_list_the_hidden_seats_options() {
-    for (seat, hidden, seen) in seat_views() {
-        for s in &seen.steps {
-            let Some(d) = s.decision.as_ref().filter(|d| d.player != seat) else {
-                continue;
-            };
-            for o in &d.options {
-                assert!(
-                    !hidden.iter().any(|name| o.contains(name.as_str())),
-                    "seat {seat}, step {}: an option of the other seat: {o}",
-                    s.index
-                );
-            }
-        }
-    }
 }
 
 /// Every key path in a value. Object lists share one entry (`obj`), so the
@@ -352,7 +234,7 @@ fn the_replay_has_the_shape_the_page_reads() {
     });
     let mut found = BTreeSet::new();
     for rec in std::iter::once(&rec).chain(games()) {
-        let played = replay(&pool(), rec, None).unwrap();
+        let played = replay(&pool(), rec).unwrap();
         paths(&serde_json::to_value(&played).unwrap(), "", &mut found);
     }
     let text = found.iter().fold(String::new(), |all, p| all + p + "\n");

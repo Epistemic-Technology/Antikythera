@@ -148,32 +148,29 @@ fn an_index_in_memory_leaves_the_directory_alone() {
 }
 
 #[test]
-fn the_cache_builds_a_replay_once_per_view() {
+fn the_cache_builds_a_replay_once() {
     let cache = ReplayCache::default();
     let count = Cell::new(0);
     let build = || {
         count.set(count.get() + 1);
-        replay(&pool(), &games()[0], None)
+        replay(&pool(), &games()[0])
     };
-    let a = cache.get_or_build("g1", None, build).unwrap();
-    let b = cache.get_or_build("g1", None, build).unwrap();
+    let a = cache.get_or_build("g1", build).unwrap();
+    let b = cache.get_or_build("g1", build).unwrap();
     assert_eq!(count.get(), 1);
     assert!(std::sync::Arc::ptr_eq(&a, &b));
-    // Another seat's view and another game are other entries.
-    cache
-        .get_or_build("g1", Some(mtg_core::ids::PlayerId(0)), build)
-        .unwrap();
-    cache.get_or_build("g2", None, build).unwrap();
-    assert_eq!(count.get(), 3);
-    // Forgetting a game forgets every view of it, and nothing else.
+    // Another game is another entry.
+    cache.get_or_build("g2", build).unwrap();
+    assert_eq!(count.get(), 2);
+    // Forgetting a game forgets that one.
     cache.forget("g1");
-    cache.get_or_build("g2", None, build).unwrap();
+    cache.get_or_build("g2", build).unwrap();
+    assert_eq!(count.get(), 2);
+    cache.get_or_build("g1", build).unwrap();
     assert_eq!(count.get(), 3);
-    cache.get_or_build("g1", None, build).unwrap();
-    assert_eq!(count.get(), 4);
     // A build that fails is not kept.
-    let failed = cache.get_or_build("g3", None, || anyhow::bail!("no"));
+    let failed = cache.get_or_build("g3", || anyhow::bail!("no"));
     assert!(failed.is_err());
-    cache.get_or_build("g3", None, build).unwrap();
-    assert_eq!(count.get(), 5);
+    cache.get_or_build("g3", build).unwrap();
+    assert_eq!(count.get(), 4);
 }
