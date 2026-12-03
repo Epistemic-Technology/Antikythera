@@ -1113,10 +1113,71 @@ impl GameState {
                 .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
         });
         let pool = std::sync::Arc::clone(&self.pool);
-        let Some(expr) = def.and_then(|d| pool.get(d).counts.get(i)) else {
+        let Some(expr) = def
+            .and_then(|d| pool.get(d).counts.get(i))
+            .or_else(|| self.granted_count(ctx, i))
+        else {
             return 0;
         };
         self.eval_count(expr, ctx)
+    }
+
+    /// A count the source's own definition doesn't have, outside a
+    /// resolution that names its definition: one of an ability another
+    /// card granted it ("Each Angel you control gains '{T}: Destroy target
+    /// creature with power less than this creature's power'", Firja's
+    /// Retribution), judged as its targets are chosen.
+    fn granted_count(&self, ctx: &EffectCtx, i: usize) -> Option<&crate::card::CountExpr> {
+        if ctx.counts.is_some() {
+            return None;
+        }
+        let o = self.objects.get(ctx.source)?;
+        if o.zone != Zone::Battlefield {
+            return None;
+        }
+        let c = self.characteristics(ctx.source)?;
+        c.abilities.iter().find_map(|a| {
+            self.pool
+                .counts_owner(*a)
+                .filter(|d| *d != o.def)
+                .and_then(|d| self.pool.get(d).counts.get(i))
+        })
+    }
+
+    /// The definition whose counts `n` indexes, when it is a count of
+    /// "other" permanents ("for each other attacking creature"): such a
+    /// count in "each attacking creature gets +1/+0 for each other
+    /// attacking creature" (Run) or "it gets +1/+1 for each other creature
+    /// you control" (Sigil of Valor) excludes each recipient, not the
+    /// spell or the Equipment.
+    fn other_relative_count(
+        &self,
+        n: crate::card::Num,
+        ctx: &EffectCtx,
+    ) -> Option<crate::card::CardRef> {
+        use crate::card::CountExpr;
+        fn other(e: &CountExpr) -> bool {
+            match e {
+                CountExpr::Permanents(f) => f.relation == crate::card::Relation::Other,
+                CountExpr::Times(_, inner) | CountExpr::Plus(_, inner) => other(inner),
+                _ => false,
+            }
+        }
+        let crate::card::Num::Count(i) = n else {
+            return None;
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        })?;
+        self.pool
+            .get(def)
+            .counts
+            .get(i as usize)
+            .is_some_and(other)
+            .then_some(def)
     }
 
     /// Whether `n` is the per-recipient `CountExpr::PowerOverBase`.
@@ -1574,11 +1635,20 @@ impl GameState {
             }
             CountExpr::GreatestPower(f) => {
                 let f = &*self.chosen_filter(f, ctx);
+                // "the greatest power among creatures they control" after
+                // "target player" (`they 1 control`, Inscription of
+                // Abundance): that player's.
+                let Some(that) = self.that_player_in(f, ctx) else {
+                    return 0;
+                };
                 let best = self
                     .battlefield
                     .iter()
                     .filter_map(|id| {
                         let o = &self.objects[*id];
+                        if that.is_some_and(|p| o.controller != p) {
+                            return None;
+                        }
                         let c = self.characteristics(*id)?;
                         (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
                             && self.status_ok(f, *id))
@@ -8692,6 +8762,9 @@ impl GameState {
         } else {
             f
         };
+        // "Sacrifice a creature of the chosen type" (Etchings of the
+        // Chosen): what the source chose as it entered.
+        let f = &*self.with_source_chosen(f, source);
         // Beam me up's creature (`CardDef::beam_me_up`).
         let beam = self.beams_up(source);
         self.permanents_of(p)
@@ -14586,7 +14659,13 @@ impl GameState {
                                     l.object.controller
                                 }
                             })
-                        });
+                        })
+                        // "Put target ... card from an opponent's graveyard
+                        // onto the battlefield under your control, then
+                        // that player mills X cards" (Geth, Lord of the
+                        // Vault): a card moved from a graveyard leaves no
+                        // last known information; its owner is the player.
+                        .or_else(|| self.current_object(*id).map(|c| self.objects[c].owner));
                     if let Some(p) = p {
                         out.push(Target::Player(p));
                     }
@@ -15267,6 +15346,13 @@ impl GameState {
                     }
                     _ => None,
                 }
+            }
+            // "At the beginning of your upkeep, return enchanted creature
+            // and all Auras attached to that creature to their owners'
+            // hands" (Mark of Eviction): with no triggering object, "that
+            // creature" is the one the source is attached to.
+            AttachedTo::TriggeringObject if ctx.trigger_obj.is_none() => {
+                self.attached_host(ctx, AttachedTo::SourceHost)
             }
             AttachedTo::TriggeringObject => ctx.trigger_obj.filter(|id| {
                 self.objects
@@ -16443,6 +16529,13 @@ impl GameState {
                     }
                 }
                 SearchTo::Battlefield { tapped } => {
+                    // "search your library for a card named Gigantiform,
+                    // put it onto the battlefield": an Aura is attached to
+                    // what you choose (CR 303.4f), or stays in the library
+                    // with nothing to enchant (CR 303.4g).
+                    let Ok(host) = self.aura_host_for(id, p) else {
+                        continue;
+                    };
                     let new = self.put_onto_battlefield_with(
                         id,
                         p,
@@ -16453,6 +16546,16 @@ impl GameState {
                             ..super::replace::Enter::default()
                         },
                     );
+                    if let Some(h) = host
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && self.objects.contains_key(h)
+                    {
+                        self.objects[new].attached_to = Some(h);
+                        self.cbump();
+                    }
                     ctx.created = Some(new);
                 }
                 SearchTo::TopOfLibrary => top.push(id),
@@ -16460,8 +16563,12 @@ impl GameState {
                     let new = self.move_object(id, Zone::Graveyard, true);
                     ctx.created = Some(new);
                 }
+                // "Search your library for a ... card ..., exile that card,
+                // then shuffle. You may cast that card without paying its
+                // mana cost." (Bring to Light): "that card" after it.
                 SearchTo::Exile => {
-                    self.move_object(id, Zone::Exile, true);
+                    let new = self.move_object(id, Zone::Exile, true);
+                    ctx.created = Some(new);
                 }
                 SearchTo::ExileFaceDown => {
                     let new = self.move_object(id, Zone::Exile, true);
@@ -16840,7 +16947,13 @@ impl GameState {
 
     /// Player `p` gains `keywords` until end of turn, or until the
     /// controller's next turn inside "until your next turn" (CR 611.2b).
-    fn grant_player(&mut self, ctx: &EffectCtx, p: PlayerId, keywords: KeywordSet) {
+    fn grant_player(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        keywords: KeywordSet,
+        protection: Option<crate::card::AbilityId>,
+    ) {
         let duration = match self.lasting {
             Some(crate::card::Lasting::YourNextTurn) => Duration::UntilYourNextTurn(ctx.controller),
             Some(crate::card::Lasting::Forever) => Duration::Permanent,
@@ -16849,6 +16962,7 @@ impl GameState {
         self.player_grants.push(crate::state::PlayerGrant {
             player: p,
             keywords,
+            protection,
             duration,
         });
         self.bump();
@@ -18471,7 +18585,7 @@ impl GameState {
                     // "You gain shroud until end of turn" (CR 702.18c,
                     // 702.11c, 702.16).
                     if let Target::Player(p) = t {
-                        self.grant_player(ctx, p, *keywords);
+                        self.grant_player(ctx, p, *keywords, None);
                         continue;
                     }
                     if let Some(id) = on_battlefield(self, t) {
@@ -18524,7 +18638,30 @@ impl GameState {
             } => {
                 let n = i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX);
                 let (p, t) = (power.saturating_mul(n), toughness.saturating_mul(n));
-                for r in self.recipients(ctx, *to) {
+                // "for each other ...": judged from each recipient, all
+                // before any is pumped (CR 608.2h).
+                let other = self.other_relative_count(*times, ctx);
+                let recips = self.recipients(ctx, *to);
+                let per: Option<Vec<i32>> = other.map(|def| {
+                    let (src, counts) = (ctx.source, ctx.counts);
+                    ctx.counts = Some(def);
+                    let v = recips
+                        .iter()
+                        .map(|r| {
+                            on_battlefield(self, *r).map_or(n, |id| {
+                                ctx.source = id;
+                                i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX)
+                            })
+                        })
+                        .collect();
+                    (ctx.source, ctx.counts) = (src, counts);
+                    v
+                });
+                for (i, r) in recips.into_iter().enumerate() {
+                    let (p, t) = match per.as_ref().and_then(|v| v.get(i)) {
+                        Some(&k) => (power.saturating_mul(k), toughness.saturating_mul(k)),
+                        None => (p, t),
+                    };
                     if let Some(id) = on_battlefield(self, r) {
                         self.effect_until_end_of_turn(
                             ctx,
@@ -18539,7 +18676,24 @@ impl GameState {
             }
             Effect::GrantAbility { ability, to } => {
                 for t in self.recipients(ctx, *to) {
+                    // "You gain protection from everything until your
+                    // next turn" (CR 702.16).
+                    if let Target::Player(p) = t {
+                        if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
+                            self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
+                        }
+                        continue;
+                    }
                     if let Some(id) = on_battlefield(self, t) {
+                        // "It gains 'If this creature would die, exile it
+                        // instead.'" (Can't Stay Away): the replacement
+                        // scan looks at granted abilities only while
+                        // something grants one (sticky for the game: the
+                        // counts gate slow paths only).
+                        if matches!(self.pool.ability(*ability), AbilityDef::Replacement(_)) {
+                            self.replacement_sources += 1;
+                            self.grant_sources += 1;
+                        }
                         self.effect_until_end_of_turn(
                             ctx,
                             id,
@@ -19211,7 +19365,14 @@ impl GameState {
                     let k =
                         self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options.clone());
                     if let Choice::Discard { card, .. } = options[k] {
-                        self.move_object(card, Zone::Exile, false);
+                        let new = self.move_object(card, Zone::Exile, false);
+                        // "You may cast that card for as long as it remains
+                        // exiled" (Covetous Urge): linked to the source
+                        // (CR 607.2a).
+                        ctx.created = Some(new);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.link_exile(ctx.source, new, false);
+                        }
                     }
                 }
             }
@@ -19561,9 +19722,21 @@ impl GameState {
                 };
                 ctx.created_tokens.clear();
                 let sized = self.token_pt.take();
+                // "Each player discards all the cards in their hand, then
+                // creates that many 2/2 black Zombie creature tokens"
+                // (Awaken the Erstwhile): each player's own discards, as
+                // for "then draws that many cards".
+                let each = *who == crate::card::Recipient::EachPlayer
+                    && matches!(count, crate::card::Num::Count(_));
+                if each && let Some(l) = &mut self.this_way {
+                    l.each_draws = true;
+                }
                 for host in hosts {
                     for t in self.recipients(ctx, *who) {
                         if let Target::Player(p) = t {
+                            if each {
+                                self.set_acting(Some(p));
+                            }
                             let n = self.eval_num(*count, ctx);
                             // CR 614.1a: token-creation replacement effects.
                             for (def, k) in self.tokens_to_create(p, *token, n) {
@@ -19590,6 +19763,12 @@ impl GameState {
                                 }
                             }
                         }
+                    }
+                }
+                if each {
+                    self.set_acting(None);
+                    if let Some(l) = &mut self.this_way {
+                        l.each_draws = false;
                     }
                 }
             }
@@ -19822,7 +20001,12 @@ impl GameState {
                 let part = Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(c)]));
                 for t in self.recipients(ctx, *to) {
                     if let Target::Player(p) = t {
-                        self.grant_player(ctx, p, KeywordSet::of([Keyword::protection_from(c)]));
+                        self.grant_player(
+                            ctx,
+                            p,
+                            KeywordSet::of([Keyword::protection_from(c)]),
+                            None,
+                        );
                         continue;
                     }
                     if let Some(id) = on_battlefield(self, t) {
@@ -19869,7 +20053,12 @@ impl GameState {
                 if *protection && let [Target::Player(p)] = recipients[..] {
                     let def = self.source_def(ctx);
                     if let Chosen::Color(c) = self.choose_kind(ctx.controller, *kind, def) {
-                        self.grant_player(ctx, p, KeywordSet::of([Keyword::protection_from(c)]));
+                        self.grant_player(
+                            ctx,
+                            p,
+                            KeywordSet::of([Keyword::protection_from(c)]),
+                            None,
+                        );
                     }
                     return;
                 }
@@ -20005,11 +20194,12 @@ impl GameState {
                             .map(|(_, n)| *n)
                             .sum();
                     }
+                    let mut discarded = None;
                     if let [Effect::Reflexive(_)] = then.as_slice()
                         && cond.verb == crate::card::ThisWay::Discarded
                         && let Some(log) = self.this_way.as_ref()
                     {
-                        let n = log
+                        let matching: SmallVec<[ObjId; 2]> = log
                             .moved
                             .iter()
                             .filter(|m| {
@@ -20020,11 +20210,23 @@ impl GameState {
                                         .as_ref()
                                         .is_none_or(|f| self.moved_matches(ctx, m, f))
                             })
-                            .count();
-                        ctx.trigger_amount = u32::try_from(n).unwrap_or(u32::MAX);
+                            .map(|m| m.new)
+                            .collect();
+                        ctx.trigger_amount = u32::try_from(matching.len()).unwrap_or(u32::MAX);
+                        // "When you discard a nonland card this way, ...
+                        // damage equal to that card's mana value" (Narset
+                        // of the Ancient Way): the card discarded.
+                        if ctx.created.is_none() && matching.len() == 1 {
+                            discarded = matching.first().copied();
+                        }
                     }
+                    let created = ctx.created;
+                    ctx.created = created.or(discarded);
                     for e in then {
                         self.apply_effect(ctx, e);
+                    }
+                    if discarded.is_some() {
+                        ctx.created = created;
                     }
                     ctx.trigger_amount = outer;
                 }
@@ -21355,10 +21557,20 @@ impl GameState {
                 let mut hostless = false;
                 let host = match attached {
                     Some(r) => {
-                        let h = self
-                            .recipients(ctx, *r)
-                            .into_iter()
-                            .find_map(|t| on_battlefield(self, t));
+                        // "When enchanted creature dies, return that card
+                        // to the battlefield ... Return this card to the
+                        // battlefield attached to that creature at the
+                        // beginning of the next end step" (Gift of
+                        // Immortality): the permanent the returned card
+                        // became.
+                        let h = self.recipients(ctx, *r).into_iter().find_map(|t| {
+                            on_battlefield(self, t).or_else(|| match t {
+                                Target::Object(id) if !self.objects.contains_key(id) => self
+                                    .current_object(id)
+                                    .filter(|n| self.objects[*n].zone == Zone::Battlefield),
+                                _ => None,
+                            })
+                        });
                         hostless = h.is_none();
                         h
                     }
@@ -23302,26 +23514,8 @@ impl GameState {
                     // CR 303.4f: an Aura put onto the battlefield this way
                     // is attached to an object its owner chooses that it
                     // could enchant; with none, it stays in the graveyard.
-                    let host = match self.pool.get(self.objects[id].def).enchant() {
-                        Some(spec) => {
-                            let options: Vec<Choice> = self
-                                .battlefield
-                                .iter()
-                                .copied()
-                                .filter(|h| self.is_legal_attachment(spec, *h))
-                                .map(|h| Choice::Target(Target::Object(h)))
-                                .collect();
-                            if options.is_empty() {
-                                continue;
-                            }
-                            let k =
-                                self.choose_mid(owner, DecisionKind::ChooseCard, options.clone());
-                            match options[k] {
-                                Choice::Target(Target::Object(h)) => Some(h),
-                                _ => None,
-                            }
-                        }
-                        None => None,
+                    let Ok(host) = self.aura_host_for(id, owner) else {
+                        continue;
                     };
                     let new = self.put_onto_battlefield_with(
                         id,
@@ -24579,9 +24773,57 @@ impl GameState {
                                 ctx.created_tokens.push(new);
                             }
                         }
+                    } else if let Target::Object(id) = t
+                        && let Some(l) = self
+                            .lki
+                            .get(&id)
+                            .filter(|l| l.object.zone == Zone::Battlefield)
+                    {
+                        // "Return target creature to its owner's hand. You
+                        // create a token that's a copy of that creature"
+                        // (Supplant Form): the copiable values it last had
+                        // on the battlefield (CR 608.2h, 707.2).
+                        let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                        for (d, k) in self.tokens_to_create(maker, def, n) {
+                            for _ in 0..k {
+                                let new = if d == def {
+                                    self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
+                                } else {
+                                    self.create_token(d, maker)
+                                };
+                                ctx.created = Some(new);
+                                ctx.created_tokens.push(new);
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+
+    /// CR 303.4f: an Aura put onto the battlefield other than by
+    /// resolving is attached to an object `chooser` chooses that it could
+    /// enchant: `Ok(Some(host))`; `Ok(None)` for a card that isn't an
+    /// Aura; `Err(())` when there is nothing to enchant (it stays where it
+    /// is, CR 303.4g).
+    fn aura_host_for(&mut self, card: ObjId, chooser: PlayerId) -> Result<Option<ObjId>, ()> {
+        let Some(spec) = self.pool.get(self.objects[card].def).enchant() else {
+            return Ok(None);
+        };
+        let options: Vec<Choice> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|h| self.is_legal_attachment(spec, *h))
+            .map(|h| Choice::Target(Target::Object(h)))
+            .collect();
+        if options.is_empty() {
+            return Err(());
+        }
+        let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
+        match options[k] {
+            Choice::Target(Target::Object(h)) => Ok(Some(h)),
+            _ => Ok(None),
         }
     }
 

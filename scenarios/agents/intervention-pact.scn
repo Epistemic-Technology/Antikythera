@@ -26,3 +26,14 @@ scenario "Intervention Pact upkeep payment: can't pay loses" {
   run_to turn 3 draw
   assert winner B
 }
+scenario "Intervention Pact: combat damage from the chosen source is prevented and gained" {
+  battlefield B: "Hill Giant"
+  battlefield A: 2 "Plains", "Swamp"
+  hand A: "Intervention Pact"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Intervention Pact"
+  turn 2 declare_attackers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 23
+}

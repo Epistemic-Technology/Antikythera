@@ -16,3 +16,13 @@ scenario "kicked searches for another copy" {
   assert library A lacks "Gigantiform"
   assert power "Grizzly Bears" 8
 }
+scenario "kicked: the fetched Gigantiform enters attached to a creature" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 9 "Forest"
+  hand A: "Gigantiform"
+  library A: "Gigantiform"
+  turn 1 precombat_main A: cast "Gigantiform" kicked targeting "Grizzly Bears"
+  turn 1 precombat_main A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 8
+  assert power "Hill Giant" 8
+}

@@ -17,3 +17,13 @@ scenario "Firja's Retribution chapter III grants double strike and the Saga is s
   assert has "Serra Angel" double_strike
   assert graveyard A contains "Firja's Retribution"
 }
+scenario "Firja's Retribution chapter II: an Angel destroys a creature with less power" {
+  battlefield A: "Firja's Retribution" with 1 lore, "Serra Angel"
+  battlefield B: "Grizzly Bears", "Air Elemental"
+  start turn 3 A
+  illegal turn 3 precombat_main A: activate "Serra Angel" targeting "Air Elemental"
+  turn 3 precombat_main A: activate "Serra Angel" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Air Elemental"
+}

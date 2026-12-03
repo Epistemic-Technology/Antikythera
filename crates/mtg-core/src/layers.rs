@@ -249,6 +249,21 @@ impl Work<'_> {
     /// would ask for the characteristics being built, and recurse):
     /// "Insects and Spiders you control get +1/+1".
     fn status_ok_working(&self, f: &ObjFilter, id: ObjId, c: &Characteristics) -> bool {
+        // "Creatures you control with toxic have lifelink" (Skrelv's
+        // Hive, CR 702.164): toxic among the working abilities, not the
+        // cache being built (which would recurse).
+        if f.status.toxic {
+            if !c
+                .abilities
+                .iter()
+                .any(|a| matches!(self.state.pool.ability(*a), AbilityDef::Toxic(_)))
+            {
+                return false;
+            }
+            let mut g = f.clone();
+            g.status.toxic = false;
+            return self.status_ok_working(&g, id, c);
+        }
         let Some(alt) = &f.or else {
             return self.state.status_ok(f, id);
         };
@@ -1054,7 +1069,18 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         // source attacks (CR 506.2); while it isn't attacking, there is
         // none and the condition doesn't hold.
         StaticCondition::DefenderControls { filter, at_least } => {
-            let Some(d) = state.defending_player_of(source, you) else {
+            // "Each creature you control has 'can't be blocked as long as
+            // defending player controls an artifact land'" (Tanglewalker):
+            // the source need not attack itself; the player one of your
+            // attackers attacks (two players: the opponent).
+            let Some(d) = state.defending_player_of(source, you).or_else(|| {
+                state.combat.as_ref().and_then(|c| {
+                    c.attackers
+                        .iter()
+                        .find(|a| state.objects.get(a.id).is_some_and(|o| o.controller == you))
+                        .and_then(|a| state.defending_player_of(a.id, you))
+                })
+            }) else {
                 return false;
             };
             let n = work

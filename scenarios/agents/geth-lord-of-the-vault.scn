@@ -13,3 +13,14 @@ scenario "geth wrong mana value" {
   run_to turn 1 postcombat_main
   assert graveyard B contains "Serra Angel"
 }
+scenario "geth mills the card's owner X cards" {
+  battlefield A: "Geth, Lord of the Vault", 3 "Swamp"
+  graveyard B: "Grizzly Bears"
+  library B: "Plains", "Island", "Forest"
+  turn 1 precombat_main A: activate "Geth, Lord of the Vault" x 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Plains"
+  assert graveyard B contains "Island"
+  assert library B contains "Forest"
+}

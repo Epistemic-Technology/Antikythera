@@ -17,3 +17,12 @@ scenario "Covetous Urge exiles a nonland card from the hand, not the land" {
   assert hand B contains "Forest"
   assert exile B contains "Grizzly Bears"
 }
+scenario "Covetous Urge: you may cast the card exiled from the graveyard" {
+  battlefield A: 4 "Swamp", 5 "Island"
+  hand A: "Covetous Urge"
+  graveyard B: "Hill Giant"
+  turn 1 A: cast "Covetous Urge" targeting player B
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
