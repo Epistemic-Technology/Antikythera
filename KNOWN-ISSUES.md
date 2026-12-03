@@ -975,8 +975,77 @@ wrong thing in some case.
   Heart Open's counter choice is `choose "N"` by the order of the
   permanent's counter list, not by kind name.
 
+- **Wave of 2026-12-02, found by card batches and left open:**
+  - `DefenderControls` holds for a source that isn't attacking while
+    another creature you control attacks (the Tanglewalker fix), so
+    "this gets +N/+0 as long as defending player controls ..." on a
+    creature that stayed home applies during your combat.
+  - A count of the triggering spell in a target filter ("target
+    creature with mana value equal to that spell's mana value",
+    Skyfire Kirin) is not evaluated when targets are chosen: the
+    trigger is removed for want of a target. Card left out.
+  - Innocent Traveler // Malicious Invader: the opponent's sacrifice is
+    taken with no choice to decline, so the +2/+0 branch has no
+    scenario.
+  - The gate overflows the stack on an ability placed inside its own
+    `except { }` block (tried for Artisan of Forms; no card has it).
+  - Scenario runner: `battlefield` setup doesn't apply "enters with
+    counters"; an `illegal trigger` line can't be checked when the
+    trigger has no legal target (it is removed unasked); a bare token
+    with toughness 0 named in setup dies at the first state check.
+- **Wave of 2026-12-02, five accepted cards fail the format round
+  trip** and are not in the corpus: Olivia, Mobilized for War (`it
+  gains haste until end of turn, and it becomes Vampire in addition
+  indefinitely` formats as `triggering it gains haste`, the duration
+  lost); Pentarch Paladin (`target of chosen color permanent`: "unexpected
+  of"); Trailblazer's Boots and Vectis Gloves (`has ability { landwalk
+  nonbasic land }`: "expected a keyword, found landwalk"); Quest for
+  Ancient Secrets (`whenever a card is put into your graveyard from
+  anywhere` formats as `permanent card`, the fault that keeps Graven
+  Abomination out). Two more gated for their agents and not on main:
+  Goblin Diplomats ("Each creature attacks this turn if able" prints
+  "Creatures attack") and Thought Gorger ("put a +1/+1 counter on it
+  for each card in your hand" prints "put X ... where X is").
+
 ## 2. Forms that pass the gate with the wrong meaning
 
+- **Wave of 2026-12-02, found by card batches and not fixed** (cards
+  not written):
+  - "that much" with no event amount: `sacrifice any number land chosen
+    then add {C} that much` (Mana Seism) adds nothing; `remove any
+    number charge counters from this: deal that much damage` (Geistflame
+    Reservoir) deals 0; `deal 2 times that much damage instead` in a
+    reflexive "instead" (Surtland Flinger) deals 0. Neheb, Dreadhorde
+    Champion's "add {R} that much" after discarding is unchecked.
+  - `for each opponent, exile up to 1 target creature that opponent
+    controls and that player gains ... life` (Luminate Primordial)
+    gives the life to the controller.
+  - `if target 1 is with mana value at most count equal Ally you
+    control` (Agadeem Occultist) is never true.
+  - `return that card to your hand` in a dies trigger is
+    `Recipient::CreatedObject` outside a delayed trigger: it gates and
+    returns nothing (Athreos is written with `return it`).
+  - "that player" outside a trigger, with no earlier target naming a
+    player, falls back to the triggering player: nobody.
+  - `attached to that creature` in a `delayed this:` ability means the
+    source itself (Gift of Immortality is written with `delayed that
+    creature:`); the compiler should refuse it.
+  - `put ... counters on target 1` prints "on it" and means the first
+    target (The Elderspell is written with `on it`).
+  - `exile each creature you control; delayed each creature you
+    control: return those cards ...` (Ghostway) returns nothing, and
+    `delayed them:` likewise after an untargeted group exile: no form
+    returns the cards a group exile moved.
+  - `they gain haste until end of turn` right after `create N "..."`
+    doesn't reach the tokens; `those tokens gains haste` prints the
+    same and works. No corpus card has the first form after a create.
+  - `if spent treasure` in an activated ability reads the mana spent
+    to cast the permanent (Forsworn Paladin, Jetmir's Fixer).
+  - `that player controls` in an attack trigger's count is the
+    attacking player, not each damaged opponent (Mjölnir, Storm
+    Hammer).
+  Refused by the compiler since this wave: a plain `they control` count
+  when a target player gains or loses life (write `they N control`).
 The renderer prints the right Oracle text for these, but the compiled
 card does something else. Scenarios catch them; the gate does not. Fix
 by rejecting the form at compile time or by binding it correctly.
@@ -1503,9 +1572,8 @@ named the feature; a card may need more than one.
     or "it gains riot" (Hall of the Bandit Lord, Domri, Chaos Bringer,
     Arena of Glory); "Spend only mana produced by basic lands /
     creatures to cast this spell" (Imperiosaur, Myr Superion).
-  - Digs: one card matching either of two filters (Garruk's Harbinger:
-    `and` is "and/or", one of each); a per-card `instead` on a target
-    group's return (Back for Seconds).
+  - Digs: a per-card `instead` on a target group's return (Back for
+    Seconds).
   - Casting from exile and graveyards: casting from among cards looked
     at or exiled (Cosmic Cube; Kotis, the Fangkeeper, also "where X is
     the amount of damage dealt"; Black Cat, Cunning Thief, with "exile
@@ -1600,8 +1668,7 @@ named the feature; a card may need more than one.
     Ruinous Blast), "that has an activated ability with {T} in its cost"
     (Magewright's Stone), "that shares a card type with it" (Daring
     Thief), "is snow or could produce {C}" (Break the Ice), "that was
-    activated this turn" (Cut Short); "that's ...": an artifact,
-    creature, or enchantment (Bounty Agent), attacking you or a
+    activated this turn" (Cut Short); "that's ...": attacking you or a
     planeswalker you control (Soul Snare), blocking it (Arc Spitter),
     the second spell cast this turn (Second Guess), a Wolf or a Werewolf
     (Pallid Mycoderm), attacking alone (Crowd of True Believers); return
@@ -2712,6 +2779,31 @@ named the feature; a card may need more than one.
 - **Wording near-misses left after the seventeenth wave: 327 cards**
   (`w19/render-left.tsv`; 88 are new from this wave's batches). The
   list is regenerated from the batch reports' `RENDER:` lines each wave.
+- **Wave of 2026-12-02: 594 Modern cards reported by 24 batches**
+  (`report-y00.tsv` to `report-y23.tsv`, filed with the earlier
+  reports): 206 `RENDER:` near-misses, 12 `MEANING:` lines (section 2),
+  the rest one rule a card. Forms named more than once: a "crews a
+  Vehicle" trigger alone (Gearshift Ace, Veteran Motorist, Speedway
+  Fanatic); two separate kickers (Thornscape Battlemage, Wastescape
+  Battlemage); a search of an opponent's library (Bribery, Inevitable
+  Betrayal, Life's Finale, Thada Adel, Lonis); the Defilers' optional
+  life cost that reduces one color (Flesh, Vigor, Instinct); a tax on
+  spells that target this or your permanents (Kasmina, Syr Elenora,
+  Charix, Monastery Siege); a draw replacement whose outcome is an
+  effect (Underrealm Lich, Tomorrow, Eruth, Zur's Weirding); "can't
+  untap more than N" (Stoic Angel, Dovin Baan, Winter Moon); a player
+  who can't gain life for the rest of the game (Screaming Nemesis,
+  Stigma Lasher); suspend X with a counter-removed trigger (Aeon
+  Chronicler, Detritivore); opponents limited to sorcery timing
+  (Teferi, Mage of Zhalfir; Teferi, Time Raveler); activation costs
+  joined with "or" (Heartwood Shard, Skeleton Shard); "It's still a
+  land." after animating a target land (Koth, Siege of Towers, Awakener
+  Druid); the March cycle's exile-from-hand cost reduction; counter
+  kinds bounty, hatchling, harmony, isolation, gold, bribery. The two
+  wording agents took 59 of the 282 older near-miss lines and left the
+  rest as one wording a card (their notes: "two times X", "When you
+  cast your next", "their other creature types", "Return it to your
+  hand" after a put, a card filter with two nouns in a cost).
 - **Standard is complete** (5,164 of 5,164, twenty-second wave; 5,460
   of 5,460 on the snapshot of 2026-12-01, which added Star Trek). Left
   out by the template author on that snapshot: Graven Abomination
@@ -2773,6 +2865,19 @@ named the feature; a card may need more than one.
 
 ## 4. Process
 
+- **Wave of 2026-12-02 (sized to 15% of a week's allowance).** 24
+  Sonnet batches of 40 never-tried Modern cards accepted 366 (38%, 11
+  to 21 a batch, 185 to 275k tokens each, 5.5M in all); 359 reached
+  main. Two Opus wording agents (141 old near-miss lines each, 423k
+  and 445k tokens) added 59 cards. One Opus bug-fix agent (393k),
+  started when fifteen batches were in, fixed the engine behind 14
+  accepted cards whose agents had dropped a scenario and wrote six
+  cards rejected for meaning. 938 never-tried Modern cards are left.
+  Batches sharing `agents/` overwrote each other's helper scripts and
+  one appended junk lines to another's report: tell every batch to keep
+  helpers in its own draft directory. An accepted card with an `ENGINE
+  BUG:` line is a card that misbehaves: give those lines to a bug-fix
+  agent in the same wave.
 - **Twenty build-running agents exhausted memory.** On 2026-11-27
   twenty agents building and testing at once on this 28 GB machine got
   the lead's process killed twice by the kernel's OOM killer (one debug

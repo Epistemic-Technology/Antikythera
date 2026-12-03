@@ -3445,3 +3445,27 @@ short (open, same section). Standard 100.0% (5,460 of 5,460), Pioneer
 (10,627 of 10,987); 22,548 card files, gate 22,036 match, 19,795
 scenarios in both builds, release and debug tests, both fuzzes clean,
 all 400 sweep pairs clean before the last fix. No bench was run.
+
+Status 2026-12-02, a wave sized to 15% of a week's allowance: Modern
+only. The template author found nothing before the wave. 24 Sonnet
+agents each took 40 Modern cards no agent had tried and accepted 366
+(38%, 11 to 21 a batch); 359 reached main (two did not gate there, five
+fail the format round trip). Two Opus wording agents took the 282 older
+near-miss lines and added 59 cards (nested quotes, "A or B creatures",
+counter replacements that name their creature, two dozen wordings from
+context); they also found that an emblem granting an ability did
+nothing unless a permanent granted one too, and that a dig never took
+"of the chosen type". The batches marked 14 accepted cards with an
+engine bug and 12 forms that gate with the wrong meaning; an Opus agent
+started mid-wave fixed the engine behind all 14 (a stack overflow in
+the layer pass on "creatures with toxic have lifelink", "each other"
+counted from the spell or Equipment instead of the creature pumped, no
+last-known copy, a player's protection from everything, a searched Aura
+entering unattached) and wrote six of the rejected cards. After the
+wording branches the template author wrote eight more. Verification:
+clippy, release and debug tests, 20,645 scenarios in both builds, both
+fuzzes and all 400 sweep pairs clean; 3,790 games/s on the mono-red
+mirror, the same as the wave's starting binary in the same run.
+Coverage: Modern 85.5% (19,679 of 23,010; 19,247 before),
+Pioneer 87.8% (13,500 of 15,378), Pauper 96.7%, Standard 100%; 23,013
+card files, gate 22,468 match. 938 never-tried Modern cards are left.
