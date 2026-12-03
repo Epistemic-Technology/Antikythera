@@ -1069,7 +1069,18 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         // source attacks (CR 506.2); while it isn't attacking, there is
         // none and the condition doesn't hold.
         StaticCondition::DefenderControls { filter, at_least } => {
-            let Some(d) = state.defending_player_of(source, you) else {
+            // "Each creature you control has 'can't be blocked as long as
+            // defending player controls an artifact land'" (Tanglewalker):
+            // the source need not attack itself; the player one of your
+            // attackers attacks (two players: the opponent).
+            let Some(d) = state.defending_player_of(source, you).or_else(|| {
+                state.combat.as_ref().and_then(|c| {
+                    c.attackers
+                        .iter()
+                        .find(|a| state.objects.get(a.id).is_some_and(|o| o.controller == you))
+                        .and_then(|a| state.defending_player_of(a.id, you))
+                })
+            }) else {
                 return false;
             };
             let n = work
