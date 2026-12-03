@@ -249,6 +249,21 @@ impl Work<'_> {
     /// would ask for the characteristics being built, and recurse):
     /// "Insects and Spiders you control get +1/+1".
     fn status_ok_working(&self, f: &ObjFilter, id: ObjId, c: &Characteristics) -> bool {
+        // "Creatures you control with toxic have lifelink" (Skrelv's
+        // Hive, CR 702.164): toxic among the working abilities, not the
+        // cache being built (which would recurse).
+        if f.status.toxic {
+            if !c
+                .abilities
+                .iter()
+                .any(|a| matches!(self.state.pool.ability(*a), AbilityDef::Toxic(_)))
+            {
+                return false;
+            }
+            let mut g = f.clone();
+            g.status.toxic = false;
+            return self.status_ok_working(&g, id, c);
+        }
         let Some(alt) = &f.or else {
             return self.state.status_ok(f, id);
         };
