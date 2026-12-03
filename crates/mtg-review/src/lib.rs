@@ -5,6 +5,8 @@
 
 #![allow(clippy::doc_markdown)] // SQLite, axum
 
+pub mod server;
+
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -238,12 +240,22 @@ impl Store {
     /// Games matching a substring filter on any text column, newest first.
     pub fn list(&self, filter: &str, limit: usize) -> Result<Vec<GameMeta>> {
         let db = self.db.lock().expect("index");
-        let like = format!("%{filter}%");
+        // The filter is text to find, so its `%` and `_` match themselves.
+        let mut like = String::from("%");
+        for c in filter.chars() {
+            if matches!(c, '%' | '_' | '\\') {
+                like.push('\\');
+            }
+            like.push(c);
+        }
+        like.push('%');
         let mut stmt = db.prepare(
             "SELECT id, path, deck_a, deck_b, agent_a, agent_b, source, result, turns, actions, seed, imported, tags
              FROM games
-             WHERE ?1 = '' OR id LIKE ?2 OR deck_a LIKE ?2 OR deck_b LIKE ?2 OR agent_a LIKE ?2
-                OR agent_b LIKE ?2 OR source LIKE ?2 OR result LIKE ?2 OR tags LIKE ?2
+             WHERE ?1 = '' OR id LIKE ?2 ESCAPE '\\' OR deck_a LIKE ?2 ESCAPE '\\'
+                OR deck_b LIKE ?2 ESCAPE '\\' OR agent_a LIKE ?2 ESCAPE '\\'
+                OR agent_b LIKE ?2 ESCAPE '\\' OR source LIKE ?2 ESCAPE '\\'
+                OR result LIKE ?2 ESCAPE '\\' OR tags LIKE ?2 ESCAPE '\\'
              ORDER BY imported DESC, id DESC LIMIT ?3",
         )?;
         let rows = stmt.query_map(

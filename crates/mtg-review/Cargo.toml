@@ -27,6 +27,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 [dev-dependencies]
 mtg-agents = { path = "../mtg-agents" }
 mtg-sim = { path = "../mtg-sim" }
+tower = { version = "0.5", features = ["util"] }
+
+[[test]]
+name = "review"
+path = "tests/review/main.rs"
 
 [lints]
 workspace = true
