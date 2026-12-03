@@ -76,6 +76,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         subject_each: false,
         votes: Vec::new(),
         returned: None,
+        chose_card: None,
         returned_controller: false,
         revealed: false,
         card_filter: false,
@@ -1027,6 +1028,10 @@ struct P {
     /// The target an earlier effect of the ability returned to its
     /// owner's hand: "that player" is then its owner.
     returned: Option<usize>,
+    /// The card target an earlier `choose target ... card` named: "that
+    /// card" after it is that target ("Choose target artifact card in your
+    /// graveyard. You may cast that card this turn.", Emry).
+    chose_card: Option<usize>,
     /// `returned` was destroyed, not moved: "that player" is the
     /// permanent's controller as it last existed (Volatile Fault).
     returned_controller: bool,
@@ -3069,6 +3074,7 @@ impl P {
         self.counted_group = None;
         self.those_targets = None;
         self.returned = None;
+        self.chose_card = None;
         self.returned_controller = false;
         let w = self.word_at(0).unwrap_or_default();
         match w.as_str() {
@@ -15795,7 +15801,13 @@ impl P {
         }
         // `may cast target Zombie creature card from your graveyard this
         // turn`.
-        if self.at_word("target") || self.at_words(&["this", "card"]) {
+        // `choose target artifact card from your graveyard; may cast that
+        // card this turn` (Emry, Lurker of the Loch): that target.
+        if self.at_word("target")
+            || self.at_words(&["this", "card"])
+            || self.chose_card.is_some() && self.at_words(&["that", "card"])
+            || self.at_words(&["that", "target"])
+        {
             let what = self.recipient()?;
             let adventure = self.eat_words(&["from", "graveyard", "as", "adventure"]);
             let remains = self.eat_word("remains");
@@ -16067,6 +16079,11 @@ impl P {
                         return self.fail("expected a second new target after `and`");
                     }
                     return Ok(Effect::ChooseTarget(Recipient::Targets(i, 2)));
+                }
+                if let Recipient::Target(i) = first
+                    && matches!(self.targets.get(i), Some(Target::GraveyardCard { .. }))
+                {
+                    self.chose_card = Some(i);
                 }
                 Ok(Effect::ChooseTarget(first))
             }
@@ -21070,6 +21087,7 @@ impl P {
             subject_each: false,
             votes: self.votes.clone(),
             returned: self.returned,
+            chose_card: self.chose_card,
             returned_controller: self.returned_controller,
             revealed: self.revealed,
             card_filter: self.card_filter,
@@ -21935,6 +21953,12 @@ impl P {
             }
             return Ok(Recipient::Granter);
         }
+        if let Some(i) = self.chose_card
+            && self.at_words(&["that", "card"])
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatTarget(i));
+        }
         if self.at_words(&["that", "card"]) {
             self.pos += 2;
             return Ok(if self.in_delayed {
@@ -22223,6 +22247,23 @@ impl P {
         {
             self.pos += 2;
             return Ok(Recipient::ThatController(self.targets.len() - 1));
+        }
+        // "Put target artifact or creature card ... from an opponent's
+        // graveyard onto the battlefield under your control, then that
+        // player mills X cards." (Geth, Lord of the Vault): the card's
+        // owner, outside a trigger.
+        if self.at_words(&["that", "player"])
+            && !self.in_trigger
+            && matches!(
+                self.targets.last(),
+                Some(Target::GraveyardCard {
+                    who: Who::Opponents,
+                    ..
+                })
+            )
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatOwner(self.targets.len() - 1));
         }
         // "Gain control of target nonland permanent an opponent controls.
         // That opponent draws three cards." (Rules of Acquisition): the
@@ -22587,6 +22628,7 @@ impl P {
                         subject_each: false,
                         votes: Vec::new(),
                         returned: None,
+                        chose_card: None,
                         returned_controller: false,
                         revealed: false,
                         card_filter: false,

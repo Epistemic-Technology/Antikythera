@@ -581,6 +581,35 @@ impl Compiler<'_> {
         })
     }
 
+    /// "Target player gains life equal to the greatest power among
+    /// creatures they control": a plain `they control` counts an
+    /// opponent's (`Who::Opponents`), wrong when the target is you
+    /// (Inscription of Abundance, Burden of Greed); `they N control` counts
+    /// that target's.
+    fn they_control_for_target(&self, amount: Num, who: Recipient) -> Result<(), CompileError> {
+        let (Num::Count(i), Recipient::Target(n)) = (amount, who) else {
+            return Ok(());
+        };
+        let they = |f: &Filter| f.they_control && f.that_player.is_none();
+        let bad =
+            self.card
+                .counts
+                .get(usize::from(i))
+                .is_some_and(|c| match &c.expr {
+                    crate::ast::CountExpr::Permanents(f)
+                    | crate::ast::CountExpr::GreatestPower(f) => they(f),
+                    _ => false,
+                });
+        if bad {
+            return self.err(format!(
+                "`they control` here counts an opponent's, not target {}'s: write `they {} control`",
+                n + 1,
+                n + 1
+            ));
+        }
+        Ok(())
+    }
+
     /// A delayed ability with no targets of its own, about the creating
     /// ability's target `about` (or `usize::MAX`: another recipient), whose
     /// effects read a target's power, toughness, or mana value through the
@@ -4797,10 +4826,13 @@ impl Compiler<'_> {
                     });
                 }
             }
-            Effect::GainLife { amount, who } => out.push(CoreEffect::GainLife {
-                amount: *amount,
-                who: r(*who),
-            }),
+            Effect::GainLife { amount, who } => {
+                self.they_control_for_target(*amount, *who)?;
+                out.push(CoreEffect::GainLife {
+                    amount: *amount,
+                    who: r(*who),
+                });
+            }
             // "Each player loses 1 life for each creature they control"
             // (two players: you, then your opponent).
             Effect::LoseLife {
@@ -4816,10 +4848,13 @@ impl Compiler<'_> {
                     who: CoreRecipient::EachOpponent,
                 });
             }
-            Effect::LoseLife { amount, who } => out.push(CoreEffect::LoseLife {
-                amount: *amount,
-                who: r(*who),
-            }),
+            Effect::LoseLife { amount, who } => {
+                self.they_control_for_target(*amount, *who)?;
+                out.push(CoreEffect::LoseLife {
+                    amount: *amount,
+                    who: r(*who),
+                });
+            }
             Effect::LoseHalfLife { who } => out.push(CoreEffect::LoseHalfLife { who: r(*who) }),
             Effect::LoseGame { who } => out.push(CoreEffect::LoseGame { who: r(*who) }),
             // "You and target opponent each draw a card": you, then the
