@@ -1,0 +1,19 @@
+scenario "Firja's Retribution chapter I creates a flying vigilant Angel Warrior" {
+  battlefield A: 3 "Plains", "Swamp"
+  hand A: "Firja's Retribution"
+  start turn 1 A
+  turn 1 A: cast "Firja's Retribution"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Angel Warrior"
+  assert power "Angel Warrior" 4
+  assert has "Angel Warrior" flying
+  assert has "Angel Warrior" vigilance
+  assert counters "Firja's Retribution" lore 1
+}
+scenario "Firja's Retribution chapter III grants double strike and the Saga is sacrificed" {
+  battlefield A: "Firja's Retribution" with 2 lore, "Serra Angel"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert has "Serra Angel" double_strike
+  assert graveyard A contains "Firja's Retribution"
+}

@@ -1,0 +1,9 @@
+scenario "Hit makes the player sacrifice and take damage" {
+  battlefield A: "Swamp", "Mountain", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Hit // Run"
+  turn 1 A: cast "Hit" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert life B 15
+}

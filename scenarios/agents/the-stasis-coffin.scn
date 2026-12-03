@@ -1,0 +1,7 @@
+scenario "The Stasis Coffin exiles itself as it is activated" {
+  battlefield A: "The Stasis Coffin", 2 "Plains"
+  start turn 1 A
+  turn 1 A: activate "The Stasis Coffin"
+  run_to turn 1 postcombat_main
+  assert exile A contains "The Stasis Coffin"
+}
