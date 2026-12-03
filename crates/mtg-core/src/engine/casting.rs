@@ -1113,10 +1113,71 @@ impl GameState {
                 .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
         });
         let pool = std::sync::Arc::clone(&self.pool);
-        let Some(expr) = def.and_then(|d| pool.get(d).counts.get(i)) else {
+        let Some(expr) = def
+            .and_then(|d| pool.get(d).counts.get(i))
+            .or_else(|| self.granted_count(ctx, i))
+        else {
             return 0;
         };
         self.eval_count(expr, ctx)
+    }
+
+    /// A count the source's own definition doesn't have, outside a
+    /// resolution that names its definition: one of an ability another
+    /// card granted it ("Each Angel you control gains '{T}: Destroy target
+    /// creature with power less than this creature's power'", Firja's
+    /// Retribution), judged as its targets are chosen.
+    fn granted_count(&self, ctx: &EffectCtx, i: usize) -> Option<&crate::card::CountExpr> {
+        if ctx.counts.is_some() {
+            return None;
+        }
+        let o = self.objects.get(ctx.source)?;
+        if o.zone != Zone::Battlefield {
+            return None;
+        }
+        let c = self.characteristics(ctx.source)?;
+        c.abilities.iter().find_map(|a| {
+            self.pool
+                .counts_owner(*a)
+                .filter(|d| *d != o.def)
+                .and_then(|d| self.pool.get(d).counts.get(i))
+        })
+    }
+
+    /// The definition whose counts `n` indexes, when it is a count of
+    /// "other" permanents ("for each other attacking creature"): such a
+    /// count in "each attacking creature gets +1/+0 for each other
+    /// attacking creature" (Run) or "it gets +1/+1 for each other creature
+    /// you control" (Sigil of Valor) excludes each recipient, not the
+    /// spell or the Equipment.
+    fn other_relative_count(
+        &self,
+        n: crate::card::Num,
+        ctx: &EffectCtx,
+    ) -> Option<crate::card::CardRef> {
+        use crate::card::CountExpr;
+        fn other(e: &CountExpr) -> bool {
+            match e {
+                CountExpr::Permanents(f) => f.relation == crate::card::Relation::Other,
+                CountExpr::Times(_, inner) | CountExpr::Plus(_, inner) => other(inner),
+                _ => false,
+            }
+        }
+        let crate::card::Num::Count(i) = n else {
+            return None;
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        })?;
+        self.pool
+            .get(def)
+            .counts
+            .get(i as usize)
+            .is_some_and(other)
+            .then_some(def)
     }
 
     /// Whether `n` is the per-recipient `CountExpr::PowerOverBase`.
@@ -18524,7 +18585,30 @@ impl GameState {
             } => {
                 let n = i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX);
                 let (p, t) = (power.saturating_mul(n), toughness.saturating_mul(n));
-                for r in self.recipients(ctx, *to) {
+                // "for each other ...": judged from each recipient, all
+                // before any is pumped (CR 608.2h).
+                let other = self.other_relative_count(*times, ctx);
+                let recips = self.recipients(ctx, *to);
+                let per: Option<Vec<i32>> = other.map(|def| {
+                    let (src, counts) = (ctx.source, ctx.counts);
+                    ctx.counts = Some(def);
+                    let v = recips
+                        .iter()
+                        .map(|r| {
+                            on_battlefield(self, *r).map_or(n, |id| {
+                                ctx.source = id;
+                                i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX)
+                            })
+                        })
+                        .collect();
+                    (ctx.source, ctx.counts) = (src, counts);
+                    v
+                });
+                for (i, r) in recips.into_iter().enumerate() {
+                    let (p, t) = match per.as_ref().and_then(|v| v.get(i)) {
+                        Some(&k) => (power.saturating_mul(k), toughness.saturating_mul(k)),
+                        None => (p, t),
+                    };
                     if let Some(id) = on_battlefield(self, r) {
                         self.effect_until_end_of_turn(
                             ctx,
