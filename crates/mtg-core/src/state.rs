@@ -1478,6 +1478,10 @@ pub struct PlayerRuleEffect {
 pub struct PlayerGrant {
     pub player: PlayerId,
     pub keywords: crate::card::KeywordSet,
+    /// "You gain protection from everything until your next turn" (The
+    /// Stasis Coffin): a granted `AbilityDef::Protection`, judged on the
+    /// source's characteristics (CR 702.16).
+    pub protection: Option<crate::card::AbilityId>,
     pub duration: Duration,
 }
 
@@ -4404,6 +4408,26 @@ impl GameState {
     pub fn player_protected_from(&self, p: PlayerId, source: ObjId) -> bool {
         if self.player_grants.is_empty() {
             return false;
+        }
+        if self.player_grants.iter().any(|g| {
+            g.player == p
+                && g.protection.is_some_and(|a| {
+                    let crate::card::AbilityDef::Protection(f) = self.pool.ability(a) else {
+                        return false;
+                    };
+                    let ctl = self
+                        .objects
+                        .get(source)
+                        .map(|o| o.controller)
+                        .or_else(|| self.lki.get(&source).map(|l| l.object.controller));
+                    let c = self
+                        .characteristics(source)
+                        .or_else(|| self.lki.get(&source).map(|l| l.characteristics));
+                    c.zip(ctl)
+                        .is_some_and(|(c, ctl)| f.matches(source, ctl, &c, None, Some(p)))
+                })
+        }) {
+            return true;
         }
         let ks = self.player_keywords(p);
         if !ks.intersects(crate::card::KeywordSet::PROTECTION) {
