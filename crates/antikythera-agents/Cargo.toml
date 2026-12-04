@@ -11,6 +11,7 @@ description = "Baseline agents for Antikythera"
 antikythera-core = { path = "../antikythera-core" }
 rand.workspace = true
 rand_chacha.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

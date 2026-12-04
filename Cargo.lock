@@ -83,6 +83,7 @@ dependencies = [
  "antikythera-core",
  "rand 0.9.5",
  "rand_chacha",
+ "thiserror",
 ]
 
 [[package]]
@@ -240,6 +241,7 @@ dependencies = [
  "rand 0.9.5",
  "rand_chacha",
  "rayon",
+ "serde_json",
 ]
 
 [[package]]

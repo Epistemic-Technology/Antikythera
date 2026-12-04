@@ -3,6 +3,7 @@
 
 mod greedy;
 mod mcts;
+pub mod seat;
 
 pub use greedy::GreedyAgent;
 pub use mcts::MctsAgent;
@@ -27,6 +28,22 @@ pub trait Agent {
         decision: &Decision,
     ) -> ChoiceId {
         self.choose(engine.state(), decision)
+    }
+}
+
+/// A boxed agent is an agent, so `Box<dyn Agent>` can sit in a seat
+/// ([`seat::Controller`]).
+impl<T: Agent + ?Sized> Agent for Box<T> {
+    fn choose(&mut self, state: &GameState, decision: &Decision) -> ChoiceId {
+        (**self).choose(state, decision)
+    }
+
+    fn choose_in(
+        &mut self,
+        engine: &antikythera_core::engine::Engine,
+        decision: &Decision,
+    ) -> ChoiceId {
+        (**self).choose_in(engine, decision)
     }
 }
 

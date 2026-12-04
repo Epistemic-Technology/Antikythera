@@ -6,6 +6,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use antikythera_agents::seat::{self, Controller, End, Rules};
 use antikythera_agents::{Agent, RandomAgent};
 use antikythera_core::card::{CardPool, CardRef};
 use antikythera_core::decision::StepResult;
@@ -48,20 +49,20 @@ pub fn play(
 ) -> GameSummary {
     let start = Instant::now();
     let mut engine = Engine::new(pool.clone(), config);
-    let mut decisions = 0u32;
+    let [a, b] = agents;
+    let mut seats: [&mut dyn Controller; 2] = [a, b];
+    let mut notes = Vec::new();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        loop {
-            match engine.current() {
-                StepResult::Over(r) => return Outcome::Finished(*r),
-                StepResult::Decision(d) => {
-                    if decisions >= MAX_DECISIONS {
-                        return Outcome::Unfinished;
-                    }
-                    let choice = agents[d.player.index()].choose_in(&engine, d);
-                    engine.step(choice).expect("agent chose a legal option");
-                    decisions += 1;
-                }
-            }
+        let played = seat::play(
+            &mut engine,
+            &mut seats,
+            &Rules::limit(MAX_DECISIONS),
+            &mut notes,
+        )
+        .expect("agent chose a legal option");
+        match played.end {
+            End::Over(r) => Outcome::Finished(r),
+            End::Stopped | End::DecisionLimit => Outcome::Unfinished,
         }
     }));
     let outcome = match result {
@@ -82,7 +83,8 @@ pub fn play(
         seed: config.seed,
         outcome,
         turns: engine.state().turn_number,
-        decisions,
+        // Every step is one action, and the count survives a panic.
+        decisions: u32::try_from(engine.history().len()).unwrap_or(u32::MAX),
         elapsed: start.elapsed(),
         record: GameRecord::from_engine(&engine, pool, config),
     }

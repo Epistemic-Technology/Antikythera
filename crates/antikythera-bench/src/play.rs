@@ -1,11 +1,13 @@
-//! Playing one benchmark game: each seat is a built-in agent or a model.
+//! Playing one benchmark game: each seat is a built-in agent or a model,
+//! over the engine's seat driver (`antikythera_agents::seat`).
 
 use std::fmt::Write as _;
 use std::sync::Arc;
 
+use antikythera_agents::seat::{self, Answer, Controller, Rules, SeatError};
 use antikythera_agents::{Agent, GreedyAgent};
 use antikythera_core::card::CardPool;
-use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind, StepResult};
+use antikythera_core::decision::{Choice, ChoiceId, Decision, DecisionKind};
 use antikythera_core::engine::{Engine, GameConfig};
 use antikythera_core::ids::PlayerId;
 use antikythera_core::record::{DecisionNote, GameRecord};
@@ -98,7 +100,7 @@ impl ModelSeat {
     }
 
     /// Ask the model; return its choice and the note for the record.
-    pub fn decide(&mut self, engine: &Engine, d: &Decision) -> Result<(ChoiceId, DecisionNote)> {
+    pub fn ask(&mut self, engine: &Engine, d: &Decision) -> Result<(ChoiceId, DecisionNote)> {
         let mut note = DecisionNote {
             player: d.player.0,
             ..DecisionNote::default()
@@ -146,10 +148,29 @@ impl ModelSeat {
     }
 }
 
+impl Controller for ModelSeat {
+    fn decide(&mut self, engine: &Engine, d: &Decision) -> Result<Answer, SeatError> {
+        let (choice, note) = self.ask(engine, d)?;
+        Ok(Answer {
+            choice,
+            note: Some(note),
+        })
+    }
+}
+
 /// Who plays a seat.
 pub enum Seat {
     Agent(Box<dyn Agent + Send>),
     Model(Box<ModelSeat>),
+}
+
+impl Controller for Seat {
+    fn decide(&mut self, engine: &Engine, d: &Decision) -> Result<Answer, SeatError> {
+        match self {
+            Seat::Agent(a) => a.decide(engine, d),
+            Seat::Model(m) => m.decide(engine, d),
+        }
+    }
 }
 
 /// A finished benchmark game.
@@ -170,40 +191,23 @@ pub fn play(
     stop: &dyn Fn(&Engine) -> bool,
 ) -> Result<Played> {
     let mut notes = Vec::new();
-    let mut decisions = 0u32;
-    let result = loop {
-        if stop(&engine) {
-            break None;
-        }
-        let d = match engine.current() {
-            StepResult::Over(r) => break Some(*r),
-            StepResult::Decision(d) => d.clone(),
-        };
-        if decisions >= max_decisions {
-            break None;
-        }
-        decisions += 1;
-        let choice = if let Some(c) = automatic(&d) {
-            c
-        } else {
-            match &mut seats[d.player.index()] {
-                Seat::Agent(a) => a.choose_in(&engine, &d),
-                Seat::Model(m) => {
-                    let (c, mut note) = m.decide(&engine, &d)?;
-                    note.action = engine.history().len();
-                    notes.push(note);
-                    c
-                }
-            }
-        };
-        engine.step(choice).map_err(|e| anyhow::anyhow!("{e}"))?;
-    };
+    let [a, b] = seats;
+    let played = seat::play(
+        &mut engine,
+        &mut [a, b],
+        &Rules {
+            max_decisions,
+            automatic: Some(&automatic),
+            stop: Some(stop),
+        },
+        &mut notes,
+    )?;
     let mut record = GameRecord::from_engine(&engine, pool, config);
     record.notes = notes;
     Ok(Played {
-        result,
+        result: played.end.result(),
         record,
-        decisions,
+        decisions: played.decisions,
     })
 }
 

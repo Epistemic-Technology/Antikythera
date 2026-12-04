@@ -19,6 +19,15 @@ use thiserror::Error;
 pub use parse::{ParseError, parse};
 pub use run::{Failure, Report, run, start_engine};
 
+/// The puzzle files of `scenarios/puzzles/`, embedded: (file name,
+/// contents). Each scenario in them is a position seat A can win this
+/// turn, with the scripted solution the scenario suite checks. A harness
+/// outside this repository starts one with [`parse`] and [`start_engine`].
+pub const PUZZLE_FILES: &[(&str, &str)] = &[(
+    "win-this-turn.scn",
+    include_str!("../../../scenarios/puzzles/win-this-turn.scn"),
+)];
+
 #[derive(Debug, Error)]
 pub enum FileError {
     #[error("{path}: {source}")]
@@ -68,4 +77,27 @@ pub fn find_files(dir: &Path) -> Vec<PathBuf> {
 /// Where the repository's scenario corpus lives, relative to this crate.
 pub fn corpus_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenarios")
+}
+
+#[cfg(test)]
+mod puzzle_files {
+    /// A puzzle file added to the directory has to be added to
+    /// `PUZZLE_FILES` too.
+    #[test]
+    fn every_puzzle_file_is_embedded() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scenarios/puzzles");
+        let mut on_disk: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| n.ends_with(".scn"))
+            .collect();
+        on_disk.sort();
+        let mut embedded: Vec<&str> = super::PUZZLE_FILES.iter().map(|(n, _)| *n).collect();
+        embedded.sort_unstable();
+        assert_eq!(on_disk, embedded);
+        for (name, text) in super::PUZZLE_FILES {
+            let parsed = super::parse(text).unwrap_or_else(|e| panic!("{name}: {}", e.message));
+            assert_ne!(parsed.len(), 0, "{name}");
+        }
+    }
 }

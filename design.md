@@ -1606,6 +1606,22 @@ agent-commentary panel showing the model's reasoning beside the board.
 This resolves open question 10 in favour of a deployed service once the
 site exists.
 
+**Repository boundary** (decided 2026-12-04). The benchmark lives in its
+own repository, `mtgbench` (mtgbench.ai), which depends on the engine
+crates by git revision; the engine never depends on it. The engine keeps
+what any user of a rules engine wants: rules, cards, decks, scenarios
+and puzzle files (`antikythera_scenario::PUZZLE_FILES`), the text rendering of
+state, events, and options, `GameRecord` and replay, the built-in
+agents, the review tool, and the seat driver (`antikythera_agents::seat`): a
+`Controller` is a seat that can fail and can leave a `DecisionNote`, and
+`seat::play` is the one loop over two seats, resumable after a seat's
+error because the engine and the notes stay with the caller. `mtgbench`
+owns what makes it a benchmark: provider clients and keys, the prompt
+and answer protocol, the auto-pass and retry policy, matchmaking,
+checkpoints, results, ratings, prices, and the site. Model-against-model
+games are built there, on the seat driver. The `antikythera-bench` crate and
+BENCHMARK.md stay here until `mtgbench` has taken them over, then go.
+
 **Constraints.** The whole site is free and needs no login (§10).
 Running costs may be subsidized by donations or sponsors but nothing is
 gated on them. Text-only cards, no images. Human play against bots is

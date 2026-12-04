@@ -15,6 +15,7 @@ rand_chacha.workspace = true
 rayon.workspace = true
 
 [dev-dependencies]
+serde_json.workspace = true
 antikythera-dsl = { path = "../antikythera-dsl" }
 
 [lints]
