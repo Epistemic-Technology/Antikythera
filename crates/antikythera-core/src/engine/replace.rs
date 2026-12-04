@@ -2226,10 +2226,15 @@ impl GameState {
                     .is_none_or(|c| self.condition_now(self.pool.condition(c), controller, obj));
                 let enter = if applies {
                     let def = self.objects[obj].def;
-                    let i = self.choose_mid(
+                    let labels = kinds
+                        .iter()
+                        .map(|k| format!("enter with a {}", crate::decision::counter_label(*k)))
+                        .collect();
+                    let i = self.choose_mid_labeled(
                         controller,
                         DecisionKind::ChooseOption { def },
                         vec![Choice::Mode(0), Choice::Mode(1)],
+                        labels,
                     );
                     enter.add_counters(kinds[i.min(1)], 1)
                 } else {
@@ -2466,7 +2471,15 @@ impl GameState {
                 let last = self.pool.get(def).final_chapter;
                 let k = if last > 1 {
                     let options = (0..usize::from(last)).map(Choice::Mode).collect();
-                    self.choose_mid(controller, DecisionKind::ChooseOption { def }, options)
+                    let labels = (1..=last)
+                        .map(|n| format!("start at chapter {n}"))
+                        .collect();
+                    self.choose_mid_labeled(
+                        controller,
+                        DecisionKind::ChooseOption { def },
+                        options,
+                        labels,
+                    )
                 } else {
                     0
                 };
@@ -2660,6 +2673,18 @@ impl GameState {
         kind: DecisionKind,
         options: Vec<Choice>,
     ) -> usize {
+        self.choose_mid_labeled(player, kind, options, Vec::new())
+    }
+
+    /// `choose_mid` with what each option means (`Decision::labels`), for
+    /// options that don't say it themselves (`Choice::Mode`).
+    pub(super) fn choose_mid_labeled(
+        &mut self,
+        player: PlayerId,
+        kind: DecisionKind,
+        options: Vec<Choice>,
+        labels: Vec<String>,
+    ) -> usize {
         if let Some(a) = self.mid.answers.get(self.mid.next).copied() {
             self.mid.next += 1;
             return (a as usize).min(options.len() - 1);
@@ -2669,6 +2694,7 @@ impl GameState {
                 player,
                 kind,
                 options,
+                labels,
             });
         }
         0

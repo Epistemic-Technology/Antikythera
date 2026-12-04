@@ -494,12 +494,91 @@ impl Choice {
     }
 }
 
+/// A `Debug` name in words: `PlusOnePlusOne` is "plus one plus one".
+pub(crate) fn words(debug: &str) -> String {
+    let mut out = String::new();
+    for (i, ch) in debug.chars().enumerate() {
+        if ch.is_uppercase() && i > 0 {
+            out.push(' ');
+        }
+        out.extend(ch.to_lowercase());
+    }
+    out
+}
+
+/// A kind of counter as a label for choosing it: "+1/+1 counter".
+pub(crate) fn counter_label(k: crate::card::CounterKind) -> String {
+    use crate::card::CounterKind as K;
+    match k {
+        K::PlusOnePlusOne => "+1/+1 counter".to_string(),
+        K::MinusOneMinusOne => "-1/-1 counter".to_string(),
+        k => format!("{} counter", words(&format!("{k:?}"))),
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Decision {
     pub player: PlayerId,
     pub kind: DecisionKind,
     /// Exhaustive list of legal choices. Never empty.
     pub options: Vec<Choice>,
+    /// What each option means, where the choice alone doesn't say (a
+    /// `Choice::Mode` that stands for "discard a card" or "a +1/+1
+    /// counter"): one for each option, or empty. Read through
+    /// `describe_option`.
+    #[serde(default)]
+    pub labels: Vec<String>,
+}
+
+impl Decision {
+    /// Option `i` in words a player can choose by: its label if the
+    /// question gave one, a mode's own text for a modal spell or ability
+    /// (the whole set, for "choose one or more"), an additional cost's
+    /// text, and otherwise `Choice::describe`.
+    pub fn describe_option(&self, i: usize, state: &GameState) -> String {
+        if let Some(l) = self.labels.get(i).filter(|l| !l.is_empty()) {
+            return l.clone();
+        }
+        let Some(c) = self.options.get(i) else {
+            return String::new();
+        };
+        if let (DecisionKind::ChooseMode { spell }, Choice::Mode(m)) = (self.kind, c)
+            && let Some(mode) = state.modes_of(spell).and_then(|ms| ms.get(*m))
+            && !mode.text.is_empty()
+        {
+            return match &mode.name {
+                Some(name) => format!("{name} — {}", mode.text),
+                None => mode.text.clone(),
+            };
+        }
+        // An unlabeled numbered option: at least whose it is and that the
+        // numbers follow the card's printed order.
+        if let Choice::Mode(m) = c {
+            let nth = ["first", "second", "third", "fourth", "fifth", "sixth"];
+            let nth = nth
+                .get(*m)
+                .map_or_else(|| format!("#{}", m + 1), |s| (*s).to_string());
+            match self.kind {
+                DecisionKind::ChooseOption { def } | DecisionKind::PayOrCounter { def } => {
+                    let name = &state.pool.get(def).name;
+                    return format!("the {nth} option in {name}'s text");
+                }
+                DecisionKind::ChooseAdditionalCost { spell } => {
+                    let name = state.name_of(spell);
+                    return format!("pay the {nth} of {name}'s additional costs");
+                }
+                _ => {}
+            }
+        }
+        c.describe(state)
+    }
+
+    /// Every option, as `describe_option`.
+    pub fn describe_options(&self, state: &GameState) -> Vec<String> {
+        (0..self.options.len())
+            .map(|i| self.describe_option(i, state))
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug)]

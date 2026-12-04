@@ -410,7 +410,12 @@ impl GameState {
             // CR 701.49b: the player chooses which arrow to follow.
             _ => {
                 let options = (0..next.len()).map(Choice::Mode).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                let labels = next
+                    .iter()
+                    .map(|r| format!("move to {}", self.pool.get(def).rooms[usize::from(*r)].name))
+                    .collect();
+                let k =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 self.enter_room(p, m.obj, next[k]);
             }
         }
@@ -432,7 +437,16 @@ impl GameState {
             1 => choices[0],
             _ => {
                 let options = (0..choices.len()).map(Choice::Mode).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseOption { def: choices[0] }, options);
+                let labels = choices
+                    .iter()
+                    .map(|d| format!("venture into {}", self.pool.get(*d).name))
+                    .collect();
+                let k = self.choose_mid_labeled(
+                    p,
+                    DecisionKind::ChooseOption { def: choices[0] },
+                    options,
+                    labels,
+                );
                 choices[k]
             }
         };

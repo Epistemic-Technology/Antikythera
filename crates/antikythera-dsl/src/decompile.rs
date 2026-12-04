@@ -1909,9 +1909,10 @@ impl Decompiler<'_> {
             CoreEffect::FlipCoin { .. } => Effect::FlipCoin,
             CoreEffect::FlipCoins(n) => Effect::FlipCoins(*n),
             CoreEffect::Clash { .. } => Effect::Clash,
-            CoreEffect::Vote { options } => {
+            CoreEffect::Vote { options, words } if words.len() != usize::from(*options) => {
                 Effect::Vote((1..=*options).map(|i| format!("choice{i}")).collect())
             }
+            CoreEffect::Vote { words, .. } => Effect::Vote(words.clone()),
             CoreEffect::VoteReturn { filter } => Effect::VoteReturn(self.filter(filter)),
             CoreEffect::RollDie { sides, rows } => Effect::RollDie {
                 sides: u32::from(*sides),

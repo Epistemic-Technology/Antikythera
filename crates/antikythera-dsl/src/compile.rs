@@ -2629,7 +2629,7 @@ impl Compiler<'_> {
                 return CoreMode {
                     targets: b.targets.iter().chain(&a.targets).copied().collect(),
                     effects: a.effects.iter().chain(&b.effects).cloned().collect(),
-                    text: format!("{} and {}", a.text, b.text),
+                    text: format!("{} + {}", a.text, b.text),
                     split: Some((0, u16::try_from(b.targets.len()).unwrap_or(u16::MAX))),
                     split2: Some((u16::try_from(a.effects.len()).unwrap_or(u16::MAX), 0)),
                     more: Vec::new(),
@@ -2642,7 +2642,7 @@ impl Compiler<'_> {
             CoreMode {
                 targets: a.targets.iter().chain(&b.targets).copied().collect(),
                 effects: a.effects.iter().chain(&b.effects).cloned().collect(),
-                text: format!("{} and {}", a.text, b.text),
+                text: format!("{} + {}", a.text, b.text),
                 split: Some((
                     u16::try_from(a.effects.len()).unwrap_or(u16::MAX),
                     u16::try_from(a.targets.len()).unwrap_or(u16::MAX),
@@ -2938,7 +2938,7 @@ impl Compiler<'_> {
                 .iter()
                 .map(|p| p.text.as_str())
                 .collect::<Vec<_>>()
-                .join(" and ");
+                .join(" + ");
             out.push(m);
         }
         Ok(out)
@@ -3010,7 +3010,7 @@ impl Compiler<'_> {
                 .iter()
                 .map(|i| singles[*i].text.as_str())
                 .collect::<Vec<_>>()
-                .join(" and ");
+                .join(" + ");
             out.push(m);
         }
         Ok(out)
@@ -5857,6 +5857,7 @@ impl Compiler<'_> {
             }
             Effect::Vote(words) => out.push(CoreEffect::Vote {
                 options: u8::try_from(words.len()).unwrap_or(u8::MAX),
+                words: words.clone(),
             }),
             Effect::VoteReturn(f) => out.push(CoreEffect::VoteReturn {
                 filter: self.filter(f),
@@ -12473,7 +12474,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
             .iter()
             .map(|p| p.text.as_str())
             .collect::<Vec<_>>()
-            .join(" and ")
+            .join(" + ")
     };
     m
 }

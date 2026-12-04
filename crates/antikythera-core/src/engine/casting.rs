@@ -2285,7 +2285,16 @@ impl GameState {
             .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
             .map(|o| o.def)?;
         let options: Vec<Choice> = (0..kinds.len()).map(Choice::Mode).collect();
-        let i = self.choose_mid(ctx.controller, DecisionKind::ChooseOption { def }, options);
+        let labels = kinds
+            .iter()
+            .map(|k| format!("remove a {}", crate::decision::counter_label(*k)))
+            .collect();
+        let i = self.choose_mid_labeled(
+            ctx.controller,
+            DecisionKind::ChooseOption { def },
+            options,
+            labels,
+        );
         kinds.get(i).copied()
     }
 
@@ -2700,7 +2709,13 @@ impl GameState {
     /// order, each player votes for one of `choices`, with the extra votes
     /// their permanents give them at the same time (CR 701.38d). Returns
     /// the votes for each choice.
-    fn vote(&mut self, ctx: &EffectCtx, kind: DecisionKind, choices: &[Choice]) -> Vec<u32> {
+    fn vote(
+        &mut self,
+        ctx: &EffectCtx,
+        kind: DecisionKind,
+        choices: &[Choice],
+        labels: &[String],
+    ) -> Vec<u32> {
         let mut tally = vec![0u32; choices.len()];
         let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
         let start = players
@@ -2711,14 +2726,14 @@ impl GameState {
             let p = players[(start + k) % players.len()];
             let (extra, optional) = self.extra_votes(p);
             for _ in 0..=extra {
-                let i = self.choose_mid(p, kind, choices.to_vec());
+                let i = self.choose_mid_labeled(p, kind, choices.to_vec(), labels.to_vec());
                 tally[i] += 1;
             }
             // "you may vote an additional time": or not.
             for _ in 0..optional {
                 let mut options = choices.to_vec();
                 options.push(Choice::Decline);
-                let i = self.choose_mid(p, kind, options);
+                let i = self.choose_mid_labeled(p, kind, options, labels.to_vec());
                 if let Some(n) = tally.get_mut(i) {
                     *n += 1;
                 }
@@ -4550,10 +4565,14 @@ impl GameState {
         }
         let exile = match ask {
             Some(def) if can_exile && !foods.is_empty() => {
-                self.choose_mid(
+                self.choose_mid_labeled(
                     p,
                     DecisionKind::ChooseOption { def },
                     vec![Choice::Mode(0), Choice::Mode(1)],
+                    vec![
+                        "forage by exiling three cards from your graveyard".to_string(),
+                        "forage by sacrificing a Food".to_string(),
+                    ],
                 ) == 0
             }
             _ => can_exile,
@@ -9250,6 +9269,7 @@ impl GameState {
             player: self.objects[spell].controller,
             kind: DecisionKind::Divide { spell },
             options,
+            labels: Vec::new(),
         })
     }
 
@@ -14206,7 +14226,9 @@ impl GameState {
             }
             ChoiceKind::Parity => {
                 let options = vec![Choice::Mode(0), Choice::Mode(1)];
-                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                let labels = vec!["odd".to_string(), "even".to_string()];
+                let k =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::Parity(k == 0);
             }
             // "look at an opponent's hand, then choose a card type other
@@ -14232,7 +14254,12 @@ impl GameState {
                 .filter(|t| Some(*t) != except && (only.is_empty() || only.contains(*t)))
                 .collect();
                 let options: Vec<Choice> = (0..types.len()).map(Choice::Mode).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                let labels = types
+                    .iter()
+                    .map(|t| crate::decision::words(&format!("{t:?}")))
+                    .collect();
+                let k =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
                 return Chosen::CardType(types[k.min(types.len() - 1)]);
             }
             ChoiceKind::Colors => (
@@ -15668,10 +15695,15 @@ impl GameState {
             // `Mode(0)` avoids the life loss, `Mode(1)` takes it.
             let avoid = can
                 && def.is_some_and(|def| {
-                    self.choose_mid(
+                    let avoid = match unless {
+                        None => "discard a card",
+                        Some(_) => "sacrifice a permanent",
+                    };
+                    self.choose_mid_labeled(
                         p,
                         DecisionKind::ChooseOption { def },
                         vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec![avoid.to_string(), format!("lose {life} life")],
                     ) == 0
                 });
             ctx.controller = p;
@@ -16002,6 +16034,7 @@ impl GameState {
     /// creature card may be the artifact, leaving the creature open).
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one choice after another
     fn dig_per(&mut self, p: PlayerId, cards: &[ObjId], per: crate::card::DigPer) -> Vec<ObjId> {
         use crate::card::{CardType, DigPer};
         use crate::mana::Color;
@@ -16088,7 +16121,22 @@ impl GameState {
                     DigPer::CardType => {
                         let def = self.objects[id].def;
                         let opts: Vec<Choice> = (0..bits.len()).map(Choice::Mode).collect();
-                        bits[self.choose_mid(p, DecisionKind::ChooseOption { def }, opts)]
+                        let labels = bits
+                            .iter()
+                            .map(|i| {
+                                let t = crate::decision::words(&format!(
+                                    "{:?}",
+                                    TYPES[usize::from(*i)]
+                                ));
+                                format!("take it as the {t} card")
+                            })
+                            .collect();
+                        bits[self.choose_mid_labeled(
+                            p,
+                            DecisionKind::ChooseOption { def },
+                            opts,
+                            labels,
+                        )]
                     }
                     DigPer::YourPermanentsColor => {
                         let opts: Vec<Choice> = bits
@@ -16581,10 +16629,15 @@ impl GameState {
                 }
                 SearchTo::HandOrBattlefield => {
                     let def = self.source_def(ctx);
-                    let k = self.choose_mid(
+                    let card = self.name_of(id).to_string();
+                    let k = self.choose_mid_labeled(
                         p,
                         DecisionKind::ChooseOption { def },
                         vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec![
+                            format!("put {card} into your hand"),
+                            format!("put {card} onto the battlefield"),
+                        ],
                     );
                     if k == 0 {
                         let new = self.move_object(id, Zone::Hand, true);
@@ -16610,10 +16663,15 @@ impl GameState {
                         .map(|o| o.def)
                         .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
                         .unwrap_or_default();
-                    let k = self.choose_mid(
+                    let card = self.name_of(id).to_string();
+                    let k = self.choose_mid_labeled(
                         p,
                         DecisionKind::ChooseOption { def },
                         vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec![
+                            format!("put {card} into your hand"),
+                            format!("put {card} into your graveyard"),
+                        ],
                     );
                     let zone = if k == 0 { Zone::Hand } else { Zone::Graveyard };
                     let new = self.move_object(id, zone, true);
@@ -17418,10 +17476,17 @@ impl GameState {
                                 if *up_to > 0 {
                                     options.push(Choice::Done);
                                 }
-                                self.choose_mid(
+                                let labels = kinds
+                                    .iter()
+                                    .map(|k| {
+                                        format!("remove a {}", crate::decision::counter_label(*k))
+                                    })
+                                    .collect();
+                                self.choose_mid_labeled(
                                     ctx.controller,
                                     DecisionKind::ChooseOption { def },
                                     options,
+                                    labels,
                                 )
                             }
                             _ => 0,
@@ -17469,10 +17534,14 @@ impl GameState {
                         .collect();
                     let i = match def {
                         _ if kinds.is_empty() => continue,
-                        Some(def) if kinds.len() > 1 => self.choose_mid(
+                        Some(def) if kinds.len() > 1 => self.choose_mid_labeled(
                             ctx.controller,
                             DecisionKind::ChooseOption { def },
                             (0..kinds.len()).map(Choice::Mode).collect(),
+                            kinds
+                                .iter()
+                                .map(|k| format!("add a {}", crate::decision::counter_label(*k)))
+                                .collect(),
                         ),
                         _ => 0,
                     };
@@ -19404,10 +19473,11 @@ impl GameState {
                     ctx.created = Some(card);
                 }
             }
-            Effect::Vote { options } => {
+            Effect::Vote { options, words } => {
                 let def = self.resolving_def(ctx);
                 let choices: Vec<Choice> = (0..usize::from(*options)).map(Choice::Mode).collect();
-                let tally = self.vote(ctx, DecisionKind::ChooseOption { def }, &choices);
+                let labels: Vec<String> = words.iter().map(|w| format!("vote for {w}")).collect();
+                let tally = self.vote(ctx, DecisionKind::ChooseOption { def }, &choices, &labels);
                 let get =
                     |i: usize| u8::try_from(tally.get(i).copied().unwrap_or(0)).unwrap_or(u8::MAX);
                 ctx.chosen = Chosen::Votes([get(0), get(1)]);
@@ -19436,7 +19506,7 @@ impl GameState {
                         def: self.objects[*id].def,
                     })
                     .collect();
-                let tally = self.vote(ctx, DecisionKind::ChooseCard, &choices);
+                let tally = self.vote(ctx, DecisionKind::ChooseCard, &choices, &[]);
                 let most = tally.iter().copied().max().unwrap_or(0);
                 if most == 0 {
                     return;
@@ -21050,7 +21120,20 @@ impl GameState {
                     } else {
                         options.push(Choice::Decline);
                     }
-                    let i = self.choose_mid(p, DecisionKind::PayOrCounter { def }, options.clone());
+                    let labels = options
+                        .iter()
+                        .map(|c| match c {
+                            Choice::Mode(0) => "pay the mana".to_string(),
+                            Choice::Mode(_) => format!("pay {life_n} life"),
+                            _ => String::new(),
+                        })
+                        .collect();
+                    let i = self.choose_mid_labeled(
+                        p,
+                        DecisionKind::PayOrCounter { def },
+                        options.clone(),
+                        labels,
+                    );
                     match options.get(i) {
                         Some(Choice::Mode(0)) => self.pay(p, &req),
                         Some(Choice::Mode(_)) => self.pay_life(p, life_n),

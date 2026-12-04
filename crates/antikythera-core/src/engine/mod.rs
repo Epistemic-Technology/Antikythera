@@ -889,6 +889,7 @@ impl GameState {
                         player: current,
                         kind: DecisionKind::Mulligan,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::Bottoming { current, remaining } => {
@@ -919,6 +920,7 @@ impl GameState {
                         player: current,
                         kind: DecisionKind::Bottom,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::OpeningHand { asked } => {
@@ -932,6 +934,7 @@ impl GameState {
                                 def: self.objects[card].def,
                             },
                             options: vec![Choice::Accept, Choice::Decline],
+                            labels: Vec::new(),
                         });
                     }
                     if self.turn_number == 0 {
@@ -951,6 +954,7 @@ impl GameState {
                                 def: self.objects[id].def,
                             },
                             options: vec![Choice::Decline, Choice::Accept],
+                            labels: Vec::new(),
                         });
                     }
                     self.finish_untap(active, &keep);
@@ -1030,6 +1034,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::PriorityAction,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingAdditional { spell } => {
@@ -1054,6 +1059,7 @@ impl GameState {
                                 player,
                                 kind: DecisionKind::ChooseAdditionalCost { spell },
                                 options,
+                                labels: Vec::new(),
                             });
                         }
                     }
@@ -1103,6 +1109,7 @@ impl GameState {
                         player,
                         kind,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingKicker { spell } => {
@@ -1126,6 +1133,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Kicker { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingBuyback { spell } => {
@@ -1149,6 +1157,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Buyback { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingOffspring { spell } => {
@@ -1161,6 +1170,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Offspring { spell },
                         options: vec![Choice::Accept, Choice::Decline],
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingMultikicker { spell } => {
@@ -1174,6 +1184,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Multikicker { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingReplicate { spell } => {
@@ -1187,6 +1198,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Replicate { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingBargain { spell } => {
@@ -1209,6 +1221,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Bargain { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingCasualty { spell } => {
@@ -1228,6 +1241,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Casualty { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingGift { spell } => {
@@ -1253,6 +1267,7 @@ impl GameState {
                         player: obj.controller,
                         kind: DecisionKind::Gift { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingTeamwork { spell } => {
@@ -1285,6 +1300,7 @@ impl GameState {
                         player: obj.controller,
                         kind: DecisionKind::Teamwork { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingOptionalCost { spell } => {
@@ -1304,6 +1320,7 @@ impl GameState {
                         player: obj.controller,
                         kind: DecisionKind::OptionalCost { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingConspire { spell } => {
@@ -1315,6 +1332,7 @@ impl GameState {
                         player: obj.controller,
                         kind: DecisionKind::Conspire { spell },
                         options: vec![Choice::Accept, Choice::Decline],
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingPhyrexian {
@@ -1334,6 +1352,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::PhyrexianLife { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingSplice { spell } => {
@@ -1359,6 +1378,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::Splice { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingX { spell, .. } => {
@@ -1380,6 +1400,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::ChooseX { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::Casting {
@@ -1426,6 +1447,7 @@ impl GameState {
                                     player: caster,
                                     kind: DecisionKind::ChooseSacrifice { spell },
                                     options,
+                                    labels: Vec::new(),
                                 });
                             }
                         }
@@ -1444,6 +1466,7 @@ impl GameState {
                                     player: caster,
                                     kind: DecisionKind::ChooseSacrifice { spell },
                                     options,
+                                    labels: Vec::new(),
                                 });
                             }
                         }
@@ -1490,6 +1513,7 @@ impl GameState {
                                 player: caster,
                                 kind: DecisionKind::ChooseSacrifice { spell },
                                 options,
+                                labels: Vec::new(),
                             });
                         }
                         if discard.is_none()
@@ -1510,6 +1534,7 @@ impl GameState {
                                 player: caster,
                                 kind: DecisionKind::ChooseDiscardCost { spell },
                                 options,
+                                labels: Vec::new(),
                             });
                         }
                         self.finish_cast(spell, sacrifice, discard);
@@ -1862,6 +1887,7 @@ impl GameState {
                             index: self.objects[spell].targets.len(),
                         },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::DeclareAttackers {
@@ -1910,6 +1936,7 @@ impl GameState {
                             player,
                             kind: DecisionKind::DeclareAttackers,
                             options,
+                            labels: Vec::new(),
                         });
                     }
                     if eligible.len() > 10 || (1usize << eligible.len()) > MAX_SET_OPTIONS {
@@ -1944,6 +1971,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::DeclareAttackers,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::FormBands { band, led } => {
@@ -1968,6 +1996,7 @@ impl GameState {
                         player: self.active_player,
                         kind: DecisionKind::FormBand { leader: band[0] },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::AttackTargets { chosen, remaining } => {
@@ -2022,6 +2051,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::ChooseAttackTarget { attacker },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::DeclareBlockers {
@@ -2107,6 +2137,7 @@ impl GameState {
                             player,
                             kind: DecisionKind::DeclareBlockers,
                             options,
+                            labels: Vec::new(),
                         });
                     }
                     // Saturating: with many blockers the product overflows
@@ -2141,6 +2172,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::DeclareBlockers,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::AssignDamage { queue, assigned } => {
@@ -2158,6 +2190,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::AssignCombatDamage { attacker },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::Discarding => {
@@ -2180,6 +2213,7 @@ impl GameState {
                         player: p,
                         kind: DecisionKind::Discard,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::OrderTriggers { player } => {
@@ -2194,6 +2228,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::OrderTriggers,
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::ChoosingMode { spell, .. } => {
@@ -2206,6 +2241,7 @@ impl GameState {
                         player,
                         kind: DecisionKind::ChooseMode { spell },
                         options,
+                        labels: Vec::new(),
                     });
                 }
                 Flow::EndStep => self.end_step(),

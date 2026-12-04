@@ -623,7 +623,7 @@ fn snapshot(
             Some(SnapshotDecision {
                 player: d.player.0,
                 kind: format!("{:?}", d.kind),
-                options: d.options.iter().map(|c| c.describe(state)).collect(),
+                options: d.describe_options(state),
                 chosen,
                 note: note.cloned(),
             }),

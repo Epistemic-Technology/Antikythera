@@ -93,8 +93,8 @@ impl ModelSeat {
             "\nDecision: {:?} (turn {}, {:?}). Options:",
             d.kind, state.turn_number, state.step
         );
-        for (i, c) in d.options.iter().enumerate() {
-            let _ = writeln!(s, "  {}. {}", i + 1, c.describe(state));
+        for (i, text) in d.describe_options(state).iter().enumerate() {
+            let _ = writeln!(s, "  {}. {text}", i + 1);
         }
         s
     }

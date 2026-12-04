@@ -6226,6 +6226,10 @@ pub enum Effect {
     /// each sprout vote").
     Vote {
         options: u8,
+        /// The words voted for, in printed order ("sprout", "harvest"),
+        /// to name the choices.
+        #[serde(default)]
+        words: Vec<String>,
     },
     /// "Starting with you, each player votes for an artifact, creature, or
     /// enchantment card in your graveyard. Return each card with the most

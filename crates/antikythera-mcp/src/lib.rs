@@ -93,8 +93,8 @@ impl Game {
                     state.turn_number,
                     state.step
                 );
-                for (i, c) in d.options.iter().enumerate() {
-                    let _ = writeln!(s, "  {}. {}", i + 1, c.describe(state));
+                for (i, text) in d.describe_options(state).iter().enumerate() {
+                    let _ = writeln!(s, "  {}. {text}", i + 1);
                 }
                 s
             }
@@ -119,7 +119,7 @@ impl Game {
                 d.options.len()
             ));
         }
-        let descriptions: Vec<String> = d.options.iter().map(|c| c.describe(state)).collect();
+        let descriptions = d.describe_options(state);
         let lower = text.to_ascii_lowercase();
         if let Some(i) = descriptions
             .iter()
@@ -426,13 +426,10 @@ impl MtgServer {
                 None,
                 Some(d.player.0),
                 Some(format!("{:?}", d.kind)),
-                d.options
-                    .iter()
+                d.describe_options(state)
+                    .into_iter()
                     .enumerate()
-                    .map(|(i, c)| OptionInfo {
-                        index: i + 1,
-                        text: c.describe(state),
-                    })
+                    .map(|(i, text)| OptionInfo { index: i + 1, text })
                     .collect(),
             ),
         };
@@ -540,7 +537,7 @@ impl MtgServer {
                 };
                 let state = g.engine.state();
                 let chosen = match g.decision() {
-                    Some(d) => d.options[choice as usize].describe(state),
+                    Some(d) => d.describe_option(choice as usize, state),
                     None => String::new(),
                 };
                 if let Err(e) = g.engine.step(choice) {
@@ -663,9 +660,9 @@ impl MtgServer {
                 };
                 let state = g.engine.state();
                 let mut kinds: Vec<(&str, Vec<String>)> = Vec::new();
-                for c in &d.options {
+                for (i, c) in d.options.iter().enumerate() {
                     let kind = kind_of(c);
-                    let text = c.describe(state);
+                    let text = d.describe_option(i, state);
                     match kinds.iter_mut().find(|(k, _)| *k == kind) {
                         Some((_, v)) => v.push(text),
                         None => kinds.push((kind, vec![text])),

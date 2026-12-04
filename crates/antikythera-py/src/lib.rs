@@ -161,10 +161,7 @@ impl PyEngine {
     /// The legal options, described.
     fn options(&self) -> PyResult<Vec<String>> {
         let d = self.decision()?;
-        Ok(d.options
-            .iter()
-            .map(|c| c.describe(self.engine.state()))
-            .collect())
+        Ok(d.describe_options(self.engine.state()))
     }
 
     /// Apply option `choice` of the current decision.
