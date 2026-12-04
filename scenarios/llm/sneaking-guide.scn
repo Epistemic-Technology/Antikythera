@@ -1,4 +1,4 @@
-# Sneaking Guide: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Sneaking Guide: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "targeted small creature can't be blocked" {

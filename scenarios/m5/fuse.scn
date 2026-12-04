@@ -3,7 +3,7 @@
 # (702.102c), its targets are the left half's then the right half's, and
 # it does the left half's instructions and then the right half's
 # (702.102d). Either half may still be cast alone (CR 709.3). The fused
-# casts themselves are in crates/mtg-cli/tests/fuse.rs: the runner names a
+# casts themselves are in crates/antikythera-cli/tests/fuse.rs: the runner names a
 # cast by card or face name, and the fused spell's name is the card's,
 # whose own definition has no targets.
 

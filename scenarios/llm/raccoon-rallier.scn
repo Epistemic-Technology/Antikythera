@@ -1,4 +1,4 @@
-# Raccoon Rallier: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Raccoon Rallier: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Raccoon Rallier gives a freshly cast creature haste" {

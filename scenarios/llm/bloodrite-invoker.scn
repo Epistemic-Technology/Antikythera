@@ -1,4 +1,4 @@
-# Bloodrite Invoker: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Bloodrite Invoker: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Bloodrite Invoker drains opponent for 3" {

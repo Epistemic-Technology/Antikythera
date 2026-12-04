@@ -1,4 +1,4 @@
-# Mind Sculpt: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Mind Sculpt: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Mind Sculpt mills the top seven cards of the opponent's library" {

@@ -1,4 +1,4 @@
-# Ubul Sar Gatekeepers: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Ubul Sar Gatekeepers: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "without two Gates the enters trigger does nothing" {

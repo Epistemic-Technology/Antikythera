@@ -77,6 +77,172 @@ dependencies = [
 ]
 
 [[package]]
+name = "antikythera-agents"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "rand 0.9.5",
+ "rand_chacha",
+]
+
+[[package]]
+name = "antikythera-bench"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-scenario",
+ "antikythera-sim",
+ "anyhow",
+ "clap",
+ "rayon",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "antikythera-cards"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-formats",
+ "antikythera-scenario",
+ "anyhow",
+ "clap",
+ "flate2",
+ "hex",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
+name = "antikythera-cli"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-formats",
+ "antikythera-scenario",
+ "antikythera-sim",
+ "anyhow",
+ "clap",
+ "serde_json",
+]
+
+[[package]]
+name = "antikythera-core"
+version = "0.1.0"
+dependencies = [
+ "rand 0.9.5",
+ "rand_chacha",
+ "serde",
+ "slotmap",
+ "smallvec",
+ "thiserror",
+]
+
+[[package]]
+name = "antikythera-dsl"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "thiserror",
+]
+
+[[package]]
+name = "antikythera-formats"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "antikythera-dsl",
+ "thiserror",
+]
+
+[[package]]
+name = "antikythera-mcp"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-sim",
+ "anyhow",
+ "axum",
+ "clap",
+ "rand 0.9.5",
+ "rand_chacha",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "antikythera-py"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-sim",
+ "numpy",
+ "pyo3",
+ "serde_json",
+]
+
+[[package]]
+name = "antikythera-review"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "antikythera-sim",
+ "anyhow",
+ "axum",
+ "clap",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "antikythera-scenario"
+version = "0.1.0"
+dependencies = [
+ "antikythera-core",
+ "antikythera-dsl",
+ "thiserror",
+]
+
+[[package]]
+name = "antikythera-sim"
+version = "0.1.0"
+dependencies = [
+ "antikythera-agents",
+ "antikythera-core",
+ "antikythera-dsl",
+ "rand 0.9.5",
+ "rand_chacha",
+ "rayon",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.104"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1070,172 +1236,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "mtg-agents"
-version = "0.1.0"
-dependencies = [
- "mtg-core",
- "rand 0.9.5",
- "rand_chacha",
-]
-
-[[package]]
-name = "mtg-bench"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "mtg-scenario",
- "mtg-sim",
- "rayon",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mtg-cards"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "flate2",
- "hex",
- "mtg-core",
- "mtg-dsl",
- "mtg-formats",
- "mtg-scenario",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
-name = "mtg-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "mtg-formats",
- "mtg-scenario",
- "mtg-sim",
- "serde_json",
-]
-
-[[package]]
-name = "mtg-core"
-version = "0.1.0"
-dependencies = [
- "rand 0.9.5",
- "rand_chacha",
- "serde",
- "slotmap",
- "smallvec",
- "thiserror",
-]
-
-[[package]]
-name = "mtg-dsl"
-version = "0.1.0"
-dependencies = [
- "mtg-core",
- "thiserror",
-]
-
-[[package]]
-name = "mtg-formats"
-version = "0.1.0"
-dependencies = [
- "mtg-core",
- "mtg-dsl",
- "thiserror",
-]
-
-[[package]]
-name = "mtg-mcp"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "mtg-sim",
- "rand 0.9.5",
- "rand_chacha",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "mtg-py"
-version = "0.1.0"
-dependencies = [
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "mtg-sim",
- "numpy",
- "pyo3",
- "serde_json",
-]
-
-[[package]]
-name = "mtg-review"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "mtg-sim",
- "rusqlite",
- "serde",
- "serde_json",
- "tokio",
- "tower",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "mtg-scenario"
-version = "0.1.0"
-dependencies = [
- "mtg-core",
- "mtg-dsl",
- "thiserror",
-]
-
-[[package]]
-name = "mtg-sim"
-version = "0.1.0"
-dependencies = [
- "mtg-agents",
- "mtg-core",
- "mtg-dsl",
- "rand 0.9.5",
- "rand_chacha",
- "rayon",
 ]
 
 [[package]]

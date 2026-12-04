@@ -1,4 +1,4 @@
-# Ideas Unbound: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Ideas Unbound: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Ideas Unbound draws three, then discards three at the next end step" {

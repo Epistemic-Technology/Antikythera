@@ -1,4 +1,4 @@
-# Rakeclaw Gargantuan: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Rakeclaw Gargantuan: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Rakeclaw gives itself first strike and survives a trade" {

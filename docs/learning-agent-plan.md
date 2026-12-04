@@ -29,9 +29,9 @@ strong play. If it grows past that, the non-goal needs revisiting.
 
 Exists:
 
-- `Agent::choose(&GameState, &Decision) -> ChoiceId` (`mtg-agents`), with
+- `Agent::choose(&GameState, &Decision) -> ChoiceId` (`antikythera-agents`), with
   random and greedy agents.
-- `mtg-sim::play` and `batch` for running games, and `GameRecord` (seed,
+- `antikythera-sim::play` and `batch` for running games, and `GameRecord` (seed,
   decks, action list) with `replay`, so any past game can be re-simulated
   to recover every intermediate state.
 - `GameState::observe(viewer) -> GameView`, the hidden-information view.
@@ -160,7 +160,7 @@ Each phase has an acceptance test, as in the main roadmap.
 
 **Phase 1: features and dataset.**
 - Feature extractor over `GameView`; extractor that replays records and
-  writes rows; a `mtg-sim` command to generate a dataset.
+  writes rows; a `antikythera-sim` command to generate a dataset.
 - Accept: 10,000 greedy-vs-greedy games produce a dataset; a logistic
   regression trained on it beats a constant 0.5 predictor on held-out
   log loss.

@@ -1,4 +1,4 @@
-# Shield Wall: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Shield Wall: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Shield Wall gives only your creatures +0/+2 until end of turn" {

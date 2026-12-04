@@ -1,4 +1,4 @@
-# Fountain of Ichor: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Fountain of Ichor: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Fountain of Ichor taps for mana of any color" {

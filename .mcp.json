@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "mtg-engine": {
-      "command": "target/release/mtg-mcp",
+    "antikythera": {
+      "command": "target/release/antikythera-mcp",
       "args": ["--record-dir", "data/games"]
     }
   }

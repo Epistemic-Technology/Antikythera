@@ -1,4 +1,4 @@
-# Square Up: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Square Up: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Square Up sets base power and toughness to 4/4" {

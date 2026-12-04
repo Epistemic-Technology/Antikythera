@@ -145,7 +145,7 @@ scenario "aftermath: Start makes two 1/1 Warriors with vigilance" {
 }
 
 # The aftermath halves with targets, cast from the graveyard, are in
-# crates/mtg-cli/tests/split_cards.rs (the runner reads a graveyard cast's
+# crates/antikythera-cli/tests/split_cards.rs (the runner reads a graveyard cast's
 # targets from the card, not its aftermath half).
 
 scenario "aftermath: Claim returns only a creature card with mana value 2 or less" {

@@ -2,7 +2,7 @@
 # A/B throughput: best of five, one thread, pinned to one core, binaries
 # interleaved so load on a shared machine hits both alike (design.md §8).
 # usage: scripts/bench.sh <deck1> <deck2> <binary>...   e.g.
-#   scripts/bench.sh mono-red mono-red /tmp/mtg-before target/release/mtg
+#   scripts/bench.sh mono-red mono-red /tmp/mtg-before target/release/aky
 d1=$1; d2=$2; shift 2
 CORE=${CORE:-14}
 declare -A best

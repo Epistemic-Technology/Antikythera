@@ -1,4 +1,4 @@
-# Mandible Justiciar: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Mandible Justiciar: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "another artifact entering pumps the justiciar until end of turn" {

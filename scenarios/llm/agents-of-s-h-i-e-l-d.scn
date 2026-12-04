@@ -1,4 +1,4 @@
-# Agents of S.H.I.E.L.D.: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Agents of S.H.I.E.L.D.: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "another creature attacking alone gets +1/+1" {

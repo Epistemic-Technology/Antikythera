@@ -1,4 +1,4 @@
-# Griffin Rider: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Griffin Rider: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "without a Griffin it is a 1/1 without flying" {

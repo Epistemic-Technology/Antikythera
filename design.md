@@ -1,4 +1,4 @@
-# MTG Engine: Design Document
+# Antikythera: Design Document
 
 Status: draft v0.3, 2026-10-30 (v0.1 2026-10-24, v0.2 2026-10-29)
 Target: Linux x86-64. Rust 2024 edition, MSRV 1.88.
@@ -30,7 +30,7 @@ Everything else is secondary: no play GUI, no card images.
 Since 2026-11-24 the scope also covers what surrounds a game: format
 legality, matches, tournaments, limited play, and deck building by
 agents (§9.6, M8). These are consumers of the engine, in crates of
-their own; `mtg-core` only grows what a game itself needs from them (a
+their own; `antikythera-core` only grows what a game itself needs from them (a
 sideboard a card can reach).
 
 ### Non-goals (for now)
@@ -113,19 +113,19 @@ sources of test cases, not as dependencies.
 ### 4.1 Crate layout (Cargo workspace)
 
 ```
-mtg-engine/
+antikythera/
   crates/
-    mtg-core/      rules engine: state, events, layers, turn structure, decisions
-    mtg-dsl/       card DSL: lexer, parser, AST, pretty-printer (round-trip)
-    mtg-cards/     card database: Scryfall/MTGJSON ingest, DSL corpus, loader
-    mtg-formats/   deck lists, format legality, deck validation (§9.6)
-    mtg-agents/    baseline agents: random, greedy, flat MC, IS-MCTS
-    mtg-sim/       batch simulation, fuzzing harness, benchmarks
-    mtg-scenario/  scenario test DSL and runner
-    mtg-py/        PyO3 bindings, PettingZoo AEC env
-    mtg-mcp/       rmcp server (stdio and streamable HTTP)
-    mtg-review/    game record store and web playback server (§9.4)
-    mtg-cli/       human/debug CLI
+    antikythera-core/      rules engine: state, events, layers, turn structure, decisions
+    antikythera-dsl/       card DSL: lexer, parser, AST, pretty-printer (round-trip)
+    antikythera-cards/     card database: Scryfall/MTGJSON ingest, DSL corpus, loader
+    antikythera-formats/   deck lists, format legality, deck validation (§9.6)
+    antikythera-agents/    baseline agents: random, greedy, flat MC, IS-MCTS
+    antikythera-sim/       batch simulation, fuzzing harness, benchmarks
+    antikythera-scenario/  scenario test DSL and runner
+    antikythera-py/        PyO3 bindings, PettingZoo AEC env
+    antikythera-mcp/       rmcp server (stdio and streamable HTTP)
+    antikythera-review/    game record store and web playback server (§9.4)
+    antikythera-cli/       human/debug CLI
   data/
     sources.lock   pinned Scryfall and MTGJSON snapshot (committed)
     formats/       format legality table from the snapshot (committed)
@@ -136,13 +136,13 @@ mtg-engine/
     scenarios/     scenario tests
 ```
 
-M0 scaffolds `mtg-core`, `mtg-dsl`, `mtg-cards`, `mtg-scenario`,
-`mtg-agents`, `mtg-sim`, and `mtg-cli`. `mtg-py`, `mtg-mcp`, and
-`mtg-review` are added in M4 when they have something to bind to.
+M0 scaffolds `antikythera-core`, `antikythera-dsl`, `antikythera-cards`, `antikythera-scenario`,
+`antikythera-agents`, `antikythera-sim`, and `antikythera-cli`. `antikythera-py`, `antikythera-mcp`, and
+`antikythera-review` are added in M4 when they have something to bind to.
 
-`mtg-core` has no async runtime, no I/O, no card-text knowledge. It
-depends only on `mtg-dsl`'s AST types (effects, costs, conditions). Card
-text lives entirely in `mtg-cards` as data.
+`antikythera-core` has no async runtime, no I/O, no card-text knowledge. It
+depends only on `antikythera-dsl`'s AST types (effects, costs, conditions). Card
+text lives entirely in `antikythera-cards` as data.
 
 ### 4.2 Game state
 
@@ -349,7 +349,7 @@ receive priority, after SBAs (CR 117.5, 603.3). When one player controls
 several, they choose the order (CR 603.3b) as a `Decision`.
 
 **Status 2026-11-15 (M2 slice 3):** all three stages are implemented.
-Stage 1 lives in `mtg-core/src/engine/replace.rs`: an event that can be
+Stage 1 lives in `antikythera-core/src/engine/replace.rs`: an event that can be
 replaced (damage, life gain, a draw, a zone change, counters) is a
 `Proposed` value that goes through `GameState::propose`, which collects
 every applicable replacement or prevention effect, applies them one at a
@@ -544,7 +544,7 @@ is followed by one `ChooseAttackTarget` decision per attacker (CR 508.1a).
   engine and card-corpus versions). It is the unit of storage for the
   review tool (§9.4), for RL replay, and for regression tests: a record
   can be re-simulated to produce every intermediate state. Records are
-  small (a few KB) and written by `mtg-sim`, the Python env, and the MCP
+  small (a few KB) and written by `antikythera-sim`, the Python env, and the MCP
   server whenever recording is enabled. The optional full event log is
   stored alongside only when the caller asks for it, since it can be
   regenerated.
@@ -609,7 +609,7 @@ state machine tuned for two million decisions per second. What we took:
   One object per `oracle_id`; we key everything by `oracle_id`. Required:
   `User-Agent` header; `data.scryfall.io` has no rate limit. Rulings come
   from the `rulings` bulk file (~5 MB), keyed by `oracle_id`.
-- **Scryfall is a development-time dependency only.** `mtg-cards ingest`
+- **Scryfall is a development-time dependency only.** `antikythera-cards ingest`
   is an explicit command that downloads the bulk files into a gitignored
   `data/scryfall/` directory and writes a committed lockfile
   (`data/sources.lock`: per file, the bulk `updated_at`, download URI,
@@ -646,7 +646,7 @@ state machine tuned for two million decisions per second. What we took:
 
 Hand-writing 32k cards in Rust is infeasible and, more importantly,
 unreviewable. A declarative DSL that compiles to an AST interpreted by
-`mtg-core` gives us: a corpus that LLMs can write and humans can review;
+`antikythera-core` gives us: a corpus that LLMs can write and humans can review;
 a round-trip check against Oracle text; and a fixed, testable set of
 effect primitives (Forge gets by with 206 effect API types; we expect a
 similar order of magnitude).
@@ -673,7 +673,7 @@ human-readable. Decided 2026-11-17 (M3 slice 1) after porting the 138-card
 M2 pool: one statement per line inside a `card "Name" { }` block, header
 lines for the printed characteristics, then one line per ability whose
 effects are a controlled English of verb phrases. Full syntax in
-`crates/mtg-dsl/SYNTAX.md`. Real cards from the corpus:
+`crates/antikythera-dsl/SYNTAX.md`. Real cards from the corpus:
 
 ```
 card "Lightning Bolt" {
@@ -720,10 +720,10 @@ paragraph, a delayed trigger is written trigger-first or effect-first),
 so the printer can reproduce Oracle's wording exactly instead of
 approximating it.
 
-Pipeline (`mtg-dsl`): a hand-written line-oriented lexer and recursive-
+Pipeline (`antikythera-dsl`): a hand-written line-oriented lexer and recursive-
 descent parser (the same style as the scenario runner; `logos`/`chumsky`
 were not needed and would have added two dependencies for a grammar this
-small) produce a syntax tree (`ast.rs`) that mirrors `mtg_core::card`
+small) produce a syntax tree (`ast.rs`) that mirrors `antikythera_core::card`
 but keeps names where the engine interns ids and keeps the author's
 sentence structure. `compile.rs` turns it into `CardDef`s in a
 `CardPool` (tokens and emblems first, so `create "Goblin"` resolves);
@@ -732,7 +732,7 @@ sentence structure. `compile.rs` turns it into `CardDef`s in a
 from a `CardDef` back to the tree, which is how the M2 pool was ported
 (it round-tripped 138 of 138 definitions on the first run) and is a
 standing check that the language can express everything the engine
-holds. `build.rs` embeds `cards/` so `mtg_dsl::builtin_pool()` needs no
+holds. `build.rs` embeds `cards/` so `antikythera_dsl::builtin_pool()` needs no
 files at run time; a pool builds in about 1 ms (release). Keywords stay keywords
 (the engine implements CR 702 directly); multi-face cards are not yet
 in the grammar (M5).
@@ -757,7 +757,7 @@ A card is *supported* when all of the following hold:
 Deck loading rejects unsupported cards unless `allow_unsupported` is set,
 in which case the engine warns and the game is tagged as non-authoritative.
 
-Status 2026-11-17: gate 1 is implemented (`mtg-cards gate [--diff]
+Status 2026-11-17: gate 1 is implemented (`antikythera-cards gate [--diff]
 [names]`, and a test that runs when the Scryfall snapshot is present).
 The comparison normalizes both sides: reminder text in parentheses is
 dropped and a keyword-only line is split one keyword per line (Oracle
@@ -771,9 +771,9 @@ wording ("Human Wizard Sorcerer", Regenerate costs {1}{G}, Ravenous
 Bloodseeker is 1/3); after fixes 131 of 131 match and one card carries an
 `oracle_mismatch` tag (Leyline of the Void's opening-hand ability, not
 implemented). Gate 4 (fuzz participation) is served by random decks
-drawn from the whole pool (`mtg sim --deck1 random:<seed>`,
+drawn from the whole pool (`aky sim --deck1 random:<seed>`,
 `scripts/fuzz-random.sh`), so every card in the corpus gets played.
-Gate 2 is measured, not enforced: `mtg-cards coverage --scenarios`
+Gate 2 is measured, not enforced: `antikythera-cards coverage --scenarios`
 reports which corpus cards no scenario names (2026-11-17, after slice 3:
 145 of 2,717; 1,841 cards with abilities have none, nearly all
 template-authored commons whose abilities are the same few primitives
@@ -785,7 +785,7 @@ corpus therefore has two support levels: the 131 hand-written cards are
 ### 6.4 Authoring pipeline
 
 Status 2026-11-17 (M3 slice 2): the part of the pipeline that needs no
-model is in. `mtg-cards author --format <f> [--write]` reads the Scryfall
+model is in. `antikythera-cards author --format <f> [--write]` reads the Scryfall
 snapshot and, for every card of a normal layout legal in the format,
 builds a card file from a fixed set of sentence templates (the inverse of
 the printer's: "~ deals N damage to <target>", "Target creature gets
@@ -804,7 +804,7 @@ color", "can't block", "Activate only once each turn". Hand-written files
 are never overwritten. Result: 2,090 Pauper cards authored in one run,
 every one matching its Oracle text; the corpus went from 138 definitions
 to 2,229 (Pauper coverage 20%, Modern 8%). Fuzzing draws random two-color
-decks from the whole pool (`mtg sim --deck1 random:<seed>`), which is how
+decks from the whole pool (`aky sim --deck1 random:<seed>`), which is how
 these cards get played.
 
 Slice 3 (2026-11-17) worked the top of that backlog into the engine and
@@ -825,7 +825,7 @@ had been written as two `spell` statements, of which the engine ran only
 the first; the compiler now rejects that, the author writes one `spell`
 block, and the 68 affected files were regenerated.
 
-Slice 5 (2026-11-17) built the model-driven part: `mtg-cards
+Slice 5 (2026-11-17) built the model-driven part: `antikythera-cards
 model-author [--model claude-opus-5-5] [--attempts 3] [--write]
 <names...>` (`llm.rs`). For each card it assembles a prompt pack (the
 two syntax references as a cached system prompt; the card's Oracle text,
@@ -922,7 +922,7 @@ initiative, 16), "can't attack/block alone" and "must be blocked" (6),
 "multicolored" (6), "up to N" targets (4), and a long tail. Attacking
 and blocking filters are the next primitive.
 
-The plan as first written: `mtg-cards author <oracle_id>` runs: fetch Oracle text and rulings;
+The plan as first written: `antikythera-cards author <oracle_id>` runs: fetch Oracle text and rulings;
 retrieve the DSL for the k most similar already-supported cards
 (embedding search over Oracle text); prompt an LLM for the DSL and
 scenario tests; compile; run the gate; iterate up to M times on compiler
@@ -938,9 +938,9 @@ is what passes it.
 ### 7.1 Scenario DSL
 
 Modelled on XMage's `CardTestPlayerBase` pattern, which has 1,900 files
-of precedent. Implemented in `mtg-scenario` (pulled forward from M3 on
+of precedent. Implemented in `antikythera-scenario` (pulled forward from M3 on
 2026-11-14 so that M1 rules claims rest on more than fuzzing; full syntax
-in `crates/mtg-scenario/SYNTAX.md`):
+in `crates/antikythera-scenario/SYNTAX.md`):
 
 ```
 scenario "deathtouch kills regardless of toughness" {
@@ -964,12 +964,12 @@ as well as effects; `illegal turn 1 B: block ...` asserts the opposite.
 Unscripted decisions keep, pass, declare nothing, or take the first option.
 Spells can be scripted `in response to "X"`; sorcery-speed actions wait
 for an empty stack. The corpus lives in `scenarios/` and runs under
-`cargo test -p mtg-scenario`; `mtg scenario --verbose` prints the event
+`cargo test -p antikythera-scenario`; `aky scenario --verbose` prints the event
 log of a failing scenario.
 
 Status 2026-11-17 (M3 slice 4): the XMage converter is in
-(`mtg-cards convert-xmage [--out scenarios/xmage]`, source `xmage.rs` in
-`mtg-cards`). It reads a sparse checkout of XMage's test directory pinned
+(`antikythera-cards convert-xmage [--out scenarios/xmage]`, source `xmage.rs` in
+`antikythera-cards`). It reads a sparse checkout of XMage's test directory pinned
 in `data/sources.lock`, extracts each `@Test` method of a
 `CardTestPlayerBase` subclass, and maps the scripting API onto the
 scenario DSL: `addCard` to setup lines (library cards on top of thirty
@@ -1248,7 +1248,7 @@ are the obvious next steps once the effect model stops changing.
 
 
 **M3 slice 1 (2026-11-17, same method, measured against the slice 6
-binary).** The pool now comes from the DSL (`mtg_dsl::builtin_pool`,
+binary).** The pool now comes from the DSL (`antikythera_dsl::builtin_pool`,
 1.1 ms to build, once per process), card definitions are the same
 structures as before, and no engine hot path changed except one new
 `TargetSpec` arm, so throughput is unchanged where the cards are
@@ -1327,7 +1327,7 @@ unfinished.
 
 ## 9. Interfaces
 
-### 9.1 Python (`mtg-py`)
+### 9.1 Python (`antikythera-py`)
 
 PyO3 0.30 + maturin 1.15; wheels `abi3-py310` plus `cp314t` and `abi3t`
 for free-threaded Python; Python 3.10–3.15.
@@ -1362,13 +1362,13 @@ embedding is the model's job. A `raw_view()` escape hatch returns the
 by default. A flag exposes them as decisions for the chance agent, which
 OpenSpiel-style algorithms want.
 
-Status 2026-11-17 (M4 slice 1): `crates/mtg-py` is in, built with
+Status 2026-11-17 (M4 slice 1): `crates/antikythera-py` is in, built with
 maturin into the repo's `.venv` (`uv venv`; see the crate README). The
 thin layer: `Engine(deck_a, deck_b, seed)` over deck names or card
 lists, `step`, `options` (described), `observation(player)`,
 `option_features(max)`, `action_mask(max)`, `describe(player)` (the
 dense text with `#n` labels the MCP server will use too),
-`view_json`, `clone`, `determinize(player, seed)` (new in `mtg-core`:
+`view_json`, `clone`, `determinize(player, seed)` (new in `antikythera-core`:
 the opponent's hand is redrawn from hand and library together and
 libraries are shuffled, identities kept), `record_json` and
 `from_record_json`, `Agent(name)` for the built-in agents, and
@@ -1389,7 +1389,7 @@ the engine falls back to incremental declaration for large attack and
 block sets) and are counted in `env.overflow`. The chance flag is not
 implemented: the engine's only chance node is the opening shuffle.
 
-### 9.2 MCP server (`mtg-mcp`)
+### 9.2 MCP server (`antikythera-mcp`)
 
 Built on `rmcp` 3.7 (spec 2026-07-28, which is stateless: no session
 handshake, so every tool call carries an explicit `game_id` handle minted
@@ -1415,7 +1415,7 @@ Text rendering matters for LLM play quality and cost. The default
 natural-language form that it resolves against the legal option list
 and rejects if ambiguous.
 
-Status 2026-11-17 (M4 slice 2): `crates/mtg-mcp` is in, on rmcp 3.11
+Status 2026-11-17 (M4 slice 2): `crates/antikythera-mcp` is in, on rmcp 3.11
 (spec 2026-07-28), serving stdio by default and streamable HTTP with
 `--http <addr>` (axum, endpoint `/mcp`). Games live in a table keyed by
 a server-minted `game_id`; the caller takes one seat and a built-in
@@ -1435,18 +1435,18 @@ new_game, then act with the numbers from the decision it is handed. An
 in-process rmcp client plays a whole game through the tools in the
 crate's test; a raw JSON-RPC exchange over the stdio binary is the
 smoke test. `.mcp.json` at the repo root registers the server for
-Claude Code as `cargo run -q --release -p mtg-mcp`, so the M4
+Claude Code as `cargo run -q --release -p antikythera-mcp`, so the M4
 acceptance game can be played from a fresh Claude Code session in the
-repo. Rulings are not served (the snapshot lives in `mtg-cards`'s data
+repo. Rulings are not served (the snapshot lives in `antikythera-cards`'s data
 directory, outside the engine); `card_info` gives Oracle text.
 
-### 9.3 CLI (`mtg-cli`)
+### 9.3 CLI (`antikythera-cli`)
 
 Play as a human against a baseline agent, replay a game from its action
 history, step through a scenario, and dump state. Primarily a debugging
 tool.
 
-### 9.4 Game review (`mtg-review`)
+### 9.4 Game review (`antikythera-review`)
 
 A web application for humans to find and watch recorded games. It is how
 we inspect what an RL policy learned, read an LLM's reasoning next to the
@@ -1455,14 +1455,14 @@ turn 7".
 
 **Store.** A directory of `GameRecord` files (§4.8) plus a SQLite index
 over their metadata: timestamp, format, deck names, agent names and
-versions, result, turn count, tags, and any free-text notes. `mtg-review
-import <dir>` indexes records produced by the other crates; `mtg-sim` can
+versions, result, turn count, tags, and any free-text notes. `antikythera-review
+import <dir>` indexes records produced by the other crates; `antikythera-sim` can
 also write straight into the store.
 
 **Server.** A Rust binary (axum) serving a JSON API and static assets.
 Endpoints: list and filter games; fetch a game's metadata; fetch the
 sequence of step snapshots for a game. Snapshots are produced by
-re-simulating the record with `mtg-core`, which is deterministic, so
+re-simulating the record with `antikythera-core`, which is deterministic, so
 nothing but the record is persisted. Each snapshot is the full public
 state plus, for the review view, both players' hidden information (a
 reviewer is allowed to see everything; the single-seat view this section
@@ -1488,7 +1488,7 @@ for a game are cached in memory after first request.
 - Card rendering is text-only (name, cost, type line, Oracle text,
   current characteristics), per the no-images policy in §10.
 
-**Technology.** Backend is Rust so it shares `mtg-core` types directly.
+**Technology.** Backend is Rust so it shares `antikythera-core` types directly.
 Frontend is TypeScript with SolidJS (decided 2026-10-30), built with Vite
 to static files that the Rust binary serves; the built assets are
 checked in so the server has no Node dependency at run time. Solid's
@@ -1497,17 +1497,17 @@ changes one step's worth of board state at a time. The server runs
 locally during development and can be deployed as a service later for
 sharing games.
 
-Status 2026-11-17 (M4 slice 3): `crates/mtg-review` is in. The store
+Status 2026-11-17 (M4 slice 3): `crates/antikythera-review` is in. The store
 is a directory of record files with `index.sqlite` beside them
-(rusqlite, bundled): `mtg-review import <dir>` indexes `*.json`, and
+(rusqlite, bundled): `antikythera-review import <dir>` indexes `*.json`, and
 `serve` indexes its own directory on start, so dropping records in is
-enough. `mtg sim --record-dir` and `mtg-mcp --record-dir` write records
+enough. `aky sim --record-dir` and `antikythera-mcp --record-dir` write records
 there as games finish (the repo's `.mcp.json` passes `data/games`, so
 games Claude Code plays appear in the UI). Snapshots come from
 re-simulation (`snapshots(pool, record, redact)`): one per recorded
 action plus the final state, each with the decision taken (kind, every
 legal option, the chosen index), the events since the previous step
-(the shared `mtg_core::event_text` renderer, which the MCP server uses
+(the shared `antikythera_core::event_text` renderer, which the MCP server uses
 too), both players' hands unless `?redact=<seat>`, and the §9.2 text.
 A game's snapshots are built on first request and cached. Endpoints:
 `/api/games?q=`, `/api/games/{id}`, `/api/games/{id}/steps`. The v1
@@ -1521,10 +1521,10 @@ the events. Deviation from the technology paragraph above: v1 is one
 static HTML file with plain JavaScript, no build step, so the binary
 has no Node dependency at all; SolidJS and Vite are deferred until the
 commentary panel and richer filters need component state. Checked in a
-browser (Playwright) against six `mtg sim` records.
+browser (Playwright) against six `aky sim` records.
 
 Status 2026-11-29: the page was rewritten for inspecting real games.
-`mtg-review show [record file | directory | game id]` serves it and
+`antikythera-review show [record file | directory | game id]` serves it and
 opens a browser, in the manner of `playwright show-report`: no target
 lists the store, a file opens that game directly, and a file or
 directory outside the store is indexed in memory so nothing is written
@@ -1547,7 +1547,7 @@ marks for what is new in a zone since the step before. The address
 carries the game and step (`#g=<id>&s=<n>`).
 
 Status 2026-12-03: tests, and no redaction. The router is in the library
-(`mtg_review::server::router`) so `tests/review` calls the API without a
+(`antikythera_review::server::router`) so `tests/review` calls the API without a
 socket; the tests cover the replay, the store, and the API over three
 sim games, and `replay-shape.txt` lists the replay's field paths, which
 the page reads by name. The `redact` option is gone from `replay`, the
@@ -1557,12 +1557,12 @@ one-seat view. A replay always holds both hands.
 
 **Milestones.** The `GameRecord` format and deterministic re-simulation
 land in M1, since that is when determinism exists and when the CLI
-replay needs it. `mtg-review` v1 (store, list, playback with event log)
+replay needs it. `antikythera-review` v1 (store, list, playback with event log)
 is part of M4 alongside the Python and MCP surfaces, because those are
 what produce games worth reviewing. The agent-commentary panel follows
 once the MCP server records reasoning.
 
-### 9.5 Public benchmark site (`mtg-bench`, working name)
+### 9.5 Public benchmark site (`antikythera-bench`, working name)
 
 Intent recorded 2026-11-17; not yet scheduled (see M7 in §11). A public
 website modelled on chessbench.org and chessbench.ai: a leaderboard of
@@ -1585,7 +1585,7 @@ there is no reproducible, published full-MTG LLM benchmark.
   and scored exactly; the natural first track to ship.
 
 **Harness.** A model sees its `PlayerView` as text and the numbered
-legal options for the current decision (§4.7), through `mtg-mcp` (§9.2)
+legal options for the current decision (§4.7), through `antikythera-mcp` (§9.2)
 or a thinner loop over the same rendering. A response that does not
 resolve to a legal option is rejected, counted, and retried, as
 chessbench.org does with illegal moves. An auto-pass policy (when
@@ -1615,7 +1615,7 @@ licensing exposure than a benchmark does (§10).
 
 ### 9.6 Formats, matches, and events
 
-**Deck validation (`mtg-formats`, built 2026-11-24).** A deck list is a
+**Deck validation (`antikythera-formats`, built 2026-11-24).** A deck list is a
 main deck and a sideboard by card name (`Deck::parse` reads the text
 form Magic Online, Arena, and deck sites export). Validation answers two
 questions and keeps them apart:
@@ -1636,14 +1636,14 @@ numbers, because the consumer that matters is an agent in a
 submit-and-fix loop.
 
 Card legality is a table, `data/formats/legality.tsv`, generated from
-the Scryfall snapshot by `mtg-cards legality` and committed (about 1 MB:
+the Scryfall snapshot by `antikythera-cards legality` and committed (about 1 MB:
 a name, a status letter per format, a copy limit), so validation needs
 no snapshot at run time. Formats: Standard, Pioneer, Modern, Legacy,
 Vintage, Pauper, Historic, Timeless. A table describes one date, the
 snapshot's. An event of another date needs another table: Scryfall
 gives only current legality, so a past Standard has to be built from
 set lists and that date's ban list, which waits for the printing-level
-data limited play needs anyway. `mtg deck-check <file> --format <f>` is
+data limited play needs anyway. `aky deck-check <file> --format <f>` is
 the command-line front.
 
 Not built yet: a companion's deck-building condition (it belongs with
@@ -1654,7 +1654,7 @@ declaring a companion, in the match layer).
 1. *Matches.* Best-of-N between two decks with sideboards: sideboarding
    between games as a decision, play/draw choice by the loser, a draw
    result, and a turn or decision cap that ends a game that would not
-   end. `mtg-core` gains the sideboard as cards outside the game that
+   end. `antikythera-core` gains the sideboard as cards outside the game that
    wishes, companion, and learn can reach.
 2. *Tournaments.* An event is a sequence of stages (Swiss rounds, a cut,
    single elimination), each with its own format, so a Pro Tour (draft
@@ -1694,7 +1694,7 @@ declaring a companion, in the match layer).
   registration gate; must add value beyond repackaging; must not be used
   "to create new games" (we implement Magic, not a new game); must set
   `User-Agent`. Scryfall and MTGJSON data are fetched on demand by
-  `mtg-cards ingest` into a gitignored directory pinned by a committed
+  `antikythera-cards ingest` into a gitignored directory pinned by a committed
   lockfile (§5); they are not vendored, which keeps the repository small
   and mirrors Cockatrice's post-2013 posture. The DSL corpus (our own
   work product) is vendored and is what the engine actually ships.
@@ -1719,9 +1719,9 @@ declaring a companion, in the match layer).
 Each milestone has an acceptance test. Nothing is "done" without it.
 
 **M0: Skeleton and data (1–2 weeks)**
-- Workspace, CI, `mtg-cards ingest` (Scryfall + MTGJSON), CR vendored,
+- Workspace, CI, `antikythera-cards ingest` (Scryfall + MTGJSON), CR vendored,
   Academy Ruins example extraction.
-- Accept: `cargo test` green; `mtg-cards stats` prints pool sizes
+- Accept: `cargo test` green; `antikythera-cards stats` prints pool sizes
   matching Scryfall within 1%.
 
 **M1: Core loop with vanilla cards (4–6 weeks; started 2026-10-30)**
@@ -1732,8 +1732,8 @@ game end; all pass. Authoring the corpus found no engine bugs; it found
 three mis-authored tests (Murder is an instant; an instant scripted after
 a response fires in response). `engine.rs` split into `engine/{mod,
 objects, casting, sba, combat}.rs`. Greedy one-ply agent added
-(`mtg-agents`; beats random 95% of games with the stronger deck, 72% with
-the weaker). `mtg play` gives terminal play against a baseline agent.
+(`antikythera-agents`; beats random 95% of games with the stronger deck, 72% with
+the weaker). `aky play` gives terminal play against a baseline agent.
 Remaining for M1: chance nodes (deferred to M2, where the first random
 effects appear).
 
@@ -1744,7 +1744,7 @@ first/double strike, trample divisions, menace, flying/reach, deathtouch,
 lifelink, vigilance, haste, defender, indestructible, hexproof), SBAs,
 London mulligan, decision interface, event log, `GameRecord` with replay,
 `observe(viewer)`, random agent, parallel batch simulation, 28-card M1
-pool with five 60-card decks. Not yet: `mtg-cli replay` prints the log but
+pool with five 60-card decks. Not yet: `antikythera-cli replay` prints the log but
 there is no human play mode; no scenario DSL (M3), so rules tests beyond
 invariants are thin; no chance nodes; the engine source is one large
 file and wants splitting.
@@ -1753,7 +1753,7 @@ file and wants splitting.
   canonicalization, combat (CR 506–511) including damage assignment
   order, SBA loop (CR 704), mulligans (CR 103.5), decision interface,
   chance nodes, seeded determinism, event log, `GameRecord` format with
-  re-simulation (`mtg-cli replay`).
+  re-simulation (`antikythera-cli replay`).
 - Cards: basic lands, vanilla and French-vanilla creatures with evergreen
   evasion keywords, burn, simple pump, simple removal.
 - Agents: random, greedy.
@@ -1942,7 +1942,7 @@ in slice 5; planeswalkers, emblems, costs other than mana/{T}/sacrifice,
 X costs, and the CR 614.12 look-ahead remain.
 
 Status 2026-11-15, slice 3 (replacement and prevention effects) done:
-`mtg-core/src/engine/replace.rs` implements CR 614–616 as stage 1 of the
+`antikythera-core/src/engine/replace.rs` implements CR 614–616 as stage 1 of the
 pipeline described in §4.5: damage, life gain, draws, zone changes, and
 counters are proposed, modified by every applicable effect once each, and
 performed, with the affected player choosing the order when several apply
@@ -1974,7 +1974,7 @@ effects, tokens, planeswalkers, emblems, the legend rule (slice 4, see
 above).
 
 Status 2026-11-15, slice 2 (triggered abilities and the event pipeline)
-done: `mtg-core/src/engine/triggers.rs` implements CR 603 as described in
+done: `antikythera-core/src/engine/triggers.rs` implements CR 603 as described in
 §4.5: detection from every emitted event, look-back for leaves-the-
 battlefield triggers including simultaneous deaths, APNAP placement with
 an ordering decision, targets chosen on placement with CR 603.3d removal,
@@ -1999,7 +1999,7 @@ replacement and prevention effects (stage 1 of §4.5), activated abilities,
 delayed triggers, copy effects, CDAs, control-changing effects, tokens,
 planeswalkers, emblems, the legend rule (slice 3).
 
-Status 2026-11-14, slice 1 (layers) done: `mtg-core/src/layers.rs`
+Status 2026-11-14, slice 1 (layers) done: `antikythera-core/src/layers.rs`
 implements CR 613 over all battlefield objects at once: effects apply in
 timestamp order within a layer, with CR 613.8 dependency ordering (an
 effect whose affected set would change, or whose ability would be removed,
@@ -2034,13 +2034,13 @@ optimized with incremental recomputation once slice 2 settles the shape.
 
 **M3: DSL, authoring pipeline, scenario DSL (6–8 weeks; started 2026-11-17)**
 
-Status 2026-11-17, slice 1 (the card DSL) done: `mtg-dsl` parses,
+Status 2026-11-17, slice 1 (the card DSL) done: `antikythera-dsl` parses,
 compiles, prints Oracle text for, and formats card files; the 138
 definitions of the M2 pool (131 cards, 6 tokens, 1 emblem) moved from
-2,150 lines of Rust in `mtg-core` to one file each under `cards/`, and
-`mtg_dsl::builtin_pool()` replaced `m1_pool()` everywhere (the engine
+2,150 lines of Rust in `antikythera-core` to one file each under `cards/`, and
+`antikythera_dsl::builtin_pool()` replaced `m1_pool()` everywhere (the engine
 crate keeps a six-card pool for its own unit tests). The round-trip gate
-(§6.3) is in `mtg-cards`; it immediately found four cards whose
+(§6.3) is in `antikythera-cards`; it immediately found four cards whose
 implementation did not match their Oracle text, which were replaced by
 cards the engine does implement faithfully (Reckless Pangolin and Giant
 Badger for Benalish Cavalry, Dragonscale Boon for Dromoka's Gift) or
@@ -2048,16 +2048,16 @@ corrected (Healing Salve is modal; Mishra's Factory gained its pump
 ability and the engine a subtype-restricted creature target). Syntax
 decided (§6.2, open question 4). Scenario corpus: 378 pass, with the
 counter and life-gain numbers of a dozen scenarios updated for the
-corrected cards. Not yet: gates 2–4, `mtg-cards author`, the XMage
+corrected cards. Not yet: gates 2–4, `antikythera-cards author`, the XMage
 converter, any Pauper coverage beyond the M2 pool.
 Status 2026-11-17, slice 2 (template authoring and fuzz participation)
-done: `mtg-cards author --format pauper --write` authored 2,090 Pauper
+done: `antikythera-cards author --format pauper --write` authored 2,090 Pauper
 cards from the Scryfall snapshot through sentence templates, each
 verified against its Oracle text before being written (§6.4); the corpus
 is 2,229 definitions in `cards/<letter>/` (20.1% of Pauper, 8.1% of
 Modern), and the gate matches 2,221 of 2,221 cards with one declared
 exception. Random two-color decks drawn from the whole pool
-(`mtg sim --deck1 random:<seed>`, `mtg deck random:<seed>`) are the fuzz
+(`aky sim --deck1 random:<seed>`, `aky deck random:<seed>`) are the fuzz
 input; the first run found two things. A legendary land (Urborg) played
 onto a battlefield holding its namesake hit the legend rule with no
 snapshot: the mid-decision gate only looked at the stack, and a land play
@@ -2067,8 +2067,8 @@ And Hyalopterous Lemure's "{0}: ..." let the random agent's stack of
 activations random-walk for thousands of steps, each adding an
 until-end-of-turn effect, so one game could run for minutes: not a rules
 bug, a baseline-agent policy, fixed with an `ActivationGuard` in
-`mtg-agents` that stops repeating a free ability after four uses a turn.
-`mtg-cards coverage --scenarios` measures gate 2 (§6.3). The fuzz and
+`antikythera-agents` that stops repeating a free ability after four uses a turn.
+`antikythera-cards coverage --scenarios` measures gate 2 (§6.3). The fuzz and
 A/B scripts moved into `scripts/`. Fuzz: 15,000 random-deck games (half
 greedy) and 36,000 stress-deck games, 0 panics, 0 unfinished. The
 acceptance target of 500 Pauper cards through the gate is met for gate 1
@@ -2094,36 +2094,36 @@ the MCP server: new_game then 181 `act` calls, winning as mono-red on
 turn 17 against the greedy agent, inside a $6 spend cap. The first
 attempt timed out because `.mcp.json` launched the server through
 `cargo run`, whose up-to-date check took 37 s against the client's 30 s
-connect timeout; it now names `target/release/mtg-mcp` (build it
+connect timeout; it now names `target/release/antikythera-mcp` (build it
 first). (3) The server wrote the game's record to `data/games`, and
-`mtg-review serve` lists it (`mcp-…-g1`, source `mtg-mcp`) and replays
+`antikythera-review serve` lists it (`mcp-…-g1`, source `antikythera-mcp`) and replays
 its 361 actions into 362 snapshots, stepped through in the browser.
 `.venv` carries torch (CPU) for the trainer; it is not a dependency of
 the package.
 
-Status 2026-11-17, M4 slice 3 (review) done: `mtg-review` with the
+Status 2026-11-17, M4 slice 3 (review) done: `antikythera-review` with the
 record store and SQLite index, re-simulated step snapshots with the
 decision and options at each step, the JSON API, and the single-file
-playback page (§9.4); `mtg sim --record-dir` and `mtg-mcp
---record-dir` feed it. The event-text renderer moved into `mtg-core`
+playback page (§9.4); `aky sim --record-dir` and `antikythera-mcp
+--record-dir` feed it. The event-text renderer moved into `antikythera-core`
 (`event_text`) for both tools. Of the M4 acceptance items, the env
 throughput and the review playback are met; the masked-PPO run and a
 Claude Code game over MCP opened in the UI remain (slice 4).
 
-Status 2026-11-17, M4 slice 2 (MCP) done: `mtg-mcp` on rmcp 3.11 with
+Status 2026-11-17, M4 slice 2 (MCP) done: `antikythera-mcp` on rmcp 3.11 with
 the nine tools of §9.2 over stdio and streamable HTTP, a game table,
 seat-filtered text and events, and option resolution by number, text,
 or label; an in-process client plays a full game in the test, and
-`.mcp.json` registers the server for Claude Code. `mtg-agents::by_name`
+`.mcp.json` registers the server for Claude Code. `antikythera-agents::by_name`
 now returns `Box<dyn Agent + Send>` so an agent can sit behind a mutex.
 
-Status 2026-11-17, M4 slice 1 (Python) done: `mtg-py` with the thin
+Status 2026-11-17, M4 slice 1 (Python) done: `antikythera-py` with the thin
 `Engine` binding, `simulate_batch` on rayon with the GIL released, the
 tensor encoders, and the PettingZoo AEC environment (§9.1); 12 Python
 tests including PettingZoo's `api_test`. The env runs a masked random
 policy at 40,000 steps/s per process and 132,000 steps/s across 16
 processes, so the ≥10k steps/s acceptance figure is met before any RL
-code exists; the masked-PPO run itself is slice 4. `mtg-core` gained
+code exists; the masked-PPO run itself is slice 4. `antikythera-core` gained
 `determinize` and the labelled text view.
 
 Status 2026-11-17, slice 7 (group recipients, then the second model
@@ -2153,7 +2153,7 @@ hand-written and primitive, 231 model-authored, 29 converted from XMage
 of which 28 pass; 1 skipped for adjudication). Fuzz: 36,000 stress-deck
 and 10,000 random-deck games, 0 panics, 0 unfinished.
 
-Status 2026-11-17, slice 5 (model-driven authoring) built: `mtg-cards
+Status 2026-11-17, slice 5 (model-driven authoring) built: `antikythera-cards
 model-author` with the prompt pack, the gate-and-feedback loop, and
 verified-on-acceptance writing (§6.4). Not yet run against the API (a
 spend the user makes); the `--prompt-only` pack is checked. With this,
@@ -2184,14 +2184,14 @@ stack as a target and to send a creature that must attack. Fixed on the
 way: multi-paragraph spells authored as two `spell` statements ran only
 their first paragraph (68 cards regenerated; the compiler now rejects
 it).
-- `mtg-dsl` with round-trip printer; `mtg-scenario` runner; XMage test
-  converter; `mtg-cards author`.
+- `antikythera-dsl` with round-trip printer; `antikythera-scenario` runner; XMage test
+  converter; `antikythera-cards author`.
 - Accept: 500 Pauper cards supported through the gate; 1,000 ported
   XMage scenarios passing or adjudicated.
 
 **M4: Python, MCP, and review (4–6 weeks)**
-- `mtg-py` with PettingZoo AEC env and batch simulation; `mtg-mcp`
-  stdio and HTTP; `mtg-cli`; `mtg-review` v1 with store, game list, and
+- `antikythera-py` with PettingZoo AEC env and batch simulation; `antikythera-mcp`
+  stdio and HTTP; `antikythera-cli`; `antikythera-review` v1 with store, game list, and
   step-by-step playback with the event log and legal option list.
 - Accept: a masked-PPO self-play run on a fixed Pauper matchup trains
   without env errors at ≥ 10k steps/s on 16 cores; Claude Code plays a
@@ -2218,7 +2218,7 @@ it).
   by cards unlocked across Pauper, Standard, and Modern together, since
   Pauper's remaining buckets hold 8 to 18 cards each and Standard's 20
   to 57 (sagas, the prepare layout, Plot, Station), most of which count
-  for Modern too. The template author (`mtg-cards author --write`) runs
+  for Modern too. The template author (`antikythera-cards author --write`) runs
   for every target format after each wave; a dry run found 16 Pauper,
   196 Standard, and 1,421 Modern cards it can already write with no
   model. Each agent's model is set explicitly: Opus for all of them,
@@ -2311,7 +2311,7 @@ scenarios pass (13 new in scenarios/m5/generality.scn), 1 skipped; fuzz
 0 panics, 0 unfinished; throughput 2% below slice 4.
 
 Status 2026-11-18, slice 6 (IS-MCTS agent) done; the M5 accept item "the
-IS-MCTS agent beats the greedy agent" is met. `mtg-agents::MctsAgent`
+IS-MCTS agent beats the greedy agent" is met. `antikythera-agents::MctsAgent`
 (`--agent1 mcts`, `mcts:N` for N iterations) is single-observer IS-MCTS
 (Cowling, Powley & Whitehouse 2012): each iteration determinizes what
 the searcher can't see, descends a tree of the searcher's own decisions
@@ -2329,7 +2329,7 @@ the count now saturates. Agents get `choose_in(&Engine, ...)`, which the
 simulator calls.
 
 Status 2026-11-18, slice 7 (benchmark harness) done; the M5 accept item
-"the benchmark harness published" is met: `mtg-bench` and
+"the benchmark harness published" is met: `antikythera-bench` and
 [BENCHMARK.md](BENCHMARK.md). Tracks per §9.5: rated games against the
 agent ladder in mirrored pairs (same seed and decks, controllers
 swapped), the free agent ladder that anchors the ratings, and
@@ -2512,7 +2512,7 @@ panics, 0 unfinished; throughput 1% below slice 8.
   are measured at the start of M6, and the accept line set from them.
 
 **M7: Public benchmark site (after M4; not scheduled)**
-- `mtg-bench` (§9.5): LLM harness with cost and token logging, the
+- `antikythera-bench` (§9.5): LLM harness with cost and token logging, the
   puzzle track, rated games against the agent ladder, rating pipeline,
   leaderboard, and public read-only replays.
 - A command-line prototype of the harness against the built-in decks
@@ -2525,7 +2525,7 @@ panics, 0 unfinished; throughput 1% below slice 8.
 **M8: Formats and events (started 2026-11-24, alongside M5)**
 - §9.6: deck validation, then matches, tournaments, deck building by
   agents, sealed, and booster draft.
-- Done: deck validation (`mtg-formats`, `mtg deck-check`, `mtg-cards
+- Done: deck validation (`antikythera-formats`, `aky deck-check`, `antikythera-cards
   legality`).
 - Accept: a seeded 32-player Swiss with a top 8, best-of-three with
   sideboards, runs to a final standings table with baseline agents and

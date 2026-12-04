@@ -1,4 +1,4 @@
-# Vectis Agents: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Vectis Agents: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "activation makes it unblockable and shrinks power" {

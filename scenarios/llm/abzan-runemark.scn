@@ -1,4 +1,4 @@
-# Abzan Runemark: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Abzan Runemark: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Abzan Runemark grants +2/+2 and vigilance with a green permanent" {

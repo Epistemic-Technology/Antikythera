@@ -1,4 +1,4 @@
-# Anaba Ancestor: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Anaba Ancestor: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Anaba Ancestor pumps another Minotaur until end of turn" {

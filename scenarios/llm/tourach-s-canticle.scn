@@ -1,4 +1,4 @@
-# Tourach's Canticle: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Tourach's Canticle: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "two cards in hand: both are discarded" {

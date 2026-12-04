@@ -1,4 +1,4 @@
-# Ashes to Ashes: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Ashes to Ashes: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Ashes to Ashes exiles two creatures and deals 5 damage to its caster" {

@@ -1,4 +1,4 @@
-# Vampire Neonate: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Vampire Neonate: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Vampire Neonate drains each opponent for 1" {

@@ -1,4 +1,4 @@
-# Elvish Hexhunter: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Elvish Hexhunter: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "hybrid cost can be paid with white mana" {

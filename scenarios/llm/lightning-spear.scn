@@ -1,4 +1,4 @@
-# Lightning Spear: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Lightning Spear: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "equipped creature gets +1/+0 and trample" {

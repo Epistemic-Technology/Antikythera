@@ -7,21 +7,21 @@ in parallel. Keep your change focused on the feature you were given.
 
 ## The codebase
 
-- `crates/mtg-core`: the rules engine. `src/card.rs` (card definitions:
+- `crates/antikythera-core`: the rules engine. `src/card.rs` (card definitions:
   `Effect`, `AbilityDef`, `TriggerSpec`, `StaticCondition`, `Cost`,
   `ObjFilter`, `Keyword`), `src/state.rs` (`GameState`, `GameObject`),
   `src/engine/` (`casting.rs`: priority options, casting, costs, effect
   resolution in `apply_effect`; `triggers.rs`; `combat.rs`; `layers.rs`
   for continuous effects; `replace.rs`; `objects.rs`; `mod.rs`: the
   decision flow).
-- `crates/mtg-dsl`: the card language. `src/ast.rs`, `src/parse.rs`,
+- `crates/antikythera-dsl`: the card language. `src/ast.rs`, `src/parse.rs`,
   `src/compile.rs` (AST to core), `src/decompile.rs` (core to AST),
   `src/format.rs` (AST to DSL text; must round-trip through parse),
   `src/render.rs` (AST to Oracle text; must match Oracle exactly).
   `SYNTAX.md` documents the language: update it for what you add.
-- `crates/mtg-cards`: `src/author.rs` (templates that turn Oracle text
+- `crates/antikythera-cards`: `src/author.rs` (templates that turn Oracle text
   into DSL; add a template if the phrasing is regular), the gate.
-- `crates/mtg-scenario`: rules tests (`SYNTAX.md`); scenarios live in
+- `crates/antikythera-scenario`: rules tests (`SYNTAX.md`); scenarios live in
   `scenarios/`.
 - `cards/`: the card corpus (`cards/<x>/<slug>.card`), embedded at build
   time.
@@ -53,16 +53,16 @@ your reply.
 1. Implement the feature in the engine and the DSL, rendering the exact
    Oracle wording of the cards listed for you.
 2. Write the listed cards whose Oracle text your feature completes
-   (header lines from `cargo run -q --release -p mtg-cards --
+   (header lines from `cargo run -q --release -p antikythera-cards --
    model-author --prompt-only "Name"`), each passing
-   `cargo run -q --release -p mtg-cards -- gate --diff "Name"` (`Match`).
+   `cargo run -q --release -p antikythera-cards -- gate --diff "Name"` (`Match`).
    Skip any that need something else too.
 3. Add scenarios in `scenarios/m5/<feature>.scn` exercising the rules
    (positive and negative cases; `illegal` lines check refusals).
 4. All of this must pass before you finish, each wrapped in `timeout`:
    `cargo fmt --all`, `cargo clippy -q --workspace` (no warnings),
    `timeout 1800 cargo test -q --workspace --no-fail-fast`, and
-   `cargo run -q --release -p mtg-cli -- scenario` (the whole scenario
+   `cargo run -q --release -p antikythera-cli -- scenario` (the whole scenario
    corpus).
 5. Performance matters: keep hot paths (priority options, characteristics,
    trigger detection) free of new per-call work; gate new checks on a
@@ -79,7 +79,7 @@ your reply.
    about it, with the check gated on a count so games without the
    feature pay nothing. A debug build asserts on a missed one
    ("mid-event decision without a snapshot"); a release build does
-   not, so run your scenarios with `target/debug/mtg scenario` too.
+   not, so run your scenarios with `target/debug/aky scenario` too.
    Likewise `cbump()` when anything a static ability reads changes
    (a debug build asserts on a stale characteristics cache).
 7. Commit on your branch as you go (one commit per mechanic is fine),

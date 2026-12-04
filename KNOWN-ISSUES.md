@@ -133,7 +133,7 @@ wrong thing in some case.
   - Mana value (`GameState::mana_value`, feature-v22: a copy with no
     mana cost has 0, a melded permanent the sum of its front faces, a
     transformed permanent its front face's) is still read from the
-    definition in `mtg-agents/src/greedy.rs` and `mtg-py/src/encode.rs`
+    definition in `antikythera-agents/src/greedy.rs` and `antikythera-py/src/encode.rs`
     (heuristics and features), and by design in `printed_matches` (a
     ban judging a card before it is cast), cost changes judged on the
     face being cast, `bend_cap` and granted-cost comparisons.
@@ -1694,7 +1694,7 @@ named the feature; a card may need more than one.
     the power of the creature that entered or died as a count (Kresh the
     Bloodbraided, Hamletback Goliath); the rest are single cards.
   - Flavor-word cards still skipped for their other sentences (each
-    names its own feature in `mtg-cards author --verbose`): "if at least
+    names its own feature in `antikythera-cards author --verbose`): "if at least
     four mana was spent to cast it" (The Emperor of Palamecia, Prompto
     Argentum); "When you discard this
     card" (Edgar's Awakening); "the fourth time this ability has
@@ -2861,7 +2861,7 @@ named the feature; a card may need more than one.
   mode"); `activate` can't tell two
   permanents of one name apart; a fused or aftermath spell's targets
   can't be scripted (`cast_needs` reads the split card's root
-  definition; `crates/mtg-cli/tests/split_cards.rs` drives those).
+  definition; `crates/antikythera-cli/tests/split_cards.rs` drives those).
 
 ## 4. Process
 
@@ -2885,7 +2885,7 @@ named the feature; a card may need more than one.
   the debug `cargo test`, the lead runs it once after merging. Because
   agents skipped `cargo test`, twelve cards failed the format round
   trip after the merges, and one agent fixed them (dbf133f7): have each
-  agent run `cargo test --release -p mtg-dsl` at least.
+  agent run `cargo test --release -p antikythera-dsl` at least.
 - **Branches built the same form twice.** Five pairs of eighteenth-wave
   branches built the same form, each found at merge: "During your turn,
   as long as ..." (tallies and cost-changes); Deadly Brew's "another
@@ -2901,11 +2901,11 @@ named the feature; a card may need more than one.
   seed 330; 3,065 tokens made, 2,296 on turn 39) was slow in release
   because `too_many_blockers` was quadratic per trial block; that is
   fixed (feature-w22, 13.5 s of play to 0.8 s; test
-  `crates/mtg-scenario/tests/many_blockers.rs`). A debug build still
+  `crates/antikythera-scenario/tests/many_blockers.rs`). A debug build still
   takes over 600 s on it: a profile puts the time in the layer pass
   (`layers::depends`, `dependency_order`) over about 2,300 tokens, 10%
   of the game in release. Possibly quadratic in modifications; not
-  traced. `mtg sim` takes a saved deck as `file:<path>`.
+  traced. `aky sim` takes a saved deck as `file:<path>`.
 - **Throughput after the eighteenth wave.** Measured merge by merge as
   before (game-only instructions, `perf stat -e instructions:u` of
   `--games N+1` less `--games 1`; mono-red mirror, 2,000 games, seed 11;
@@ -3080,7 +3080,7 @@ named the feature; a card may need more than one.
   grants for trigger detection.
 - **Throughput after the tenth wave.** Waves seven to nine cost 5% on
   the mono-red mirror without adding instructions (callgrind counts in
-  `mtg_sim::play` were flat from 9dfb5c71 to c537ba2b): the loss was
+  `antikythera_sim::play` were flat from 9dfb5c71 to c537ba2b): the loss was
   instruction-cache and data-cache misses and branch mispredicts, from
   hot functions carrying more rarely used code, and a start-up heap of
   434 MB against 179 MB. The tenth wave's perf branch cut allocations
@@ -3099,7 +3099,7 @@ named the feature; a card may need more than one.
   by-name map stand in the way of.
 - **Throughput: the five-wave drop is recovered; what is left.** Binaries
   built at each wave boundary had lost about 2% a wave (mono-red mirror;
-  callgrind: 731.7M instructions in `mtg_sim::play` for 300 games at
+  callgrind: 731.7M instructions in `antikythera_sim::play` for 300 games at
   9dfb5c71, 775.5M at 27cbd09a). The growth was spread thin: a
   priority listing that checked fourteen alternative casts per hand card
   and called `castable` for off-timing cards, cached mana sources cloned
@@ -3110,7 +3110,7 @@ named the feature; a card may need more than one.
   (100 games) 1,768.0M -> 1,241.1M: `KeywordSet::iter` tested all 72
   keywords for every trigger watcher, the layer pass collected a vector
   per object per layer, and snapshots cloned objects' small vectors
-  element by element. Start-up (`mtg sim --games 0`): 2,013M -> 1,745M
+  element by element. Start-up (`aky sim --games 0`): 2,013M -> 1,745M
   instructions (lexer and `at_word` allocation). Left, by size: in
   effect-heavy games the layer pass (21% of a game: any `cbump` makes
   the next `characteristics` call recompute every object), trigger
@@ -3180,7 +3180,7 @@ named the feature; a card may need more than one.
 - **The template author copies statements from corpus cards whose
   rendered line matches**, so a wrong-meaning card (section 2) spreads
   its form to every card with the same line: when a section-2 entry is
-  fixed, rerun `mtg-cards author` for the cards written from it. Since
+  fixed, rerun `antikythera-cards author` for the cards written from it. Since
   the fourteenth wave the corpus line index also substitutes colors,
   card types, subtypes, keywords and counter kinds one to one, so a
   wrong-meaning form spreads across its word shape, not only its number
@@ -3191,7 +3191,7 @@ named the feature; a card may need more than one.
 - **The census scripts** (`scripts/coverage/census/`) still name Pauper
   and have not been run over the union of the three pools.
 - **A new set (Star Trek, 2026-12-01).** Refresh the snapshot
-  (`mtg-cards ingest`, then `mtg-cards legality`), run the gate (one
+  (`antikythera-cards ingest`, then `antikythera-cards legality`), run the gate (one
   old card's Oracle text had changed), run `author --write` for every
   format (168 cards, 130 of the set's 294), then partition what is left
   by mechanic for feature agents: six Opus agents took 156 of 162 in
@@ -3202,4 +3202,4 @@ named the feature; a card may need more than one.
   each for one card on its own list. Do not share the main checkout's
   `target/` with a scratch worktree: a build script left pointing at a
   deleted worktree embeds an empty card pool until `cargo clean -p
-  mtg-dsl`.
+  antikythera-dsl`.

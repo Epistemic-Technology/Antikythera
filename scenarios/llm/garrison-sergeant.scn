@@ -1,4 +1,4 @@
-# Garrison Sergeant: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Garrison Sergeant: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "without a Gate, Garrison Sergeant keeps its printed size" {

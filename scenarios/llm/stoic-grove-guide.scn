@@ -1,4 +1,4 @@
-# Stoic Grove-Guide: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Stoic Grove-Guide: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "exile from graveyard to create an Elf token" {

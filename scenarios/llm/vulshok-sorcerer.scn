@@ -1,4 +1,4 @@
-# Vulshok Sorcerer: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Vulshok Sorcerer: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Vulshok Sorcerer pings a player" {

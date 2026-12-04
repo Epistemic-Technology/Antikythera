@@ -1,4 +1,4 @@
-# Flutterfox: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Flutterfox: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Flutterfox lacks flying without an artifact or enchantment" {

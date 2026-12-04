@@ -15,14 +15,14 @@ pass. Everything here is about reaching that at less cost.
   from `$CENSUS_ROOT/census/work`. The inputs (`pauper-oracle.tsv`,
   `uncovered-oracle.tsv`, `backlog.tsv` in the root; `meta.json`,
   `kwcov.json`, `subtypes.json`, `corpus.json`, `newly_covered.json` in
-  `census/work`) are rebuilt per census from the snapshot and `mtg-cards
+  `census/work`) are rebuilt per census from the snapshot and `antikythera-cards
   author --verbose`; the scripts were written for Pauper and still name
   it. Not yet done: one census over the union of the target pools with a
   count per format.
 
 ## One wave
 
-1. **Templates first.** Run `mtg-cards author --format <f> --write` for
+1. **Templates first.** Run `antikythera-cards author --format <f> --write` for
    every target format (pauper, standard, modern). It needs no model, and
    each new primitive makes more cards expressible in all pools. On
    2026-11-20 a dry run found 16 Pauper, 196 Standard, and 1,421 Modern
@@ -53,8 +53,8 @@ pass. Everything here is about reaching that at less cost.
    agents do not edit `KNOWN-ISSUES.md` (see `feature-brief.md`): fold
    their notes files in after merging. Run the random-deck fuzz and the
    bench once per wave, with no agents running. Run the fuzz with a
-   debug build as well (`cargo build -p mtg-cli`, then
-   `scripts/fuzz-random.sh target/debug/mtg 150`): only a debug build
+   debug build as well (`cargo build -p antikythera-cli`, then
+   `scripts/fuzz-random.sh target/debug/aky 150`): only a debug build
    checks the characteristics cache against a fresh pass, the board
    counts against the battlefield, and re-entry into the layer pass.
 6. **Card batches.** `wave-lists.py` builds them from never-tried cards
@@ -190,7 +190,7 @@ The partition worked; the scale did not.
   the notes, stop): a resumed agent re-reads its whole transcript.
 - Agents do not run the debug `cargo test` (the lead runs it once
   after the merges), but they must run `cargo test --release -p
-  mtg-dsl`: with no test run at all, twelve cards failed the format
+  antikythera-dsl`: with no test run at all, twelve cards failed the format
   round trip after the merges. A throwaway test that formats and
   parses every card and prints each failure lists them in one run.
 - The stale notes on the lists cost little: agents told to try each
@@ -207,7 +207,7 @@ The partition worked; the scale did not.
 ## Quick cross-pool backlog (no census inputs needed)
 
     for f in pauper standard modern; do
-      mtg-cards author --format $f --verbose > $DIR/skips-$f.txt 2>&1
+      antikythera-cards author --format $f --verbose > $DIR/skips-$f.txt 2>&1
     done
     python3 scripts/coverage/rank-skips.py $DIR    # backlog-ranked.tsv
     python3 scripts/coverage/wave-lists.py $DIR $REPORTS   # lists/, batches/

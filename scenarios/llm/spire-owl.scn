@@ -1,4 +1,4 @@
-# Spire Owl: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Spire Owl: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Spire Owl enters and looks at the top four, keeping the library intact" {

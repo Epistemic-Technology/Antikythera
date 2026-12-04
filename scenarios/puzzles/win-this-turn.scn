@@ -1,5 +1,5 @@
 # Benchmark puzzles (design §9.5): A to win this turn. Each scripted
-# solution is checked by the scenario suite; `mtg-bench puzzles` gives a
+# solution is checked by the scenario suite; `antikythera-bench puzzles` gives a
 # model the position without the script and scores whether it wins
 # before the turn ends.
 

@@ -1,4 +1,4 @@
-# Way of the Thief: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Way of the Thief: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Way of the Thief gives enchanted creature +2/+2" {

@@ -1,4 +1,4 @@
-# Groundshaker Sliver: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Groundshaker Sliver: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "groundshaker sliver tramples over a blocker" {

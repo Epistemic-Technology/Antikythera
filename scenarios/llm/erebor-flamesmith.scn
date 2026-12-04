@@ -1,4 +1,4 @@
-# Erebor Flamesmith: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Erebor Flamesmith: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "instant spell triggers 1 damage to each opponent" {

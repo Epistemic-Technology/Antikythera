@@ -1,4 +1,4 @@
-# Dogged Pursuit: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Dogged Pursuit: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "drains at the beginning of your end step" {

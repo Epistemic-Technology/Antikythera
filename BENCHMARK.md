@@ -1,6 +1,6 @@
 # Benchmark harness
 
-`mtg-bench` measures how well a language model plays Magic on this engine
+`antikythera-bench` measures how well a language model plays Magic on this engine
 (design.md §9.5). It is the harness the public benchmark site (M7) will run;
 everything here works from a checkout.
 
@@ -17,7 +17,7 @@ and anchor the ratings.
 
 **Puzzles.** Win-this-turn positions written as scenarios in
 `scenarios/puzzles/`. Each file includes the scripted solution, which the
-scenario suite (`mtg scenario`) checks, so every puzzle is known to be
+scenario suite (`aky scenario`) checks, so every puzzle is known to be
 solvable. The harness gives the player seat A at the starting position
 without the script, and counts the puzzle solved if A wins before the turn
 ends. The opponent is the greedy agent.
@@ -25,7 +25,7 @@ ends. The opponent is the greedy agent.
 ## What the model sees and answers
 
 One request per decision: the game from the model's seat as text (the same
-rendering `mtg-mcp` serves, with `#n` labels), the events since its last
+rendering `antikythera-mcp` serves, with `#n` labels), the events since its last
 decision, and the numbered legal options. The model ends its reply with
 `ANSWER: <number>`. A reply that names no legal option is counted as
 invalid and answered with a correction, up to two retries; after that the
@@ -42,11 +42,11 @@ fallbacks are counted.
 Every model decision's reply text, input, output, and cache-read tokens,
 latency, and invalid-reply count are stored in the game's `GameRecord`
 (`notes`), written with `--records DIR`, and the records replay in
-`mtg-review`.
+`antikythera-review`.
 
 ## Ratings
 
-`mtg-bench report` fits Bradley–Terry ratings on the Elo scale over every
+`antikythera-bench report` fits Bradley–Terry ratings on the Elo scale over every
 rated and ladder game in the given files. The greedy agent is fixed at 1500:
 Magic has no external engine to calibrate against, so the built-in agents
 are the anchors. Each player also gets one virtual draw against the anchor,
@@ -61,8 +61,8 @@ was played on.
 ## Running
 
 ```
-cargo build --release -p mtg-bench
-B=target/release/mtg-bench
+cargo build --release -p antikythera-bench
+B=target/release/antikythera-bench
 
 # Anchor games (free): every agent pair, each matchup, 10 mirrored pairs.
 $B ladder --pairs 10 --out results.jsonl
@@ -80,7 +80,7 @@ $B report results.jsonl --price-in <usd> --price-out <usd>
 
 Defaults: matchups `mono-red:mono-green,mono-white:mono-black,
 mono-blue:mono-red,mono-green:mono-white` (the built-in decks of
-`mtg-sim`), model `claude-haiku-5-5`, 4,000 output tokens per reply, and
+`antikythera-sim`), model `claude-haiku-5-5`, 4,000 output tokens per reply, and
 300 model decisions per game.
 
 ## First results (2026-11-18)

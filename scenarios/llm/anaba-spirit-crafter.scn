@@ -1,4 +1,4 @@
-# Anaba Spirit Crafter: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Anaba Spirit Crafter: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Anaba Spirit Crafter pumps itself but not non-Minotaurs" {

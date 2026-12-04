@@ -3,7 +3,7 @@
 
     wave-lists.py <wave-dir> <reports-dir>
 
-<wave-dir> holds skips-{pauper,standard,modern}.txt (`mtg-cards author
+<wave-dir> holds skips-{pauper,standard,modern}.txt (`antikythera-cards author
 --format f --verbose`). <reports-dir> holds the card agents' batch-*.txt
 and report-*.tsv files from every earlier wave. Writes, in <wave-dir>:
 

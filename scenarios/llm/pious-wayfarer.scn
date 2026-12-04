@@ -1,4 +1,4 @@
-# Pious Wayfarer: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Pious Wayfarer: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "a nonenchantment creature entering does not trigger constellation" {

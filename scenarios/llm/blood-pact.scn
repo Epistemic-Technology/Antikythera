@@ -1,4 +1,4 @@
-# Blood Pact: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Blood Pact: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Blood Pact targeting opponent draws two and loses 2 life" {

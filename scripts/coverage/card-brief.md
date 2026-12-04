@@ -31,17 +31,17 @@ re-set the variable in each command.
   card in `cards/`.
 - Use only the frozen binaries in `$S/bin/` (below, `MTG_CARDS_DIR=cards`
   stands for the two-directory value above):
-  - `MTG_CARDS_DIR=cards $S/bin/mtg-cards model-author --prompt-only "Card Name"`
+  - `MTG_CARDS_DIR=cards $S/bin/antikythera-cards model-author --prompt-only "Card Name"`
     prints the card's exact header lines (name, oracle_id, cost, type,
     pt...), its Oracle text, rulings, and several similar corpus cards
     in the DSL. Start every card with this. (It makes no API call.)
-  - `MTG_CARDS_DIR=cards $S/bin/mtg-cards gate --diff "Card Name"`
+  - `MTG_CARDS_DIR=cards $S/bin/antikythera-cards gate --diff "Card Name"`
     checks your card file: `Match` means accepted; otherwise it shows the
     rendered text against the Oracle text, or a parse/compile error.
-  - `MTG_CARDS_DIR=cards $S/bin/mtg scenario scenarios/agents/<slug>.scn`
+  - `MTG_CARDS_DIR=cards $S/bin/aky scenario scenarios/agents/<slug>.scn`
     runs your scenarios (`-v` prints the event log of failures).
-- References: `crates/mtg-dsl/SYNTAX.md` (card DSL) and
-  `crates/mtg-scenario/SYNTAX.md` (scenario DSL). Read both first. The
+- References: `crates/antikythera-dsl/SYNTAX.md` (card DSL) and
+  `crates/antikythera-scenario/SYNTAX.md` (scenario DSL). Read both first. The
   ~8,000 files under `cards/` are examples: `grep -rl` them for Oracle
   phrasings close to yours (the `oracle` line in each card file holds an
   id, not text, so grep the DSL statements, or use the similar cards from

@@ -26,7 +26,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import mtg_engine as me
+import antikythera as me
 
 GLOBAL = me.OBS_SIZE
 OPT = me.OPT_SIZE

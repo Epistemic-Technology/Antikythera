@@ -1,4 +1,4 @@
-# Pierce Strider: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Pierce Strider: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Pierce Strider entering makes target opponent lose 3 life" {

@@ -1,4 +1,4 @@
-# Righteous Charge: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Righteous Charge: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Righteous Charge pumps only your creatures until end of turn" {

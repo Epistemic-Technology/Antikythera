@@ -1,4 +1,4 @@
-# Run Amok: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Run Amok: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "Run Amok pumps a blocked attacker and lets it trample over" {

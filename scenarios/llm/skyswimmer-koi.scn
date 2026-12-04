@@ -1,4 +1,4 @@
-# Skyswimmer Koi: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Skyswimmer Koi: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "flying koi can't be blocked by a ground creature" {

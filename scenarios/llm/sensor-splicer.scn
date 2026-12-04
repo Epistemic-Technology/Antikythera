@@ -1,4 +1,4 @@
-# Sensor Splicer: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Sensor Splicer: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "enters and creates a 3/3 Golem token with vigilance" {

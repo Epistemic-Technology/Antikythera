@@ -4,7 +4,7 @@
 # Each run is killed after FUZZ_TIMEOUT seconds (default 600) and prints a
 # TIMEOUT line: a run that long holds a game that does not end. The bar is
 # twenty `wins` lines, "panics 0" on each, and no TIMEOUT.
-B=${1:-target/release/mtg}; G=${2:-1000}; T=${FUZZ_TIMEOUT:-600}
+B=${1:-target/release/aky}; G=${2:-1000}; T=${FUZZ_TIMEOUT:-600}
 run() {
   timeout "$T" "$B" sim "$@" 2>&1 | grep -E "^wins|^panic \(" | head -4
   [ "${PIPESTATUS[0]}" = 124 ] && echo "TIMEOUT after ${T}s: sim $*"

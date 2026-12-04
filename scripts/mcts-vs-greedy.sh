@@ -2,7 +2,7 @@
 # M5 acceptance: the IS-MCTS agent against the greedy agent over a fixed
 # matchup set, each matchup played with the agents in both seats.
 # usage: scripts/mcts-vs-greedy.sh [binary] [games per side] [agent]
-B=${1:-target/release/mtg}; G=${2:-100}; A=${3:-mcts}
+B=${1:-target/release/aky}; G=${2:-100}; A=${3:-mcts}
 total=0; wins=0
 for m in "mono-red mono-green" "mono-white mono-black" "mono-blue mono-red" "mono-green mono-white" "slice6 activated" "triggers layers"; do
   set -- $m

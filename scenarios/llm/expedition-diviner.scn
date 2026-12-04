@@ -1,4 +1,4 @@
-# Expedition Diviner: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Expedition Diviner: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "with another Wizard, dying draws a card" {

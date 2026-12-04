@@ -13,7 +13,7 @@ import numpy as np
 
 def run(args):
     seed, steps = args
-    import mtg_engine as me
+    import antikythera as me
 
     env = me.raw_env(seed=seed, opponent="random")
     env.reset()

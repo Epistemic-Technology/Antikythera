@@ -1,18 +1,18 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/mtg-core",
-    "crates/mtg-dsl",
-    "crates/mtg-formats",
-    "crates/mtg-cards",
-    "crates/mtg-scenario",
-    "crates/mtg-agents",
-    "crates/mtg-sim",
-    "crates/mtg-cli",
-    "crates/mtg-py",
-    "crates/mtg-mcp",
-    "crates/mtg-review",
-    "crates/mtg-bench",
+    "crates/antikythera-core",
+    "crates/antikythera-dsl",
+    "crates/antikythera-formats",
+    "crates/antikythera-cards",
+    "crates/antikythera-scenario",
+    "crates/antikythera-agents",
+    "crates/antikythera-sim",
+    "crates/antikythera-cli",
+    "crates/antikythera-py",
+    "crates/antikythera-mcp",
+    "crates/antikythera-review",
+    "crates/antikythera-bench",
 ]
 
 [workspace.package]

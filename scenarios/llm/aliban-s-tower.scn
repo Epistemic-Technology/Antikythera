@@ -1,4 +1,4 @@
-# Aliban's Tower: card and scenarios authored by claude-opus-5-5 through `mtg-cards model-author`,
+# Aliban's Tower: card and scenarios authored by claude-opus-5-5 through `antikythera-cards model-author`,
 # accepted by the round-trip gate and these scenarios.
 
 scenario "pumped blocker trades with a bigger attacker" {
