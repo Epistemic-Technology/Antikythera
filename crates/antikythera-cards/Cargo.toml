@@ -7,6 +7,10 @@ license.workspace = true
 repository.workspace = true
 description = "Card database: Scryfall/MTGJSON ingest, DSL corpus, loader"
 
+[[bin]]
+name = "aky-cards"
+path = "src/main.rs"
+
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true

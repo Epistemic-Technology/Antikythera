@@ -31,11 +31,11 @@ re-set the variable in each command.
   card in `cards/`.
 - Use only the frozen binaries in `$S/bin/` (below, `MTG_CARDS_DIR=cards`
   stands for the two-directory value above):
-  - `MTG_CARDS_DIR=cards $S/bin/antikythera-cards model-author --prompt-only "Card Name"`
+  - `MTG_CARDS_DIR=cards $S/bin/aky-cards model-author --prompt-only "Card Name"`
     prints the card's exact header lines (name, oracle_id, cost, type,
     pt...), its Oracle text, rulings, and several similar corpus cards
     in the DSL. Start every card with this. (It makes no API call.)
-  - `MTG_CARDS_DIR=cards $S/bin/antikythera-cards gate --diff "Card Name"`
+  - `MTG_CARDS_DIR=cards $S/bin/aky-cards gate --diff "Card Name"`
     checks your card file: `Match` means accepted; otherwise it shows the
     rendered text against the Oracle text, or a parse/compile error.
   - `MTG_CARDS_DIR=cards $S/bin/aky scenario scenarios/agents/<slug>.scn`

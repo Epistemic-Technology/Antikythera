@@ -1,4 +1,4 @@
-//! `antikythera-mcp`: serve the engine over stdio (default) or streamable HTTP.
+//! `aky-mcp`: serve the engine over stdio (default) or streamable HTTP.
 
 use std::sync::Arc;
 
@@ -11,14 +11,14 @@ use rmcp::transport::streamable_http_server::session::local::LocalSessionManager
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
 
 #[derive(Parser)]
-#[command(name = "antikythera-mcp", about = "MCP server for Antikythera")]
+#[command(name = "aky-mcp", about = "MCP server for Antikythera")]
 struct Cli {
     /// Serve streamable HTTP at this address (e.g. 127.0.0.1:8765) instead
     /// of stdio; the MCP endpoint is /mcp.
     #[arg(long)]
     http: Option<String>,
     /// Write finished games' records (JSON) into this directory, for
-    /// `antikythera-review`.
+    /// `aky-review`.
     #[arg(long)]
     record_dir: Option<std::path::PathBuf>,
 }

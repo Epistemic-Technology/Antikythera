@@ -1,5 +1,5 @@
 //! The round-trip gate over the built-in corpus, when the Scryfall snapshot
-//! is present (`antikythera-cards ingest --locked`); skipped otherwise so builds
+//! is present (`aky-cards ingest --locked`); skipped otherwise so builds
 //! never need the network.
 
 use antikythera_cards::{DataDir, gate};
@@ -60,6 +60,6 @@ fn legality_table_matches_the_snapshot() {
     let built = antikythera_cards::legality::build(&data, &stamp).unwrap();
     assert!(
         built.to_text() == committed,
-        "data/formats/legality.tsv is out of date; run `antikythera-cards legality`"
+        "data/formats/legality.tsv is out of date; run `aky-cards legality`"
     );
 }

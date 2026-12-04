@@ -6,7 +6,7 @@ use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(name = "antikythera-cards", about = "Card data ingest and statistics")]
+#[command(name = "aky-cards", about = "Card data ingest and statistics")]
 struct Cli {
     /// Data directory holding sources.lock and fetched files.
     #[arg(long, default_value = "data", global = true)]
@@ -291,7 +291,7 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
                         let sp = llm::scenario_path(&repo, &slug);
                         std::fs::create_dir_all(sp.parent().expect("scenario dir"))?;
                         let header = format!(
-                            "# {}: card and scenarios authored by {model} through `antikythera-cards model-author`,\n# accepted by the round-trip gate and these scenarios.\n\n",
+                            "# {}: card and scenarios authored by {model} through `aky-cards model-author`,\n# accepted by the round-trip gate and these scenarios.\n\n",
                             o.name
                         );
                         std::fs::write(&sp, format!("{header}{scenarios}"))?;
@@ -580,7 +580,7 @@ fn run() -> Result<ExitCode> {
                         std::fs::create_dir_all(parent)?;
                     }
                     let mut text = format!(
-                        "# Converted from XMage's {source} (commit {commit}) by `antikythera-cards convert-xmage`.
+                        "# Converted from XMage's {source} (commit {commit}) by `aky-cards convert-xmage`.
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
@@ -714,7 +714,7 @@ fn run() -> Result<ExitCode> {
                     .with_context(|| format!("reading {}", path.display()))?;
                 if committed != text {
                     eprintln!(
-                        "{} is out of date; run `antikythera-cards legality`",
+                        "{} is out of date; run `aky-cards legality`",
                         path.display()
                     );
                     return Ok(ExitCode::FAILURE);

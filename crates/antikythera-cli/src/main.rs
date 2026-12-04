@@ -41,7 +41,7 @@ enum Command {
         #[arg(long, default_value = "random")]
         agent2: String,
         /// Write each game's record (JSON) into this directory, for
-        /// `antikythera-review`.
+        /// `aky-review`.
         #[arg(long)]
         record_dir: Option<PathBuf>,
     },

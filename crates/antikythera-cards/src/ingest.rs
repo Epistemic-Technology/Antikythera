@@ -138,14 +138,14 @@ fn fetch_verified(client: &Client, uri: &str, dest: &std::path::Path, want: &str
 fn check_hash(path: &std::path::Path, want: &str) -> Result<()> {
     if !path.exists() {
         bail!(
-            "{} is missing; run `antikythera-cards ingest --locked`",
+            "{} is missing; run `aky-cards ingest --locked`",
             path.display()
         );
     }
     let got = sha256_file(path)?.sha256;
     if got != want {
         bail!(
-            "{}: sha256 mismatch (lockfile {want}, on disk {got}); run `antikythera-cards ingest --locked`",
+            "{}: sha256 mismatch (lockfile {want}, on disk {got}); run `aky-cards ingest --locked`",
             path.display()
         );
     }

@@ -8,7 +8,7 @@ repository.workspace = true
 description = "MCP server for Antikythera: play games over stdio or streamable HTTP"
 
 [[bin]]
-name = "antikythera-mcp"
+name = "aky-mcp"
 path = "src/main.rs"
 
 [dependencies]

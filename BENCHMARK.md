@@ -46,7 +46,7 @@ latency, and invalid-reply count are stored in the game's `GameRecord`
 
 ## Ratings
 
-`antikythera-bench report` fits Bradley–Terry ratings on the Elo scale over every
+`aky-bench report` fits Bradley–Terry ratings on the Elo scale over every
 rated and ladder game in the given files. The greedy agent is fixed at 1500:
 Magic has no external engine to calibrate against, so the built-in agents
 are the anchors. Each player also gets one virtual draw against the anchor,
@@ -62,7 +62,7 @@ was played on.
 
 ```
 cargo build --release -p antikythera-bench
-B=target/release/antikythera-bench
+B=target/release/aky-bench
 
 # Anchor games (free): every agent pair, each matchup, 10 mirrored pairs.
 $B ladder --pairs 10 --out results.jsonl

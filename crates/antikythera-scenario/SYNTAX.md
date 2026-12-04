@@ -177,7 +177,7 @@ scenario "deathtouch kills regardless of toughness" {
 ```
 
 Run the corpus with `cargo test -p antikythera-scenario` or
-`cargo run -p antikythera-cli -- scenario [paths] [--verbose]`.
+`target/debug/aky scenario [paths] [--verbose]`.
 
 ## Designations
 

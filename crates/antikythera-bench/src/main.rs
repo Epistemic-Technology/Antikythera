@@ -1,11 +1,11 @@
-//! `antikythera-bench`: the benchmark harness (design §9.5). Rated games put a
+//! `aky-bench`: the benchmark harness (design §9.5). Rated games put a
 //! language model against the built-in agent ladder in mirrored pairs (the
 //! same seed and decks twice, the controllers swapped); the ladder track
 //! plays the agents against each other to anchor the ratings; the puzzle
 //! track gives a model a scenario position it must win this turn. Every
 //! game appends one JSON line to a results file and can write its
 //! `GameRecord` (with the model's reasoning and spend per decision) for
-//! `antikythera-review`. `report` fits Elo ratings, greedy anchored at 1500.
+//! `aky-review`. `report` fits Elo ratings, greedy anchored at 1500.
 
 mod elo;
 mod llm;
@@ -348,7 +348,7 @@ fn rated(
                     g.record.meta.extend([
                         ("p1".to_string(), p1.clone()),
                         ("p2".to_string(), p2.clone()),
-                        ("source".to_string(), "antikythera-bench rated".to_string()),
+                        ("source".to_string(), "aky-bench rated".to_string()),
                     ]);
                     fill_model(&mut line, &seats[model_seat], &g.record.notes);
                     line.model.clone_from(&name);

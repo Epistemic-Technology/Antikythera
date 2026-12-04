@@ -3,7 +3,7 @@
 Card files (`*.card`, one per Oracle name, under `cards/<first letter>/`
 in the repository) define the cards the engine knows. A file is parsed into a
 syntax tree, compiled into the engine's definitions, and *rendered back to
-Oracle text* for the round-trip gate (`antikythera-cards gate`): the rendered text
+Oracle text* for the round-trip gate (`aky-cards gate`): the rendered text
 must equal the card's Oracle text in the Scryfall snapshot, modulo reminder
 text. The English the printer produces follows from the statements below, so
 the statements are the single source of truth; nothing in a card file is
@@ -5604,7 +5604,7 @@ parsed, rendered, and compared to its Oracle text before it is written,
 so it passes the gate by construction; the report lists what was skipped
 and why (unsupported keyword, unrecognized sentence), which is the backlog
 for new templates and engine primitives. `--write` never overwrites a
-file that exists, so hand-written cards win. `antikythera-cards coverage --format
+file that exists, so hand-written cards win. `aky-cards coverage --format
 pauper` counts how much of a format the corpus holds.
 
 ### "Instead"

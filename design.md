@@ -609,7 +609,7 @@ state machine tuned for two million decisions per second. What we took:
   One object per `oracle_id`; we key everything by `oracle_id`. Required:
   `User-Agent` header; `data.scryfall.io` has no rate limit. Rulings come
   from the `rulings` bulk file (~5 MB), keyed by `oracle_id`.
-- **Scryfall is a development-time dependency only.** `antikythera-cards ingest`
+- **Scryfall is a development-time dependency only.** `aky-cards ingest`
   is an explicit command that downloads the bulk files into a gitignored
   `data/scryfall/` directory and writes a committed lockfile
   (`data/sources.lock`: per file, the bulk `updated_at`, download URI,
@@ -757,7 +757,7 @@ A card is *supported* when all of the following hold:
 Deck loading rejects unsupported cards unless `allow_unsupported` is set,
 in which case the engine warns and the game is tagged as non-authoritative.
 
-Status 2026-11-17: gate 1 is implemented (`antikythera-cards gate [--diff]
+Status 2026-11-17: gate 1 is implemented (`aky-cards gate [--diff]
 [names]`, and a test that runs when the Scryfall snapshot is present).
 The comparison normalizes both sides: reminder text in parentheses is
 dropped and a keyword-only line is split one keyword per line (Oracle
@@ -773,7 +773,7 @@ Bloodseeker is 1/3); after fixes 131 of 131 match and one card carries an
 implemented). Gate 4 (fuzz participation) is served by random decks
 drawn from the whole pool (`aky sim --deck1 random:<seed>`,
 `scripts/fuzz-random.sh`), so every card in the corpus gets played.
-Gate 2 is measured, not enforced: `antikythera-cards coverage --scenarios`
+Gate 2 is measured, not enforced: `aky-cards coverage --scenarios`
 reports which corpus cards no scenario names (2026-11-17, after slice 3:
 145 of 2,717; 1,841 cards with abilities have none, nearly all
 template-authored commons whose abilities are the same few primitives
@@ -785,7 +785,7 @@ corpus therefore has two support levels: the 131 hand-written cards are
 ### 6.4 Authoring pipeline
 
 Status 2026-11-17 (M3 slice 2): the part of the pipeline that needs no
-model is in. `antikythera-cards author --format <f> [--write]` reads the Scryfall
+model is in. `aky-cards author --format <f> [--write]` reads the Scryfall
 snapshot and, for every card of a normal layout legal in the format,
 builds a card file from a fixed set of sentence templates (the inverse of
 the printer's: "~ deals N damage to <target>", "Target creature gets
@@ -922,7 +922,7 @@ initiative, 16), "can't attack/block alone" and "must be blocked" (6),
 "multicolored" (6), "up to N" targets (4), and a long tail. Attacking
 and blocking filters are the next primitive.
 
-The plan as first written: `antikythera-cards author <oracle_id>` runs: fetch Oracle text and rulings;
+The plan as first written: `aky-cards author <oracle_id>` runs: fetch Oracle text and rulings;
 retrieve the DSL for the k most similar already-supported cards
 (embedding search over Oracle text); prompt an LLM for the DSL and
 scenario tests; compile; run the gate; iterate up to M times on compiler
@@ -968,7 +968,7 @@ for an empty stack. The corpus lives in `scenarios/` and runs under
 log of a failing scenario.
 
 Status 2026-11-17 (M3 slice 4): the XMage converter is in
-(`antikythera-cards convert-xmage [--out scenarios/xmage]`, source `xmage.rs` in
+(`aky-cards convert-xmage [--out scenarios/xmage]`, source `xmage.rs` in
 `antikythera-cards`). It reads a sparse checkout of XMage's test directory pinned
 in `data/sources.lock`, extracts each `@Test` method of a
 `CardTestPlayerBase` subclass, and maps the scripting API onto the
@@ -1499,9 +1499,9 @@ sharing games.
 
 Status 2026-11-17 (M4 slice 3): `crates/antikythera-review` is in. The store
 is a directory of record files with `index.sqlite` beside them
-(rusqlite, bundled): `antikythera-review import <dir>` indexes `*.json`, and
+(rusqlite, bundled): `aky-review import <dir>` indexes `*.json`, and
 `serve` indexes its own directory on start, so dropping records in is
-enough. `aky sim --record-dir` and `antikythera-mcp --record-dir` write records
+enough. `aky sim --record-dir` and `aky-mcp --record-dir` write records
 there as games finish (the repo's `.mcp.json` passes `data/games`, so
 games Claude Code plays appear in the UI). Snapshots come from
 re-simulation (`snapshots(pool, record, redact)`): one per recorded
@@ -1524,7 +1524,7 @@ commentary panel and richer filters need component state. Checked in a
 browser (Playwright) against six `aky sim` records.
 
 Status 2026-11-29: the page was rewritten for inspecting real games.
-`antikythera-review show [record file | directory | game id]` serves it and
+`aky-review show [record file | directory | game id]` serves it and
 opens a browser, in the manner of `playwright show-report`: no target
 lists the store, a file opens that game directly, and a file or
 directory outside the store is indexed in memory so nothing is written
@@ -1652,7 +1652,7 @@ numbers, because the consumer that matters is an agent in a
 submit-and-fix loop.
 
 Card legality is a table, `data/formats/legality.tsv`, generated from
-the Scryfall snapshot by `antikythera-cards legality` and committed (about 1 MB:
+the Scryfall snapshot by `aky-cards legality` and committed (about 1 MB:
 a name, a status letter per format, a copy limit), so validation needs
 no snapshot at run time. Formats: Standard, Pioneer, Modern, Legacy,
 Vintage, Pauper, Historic, Timeless. A table describes one date, the
@@ -1710,7 +1710,7 @@ declaring a companion, in the match layer).
   registration gate; must add value beyond repackaging; must not be used
   "to create new games" (we implement Magic, not a new game); must set
   `User-Agent`. Scryfall and MTGJSON data are fetched on demand by
-  `antikythera-cards ingest` into a gitignored directory pinned by a committed
+  `aky-cards ingest` into a gitignored directory pinned by a committed
   lockfile (§5); they are not vendored, which keeps the repository small
   and mirrors Cockatrice's post-2013 posture. The DSL corpus (our own
   work product) is vendored and is what the engine actually ships.
@@ -1735,9 +1735,9 @@ declaring a companion, in the match layer).
 Each milestone has an acceptance test. Nothing is "done" without it.
 
 **M0: Skeleton and data (1–2 weeks)**
-- Workspace, CI, `antikythera-cards ingest` (Scryfall + MTGJSON), CR vendored,
+- Workspace, CI, `aky-cards ingest` (Scryfall + MTGJSON), CR vendored,
   Academy Ruins example extraction.
-- Accept: `cargo test` green; `antikythera-cards stats` prints pool sizes
+- Accept: `cargo test` green; `aky-cards stats` prints pool sizes
   matching Scryfall within 1%.
 
 **M1: Core loop with vanilla cards (4–6 weeks; started 2026-10-30)**
@@ -2064,10 +2064,10 @@ corrected (Healing Salve is modal; Mishra's Factory gained its pump
 ability and the engine a subtype-restricted creature target). Syntax
 decided (§6.2, open question 4). Scenario corpus: 378 pass, with the
 counter and life-gain numbers of a dozen scenarios updated for the
-corrected cards. Not yet: gates 2–4, `antikythera-cards author`, the XMage
+corrected cards. Not yet: gates 2–4, `aky-cards author`, the XMage
 converter, any Pauper coverage beyond the M2 pool.
 Status 2026-11-17, slice 2 (template authoring and fuzz participation)
-done: `antikythera-cards author --format pauper --write` authored 2,090 Pauper
+done: `aky-cards author --format pauper --write` authored 2,090 Pauper
 cards from the Scryfall snapshot through sentence templates, each
 verified against its Oracle text before being written (§6.4); the corpus
 is 2,229 definitions in `cards/<letter>/` (20.1% of Pauper, 8.1% of
@@ -2084,7 +2084,7 @@ activations random-walk for thousands of steps, each adding an
 until-end-of-turn effect, so one game could run for minutes: not a rules
 bug, a baseline-agent policy, fixed with an `ActivationGuard` in
 `antikythera-agents` that stops repeating a free ability after four uses a turn.
-`antikythera-cards coverage --scenarios` measures gate 2 (§6.3). The fuzz and
+`aky-cards coverage --scenarios` measures gate 2 (§6.3). The fuzz and
 A/B scripts moved into `scripts/`. Fuzz: 15,000 random-deck games (half
 greedy) and 36,000 stress-deck games, 0 panics, 0 unfinished. The
 acceptance target of 500 Pauper cards through the gate is met for gate 1
@@ -2110,9 +2110,9 @@ the MCP server: new_game then 181 `act` calls, winning as mono-red on
 turn 17 against the greedy agent, inside a $6 spend cap. The first
 attempt timed out because `.mcp.json` launched the server through
 `cargo run`, whose up-to-date check took 37 s against the client's 30 s
-connect timeout; it now names `target/release/antikythera-mcp` (build it
+connect timeout; it now names `target/release/aky-mcp` (build it
 first). (3) The server wrote the game's record to `data/games`, and
-`antikythera-review serve` lists it (`mcp-…-g1`, source `antikythera-mcp`) and replays
+`aky-review serve` lists it (`mcp-…-g1`, source `antikythera-mcp`) and replays
 its 361 actions into 362 snapshots, stepped through in the browser.
 `.venv` carries torch (CPU) for the trainer; it is not a dependency of
 the package.
@@ -2120,8 +2120,7 @@ the package.
 Status 2026-11-17, M4 slice 3 (review) done: `antikythera-review` with the
 record store and SQLite index, re-simulated step snapshots with the
 decision and options at each step, the JSON API, and the single-file
-playback page (§9.4); `aky sim --record-dir` and `antikythera-mcp
---record-dir` feed it. The event-text renderer moved into `antikythera-core`
+playback page (§9.4); `aky sim --record-dir` and `aky-mcp --record-dir` feed it. The event-text renderer moved into `antikythera-core`
 (`event_text`) for both tools. Of the M4 acceptance items, the env
 throughput and the review playback are met; the masked-PPO run and a
 Claude Code game over MCP opened in the UI remain (slice 4).
@@ -2201,7 +2200,7 @@ way: multi-paragraph spells authored as two `spell` statements ran only
 their first paragraph (68 cards regenerated; the compiler now rejects
 it).
 - `antikythera-dsl` with round-trip printer; `antikythera-scenario` runner; XMage test
-  converter; `antikythera-cards author`.
+  converter; `aky-cards author`.
 - Accept: 500 Pauper cards supported through the gate; 1,000 ported
   XMage scenarios passing or adjudicated.
 
@@ -2234,7 +2233,7 @@ it).
   by cards unlocked across Pauper, Standard, and Modern together, since
   Pauper's remaining buckets hold 8 to 18 cards each and Standard's 20
   to 57 (sagas, the prepare layout, Plot, Station), most of which count
-  for Modern too. The template author (`antikythera-cards author --write`) runs
+  for Modern too. The template author (`aky-cards author --write`) runs
   for every target format after each wave; a dry run found 16 Pauper,
   196 Standard, and 1,421 Modern cards it can already write with no
   model. Each agent's model is set explicitly: Opus for all of them,

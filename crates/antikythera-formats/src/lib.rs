@@ -6,7 +6,7 @@
 //! engine's pool). A deck can be one without the other.
 //!
 //! Card legality comes from a table generated from the Scryfall snapshot
-//! (`antikythera-cards legality`) and committed as `data/formats/legality.tsv`, so
+//! (`aky-cards legality`) and committed as `data/formats/legality.tsv`, so
 //! nothing here needs the snapshot at run time. A table describes one date;
 //! simulating an event of another date means loading another table.
 

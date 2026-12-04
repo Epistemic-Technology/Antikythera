@@ -1694,7 +1694,7 @@ named the feature; a card may need more than one.
     the power of the creature that entered or died as a count (Kresh the
     Bloodbraided, Hamletback Goliath); the rest are single cards.
   - Flavor-word cards still skipped for their other sentences (each
-    names its own feature in `antikythera-cards author --verbose`): "if at least
+    names its own feature in `aky-cards author --verbose`): "if at least
     four mana was spent to cast it" (The Emperor of Palamecia, Prompto
     Argentum); "When you discard this
     card" (Edgar's Awakening); "the fourth time this ability has
@@ -3180,7 +3180,7 @@ named the feature; a card may need more than one.
 - **The template author copies statements from corpus cards whose
   rendered line matches**, so a wrong-meaning card (section 2) spreads
   its form to every card with the same line: when a section-2 entry is
-  fixed, rerun `antikythera-cards author` for the cards written from it. Since
+  fixed, rerun `aky-cards author` for the cards written from it. Since
   the fourteenth wave the corpus line index also substitutes colors,
   card types, subtypes, keywords and counter kinds one to one, so a
   wrong-meaning form spreads across its word shape, not only its number
@@ -3191,7 +3191,7 @@ named the feature; a card may need more than one.
 - **The census scripts** (`scripts/coverage/census/`) still name Pauper
   and have not been run over the union of the three pools.
 - **A new set (Star Trek, 2026-12-01).** Refresh the snapshot
-  (`antikythera-cards ingest`, then `antikythera-cards legality`), run the gate (one
+  (`aky-cards ingest`, then `aky-cards legality`), run the gate (one
   old card's Oracle text had changed), run `author --write` for every
   format (168 cards, 130 of the set's 294), then partition what is left
   by mechanic for feature agents: six Opus agents took 156 of 162 in

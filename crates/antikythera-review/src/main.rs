@@ -1,4 +1,4 @@
-//! `antikythera-review`: import game records into a store and serve the playback
+//! `aky-review`: import game records into a store and serve the playback
 //! UI (design §9.4).
 
 use std::path::PathBuf;
@@ -9,10 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(
-    name = "antikythera-review",
-    about = "Game record store and playback server"
-)]
+#[command(name = "aky-review", about = "Game record store and playback server")]
 struct Cli {
     /// The store directory (records and index.sqlite).
     #[arg(long, default_value = "data/games")]

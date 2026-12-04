@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Game record store and web playback server for Antikythera"
 
 [[bin]]
-name = "antikythera-review"
+name = "aky-review"
 path = "src/main.rs"
 
 [dependencies]

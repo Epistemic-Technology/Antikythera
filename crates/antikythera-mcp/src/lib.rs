@@ -189,7 +189,7 @@ pub struct Games {
     pub pool: Arc<CardPool>,
     table: Mutex<HashMap<String, Game>>,
     next: AtomicU64,
-    /// Finished games are written here as records, for `antikythera-review`.
+    /// Finished games are written here as records, for `aky-review`.
     pub record_dir: Option<std::path::PathBuf>,
 }
 
@@ -217,7 +217,7 @@ impl Games {
             ("opponent".to_string(), game.opponent_name.clone()),
             ("deck_a".to_string(), game.deck_names.0.clone()),
             ("deck_b".to_string(), game.deck_names.1.clone()),
-            ("source".to_string(), "antikythera-mcp".to_string()),
+            ("source".to_string(), "aky-mcp".to_string()),
         ]);
         rec
     }

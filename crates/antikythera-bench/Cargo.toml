@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Benchmark harness: language models against the agent ladder and puzzles (design §9.5)"
 
 [[bin]]
-name = "antikythera-bench"
+name = "aky-bench"
 path = "src/main.rs"
 
 [dependencies]
