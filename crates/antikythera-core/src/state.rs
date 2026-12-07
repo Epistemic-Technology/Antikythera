@@ -7704,9 +7704,20 @@ impl GameState {
     /// restrict here.
     pub fn lki_status_ok(&self, f: &crate::card::ObjFilter, old: ObjId, last: &LastKnown) -> bool {
         let obj = &last.object;
-        // An alternative ("creature or Vehicle") isn't judged here.
-        if f.or.is_some() {
-            return true;
+        // With an alternative, one side must match whole ("attacking
+        // Kithkin or Elf", Kithkin Mourncaller): its characteristics and
+        // its state, as `status_ok`.
+        if let Some(alt) = &f.or {
+            if !f.needs_state_own() && !alt.needs_state() {
+                return true;
+            }
+            let mut base = f.clone();
+            base.or = None;
+            let c = &last.characteristics;
+            let side = |g: &crate::card::ObjFilter| {
+                g.matches(old, obj.controller, c, None, None) && self.lki_status_ok(g, old, last)
+            };
+            return side(&base) || side(alt);
         }
         if f.tapped.is_some_and(|t| obj.tapped != t) {
             return false;

@@ -2815,14 +2815,15 @@ impl GameState {
                     return None;
                 }
                 let l = self.lki.get(old)?;
-                filter
-                    .matches(
-                        *old,
-                        l.object.controller,
-                        &l.characteristics,
-                        Some(w.source),
-                        Some(w.controller),
-                    )
+                // "attacking Kithkin" (Kithkin Mourncaller): its status as
+                // it last existed on the battlefield.
+                (filter.matches(
+                    *old,
+                    l.object.controller,
+                    &l.characteristics,
+                    Some(w.source),
+                    Some(w.controller),
+                ) && (!filter.needs_state() || self.lki_status_ok(filter, *old, l)))
                     .then_some((Some(*old), Some(w.controller)))
             }
             // "is put into your graveyard from anywhere": the card in the
