@@ -15012,6 +15012,21 @@ impl GameState {
             Recipient::CreatedObject => {
                 if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
                     out.push(Target::Object(id));
+                } else if ctx.created.is_none()
+                    && let Some(log) = &self.this_way
+                    && log.paid > 0
+                    && let Some(m) = log.moved[..log.paid].iter().rev().find(|m| {
+                        self.objects
+                            .get(m.new)
+                            .is_some_and(|o| o.zone == Zone::Exile)
+                    })
+                {
+                    // "Exile an artifact or creature card from your
+                    // graveyard: Create a token that's a copy of the
+                    // exiled card" (Tawnos, Solemn Survivor): with nothing
+                    // moved by the resolution yet, the card its cost
+                    // exiled.
+                    out.push(Target::Object(m.new));
                 }
             }
             Recipient::PutOntoBattlefieldThisWay => {
