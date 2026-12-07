@@ -736,6 +736,7 @@ impl GameState {
             drawn_before_draw_step: 0,
             control_sources: 0,
             control_effects: 0,
+            entered_under: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
             renamed: false,

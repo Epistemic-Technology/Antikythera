@@ -97,10 +97,24 @@ impl GameState {
             }
         }
         effects.sort_by_key(|(t, _, _)| *t);
+        // CR 110.2a: a permanent's controller is the player it entered
+        // under, before control effects.
+        if !self.entered_under.is_empty() {
+            let objects = &self.objects;
+            self.entered_under
+                .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield));
+        }
         let mut desired: Vec<(ObjId, PlayerId)> = self
             .battlefield
             .iter()
-            .map(|id| (*id, self.objects[*id].owner))
+            .map(|id| {
+                let base = self
+                    .entered_under
+                    .iter()
+                    .find(|(e, _)| e == id)
+                    .map_or(self.objects[*id].owner, |(_, p)| *p);
+                (*id, base)
+            })
             .collect();
         for (_, ids, controller) in &effects {
             for id in ids {

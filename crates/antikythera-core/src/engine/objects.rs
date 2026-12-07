@@ -665,6 +665,11 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // CR 110.2a: under another player's control than its owner's, it
+        // stays theirs when control is recomputed (`sync_control`).
+        if to == Zone::Battlefield && controller != old.owner {
+            self.entered_under.push((new, controller));
+        }
         // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
         // CR 506.3a): attacking what an attacking creature its controller
         // controls attacks (the player's choice in the rules; the engine

@@ -18707,6 +18707,24 @@ impl GameState {
                     Duration::UntilEndOfTurn
                 };
                 for t in self.recipients(ctx, *of) {
+                    // "Gain control of target spell." (Aethersnatch): the
+                    // spell's controller changes; a permanent spell enters
+                    // under its new controller's control (CR 608.3a).
+                    if let Target::Object(t) = t
+                        && let Some(o) = self.objects.get_mut(t)
+                        && o.zone == Zone::Stack
+                        && o.controller != ctx.controller
+                    {
+                        let from = o.controller;
+                        o.controller = ctx.controller;
+                        self.cbump();
+                        self.emit(Event::ControlChanged {
+                            obj: t,
+                            from,
+                            to: ctx.controller,
+                        });
+                        continue;
+                    }
                     if let Some(id) = on_battlefield(self, t) {
                         let was = self.objects[id].controller;
                         if let Some(log) = self.this_way.as_mut() {

@@ -2751,6 +2751,11 @@ pub struct GameState {
     /// `sync_control` does nothing while both are zero.
     pub control_sources: u32,
     pub control_effects: u32,
+    /// Permanents that entered under the control of a player other than
+    /// their owner (a stolen permanent spell, a creature card returned
+    /// "under your control", CR 110.2a): `sync_control` starts each from
+    /// that player, not the owner. Stale entries are dropped there.
+    pub entered_under: Vec<(ObjId, PlayerId)>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
