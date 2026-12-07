@@ -5189,6 +5189,31 @@ impl Compiler<'_> {
                 _ => return self.err("exchange control of two permanents"),
             },
             Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            // "If this spell was kicked, creatures can't attack this
+            // turn." (Orim's Chant): no player's creatures may attack
+            // anyone, those entering later included; a narrower group
+            // gains "can't attack" until end of turn, as `all creature
+            // can't attack`.
+            Effect::CantAttackThisTurn {
+                who: who @ Recipient::Group(i),
+            } => {
+                let all = self
+                    .card
+                    .groups
+                    .get(usize::from(*i))
+                    .map(|f| self.filter(f))
+                    .is_some_and(|f| f == antikythera_core::card::ObjFilter::creatures());
+                out.push(if all {
+                    CoreEffect::CantAttackThisTurn {
+                        who: antikythera_core::card::Recipient::EachPlayer,
+                    }
+                } else {
+                    CoreEffect::Grant {
+                        keywords: KeywordSet::of([antikythera_core::card::Keyword::CantAttack]),
+                        to: r(*who),
+                    }
+                });
+            }
             Effect::CantAttackThisTurn { who } => {
                 out.push(CoreEffect::CantAttackThisTurn { who: r(*who) });
             }
