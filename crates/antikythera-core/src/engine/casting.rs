@@ -9016,9 +9016,19 @@ impl GameState {
         };
         // "exile X cards from your graveyard": no more than there are (an
         // activated ability's cost, or a spell's additional cost).
+        let flashback_exile = || {
+            let o = &self.objects[spell];
+            self.pool
+                .get(o.def)
+                .flashback
+                .as_deref()
+                .filter(|fb| o.cast.flashback() && fb.exile_cards.is_some())
+                .map(|fb| &fb.exile_cards)
+        };
         let exile = match ability {
             Some((_, a)) => &a.cost.exile_cards,
-            None => &add.exile_cards,
+            // "Flashback—..., Exile X blue cards from your graveyard."
+            None => flashback_exile().unwrap_or(&add.exile_cards),
         };
         let max_x = match exile {
             Some(g) if g.x => {
@@ -12602,7 +12612,17 @@ impl GameState {
                 None
             };
             let card = if fb.discard > 0 { discard.take() } else { None };
-            self.pay_other_costs(caster, fb, spell, pick, card);
+            // "Flashback—{1}{U}, Exile X blue cards from your graveyard."
+            // (Flash of Insight): as many as the X announced (CR 601.2b).
+            if fb.exile_cards.as_ref().is_some_and(|g| g.x) {
+                let mut fb = fb.clone();
+                if let Some(g) = &mut fb.exile_cards {
+                    g.n = x;
+                }
+                self.pay_other_costs(caster, &fb, spell, pick, card);
+            } else {
+                self.pay_other_costs(caster, fb, spell, pick, card);
+            }
         }
         // The card discarded for granted jump-start or retrace.
         // The creature returned for granted beam me up.
