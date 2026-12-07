@@ -169,6 +169,24 @@ pub fn builtin_cards() -> Result<Vec<ast::Card>, LoadError> {
 
 /// The built-in card pool: every card in `cards/`, compiled.
 pub fn builtin_pool() -> CardPool {
+    // Read at run time (card authoring), a card that doesn't compile is
+    // skipped like one that doesn't parse, so one draft on the cards path
+    // doesn't take every tool down; the gate still reports it
+    // (`try_builtin_pool`).
+    if std::env::var_os("MTG_CARDS_DIR").is_some()
+        && let Ok(mut cards) = builtin_cards()
+    {
+        loop {
+            match compile::compile_all(&cards) {
+                Ok(pool) => return pool,
+                Err(e) if cards.iter().any(|c| c.name == e.card) => {
+                    eprintln!("skipping {}: {}", e.card, e.message);
+                    cards.retain(|c| c.name != e.card);
+                }
+                Err(e) => panic!("built-in card corpus: {e}"),
+            }
+        }
+    }
     try_builtin_pool().unwrap_or_else(|e| panic!("built-in card corpus: {e}"))
 }
 
