@@ -6241,7 +6241,7 @@ impl P {
         // be 0 and reduce nothing.
         let generic = if per.is_some()
             && generic == 0
-            && matches!(&cost.symbols()[..], [antikythera_core::mana::ManaSymbol::X])
+            && matches!(cost.symbols(), [antikythera_core::mana::ManaSymbol::X])
         {
             if less { -1 } else { 1 }
         } else {

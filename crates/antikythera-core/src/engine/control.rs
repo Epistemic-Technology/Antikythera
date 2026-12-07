@@ -26,6 +26,7 @@ impl GameState {
     }
 
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // the effects, then each permanent
     fn sync_control_slow(&mut self) {
         self.control_dirty = false;
         debug_assert_eq!(
@@ -101,8 +102,11 @@ impl GameState {
         // under, before control effects.
         if !self.entered_under.is_empty() {
             let objects = &self.objects;
-            self.entered_under
-                .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield));
+            self.entered_under.retain(|(id, _)| {
+                objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            });
         }
         let mut desired: Vec<(ObjId, PlayerId)> = self
             .battlefield

@@ -8138,10 +8138,9 @@ impl GameState {
             let v = i64::from(self.eval_num_triggered(b.n, s, controller, Some(trig)))
                 - i64::from(b.strict);
             let have = match b.stat {
-                crate::card::Stat::ManaValue => self
-                    .objects
-                    .get(id)
-                    .map(|o| i64::from(self.mana_value(o))),
+                crate::card::Stat::ManaValue => {
+                    self.objects.get(id).map(|o| i64::from(self.mana_value(o)))
+                }
                 crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
                 crate::card::Stat::Toughness => {
                     self.characteristics(id).map(|c| i64::from(c.toughness))

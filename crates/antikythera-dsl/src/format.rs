@@ -7084,8 +7084,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     if f.same.is_none()
         && f.or.is_none()
         && mv.is_empty()
-        && g
-            .status
+        && g.status
             .bound
             .is_some_and(|b| b.stat == antikythera_core::card::Stat::ManaValue)
         && let Some(b) = g.status.bound.take()

@@ -9555,12 +9555,9 @@ impl GameState {
         // the triggering object.
         if let Some(trigger_obj) = o.ability.and_then(|a| a.trigger_obj) {
             options.retain(|c| match c {
-                Choice::Target(t) => self.trigger_rel_ok(
-                    spec,
-                    *t,
-                    Some(trigger_obj),
-                    o.ability.map(|a| a.source),
-                ),
+                Choice::Target(t) => {
+                    self.trigger_rel_ok(spec, *t, Some(trigger_obj), o.ability.map(|a| a.source))
+                }
                 _ => true,
             });
         }
@@ -25691,6 +25688,7 @@ impl GameState {
 
     /// `Effect::PutCard`: move the resolution's card, or its revealed
     /// cards still in their library, to `to`.
+    #[allow(clippy::too_many_lines)] // one arm per destination
     fn put_card(&mut self, ctx: &mut EffectCtx, what: CardSet, to: CardDest, random: bool) {
         let cards: Vec<ObjId> = match what {
             CardSet::It => ctx.created.into_iter().collect(),
