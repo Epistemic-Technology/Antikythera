@@ -13474,8 +13474,33 @@ impl P {
             // put a peace counter on this enchantment" (Peace in Our Time).
             "does" => {
                 let saved = self.subject.take();
+                let counts = self.counts.len();
                 let s = self.sentence()?;
                 self.subject = saved;
+                // `that player does add {C} count each artifact they
+                // control`: "that player adds {C} for each artifact they
+                // control" (Blinkmoth Urn) counts that player's, not an
+                // opponent's.
+                let theirs = match subject {
+                    Recipient::TriggeringPlayer => {
+                        Some(antikythera_core::card::ThatPlayer::Triggering)
+                    }
+                    Recipient::Target(n) => Some(antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(n).unwrap_or(u8::MAX),
+                    )),
+                    _ => None,
+                };
+                if let Some(t) = theirs {
+                    for c in &mut self.counts[counts..] {
+                        if let crate::ast::CountExpr::Permanents(f) = &mut c.expr
+                            && f.they_control
+                            && f.that_player.is_none()
+                        {
+                            f.who = None;
+                            f.that_player = Some(t);
+                        }
+                    }
+                }
                 Ok(Effect::PlayerDoes {
                     who: subject,
                     inner: vec![s],
