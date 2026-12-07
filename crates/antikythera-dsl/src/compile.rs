@@ -7370,7 +7370,11 @@ impl Compiler<'_> {
             }
             Effect::Rule(k) => out.push(CoreEffect::Rule(*k)),
             Effect::DamageUnpreventable => out.push(CoreEffect::DamageUnpreventable),
-            Effect::ExcessToController => out.push(CoreEffect::ExcessToController),
+            // "Excess damage is dealt to that creature's controller
+            // instead." modifies the damage before it: set first, so an
+            // ability (with no look-ahead as a spell has) applies it too
+            // (Ravenous Tyrannosaurus).
+            Effect::ExcessToController => out.insert(0, CoreEffect::ExcessToController),
             Effect::PlayerRule { who, kind } => out.push(CoreEffect::PlayerRule {
                 who: r(*who),
                 kind: *kind,
