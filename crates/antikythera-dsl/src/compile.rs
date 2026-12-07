@@ -2322,6 +2322,20 @@ impl Compiler<'_> {
         Ok(def)
     }
 
+    /// "A, B, and C" naming no single card: the names, one of them a
+    /// card's (a name not in the corpus matches nothing, as alone).
+    fn name_list(&self, n: &str) -> Option<Vec<String>> {
+        if self.lookup.get(n).is_some() || !n.contains(", and ") {
+            return None;
+        }
+        let names: Vec<String> = n
+            .split(", ")
+            .map(|p| p.strip_prefix("and ").unwrap_or(p).to_string())
+            .collect();
+        (names.len() > 2 && names.iter().any(|x| self.lookup.get(x.as_str()).is_some()))
+            .then_some(names)
+    }
+
     fn subtypes(&mut self, names: &[String]) -> SubtypeSet {
         names
             .iter()
@@ -2375,6 +2389,21 @@ impl Compiler<'_> {
 
     #[allow(clippy::too_many_lines)] // one line per filter field
     fn filter(&mut self, f: &Filter) -> ObjFilter {
+        // `named "Sword of Kaldra, Shield of Kaldra, and Helm of Kaldra"`
+        // (Shield of Kaldra): any of the names, as alternatives.
+        if f.or.is_none()
+            && let Some(names) = f.named_card.as_deref().and_then(|n| self.name_list(n))
+        {
+            let mut out: Option<ObjFilter> = None;
+            for n in names.iter().rev() {
+                let mut g = f.clone();
+                g.named_card = Some(n.clone());
+                let mut c = self.filter(&g);
+                c.or = out.map(Box::new);
+                out = Some(c);
+            }
+            return out.expect("several names");
+        }
         // "that you've put one or more +1/+1 counters on this turn": the
         // game keeps who put counters on what.
         if f.status.counters_put {

@@ -1331,6 +1331,29 @@ impl GameState {
         let filter_on_battlefield = |f: &crate::card::ObjFilter, obj: ObjId| -> Option<PlayerId> {
             // "a creature of the chosen type": what the source chose.
             let f = &*self.with_source_chosen(f, w.source);
+            // "Whenever another creature you control named Gladewalker
+            // Ritualist enters": "named ~" is the source's name.
+            let named;
+            let f = if let Some(crate::card::Same {
+                of: crate::card::SameOf::Source,
+                what: crate::card::SameWhat::Name | crate::card::SameWhat::NotName,
+            }) = f.same
+            {
+                let def = self
+                    .objects
+                    .get(w.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&w.source).map(|l| l.object.def));
+                named = f.with_same(
+                    def,
+                    crate::mana::ColorSet::default(),
+                    None,
+                    crate::card::TypeSet::EMPTY,
+                );
+                &named
+            } else {
+                f
+            };
             let o = self.objects.get(obj)?;
             let c = self.characteristics(obj)?;
             // "Whenever a creature enchanted player controls enters".

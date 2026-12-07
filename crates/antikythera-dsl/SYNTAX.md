@@ -2882,7 +2882,12 @@ this turn, draw a card."). `named this` is
 (`creature you control named this`: "creature you control named Timberpack
 Wolf") unless written before it (`creature named this you control`); `not
 named this` is "not named ~" (`target permanent not named this`). `named "Darkstar"` is a token's name ("you don't
-control a creature named Darkstar"), the token definition keyed by it. Cards
+control a creature named Darkstar"), the token definition keyed by it.
+`named "Sword of Kaldra, Shield of Kaldra, and Helm of Kaldra"` (a list
+ending ", and ...", one of them a corpus card's name) matches any of the
+names (Shield of Kaldra). In a trigger's filter, `named this` is the
+source's name too (`other creature you control named this`, Gladewalker
+Ritualist). Cards
 take the name after the noun: `search card named this ...`, `target card
 named this from your graveyard`, `graveyard named this` ("cards named ~ in
 your graveyard"). A face-down permanent has no name (CR 708.2). As an effect's
