@@ -3528,6 +3528,21 @@ impl GameState {
         {
             self.x_values.push((obj, t.ability.trigger_amount));
         }
+        // "When this creature becomes monstrous, put a lifelink counter on
+        // each of up to X target creatures" (Vitality Hunter): X is the
+        // monstrosity's N (CR 701.37c), for its targets and its effects.
+        if t.ability.trigger_amount > 0
+            && let AbilityDef::Triggered(tr) = self.pool.ability(t.ability.ability)
+            && matches!(
+                tr.trigger,
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::Monstrous,
+                    ..
+                }
+            )
+        {
+            self.x_values.push((obj, t.ability.trigger_amount));
+        }
         self.consecutive_passes = 0;
         self.bump();
         self.emit(Event::TriggerOnStack {
