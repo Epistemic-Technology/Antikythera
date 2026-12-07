@@ -1007,6 +1007,15 @@ wrong thing in some case.
   "Creatures attack") and Thought Gorger ("put a +1/+1 counter on it
   for each card in your hand" prints "put X ... where X is").
 
+- **Wave of 2026-12-06, sim panic, not traced:** `target/debug/aky sim
+  --deck1 random:553 --deck2 random:1553 --games 16 --seed 553` (branch
+  `wave-2026-12-06` at ce99536dc) panics in game seed 560 at
+  `engine/objects.rs:1473`, "invalid SlotMap key used": `turn_face_up`
+  is called for an object that no longer exists. The other 399 pairs of
+  the 300..699 sweep are clean. The same pair was clean before the
+  last 24 cards and the bugs26b branch, but the random decks changed
+  with the pool, so it may be an older fault (the face-up code was not
+  touched this wave).
 - **Wave of 2026-12-06, not fixed:** a card found by discover that
   turns out not to be castable as the cast begins (its only targets
   are gone) stays in exile; it should go to its owner's hand
