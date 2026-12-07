@@ -25722,14 +25722,31 @@ impl GameState {
                     if from == Zone::Battlefield {
                         continue;
                     }
-                    self.put_onto_battlefield_with(
+                    // CR 303.4f: an Aura is attached to what its new
+                    // controller chooses (Songbirds' Blessing); with
+                    // nothing it could enchant, it stays put (CR 303.4g).
+                    let Ok(host) = self.aura_host_for(id, ctx.controller) else {
+                        continue;
+                    };
+                    let new = self.put_onto_battlefield_with(
                         id,
                         ctx.controller,
                         super::replace::Enter {
                             tapped,
                             ..super::replace::Enter::default()
                         },
-                    )
+                    );
+                    if let Some(h) = host
+                        && self
+                            .objects
+                            .get(new)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && self.objects.contains_key(h)
+                    {
+                        self.objects[new].attached_to = Some(h);
+                        self.cbump();
+                    }
+                    new
                 }
                 CardDest::LibraryBottom => {
                     if from != Zone::Library {
