@@ -4387,6 +4387,14 @@ impl Compiler<'_> {
 
     #[allow(clippy::too_many_lines)]
     fn sentences(&mut self, ss: &[Sentence]) -> Result<Vec<CoreEffect>, CompileError> {
+        let moved;
+        let ss = match delayed_return_rider(ss) {
+            Some(v) => {
+                moved = v;
+                moved.as_slice()
+            }
+            None => ss,
+        };
         let mut out: Vec<CoreEffect> = Vec::new();
         // Where the previous sentence's effects start, and that sentence.
         let mut prev: Option<(usize, &Sentence)> = None;
@@ -12672,4 +12680,68 @@ pub fn all_four_bent() -> StaticCondition {
         Box::new(StaticCondition::And(one(E::Waterbent), one(E::Earthbent))),
         Box::new(StaticCondition::And(one(E::Firebent), one(E::Airbent))),
     )
+}
+
+/// "you may exile Obzedat. If you do, return it to the battlefield under
+/// its owner's control at the beginning of your next upkeep. It gains
+/// haste." (Obzedat, Ghost Council): the sentence after a delayed trigger
+/// that returns the source (its trigger last) grants the returned
+/// permanent a keyword, so it is part of the delayed ability (the card
+/// exiled until then is a new object, CR 400.7). `ss` with that sentence
+/// moved inside, if there is one.
+fn delayed_return_rider(ss: &[Sentence]) -> Option<Vec<Sentence>> {
+    fn returns_source(e: &Effect) -> bool {
+        match e {
+            Effect::Delayed {
+                about: Recipient::Source,
+                trigger_first: false,
+                effects,
+                ..
+            } => effects.iter().any(|s| {
+                s.effects.iter().any(|e| {
+                    matches!(
+                        e,
+                        Effect::ReturnToBattlefield {
+                            what: Recipient::Source,
+                            ..
+                        }
+                    )
+                })
+            }),
+            Effect::IfYouDo(inner) => {
+                matches!(inner.as_slice(), [s] if matches!(s.effects.as_slice(), [e] if returns_source(e)))
+            }
+            _ => false,
+        }
+    }
+    fn push_into(e: &mut Effect, rider: Sentence) {
+        match e {
+            Effect::Delayed { effects, .. } => effects.push(rider),
+            Effect::IfYouDo(inner) => {
+                if let Some(e) = inner.first_mut().and_then(|s| s.effects.first_mut()) {
+                    push_into(e, rider);
+                }
+            }
+            _ => {}
+        }
+    }
+    let at = ss.windows(2).position(|w| {
+        matches!(w[0].effects.as_slice(), [e] if returns_source(e))
+            && w[1].effects.iter().all(|e| {
+                matches!(
+                    e,
+                    Effect::Grant {
+                        to: Recipient::Source,
+                        ..
+                    }
+                )
+            })
+            && !w[1].effects.is_empty()
+    })?;
+    let mut v = ss.to_vec();
+    let rider = v.remove(at + 1);
+    if let Some(e) = v[at].effects.first_mut() {
+        push_into(e, rider);
+    }
+    Some(v)
 }

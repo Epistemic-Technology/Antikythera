@@ -4311,7 +4311,10 @@ impl GameState {
         } else {
             // A delayed trigger about an object that has left keeps its
             // last known information ("at the beginning of the next end
-            // step, create a token that's a copy of that artifact").
+            // step, create a token that's a copy of that artifact"), and
+            // so does its source, for the trail to the card it became
+            // ("exile Obzedat. ... return it to the battlefield ... at the
+            // beginning of your next upkeep", CR 400.7).
             self.unattached_from.clear();
             if self.delayed_triggers.is_empty() {
                 self.lki.clear();
@@ -4319,7 +4322,8 @@ impl GameState {
                 let keep: Vec<ObjId> = self
                     .delayed_triggers
                     .iter()
-                    .filter_map(|d| d.ability.trigger_obj)
+                    .flat_map(|d| [d.ability.trigger_obj, Some(d.ability.source)])
+                    .flatten()
                     .filter(|id| !self.objects.contains_key(*id))
                     .collect();
                 self.lki.retain(|id, _| keep.contains(id));
