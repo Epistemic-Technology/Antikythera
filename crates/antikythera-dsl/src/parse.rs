@@ -6211,7 +6211,8 @@ impl P {
         } else {
             i32::try_from(cost.mana_value()).unwrap_or(0)
         };
-        let generic = if self.eat_word("less") {
+        let less = self.eat_word("less");
+        let generic = if less {
             -n
         } else {
             if colored {
@@ -6233,6 +6234,18 @@ impl P {
             Some(self.num()?)
         } else {
             None
+        };
+        // `cost {X} less count where life you gained this turn`: "cost {X}
+        // less to cast, where X is ..." (Ezzaroot Channeler) is {1} for
+        // each, the same as `{1} less count where ...`; alone, {X} would
+        // be 0 and reduce nothing.
+        let generic = if per.is_some()
+            && generic == 0
+            && matches!(&cost.symbols()[..], [antikythera_core::mana::ManaSymbol::X])
+        {
+            if less { -1 } else { 1 }
+        } else {
+            generic
         };
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
