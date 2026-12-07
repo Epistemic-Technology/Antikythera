@@ -1465,8 +1465,15 @@ impl GameState {
                 // "Each player discards all the cards in their hand, then
                 // draws that many cards" (Incendiary Command): while each
                 // player draws, the cards that player discarded.
+                // "Each player shuffles the cards from their hand into
+                // their library, then draws that many cards." (Winds of
+                // Change): likewise the cards that player shuffled.
                 let acting = match verb {
-                    crate::card::ThisWay::Discarded if log.each_draws => log.acting,
+                    crate::card::ThisWay::Discarded | crate::card::ThisWay::Shuffled
+                        if log.each_draws =>
+                    {
+                        log.acting
+                    }
                     _ => None,
                 };
                 log.moved
