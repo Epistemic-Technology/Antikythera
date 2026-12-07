@@ -1,0 +1,13 @@
+scenario "steal a burn spell and redirect it" {
+  battlefield A: 6 "Island", "Hill Giant"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Aethersnatch"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 A: cast "Aethersnatch" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Aethersnatch"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A lacks "Lightning Bolt"
+}
