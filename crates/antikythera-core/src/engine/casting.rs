@@ -8980,6 +8980,19 @@ impl GameState {
             },
             _ => None,
         };
+        // "As an additional cost to cast this spell, sacrifice an artifact
+        // or creature with mana value X" (Nahiri's Sacrifice): X is the
+        // mana value of a permanent that may be sacrificed (CR 601.2b).
+        let sac_mvs = match &add.sacrifice {
+            Some(SacCost::Filter(f)) if ability.is_none() && add.sacrifice_sets_x() => Some(
+                self.sacrifice_candidates(caster, f, spell)
+                    .iter()
+                    .map(|c| self.mana_value(&self.objects[*c]))
+                    .filter(|mv| *mv < 64)
+                    .fold(0u64, |m, mv| m | (1u64 << mv)),
+            ),
+            _ => None,
+        };
         let max_x = match ability {
             Some(_) if totals.is_some() => max_x.min(63),
             Some((source, a)) if a.cost.sacrifice_any > 0 => match &a.cost.sacrifice {
@@ -9097,6 +9110,7 @@ impl GameState {
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
             .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
+            .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
             // "X can't be 0."; "Sacrifice one or more artifacts" (4).
             .filter(|x| {
                 *x > 0

@@ -1501,7 +1501,13 @@ impl GameState {
                                 // Only those that leave the rest payable.
                                 self.emerge_sacrifices(spell, f)
                             } else {
-                                self.sacrifice_candidates(caster, f, spell)
+                                let mut c = self.sacrifice_candidates(caster, f, spell);
+                                // "with mana value X": the X chosen.
+                                if add.sacrifice_sets_x() {
+                                    let x = self.x_of(spell);
+                                    c.retain(|s| self.mana_value(&self.objects[*s]) == x);
+                                }
+                                c
                             }
                             .into_iter()
                             .map(Choice::Sacrifice)
@@ -3348,6 +3354,8 @@ impl GameState {
             || add.exile_cards.as_ref().is_some_and(|g| g.x)
             // "As an additional cost to cast this spell, waterbend {X}."
             || add.mana.has_x()
+            // "sacrifice an artifact or creature with mana value X".
+            || add.sacrifice_sets_x()
         {
             Flow::ChoosingX {
                 spell,
