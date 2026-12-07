@@ -9170,6 +9170,11 @@ impl GameState {
                 Effect::YouMay(inner) | Effect::IfYouDo(inner) | Effect::IfKicked(inner) => {
                     find(inner)
                 }
+                // "If this spell was kicked, it deals 10 damage divided as
+                // you choose among any number of targets instead" (Fight
+                // with Fire): a kicked spell's targets are the
+                // replacement's (CR 601.2c).
+                Effect::Instead { base, alt, .. } => find(alt).or_else(|| find(base)),
                 Effect::DealDamageDivided { amount, .. } => Some(*amount),
                 Effect::DistributeCounters { count, .. } => Some(*count),
                 // "Prevent the next 4 damage that would be dealt this turn
