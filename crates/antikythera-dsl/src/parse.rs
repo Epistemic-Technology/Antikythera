@@ -28055,11 +28055,13 @@ impl P {
             return Ok(Vec::new());
         }
         self.pos += 1;
+        let before = self.targets.len();
         let was = std::mem::replace(&mut self.in_prevented, true);
         let s = self.sentences_inline();
         self.in_prevented = was;
         let s = s?;
         self.expect(&Tok::RBrace)?;
+        self.no_replacement_targets(before)?;
         Ok(s)
     }
 
@@ -28084,11 +28086,25 @@ impl P {
         let mut r = self.replacement_inline()?;
         r.wording = self.then_wording();
         if self.peek() == Some(&Tok::LBrace) {
+            let before = self.targets.len();
             r.then = self.effects_body()?;
+            self.no_replacement_targets(before)?;
         } else {
             self.end_stmt()?;
         }
         Ok(r)
+    }
+
+    /// A replacement's effects ("prevent that damage and ...", "When
+    /// damage is prevented this way, ...") choose no targets: a
+    /// replacement effect doesn't target (CR 614.1), and the reflexive
+    /// form has no way to choose them here (Phyrexian Vindicator's "any
+    /// other target").
+    fn no_replacement_targets(&self, before: usize) -> R<()> {
+        if self.targets.len() > before {
+            return self.fail("a replacement's `{ ... }` effects can't choose targets");
+        }
+        Ok(())
     }
 
     fn replacement_inline(&mut self) -> R<Replacement> {
