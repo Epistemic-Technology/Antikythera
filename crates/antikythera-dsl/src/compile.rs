@@ -7803,7 +7803,21 @@ impl Compiler<'_> {
                 });
             }
             Effect::IfYouDont { then, .. } => {
-                let effects = self.sentences(then)?;
+                let mut effects = self.sentences(then)?;
+                // "Target opponent may sacrifice ... . If they don't, they
+                // lose 2 life" (Braids's Frightful Return): "they" is the
+                // player who was asked, not the triggering player.
+                if let Some(CoreEffect::PlayerMay { who, .. }) = out.last() {
+                    for e in &mut effects {
+                        if let CoreEffect::LoseLife { who: w, .. }
+                        | CoreEffect::DrawCards { who: w, .. }
+                        | CoreEffect::GainLife { who: w, .. } = e
+                            && *w == CoreRecipient::TriggeringPlayer
+                        {
+                            *w = *who;
+                        }
+                    }
+                }
                 out.push(CoreEffect::Otherwise(effects));
             }
             Effect::IfYouDontPut { then, .. } => {
