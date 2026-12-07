@@ -79,6 +79,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         chose_card: None,
         returned_controller: false,
         revealed: false,
+        exiled_chosen: false,
         card_filter: false,
         kicked_targets: None,
         kicked_instead: None,
@@ -1039,6 +1040,11 @@ struct P {
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
     revealed: bool,
+    /// A card exiled earlier in the ability by `exile 1 ... card from your
+    /// graveyard chosen`: `mana value of it` is that card's ("Exile a
+    /// permanent card from your graveyard. You gain life equal to its
+    /// mana value.", The Aesir Escape Valhalla).
+    exiled_chosen: bool,
     /// Parsing the kind of card a dig takes: "permanent with mana value 5
     /// or less" is a permanent card (CR 110.4a), its qualities before the
     /// noun.
@@ -3065,6 +3071,7 @@ impl P {
         self.votes.clear();
         self.subject = None;
         self.revealed = false;
+        self.exiled_chosen = false;
         self.in_trigger = false;
         self.it_source = false;
         self.no_trigger_obj = false;
@@ -15283,6 +15290,13 @@ impl P {
             self.expect_word("chosen")?;
             act
         };
+        if matches!(
+            act,
+            ChooseAct::ExileFromGraveyard | ChooseAct::ExileRandomFromGraveyard
+        ) && count == Num::N(1)
+        {
+            self.exiled_chosen = true;
+        }
         // "Put each creature card milled this way onto the battlefield.
         // They gain haste.": the cards put, as a group (CR 608.2c).
         if matches!(
@@ -19959,6 +19973,7 @@ impl P {
     /// object), `toughness of the sacrificed creature`, `mana value of that
     /// sacrificed creature` (what the resolution moved); `None`, nothing
     /// consumed, otherwise.
+    #[allow(clippy::too_many_lines)] // one branch per subject
     fn stat_of(&mut self) -> Option<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
         use antikythera_core::card::Stat;
@@ -20014,6 +20029,10 @@ impl P {
                         that: false,
                     },
                 });
+            }
+            if self.exiled_chosen && stat == Stat::ManaValue {
+                self.pos += len + 1;
+                return Some(CountExpr::CardManaValue(crate::ast::CardWord::Its));
             }
             if self.no_trigger_obj {
                 return None;
@@ -21171,6 +21190,7 @@ impl P {
             chose_card: self.chose_card,
             returned_controller: self.returned_controller,
             revealed: self.revealed,
+            exiled_chosen: self.exiled_chosen,
             card_filter: self.card_filter,
             kicked_targets: None,
             kicked_instead: None,
@@ -22712,6 +22732,7 @@ impl P {
                         chose_card: None,
                         returned_controller: false,
                         revealed: false,
+                        exiled_chosen: false,
                         card_filter: false,
                         kicked_targets: None,
                         kicked_instead: None,

@@ -4707,6 +4707,69 @@ impl Compiler<'_> {
                 }
             }
         }
+        // "Exile this creature, then return it to the battlefield tapped"
+        // (Ojutai Exemplars): `it` is the card just exiled, not what
+        // triggered the ability.
+        if let Effect::ReturnToBattlefield {
+            what: Recipient::TriggeringIt,
+            ..
+        } = e
+            && matches!(
+                out[..start].last(),
+                Some(CoreEffect::Exile {
+                    what: CoreRecipient::Source
+                })
+            )
+        {
+            for c in &mut out[start..] {
+                if let CoreEffect::ReturnToBattlefield { what, .. } = c {
+                    *what = CoreRecipient::Source;
+                }
+            }
+        }
+        // "Choose a creature or planeswalker, then destroy all other
+        // creatures and planeswalkers." (Deadly Vanity): "other" is other
+        // than the chosen one, the permanents not chosen.
+        if let (
+            Some(CoreEffect::ChooseAct {
+                act: antikythera_core::card::ChooseAct::Choose,
+                filter: chosen,
+                ..
+            }),
+            [
+                CoreEffect::Destroy {
+                    to: CoreRecipient::Group(g),
+                },
+            ],
+        ) = (out[..start].last(), &out[start..])
+        {
+            let group = self.pool.filter(*g);
+            if group.relation == antikythera_core::card::Relation::Other
+                && (ObjFilter {
+                    relation: antikythera_core::card::Relation::Any,
+                    ..group.clone()
+                }) == *chosen
+            {
+                out[start] = CoreEffect::Destroy {
+                    to: CoreRecipient::Rest,
+                };
+            }
+        }
+        // "you may put a creature card from your hand onto the battlefield
+        // and attach this Equipment to it" (Deathrender): `it` is the
+        // card just put onto the battlefield.
+        if let Effect::Attach {
+            to: Recipient::TriggeringIt,
+            ..
+        } = e
+            && matches!(out[..start].last(), Some(CoreEffect::PutFromHand { .. }))
+        {
+            for c in &mut out[start..] {
+                if let CoreEffect::Attach { to, .. } = c {
+                    *to = CoreRecipient::CreatedObject;
+                }
+            }
+        }
         // "Tap up to two target creatures. Put a stun counter on each of
         // them.": with no tokens created before it, "them" is what the
         // effect before acted on.
@@ -7118,6 +7181,20 @@ impl Compiler<'_> {
                     if dbg.contains("TargetStat") || dbg.contains("TargetManaValue") {
                         return self.err(
                             "a delayed ability reads a target's power, toughness, or mana value only of the target it is about (`delayed target 1: ... mana value of that target 1`)",
+                        );
+                    }
+                    // "Choose target creature an opponent controls.
+                    // Whenever you attack this turn, Jaya deals damage ...
+                    // to that creature.": the delayed ability has no
+                    // targets, so a creating ability's target names
+                    // nothing there.
+                    let b = dbg.as_bytes();
+                    if dbg
+                        .match_indices("Target(")
+                        .any(|(at, _)| at == 0 || !b[at - 1].is_ascii_alphanumeric())
+                    {
+                        return self.err(
+                            "a delayed ability can't act on a target of the ability that created it (it has no targets of its own)",
                         );
                     }
                 }
