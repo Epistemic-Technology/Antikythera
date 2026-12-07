@@ -989,7 +989,13 @@ impl GameState {
                             // Not cast, a copy of a card ceases to exist
                             // (CR 707.12).
                             let def = face.unwrap_or(self.objects[card].def);
-                            if alt == crate::state::AltCast::None
+                            // Targets are judged again as it is cast: a
+                            // free spell from discover could target the
+                            // triggered ability still resolving when it was
+                            // offered (Return the Favor off Chimil, the
+                            // Inner Sun), gone by now (CR 601.2c).
+                            if (alt == crate::state::AltCast::None
+                                || self.pool.get(def).modes().is_some())
                                 && !self.exile_castable_as(p, card, alt, def)
                             {
                                 if self.objects[card].cast.copy() {

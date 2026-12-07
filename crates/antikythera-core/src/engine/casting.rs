@@ -7268,7 +7268,7 @@ impl GameState {
         let targets_ok = match def.modes() {
             Some(modes) => modes
                 .iter()
-                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+                .any(|m| self.mode_targets_available(p, m, Some(card))),
             None => self.spell_targets_available(p, def, card),
         };
         if !targets_ok {
