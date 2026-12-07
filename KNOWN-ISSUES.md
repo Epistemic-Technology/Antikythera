@@ -1007,8 +1007,129 @@ wrong thing in some case.
   "Creatures attack") and Thought Gorger ("put a +1/+1 counter on it
   for each card in your hand" prints "put X ... where X is").
 
+- **Wave of 2026-12-06, not fixed:** a card found by discover that
+  turns out not to be castable as the cast begins (its only targets
+  are gone) stays in exile; it should go to its owner's hand
+  (CR 701.57a). Found while fixing the Return the Favor sim panic.
+
 ## 2. Forms that pass the gate with the wrong meaning
 
+- **Wave of 2026-12-06, found by card batches and not fixed** (cards
+  not written; each line is the card agent's own report, unchecked):
+  - Acidic Soil: 'deal count equal land they control damage to each
+    player' gates Match but scenario (A 4 lands, B 5 lands) deals 5 to
+    both players: 'they' is read as the opponent, not each damaged
+    player; the form meaning 'that player controls' prints 'that player
+    controls' instead of 'they control'
+  - Amphin Mutineer: "exile up to 1 target non-Salamander creature;
+    controller of that creature creates 1 ..." gates Match but the token
+    goes to the trigger's controller, not the exiled creature's
+    controller; the working form "its controller creates" renders "Its
+    controller" instead of "That creature's controller" (RENDER). Needs
+    token 4/3 blue Salamander Warrior creature.
+  - Battle Cry: 'delayed this: whenever creature blocks this turn, it
+    gets +0/+1 until end of turn' gates Match but 'it' does not bind to
+    the blocking creature (neither blocker nor attacker got +0/+1 in a
+    scenario); 'that creature' renders differently and 'triggering it'
+    is rejected (no triggering object in a delayed trigger)
+  - Bison Whistle: Match gates but the independent second 'if it is
+    creature card' re-checks the card already put onto the battlefield
+    (Appa went battlefield then to hand); no else-if form in DSL
+  - Brudiclad, Telchor Engineer: only 'copy of that created token' gated
+    Match for 'becomes a copy of that token' after 'choose a token you
+    control'; it refers to the just-created Myr, and a scenario (choose
+    Soldier) shows no token becomes a copy of the chosen one. No form
+    copies the chosen token (copy of chosen token prints 'a token you
+    control')
+  - Cauldron Dance: the gating form "put creature card from hand onto
+    battlefield; that creature gains haste indefinitely; delayed that
+    creature: sacrifice" matches, but "that creature" resolves to the
+    earlier reanimated target, so the hand creature gets no haste and
+    (with an empty hand) the reanimated creature is sacrificed; "that
+    card" binds right but prints "It gains haste"
+  - Goblin War Cry: 'target opponent chooses creature they control; each
+    other creature they 1 control can't block this turn' gates Match,
+    but in a scenario the chosen creature cannot block either (other
+    creatures, including the chosen one, are barred): 'other' is not
+    relative to the chosen creature
+  - Hashaton, Scarab's Fist: gates Match with "create tapped token copy
+    of that created card with exceptions" (printed form "that card"),
+    but in a scenario the {2}{U} is paid and no token is created (copy
+    of the just-discarded card in the graveyard); "token copy of it"
+    prints "of it" and fails the same way
+  - Hulk's Thunderclap: 'additional cost may behold Gamma creature' +
+    'if additional cost paid, destroy target ...' gates Match, but with
+    a Gamma beheld the destroy never happens (the form does not see
+    behold as paying the additional cost); 'if beheld' works but renders
+    "If a Gamma was beheld" not "If this spell's additional cost was
+    paid". Also the conditional third target is demanded at cast (spell
+    uncastable with no noncreature artifact/enchantment in play)
+  - Incite Rebellion: 'for each player, deal count equal creature they
+    control damage to that player and each creature that player
+    controls' gates Match but deals no damage at all in a scenario (both
+    players have creatures); the 'their creature' form that counts per
+    player prints 'that player controls' instead of 'they control'
+  - Klauth, Unrivaled Ancient: `keep mana add X mana any combination
+    count where total power attacking creature only to cast spells`
+    gates Match but adds no/too little mana in a scenario (two
+    attackers, power 6, nothing castable); `count equal total power
+    attacking creature` adds the right mana but renders "add mana in any
+    combination of colors equal to the total power of attacking
+    creatures" (RENDER vs "add X mana ... where X is the total power
+    ...")
+  - Kynaios and Tiro of Meletis: gates Match with 'each player does you
+    may put land card from hand onto battlefield then each opponent who
+    didn't draws 1 card', but the scenario shows an opponent with no
+    land in hand never draws (who-didn't only tracks discard/sacrifice,
+    not 'put a land onto the battlefield')
+  - Mimic Vat: gates Match, but 'if you do, return each other card
+    exiled with this' also returns the card just exiled (scenario: Bolt
+    a Bears, Bears goes graveyard->exile->graveyard at once), so imprint
+    never keeps a card; 'each other' is only 'the rest after a chosen
+    one'
+  - Pyre Zombie: 'if you do, return that card to your hand' gates Match
+    but in play the card stays in the graveyard (mana paid, no return:
+    'that card' has no referent in a graveyard trigger); the form that
+    works prints 'return this card to your hand' not 'return it'
+  - Rinoa, Angel Wing: gates Match with 'triggered do once each turn
+    whenever one or more attacking creature you control die: you may
+    return one of them to battlefield tapped with 1 flying counter', but
+    in a scenario the trigger resolves and returns nothing (one of them
+    is not wired for a dies batch)
+  - Selfless Exorcist: 'exile target creature card from a graveyard;
+    that target 1 bites this' gates Match, but in a scenario the exiled
+    card deals no damage to the Exorcist (the bite from an exiled card
+    does nothing)
+  - Storm King's Thunder: 'copy that spell times x new targets' gates
+    Match but X is the copied spell's X (Bolt cast with X 0: no copies),
+    not Thunder's X; no form for the delayed trigger reading its
+    source's X
+  - Surge to Victory: 'delayed this: whenever creature you control deals
+    combat damage to a player this turn, copy exiled card may cast free'
+    gates Match (power pump works) but the delayed trigger resolves
+    without copying or offering to cast the exiled card (copy exiled
+    card / copy target 1 both do nothing in the scenario)
+  - Swashbuckler Extraordinaire: 'sacrifice one or more Treasure chosen;
+    when you do, up to that much target creature gains double strike'
+    gates Match, but a scenario (sacrifice 2 Treasures) shows the
+    reflexive trigger resolves with no targets chosen and no double
+    strike (that much after a sacrifice count seems to be 0; scripted
+    trigger targeting never offered)
+  - The Promise of Kahless: 'return all andlist other Klingon or Warrior
+    creature card from your graveyard' gates Match, but the 'other' does
+    not exclude the creature sacrificed to it: the sacrificed Warrior
+    itself returned to the battlefield (scenario: Skilled Battlecarver
+    sacrificed, then back on battlefield)
+  - Vengeful Regrowth: `create count that many [land] returned this way
+    "4/2 ..."` gates Match but the scenario shows 0 tokens created after
+    returning 2 lands (that many does not count lands returned to
+    battlefield); `count each land returned this way` works as a count
+    but renders "for each land returned this way"
+  - Vronos, Masked Inquisitor: +1 "delayed up to 2 another target
+    planeswalker you control: they phases out at the beginning of the
+    next end step" gates Match but the delayed trigger never phases the
+    planeswalkers out; forms that do phase out render "Choose up to two
+    ... It phases out"
 - **Wave of 2026-12-02, found by card batches and not fixed** (cards
   not written):
   - "that much" with no event amount: `sacrifice any number land chosen
@@ -2865,6 +2986,16 @@ named the feature; a card may need more than one.
 
 ## 4. Process
 
+- **Wave of 2026-12-06.** 78 Sonnet card batches (24 Modern, 13 of the
+  Arena pool without Alchemy, 41 Legacy counting six regrouped after a
+  tool outage) tried 2,886 never-tried cards and 1,060 are on the
+  branch; two Opus bug-fix branches (bugs26, bugs26b) took the
+  batches' `ENGINE BUG:` lines. Acceptance: Modern 40%, Arena pool
+  47%, Legacy 31%. The reports (638 `RENDER:` lines among 1,788
+  unsupported) have not been folded into section 3: they are in
+  `~/.local/state/coverage-wave/wave-2026-12-06/reports/`, with the
+  bug agents' notes beside them. About 2,350 never-tried Legacy cards
+  are left; no never-tried Modern or Arena-pool card is.
 - **Wave of 2026-12-02 (sized to 15% of a week's allowance).** 24
   Sonnet batches of 40 never-tried Modern cards accepted 366 (38%, 11
   to 21 a batch, 185 to 275k tokens each, 5.5M in all); 359 reached
