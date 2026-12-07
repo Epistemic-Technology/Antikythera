@@ -256,8 +256,11 @@ impl GameState {
     fn card_grants_in_force(
         &self,
     ) -> impl Iterator<Item = (ObjId, PlayerId, crate::card::AbilityId, &CardGrant)> + '_ {
+        // An emblem's static ability too (CR 114.4: Wrenn and Six's
+        // "Instant and sorcery cards in your graveyard have retrace.").
         self.battlefield
             .iter()
+            .chain(self.emblems.iter())
             .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
             .flat_map(move |id| {
                 let o = &self.objects[*id];

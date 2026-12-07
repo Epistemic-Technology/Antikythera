@@ -2628,6 +2628,8 @@ impl GameState {
         // slow paths a permanent's does.
         self.grant_sources += u32::from(flags.grants_abilities());
         self.trigger_grant_sources += u32::from(flags.grants_triggers());
+        // A player-level static (`player_statics_of`, the card grants).
+        self.player_static_sources += u32::from(flags.has_player_static());
         self.cbump();
         self.emit(Event::EmblemCreated {
             obj: id,

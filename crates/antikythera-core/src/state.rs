@@ -4159,8 +4159,11 @@ impl GameState {
     pub(crate) fn player_statics_of(
         &self,
     ) -> impl Iterator<Item = (PlayerId, crate::card::PlayerStaticKind, ObjId)> + '_ {
+        // An emblem's too (CR 114.4: Gideon of the Trials' "You can't
+        // lose the game ..."); `create_emblem` counts it as a source.
         self.battlefield
             .iter()
+            .chain(self.emblems.iter())
             .filter(|id| {
                 self.pool
                     .get(self.objects[**id].def)
