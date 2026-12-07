@@ -2756,6 +2756,11 @@ pub struct GameState {
     /// "under your control", CR 110.2a): `sync_control` starts each from
     /// that player, not the owner. Stale entries are dropped there.
     pub entered_under: Vec<(ObjId, PlayerId)>,
+    /// Spells on the stack an effect made a color ("Target instant or
+    /// sorcery spell becomes the color of your choice.", Vodalian Mystic):
+    /// `characteristics` reads it for a spell (effects apply only on the
+    /// battlefield there). Stale entries are dropped as one is added.
+    pub spell_colors: Vec<(ObjId, ColorSet)>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -5304,7 +5309,14 @@ impl GameState {
     pub fn characteristics(&self, id: ObjId) -> Option<Characteristics> {
         let obj = self.objects.get(id)?;
         if obj.zone != Zone::Battlefield {
-            return Some(self.base_characteristics(obj));
+            let mut c = self.base_characteristics(obj);
+            if !self.spell_colors.is_empty()
+                && obj.zone == Zone::Stack
+                && let Some((_, set)) = self.spell_colors.iter().rev().find(|(s, _)| *s == id)
+            {
+                c.colors = *set;
+            }
+            return Some(c);
         }
         // The hit path stays small: called about 4,000 times a game, its
         // register saves and stack frame were a fifth of its cost while the

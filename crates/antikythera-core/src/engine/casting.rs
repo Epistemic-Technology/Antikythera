@@ -20216,6 +20216,34 @@ impl GameState {
                     }
                     return;
                 }
+                // "Target instant or sorcery spell becomes the color of
+                // your choice." (Vodalian Mystic): a spell on the stack
+                // (`GameState::spell_colors`).
+                let spells: SmallVec<[ObjId; 1]> = recipients
+                    .iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id)
+                            if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Stack) =>
+                        {
+                            Some(*id)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if !spells.is_empty() && matches!(kind, ChoiceKind::Color { .. }) && !*protection {
+                    let def = self.source_def(ctx);
+                    if let Chosen::Color(c) = self.choose_kind(ctx.controller, *kind, def) {
+                        let objects = &self.objects;
+                        self.spell_colors.retain(|(s, _)| {
+                            objects.get(*s).is_some_and(|o| o.zone == Zone::Stack)
+                        });
+                        for s in spells {
+                            self.spell_colors.push((s, ColorSet::of([c])));
+                        }
+                        self.cbump();
+                    }
+                    return;
+                }
                 // CR 608.2b: with no legal recipient left, nothing to choose.
                 if !recipients
                     .iter()
