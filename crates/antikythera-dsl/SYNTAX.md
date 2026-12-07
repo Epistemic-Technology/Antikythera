@@ -3248,7 +3248,11 @@ A filter may say what its objects are attached to: `attached to this`
 (the source: "for each Aura and Equipment attached to it", written `count
 each Aura or Equipment attached to this`), `attached to attached` (what
 the source is attached to: Golem-Skin Gauntlets' "for each Equipment
-attached to it"), `attached to target creature` (declaring the target:
+attached to it"; in a count of a static ability over a group, attached to
+each permanent it applies to: `static each creature you control: +2/+0
+count each Equipment attached to attached`, "Each creature you control
+gets +2/+0 for each Equipment attached to it.", Bruenor Battlehammer),
+`attached to target creature` (declaring the target:
 `destroy all Aura or Equipment attached to target creature`), `attached
 to target 1` ("it": `return target creature and all Aura attached to
 target 1 to hand`), `attached to that target 1` ("that creature"; in

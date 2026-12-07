@@ -619,12 +619,27 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                     toughness,
                     count: count @ crate::card::CountExpr::Permanents(f),
                 } = part
-                    && f.relation == crate::card::Relation::Other
-                    && f.attached_to.is_none()
+                    && ((f.relation == crate::card::Relation::Other && f.attached_to.is_none())
+                        // "Each creature you control gets +2/+0 for each
+                        // Equipment attached to it" (Bruenor
+                        // Battlehammer): attached to the creature it
+                        // applies to.
+                        || f.attached_to == Some(crate::card::AttachedTo::SourceHost))
                     && l.filter.as_ref().is_some_and(|a| {
                         a.relation != crate::card::Relation::This && !a.enchanted && !a.paired
                     })
                 {
+                    // "attached to it": to the creature, counted as the
+                    // source of its own count.
+                    let own;
+                    let count = if f.attached_to == Some(crate::card::AttachedTo::SourceHost) {
+                        let mut g = f.clone();
+                        g.attached_to = Some(crate::card::AttachedTo::Source);
+                        own = crate::card::CountExpr::Permanents(g);
+                        &own
+                    } else {
+                        count
+                    };
                     for t in &targets {
                         if let Some(&wi) = work.index.get(t) {
                             let n = per_count(work, Some(*t), l.controller, count);
