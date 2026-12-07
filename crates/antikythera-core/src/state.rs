@@ -7903,6 +7903,7 @@ impl GameState {
             if let Some(x) = x {
                 Self::fill_bound(out.to_mut(), x);
             } else if b.n != crate::card::Num::X
+                && !self.count_reads_trigger(b.n, s)
                 && let Some(controller) = controller
             {
                 let v = self.eval_num_of(b.n, s, controller);
@@ -7910,6 +7911,36 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// Whether count `n` of `source`'s card reads the object that
+    /// triggered its ability ("that spell's mana value"): judged against
+    /// it in `trigger_rel_ok`, not as a target is first listed.
+    pub(crate) fn count_reads_trigger(&self, n: crate::card::Num, source: ObjId) -> bool {
+        use crate::card::CountExpr;
+        let crate::card::Num::Count(i) = n else {
+            return false;
+        };
+        let Some(def) = self
+            .objects
+            .get(source)
+            .or_else(|| self.lki.get(&source).map(|l| &l.object))
+            .map(|o| o.def)
+        else {
+            return false;
+        };
+        matches!(
+            self.pool.get(def).counts.get(usize::from(i)),
+            Some(
+                CountExpr::TriggerStat(_)
+                    | CountExpr::ThatSpellX
+                    | CountExpr::ThatSpellSpent
+                    | CountExpr::ThatSpellSpentColors
+                    | CountExpr::ThatSpellSymbols(_)
+                    | CountExpr::ThatSpellColors
+                    | CountExpr::TriggerCounters(_)
+            )
+        )
     }
 
     /// A characteristic compared with a count (`StatusQuals::bound`),
@@ -8072,6 +8103,7 @@ impl GameState {
         spec: crate::card::TargetSpec,
         t: Target,
         trigger_obj: Option<ObjId>,
+        source: Option<ObjId>,
     ) -> bool {
         use crate::card::TargetSpec;
         let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
@@ -8079,6 +8111,34 @@ impl GameState {
         else {
             return true;
         };
+        // "with mana value less than or equal to that spell's mana value"
+        // (Hammerhead Tyrant): a bound read from the triggering object,
+        // left out of `source_filter`.
+        if let Some(b) = self.pool.filter(f).status.bound
+            && let (Some(trig), Some(s), Target::Object(id)) = (trigger_obj, source, t)
+            && self.count_reads_trigger(b.n, s)
+            && let Some(controller) = self
+                .objects
+                .get(s)
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(&s).map(|l| l.object.controller))
+        {
+            let v = i64::from(self.eval_num_triggered(b.n, s, controller, Some(trig)))
+                - i64::from(b.strict);
+            let have = match b.stat {
+                crate::card::Stat::ManaValue => self
+                    .objects
+                    .get(id)
+                    .map(|o| i64::from(self.mana_value(o))),
+                crate::card::Stat::Power => self.characteristics(id).map(|c| i64::from(c.power)),
+                crate::card::Stat::Toughness => {
+                    self.characteristics(id).map(|c| i64::from(c.toughness))
+                }
+            };
+            if !have.is_some_and(|h| b.cmp.holds(h, v)) {
+                return false;
+            }
+        }
         let Some(crate::card::Same {
             of: crate::card::SameOf::Triggering,
             what,

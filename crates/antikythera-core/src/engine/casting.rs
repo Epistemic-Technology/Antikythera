@@ -9555,7 +9555,12 @@ impl GameState {
         // the triggering object.
         if let Some(trigger_obj) = o.ability.and_then(|a| a.trigger_obj) {
             options.retain(|c| match c {
-                Choice::Target(t) => self.trigger_rel_ok(spec, *t, Some(trigger_obj)),
+                Choice::Target(t) => self.trigger_rel_ok(
+                    spec,
+                    *t,
+                    Some(trigger_obj),
+                    o.ability.map(|a| a.source),
+                ),
                 _ => true,
             });
         }
@@ -14589,7 +14594,7 @@ impl GameState {
                     !t.is_none()
                         && self.is_legal_target_for(controller, spec, *t, source)
                         && self.that_player_ok(spec, *t, trigger_player, targets)
-                        && self.trigger_rel_ok(spec, *t, trigger_obj)
+                        && self.trigger_rel_ok(spec, *t, trigger_obj, source)
                 })
             })
             .collect()

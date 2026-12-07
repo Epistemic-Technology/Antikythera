@@ -18,6 +18,14 @@ scenario "sacrificing X artifacts returns a creature card with power X or less" 
   assert graveyard A contains 2 "Ornithopter"
 }
 
+scenario "a creature card with power greater than X can't be targeted" {
+  battlefield A: "Ruthless Technomancer", 2 "Ornithopter", 3 "Swamp"
+  graveyard A: "Hill Giant", "Grizzly Bears"
+  illegal turn 1 precombat_main A: activate "Ruthless Technomancer" x 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
 scenario "a creature card with power greater than X is not returned" {
   battlefield A: "Ruthless Technomancer", 2 "Ornithopter", 3 "Swamp"
   graveyard A: "Hill Giant"
