@@ -1,0 +1,9 @@
+scenario "copies an artifact token and mills two" {
+  battlefield A: "Tawnos, Solemn Survivor", "Treasure", "Island", "Island"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  turn 1 A: activate "Tawnos, Solemn Survivor" ability 1 targeting "Treasure"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Treasure"
+  assert graveyard A count 2
+  assert tapped "Tawnos, Solemn Survivor"
+}

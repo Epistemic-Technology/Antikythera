@@ -383,6 +383,22 @@ impl Fmt {
                             crate::format::relation_any(&mut g);
                             format!("another target {}", filter(&g))
                         }
+                        // `target of chosen type creature you control`
+                        // (Mirror of the Forebears): a target's "of chosen
+                        // type" reads before the noun; after "you control"
+                        // the target ends at the noun.
+                        Target::Filter(f)
+                            if f.who.is_some()
+                                && !f.status.not_chosen
+                                && f.or.is_none()
+                                && matches!(f.chosen, Some(crate::ast::OfChosen::ChosenType)) =>
+                        {
+                            let g = Filter {
+                                chosen: None,
+                                ..f.clone()
+                            };
+                            format!("target of chosen type {}", filter(&g))
+                        }
                         Target::Filter(f) => format!("target {}", filter(f)),
                         Target::Spell(f) => spell_target(f),
                         Target::SpellOr(f) => format!("target spell or {}", filter(f)),
@@ -3307,6 +3323,9 @@ impl Fmt {
                     Some(Recipient::You) => String::from("you create"),
                     Some(w) => format!("{} creates", self.recipient(*w, t)),
                 };
+                // A token name holding quotes ("... with \"{1}, Sacrifice
+                // this token: ...\"", Mage's Attendant) escapes them.
+                let token = token.replace('\\', "\\\\").replace('"', "\\\"");
                 let _ = write!(
                     s,
                     " {}{} \"{token}\"",
@@ -7059,10 +7078,16 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     // `target nonland permanent card with mana value at most count equal
     // graveyard permanent card from your graveyard` (Squirming Emergence):
     // an amount's bound after the noun, so the amount's filter doesn't take
-    // `card`.
+    // `card`. A power or toughness bound stays before it (`target creature
+    // with power at most X card from your graveyard`, Ruthless
+    // Technomancer; Thunderkin Awakener).
     if f.same.is_none()
         && f.or.is_none()
         && mv.is_empty()
+        && g
+            .status
+            .bound
+            .is_some_and(|b| b.stat == antikythera_core::card::Stat::ManaValue)
         && let Some(b) = g.status.bound.take()
     {
         mv = format!(" {}", stat_bound_words(b));
@@ -9102,6 +9127,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 format!("{} ", filter(f))
             }
         ),
+        // "Whenever a card is put into your graveyard from anywhere"
+        // (Energy Field): no filter is `a card`, not `permanent card`.
+        Trigger::PutIntoGraveyard(f) if *f == Filter::default() => {
+            "whenever a card is put into your graveyard from anywhere".to_string()
+        }
         Trigger::PutIntoGraveyard(f) => format!(
             "whenever {} card is put into your graveyard from anywhere",
             card_filter_words(f)
@@ -9688,9 +9718,11 @@ fn cost_text(c: &Cost) -> String {
 
 /// Writes the `sorcery` timing word of a cost. After a cost that ends in a
 /// filter ("sacrifice 3 other creature") the parser would read `, sorcery`
-/// as one more card type of that filter, so there it goes in front.
+/// as one more card type of that filter, so it goes after the last part
+/// that doesn't ("{T}, sorcery, sacrifice 2 artifact token, exile ...",
+/// Tawnos, Solemn Survivor).
 fn push_sorcery(parts: &mut Vec<String>) {
-    let after_filter = parts.last().is_some_and(|l| {
+    let after_filter = |l: &String| {
         [
             "sacrifice ",
             "discard ",
@@ -9702,12 +9734,12 @@ fn push_sorcery(parts: &mut Vec<String>) {
         .iter()
         .any(|w| l.starts_with(w))
             && !l.ends_with(" this")
-    });
-    if after_filter {
-        parts.insert(parts.len() - 1, "sorcery".to_string());
-    } else {
-        parts.push("sorcery".to_string());
-    }
+    };
+    let at = parts
+        .iter()
+        .rposition(|l| !after_filter(l))
+        .map_or(0, |i| i + 1);
+    parts.insert(at, "sorcery".to_string());
 }
 
 /// An ability granted by another, on one line.
