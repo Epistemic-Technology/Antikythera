@@ -210,6 +210,7 @@ pub fn add_card(
             cast_snapshot: None,
             granting: false,
             delayed_counts: Vec::new(),
+            counts_len: 0,
         };
         let from = c.pool.ability_count();
         let mut def = c.card()?;
@@ -273,6 +274,7 @@ pub fn add_card(
             cast_snapshot: None,
             granting: false,
             delayed_counts: Vec::new(),
+            counts_len: 0,
             created_tokens: false,
         };
         let from = c.pool.ability_count();
@@ -308,6 +310,7 @@ pub fn add_card(
                 cast_snapshot: None,
                 granting: false,
                 delayed_counts: Vec::new(),
+                counts_len: 0,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -347,6 +350,7 @@ pub fn add_card(
         cast_snapshot: None,
         granting: false,
         delayed_counts: Vec::new(),
+        counts_len: 0,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -457,6 +461,7 @@ fn add_stages(
             cast_snapshot: None,
             granting: false,
             delayed_counts: Vec::new(),
+            counts_len: 0,
             sunburst: None,
         };
         let from = c.pool.ability_count();
@@ -602,6 +607,9 @@ struct Compiler<'a> {
     /// what it becomes, the triggering object's stat (CR 603.7c), since the
     /// delayed ability has no targets of its own.
     delayed_counts: Vec<(usize, antikythera_core::card::CountExpr)>,
+    /// How many counts the card has before its abilities compile; a count
+    /// an effect adds (`delayed_counts` at or past it) is appended.
+    counts_len: usize,
 }
 
 impl Compiler<'_> {
@@ -1328,6 +1336,7 @@ impl Compiler<'_> {
                 _ => {}
             }
         }
+        self.counts_len = counts.len();
         if !counts.is_empty() {
             b = b.counts(counts);
         }
@@ -2304,7 +2313,11 @@ impl Compiler<'_> {
         }
         let mut def = b.build();
         for (i, c) in std::mem::take(&mut self.delayed_counts) {
-            def.counts[i] = c;
+            if i < def.counts.len() {
+                def.counts[i] = c;
+            } else {
+                def.counts.push(c);
+            }
         }
         Ok(def)
     }
@@ -6769,6 +6782,38 @@ impl Compiler<'_> {
                     let cond = self.this_way_cond(c);
                     out.push(CoreEffect::IfThisWay {
                         cond,
+                        then: vec![CoreEffect::Reflexive(id)],
+                    });
+                } else if matches!(
+                    out.last(),
+                    Some(CoreEffect::ChooseAct {
+                        act: antikythera_core::card::ChooseAct::Tap,
+                        ..
+                    })
+                ) && format!("{:?}", self.pool.ability(id)).contains("ThatMuch")
+                {
+                    // "Tap any number of untapped artifacts you control.
+                    // When you do, this Saga deals that much damage ..."
+                    // (Yotia Declares War): "that much" is the number
+                    // tapped, fixed as the reflexive ability triggers.
+                    let i = self.counts_len
+                        + self
+                            .delayed_counts
+                            .iter()
+                            .filter(|(i, _)| *i >= self.counts_len)
+                            .count();
+                    self.delayed_counts.push((
+                        i,
+                        antikythera_core::card::CountExpr::ThisWay(
+                            antikythera_core::card::ThisWay::Tapped,
+                            None,
+                        ),
+                    ));
+                    let Ok(n) = u8::try_from(i) else {
+                        return self.err("too many counts");
+                    };
+                    out.push(CoreEffect::FixAmount {
+                        n: Num::Count(n),
                         then: vec![CoreEffect::Reflexive(id)],
                     });
                 } else {
