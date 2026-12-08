@@ -8976,7 +8976,12 @@ impl GameState {
         let max_x = match ability {
             Some((source, a)) if a.cost.remove_x => {
                 let k = a.cost.remove_counters.map_or(CounterKind::Any, |(k, _)| k);
-                let n = self.objects.get(source).map_or(0, |o| o.counters(k));
+                let n = match &a.cost.remove_among {
+                    // "Remove X +1/+1 counters from among creatures you
+                    // control": their counters together.
+                    Some(f) => self.counters_among_total(caster, f, k, source),
+                    None => self.objects.get(source).map_or(0, |o| o.counters(k)),
+                };
                 if a.cost.remove_all {
                     all_x = Some(n);
                 }
@@ -17638,6 +17643,64 @@ impl GameState {
                     if let Some(k) = kinds.get(i) {
                         self.add_counters(id, *k, 1);
                     }
+                }
+            }
+            // "For each kind of counter on target permanent, put another
+            // counter of that kind on it or remove one from it." (Quarry
+            // Hauler): the kinds on it as it resolves, one choice each.
+            Effect::AddOrRemoveEachKind { to } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                        .counters
+                        .iter()
+                        .filter(|(_, n)| *n > 0)
+                        .map(|(k, _)| *k)
+                        .collect();
+                    for k in kinds {
+                        if self.objects.get(id).is_none_or(|o| o.zone != Zone::Battlefield) {
+                            break;
+                        }
+                        let label = crate::decision::counter_label(k);
+                        let i = match def {
+                            Some(def) => self.choose_mid_labeled(
+                                ctx.controller,
+                                DecisionKind::ChooseOption { def },
+                                vec![Choice::Mode(0), Choice::Mode(1)],
+                                vec![format!("add a {label}"), format!("remove a {label}")],
+                            ),
+                            None => 0,
+                        };
+                        if i == 0 {
+                            self.add_counters(id, k, 1);
+                        } else {
+                            self.remove_counters(id, k, 1);
+                        }
+                    }
+                }
+            }
+            Effect::RandomCounterKind { kinds, to } => {
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let missing: SmallVec<[CounterKind; 10]> = kinds
+                        .iter()
+                        .copied()
+                        .filter(|k| self.objects[id].counters(*k) == 0)
+                        .collect();
+                    if missing.is_empty() {
+                        continue;
+                    }
+                    let i = rand::Rng::random_range(&mut self.rng, 0..missing.len());
+                    self.add_counters(id, missing[i], 1);
                 }
             }
             Effect::KeywordCountersFrom { from, kinds } => {

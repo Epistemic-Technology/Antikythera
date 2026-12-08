@@ -5139,6 +5139,20 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
+            Effect::RemoveAllWorded { kind, to, .. } => out.push(CoreEffect::RemoveCounters {
+                kind: *kind,
+                count: Num::N(antikythera_core::card::REMOVE_ALL),
+                to: r(*to),
+            }),
+            Effect::RandomCounterKind { kinds, to } => {
+                out.push(CoreEffect::RandomCounterKind {
+                    kinds: kinds.clone(),
+                    to: r(*to),
+                });
+            }
+            Effect::AddOrRemoveEachKind { to } => {
+                out.push(CoreEffect::AddOrRemoveEachKind { to: r(*to) });
+            }
             Effect::AddCounterChosen { to } => {
                 out.push(CoreEffect::AddCounterChosen { to: r(*to) });
             }

@@ -6902,6 +6902,16 @@ pub enum Effect {
     RemoveAllCounters {
         to: Recipient,
     },
+    /// `remove all hatchling counters from this worded all of them`:
+    /// `RemoveCounters` of every counter of that kind, worded after a
+    /// condition that counted them: `all of them` "remove all of them"
+    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror).
+    /// Wording only.
+    RemoveAllWorded {
+        kind: CounterKind,
+        to: Recipient,
+        all: bool,
+    },
     /// `keyword counters haste, flying from target 1`: "If that creature
     /// has haste and Super-Adaptoid doesn't, put a haste counter on
     /// Super-Adaptoid. Do the same for flying."
@@ -6919,6 +6929,20 @@ pub enum Effect {
     /// `put another counter of chosen kind on target enchantment you
     /// control`: "Choose a counter on target enchantment you control. Put
     /// another counter of that kind on it." (Dathon, His Heart Open).
+    /// `add or remove counter of each kind on target permanent`: "for each
+    /// kind of counter on target permanent, put another counter of that
+    /// kind on it or remove one from it" (Quarry Hauler).
+    AddOrRemoveEachKind {
+        to: Recipient,
+    },
+    /// `random counter kind on this from flying, first strike, +1/+1`:
+    /// "choose a kind of counter at random that this creature doesn't
+    /// have on it from among flying, first strike, and +1/+1. Put a
+    /// counter of that kind on this creature." (Crystalline Giant).
+    RandomCounterKind {
+        kinds: Vec<CounterKind>,
+        to: Recipient,
+    },
     AddCounterChosen {
         to: Recipient,
     },

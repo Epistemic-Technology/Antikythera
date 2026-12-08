@@ -1553,6 +1553,11 @@ impl Decompiler<'_> {
                 kinds: kinds.clone(),
             },
             CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen { to: r(*to) },
+            CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
+            CoreEffect::RandomCounterKind { kinds, to } => Effect::RandomCounterKind {
+                kinds: kinds.clone(),
+                to: r(*to),
+            },
             CoreEffect::TriggerAgainWhileTapped { to } => {
                 Effect::TriggerAgainWhileTapped { to: r(*to) }
             }

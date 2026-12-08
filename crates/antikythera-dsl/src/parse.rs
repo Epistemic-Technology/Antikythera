@@ -11099,6 +11099,56 @@ impl P {
             let to = self.recipient()?;
             return Ok(Effect::AddCounterChosen { to });
         }
+        // `random counter kind on this from flying, first strike, +1/+1`
+        // (Crystalline Giant).
+        if self.eat_words(&["random", "counter", "kind", "on"]) {
+            let to = self.recipient()?;
+            self.expect_word("from")?;
+            let mut kinds = Vec::new();
+            loop {
+                let k = if let Some(Tok::Pt {
+                    power,
+                    toughness,
+                    signed: true,
+                }) = self.peek().cloned()
+                {
+                    self.pos += 1;
+                    match CounterKind::from_pt(power, toughness) {
+                        Some(k) => k,
+                        None => return self.fail("unknown counter kind"),
+                    }
+                } else {
+                    let mut words = Vec::new();
+                    while let Some(Tok::Word(w)) = self.peek().cloned() {
+                        words.push(w);
+                        self.pos += 1;
+                    }
+                    let name = words.join(" ");
+                    match CounterKind::by_name(&name) {
+                        Some(k) => k,
+                        None => return self.fail(format!("unknown counter kind `{name}`")),
+                    }
+                };
+                kinds.push(k);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if kinds.len() < 2 {
+                return self.fail("`random counter kind` needs two kinds or more");
+            }
+            return Ok(Effect::RandomCounterKind { kinds, to });
+        }
+        // `add or remove counter of each kind on target permanent` (Quarry
+        // Hauler).
+        if self.eat_words(&[
+            "add", "or", "remove", "counter", "of", "each", "kind", "on",
+        ]) {
+            let to = self.recipient()?;
+            return Ok(Effect::AddOrRemoveEachKind { to });
+        }
         // `trigger again while tapped another target creature you control`
         // (Lwaxana Troi, Charming Guest).
         if self.eat_words(&["trigger", "again", "while", "tapped"]) {
@@ -17084,6 +17134,13 @@ impl P {
                 }
                 self.expect_word("from")?;
                 let to = self.recipient()?;
+                // `worded all of them`, `worded them`: "remove all of
+                // them", "remove them" (wording only).
+                if count == Num::N(antikythera_core::card::REMOVE_ALL) && self.eat_word("worded") {
+                    let all = self.eat_words(&["all", "of"]);
+                    self.expect_word("them")?;
+                    return Ok(Effect::RemoveAllWorded { kind, to, all });
+                }
                 Ok(Effect::RemoveCounters { kind, count, to })
             }
             // `return 1 land you control chosen`: the controller chooses.
@@ -27544,13 +27601,26 @@ impl P {
                     // control`, `remove 6 counters from among creature you
                     // control` (CR 118.3).
                     "remove"
-                        if (2..5).any(|k| {
+                        if (2..8).any(|k| {
                             self.word_at(k).as_deref() == Some("from")
                                 && self.word_at(k + 1).as_deref() == Some("among")
                         }) =>
                     {
                         self.pos += 1;
-                        let n = self.count()?;
+                        // `remove X +1/+1 counters from among creature you
+                        // control`, `remove one or more ...`: X the
+                        // ability's (Retribution of the Ancients, Ooze
+                        // Flux).
+                        let n = if self.eat_word("x") || self.eat_word("X") {
+                            cost.remove_x = true;
+                            0
+                        } else if self.eat_words(&["one", "or", "more"]) {
+                            cost.remove_x = true;
+                            cost.remove_one_or_more = true;
+                            1
+                        } else {
+                            self.count()?
+                        };
                         let k = if self.eat_word("counter") || self.eat_word("counters") {
                             CounterKind::Any
                         } else {

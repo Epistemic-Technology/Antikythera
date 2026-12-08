@@ -6096,6 +6096,20 @@ pub enum Effect {
     AddCounterChosen {
         to: Recipient,
     },
+    /// "For each kind of counter on target permanent, put another counter
+    /// of that kind on it or remove one from it." (Quarry Hauler): a
+    /// choice for each kind on it as it resolves.
+    AddOrRemoveEachKind {
+        to: Recipient,
+    },
+    /// "choose a kind of counter at random that this creature doesn't
+    /// have on it from among flying, ..., and +1/+1. Put a counter of
+    /// that kind on this creature." (Crystalline Giant): one of `kinds`
+    /// the recipient has none of, at random (none if it has them all).
+    RandomCounterKind {
+        kinds: Vec<CounterKind>,
+        to: Recipient,
+    },
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
     /// time." (CR 603.2d): from now until the source untaps or leaves the
@@ -8728,6 +8742,7 @@ impl Effect {
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
+                | Effect::AddOrRemoveEachKind { .. }
                 // "Remove two time counters from target permanent or
                 // suspended card": the last one off lets its owner cast it
                 // (CR 702.62a).

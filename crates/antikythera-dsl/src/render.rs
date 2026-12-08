@@ -6280,7 +6280,16 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             },
             CostItem::RemoveCounters if cost.remove_among.is_some() => {
                 if let (Some((k, n)), Some(f)) = (cost.remove_counters, &cost.remove_among) {
-                    let what = counters(Num::N(n), k);
+                    // "Remove X +1/+1 counters from among creatures you
+                    // control" (Retribution of the Ancients), "Remove one
+                    // or more ..." (Ooze Flux).
+                    let what = if cost.remove_one_or_more {
+                        counters(Num::X, k).replacen("X ", "one or more ", 1)
+                    } else if cost.remove_x {
+                        counters(Num::X, k)
+                    } else {
+                        counters(Num::N(n), k)
+                    };
                     parts.push(format!(
                         "Remove {what} from among {}",
                         filter_phrase(f, ctx.card, true)
@@ -8823,6 +8832,8 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 1,
             );
         }
+    } else if matches!(e, Effect::RemoveAllWorded { .. }) {
+        ctx.after_remove_all = true;
     } else if after_all {
         c.text = c.text.replacen(" X ", " that many ", 1);
     }
@@ -13521,6 +13532,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 this_ref(ctx.card)
             ))
         }
+        // Crystalline Giant.
+        Effect::RandomCounterKind { kinds, to } => {
+            let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
+            let items = list(&names);
+            let noun = self_noun(ctx.card);
+            let o = ctx.obj(*to);
+            let has = if o == "it" {
+                "it doesn't".to_string()
+            } else {
+                format!("{o} doesn't")
+            };
+            Clause::imperative(format!(
+                "choose a kind of counter at random that {has} have on it from among {items}. Put a counter of that kind on this {noun}"
+            ))
+        }
+        // Quarry Hauler.
+        Effect::AddOrRemoveEachKind { to } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!(
+                "for each kind of counter on {o}, put another counter of that kind on it or remove one from it"
+            ))
+        }
         // Dathon, His Heart Open.
         Effect::AddCounterChosen { to } => {
             let o = ctx.obj(*to);
@@ -13548,6 +13581,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(s)
         }
+        Effect::RemoveAllWorded { all, .. } => Clause::imperative(
+            if *all {
+                "remove all of them"
+            } else {
+                "remove them"
+            }
+            .to_string(),
+        ),
         Effect::RemoveAllCounters { to } => {
             let o = ctx.obj_written(*to);
             Clause::imperative(format!("remove all counters from {o}"))

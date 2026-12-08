@@ -2823,6 +2823,12 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
+            Effect::RemoveAllWorded { kind, to, all } => format!(
+                "remove all {} from {} worded {}them",
+                counter(*kind, Num::N(2)),
+                self.recipient(*to, t),
+                if *all { "all of " } else { "" }
+            ),
             Effect::RemoveCounters { kind, count, to } => format!(
                 "remove {} {} from {}",
                 if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
@@ -2835,6 +2841,21 @@ impl Fmt {
             ),
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
+            }
+            Effect::RandomCounterKind { kinds, to } => format!(
+                "random counter kind on {} from {}",
+                self.recipient(*to, t),
+                kinds
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Effect::AddOrRemoveEachKind { to } => {
+                format!(
+                    "add or remove counter of each kind on {}",
+                    self.recipient(*to, t)
+                )
             }
             Effect::AddCounterChosen { to } => {
                 format!(
@@ -9463,8 +9484,16 @@ fn cost_text(c: &Cost) -> String {
             },
             CostItem::RemoveCounters if c.remove_among.is_some() => {
                 if let (Some((k, n)), Some(f)) = (c.remove_counters, &c.remove_among) {
-                    let what = counter(k, Num::N(n));
-                    parts.push(format!("remove {n} {what} from among {}", filter(f)));
+                    if c.remove_one_or_more {
+                        let what = counter(k, Num::X);
+                        parts.push(format!("remove one or more {what} from among {}", filter(f)));
+                    } else if c.remove_x {
+                        let what = counter(k, Num::X);
+                        parts.push(format!("remove X {what} from among {}", filter(f)));
+                    } else {
+                        let what = counter(k, Num::N(n));
+                        parts.push(format!("remove {n} {what} from among {}", filter(f)));
+                    }
                 }
             }
             CostItem::RemoveCounters => {

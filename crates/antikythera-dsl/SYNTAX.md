@@ -1113,6 +1113,11 @@ source included, together, the engine taking them from the one with the
 most first; payable only with that many among them; also after `cast from
 graveyard with`, "by removing six counters from among creatures you
 control in addition to paying its other costs"; not in a mana ability),
+`remove X +1/+1 counters from among creature you control` ("Remove X
++1/+1 counters from among creatures you control", Retribution of the
+Ancients: X the ability's, at most their counters together; `remove one
+or more +1/+1 counters from among creature you control`, Ooze Flux, X at
+least 1; taken from the one with the most first, as above),
 `remove X ki counters from this` ("Remove X ki counters from this
 creature": X is the ability's, announced as it is activated, at most the
 counters of that kind on the source; with {X} in the mana cost too, the
@@ -3937,7 +3942,10 @@ four.": the controller chooses how many as it resolves, as many as it may
 unscripted; scenarios `choose "2"`; without `capped`, `put up to 3 lore
 counters on it` prints "put up to three lore counters on it", Esper
 Terra),
-`remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal; after it, an X is how many came off, printed "that many":
+`remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal; `remove all hatchling counters from this worded all of
+them` prints "remove all of them" and `... worded them` "remove them",
+after a condition that counted them (Ludevic's Test Subject, Heirloom
+Mirror); after it, an X is how many came off, printed "that many":
 `remove all +1/+1 counters from target creature you control; draw X
 cards` prints "Remove all +1/+1 counters from target creature you
 control. Draw that many cards.", Take; after an intervening "if this has
@@ -6365,7 +6373,11 @@ activated {2}, once: reveal top card; if it is land card, this gets +1/+0 and ga
 and `move 1 +1/+1 counter from this onto target creature` ("Move a +1/+1
 counter from this artifact onto target creature") take the counters off
 the first permanent and put them on the second (CR 122.5); nothing moves
-if the second is gone. `move 1 counter from target creature onto target
+if the second is gone. `add or remove counter of each kind on target permanent` ("for each kind
+of counter on target permanent, put another counter of that kind on it or
+remove one from it", Quarry Hauler: for each kind on it as it resolves,
+its controller chooses; scenarios `choose "1"` adds, `choose "2"`
+removes; unscripted, adds). `move 1 counter from target creature onto target
 creature` ("Move a counter from target creature onto a second target
 creature", Leech Bonder): a counter of any kind, the controller choosing
 the kind among those on it (scenarios: `choose "2"`, the second kind on

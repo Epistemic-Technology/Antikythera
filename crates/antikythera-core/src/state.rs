@@ -6646,6 +6646,25 @@ impl GameState {
     /// "Remove two +1/+1 counters from among artifacts you control" cost
     /// takes counters of `k` from, and how many each: `n` in all, from the
     /// one with the most first; `None` if they have fewer than `n`.
+    /// How many counters of `kind` the permanents `p` controls matching
+    /// `among` have together ("Remove X +1/+1 counters from among
+    /// creatures you control": X at most this).
+    pub fn counters_among_total(
+        &self,
+        p: PlayerId,
+        among: &crate::card::ObjFilter,
+        kind: CounterKind,
+        except: ObjId,
+    ) -> u32 {
+        self.permanents_of(p)
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|ch| among.matches(*id, p, &ch, Some(except), Some(p)))
+            })
+            .map(|id| self.objects[id].counters(kind))
+            .sum()
+    }
+
     pub fn counters_among(
         &self,
         p: PlayerId,
