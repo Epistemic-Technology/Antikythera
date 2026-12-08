@@ -2832,6 +2832,11 @@ impl<'a> Ctx<'a> {
             {
                 "that Mount or Vehicle".to_string()
             }
+            // "Whenever this creature crews a Vehicle, that Vehicle gains
+            // haste until end of turn." (Speedway Fanatic).
+            Recipient::TriggeringObject if matches!(self.trigger, Some(Trigger::Crews(_))) => {
+                "that Vehicle".to_string()
+            }
             // "..., counter that spell or ability" (Shimmering Glasskite).
             Recipient::TriggeringObject
                 if matches!(
@@ -3082,6 +3087,21 @@ impl<'a> Ctx<'a> {
             }
             Recipient::SameObject if self.delayed_that && self.trigger_sacrificed_artifact() => {
                 "that artifact".to_string()
+            }
+            // "Whenever a creature you control fights, put two +1/+1
+            // counters on it at the beginning of the next end step."
+            // (Foe-Razer Regent).
+            Recipient::SameObject
+                if self.delayed_that
+                    && matches!(
+                        self.trigger,
+                        Some(Trigger::Acts {
+                            action: antikythera_core::card::KeywordAction::Fights,
+                            ..
+                        })
+                    ) =>
+            {
+                "it".to_string()
             }
             Recipient::SameObject if self.delayed_that => "that creature".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
@@ -16561,9 +16581,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ctx.trigger,
                         Some(
                             Trigger::Activates {
-                                kind: antikythera_core::card::ActivationKind::TargetsCreatureOrPlayer,
+                                kind: antikythera_core::card::ActivationKind::TargetsCreatureOrPlayer
+                                    | antikythera_core::card::ActivationKind::NonManaOf(_)
+                                    | antikythera_core::card::ActivationKind::OfEquippedNonMana,
                                 ..
-                            } | Trigger::AttackTriggersAbility
+                            } | Trigger::ActivatesOf { .. }
+                                | Trigger::AttackTriggersAbility
                         )
                     ) =>
                 {
@@ -24971,7 +24994,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
     };
     match t {
         Trigger::When(_) => unreachable!("unwrapped above"),
-        // Only batched (`Trigger::Batch`).
+        // "Whenever a creature is exiled from the battlefield" (Soulherder).
+        Trigger::PutIntoExile {
+            battlefield: Some(b),
+            graveyard: None,
+            cards: false,
+        } => format!(
+            "whenever {} is exiled from the battlefield",
+            filter_a(b, ctx.card)
+        ),
+        // Otherwise only batched (`Trigger::Batch`).
         Trigger::PutIntoExile { .. } => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
         }
@@ -25426,7 +25458,21 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = true;
             format!("when {} becomes monstrous", this_ref(ctx.card))
         }
-        Trigger::Acts { action, .. } => crate::format::acts_words(*action, true),
+        Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::RenownedThis,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!("when {} becomes renowned", this_ref(ctx.card))
+        }
+        Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::Enlists,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!("whenever {} enlists a creature", this_ref(ctx.card))
+        }
+        Trigger::Acts { action, whose } => crate::format::acts_words(*action, *whose, true),
         Trigger::SourceDealsDamage {
             from,
             source,
@@ -25521,6 +25567,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 None => "",
             }
         ),
+        Trigger::Crews(o) => format!("whenever {} crews a Vehicle", trigger_subject(o, ctx)),
         Trigger::CrewsOrSaddles(o) => format!(
             "whenever {} saddles a Mount or crews a Vehicle",
             trigger_subject(o, ctx)
@@ -25548,6 +25595,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::Activates { whose, kind } => {
             format!("whenever {}", crate::format::activates_words(*whose, *kind))
         }
+        Trigger::ActivatesOf {
+            whose,
+            sub,
+            loyalty,
+            planeswalker,
+        } => format!(
+            "whenever {}",
+            crate::format::activates_of_words(*whose, sub, *loyalty, *planeswalker)
+        ),
         Trigger::ChosenLeaves => "when the chosen creature leaves the battlefield".to_string(),
         Trigger::AttackTriggersAbility => "whenever a creature you control attacking causes a triggered ability of that creature to trigger".to_string(),
         // CR 701.27: the face this ability is on.
@@ -26047,7 +26103,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         },
         Trigger::GainsLife { whose } => match whose {
             Who::You => "whenever you gain life".to_string(),
-            _ => "whenever a player gains life".to_string(),
+            Who::Opponents => "whenever an opponent gains life".to_string(),
+            Who::Any => "whenever a player gains life".to_string(),
         },
         Trigger::LosesLife { whose } => match whose {
             Who::You => "whenever you lose life".to_string(),
@@ -26745,6 +26802,13 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
         }
         Condition::Evoked => "if it was evoked".to_string(),
         Condition::NotRenowned => "if it isn't renowned".to_string(),
+        Condition::ChoseOtherRingBearer => {
+            ctx.source_mentioned = true;
+            format!(
+                "if you chose a creature other than {} as your Ring-bearer",
+                this_ref(ctx.card)
+            )
+        }
         Condition::WasBlocking(true) => "if it was blocking".to_string(),
         Condition::WasBlocking(false) => "if it wasn't blocking".to_string(),
         Condition::NotPrepared => format!("if {} isn't prepared", ctx.source()),
@@ -30613,6 +30677,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::WonClash => "you won".to_string(),
         StaticCond::ItAttachedTo(filter) => format!(
             "it's attached to {}",
             with_article(&filter_phrase(filter, card, false))
@@ -32638,6 +32703,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("Enchant {}", filter_phrase(f, card, false))
             }
         },
+        Ability::Exert(effects) if effects.is_empty() => {
+            format!("You may exert {} as it attacks.", this_ref(card))
+        }
         Ability::Exert(effects) => {
             let (targets, effects) = crate::ast::exert_parts(effects);
             let mut ctx = Ctx::new(card, lookup, targets);
@@ -34956,6 +35024,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::DeckAnyNumber => {
             format!("A deck can have any number of cards named {}.", card.name)
         }
+        Ability::DeckUpTo(most) => format!(
+            "A deck can have up to {} cards named {}.",
+            number_word(*most),
+            card.name
+        ),
         Ability::Companion(text) => format!("Companion \u{2014} {text}"),
         Ability::KeepsDamage => format!(
             "Damage isn't removed from {} during cleanup steps.",

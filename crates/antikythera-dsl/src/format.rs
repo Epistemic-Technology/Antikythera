@@ -8610,7 +8610,8 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::TurnedFaceUp(TriggerObj::This)
             | Trigger::Exploits
             | Trigger::Acts {
-                action: antikythera_core::card::KeywordAction::Monstrous,
+                action: antikythera_core::card::KeywordAction::Monstrous
+                    | antikythera_core::card::KeywordAction::RenownedThis,
                 ..
             }
             | Trigger::HauntedDies
@@ -8742,7 +8743,11 @@ pub fn damage_victim_words(to: antikythera_core::card::DamageVictim, this: &str)
 
 /// A keyword-action trigger (`Trigger::Acts`), in the DSL or (`oracle`)
 /// in Oracle text, `this` standing for the source's noun.
-pub fn acts_words(action: antikythera_core::card::KeywordAction, oracle: bool) -> String {
+pub fn acts_words(
+    action: antikythera_core::card::KeywordAction,
+    whose: Who,
+    oracle: bool,
+) -> String {
     use antikythera_core::card::KeywordAction as A;
     match action {
         A::Surveil => "whenever you surveil".to_string(),
@@ -8758,6 +8763,26 @@ pub fn acts_words(action: antikythera_core::card::KeywordAction, oracle: bool) -
             "whenever you waterbend, earthbend, firebend, or airbend".to_string()
         }
         A::AnyBend => "whenever you waterbend earthbend firebend or airbend".to_string(),
+        A::Exert => "whenever you exert a creature".to_string(),
+        A::Clash => "whenever you clash".to_string(),
+        A::ClashWon => "whenever you clash and win".to_string(),
+        A::Shuffle => match whose {
+            Who::Any => {
+                "whenever a spell or ability causes a player to shuffle their library".to_string()
+            }
+            _ => "whenever an opponent shuffles their library".to_string(),
+        },
+        A::RingTempts if oracle => "whenever the Ring tempts you".to_string(),
+        A::RingTempts => "whenever the ring tempts you".to_string(),
+        A::RingBearer if oracle => "whenever you choose a creature as your Ring-bearer".to_string(),
+        A::RingBearer => "whenever you choose a creature as your ringbearer".to_string(),
+        A::Renowned => "whenever a creature you control becomes renowned".to_string(),
+        A::RenownedThis => "when this becomes renowned".to_string(),
+        A::Enlists => "whenever this enlists a creature".to_string(),
+        A::CompletesDungeon => "whenever you complete a dungeon".to_string(),
+        A::CreateToken => "whenever you create a token".to_string(),
+        A::PayLife => "whenever you pay life".to_string(),
+        A::Fights => "whenever a creature you control fights".to_string(),
     }
 }
 
@@ -8780,8 +8805,67 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
         K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
         K::NonMana => "an ability that isn't a mana ability",
+        K::NonManaOf(mask) => {
+            use antikythera_core::card as c;
+            let mut names = Vec::new();
+            for (bit, name) in [
+                (c::NONMANA_ARTIFACT, "artifact"),
+                (c::NONMANA_CREATURE, "creature"),
+                (c::NONMANA_LAND, "land"),
+            ] {
+                if mask & bit != 0 {
+                    names.push(name);
+                }
+            }
+            let list = match names.as_slice() {
+                [a] => (*a).to_string(),
+                [a, b] => format!("{a} or {b}"),
+                _ => format!(
+                    "{}, or {}",
+                    names[..names.len() - 1].join(", "),
+                    names[names.len() - 1]
+                ),
+            };
+            let tail = if mask & c::NONMANA_WORDING_BATTLEFIELD != 0 {
+                " on the battlefield, if it isn't a mana ability"
+            } else if mask & c::NONMANA_WORDING_IF != 0 {
+                ", if it isn't a mana ability"
+            } else {
+                " that isn't a mana ability"
+            };
+            let article = if list.starts_with('a') { "an" } else { "a" };
+            return format!("{who} an ability of {article} {list}{tail}");
+        }
+        K::Boast => "a boast ability",
+        K::OfEquippedNonMana => {
+            return "an ability of equipped creature is activated, if it isn't a mana ability"
+                .to_string();
+        }
     };
     format!("{who} {what}")
+}
+
+/// "you activate a loyalty ability of a Chandra planeswalker", "you
+/// activate an ability of an Elemental": the same in the DSL and in Oracle
+/// text.
+pub fn activates_of_words(whose: Who, sub: &str, loyalty: bool, planeswalker: bool) -> String {
+    let who = match whose {
+        Who::You => "you activate",
+        Who::Opponents => "an opponent activates",
+        Who::Any => "a player activates",
+    };
+    let what = if loyalty {
+        "a loyalty ability"
+    } else {
+        "an ability"
+    };
+    let article = if sub.starts_with(['A', 'E', 'I', 'O', 'U']) {
+        "an"
+    } else {
+        "a"
+    };
+    let pw = if planeswalker { " planeswalker" } else { "" };
+    format!("{who} {what} of {article} {sub}{pw}")
 }
 
 /// "your second spell each turn" and kin, after "you cast" / "an opponent
@@ -8871,7 +8955,14 @@ pub fn trigger_text(t: &Trigger, next: bool) -> String {
 fn trigger_text_one(t: &Trigger, next: bool) -> String {
     match t {
         Trigger::When(_) => unreachable!("unwrapped by trigger_text"),
-        // Only batched (`Trigger::Batch`).
+        // "Whenever a creature is exiled from the battlefield" (Soulherder):
+        // one object at a time.
+        Trigger::PutIntoExile {
+            battlefield: Some(b),
+            graveyard: None,
+            cards: false,
+        } => format!("whenever a {} is exiled from the battlefield", filter(b)),
+        // Otherwise only batched (`Trigger::Batch`).
         Trigger::PutIntoExile { .. } => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
         }
@@ -9166,7 +9257,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         },
         Trigger::GainsLife { whose } => match whose {
             Who::You => "whenever you gain life".to_string(),
-            _ => "whenever a player gains life".to_string(),
+            Who::Opponents => "whenever an opponent gains life".to_string(),
+            Who::Any => "whenever a player gains life".to_string(),
         },
         Trigger::LosesLife { whose } => match whose {
             Who::You => "whenever you lose life".to_string(),
@@ -9615,7 +9707,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::ScriesOrSurveils => "whenever you scry or surveil".to_string(),
         Trigger::Scries => "whenever you scry".to_string(),
-        Trigger::Acts { action, .. } => acts_words(*action, false),
+        Trigger::Acts { action, whose } => acts_words(*action, *whose, false),
         Trigger::SourceDealsDamage {
             from,
             source,
@@ -9680,6 +9772,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 None => "",
             }
         ),
+        Trigger::Crews(o) => format!("whenever {} crews a Vehicle", trigger_obj(o)),
         Trigger::CrewsOrSaddles(o) => {
             format!(
                 "whenever {} saddles a Mount or crews a Vehicle",
@@ -9691,6 +9784,15 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             trigger_obj(o)
         ),
         Trigger::YouTap(f) => format!("whenever you tap {}", filter(f)),
+        Trigger::ActivatesOf {
+            whose,
+            sub,
+            loyalty,
+            planeswalker,
+        } => format!(
+            "whenever {}",
+            activates_of_words(*whose, sub, *loyalty, *planeswalker)
+        ),
         Trigger::Activates { whose, kind } => {
             format!("whenever {}", activates_words(*whose, *kind))
         }
@@ -10510,6 +10612,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::NotYourTurn => "not your turn".to_string(),
         StaticCond::NotTheirTurn => "not their turn".to_string(),
         StaticCond::TheyLostLife => "they lost life this turn".to_string(),
+        StaticCond::WonClash => "you won".to_string(),
         StaticCond::ItAttachedTo(fl) => format!("it is attached to {}", filter(fl)),
         StaticCond::YouControlGreaterMv { filter: fl, target } => format!(
             "you control greater mana value than that target {} {}",
@@ -11416,6 +11519,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 );
             }
         }
+        Ability::Exert(effects) if effects.is_empty() => {
+            let _ = writeln!(out, "{indent}exert");
+        }
         Ability::Exert(effects) => {
             let (targets, effects) = crate::ast::exert_parts(effects);
             body(out, indent, "exert", effects, targets, groups);
@@ -11742,6 +11848,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Some(antikythera_core::card::Condition::EchoDue) => head.push_str(" if echo due"),
                 Some(antikythera_core::card::Condition::NotRenowned) => {
                     head.push_str(" if not renowned")
+                }
+                Some(antikythera_core::card::Condition::ChoseOtherRingBearer) => {
+                    head.push_str(" if you chose another ringbearer");
                 }
                 Some(antikythera_core::card::Condition::WasBlocking(true)) => {
                     head.push_str(" if it was blocking");
@@ -12612,6 +12721,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::DeckAnyNumber => {
             let _ = writeln!(out, "{indent}deck any number");
+        }
+        Ability::DeckUpTo(n) => {
+            let _ = writeln!(out, "{indent}deck up to {n}");
         }
         Ability::KeepsDamage => {
             let _ = writeln!(out, "{indent}damage isn't removed during cleanup");

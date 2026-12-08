@@ -2064,6 +2064,7 @@ impl Compiler<'_> {
                 unlabeled(a),
                 Ability::Keyword(_)
                     | Ability::DeckAnyNumber
+                    | Ability::DeckUpTo(_)
                     | Ability::Companion(_)
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
@@ -3147,6 +3148,7 @@ impl Compiler<'_> {
             StaticCond::NotYourTurn => StaticCondition::NotYourTurn,
             StaticCond::NotTheirTurn => StaticCondition::NotTheirTurn,
             StaticCond::TheyLostLife => StaticCondition::ThatLostLife,
+            StaticCond::WonClash => StaticCondition::WonClash,
             StaticCond::ItAttachedTo(filter) => {
                 StaticCondition::TriggerAttachedTo(self.filter(filter))
             }
@@ -9149,8 +9151,20 @@ impl Compiler<'_> {
             },
             Trigger::Explores(o, land) => TriggerSpec::Explores(self.trigger_obj(o), *land),
             Trigger::CrewsOrSaddles(o) => TriggerSpec::CrewsOrSaddles(self.trigger_obj(o)),
+            Trigger::Crews(o) => TriggerSpec::Crews(self.trigger_obj(o)),
             Trigger::BecomesSaddled(o) => TriggerSpec::BecomesSaddled(self.trigger_obj(o)),
             Trigger::YouTap(f) => TriggerSpec::YouTap(self.filter(f)),
+            Trigger::ActivatesOf {
+                whose,
+                sub,
+                loyalty,
+                planeswalker,
+            } => TriggerSpec::ActivatesOfSubtype {
+                whose: *whose,
+                sub: self.pool.subtype(sub),
+                loyalty: *loyalty,
+                planeswalker: *planeswalker,
+            },
             Trigger::Activates { whose, kind } => TriggerSpec::Activates {
                 whose: *whose,
                 kind: *kind,
@@ -9594,6 +9608,29 @@ impl Compiler<'_> {
     }
 
     fn ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
+        // "If you won" reads the clash a "Whenever you clash" ability
+        // triggered on (CR 701.23); nothing else has one.
+        let effects = match a {
+            Ability::Triggered {
+                trigger:
+                    Trigger::Acts {
+                        action:
+                            antikythera_core::card::KeywordAction::Clash
+                            | antikythera_core::card::KeywordAction::ClashWon,
+                        ..
+                    },
+                ..
+            } => None,
+            Ability::Triggered { effects, .. } | Ability::Spell { effects, .. } => Some(effects),
+            _ => None,
+        };
+        if effects.is_some_and(|es| {
+            es.iter()
+                .flat_map(|s| s.effects.iter())
+                .any(|e| matches!(e, crate::ast::Effect::IfCondition(StaticCond::WonClash, ..)))
+        }) {
+            return self.err("`if you won` follows only `whenever you clash`");
+        }
         let def = self.ability_def(a)?;
         // A static ability's condition is judged by the layers
         // (`layers::condition_holds`), which have no resolving effect, no
@@ -9619,7 +9656,7 @@ impl Compiler<'_> {
             Ability::LevelBand { .. } => {
                 return self.err("a level symbol is not an ability definition");
             }
-            Ability::DeckAnyNumber | Ability::Companion(_) => {
+            Ability::DeckAnyNumber | Ability::DeckUpTo(_) | Ability::Companion(_) => {
                 return self.err("a deck-building rule is not an ability");
             }
             Ability::KeepsDamage => {
@@ -10046,7 +10083,7 @@ impl Compiler<'_> {
                 // reflexive trigger's targets are chosen once it's exerted,
                 // CR 603.12).
                 if !crate::ast::exert_parts(effects).0.is_empty() {
-                    return self.ability(&Ability::Triggered {
+                    return exert_marked(self.ability(&Ability::Triggered {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
                         trigger: Trigger::Attacks(TriggerObj::This),
@@ -10056,18 +10093,18 @@ impl Compiler<'_> {
                             Sentence::new(vec![crate::ast::Effect::YouMay(vec![exert])]),
                             effects[0].clone(),
                         ],
-                    });
+                    }));
                 }
                 let mut inner = vec![exert];
                 inner.extend(effects.iter().cloned());
-                return self.ability(&Ability::Triggered {
+                return exert_marked(self.ability(&Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
                     trigger: Trigger::Attacks(TriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
                     effects: vec![Sentence::new(vec![crate::ast::Effect::YouMay(inner)])],
-                });
+                }));
             }
             Ability::Static {
                 filter,
@@ -11625,6 +11662,7 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",
         ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
+        StaticCondition::WonClash => Some("a static ability has no clash"),
         StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
@@ -13407,4 +13445,24 @@ fn same_for_swap(base: &Effect, from: Keyword, to: Keyword) -> Effect {
         }
     }
     e
+}
+
+/// An exert ability's attack trigger (`Ability::Exert`): its "you may"
+/// exerts the source (`Effect::Exert`, CR 701.43a) rather than only
+/// keeping it tapped, so "Whenever you exert a creature" sees it.
+fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, CompileError> {
+    let mut def = def?;
+    if let AbilityDef::Triggered(t) = &mut def
+        && let Some(CoreEffect::YouMay(inner)) = t.effects.first_mut()
+        && let Some(first) = inner.first_mut()
+        && matches!(
+            first,
+            CoreEffect::SkipNextUntap {
+                to: antikythera_core::card::Recipient::Source,
+            }
+        )
+    {
+        *first = CoreEffect::Exert;
+    }
+    Ok(def)
 }

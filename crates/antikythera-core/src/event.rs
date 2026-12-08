@@ -50,6 +50,8 @@ pub enum Event {
     Crewed {
         crew: ObjId,
         vehicle: ObjId,
+        /// It was a saddle ability ("saddles a Mount"), not crew.
+        saddle: bool,
     },
     /// A Mount became saddled (CR 702.171b).
     BecameSaddled {
@@ -508,6 +510,9 @@ impl Event {
             | Event::Activated { .. }
             | Event::Transformed { .. }
             | Event::Acted { .. }
+            | Event::RingTempted { .. }
+            | Event::CompletedDungeon { .. }
+            | Event::TokenCreated { .. }
             | Event::TappedBy { .. } => WATCH_ACT,
             Event::TriggerOnStack { .. } => WATCH_TRIGGERED,
             _ => 0,

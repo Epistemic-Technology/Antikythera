@@ -3098,6 +3098,7 @@ impl GameState {
                 && (!*your_turn || self.active_player == w.controller))
                 .then_some((None, Some(*player))),
             // CR 701.25c: surveil 0 is no surveil (and emits no event).
+            // CR 309.7: "Whenever you complete a dungeon".
             (
                 TriggerSpec::Acts {
                     action: crate::card::KeywordAction::Surveil,
@@ -3108,6 +3109,13 @@ impl GameState {
                     surveil: true,
                     ..
                 },
+            )
+            | (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::CompletesDungeon,
+                    whose,
+                },
+                Event::CompletedDungeon { player, .. },
             ) => whose_ok(*whose, *player).then_some((None, Some(*player))),
             (
                 TriggerSpec::Acts { action, whose },
@@ -3121,9 +3129,41 @@ impl GameState {
                 if action.of_object() {
                     (*obj == Some(w.source)).then_some((*obj, Some(*player)))
                 } else {
-                    whose_ok(*whose, *player).then_some((None, Some(*player)))
+                    // The exerted or renowned creature is the triggering
+                    // object ("that creature").
+                    whose_ok(*whose, *player).then_some((*obj, Some(*player)))
                 }
             }
+            // CR 701.54: "Whenever the Ring tempts you", "Whenever you
+            // choose a creature as your Ring-bearer": the chosen creature is
+            // the triggering object.
+            (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::RingTempts,
+                    whose,
+                },
+                Event::RingTempted { player, bearer },
+            ) => whose_ok(*whose, *player).then_some((*bearer, Some(*player))),
+            (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::RingBearer,
+                    whose,
+                },
+                Event::RingTempted {
+                    player,
+                    bearer: Some(b),
+                },
+            ) => whose_ok(*whose, *player).then_some((Some(*b), Some(*player))),
+            // CR 111.2: "Whenever you create a token".
+            (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::CreateToken,
+                    whose,
+                },
+                Event::TokenCreated {
+                    obj, controller, ..
+                },
+            ) => whose_ok(*whose, *controller).then_some((Some(*obj), Some(*controller))),
             (TriggerSpec::ScriesOrSurveils, Event::Scried { player, .. }) => {
                 (*player == w.controller).then_some((None, Some(*player)))
             }
@@ -3135,7 +3175,16 @@ impl GameState {
                     ..
                 },
             ) => (*player == w.controller).then_some((None, Some(*player))),
-            (TriggerSpec::CrewsOrSaddles(what), Event::Crewed { crew, vehicle }) => {
+            // CR 702.122: "Whenever this creature crews a Vehicle".
+            (
+                TriggerSpec::Crews(what),
+                Event::Crewed {
+                    crew,
+                    vehicle,
+                    saddle: false,
+                },
+            )
+            | (TriggerSpec::CrewsOrSaddles(what), Event::Crewed { crew, vehicle, .. }) => {
                 let p = match what {
                     TriggerObj::This => (*crew == w.source).then_some(w.controller)?,
                     TriggerObj::Filter(f) => matches_now(f, *crew)?,
@@ -3209,6 +3258,34 @@ impl GameState {
                 };
                 Some((Some(*obj), Some(p)))
             }
+            (
+                TriggerSpec::ActivatesOfSubtype {
+                    whose,
+                    sub,
+                    loyalty,
+                    planeswalker,
+                },
+                Event::Activated { obj, source, .. },
+            ) => {
+                let o = self.objects.get(*obj)?;
+                let activator = o.controller;
+                if !whose_ok(*whose, activator) {
+                    return None;
+                }
+                let crate::card::AbilityDef::Activated(ab) = self.pool.ability(o.ability?.ability)
+                else {
+                    return None;
+                };
+                if *loyalty && !ab.is_loyalty() {
+                    return None;
+                }
+                let c = self
+                    .characteristics(*source)
+                    .or_else(|| self.lki.get(source).map(|l| l.characteristics))?;
+                let ok = c.has_subtype(*sub)
+                    && (!*planeswalker || c.types.contains(crate::card::CardType::Planeswalker));
+                ok.then_some((Some(*obj), Some(activator)))
+            }
             (TriggerSpec::Activates { whose, kind }, Event::Activated { obj, source, .. }) => {
                 let o = self.objects.get(*obj)?;
                 let activator = o.controller;
@@ -3271,6 +3348,33 @@ impl GameState {
                     // ability, copy it." (CR 605.1a): the ability.
                     crate::card::ActivationKind::NonMana => {
                         return (!ab.is_mana_ability()).then_some((Some(*obj), Some(activator)));
+                    }
+                    // "an ability of an artifact, creature, or land that
+                    // isn't a mana ability": a permanent's, as it is or as
+                    // it last existed on the battlefield.
+                    crate::card::ActivationKind::NonManaOf(mask) => {
+                        if ab.is_mana_ability() {
+                            return None;
+                        }
+                        let c = match self.objects.get(*source) {
+                            Some(s) if s.zone == Zone::Battlefield => self.characteristics(*source),
+                            Some(_) => None,
+                            None => self.lki.get(source).map(|l| l.characteristics),
+                        }?;
+                        let ok = (mask & crate::card::NONMANA_ARTIFACT != 0
+                            && c.types.contains(crate::card::CardType::Artifact))
+                            || (mask & crate::card::NONMANA_CREATURE != 0 && c.is_creature())
+                            || (mask & crate::card::NONMANA_LAND != 0
+                                && c.types.contains(crate::card::CardType::Land));
+                        return ok.then_some((Some(*obj), Some(activator)));
+                    }
+                    crate::card::ActivationKind::Boast => {
+                        ab.keyword == Some(crate::card::ActivatedKeyword::Boast)
+                    }
+                    crate::card::ActivationKind::OfEquippedNonMana => {
+                        let host = self.objects.get(w.source)?.attached_to?;
+                        return (*source == host && !ab.is_mana_ability())
+                            .then_some((Some(*obj), Some(activator)));
                     }
                 };
                 ok.then_some((Some(*source), Some(activator)))
@@ -3867,6 +3971,7 @@ impl GameState {
                 .get(source)
                 .is_some_and(crate::state::GameObject::echo_due),
             Condition::NotRenowned => self.objects.get(source).is_some_and(|o| !o.renowned()),
+            Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != source),
             Condition::WasBlocking(b) => self.was_blocking(source) == b,
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
             Condition::Harnessed => self
@@ -3945,6 +4050,7 @@ impl GameState {
                 .get(w.source)
                 .is_some_and(crate::state::GameObject::echo_due),
             Condition::NotRenowned => self.objects.get(w.source).is_some_and(|o| !o.renowned()),
+            Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != w.source),
             Condition::WasBlocking(b) => self.was_blocking(w.source) == b,
             Condition::NotPrepared => self.objects.get(w.source).is_some_and(|o| !o.prepared()),
             Condition::FirstTime { what, your_turn } => {

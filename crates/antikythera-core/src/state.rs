@@ -7373,6 +7373,7 @@ impl GameState {
             | C::NotTheirTurn
             | C::ThatLife { .. }
             | C::ThatLostLife
+            | C::WonClash
             | C::YouControlGreaterMv { .. }
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife

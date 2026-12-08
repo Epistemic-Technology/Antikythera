@@ -4220,6 +4220,10 @@ pub enum StaticCondition {
     /// turn (CR 119.3; judged by `Engine::if_condition_holds`, false
     /// elsewhere).
     ThatLostLife,
+    /// "If you won" after "Whenever you clash" (CR 701.23): the trigger's
+    /// amount is 1 for a won clash (`KeywordAction::Clash`; judged by
+    /// `Engine::if_condition_holds`, false elsewhere).
+    WonClash,
     /// "Whenever this creature attacks the player with the most life or
     /// tied for most life" (Preacher of the Schism): the triggering
     /// attacker attacks a player whose life total no player's exceeds
@@ -8258,6 +8262,10 @@ pub enum Effect {
     /// The source becomes renowned (CR 702.112a, b), if it is still on the
     /// battlefield.
     BecomeRenowned,
+    /// "You may exert this creature as it attacks." (CR 701.43a): the
+    /// source won't untap during its controller's next untap step, and
+    /// "Whenever you exert a creature" triggers.
+    Exert,
     /// "Target Mount you control becomes saddled until end of turn" (CR
     /// 702.171b).
     BecomeSaddledTarget {
@@ -11282,6 +11290,9 @@ pub enum TriggerSpec {
     /// Mount or Vehicle is the triggering object ("that Mount or
     /// Vehicle").
     CrewsOrSaddles(TriggerObj),
+    /// "Whenever this creature crews a Vehicle" (CR 702.122): as above,
+    /// for a crew ability only.
+    Crews(TriggerObj),
     /// "Whenever this creature becomes saddled for the first time each
     /// turn" (CR 702.171b: it stays saddled until the turn ends, so the
     /// first time is the only time).
@@ -11301,6 +11312,18 @@ pub enum TriggerSpec {
     /// 602.2): as an activated ability matching `kind` is activated by a
     /// player matching `whose` (the triggering player).
     Activates { whose: Who, kind: ActivationKind },
+    /// "Whenever you activate a loyalty ability of a Chandra
+    /// planeswalker" (`loyalty`), "... an ability of a Sarkhan
+    /// planeswalker" (`planeswalker`: printed after the subtype), "... an
+    /// ability of an Elemental": an activated ability (mana abilities
+    /// included) whose source, as it is or last existed, has the subtype.
+    /// The ability is the triggering object ("copy that ability").
+    ActivatesOfSubtype {
+        whose: Who,
+        sub: Subtype,
+        loyalty: bool,
+        planeswalker: bool,
+    },
     /// "Whenever this creature transforms into Ashling, Rimebound" (CR
     /// 701.27): the source transformed and now shows this ability's face.
     Transforms,
@@ -11469,19 +11492,62 @@ pub enum KeywordAction {
     /// "Whenever you waterbend, earthbend, firebend, or airbend" (Avatar
     /// Aang): any of the four; never an event's own action.
     AnyBend,
+    /// "Whenever you exert a creature" (CR 701.43): the exerted creature
+    /// is the triggering object.
+    Exert,
+    /// "Whenever you clash" (CR 701.23): each clashing player clashes;
+    /// the trigger's amount is 1 if they won ("If you won, ..."), else 0.
+    Clash,
+    /// "Whenever you clash and win" (CR 701.23): a clash its player won.
+    ClashWon,
+    /// "Whenever an opponent shuffles their library", "Whenever a spell or
+    /// ability causes a player to shuffle their library" (CR 701.24).
+    Shuffle,
+    /// "Whenever the Ring tempts you" (CR 701.54): the creature chosen as
+    /// Ring-bearer, if any, is the triggering object (`Event::RingTempted`).
+    RingTempts,
+    /// "Whenever you choose a creature as your Ring-bearer" (CR 701.54a):
+    /// the Ring tempted the player and they chose one (`Event::RingTempted`
+    /// with a bearer); it is the triggering object.
+    RingBearer,
+    /// "Whenever a creature you control becomes renowned" (CR 702.112b):
+    /// the creature is the triggering object, its controller the player.
+    Renowned,
+    /// "When this creature becomes renowned": the source only; an event's
+    /// action is `Renowned`.
+    RenownedThis,
+    /// "Whenever this creature enlists a creature" (CR 702.154c): the
+    /// source only.
+    Enlists,
+    /// "Whenever you complete a dungeon" (CR 309.7; `Event::CompletedDungeon`).
+    CompletesDungeon,
+    /// "Whenever you create a token" (CR 111.2; `Event::TokenCreated`):
+    /// once per token, which is the triggering object.
+    CreateToken,
+    /// "Whenever you pay life" (CR 119.4): the life paid is the trigger's
+    /// amount ("that many").
+    PayLife,
+    /// "Whenever a creature you control fights" (CR 701.14): each
+    /// creature that fights is a triggering object, its controller the
+    /// player.
+    Fights,
 }
 
 impl KeywordAction {
     /// The action is the source's own ("this creature becomes monstrous"),
     /// not a player's.
     pub fn of_object(self) -> bool {
-        matches!(self, KeywordAction::Monstrous)
+        matches!(
+            self,
+            KeywordAction::Monstrous | KeywordAction::RenownedThis | KeywordAction::Enlists
+        )
     }
 
     /// Whether a trigger on `self` sees an event of `action`: the same
     /// action, or any bending action for `AnyBend`.
     pub fn covers(self, action: KeywordAction) -> bool {
         self == action
+            || (self == KeywordAction::RenownedThis && action == KeywordAction::Renowned)
             || (self == KeywordAction::AnyBend
                 && matches!(
                     action,
@@ -11574,7 +11640,30 @@ pub enum ActivationKind {
     /// "Whenever you activate an ability that isn't a mana ability, copy
     /// it."; CR 605.1a): the ability itself is the triggering object.
     NonMana,
+    /// "an ability of an artifact, creature, or land that isn't a mana
+    /// ability" (Immolation Shaman): a non-mana ability whose source, on
+    /// the battlefield as it is or as it last existed (sacrificed to pay
+    /// the cost), has one of the `NONMANA_*` types in the mask; the
+    /// `NONMANA_WORDING_*` bits pick the wording only. The ability is the
+    /// triggering object ("copy that ability", Kurkesh).
+    NonManaOf(u8),
+    /// "a boast ability" (CR 702.142).
+    Boast,
+    /// "Whenever an ability of equipped creature is activated, if it isn't
+    /// a mana ability" (Illusionist's Bracers): a non-mana ability of the
+    /// creature the source is attached to, whoever activates it. The
+    /// ability is the triggering object.
+    OfEquippedNonMana,
 }
+
+/// `ActivationKind::NonManaOf`'s source types.
+pub const NONMANA_ARTIFACT: u8 = 1;
+pub const NONMANA_CREATURE: u8 = 2;
+pub const NONMANA_LAND: u8 = 4;
+/// "... on the battlefield, if it isn't a mana ability" (Harsh Mentor).
+pub const NONMANA_WORDING_BATTLEFIELD: u8 = 8;
+/// "..., if it isn't a mana ability" (Kurkesh, Onakke Ancient).
+pub const NONMANA_WORDING_IF: u8 = 16;
 
 /// Which of a player's spells this turn a cast trigger wants.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
@@ -11873,9 +11962,11 @@ impl TriggerSpec {
             TriggerSpec::ScriesOrSurveils
             | TriggerSpec::Scries
             | TriggerSpec::CrewsOrSaddles(_)
+            | TriggerSpec::Crews(_)
             | TriggerSpec::BecomesSaddled(_)
             | TriggerSpec::Explores(..)
             | TriggerSpec::Activates { .. }
+            | TriggerSpec::ActivatesOfSubtype { .. }
             | TriggerSpec::Transforms
             | TriggerSpec::Acts { .. }
             | TriggerSpec::YouTap(_) => WATCH_ACT,
@@ -11915,6 +12006,10 @@ pub enum Condition {
     EchoDue,
     /// "if it isn't renowned" (renown, CR 702.112a).
     NotRenowned,
+    /// "if you chose a creature other than Aragorn as your Ring-bearer"
+    /// after "Whenever the Ring tempts you" (CR 701.54a): the triggering
+    /// object (the chosen Ring-bearer) is there and isn't the source.
+    ChoseOtherRingBearer,
     /// "if it was blocking" (`true`), "if it wasn't blocking" (`false`) in
     /// a leaves-the-battlefield trigger: the source as it last existed on
     /// the battlefield (CR 603.10a).
