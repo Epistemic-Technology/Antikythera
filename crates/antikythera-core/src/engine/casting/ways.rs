@@ -308,11 +308,16 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let less = self.changer_less_colors(b.p, def, b.id, changers);
+                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
                     req.generic = req.generic.saturating_sub(n - off);
+                }
+                // "This effect reduces only the amount of colored mana you
+                // pay." (Morophon, the Boundless).
+                for (c, n) in only.into_iter().enumerate() {
+                    req.colored[c] -= n.min(req.colored[c]);
                 }
             }
         }
@@ -330,6 +335,12 @@ impl GameState {
                 adjust_generic(&mut req, tc.0);
                 reduce_colors(&mut req, def.target_cost_colors);
             }
+        }
+        // "As an additional cost to cast white permanent spells, you may
+        // pay 2 life. Those spells cost {W} less ..." (Defiler of Faith):
+        // that symbol may be paid with life, as a Phyrexian one.
+        if self.pool.life_for_mana && !changers.is_empty() {
+            self.changer_pay_life(b.p, def, b.id, changers, &mut req);
         }
         // CR 702.180a: reduced by the tapped creature's power.
         if b.less > 0 {
@@ -522,6 +533,20 @@ impl GameState {
         self.alt_base_cost(b)
     }
 
+    /// How much less generic mana `p`'s dash costs are by the permanents
+    /// they control ("Dash costs you pay cost {2} less", Warbringer).
+    fn dash_less(&self, p: PlayerId) -> i32 {
+        let less: u32 = self
+            .permanents_of(p)
+            .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+            .map(|a| match self.pool.ability(*a) {
+                AbilityDef::DashLess(n) => *n,
+                _ => 0,
+            })
+            .sum();
+        i32::try_from(less).unwrap_or(i32::MAX)
+    }
+
     /// `base_cost` of a way that isn't the plain mana cost.
     #[inline(never)]
     fn alt_base_cost(&self, b: &CostBasis) -> ManaRequirement {
@@ -582,7 +607,12 @@ impl GameState {
                 reqs(def.bestow.as_ref().expect("checked"))
             }
             (_, false) if alt == AltCast::Dash && def.dash.is_some() => {
-                reqs(def.dash.as_ref().expect("checked"))
+                let mut req = reqs(def.dash.as_ref().expect("checked"));
+                // "Dash costs you pay cost {2} less" (Warbringer).
+                if self.pool.dash_discounts {
+                    super::adjust_generic(&mut req, -self.dash_less(b.p));
+                }
+                req
             }
             (_, false) if alt == AltCast::Warp && def.warp.is_some() => {
                 reqs(def.warp.as_ref().expect("checked"))

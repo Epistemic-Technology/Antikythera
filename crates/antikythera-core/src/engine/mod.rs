@@ -1778,12 +1778,15 @@ impl GameState {
                     // finish).
                     // (A target that costs life, `targeted_life`, too: none
                     // left is an undone cast, not a refill.)
+                    let statics = self.pool.target_cost_changes && self.cost_change_sources > 0;
                     let cost_checked = !is_ability
-                        && (self.pool.get(def).target_cost.is_some() || self.pool.targeted_life);
+                        && (self.pool.get(def).target_cost.is_some()
+                            || self.pool.targeted_life
+                            || statics);
                     let later = &specs[(next_target + 1).min(specs.len())..];
                     // (`target_payable` holds for every target of a spell
                     // without a target cost.)
-                    if cost_checked && self.pool.get(def).target_cost.is_some() {
+                    if cost_checked && (self.pool.get(def).target_cost.is_some() || statics) {
                         options.retain(|c| {
                             let Choice::Target(t) = c else { return true };
                             self.target_payable(spell, *t, later)

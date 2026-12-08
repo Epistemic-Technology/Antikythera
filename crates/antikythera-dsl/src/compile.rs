@@ -10335,6 +10335,8 @@ impl Compiler<'_> {
                 floor,
                 off_turn,
                 less_colors,
+                colored_only,
+                target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}
                 // less" (Vine Gecko): whether the spell is kicked isn't
@@ -10375,6 +10377,17 @@ impl Compiler<'_> {
                     floor: *floor,
                     off_turn: *off_turn,
                     less_colors: *less_colors,
+                    less_colored_only: *colored_only,
+                    target: target.as_ref().map(|t| {
+                        Box::new(antikythera_core::card::CostTarget {
+                            this: t.this,
+                            you: t.you,
+                            filter: t.filter.as_ref().map(|f| self.filter(f)),
+                            each: t.each,
+                        })
+                    }),
+                    pay_life: ColorSet::default(),
+                    pay_life_all: false,
                 })
             }
             Ability::SpellsHave {
@@ -10414,7 +10427,30 @@ impl Compiler<'_> {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                less_colored_only: false,
+                target: None,
+                pay_life: ColorSet::default(),
+                pay_life_all: false,
             }),
+            Ability::PayLifeFor { filter, color, all } => {
+                AbilityDef::CostChange(antikythera_core::card::CostChange {
+                    spells: self.filter(filter),
+                    whose: Who::You,
+                    generic: 0,
+                    cond: None,
+                    grant: None,
+                    per: None,
+                    first: false,
+                    from: antikythera_core::card::SpellFrom::Anywhere,
+                    floor: 0,
+                    off_turn: false,
+                    less_colors: ColorSet::default(),
+                less_colored_only: false,
+                    target: None,
+                    pay_life: ColorSet::of([*color]),
+                    pay_life_all: *all,
+                })
+            }
             Ability::SpellsAlt {
                 filter,
                 from,
@@ -10436,6 +10472,10 @@ impl Compiler<'_> {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                less_colored_only: false,
+                target: None,
+                pay_life: ColorSet::default(),
+                pay_life_all: false,
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);
@@ -10478,6 +10518,7 @@ impl Compiler<'_> {
             })),
             Ability::OpeningHand => AbilityDef::OpeningHand,
             Ability::PlotLess(n) => AbilityDef::PlotLess(*n),
+            Ability::DashLess(n) => AbilityDef::DashLess(*n),
             Ability::TargetedLife(n) => AbilityDef::TargetedLife(*n),
             // The delayed trigger the revealed card leaves (CR 603.7).
             Ability::OpeningHandReveal {

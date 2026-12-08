@@ -88,6 +88,9 @@ pub enum SpendWording {
     /// `any type a spell this way`: ". Mana of any type can be spent to
     /// cast a spell this way."
     ASpellThisWay,
+    /// `any type if this way`: ". If you cast a spell this way, mana of
+    /// any type can be spent to cast it." (Bloodsoaked Insight).
+    IfThisWay,
 }
 
 /// How `Effect::IfTarget` words its check.
@@ -2835,6 +2838,24 @@ pub enum Ability {
         /// `spells you cast cost {W}{U}{B}{R}{G} less`: one mana of each of
         /// these colors less too (`CostChange::less_colors`).
         less_colors: antikythera_core::mana::ColorSet,
+        /// `... cost {B}{R} less only colored`: "This effect reduces only the
+        /// amount of colored mana you pay." (`CostChange::less_colored_only`).
+        colored_only: bool,
+        /// `spells your opponents cast that target this cost {2} more`,
+        /// `spells you cast cost {1} less for each target`: by the spell's
+        /// targets (`CostChange::target`).
+        target: Option<CostTarget>,
+    },
+    /// `spells white permanent you cast pay life for {W}`: "As an
+    /// additional cost to cast white permanent spells, you may pay 2 life.
+    /// Those spells cost {W} less to cast if you paid life this way. This
+    /// effect reduces only the amount of white mana you pay." (Defiler of
+    /// Faith); `pay life for each {B}` (`all`): "For each {B} in a cost,
+    /// you may pay 2 life rather than pay that mana." (K'rrik).
+    PayLifeFor {
+        filter: Filter,
+        color: antikythera_core::mana::Color,
+        all: bool,
     },
     /// `spells instant or sorcery you cast have storm`, `spells you cast
     /// have delve`, `spells instant or sorcery you cast from hand have
@@ -3055,6 +3076,9 @@ pub enum Ability {
     /// `plotting costs {2} less`: "Plotting cards from your hand costs {2}
     /// less." (CR 702.170a).
     PlotLess(u32),
+    /// `dash costs {2} less`: "Dash costs you pay cost {2} less (as long
+    /// as this creature is on the battlefield)." (Warbringer).
+    DashLess(u32),
     /// `spells your opponents cast that target this cost 3 life more`:
     /// "Spells your opponents cast that target this creature cost an
     /// additional 3 life to cast." (CR 601.2f, 119.4).
@@ -4101,10 +4125,24 @@ pub enum Tally {
     /// "a permanent was put into your hand from the battlefield this turn"
     /// (Barrin, Tolarian Archmage): `ReturnedToHand` in other words.
     PutIntoHand,
+    /// "the life your opponents have lost this turn" (together, in life).
+    OpponentsLifeLost,
+    /// "cards your opponents have drawn this turn" (together).
+    OpponentsDrew,
+    /// "an opponent has drawn four or more cards this turn" (any one
+    /// opponent's; a condition).
+    OpponentDrew,
+    /// "an opponent cast two or more spells this turn" (any one
+    /// opponent's; a condition).
+    OpponentCast,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 16] = [
+    pub const ALL: [Tally; 20] = [
+        Tally::OpponentsLifeLost,
+        Tally::OpponentsDrew,
+        Tally::OpponentDrew,
+        Tally::OpponentCast,
         Tally::Dilemmas,
         Tally::ReturnedToHand,
         Tally::PutIntoHand,
@@ -4171,6 +4209,10 @@ impl Tally {
                 "turn",
             ],
             Tally::PutIntoHand => &["permanents", "put", "into", "your", "hand", "this", "turn"],
+            Tally::OpponentsLifeLost => &["life", "opponents", "lost", "this", "turn"],
+            Tally::OpponentsDrew => &["cards", "opponents", "drew", "this", "turn"],
+            Tally::OpponentDrew => &["cards", "opponent", "drew", "this", "turn"],
+            Tally::OpponentCast => &["spells", "opponent", "cast", "this", "turn"],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -4216,6 +4258,10 @@ impl Tally {
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
             Tally::ReturnedToHand | Tally::PutIntoHand => TurnCount::of(E::ReturnedToHand, W::You),
+            Tally::OpponentsLifeLost => TurnCount::of(E::LifeLost, W::Opponents),
+            Tally::OpponentsDrew => TurnCount::of(E::Drew, W::Opponents),
+            Tally::OpponentDrew => TurnCount::of(E::Drew, W::Opponent),
+            Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
         }
     }
 
@@ -10316,4 +10362,16 @@ pub fn or_cost_second(cost: &Cost, other: &Cost) -> Option<Cost> {
     out.life += other.life;
     out.order.extend(other.order.iter().copied());
     Some(out)
+}
+
+/// The targets a cost change looks for (`Ability::CostChange::target`):
+/// `that target this`, `that target you or <filter>`, `that target
+/// <filter>`, `for each target [<filter>]` (none of `this`, `you`,
+/// `filter`: any target).
+#[derive(Clone, Eq, PartialEq, Debug, Default)]
+pub struct CostTarget {
+    pub this: bool,
+    pub you: bool,
+    pub filter: Option<Filter>,
+    pub each: bool,
 }

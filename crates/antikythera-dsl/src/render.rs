@@ -262,6 +262,24 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "permanent put into your hand from the battlefield this turn",
             "permanents put into your hand from the battlefield this turn",
         ),
+        // "for each 1 life your opponents have lost this turn" (Rakdos,
+        // Lord of Riots).
+        Tally::OpponentsLifeLost => (
+            "1 life your opponents have lost this turn",
+            "life your opponents have lost this turn",
+        ),
+        Tally::OpponentsDrew => (
+            "card your opponents have drawn this turn",
+            "cards your opponents have drawn this turn",
+        ),
+        Tally::OpponentDrew => (
+            "card an opponent has drawn this turn",
+            "cards an opponent has drawn this turn",
+        ),
+        Tally::OpponentCast => (
+            "spell an opponent cast this turn",
+            "spells an opponent cast this turn",
+        ),
     }
 }
 
@@ -318,6 +336,14 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         Tally::PutIntoHand => {
             format!("{k} permanents were put into your hand from the battlefield this turn")
         }
+        Tally::OpponentsLifeLost => format!("your opponents have lost {k} life this turn"),
+        Tally::OpponentsDrew => format!("your opponents have drawn {k} cards this turn"),
+        // "if an opponent has drawn four or more cards this turn" (Even
+        // the Score).
+        Tally::OpponentDrew => format!("an opponent has drawn {k} cards this turn"),
+        // "if an opponent cast two or more spells this turn" (Ertai's
+        // Scorn).
+        Tally::OpponentCast => format!("an opponent cast {k} spells this turn"),
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
             format!("red sources you controlled dealt {n} or more noncombat damage this turn")
@@ -1728,6 +1754,9 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         }
         (Some(k), SpendWording::ASpellThisWay) => {
             format!(". Mana of {k} can be spent to cast a spell this way")
+        }
+        (Some(k), SpendWording::IfThisWay) => {
+            format!(". If you cast a spell this way, mana of {k} can be spent to cast it")
         }
     };
     s.push_str(&spend);
@@ -15397,6 +15426,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             affinity,
             next,
         } => {
+            // "The next Giant spell you cast this turn costs {2} less to
+            // cast." (Invasion of the Giants), "... costs {X} less to cast,
+            // where X is the number of Wizards you control as this ability
+            // resolves." (Kaza, Roil Chaser).
+            if *next && affinity.is_none() {
+                let spell = a_spell(filter, ctx.card);
+                let spell = spell
+                    .strip_prefix("an ")
+                    .or_else(|| spell.strip_prefix("a "))
+                    .unwrap_or(&spell)
+                    .replacen("instant and sorcery", "instant or sorcery", 1);
+                let (amount, tail) = match less {
+                    Num::N(n) => (n.to_string(), String::new()),
+                    Num::Count(i) => (
+                        "X".to_string(),
+                        ctx.card
+                            .counts
+                            .get(usize::from(*i))
+                            .map(|c| {
+                                let p = count_phrase(&c.expr, ctx.card, false);
+                                // "this creature's power" (Maelstrom Muse).
+                                let p = if matches!(c.expr, crate::ast::CountExpr::SourcePower) {
+                                    p.replacen("its", &format!("{}'s", this_ref(ctx.card)), 1)
+                                } else {
+                                    p
+                                };
+                                format!(", where X is {p} as this ability resolves")
+                            })
+                            .unwrap_or_default(),
+                    ),
+                    _ => ("X".to_string(), String::new()),
+                };
+                return Clause::imperative(format!(
+                    "the next {spell} you cast this turn costs {{{amount}}} less to cast{tail}"
+                ));
+            }
             if *next {
                 let a = affinity
                     .as_ref()
@@ -30385,6 +30450,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     };
                     format!("{} died under your control this turn", filter_a(&g, card))
                 }
+                // "there are ten or more creature cards total in all
+                // graveyards" (Avatar of Woe).
+                CountExpr::CardsInGraveyards {
+                    filter: Some(f),
+                    each: false,
+                } => format!(
+                    "there are {} {} cards total in all graveyards",
+                    or_more(*n),
+                    card_filter_phrase(f, card)
+                ),
                 // "a non-Zombie creature died this turn" (Undead Sprinter).
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))
@@ -31486,6 +31561,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     "an opponent controls {}",
                     with_article(&filter_phrase(&f, card, false))
                 )
+            } else if *at_least == 0 {
+                // "if an opponent controls no basic lands" (Hagra Mauling).
+                format!("an opponent controls no {}", filter_phrase(&f, card, true))
             } else {
                 format!(
                     "an opponent controls {} {}",
@@ -33729,7 +33807,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             floor,
             off_turn,
             less_colors,
+            colored_only,
+            target,
         } => {
+            // "Spells your opponents cast that target this creature cost {2}
+            // more to cast.", "Spells you cast cost {1} less to cast for
+            // each target.", "Each instant and sorcery spell you cast costs
+            // {1} less to cast for each creature it targets."
+            if let Some(tgt) = target {
+                return cost_target_text(filter, *whose, *generic, tgt, card);
+            }
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
             // reduce generic costs.)" (Aang, Master of Elements).
             if !less_colors.is_colorless() && !*first {
@@ -33739,6 +33826,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     Who::Opponents => " your opponents cast",
                     Who::Any => "",
                 };
+                // "Minotaur spells you cast cost {B}{R} less to cast. This
+                // effect reduces only the amount of colored mana you pay."
+                // (Ragemonger); "Spells of the chosen type you cast ..."
+                // (Morophon, the Boundless).
+                if *colored_only {
+                    let subject = match filter.chosen {
+                        Some(c)
+                            if (Filter {
+                                chosen: None,
+                                ..filter.clone()
+                            }) == Filter::default() =>
+                        {
+                            format!("Spells{}{whose}", of_chosen(c))
+                        }
+                        _ => format!("{}{whose}", cost_spells_subject(filter, card)),
+                    };
+                    return format!(
+                        "{subject} cost {amount} less to cast. This effect reduces only the amount of colored mana you pay."
+                    );
+                }
                 return format!(
                     "{}{whose}{} cost {amount} less to cast. (This can reduce generic costs.)",
                     cost_spells_subject(filter, card),
@@ -34251,7 +34358,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "During your turn, this spell costs {} {} to cast.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         // "This spell costs {1} less to cast during your turn." (Mental
         // Modulation).
@@ -34263,7 +34374,29 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "This spell costs {} {} to cast during your turn.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
+        ),
+        // "This spell costs {2} less to cast during your end step."
+        // (Closing Statement).
+        Ability::CondCost {
+            delta,
+            colors,
+            cond: StaticCond::During(antikythera_core::card::TurnTime::YourEnd),
+            first: false,
+            as_long_as: false,
+            ..
+        } => format!(
+            "This spell costs {} {} to cast during your end step.",
+            crate::format::less_mana(delta.unsigned_abs(), colors),
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         // "During turns other than yours, this spell costs {3} more to
         // cast." (Hurkyl's Final Meditation).
@@ -34275,7 +34408,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "During turns other than yours, this spell costs {} {} to cast.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         Ability::CondCost {
             delta,
@@ -34287,7 +34424,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "If {}, this spell costs {} {} to cast.",
             static_cond_text(cond, card),
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         Ability::CondCost {
             delta,
@@ -34298,7 +34439,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "This spell costs {} {} to cast {} {}.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
             if *as_long_as { "as long as" } else { "if" },
             match cond {
                 StaticCond::Bargained => "it's bargained".to_string(),
@@ -35351,6 +35496,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // name (the card in a hand), its pronoun.
         // "Plotting cards from your hand costs {2} less." (CR 702.170a).
         Ability::PlotLess(n) => format!("Plotting cards from your hand costs {{{n}}} less."),
+        // "For each {B} in a cost, you may pay 2 life rather than pay that
+        // mana." (K'rrik, Son of Yawgmoth).
+        Ability::PayLifeFor {
+            color, all: true, ..
+        } => format!(
+            "For each {{{}}} in a cost, you may pay 2 life rather than pay that mana.",
+            color.letter()
+        ),
+        // "As an additional cost to cast white permanent spells, you may
+        // pay 2 life. Those spells cost {W} less to cast if you paid life
+        // this way. This effect reduces only the amount of white mana you
+        // pay." (Defiler of Faith).
+        Ability::PayLifeFor { filter, color, .. } => format!(
+            "As an additional cost to cast {}, you may pay 2 life. Those spells cost {{{}}} less to cast if you paid life this way. This effect reduces only the amount of {} mana you pay.",
+            lowercase_first(&cost_spells_subject(filter, card)),
+            color.letter(),
+            color_name(*color)
+        ),
+        Ability::DashLess(n) => format!(
+            "Dash costs you pay cost {{{n}}} less (as long as {} is on the battlefield).",
+            this_ref(card)
+        ),
         // "Spells your opponents cast that target this creature cost an
         // additional 3 life to cast." (Terror of the Peaks).
         Ability::TargetedLife(n) => format!(
@@ -35740,6 +35907,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         "each turn"
                     }
                 ),
+                K::CyclingFree => "you may pay {0} rather than pay cycling costs".to_string(),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => {
                     "the top card of your library has plot. The plot cost is equal to its mana cost"
@@ -36182,13 +36350,15 @@ fn cast_only_bare(card: &Card) -> Option<String> {
     // more cards in your graveyard." (Proft, Sinister Mastermind).
     if card.cast_only_cant {
         let c = card.cast_only.as_ref()?;
-        let label = if *c == StaticCond::CardsInGraveyard(7) {
-            "Threshold — "
+        // "You can't cast Rakdos unless an opponent lost life this turn."
+        // (Rakdos, Lord of Riots): the card by name, but for threshold.
+        let (label, what) = if *c == StaticCond::CardsInGraveyard(7) {
+            ("Threshold — ", "this spell".to_string())
         } else {
-            ""
+            ("", this_ref(card))
         };
         return Some(format!(
-            "{label}You can't cast this spell unless {}.",
+            "{label}You can't cast {what} unless {}.",
             static_cond_text(c, card)
         ));
     }
@@ -37854,4 +38024,53 @@ fn x_plus(n: u8) -> String {
     } else {
         format!(" plus {n}")
     }
+}
+
+/// A cost change by the spell's targets (`Ability::CostChange::target`).
+fn cost_target_text(
+    filter: &Filter,
+    whose: Who,
+    generic: i32,
+    t: &crate::ast::CostTarget,
+    card: &Card,
+) -> String {
+    let whose = match whose {
+        Who::You => " you cast",
+        Who::Opponents => " your opponents cast",
+        Who::Any => "",
+    };
+    let more = if generic > 0 { "more" } else { "less" };
+    let n = generic.unsigned_abs();
+    if t.each {
+        let subject = if *filter == Filter::default() {
+            "Spells".to_string()
+        } else {
+            cost_spells_subject(filter, card)
+        };
+        return match &t.filter {
+            // "Each instant and sorcery spell you cast costs {1} less to
+            // cast for each creature it targets." (Battlefield Thaumaturge)
+            Some(g) => format!(
+                "Each {}{whose} costs {{{n}}} {more} to cast for each {} it targets.",
+                lowercase_first(&subject).replacen("spells", "spell", 1),
+                filter_phrase(g, card, false)
+            ),
+            None => format!("{subject}{whose} cost {{{n}}} {more} to cast for each target."),
+        };
+    }
+    let subject = if *filter == Filter::default() {
+        "Spells".to_string()
+    } else {
+        cost_spells_subject(filter, card)
+    };
+    let what = if t.this {
+        this_ref(card)
+    } else {
+        let g = t
+            .filter
+            .as_ref()
+            .map_or_else(String::new, |g| filter_a(g, card));
+        if t.you { format!("you or {g}") } else { g }
+    };
+    format!("{subject}{whose} that target {what} cost {{{n}}} {more} to cast.")
 }

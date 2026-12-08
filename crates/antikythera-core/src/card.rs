@@ -9622,6 +9622,11 @@ pub enum PlayerStaticKind {
     /// each of your turns"): the engine takes it for the first equip
     /// ability its controller activates in such a turn.
     FirstEquipFree { your_turns: bool },
+    /// "You may pay {0} rather than pay cycling costs." (New
+    /// Perspectives, with its condition; CR 118.9, 702.29a): the mana of
+    /// the controller's cycling abilities is {0} (the card is still
+    /// discarded); the engine takes it.
+    CyclingFree,
     /// "Enchanted creature can't be the target of spells or abilities your
     /// opponents control.", "Enchanted creature can't be the target of
     /// spells." (CR 115.4): the permanent this is attached to, judged
@@ -13018,6 +13023,7 @@ pub enum MorphKind {
 /// A static ability changing the generic part of spells' costs (CR
 /// 601.2f): `generic` below zero is "cost {N} less", above is "more".
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent qualities of the change
 pub struct CostChange {
     /// What the spell must be, judged on its characteristics.
     pub spells: ObjFilter,
@@ -13063,6 +13069,47 @@ pub struct CostChange {
     /// the cost has none of that color.
     #[serde(default)]
     pub less_colors: crate::mana::ColorSet,
+    /// With `less_colors`: "This effect reduces only the amount of colored
+    /// mana you pay." (Morophon, the Boundless): no generic mana where the
+    /// cost has none of a color.
+    #[serde(default)]
+    pub less_colored_only: bool,
+    /// "Spells your opponents cast that target this creature cost {2}
+    /// more to cast.", "Spells you cast cost {1} less to cast for each
+    /// target.": only a spell with such a target (CR 601.2f: the cost is
+    /// determined after the targets are chosen).
+    #[serde(default)]
+    pub target: Option<Box<CostTarget>>,
+    /// "As an additional cost to cast white permanent spells, you may pay
+    /// 2 life. Those spells cost {W} less to cast if you paid life this
+    /// way." (Defiler of Faith): one mana symbol of each of these colors
+    /// in a matching spell's cost may be paid with 2 life instead, as a
+    /// Phyrexian symbol is (CR 107.4f, 601.2b); with `pay_life_all`, every
+    /// such symbol, in the costs of the controller's activated abilities
+    /// too ("For each {B} in a cost, you may pay 2 life rather than pay
+    /// that mana.", K'rrik, Son of Yawgmoth).
+    #[serde(default)]
+    pub pay_life: crate::mana::ColorSet,
+    #[serde(default)]
+    pub pay_life_all: bool,
+}
+
+/// The targets a `CostChange` looks for (`CostChange::target`). With none
+/// of `this`, `you` and `filter`, any target counts ("for each target").
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct CostTarget {
+    /// The source itself ("that target this creature").
+    pub this: bool,
+    /// The source's controller ("that target you or a permanent you
+    /// control").
+    pub you: bool,
+    /// A permanent matching this, judged for the source's controller
+    /// ("that target a creature or planeswalker you control").
+    pub filter: Option<ObjFilter>,
+    /// "for each target", "for each creature it targets": the change once
+    /// for each such target (each object or player once); otherwise once
+    /// however many there are.
+    pub each: bool,
 }
 
 /// Where the spells a `CostChange` applies to are cast from.
@@ -13461,6 +13508,10 @@ pub enum AbilityDef {
     /// 702.170a): the controller's plot costs have this much less generic
     /// mana.
     PlotLess(u32),
+    /// "Dash costs you pay cost {2} less (as long as this creature is on
+    /// the battlefield)." (Warbringer; CR 702.109a, 601.2f): generic mana
+    /// off the dash costs its controller pays.
+    DashLess(u32),
     /// "Spells your opponents cast that target this creature cost an
     /// additional 3 life to cast." (Terror of the Peaks; CR 601.2f,
     /// 119.4): an opponent's spell pays this much life for targeting the
@@ -13641,6 +13692,7 @@ impl AbilityDef {
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
             | AbilityDef::PlotLess(_)
+            | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
@@ -13688,6 +13740,7 @@ impl AbilityDef {
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
             | AbilityDef::PlotLess(_)
+            | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
@@ -15541,9 +15594,17 @@ pub struct CardPool {
     pub alt_grants: bool,
     /// Whether some card makes plotting cheaper (`AbilityDef::PlotLess`).
     pub plot_discounts: bool,
+    /// Whether some card makes dash cheaper (`AbilityDef::DashLess`).
+    pub dash_discounts: bool,
     /// Whether some card makes spells that target it cost life
     /// (`AbilityDef::TargetedLife`).
     pub targeted_life: bool,
+    /// Whether some card changes the cost of spells by their targets
+    /// (`CostChange::target`).
+    pub target_cost_changes: bool,
+    /// Whether some card lets mana in costs be paid with life
+    /// (`CostChange::pay_life`).
+    pub life_for_mana: bool,
     /// Whether some card gives spells on the stack a keyword that acts
     /// there ("Instant and sorcery spells you control have lifelink",
     /// "... split second"; `SpellGrant::keywords`).
@@ -15672,7 +15733,10 @@ impl CardPool {
             cost_floors: false,
             alt_grants: false,
             plot_discounts: false,
+            dash_discounts: false,
             targeted_life: false,
+            target_cost_changes: false,
+            life_for_mana: false,
             stack_grants: false,
             powerup_again: false,
             exhaust_again: false,
@@ -16596,10 +16660,22 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::TargetedLife(_)));
+        self.target_cost_changes |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::CostChange(cc) if cc.target.is_some()));
+        self.life_for_mana |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::CostChange(cc) if !cc.pay_life.is_colorless()));
         self.plot_discounts |= def
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::PlotLess(_)));
+        self.dash_discounts |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::DashLess(_)));
         self.alt_grants |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.alt.is_some()))

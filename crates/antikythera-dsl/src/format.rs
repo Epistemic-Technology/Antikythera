@@ -3308,7 +3308,12 @@ impl Fmt {
                 } else {
                     format!(" {}", filter(f))
                 };
-                if *next {
+                if *next && affinity.is_none() {
+                    match less {
+                        Num::N(n) => format!("next{subject} spell costs {{{n}}} less"),
+                        n => format!("next{subject} spell costs {{X}} less {}", num(*n)),
+                    }
+                } else if *next {
                     let a = affinity.as_ref().map(filter).unwrap_or_default();
                     format!("next{subject} spell has affinity for {a}")
                 } else {
@@ -6229,6 +6234,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::ThoseSpells => format!(" {kind} those spells"),
             SpendWording::SpellsThisWay => format!(" {kind} spells this way"),
             SpendWording::ASpellThisWay => format!(" {kind} a spell this way"),
+            SpendWording::IfThisWay => format!(" {kind} if this way"),
         };
         s.push_str(&spend);
     }
@@ -12094,6 +12100,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             floor,
             off_turn,
             less_colors,
+            colored_only,
+            target,
         } => {
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "static during turns other than yours, ",
@@ -12143,12 +12151,41 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
             let per = per.map_or_else(String::new, |n| format!(" {}", num(n)));
-            let flash = if *flash { " and flash" } else { "" };
+            let flash = if *colored_only {
+                " only colored"
+            } else if *flash {
+                " and flash"
+            } else {
+                ""
+            };
             let from = spell_from(*from);
             let amount = colored_amount(generic.unsigned_abs(), *less_colors);
+            // `that target this`, `for each target creature`.
+            let (that, each) = match target {
+                Some(t) if t.each => (
+                    String::new(),
+                    match &t.filter {
+                        Some(g) => format!(" for each target {}", filter(g)),
+                        None => " for each target".to_string(),
+                    },
+                ),
+                Some(t) => (
+                    if t.this {
+                        " that target this".to_string()
+                    } else {
+                        format!(
+                            " that target {}{}",
+                            if t.you { "you or " } else { "" },
+                            t.filter.as_ref().map_or_else(String::new, filter)
+                        )
+                    },
+                    String::new(),
+                ),
+                None => (String::new(), String::new()),
+            };
             let _ = writeln!(
                 out,
-                "{indent}{head}spells{first}{subject}{whose}{from} cost {amount} {more}{per}{flash}{}",
+                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}",
                 if *off_turn {
                     " except controller turn"
                 } else {
@@ -12265,7 +12302,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 out,
                 "{indent}this spell costs {} {} {} {}",
                 less_mana(delta.unsigned_abs(), colors),
-                if *delta < 0 { "less" } else { "more" },
+                if *delta < 0 || !colors.is_empty() {
+                    "less"
+                } else {
+                    "more"
+                },
                 if *as_long_as {
                     "as long as"
                 } else if *first {
@@ -12965,6 +13006,26 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::OpeningHand => {
             let _ = writeln!(out, "{indent}opening hand");
         }
+        Ability::PayLifeFor {
+            filter: f,
+            color,
+            all,
+        } => {
+            let sym = format!("{{{}}}", color.letter());
+            if *all {
+                let _ = writeln!(out, "{indent}pay life for each {sym}");
+            } else {
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                let _ = writeln!(out, "{indent}spells{subject} you cast pay life for {sym}");
+            }
+        }
+        Ability::DashLess(n) => {
+            let _ = writeln!(out, "{indent}dash costs {{{n}}} less");
+        }
         Ability::PlotLess(n) => {
             let _ = writeln!(out, "{indent}plotting costs {{{n}}} less");
         }
@@ -13189,6 +13250,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::FirstEquipFree { your_turns: true } => {
                     "first equip free during your turns".to_string()
                 }
+                K::CyclingFree => "cycling free".to_string(),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),

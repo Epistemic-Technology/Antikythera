@@ -3256,6 +3256,25 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::OpeningHand)
             }
+            // `pay life for each {B}` (K'rrik, Son of Yawgmoth).
+            "pay" if self.at_words(&["pay", "life", "for", "each"]) => {
+                self.pos += 4;
+                let color = self.one_color_symbol()?;
+                self.end_stmt()?;
+                Ok(Ability::PayLifeFor {
+                    filter: Filter::default(),
+                    color,
+                    all: true,
+                })
+            }
+            // `dash costs {2} less` (Warbringer; CR 702.109a).
+            "dash" if self.at_words(&["dash", "costs"]) => {
+                self.pos += 2;
+                let n = self.mana_cost()?.mana_value();
+                self.expect_word("less")?;
+                self.end_stmt()?;
+                Ok(Ability::DashLess(n))
+            }
             // `plotting costs {2} less` (CR 702.170a).
             "plotting" if self.at_words(&["plotting", "costs"]) => {
                 self.pos += 2;
@@ -3641,6 +3660,12 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::FirstEquipFree {
                     your_turns,
                 })
+            }
+            // "You may pay {0} rather than pay cycling costs." (New
+            // Perspectives).
+            "cycling" if self.at_words(&["cycling", "free"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CyclingFree)
             }
             // "Players can't draw cards [or gain life]." (CR 121.1).
             "players" if self.at_words(&["players", "can't", "draw", "cards"]) => {
@@ -6243,6 +6268,7 @@ impl P {
             || self.at_word("your")
             || self.at_word("cost")
             || self.at_word("can't")
+            || self.at_words(&["that", "target"])
         {
             Filter::default()
         } else {
@@ -6261,8 +6287,10 @@ impl P {
         if whose == Who::Opponents
             && cond.is_none()
             && filter == Filter::default()
-            && self.eat_words(&["that", "target", "this", "cost"])
+            && self.at_words(&["that", "target", "this", "cost"])
+            && !matches!(self.peek_at(4), Some(Tok::Sym(_)))
         {
+            self.pos += 4;
             let n = self.number()?;
             self.expect_words(&["life", "more"])?;
             self.end_stmt()?;
@@ -6328,6 +6356,17 @@ impl P {
         } else {
             antikythera_core::card::SpellFrom::Anywhere
         };
+        // `spells white permanent you cast pay life for {W}` (Defiler of
+        // Faith).
+        if whose == Who::You && cond.is_none() && self.eat_words(&["pay", "life", "for"]) {
+            let color = self.one_color_symbol()?;
+            self.end_stmt()?;
+            return Ok(Ability::PayLifeFor {
+                filter,
+                color,
+                all: false,
+            });
+        }
         if whose == Who::You && cond.is_none() && self.eat_word("have") {
             // "The first spell you cast each turn has cascade." (Maelstrom
             // Nexus) isn't supported: `first` would be dropped.
@@ -6361,8 +6400,27 @@ impl P {
                 floor: 0,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                colored_only: false,
+                target: None,
             });
         }
+        // `spells your opponents cast that target this cost {2} more`,
+        // `... that target creature or planeswalker you control ...`,
+        // `... that target you or permanent you control ...`.
+        let mut target = if self.eat_words(&["that", "target"]) {
+            let mut t = crate::ast::CostTarget::default();
+            if self.eat_word("this") {
+                t.this = true;
+            } else {
+                if self.eat_words(&["you", "or"]) {
+                    t.you = true;
+                }
+                t.filter = Some(self.filter()?);
+            }
+            Some(t)
+        } else {
+            None
+        };
         self.expect_word("cost")?;
         // `spells cost at least 3` (Trinisphere).
         if self.eat_words(&["at", "least"]) {
@@ -6380,6 +6438,8 @@ impl P {
                 floor,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                colored_only: false,
+                target: None,
             });
         }
         let cost = self.mana_cost()?;
@@ -6428,6 +6488,25 @@ impl P {
         } else {
             generic
         };
+        // `cost {1} less for each target [creature]`: "... for each target",
+        // "... for each creature it targets".
+        if target.is_none() && per.is_none() && self.eat_words(&["for", "each", "target"]) {
+            let filter = if matches!(self.peek(), Some(Tok::Word(_))) {
+                Some(self.filter()?)
+            } else {
+                None
+            };
+            target = Some(crate::ast::CostTarget {
+                filter,
+                each: true,
+                ..Default::default()
+            });
+        }
+        if target.is_some() && (colored || first || cond.is_some()) {
+            return self.fail("a cost change by targets takes no colors, `first` or condition");
+        }
+        // `only colored` (Morophon): no generic mana off.
+        let colored_only = colored && self.eat_words(&["only", "colored"]);
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
@@ -6444,7 +6523,18 @@ impl P {
             floor: 0,
             off_turn,
             less_colors,
+            colored_only,
+            target,
         })
+    }
+
+    /// One colored mana symbol (`{W}`).
+    fn one_color_symbol(&mut self) -> R<antikythera_core::mana::Color> {
+        let cost = self.mana_cost()?;
+        match cost.symbols() {
+            [antikythera_core::mana::ManaSymbol::Colored(c)] => Ok(*c),
+            _ => self.fail("expected one colored mana symbol"),
+        }
     }
 
     /// `from hand`, `from graveyard`, `from exile`, `from other than hand`
@@ -7814,10 +7904,11 @@ impl P {
             return Ok(StaticCond::OpponentGraveyard(n));
         }
         if self.eat_words(&["opponent", "controls"]) {
+            // `opponent controls no basic land`: 0, none.
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
                 self.number()?
             } else {
-                1
+                u32::from(!self.eat_word("no"))
             };
             let filter = self.filter()?;
             return Ok(StaticCond::OpponentControls { filter, at_least });
@@ -16679,6 +16770,8 @@ impl P {
                 rider.wording = SpendWording::SpellsThisWay;
             } else if self.eat_words(&["a", "spell", "this", "way"]) {
                 rider.wording = SpendWording::ASpellThisWay;
+            } else if self.eat_words(&["if", "this", "way"]) {
+                rider.wording = SpendWording::IfThisWay;
             }
         }
         if self.eat_word("costs") {
@@ -19052,6 +19145,32 @@ impl P {
                 Ok(Effect::SpellEntersWith {
                     what: Recipient::TriggeringObject,
                     count,
+                })
+            }
+            // "The next Giant spell you cast this turn costs {2} less to
+            // cast.", "... costs {X} less to cast, where X is the number of
+            // Wizards you control as this ability resolves."
+            "next"
+                if !self.at_word("spell")
+                    && (1..8).any(|k| {
+                        self.word_at(k).as_deref() == Some("spell")
+                            && self.word_at(k + 1).as_deref() == Some("costs")
+                    }) =>
+            {
+                let filter = self.filter()?;
+                self.expect_words(&["spell", "costs"])?;
+                let cost = self.mana_cost()?;
+                self.expect_word("less")?;
+                let less = if cost.has_x() {
+                    self.num()?
+                } else {
+                    Num::N(cost.mana_value())
+                };
+                Ok(Effect::SpellsThisTurn {
+                    filter,
+                    less,
+                    affinity: None,
+                    next: true,
                 })
             }
             "next" if self.at_word("spell") => {
