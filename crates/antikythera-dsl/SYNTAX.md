@@ -7497,3 +7497,33 @@ Forms that change only how Oracle words what an existing form does:
 | `whenever a creature you control fights` | CR 701.14: each of your creatures that fights is a triggering object (`delayed that creature: ...` acts on it later, Foe-Razer Regent). |
 | `whenever another creature you control enters or dies` | Two events of a filter's objects in one ability, as `enters or leaves the battlefield` (Daxos, Blessed by the Sun). |
 | `deck up to 9` | "A deck can have up to nine cards named Nazgûl." (CR 100.2a): a deck-building rule; nothing in a game. |
+### Counts added in the twenty-seventh wave (feature-07)
+
+| Form | Prints / meaning |
+|---|---|
+| `count equal opponents you have`, `count each players` | "the number of opponents you have", "for each player": the players still in the game (CR 102.2). Resolving effects only. |
+| `count where your library` | "the number of cards in your library". Resolving effects only. |
+| `count each poison counters opponents have` | "for each poison counter your opponents have" (CR 122.1f); a static may read it (a poison change bumps the characteristics cache). |
+| `count each their poison`, `count equal their drawn this turn` | "for each poison counter they have", "the number of cards that player has drawn this turn": the player a per-player effect acts on (`their hand` likewise). |
+| `count equal that players hand`, `count equal half down that players life` | "the number of cards in that player's hand", "half that player's life total, rounded down": `their hand` / `their life` in other words. |
+| `count equal life opponents lost this turn`, `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). |
+| `count where damage to opponents this turn` | "the damage dealt to your opponents this turn". |
+| `count equal damage to target opponent this turn` | "the damage dealt to target opponent this turn": declares the target; `damage to target 1 this turn` is "the damage already dealt to that player this turn". |
+| `count each its colors`, `count where its mana value`, `count each its white mana symbols` | "for each of its colors", "where X is its mana value", "for each white mana symbol in its mana cost": in a static ability over a group or an attached creature, each affected creature's own (layer 5 colors). |
+| `count each sharing type with it other creature you control`, `sharing at least one type with it` | "for each other creature you control that shares a creature type with it", "... that shares at least one creature type with it" (CR 205.3m, changelings sharing every type): in a static, each affected creature's; in a triggered ability, the triggering creature's (Shared Animosity). |
+| `count equal all hands`, `highest life all` | "the total number of cards in all players' hands"; "the highest life total among all players". |
+| `you get count each creature you control energy`, `you get count equal greatest power energy`, `you get that much energy` | "you get {E} for each creature you control", "you get an amount of {E} equal to ...", "you get that many {E}". |
+| `target attacking creature connives count where attacking creature` | "connives X, where X is ..." (CR 701.50e): draw X, discard X, a +1/+1 counter for each nonland card discarded this way. |
+| `each player loses third up life` | "each player loses a third of their life, rounded up". |
+| `create 1 "0/1 red Elemental creature with trample and haste" sized x` | "Create an X/1 red Elemental creature token ...": a sized token whose definition is 0/N keeps its toughness N (CR 111.3). |
+| `static equipped creature: +1/+0 count where artifact you control, +0/+1` | "Equipped creature gets +X/+1, where X is the number of artifacts you control." |
+| `count equal opponent most cards`, `highest opponent life` | "the number of cards in the hand of the opponent with the most cards in hand", "the highest life total among your opponents" (re-read in a static as hands and life totals change). |
+| `count equal most controlled creature` | "the greatest number of creatures a player controls". Resolving effects only. |
+| `count where black mana symbols in graveyard` | "the number of black mana symbols in the mana costs of cards in your graveyard" (chroma). |
+| `count each different mana costs among graveyard nonland` | "for each different mana cost among nonland cards in your graveyard" ({2}{B} and {1}{B}{B} differ). Resolving effects only. |
+| `count equal discarded by target opponent this turn` | "the number of cards target opponent discarded this turn": declares the target. |
+| `count each 2 their graveyard of target 1 creature` | "2 ... for each creature card in their graveyard": `graveyard of target 1` worded "their". |
+| `count each looked at while scrying` | "for each card looked at while scrying this way": in a `whenever you scry` trigger, the cards the scry looked at (CR 701.22a; the trigger's amount). |
+| `count equal power of target creature you control` | "the power of target creature you control": declares the target (a creature, or a filtered one). |
+| `count foreach nonland discarded this way` | "For each nonland card discarded this way, ...". |
+| `count equal attached to them Curse` | "the number of Curses attached to them": on an Aura with `enchant player`, the permanents matching the filter attached to the enchanted player. Resolving effects only. |

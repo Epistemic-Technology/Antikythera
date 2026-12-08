@@ -13878,6 +13878,31 @@ impl P {
                     who: subject,
                 })
             }
+            // "loses a third of their life, rounded up" (Dire Fleet
+            // Ravager).
+            "lose" | "loses"
+                if self.at_word("third")
+                    && matches!(self.word_at(1).as_deref(), Some("up" | "down"))
+                    && self.word_at(2).as_deref() == Some("life") =>
+            {
+                let up = self.word_at(1).as_deref() == Some("up");
+                self.pos += 2;
+                let amount = self.push_count(crate::ast::Count {
+                    expr: crate::ast::CountExpr::Divided {
+                        by: 3,
+                        up,
+                        inner: Box::new(crate::ast::CountExpr::Their(
+                            antikythera_core::card::PlayerCount::Life,
+                        )),
+                    },
+                    style: crate::ast::CountStyle::Half,
+                })?;
+                self.expect_word("life")?;
+                Ok(Effect::LoseLife {
+                    amount,
+                    who: subject,
+                })
+            }
             "lose" | "loses" if self.at_words(&["half", "life"]) => {
                 self.pos += 2;
                 Ok(Effect::LoseHalfLife { who: subject })
@@ -14751,6 +14776,20 @@ impl P {
                     each_combat: false,
                 })
             }
+            // `you get count each creature you control energy`: "you get
+            // {E} for each creature you control"; `you get that much
+            // energy`: "you get that many {E}".
+            "get" | "gets"
+                if (self.at_word("count") || self.at_words(&["that", "much", "energy"]))
+                    && self.energy_ahead() =>
+            {
+                let count = self.num()?;
+                self.expect_word("energy")?;
+                Ok(Effect::AddEnergy {
+                    count,
+                    who: subject,
+                })
+            }
             "get" | "gets"
                 if matches!(self.peek(), Some(Tok::Num(_)))
                     && matches!(self.word_at(1).as_deref(), Some("energy")) =>
@@ -14803,6 +14842,10 @@ impl P {
             "phases" => {
                 self.expect_word("out")?;
                 Ok(Effect::PhaseOut { what: subject })
+            }
+            "connives" if self.at_word("count") || self.at_word("x") || self.at_word("X") => {
+                let n = self.num()?;
+                Ok(Effect::ConniveN { what: subject, n })
             }
             "connives" => Ok(Effect::Connive { what: subject }),
             // "Its controller manifests dread." (CR 701.62a).
@@ -20596,6 +20639,15 @@ impl P {
     }
 
     #[allow(clippy::too_many_lines)] // one branch per wording
+    /// Whether `energy` ends the clause ahead (`you get count each
+    /// creature you control energy`).
+    fn energy_ahead(&self) -> bool {
+        (0..40)
+            .map_while(|k| self.peek_at(k))
+            .take_while(|t| !matches!(t, Tok::Semi | Tok::Colon | Tok::Comma | Tok::Newline))
+            .any(|t| matches!(t, Tok::Word(w) if w == "energy"))
+    }
+
     fn num(&mut self) -> R<Num> {
         if self.at_words(&["that", "much"]) {
             // The triggering event's amount: none for a step or life
@@ -21175,6 +21227,12 @@ impl P {
         if let Some(c) = self.stat_of() {
             return Ok(c);
         }
+        if self.eat_words(&["life", "opponents", "lost", "this", "turn"]) {
+            return Ok(CountExpr::LifeLostBy { all: false });
+        }
+        if self.eat_words(&["life", "all", "players", "lost", "this", "turn"]) {
+            return Ok(CountExpr::LifeLostBy { all: true });
+        }
         if self.eat_words(&["life", "you", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostThisTurn);
         }
@@ -21375,6 +21433,35 @@ impl P {
         }
         // `their hand`, `their library`, `their life`: the acting
         // player's.
+        if self.at_words(&["their", "graveyard", "of", "target"])
+            && matches!(self.peek_at(4), Some(Tok::Num(_)))
+        {
+            self.pos += 4;
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            let filter = Some(self.filter()?);
+            return Ok(CountExpr::TheirGraveyardOf { n: n - 1, filter });
+        }
+        if self.eat_words(&["that", "players", "hand"]) {
+            return Ok(CountExpr::ThatPlayers(
+                antikythera_core::card::PlayerCount::Hand,
+            ));
+        }
+        if self.eat_words(&["that", "players", "life"]) {
+            return Ok(CountExpr::ThatPlayers(
+                antikythera_core::card::PlayerCount::Life,
+            ));
+        }
+        if self.eat_words(&["their", "drawn", "this", "turn"]) {
+            return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Drawn));
+        }
+        if self.eat_words(&["their", "poison"]) {
+            return Ok(CountExpr::Their(
+                antikythera_core::card::PlayerCount::Poison,
+            ));
+        }
         if self.at_word("their")
             && matches!(
                 self.word_at(1).as_deref(),
@@ -21564,6 +21651,62 @@ impl P {
         }
         if self.eat_words(&["greatest", "toughness"]) {
             return Ok(CountExpr::GreatestToughness(self.filter()?));
+        }
+        // `power of target creature you control`: declares the target.
+        if self.at_words(&["power", "of", "target"])
+            && !matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let target = self.target_spec()?;
+            if !matches!(
+                target,
+                Target::Filter(_)
+                    | Target::Spec(TargetSpec::Creature | TargetSpec::CreatureYouControl)
+            ) {
+                return self.fail("`power of target`: a creature target");
+            }
+            self.targets.push(target.clone());
+            return Ok(CountExpr::TargetPowerDeclared {
+                n: self.targets.len() - 1,
+                target,
+            });
+        }
+        if self.eat_words(&["looked", "at", "while", "scrying"]) {
+            return Ok(CountExpr::ScryLooked);
+        }
+        if self.eat_words(&["attached", "to", "them"]) {
+            return Ok(CountExpr::AttachedToThem(self.filter()?));
+        }
+        if self.eat_words(&["opponent", "most", "cards"]) {
+            return Ok(CountExpr::OpponentMostCards);
+        }
+        if self.eat_words(&["highest", "opponent", "life"]) {
+            return Ok(CountExpr::HighestOpponentLife);
+        }
+        if self.eat_words(&["most", "controlled"]) {
+            return Ok(CountExpr::MostControlled(self.filter()?));
+        }
+        if self.word_at(1).as_deref() == Some("mana")
+            && self.word_at(2).as_deref() == Some("symbols")
+            && self.word_at(3).as_deref() == Some("in")
+            && self.word_at(4).as_deref() == Some("graveyard")
+            && let Some(c) = self.word_at(0).as_deref().and_then(color)
+        {
+            self.pos += 5;
+            return Ok(CountExpr::GraveyardSymbols(c));
+        }
+        if self.eat_words(&["different", "mana", "costs", "among", "graveyard"]) {
+            return Ok(CountExpr::DifferentManaCosts(Some(self.filter()?)));
+        }
+        if self.eat_words(&["discarded", "by", "target", "opponent", "this", "turn"]) {
+            self.targets.push(Target::Spec(TargetSpec::Opponent));
+            return Ok(CountExpr::DiscardedByTarget(self.targets.len() - 1));
+        }
+        if self.eat_words(&["all", "hands"]) {
+            return Ok(CountExpr::AllHands);
+        }
+        if self.eat_words(&["highest", "life", "all"]) {
+            return Ok(CountExpr::HighestLifeAll);
         }
         if self.eat_words(&["highest", "life"]) {
             return Ok(CountExpr::HighestLife);
@@ -21916,6 +22059,65 @@ impl P {
         }
         if self.eat_words(&["opponents", "attacked"]) {
             return Ok(CountExpr::OpponentsAttacked);
+        }
+        if self.eat_words(&["opponents", "you", "have"]) {
+            return Ok(CountExpr::Players { opponents: true });
+        }
+        if self.eat_word("players") {
+            return Ok(CountExpr::Players { opponents: false });
+        }
+        if self.eat_words(&["your", "library"]) {
+            return Ok(CountExpr::CardsInLibrary);
+        }
+        if self.eat_words(&["poison", "counters", "opponents", "have"]) {
+            return Ok(CountExpr::OpponentsPoison);
+        }
+        if self.eat_words(&["its", "colors"]) {
+            return Ok(CountExpr::ItsColors);
+        }
+        if !self.revealed && self.eat_words(&["its", "mana", "value"]) {
+            return Ok(CountExpr::ItsManaValue);
+        }
+        if self.at_word("its")
+            && self.word_at(2).as_deref() == Some("mana")
+            && self.word_at(3).as_deref() == Some("symbols")
+            && let Some(c) = self.word_at(1).as_deref().and_then(color)
+        {
+            self.pos += 4;
+            return Ok(CountExpr::ItsSymbols(c));
+        }
+        if self.eat_word("sharing") {
+            let at_least_one = self.eat_words(&["at", "least", "one"]);
+            self.expect_words(&["type", "with", "it"])?;
+            return Ok(CountExpr::SharesTypeWithIt {
+                filter: self.filter()?,
+                at_least_one,
+            });
+        }
+        if self.eat_words(&["damage", "to", "opponents", "this", "turn"]) {
+            return Ok(CountExpr::DamageToOpponentsThisTurn);
+        }
+        // `damage to target opponent this turn`: declares the target.
+        if self.eat_words(&["damage", "to", "target", "opponent", "this", "turn"]) {
+            self.targets.push(Target::Spec(TargetSpec::Opponent));
+            return Ok(CountExpr::DamageToTarget {
+                n: self.targets.len() - 1,
+                declared: true,
+            });
+        }
+        if self.at_words(&["damage", "to", "target"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            self.expect_words(&["this", "turn"])?;
+            return Ok(CountExpr::DamageToTarget {
+                n: n - 1,
+                declared: false,
+            });
         }
         if self.eat_words(&["attacked", "with", "this", "turn"]) {
             return Ok(CountExpr::AttackedWithThisTurn);

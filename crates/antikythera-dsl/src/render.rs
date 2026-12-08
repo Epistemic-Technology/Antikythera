@@ -7864,7 +7864,9 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::ExileTop { count, .. }
         | Effect::Earthbend { count, .. }
         | Effect::Search { count, .. }
-        | Effect::InvestigateCount { count, .. } => vec![*count],
+        | Effect::InvestigateCount { count, .. }
+        | Effect::AddEnergy { count, .. }
+        | Effect::ConniveN { n: count, .. } => vec![*count],
         Effect::SkipNext {
             what: antikythera_core::card::SkipWhat::Turns(n),
             ..
@@ -8247,6 +8249,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} milled this way", cards_phrase(f, card, false)),
             format!("{} milled this way", cards_phrase(f, card, true)),
         ),
+        // "For each nonland card discarded this way" (Seasoned
+        // Pyromancer): a discarded card is a card, not a permanent.
+        CountExpr::ThisWay {
+            verb: antikythera_core::card::ThisWay::Discarded,
+            filter: Some(f),
+        } if f.types.is_empty() && f.not_types == [CardType::Land] => (
+            format!("{} discarded this way", cards_phrase(f, card, false)),
+            format!("{} discarded this way", cards_phrase(f, card, true)),
+        ),
         // "For each creature card exiled this way" (Midnight Ritual).
         CountExpr::CardsExiledThisWay(f) => (
             format!("{} exiled this way", cards_phrase(f, card, false)),
@@ -8523,6 +8534,53 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "opponent you're attacking".to_string(),
             "opponents you're attacking".to_string(),
         ),
+        CountExpr::Players { opponents: true } => (
+            "opponent you have".to_string(),
+            "opponents you have".to_string(),
+        ),
+        CountExpr::Players { opponents: false } => ("player".to_string(), "players".to_string()),
+        CountExpr::CardsInLibrary => (
+            "card in your library".to_string(),
+            "cards in your library".to_string(),
+        ),
+        CountExpr::OpponentsPoison => (
+            "poison counter your opponents have".to_string(),
+            "poison counters your opponents have".to_string(),
+        ),
+        CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
+        CountExpr::ItsManaValue => return "its mana value".to_string(),
+        CountExpr::ItsSymbols(c) => (
+            format!("{} mana symbol in its mana cost", color_name(*c)),
+            format!("{} mana symbols in its mana cost", color_name(*c)),
+        ),
+        // "for each other creature on the battlefield that shares at least
+        // one creature type with it" (Coat of Arms).
+        CountExpr::SharesTypeWithIt {
+            filter: f,
+            at_least_one,
+        } => {
+            let inner = count_phrase(&CountExpr::Permanents(f.clone()), card, each);
+            let one = if *at_least_one { "at least one" } else { "a" };
+            let verb = if each { "shares" } else { "share" };
+            return format!("{inner} that {verb} {one} creature type with it");
+        }
+        CountExpr::LifeLostBy { all } => {
+            let who = if *all {
+                "all players"
+            } else {
+                "your opponents"
+            };
+            return format!("the total life lost by {who} this turn");
+        }
+        CountExpr::DamageToOpponentsThisTurn => {
+            return "the damage dealt to your opponents this turn".to_string();
+        }
+        CountExpr::DamageToTarget { declared: true, .. } => {
+            return "the damage dealt to target opponent this turn".to_string();
+        }
+        CountExpr::DamageToTarget { .. } => {
+            return "the damage already dealt to that player this turn".to_string();
+        }
         CountExpr::AttackedWithThisTurn => (
             "creature you attacked with this turn".to_string(),
             "creatures you attacked with this turn".to_string(),
@@ -8850,6 +8908,71 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "cards in your opponents' hands".to_string(),
         ),
         CountExpr::HighestLife => return "the highest life total among players".to_string(),
+        CountExpr::TargetPowerDeclared { target, .. } => {
+            let noun = match target {
+                Target::Filter(f) => filter_phrase(f, card, false),
+                Target::Spec(TargetSpec::CreatureYouControl) => "creature you control".to_string(),
+                _ => "creature".to_string(),
+            };
+            return format!("the power of target {noun}");
+        }
+        CountExpr::ScryLooked => (
+            "card looked at while scrying this way".to_string(),
+            "cards looked at while scrying this way".to_string(),
+        ),
+        CountExpr::AttachedToThem(f) => (
+            format!("{} attached to them", filter_phrase(f, card, false)),
+            format!("{} attached to them", filter_phrase(f, card, true)),
+        ),
+        CountExpr::OpponentMostCards => {
+            return "the number of cards in the hand of the opponent with the most cards in hand"
+                .to_string();
+        }
+        CountExpr::HighestOpponentLife => {
+            return "the highest life total among your opponents".to_string();
+        }
+        CountExpr::MostControlled(f) => {
+            return format!(
+                "the greatest number of {} a player controls",
+                filter_phrase(f, card, true)
+            );
+        }
+        CountExpr::GraveyardSymbols(c) => (
+            format!(
+                "{} mana symbol in the mana costs of cards in your graveyard",
+                color_name(*c)
+            ),
+            format!(
+                "{} mana symbols in the mana costs of cards in your graveyard",
+                color_name(*c)
+            ),
+        ),
+        CountExpr::DifferentManaCosts(f) => {
+            let what = f
+                .as_ref()
+                .map_or_else(|| "cards".to_string(), |f| cards_phrase(f, card, true));
+            (
+                format!("different mana cost among {what} in your graveyard"),
+                format!("different mana costs among {what} in your graveyard"),
+            )
+        }
+        CountExpr::DiscardedByTarget(_) => (
+            "card target opponent discarded this turn".to_string(),
+            "cards target opponent discarded this turn".to_string(),
+        ),
+        CountExpr::TheirGraveyardOf { filter, .. } => {
+            let f = filter.clone().unwrap_or_default();
+            (
+                format!("{} in their graveyard", cards_phrase(&f, card, false)),
+                format!("{} in their graveyard", cards_phrase(&f, card, true)),
+            )
+        }
+        CountExpr::AllHands => {
+            return "the total number of cards in all players' hands".to_string();
+        }
+        CountExpr::HighestLifeAll => {
+            return "the highest life total among all players".to_string();
+        }
         // "the number of +1/+1 counters removed this way", "for each
         // storage counter removed this way".
         CountExpr::RemovedThisWay(antikythera_core::card::CounterKind::Any) => (
@@ -8987,7 +9110,22 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             antikythera_core::card::PlayerCount::LifeLostThisTurn => {
                 return "the life that player lost this turn".to_string();
             }
+            antikythera_core::card::PlayerCount::Poison => (
+                "poison counter they have".to_string(),
+                "poison counters they have".to_string(),
+            ),
+            antikythera_core::card::PlayerCount::Drawn => (
+                "card that player has drawn this turn".to_string(),
+                "cards that player has drawn this turn".to_string(),
+            ),
         },
+        CountExpr::ThatPlayers(antikythera_core::card::PlayerCount::Life) => {
+            return "that player's life total".to_string();
+        }
+        CountExpr::ThatPlayers(_) => (
+            "card in that player's hand".to_string(),
+            "cards in that player's hand".to_string(),
+        ),
         // "For each opponent who didn't discard two nonland cards this
         // way", "For each of those opponents who didn't discard a card
         // with mana value 4 or greater".
@@ -9428,6 +9566,15 @@ fn half_text(n: Num, ctx: &Ctx) -> Option<String> {
         .counts
         .get(usize::from(i))
         .filter(|c| c.style == crate::ast::CountStyle::Half)?;
+    // "loses a third of their life, rounded up" (Dire Fleet Ravager).
+    if let CountExpr::Divided { by: 3, up, inner } = &c.expr
+        && **inner == CountExpr::Their(antikythera_core::card::PlayerCount::Life)
+    {
+        return Some(format!(
+            "a third of their life, rounded {}",
+            if *up { "up" } else { "down" }
+        ));
+    }
     let CountExpr::Divided { by: 2, up, inner } = &c.expr else {
         return None;
     };
@@ -11247,6 +11394,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*what);
             ctx.connived_it = s == "it";
             Clause::with_subject(*what, s, "connives".to_string())
+        }
+        // "target attacking creature connives X, where X is the number of
+        // attacking creatures" (Raffine, Scheming Seer).
+        Effect::ConniveN { what, n } => {
+            let s = ctx.subj(*what);
+            ctx.connived_it = s == "it";
+            Clause::with_subject(*what, s, format!("connives {}", digits(*n)))
         }
         // "It becomes plotted.": always the card just exiled.
         Effect::BecomePlotted { what } => {
@@ -14211,14 +14365,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::CreatedAttack | Effect::ClearEcho => Clause::imperative(String::new()),
         Effect::AddEnergy { count, who } => {
             let s = ctx.subj(*who);
-            let n = match count {
-                Num::N(n) => *n,
-                _ => 1,
+            let amount = match count {
+                Num::N(n) => energy(*n),
+                // "you get that many {E}" (Empyreal Voyager), "You get X
+                // {E}" (Wrath of the Skies).
+                Num::ThatMuch => "that many {E}".to_string(),
+                Num::X => "X {E}".to_string(),
+                // "you get {E} for each creature you control", "you get
+                // an amount of {E} equal to ...", "where X is ...".
+                Num::Count(i) => match ctx.card.counts[usize::from(*i)].style {
+                    crate::ast::CountStyle::Each | crate::ast::CountStyle::EachFirst => energy(1),
+                    crate::ast::CountStyle::Equal => "an amount of {E}".to_string(),
+                    _ => "X {E}".to_string(),
+                },
+                _ => energy(1),
             };
             Clause::with_subject(
                 *who,
                 s,
-                format!("{} {}", ctx.verb(*who, "gets", "get"), energy(n)),
+                format!("{} {amount}", ctx.verb(*who, "gets", "get")),
             )
         }
         Effect::PayEnergy(antikythera_core::card::PAY_ANY_ENERGY) => {
@@ -16099,8 +16264,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Some((p, q)) = t.pt
             {
                 let pt = format!("{p}/{q} ");
+                // "an X/1 red Elemental creature token": a 0/1 definition
+                // keeps its toughness (`GameState::printed_with_except`).
+                let x = if p == 0 && q != 0 {
+                    format!("X/{q} ")
+                } else {
+                    "X/X ".to_string()
+                };
                 if let Some(i) = what.find(&pt) {
-                    what.replace_range(i..i + pt.len(), "X/X ");
+                    what.replace_range(i..i + pt.len(), &x);
                     // "a X/X" → "an X/X".
                     if what[..i].ends_with("a ") && !what[..i].ends_with("an ") {
                         what.insert(i - 1, 'n');
@@ -29893,6 +30065,31 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         {
             parts[i] = "\u{2}".to_string();
             parts[i + 1] = format!("is a legendary {sub} in addition to its other types");
+        }
+    }
+    // "Equipped creature gets +X/+1, where X is the number of artifacts
+    // you control." (Cranial Ram): a "where X" power bonus and a fixed
+    // toughness one written together.
+    for i in 0..mods.len().saturating_sub(1) {
+        if let (
+            Mod::ModifyPtPer {
+                count: Num::Count(c),
+                power: 1,
+                toughness: 0,
+            },
+            Mod::ModifyPt {
+                power: 0,
+                toughness: t @ 1..,
+            },
+        ) = (&mods[i], &mods[i + 1])
+            && card
+                .counts
+                .get(usize::from(*c))
+                .is_some_and(|c| c.style == crate::ast::CountStyle::Where)
+            && parts[i].contains("+X/+0, where X")
+        {
+            parts[i] = parts[i].replacen("+X/+0, where X", &format!("+X/+{t}, where X"), 1);
+            parts[i + 1] = "\u{2}".to_string();
         }
     }
     // "is a Spider Hero in addition to its other types" (Spider-Suit):
