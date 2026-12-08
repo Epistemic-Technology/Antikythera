@@ -1567,6 +1567,11 @@ pub struct Cost {
     /// `x_not_zero`): "Remove one or more +1/+1 counters from ~". Wording
     /// only.
     pub remove_one_or_more: bool,
+    /// `remove all charge counters from this`: "Remove all charge
+    /// counters from this artifact", the ability's X every counter of
+    /// that kind on it (CR 602.2b), called "that much" in its effects and
+    /// counted by `charge counters removed this way`.
+    pub remove_all: bool,
     /// `{Q}`: the untap symbol.
     pub untap: bool,
 }
@@ -1835,6 +1840,12 @@ pub struct Filter {
     /// more counters on it" (Shadow Urchin) rather than "with a counter on
     /// it"; wording only.
     pub counter_many: bool,
+    /// How a `CounterQual::Without` prints: 0 `that doesn't have +1/+1
+    /// counter` ("that doesn't have a +1/+1 counter on it"), 1 `without
+    /// fate counter` ("without a fate counter on it", Oblivion Stone), 2
+    /// `with no +1/+1 counters` ("with no +1/+1 counters on it",
+    /// Hindervines). Wording only.
+    pub counter_without: u8,
     /// `that isnt Kraken or Leviathan`: `not_subtypes` printed "that isn't
     /// a Kraken or Leviathan" after the noun (Summon: Leviathan) rather
     /// than "non-Kraken, non-Leviathan". Wording only.
@@ -4249,6 +4260,17 @@ pub enum StaticCond {
     /// oil counters on it"; `this has no arrowhead counters`: "there are
     /// no arrowhead counters on this artifact".
     SourceCounters {
+        kind: CounterKind,
+        n: u32,
+        at_least: bool,
+    },
+    /// `this has 5 or more filibuster counters named`, `this has no hope
+    /// counters named`: the same condition with the source named again
+    /// after an effect that named it ("Then if this creature has five or
+    /// more filibuster counters on it", Azor's Elocutors; "Then if this
+    /// enchantment has no hope counters on it", Dawn of a New Age), where
+    /// `SourceCounters` prints "it".
+    SourceCountersNamed {
         kind: CounterKind,
         n: u32,
         at_least: bool,
@@ -7027,6 +7049,16 @@ pub enum Effect {
     RemoveAllCounters {
         to: Recipient,
     },
+    /// `remove all hatchling counters from this worded all of them`:
+    /// `RemoveCounters` of every counter of that kind, worded after a
+    /// condition that counted them: `all of them` "remove all of them"
+    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror).
+    /// Wording only.
+    RemoveAllWorded {
+        kind: CounterKind,
+        to: Recipient,
+        all: bool,
+    },
     /// `keyword counters haste, flying from target 1`: "If that creature
     /// has haste and Super-Adaptoid doesn't, put a haste counter on
     /// Super-Adaptoid. Do the same for flying."
@@ -7044,6 +7076,20 @@ pub enum Effect {
     /// `put another counter of chosen kind on target enchantment you
     /// control`: "Choose a counter on target enchantment you control. Put
     /// another counter of that kind on it." (Dathon, His Heart Open).
+    /// `add or remove counter of each kind on target permanent`: "for each
+    /// kind of counter on target permanent, put another counter of that
+    /// kind on it or remove one from it" (Quarry Hauler).
+    AddOrRemoveEachKind {
+        to: Recipient,
+    },
+    /// `random counter kind on this from flying, first strike, +1/+1`:
+    /// "choose a kind of counter at random that this creature doesn't
+    /// have on it from among flying, first strike, and +1/+1. Put a
+    /// counter of that kind on this creature." (Crystalline Giant).
+    RandomCounterKind {
+        kinds: Vec<CounterKind>,
+        to: Recipient,
+    },
     AddCounterChosen {
         to: Recipient,
     },

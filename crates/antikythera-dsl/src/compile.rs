@@ -741,8 +741,12 @@ impl Compiler<'_> {
             .iter()
             .any(|c| matches!(c.expr, crate::ast::CountExpr::RemovedThisWay(_)))
             && !card.abilities.iter().any(
-                |a| matches!(a, Ability::Activated { cost, .. } if cost.remove_x && !cost.mana.has_x()),
+                |a| matches!(a, Ability::Activated { cost, .. } if (cost.remove_x || cost.remove_all) && !cost.mana.has_x()),
             )
+            // Or a removal of every counter of a kind as an effect ("Remove
+            // all charge counters from this artifact. Add one mana of any
+            // color for each charge counter removed this way.").
+            && !format!("{:?}", card.abilities).contains("count: N(4294967295)")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
@@ -3164,11 +3168,14 @@ impl Compiler<'_> {
             StaticCond::YourLifeExactly(n) => StaticCondition::YourLifeExactly(*n),
             StaticCond::LifeAtMostHalfStarting => StaticCondition::LifeAtMostHalfStarting,
             StaticCond::OpponentPoisonAtLeast(n) => StaticCondition::OpponentPoisonAtLeast(*n),
-            StaticCond::SourceCounters { kind, n, at_least } => StaticCondition::SourceCounters {
-                kind: *kind,
-                n: *n,
-                at_least: *at_least,
-            },
+            StaticCond::SourceCounters { kind, n, at_least }
+            | StaticCond::SourceCountersNamed { kind, n, at_least } => {
+                StaticCondition::SourceCounters {
+                    kind: *kind,
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
             StaticCond::SourceCountersFewerThan { kind, n } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: n - 1,
@@ -4221,7 +4228,8 @@ impl Compiler<'_> {
             remove_from_creature: c.remove_from_creature,
             remove_among: c.remove_among.as_ref().map(|f| Box::new(self.filter(f))),
             sacrifice_any: c.sacrifice_any,
-            remove_x: c.remove_x,
+            remove_x: c.remove_x || c.remove_all,
+            remove_all: c.remove_all,
             different_names: c.different_names,
             untap: c.untap,
             chosen: c.chosen,
@@ -5176,6 +5184,20 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
+            Effect::RemoveAllWorded { kind, to, .. } => out.push(CoreEffect::RemoveCounters {
+                kind: *kind,
+                count: Num::N(antikythera_core::card::REMOVE_ALL),
+                to: r(*to),
+            }),
+            Effect::RandomCounterKind { kinds, to } => {
+                out.push(CoreEffect::RandomCounterKind {
+                    kinds: kinds.clone(),
+                    to: r(*to),
+                });
+            }
+            Effect::AddOrRemoveEachKind { to } => {
+                out.push(CoreEffect::AddOrRemoveEachKind { to: r(*to) });
+            }
             Effect::AddCounterChosen { to } => {
                 out.push(CoreEffect::AddCounterChosen { to: r(*to) });
             }

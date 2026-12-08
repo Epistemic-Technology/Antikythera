@@ -5033,6 +5033,56 @@ pub enum CounterKind {
     Peace,
     /// A haste counter (CR 122.1b): the permanent has haste.
     Haste,
+    /// An exalted counter (CR 122.1b): the permanent has exalted (Emissary
+    /// of Soulfire).
+    Exalted,
+    /// Named counters with no rules of their own (CR 122.1), added for
+    /// the twenty-seventh wave's cards.
+    Muster,
+    Feather,
+    Filibuster,
+    Gem,
+    Unity,
+    Bounty,
+    Acorn,
+    Velocity,
+    Egg,
+    Hope,
+    Gold,
+    Bloodline,
+    Study,
+    Bribery,
+    Ritual,
+    Task,
+    Tower,
+    Pressure,
+    Hoofprint,
+    Doom,
+    Harmony,
+    Corpse,
+    Eyeball,
+    Ghostform,
+    Awakening,
+    Hatchling,
+    Eon,
+    Mannequin,
+    Foreshadow,
+    Influence,
+    Palliation,
+    Phylactery,
+    Plague,
+    Isolation,
+    Night,
+    Training,
+    Book,
+    Prey,
+    Enlightened,
+    Knowledge,
+    Rejection,
+    Phyresis,
+    Invitation,
+    Petrification,
+    Ember,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -5086,7 +5136,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 95] = [
+    pub const NAMED: [(&'static str, CounterKind); 141] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5182,6 +5232,52 @@ impl CounterKind {
         ("promotion", CounterKind::Promotion),
         ("peace", CounterKind::Peace),
         ("haste", CounterKind::Haste),
+        ("muster", CounterKind::Muster),
+        ("feather", CounterKind::Feather),
+        ("filibuster", CounterKind::Filibuster),
+        ("gem", CounterKind::Gem),
+        ("unity", CounterKind::Unity),
+        ("bounty", CounterKind::Bounty),
+        ("acorn", CounterKind::Acorn),
+        ("velocity", CounterKind::Velocity),
+        ("egg", CounterKind::Egg),
+        ("hope", CounterKind::Hope),
+        ("gold", CounterKind::Gold),
+        ("bloodline", CounterKind::Bloodline),
+        ("exalted", CounterKind::Exalted),
+        ("study", CounterKind::Study),
+        ("bribery", CounterKind::Bribery),
+        ("ritual", CounterKind::Ritual),
+        ("task", CounterKind::Task),
+        ("tower", CounterKind::Tower),
+        ("pressure", CounterKind::Pressure),
+        ("hoofprint", CounterKind::Hoofprint),
+        ("doom", CounterKind::Doom),
+        ("harmony", CounterKind::Harmony),
+        ("corpse", CounterKind::Corpse),
+        ("eyeball", CounterKind::Eyeball),
+        ("ghostform", CounterKind::Ghostform),
+        ("awakening", CounterKind::Awakening),
+        ("hatchling", CounterKind::Hatchling),
+        ("eon", CounterKind::Eon),
+        ("mannequin", CounterKind::Mannequin),
+        ("foreshadow", CounterKind::Foreshadow),
+        ("influence", CounterKind::Influence),
+        ("palliation", CounterKind::Palliation),
+        ("phylactery", CounterKind::Phylactery),
+        ("plague", CounterKind::Plague),
+        ("isolation", CounterKind::Isolation),
+        ("night", CounterKind::Night),
+        ("training", CounterKind::Training),
+        ("book", CounterKind::Book),
+        ("prey", CounterKind::Prey),
+        ("enlightened", CounterKind::Enlightened),
+        ("knowledge", CounterKind::Knowledge),
+        ("rejection", CounterKind::Rejection),
+        ("phyresis", CounterKind::Phyresis),
+        ("invitation", CounterKind::Invitation),
+        ("petrification", CounterKind::Petrification),
+        ("ember", CounterKind::Ember),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -5268,6 +5364,12 @@ impl CounterKind {
             })
     }
 
+    /// Whether it is a keyword counter for a triggered keyword (CR
+    /// 122.1b: exalted, decayed): `GameState::trigger_counters`.
+    pub const fn triggers(self) -> bool {
+        matches!(self, CounterKind::Exalted | CounterKind::Decayed)
+    }
+
     /// The keyword a keyword counter grants (CR 122.1b).
     pub const fn keyword(self) -> Option<Keyword> {
         Some(match self {
@@ -5284,6 +5386,7 @@ impl CounterKind {
             CounterKind::DoubleStrike => Keyword::DoubleStrike,
             CounterKind::Decayed => Keyword::Decayed,
             CounterKind::Haste => Keyword::Haste,
+            CounterKind::Exalted => Keyword::Exalted,
             _ => return None,
         })
     }
@@ -6007,6 +6110,20 @@ pub enum Effect {
     /// of a kind the controller chooses among those on it (none if it has
     /// none).
     AddCounterChosen {
+        to: Recipient,
+    },
+    /// "For each kind of counter on target permanent, put another counter
+    /// of that kind on it or remove one from it." (Quarry Hauler): a
+    /// choice for each kind on it as it resolves.
+    AddOrRemoveEachKind {
+        to: Recipient,
+    },
+    /// "choose a kind of counter at random that this creature doesn't
+    /// have on it from among flying, ..., and +1/+1. Put a counter of
+    /// that kind on this creature." (Crystalline Giant): one of `kinds`
+    /// the recipient has none of, at random (none if it has them all).
+    RandomCounterKind {
+        kinds: Vec<CounterKind>,
         to: Recipient,
     },
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
@@ -8652,6 +8769,7 @@ impl Effect {
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
+                | Effect::AddOrRemoveEachKind { .. }
                 // "Remove two time counters from target permanent or
                 // suspended card": the last one off lets its owner cast it
                 // (CR 702.62a).
@@ -8692,6 +8810,13 @@ impl Effect {
                 // it resolves (Bioshift; it panicked outside a "you may").
                 | Effect::MoveCounters {
                     count: Some(MOVE_ANY_NUMBER),
+                    ..
+                }
+                // "Move a counter from target creature onto a second
+                // target creature": which kind is asked (Leech Bonder).
+                | Effect::MoveCounters {
+                    kind: None,
+                    count: Some(_),
                     ..
                 }
                 | Effect::ExileFromHand { .. }
@@ -9304,6 +9429,9 @@ pub enum PlayerStaticKind {
     /// "You have shroud." (CR 702.18c): the controller can't be the target
     /// of spells or abilities.
     Shroud,
+    /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
+    /// 122.1f): poison counters given to the controller aren't.
+    CantGetPoison,
     /// "You have protection from each of your opponents." (CR 702.16j,
     /// 702.16b-e): the controller can't be targeted, enchanted, or dealt
     /// damage by anything an opponent controls.
@@ -10253,6 +10381,9 @@ pub enum Replacement {
     Triple,
     /// That many plus one counters; that much life plus 1.
     PlusOne,
+    /// "that many -1/-1 counters minus one are put on it instead" (Vizier
+    /// of Remedies): counters only, none from one.
+    MinusOne,
     /// "those tokens plus a 1/1 green Frog creature token are created
     /// instead" (Quina); `that_many`: "plus that many ... tokens"
     /// (Chatterfang).
@@ -12065,6 +12196,11 @@ pub struct Cost {
     /// activated, at most the source's counters of that kind.
     #[serde(default)]
     pub remove_x: bool,
+    /// "Remove all charge counters from this artifact" (with `remove_x`):
+    /// X is every counter of that kind on the source, none included
+    /// (Relic Amulet, Jar of Eyeballs).
+    #[serde(default)]
+    pub remove_all: bool,
     /// "Sacrifice three artifact tokens with different names"
     /// (Transmutation Font; CR 201.2): no two of the `count` chosen
     /// permanents share a name.
@@ -12258,6 +12394,7 @@ impl Cost {
             remove_among: None,
             sacrifice_any: 0,
             remove_x: false,
+            remove_all: false,
             different_names: false,
             untap: false,
         }

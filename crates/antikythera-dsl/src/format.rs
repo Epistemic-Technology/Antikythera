@@ -1678,6 +1678,12 @@ impl Fmt {
                     self.recipient(*from, t),
                     self.recipient(*to, t)
                 ),
+                (None, Some(n)) => format!(
+                    "move {n} {} from {} onto {}",
+                    if *n == 1 { "counter" } else { "counters" },
+                    self.recipient(*from, t),
+                    self.recipient(*to, t)
+                ),
                 _ => format!(
                     "move all counters from {} onto {}",
                     self.recipient(*from, t),
@@ -2883,6 +2889,12 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
+            Effect::RemoveAllWorded { kind, to, all } => format!(
+                "remove all {} from {} worded {}them",
+                counter(*kind, Num::N(2)),
+                self.recipient(*to, t),
+                if *all { "all of " } else { "" }
+            ),
             Effect::RemoveCounters { kind, count, to } => format!(
                 "remove {} {} from {}",
                 if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
@@ -2895,6 +2907,21 @@ impl Fmt {
             ),
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
+            }
+            Effect::RandomCounterKind { kinds, to } => format!(
+                "random counter kind on {} from {}",
+                self.recipient(*to, t),
+                kinds
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Effect::AddOrRemoveEachKind { to } => {
+                format!(
+                    "add or remove counter of each kind on {}",
+                    self.recipient(*to, t)
+                )
             }
             Effect::AddCounterChosen { to } => {
                 format!(
@@ -6995,6 +7022,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::TokensInstead { .. } => "that many \"\"".to_string(),
         Outcome::ShuffleIntoLibrary => "shuffle into library".to_string(),
         Outcome::PlusOne => "plus one".to_string(),
+        Outcome::MinusOne => "minus one".to_string(),
         Outcome::PlusN { n, to_that } => {
             format!("plus {n}{}", if *to_that { " to that" } else { "" })
         }
@@ -7717,9 +7745,11 @@ fn filter_one(f: &Filter) -> String {
         Some(antikythera_core::card::CounterQual::NoCounters) => {
             words.push("with no counters".to_string())
         }
-        Some(antikythera_core::card::CounterQual::Without(k)) => {
-            words.push(format!("that doesn't have {} counter", k.name()));
-        }
+        Some(antikythera_core::card::CounterQual::Without(k)) => match f.counter_without {
+            1 => words.push(format!("without {} counter", k.name())),
+            2 => words.push(format!("with no {} counters", k.name())),
+            _ => words.push(format!("that doesn't have {} counter", k.name())),
+        },
         None => {}
     }
     if f.status.has_modular {
@@ -9629,8 +9659,19 @@ fn cost_text(c: &Cost) -> String {
             },
             CostItem::RemoveCounters if c.remove_among.is_some() => {
                 if let (Some((k, n)), Some(f)) = (c.remove_counters, &c.remove_among) {
-                    let what = counter(k, Num::N(n));
-                    parts.push(format!("remove {n} {what} from among {}", filter(f)));
+                    if c.remove_one_or_more {
+                        let what = counter(k, Num::X);
+                        parts.push(format!(
+                            "remove one or more {what} from among {}",
+                            filter(f)
+                        ));
+                    } else if c.remove_x {
+                        let what = counter(k, Num::X);
+                        parts.push(format!("remove X {what} from among {}", filter(f)));
+                    } else {
+                        let what = counter(k, Num::N(n));
+                        parts.push(format!("remove {n} {what} from among {}", filter(f)));
+                    }
                 }
             }
             CostItem::RemoveCounters => {
@@ -9640,7 +9681,9 @@ fn cost_text(c: &Cost) -> String {
                     } else {
                         "this"
                     };
-                    if c.remove_any {
+                    if c.remove_all {
+                        parts.push(format!("remove all {} from {from}", counter(k, Num::X)));
+                    } else if c.remove_any {
                         parts.push(format!(
                             "remove any number {} from {from}",
                             counter(k, Num::X)
@@ -10334,6 +10377,15 @@ fn static_cond(c: &StaticCond) -> String {
             n,
             at_least: true,
         } => format!("this has {n} or more counters"),
+        StaticCond::SourceCountersNamed { kind, n, at_least } => {
+            if *at_least {
+                format!("this has {n} or more {} counters named", kind.name())
+            } else if *n > 0 {
+                format!("this has {n} or fewer {} counters named", kind.name())
+            } else {
+                format!("this has no {} counters named", kind.name())
+            }
+        }
         StaticCond::SourceCounters { kind, n, at_least } => {
             if *at_least {
                 format!("this has {n} or more {} counters", kind.name())
@@ -12859,6 +12911,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::CantPlayLands(ps) => format!("{} can't play lands", cant_players_word(*ps)),
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
+                K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Opponents) => {
                     "enchanted can't be targeted by opponents".to_string()

@@ -524,6 +524,7 @@ impl GameState {
         };
         let counters = self.entering_counters(def, to, enter, life_symbols);
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
+        self.trigger_counters |= counters.iter().any(|(k, _)| k.triggers());
         // CR 614.12: "As this enters, choose ..." is chosen before it
         // enters, by the player it enters under.
         let early = self
@@ -2068,6 +2069,14 @@ impl GameState {
         if n == 0 {
             return;
         }
+        // "You can't get poison counters." (Melira, Sylvok Outcast).
+        if self.player_static_sources > 0
+            && self
+                .player_statics()
+                .any(|(who, kind)| who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
+        {
+            return;
+        }
         let n = by.map_or(n, |b| n.saturating_mul(self.player_counter_factor(b)));
         self.player_mut(p).poison += n;
         self.cbump();
@@ -2563,6 +2572,7 @@ impl GameState {
         let before = o.counters(kind);
         o.add_counters(kind, n);
         self.shield_counters |= kind == CounterKind::Shield;
+        self.trigger_counters |= kind.triggers();
         let by = self.effect_controller.unwrap_or(o.controller);
         let on = o.controller;
         // "During any turn you put a lore counter on this Saga".

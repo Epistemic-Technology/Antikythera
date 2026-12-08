@@ -2689,6 +2689,11 @@ pub struct GameState {
     /// (CR 122.1c; never cleared): with one, another replacement of
     /// damage or destruction may meet the counter's.
     pub shield_counters: bool,
+    /// Whether a keyword counter for a triggered keyword (an exalted
+    /// counter, CR 122.1b) has been put on a permanent this game (never
+    /// cleared): with one, trigger detection looks at every permanent's
+    /// keywords, as it does once abilities may have been granted.
+    pub trigger_counters: bool,
     /// How many times a permanent has become prepared this game (CR
     /// 722.3a), never decreased: with none, priority skips looking for
     /// prepared permanents.
@@ -4170,7 +4175,7 @@ impl GameState {
 
     /// The player-level static abilities in force: each with its
     /// source's controller (CR 611.3a: a condition is judged for them).
-    fn player_statics(
+    pub(crate) fn player_statics(
         &self,
     ) -> impl Iterator<Item = (PlayerId, crate::card::PlayerStaticKind)> + '_ {
         self.player_statics_of().map(|(p, k, _)| (p, k))
@@ -6657,6 +6662,25 @@ impl GameState {
     /// "Remove two +1/+1 counters from among artifacts you control" cost
     /// takes counters of `k` from, and how many each: `n` in all, from the
     /// one with the most first; `None` if they have fewer than `n`.
+    /// How many counters of `kind` the permanents `p` controls matching
+    /// `among` have together ("Remove X +1/+1 counters from among
+    /// creatures you control": X at most this).
+    pub fn counters_among_total(
+        &self,
+        p: PlayerId,
+        among: &crate::card::ObjFilter,
+        kind: CounterKind,
+        except: ObjId,
+    ) -> u32 {
+        self.permanents_of(p)
+            .filter(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|ch| among.matches(*id, p, &ch, Some(except), Some(p)))
+            })
+            .map(|id| self.objects[id].counters(kind))
+            .sum()
+    }
+
     pub fn counters_among(
         &self,
         p: PlayerId,
