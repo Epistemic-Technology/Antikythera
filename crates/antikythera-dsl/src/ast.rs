@@ -7365,6 +7365,18 @@ pub enum Effect {
     BecomeBlocked {
         what: Recipient,
     },
+    /// `<grant> if you control creature with flying same for first strike,
+    /// trample`: "... gains flying until end of turn if you control a
+    /// creature with flying. The same is true for first strike and
+    /// trample." (Thunderous Orator): the conditional grant once for each
+    /// keyword, the keyword put in both the grant and the condition.
+    /// `same has for ...`: the condition printed "if a creature you
+    /// control has first strike" (Odric, Lunarch Marshal). Wording only.
+    SameFor {
+        base: Box<Effect>,
+        keywords: Vec<Keyword>,
+        has: bool,
+    },
     Grant {
         keywords: Vec<Keyword>,
         to: Recipient,

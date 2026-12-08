@@ -19921,6 +19921,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(format!("{body} if {cond}"))
         }
+        // "... if you control a creature with flying. The same is true for
+        // first strike and trample." (Thunderous Orator).
+        Effect::SameFor {
+            base,
+            keywords,
+            has,
+        } => {
+            let mut c = clause(base, ctx);
+            // "if a creature you control has first strike" (Odric).
+            if *has {
+                for (from, to) in [
+                    ("if you control a creature with ", "if a creature you control has "),
+                    ("if you control an creature with ", "if a creature you control has "),
+                ] {
+                    c.text = c.text.replace(from, to);
+                }
+            }
+            let _ = write!(
+                c.tail,
+                ". The same is true for {}",
+                keywords_list(keywords)
+            );
+            c
+        }
         // "It also gets +1/+0 until end of turn if you control a Mouse."
         Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
             let cond = static_cond_text(c, ctx.card);

@@ -9366,6 +9366,18 @@ impl P {
             self.pos += 1;
             let cond = self.static_cond()?;
             let first = Effect::IfCondition(cond, vec![s], crate::ast::IfWording::After);
+            // `same for first strike, trample`: "The same is true for first
+            // strike and trample." (Thunderous Orator).
+            let has = self.at_words(&["same", "has", "for"]);
+            if has || self.at_words(&["same", "for"]) {
+                self.pos += if has { 3 } else { 2 };
+                let keywords = self.keyword_list()?;
+                return Ok(Sentence::new(vec![Effect::SameFor {
+                    base: Box::new(first),
+                    keywords,
+                    has,
+                }]));
+            }
             // `deal 3 damage to ... if spent {R} and deal 3 damage to ...
             // if spent {G}`: "Firespout deals 3 damage to ... if {R} was
             // spent to cast this spell and 3 damage to ... if {G} was spent

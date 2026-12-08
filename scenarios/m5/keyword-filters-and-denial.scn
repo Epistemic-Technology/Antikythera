@@ -232,6 +232,35 @@ scenario "Rooting Moloch can't exile a card without cycling" {
   assert graveyard A contains "Grizzly Bears"
 }
 
+scenario "Thunderous Orator gains each listed keyword a creature you control has" {
+  battlefield A: "Thunderous Orator", "Serra Angel", "White Knight"
+  turn 1 A: attack "Thunderous Orator"
+  run_to turn 1 declare_blockers
+  assert has "Thunderous Orator" flying
+  assert has "Thunderous Orator" first_strike
+  assert has not "Thunderous Orator" trample
+  assert has not "Thunderous Orator" lifelink
+}
+
+scenario "Thunderous Orator gains nothing alone" {
+  battlefield A: "Thunderous Orator"
+  turn 1 A: attack "Thunderous Orator"
+  run_to turn 1 declare_blockers
+  assert has not "Thunderous Orator" flying
+  assert has not "Thunderous Orator" first_strike
+}
+
+scenario "Odric shares the keywords of creatures you control at the beginning of combat" {
+  battlefield A: "Odric, Lunarch Marshal", "Serra Angel", "Grizzly Bears"
+  battlefield B: "White Knight"
+  run_to turn 1 declare_attackers
+  assert has "Grizzly Bears" flying
+  assert has "Grizzly Bears" vigilance
+  assert has "Odric, Lunarch Marshal" flying
+  assert has not "Grizzly Bears" first_strike
+  assert has not "White Knight" flying
+}
+
 scenario "Cast Through Time: no rebound for a creature spell" {
   battlefield A: "Cast Through Time", 2 "Forest"
   hand A: "Grizzly Bears"

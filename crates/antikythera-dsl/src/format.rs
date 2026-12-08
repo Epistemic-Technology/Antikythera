@@ -5287,6 +5287,18 @@ impl Fmt {
             Effect::IfCondition(c, inner, crate::ast::IfWording::After) => {
                 format!("{} if {}", self.line(inner, t), static_cond(c))
             }
+            Effect::SameFor {
+                base,
+                keywords: ks,
+                has,
+            } => {
+                format!(
+                    "{} same {}for {}",
+                    self.line(&[Sentence::new(vec![(**base).clone()])], t),
+                    if *has { "has " } else { "" },
+                    keywords(ks)
+                )
+            }
             Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
                 format!("{} also if {}", self.line(inner, t), static_cond(c))
             }
