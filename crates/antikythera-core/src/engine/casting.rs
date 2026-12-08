@@ -7116,7 +7116,7 @@ impl GameState {
         let base = self.spell_requirements(spell, 0);
         let mut out = vec![0];
         for mask in 1..=3u32 {
-            let mut req = base.clone();
+            let mut req = base;
             if mask & 1 != 0 {
                 req.add(&k1.requirements(0));
             }

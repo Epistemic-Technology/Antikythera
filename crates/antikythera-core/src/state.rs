@@ -6873,6 +6873,7 @@ impl GameState {
 
     /// `condition_now` for an ability that `trigger_obj` triggered: "that
     /// spell" in a condition is that object (CR 603.4).
+    #[allow(clippy::too_many_lines)] // one branch per kind of "that"
     pub fn condition_for(
         &self,
         cond: &crate::card::StaticCondition,

@@ -4833,6 +4833,7 @@ pub enum SpentKind {
 /// rider happens when the player can afford it. All zero for ordinary
 /// cards, whose casts record nothing.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // one per kind of rider
 pub struct SpentUse {
     /// Mana of each color (`Color as usize`) a condition wants.
     pub colors: [u8; 5],
@@ -17528,6 +17529,7 @@ impl Builder {
     }
 
     /// "Kicker {R} and/or {W}": the second kicker (CR 702.33f).
+    #[must_use]
     pub fn kicker2(mut self, cost: ManaCost) -> Self {
         self.0.kicker2 = Some(Box::new(cost));
         self
