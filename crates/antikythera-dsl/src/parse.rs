@@ -3206,6 +3206,28 @@ impl P {
                     antikythera_core::card::NameBan::Cast,
                 ))
             }
+            // `spells with same name as exiled card can't be cast [by
+            // opponents]`, `... as card exiled with this ...`
+            // (`PlayerStaticKind::ExiledName`).
+            "spells" if self.at_words(&["spells", "with", "same", "name", "as"]) => {
+                self.pos += 5;
+                let any = if self.eat_words(&["exiled", "card"]) {
+                    false
+                } else {
+                    self.expect_words(&["card", "exiled", "with", "this"])?;
+                    true
+                };
+                self.expect_words(&["can't", "be", "cast"])?;
+                let players = if self.eat_words(&["by", "opponents"]) {
+                    antikythera_core::card::RulePlayers::Opponents
+                } else {
+                    antikythera_core::card::RulePlayers::Each
+                };
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExiledName {
+                    players,
+                    any,
+                })
+            }
             "spells"
                 if self.at_words(&["spells", "and", "abilities", "can't", "be", "countered"]) =>
             {
@@ -16953,6 +16975,14 @@ impl P {
             }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
+            // `ban name of <what> for owner until your next turn`
+            // (`Effect::BanOwnerName`).
+            "ban" if self.at_words(&["name", "of"]) => {
+                self.pos += 2;
+                let what = self.recipient()?;
+                self.expect_words(&["for", "owner", "until", "your", "next", "turn"])?;
+                Ok(Effect::BanOwnerName { what })
+            }
             "ban" if self.at_words(&["chosen", "name", "until", "your", "next", "turn"]) => {
                 self.pos += 6;
                 let opponents = if self.eat_words(&["your", "opponents"]) {

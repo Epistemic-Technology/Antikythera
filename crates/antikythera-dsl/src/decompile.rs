@@ -1694,6 +1694,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::Tap { to } => Effect::Tap { to: vec![r(*to)] },
             CoreEffect::TapOrUntap { to } => Effect::TapOrUntap { to: r(*to) },
+            CoreEffect::BanOwnerName { what } => Effect::BanOwnerName { what: r(*what) },
             CoreEffect::ExileSameName { what, any, draw } => Effect::ExileSameName {
                 what: r(*what),
                 any: *any,

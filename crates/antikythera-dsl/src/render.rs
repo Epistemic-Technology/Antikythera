@@ -15916,6 +15916,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Until your next turn, your opponents can't cast spells with the
         // chosen name."
+        // "That creature's owner can't cast spells with the same name as
+        // that creature until your next turn." (Reflector Mage).
+        Effect::BanOwnerName { what } => {
+            let o = match what {
+                Recipient::Target(i) if *i < ctx.targets.len() => {
+                    ctx.target_mentioned[*i] = true;
+                    format!("that {}", target_noun(&ctx.targets[*i]))
+                }
+                other => ctx.obj(*other),
+            };
+            Clause::imperative(format!(
+                "{o}'s owner can't cast spells with the same name as {o} until your next turn"
+            ))
+        }
         Effect::BanChosenName {
             opponents,
             lands,
@@ -36373,6 +36387,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                 }
                 .to_string(),
+                K::ExiledName { players, any } => format!(
+                    "{} can't cast spells with the same name as {}",
+                    if *players == antikythera_core::card::RulePlayers::Opponents {
+                        "your opponents"
+                    } else {
+                        "players"
+                    },
+                    if *any {
+                        format!("a card exiled with {}", this_ref(card))
+                    } else {
+                        "the exiled card".to_string()
+                    }
+                ),
                 K::CantLose => {
                     "you can't lose the game and your opponents can't win the game".to_string()
                 }

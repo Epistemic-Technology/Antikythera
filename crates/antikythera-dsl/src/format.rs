@@ -3280,6 +3280,10 @@ impl Fmt {
                     }
                 }
             ),
+            Effect::BanOwnerName { what } => format!(
+                "ban name of {} for owner until your next turn",
+                self.recipient(*what, t)
+            ),
             Effect::BanChosenName {
                 opponents,
                 lands,
@@ -13479,6 +13483,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     }
                 }
                 .to_string(),
+                K::ExiledName { players, any } => format!(
+                    "spells with same name as {} can't be cast{}",
+                    if *any { "card exiled with this" } else { "exiled card" },
+                    if *players == antikythera_core::card::RulePlayers::Opponents {
+                        " by opponents"
+                    } else {
+                        ""
+                    }
+                ),
                 K::CantLose => "you can't lose the game".to_string(),
                 K::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,

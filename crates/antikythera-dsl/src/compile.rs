@@ -5605,6 +5605,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::Sacrifice { what: r(*what) });
             }
             Effect::TapOrUntap { to } => out.push(CoreEffect::TapOrUntap { to: r(*to) }),
+            Effect::BanOwnerName { what } => out.push(CoreEffect::BanOwnerName { what: r(*what) }),
             Effect::ExileSameName { what, any, draw } => {
                 out.push(CoreEffect::ExileSameName {
                     what: r(*what),
@@ -12871,6 +12872,19 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     // "the exiled cards used to craft it" (CR 702.167c): the materials
     // are linked to the permanent the craft ability returned.
     if def.oracle_text.contains("used to craft") {
+        def.links_exile = true;
+    }
+    // "Your opponents can't cast spells with the same name as the exiled
+    // card." (Ixalan's Binding): what its abilities exile.
+    if def.abilities.iter().any(|a| {
+        matches!(
+            a,
+            AbilityDef::PlayerStatic {
+                kind: antikythera_core::card::PlayerStaticKind::ExiledName { .. },
+                ..
+            }
+        )
+    }) {
         def.links_exile = true;
     }
     // "Add one mana of any of the exiled cards' colors." (Pit of

@@ -1449,6 +1449,9 @@ pub struct NameRule {
     pub until: PlayerId,
     pub opponents: bool,
     pub lands: bool,
+    /// Only this player (`Effect::BanOwnerName`: "That creature's owner
+    /// can't cast ...").
+    pub only: Option<PlayerId>,
 }
 
 /// "You control target opponent during their next turn." (CR 723): the
@@ -4585,13 +4588,27 @@ impl GameState {
     pub fn name_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
         let name = &self.pool.get(def).name;
         (self.player_static_sources > 0
-            && self.name_bans().any(|(ban, d)| {
+            && (self.name_bans().any(|(ban, d)| {
                 ban == crate::card::NameBan::Cast && self.pool.get(d).name == *name
-            }))
+            }) || self.player_statics_of().any(|(who, kind, src)| {
+                // "Your opponents can't cast spells with the same name as
+                // the exiled card." (CR 607.2a): a card exiled face down
+                // has no name (CR 406.3a).
+                matches!(kind, crate::card::PlayerStaticKind::ExiledName { players, .. }
+                    if self.rule_players_include(players, who, src, p))
+                    && self.exiled_with(src).any(|c| {
+                        let o = &self.objects[c];
+                        !o.exiled_face_down() && self.pool.get(o.def).name == *name
+                    })
+            })))
             || self
                 .name_rules
                 .iter()
-                .any(|r| (!r.opponents || r.until != p) && self.pool.get(r.name).name == *name)
+                .any(|r| {
+                    (!r.opponents || r.until != p)
+                        && r.only.is_none_or(|o| o == p)
+                        && self.pool.get(r.name).name == *name
+                })
     }
 
     /// Whether a land with `def`'s name can't be played: "lands with the

@@ -19292,7 +19292,34 @@ impl GameState {
                         until: ctx.controller,
                         opponents: *opponents,
                         lands: *lands,
+                        only: None,
                     });
+                    self.bump();
+                }
+            }
+            Effect::BanOwnerName { what } => {
+                // CR 608.2h: the name and owner as it last existed, after
+                // it was returned to a hand.
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let Some((owner, def)) = self
+                        .objects
+                        .get(id)
+                        .map(|o| (o.owner, o.def))
+                        .or_else(|| self.lki.get(&id).map(|l| (l.object.owner, l.object.def)))
+                    else {
+                        continue;
+                    };
+                    let rule = crate::state::NameRule {
+                        name: def,
+                        until: ctx.controller,
+                        opponents: false,
+                        lands: false,
+                        only: Some(owner),
+                    };
+                    self.name_rules.push(rule);
                     self.bump();
                 }
             }
