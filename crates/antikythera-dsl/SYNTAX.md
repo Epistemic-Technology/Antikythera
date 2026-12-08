@@ -4128,9 +4128,15 @@ Equipment to the amassed Army"), `create 2 "Soldier"`,
 `create 1 tapped and attacking "..."` ("create a ... token that's tapped
 and attacking", "... tokens that are tapped and attacking"; one token with
 a quoted ability is "create a tapped and attacking 1/1 red Devil creature
-token with \"...\"", Pugnacious Pugilist: CR 508.4, never
+token with \"...\"", Pugnacious Pugilist; a sized one is "Create a
+tapped and attacking X/X green Dinosaur creature token with trample, where
+X is ...", Ghalta and Mavren; a legendary named one "create Ragavan, a
+legendary 2/1 red Monkey creature token. Ragavan enters tapped and
+attacking.", Kari Zev: CR 508.4, never
 declared as attackers; they attack what the source is attacking, else an
-opponent; likewise `put Soldier creature card from hand onto battlefield
+opponent; `create 2 attacking "..."` likewise attacking but untapped,
+"create two 4/4 white Angel creature tokens with flying and vigilance that
+are attacking" (Parhelion II); likewise `put Soldier creature card from hand onto battlefield
 tapped and attacking`, `return target creature card from your graveyard to
 battlefield tapped and attacking`, `return this to battlefield tapped and
 attacking` from the graveyard, and `put target 1 onto battlefield under your

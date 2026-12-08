@@ -3364,7 +3364,8 @@ impl Fmt {
                     match (*tapped, *attacking) {
                         (true, true) => " tapped and attacking",
                         (true, false) => " tapped",
-                        _ => "",
+                        (false, true) => " attacking",
+                        (false, false) => "",
                     }
                 );
                 if *it_has {

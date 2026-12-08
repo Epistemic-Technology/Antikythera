@@ -19263,7 +19263,13 @@ impl P {
                 let count = self.num()?;
                 self.created_at = (count == Num::N(1)).then_some(self.targets.len());
                 let tapped = self.eat_word("tapped");
-                let attacking = tapped && self.eat_words(&["and", "attacking"]);
+                // `create 2 attacking "..."`: "tokens ... that are
+                // attacking", untapped (Parhelion II, CR 508.4).
+                let attacking = if tapped {
+                    self.eat_words(&["and", "attacking"])
+                } else {
+                    self.eat_word("attacking")
+                };
                 let token = self.string()?;
                 self.eat_word("token");
                 self.eat_word("tokens");
