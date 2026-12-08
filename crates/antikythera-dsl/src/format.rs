@@ -1627,6 +1627,9 @@ impl Fmt {
             Effect::Shuffle {
                 who, have: true, ..
             } => format!("have {} shuffle", self.recipient(*who, t)),
+            Effect::Shuffle {
+                who, rest: true, ..
+            } => format!("{} shuffles the rest", self.recipient(*who, t)),
             // `shuffle then scry 1` (Peregrination).
             Effect::Shuffle {
                 who: Recipient::You,
@@ -2047,6 +2050,7 @@ impl Fmt {
                     CardWords::TheRevealed => "the revealed",
                     CardWords::TheRest => "the rest",
                     CardWords::OtherRevealed => "all other revealed",
+                    CardWords::NoncreatureRevealed => "all noncreature revealed",
                     CardWords::TheNonland => "the nonland card",
                     CardWords::TheCreature => "the creature card",
                     CardWords::ExiledUnlessCast => {
@@ -7461,8 +7465,9 @@ pub fn filter(f: &Filter) -> String {
         if let Some(rest) = attacking_blocking_or_tapped(&base, alt) {
             return format!("attacking or blocking or tapped {}", filter(&rest));
         }
-        if let Some(k) = keyword_alternative(&base, alt) {
-            return format!("{} or {}", filter_one(&base), keyword_name(k));
+        if let Some(ks) = keyword_alternative(&base, alt) {
+            let names: Vec<&str> = ks.iter().map(|k| keyword_name(*k)).collect();
+            return format!("{} or {}", filter_one(&base), names.join(" or "));
         }
         // "another creature or an artifact": only the first side is
         // other.
@@ -7783,6 +7788,9 @@ fn filter_one(f: &Filter) -> String {
         None => {}
     }
     match f.status.counter {
+        Some(antikythera_core::card::CounterQual::Any) if f.counter_some => {
+            words.push("with some counters".to_string());
+        }
         Some(antikythera_core::card::CounterQual::Any) if f.counter_many => {
             words.push("with counters".to_string());
         }
@@ -8330,13 +8338,27 @@ pub fn factor_qualifiers(base: &Filter, alt: &Filter) -> (Filter, Filter) {
 
 /// "creatures with flying or reach": the two sides differ only in one
 /// keyword each; the base and the alternative keyword.
-pub fn keyword_alternative(base: &Filter, alt: &Filter) -> Option<Keyword> {
-    let (&[_], &[k]) = (base.keywords.as_slice(), alt.keywords.as_slice()) else {
-        return None;
-    };
-    let mut a = alt.clone();
-    a.keywords.clone_from(&base.keywords);
-    (a == *base && a.or.is_none()).then_some(k)
+pub fn keyword_alternative(base: &Filter, alt: &Filter) -> Option<Vec<Keyword>> {
+    // "a creature card with deathtouch, hexproof, reach, or trample"
+    // (Mwonvuli Beast Tracker): a chain of such alternatives.
+    let mut out = Vec::new();
+    let mut alt = alt;
+    loop {
+        let (&[_], &[k]) = (base.keywords.as_slice(), alt.keywords.as_slice()) else {
+            return None;
+        };
+        let mut a = alt.clone();
+        a.keywords.clone_from(&base.keywords);
+        a.or = None;
+        if a != *base {
+            return None;
+        }
+        out.push(k);
+        match alt.or.as_deref() {
+            None => return Some(out),
+            Some(next) => alt = next,
+        }
+    }
 }
 
 /// "attacking, blocking, or tapped creature": three sides differing only
