@@ -3049,6 +3049,36 @@ pub enum CountExpr {
         controller: bool,
         filter: Option<ObjFilter>,
     },
+    /// The players still in the game (CR 102.1), or with `opponents` your
+    /// opponents among them (CR 102.2: "the number of opponents you
+    /// have", "1 life for each player"). Resolving effects only.
+    Players { opponents: bool },
+    /// Cards in your library ("the number of cards in your library").
+    /// Resolving effects only.
+    CardsInLibrary,
+    /// The poison counters your opponents have, together ("for each poison
+    /// counter your opponents have", CR 122.1f). A poison change bumps the
+    /// characteristics cache (`Engine::add_poison_by`), so a static may
+    /// read it.
+    OpponentsPoison,
+    /// The colors of each affected object ("Each other multicolored
+    /// creature you control gets +1/+1 for each of its colors", CR 105.2):
+    /// in a static ability over a group, each object's own, as layer 5
+    /// left them; elsewhere the source's.
+    ItsColors,
+    /// The mana value of each affected object ("Equipped creature gets
+    /// +X/+X, where X is its mana value", Hedron Matrix), as `ItsColors`.
+    ItsManaValue,
+    /// The mana symbols of these colors in each affected object's mana
+    /// cost ("Each creature you control gets +1/+1 for each white mana
+    /// symbol in its mana cost", Light from Within; CR 107.4, a hybrid
+    /// symbol counting once), as `ItsColors`.
+    ItsSymbols(ColorSet),
+    /// The other battlefield permanents matching the filter that share a
+    /// creature type with each affected object ("for each other creature
+    /// on the battlefield that shares at least one creature type with
+    /// it", Coat of Arms; CR 205.3m, 702.73a), as `ItsColors`.
+    SharesTypeWithIt(ObjFilter),
 }
 
 /// `Effect::RemoveCounters::count` for "remove all -1/-1 counters from
@@ -3071,6 +3101,12 @@ pub enum PlayerCount {
     /// the life that player lost this turn", Gul Dukat, Colonial Prefect;
     /// `TurnEvent::LifeLost`).
     LifeLostThisTurn,
+    /// Their poison counters ("that player discards a card for each poison
+    /// counter they have", Whispering Specter; CR 122.1f).
+    Poison,
+    /// The cards they've drawn this turn ("equal to the number of cards
+    /// that player has drawn this turn", Molten Psyche; CR 121.1).
+    Drawn,
 }
 
 impl CountExpr {
@@ -3096,7 +3132,7 @@ impl CountExpr {
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
             | CountExpr::AtLeast(_, inner) => inner.reads_hand(),
-            CountExpr::Minus(a, b) => a.reads_hand() || b.reads_hand(),
+            CountExpr::Minus(a, b) | CountExpr::Sum(a, b) => a.reads_hand() || b.reads_hand(),
             _ => false,
         }
     }
@@ -3246,6 +3282,11 @@ impl CountExpr {
             | CountExpr::CountersAmong(..)
             | CountExpr::CounterKindsAmong(_)
             | CountExpr::SharingCreatureType(_)
+            | CountExpr::OpponentsPoison
+            | CountExpr::ItsColors
+            | CountExpr::ItsManaValue
+            | CountExpr::ItsSymbols(_)
+            | CountExpr::SharesTypeWithIt(_)
             | CountExpr::Const(_)
             | CountExpr::HighestLife
             | CountExpr::CardsInOpponentsHands
@@ -3319,6 +3360,8 @@ impl CountExpr {
             | CountExpr::DamageThisWay { .. }
             | CountExpr::DiscoveredMv
             | CountExpr::CounteredThisWay
+            | CountExpr::Players { .. }
+            | CountExpr::CardsInLibrary
             | CountExpr::ThoseStillExiled => false,
         }
     }
@@ -8254,6 +8297,13 @@ pub enum Effect {
     Connive {
         what: Recipient,
     },
+    /// "connives X, where X is ..." (CR 701.50e): its controller draws X
+    /// cards, then discards X cards, and it gets a +1/+1 counter for each
+    /// nonland card discarded this way.
+    ConniveN {
+        what: Recipient,
+        n: Num,
+    },
     /// The source card, in exile, may be cast (madness, rebound, suspend).
     CastExiled(ExileCast),
     /// Remove a time counter from the suspended source card; as the last
@@ -8848,6 +8898,7 @@ impl Effect {
                 | Effect::Blight(_)
                 | Effect::BlightBy { .. }
                 | Effect::Connive { .. }
+                | Effect::ConniveN { .. }
                 | Effect::CastExiled(_)
                 | Effect::CastCipherCopy
                 | Effect::CastCopy { .. }

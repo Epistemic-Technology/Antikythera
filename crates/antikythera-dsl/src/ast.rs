@@ -844,6 +844,41 @@ pub enum CountExpr {
     },
     /// `opponents attacked`: "opponents you're attacking".
     OpponentsAttacked,
+    /// `opponents you have`: "the number of opponents you have", "for
+    /// each opponent you have"; `players`: "for each player", "the number
+    /// of players" (CR 102.2: those still in the game).
+    Players { opponents: bool },
+    /// `your library`: "the number of cards in your library".
+    CardsInLibrary,
+    /// `poison counters opponents have`: "for each poison counter your
+    /// opponents have".
+    OpponentsPoison,
+    /// `its colors`: "for each of its colors" (each affected creature's
+    /// own, in a static ability over a group or an attached one).
+    ItsColors,
+    /// `its mana value`: "where X is its mana value" (each affected
+    /// creature's own, as `ItsColors`).
+    ItsManaValue,
+    /// `its white mana symbols`: "for each white mana symbol in its mana
+    /// cost" (as `ItsColors`).
+    ItsSymbols(antikythera_core::mana::Color),
+    /// `sharing type with it <filter>`: "for each other creature you
+    /// control that shares a creature type with it"; `sharing at least
+    /// one type with it <filter>`: "... that shares at least one creature
+    /// type with it" (each affected creature's own, as `ItsColors`; in a
+    /// triggered ability the triggering creature's).
+    SharesTypeWithIt { filter: Filter, at_least_one: bool },
+    /// `life opponents lost this turn`: "the total life lost by your
+    /// opponents this turn"; `life all players lost this turn`: "the
+    /// total life lost by all players this turn".
+    LifeLostBy { all: bool },
+    /// `damage to opponents this turn`: "the damage dealt to your
+    /// opponents this turn".
+    DamageToOpponentsThisTurn,
+    /// `damage to target opponent this turn` (declares the target): "the
+    /// damage dealt to target opponent this turn"; `damage to target 1
+    /// this turn`: "the damage already dealt to that player this turn".
+    DamageToTarget { n: usize, declared: bool },
     /// `attacked with this turn`: "creatures you attacked with this turn".
     AttackedWithThisTurn,
     /// `andor <expr>`: the same count, its two types joined "and/or"
@@ -1014,6 +1049,10 @@ pub enum CountExpr {
     /// player a per-player effect is acting on ("each player discards half
     /// the cards in their hand").
     Their(antikythera_core::card::PlayerCount),
+    /// `that players hand`, `that players life`: `Their` worded "the
+    /// number of cards in that player's hand" (Stormbreath Dragon), "half
+    /// that player's life total, rounded down" (Heartless Hidetsugu).
+    ThatPlayers(antikythera_core::card::PlayerCount),
     /// `opponents didn't discard 2 nonland card`: "opponent who didn't
     /// discard two nonland cards this way"; `those opponents didn't
     /// discard 1 card with mana value 4 or greater`: "of those opponents
@@ -1219,6 +1258,12 @@ pub enum CountExpr {
     },
     /// `highest life`: "the highest life total among players".
     HighestLife,
+    /// `highest life all`: `HighestLife` worded "the highest life total
+    /// among all players" (Sorin, Grim Nemesis).
+    HighestLifeAll,
+    /// `all hands`: "the total number of cards in all players' hands"
+    /// (your hand plus your opponents').
+    AllHands,
     /// `opponents hands`: "cards in your opponents' hands".
     CardsInOpponentsHands,
     /// `card types in opponents graveyards`: "card types among cards in
@@ -9037,6 +9082,12 @@ pub enum Effect {
     /// `this connives` (CR 701.50).
     Connive {
         what: Recipient,
+    },
+    /// `target attacking creature connives count where attacking
+    /// creature`: "connives X, where X is ..." (CR 701.50e).
+    ConniveN {
+        what: Recipient,
+        n: Num,
     },
     /// `dig 4 take creature card may revealing rest bottom`: "Look at the
     /// top four cards of your library. You may reveal a creature card from

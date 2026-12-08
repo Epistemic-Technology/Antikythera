@@ -1345,6 +1345,61 @@ impl GameState {
                 .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize),
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
+            CountExpr::CardsInLibrary => self.player(you).library.len(),
+            // CR 102.2: your opponents are the other players still in the
+            // game.
+            CountExpr::Players { opponents } => self
+                .players_in_game()
+                .filter(|p| !*opponents || *p != you)
+                .count(),
+            CountExpr::OpponentsPoison => {
+                return self
+                    .players_in_game()
+                    .filter(|p| *p != you)
+                    .fold(0u32, |a, p| a.saturating_add(self.player(p).poison));
+            }
+            CountExpr::ItsColors => {
+                return self
+                    .characteristics(ctx.source)
+                    .map_or(0, |c| u32::try_from(c.colors.iter().count()).unwrap_or(0));
+            }
+            CountExpr::ItsManaValue => {
+                return self
+                    .objects
+                    .get(ctx.source)
+                    .map_or(0, |o| self.mana_value(o));
+            }
+            CountExpr::ItsSymbols(colors) => self
+                .objects
+                .get(ctx.source)
+                .map_or(0, |o| self.mana_cost_of(o).devotion(*colors) as usize),
+            // "it gets +1/+0 until end of turn for each other attacking
+            // creature that shares a creature type with it" (Shared
+            // Animosity): the triggering creature, else the source.
+            CountExpr::SharesTypeWithIt(f) => {
+                let it = ctx.trigger_obj.unwrap_or(ctx.source);
+                let Some(me) = self.characteristics(it) else {
+                    return 0;
+                };
+                let f = &*self.chosen_filter(f, ctx);
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        **id != it
+                            && self.characteristics(**id).is_some_and(|c| {
+                                c.shares_creature_type(&me)
+                                    && f.matches(
+                                        **id,
+                                        self.objects[**id].controller,
+                                        &c,
+                                        Some(ctx.source),
+                                        Some(you),
+                                    )
+                            })
+                            && self.status_ok(f, **id)
+                    })
+                    .count()
+            }
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
             CountExpr::Difference(k, inner) => {
                 return k.saturating_sub(self.eval_count(inner, ctx));
@@ -1510,6 +1565,10 @@ impl GameState {
                     }
                     crate::card::PlayerCount::LifeLostThisTurn => {
                         return self.tallied(crate::card::TurnEvent::LifeLost, p);
+                    }
+                    crate::card::PlayerCount::Poison => return ps.poison,
+                    crate::card::PlayerCount::Drawn => {
+                        return self.tallied(crate::card::TurnEvent::Drew, p);
                     }
                 }
             }
@@ -24124,6 +24183,42 @@ impl GameState {
                     });
                 }
             }
+            Effect::ConniveN { what, n } => {
+                let n = self.eval_num(*n, ctx);
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else { continue };
+                    self.before_connive_or_explore(id, false);
+                    let Some(p) = self.objects.get(id).map(|o| o.controller) else {
+                        continue;
+                    };
+                    // CR 701.50e: draw X, then discard X; a counter for
+                    // each nonland card discarded this way.
+                    self.draw_n(p, n);
+                    let mut nonland = 0;
+                    for _ in 0..n {
+                        let options: Vec<Choice> = self
+                            .player(p)
+                            .hand
+                            .iter()
+                            .map(|c| Choice::Discard {
+                                card: *c,
+                                def: self.objects[*c].def,
+                            })
+                            .collect();
+                        if options.is_empty() {
+                            break;
+                        }
+                        let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                        if let Choice::Discard { card, def } = options[k] {
+                            nonland += u32::from(!self.pool.get(def).is_land());
+                            self.discard_card(p, card);
+                        }
+                    }
+                    if nonland > 0 && self.objects.contains_key(id) {
+                        self.add_counters(id, CounterKind::PlusOnePlusOne, nonland);
+                    }
+                }
+            }
             Effect::Connive { what } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else { continue };
@@ -25586,7 +25681,7 @@ impl GameState {
                 };
                 let k = kinds[i.min(kinds.len() - 1)];
                 self.remove_counters(id, k, 1);
-                for d in &dest {
+                for d in dest {
                     self.add_counters(*d, k, 1);
                 }
             }

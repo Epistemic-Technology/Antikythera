@@ -2780,6 +2780,10 @@ impl Decompiler<'_> {
             CoreEffect::BecomeSaddledTarget { what } => {
                 Effect::BecomeSaddledTarget { what: r(*what) }
             }
+            CoreEffect::ConniveN { what, n } => Effect::ConniveN {
+                what: Self::recipient(*what),
+                n: *n,
+            },
             CoreEffect::Connive { what } => Effect::Connive {
                 what: Self::recipient(*what),
             },

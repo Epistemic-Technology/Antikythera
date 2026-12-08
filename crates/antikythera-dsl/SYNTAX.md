@@ -7367,3 +7367,24 @@ Forms that change only how Oracle words what an existing form does:
 | `static enchanted: has flying, has lifelink, has protection from Vampire, +1/+1 count where ...` | "Enchanted creature has flying, lifelink, and protection from Vampires, and it gets +X/+X, where X is ..." (Katilda's Rising Dawn). |
 | `put target face-up exiled card into graveyard`, `return target exiled card with flashback you own from exile to hand` | "Put target face-up exiled card into its owner's graveyard." (Pull from Eternity), "Return target card with flashback you own from exile to your hand." (Rootcoil Creeper): wording only, an exiled-card target is always face up. |
 | `triggered at beginning of your combat if you control 3 thatare creature with toughness greater than power: transform this` | "..., if you control three or more creatures that each have toughness greater than their power, transform this creature." (Catapult Fodder). |
+
+### Counts added in the twenty-seventh wave (feature-07)
+
+| Form | Prints / meaning |
+|---|---|
+| `count equal opponents you have`, `count each players` | "the number of opponents you have", "for each player": the players still in the game (CR 102.2). Resolving effects only. |
+| `count where your library` | "the number of cards in your library". Resolving effects only. |
+| `count each poison counters opponents have` | "for each poison counter your opponents have" (CR 122.1f); a static may read it (a poison change bumps the characteristics cache). |
+| `count each their poison`, `count equal their drawn this turn` | "for each poison counter they have", "the number of cards that player has drawn this turn": the player a per-player effect acts on (`their hand` likewise). |
+| `count equal that players hand`, `count equal half down that players life` | "the number of cards in that player's hand", "half that player's life total, rounded down": `their hand` / `their life` in other words. |
+| `count equal life opponents lost this turn`, `count equal life all players lost this turn` | "the total life lost by your opponents this turn", "the total life lost by all players this turn" (CR 119.3). |
+| `count where damage to opponents this turn` | "the damage dealt to your opponents this turn". |
+| `count equal damage to target opponent this turn` | "the damage dealt to target opponent this turn": declares the target; `damage to target 1 this turn` is "the damage already dealt to that player this turn". |
+| `count each its colors`, `count where its mana value`, `count each its white mana symbols` | "for each of its colors", "where X is its mana value", "for each white mana symbol in its mana cost": in a static ability over a group or an attached creature, each affected creature's own (layer 5 colors). |
+| `count each sharing type with it other creature you control`, `sharing at least one type with it` | "for each other creature you control that shares a creature type with it", "... that shares at least one creature type with it" (CR 205.3m, changelings sharing every type): in a static, each affected creature's; in a triggered ability, the triggering creature's (Shared Animosity). |
+| `count equal all hands`, `highest life all` | "the total number of cards in all players' hands"; "the highest life total among all players". |
+| `you get count each creature you control energy`, `you get count equal greatest power energy`, `you get that much energy` | "you get {E} for each creature you control", "you get an amount of {E} equal to ...", "you get that many {E}". |
+| `target attacking creature connives count where attacking creature` | "connives X, where X is ..." (CR 701.50e): draw X, discard X, a +1/+1 counter for each nonland card discarded this way. |
+| `each player loses third up life` | "each player loses a third of their life, rounded up". |
+| `create 1 "0/1 red Elemental creature with trample and haste" sized x` | "Create an X/1 red Elemental creature token ...": a sized token whose definition is 0/N keeps its toughness N (CR 111.3). |
+| `static equipped creature: +1/+0 count where artifact you control, +0/+1` | "Equipped creature gets +X/+1, where X is the number of artifacts you control." |

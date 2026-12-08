@@ -1455,6 +1455,9 @@ impl Fmt {
                 unreachable!("only in expansions")
             }
             Effect::Connive { what } => format!("{} connives", self.recipient(*what, t)),
+            Effect::ConniveN { what, n } => {
+                format!("{} connives {}", self.recipient(*what, t), num(*n))
+            }
             Effect::BecomePlotted { what } => {
                 format!("{} becomes plotted", self.recipient(*what, t))
             }
@@ -6344,6 +6347,12 @@ fn half(n: Num) -> Option<String> {
         let count = counts
             .get(usize::from(i))
             .filter(|c| c.style == crate::ast::CountStyle::Half)?;
+        // `third up life`: "a third of their life, rounded up".
+        if let CountExpr::Divided { by: 3, up, inner } = &count.expr
+            && **inner == CountExpr::Their(antikythera_core::card::PlayerCount::Life)
+        {
+            return Some(format!("third {} life", if *up { "up" } else { "down" }));
+        }
         let CountExpr::Divided { by: 2, up, inner } = &count.expr else {
             return None;
         };
@@ -6515,6 +6524,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             .get(*n as usize - 1)
             .map_or_else(|| n.to_string(), |w| (*w).to_string()),
         CountExpr::HighestLife => "highest life".to_string(),
+        CountExpr::HighestLifeAll => "highest life all".to_string(),
+        CountExpr::AllHands => "all hands".to_string(),
         CountExpr::RemovedThisWay(k) => format!("{} removed this way", counter(*k, Num::X)),
         CountExpr::CardsInOpponentsHands => "opponents hands".to_string(),
         CountExpr::CardTypesInOpponentsGraveyards => {
@@ -6743,6 +6754,30 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("opponents graveyards {}", card_filter(f))
         }
         CountExpr::OpponentsAttacked => "opponents attacked".to_string(),
+        CountExpr::Players { opponents: true } => "opponents you have".to_string(),
+        CountExpr::Players { opponents: false } => "players".to_string(),
+        CountExpr::CardsInLibrary => "your library".to_string(),
+        CountExpr::OpponentsPoison => "poison counters opponents have".to_string(),
+        CountExpr::ItsColors => "its colors".to_string(),
+        CountExpr::ItsManaValue => "its mana value".to_string(),
+        CountExpr::ItsSymbols(c) => {
+            format!("its {} mana symbols", crate::render::color_name(*c))
+        }
+        CountExpr::SharesTypeWithIt {
+            filter: f,
+            at_least_one,
+        } => format!(
+            "sharing {}type with it {}",
+            if *at_least_one { "at least one " } else { "" },
+            filter(f)
+        ),
+        CountExpr::LifeLostBy { all: false } => "life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
+        CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
+        CountExpr::DamageToTarget { declared: true, .. } => {
+            "damage to target opponent this turn".to_string()
+        }
+        CountExpr::DamageToTarget { n, .. } => format!("damage to target {} this turn", n + 1),
         CountExpr::AttackedWithThisTurn => "attacked with this turn".to_string(),
         CountExpr::AndOr(inner) => format!("andor {}", count_expr_text(inner)),
         CountExpr::DiedThisTurn(f) => format!("{} died this turn", filter(f)),
@@ -6845,8 +6880,14 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             antikythera_core::card::PlayerCount::LifeLostThisTurn => {
                 "life that player lost this turn"
             }
+            antikythera_core::card::PlayerCount::Poison => "their poison",
+            antikythera_core::card::PlayerCount::Drawn => "their drawn this turn",
         }
         .to_string(),
+        CountExpr::ThatPlayers(antikythera_core::card::PlayerCount::Life) => {
+            "that players life".to_string()
+        }
+        CountExpr::ThatPlayers(_) => "that players hand".to_string(),
         CountExpr::OpponentsControlledThisWay { verb, filter: f } => format!(
             "opponents controlled {} {} this way",
             filter(f),

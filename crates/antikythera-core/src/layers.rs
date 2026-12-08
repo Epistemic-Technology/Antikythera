@@ -692,7 +692,12 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                 if let Modification::ModifyPtPer {
                     power,
                     toughness,
-                    count: count @ crate::card::CountExpr::ItsCreatureTypes(_),
+                    count:
+                        count @ (crate::card::CountExpr::ItsCreatureTypes(_)
+                        | crate::card::CountExpr::ItsColors
+                        | crate::card::CountExpr::ItsManaValue
+                        | crate::card::CountExpr::ItsSymbols(_)
+                        | crate::card::CountExpr::SharesTypeWithIt(_)),
                 } = part
                 {
                     for t in &targets {
@@ -1774,7 +1779,10 @@ fn per_count(
         CountExpr::ExiledWith(f) => {
             source.map_or(0, |s| state.count_exiled_with(s, f.as_ref(), you))
         }
-        CountExpr::LastChosen | CountExpr::ThoseStillExiled => return 0,
+        CountExpr::LastChosen
+        | CountExpr::ThoseStillExiled
+        | CountExpr::Players { .. }
+        | CountExpr::CardsInLibrary => return 0,
         CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
             return source.map_or(0, |s| {
                 i32::try_from(state.exiled_with_count(s, count)).unwrap_or(i32::MAX)
@@ -2112,6 +2120,36 @@ fn per_count(
         }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
         CountExpr::CardsInHand => state.player(you).hand.len(),
+        CountExpr::OpponentsPoison => state
+            .players_in_game()
+            .filter(|p| *p != you)
+            .fold(0usize, |a, p| a.saturating_add(state.player(p).poison as usize)),
+        // "for each of its colors": the colors as layer 5 left them (CR
+        // 613.4: colors come before power and toughness).
+        CountExpr::ItsColors => {
+            return source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+                i32::try_from(work.chars[*wi].colors.iter().count()).unwrap_or(0)
+            });
+        }
+        CountExpr::ItsManaValue => source
+            .and_then(|s| state.objects.get(s))
+            .map_or(0, |o| state.mana_value(o) as usize),
+        CountExpr::ItsSymbols(colors) => source
+            .and_then(|s| state.objects.get(s))
+            .map_or(0, |o| state.mana_cost_of(o).devotion(*colors) as usize),
+        // CR 205.3m: the creature types as layer 4 left them.
+        CountExpr::SharesTypeWithIt(f) => {
+            let Some(s) = source else { return 0 };
+            let Some(&si) = work.index.get(&s) else {
+                return 0;
+            };
+            let me = work.chars[si];
+            let f = same_filled(work, f, source);
+            work.matching(&f, source, Some(you))
+                .iter()
+                .filter(|id| **id != s && work.chars[work.index[*id]].shares_creature_type(&me))
+                .count()
+        }
         CountExpr::Life => usize::try_from(state.player(you).life.max(0)).unwrap_or(0),
         CountExpr::Speed => usize::from(state.desig.speed(you)),
         CountExpr::Times(k, inner) => {

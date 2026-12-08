@@ -3745,7 +3745,7 @@ impl Compiler<'_> {
             A::Life => C::Life,
             A::Speed => C::Speed,
             A::ThoseStillExiled => C::ThoseStillExiled,
-            A::Their(what) => C::Their(*what),
+            A::Their(what) | A::ThatPlayers(what) => C::Their(*what),
             A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
                 verb: *verb,
@@ -3770,7 +3770,8 @@ impl Compiler<'_> {
                 C::Minus(Box::new(self.count_expr(a)), Box::new(self.count_expr(b)))
             }
             A::Const { n, .. } => C::Const(*n),
-            A::HighestLife => C::HighestLife,
+            A::HighestLife | A::HighestLifeAll => C::HighestLife,
+            A::AllHands => C::Sum(Box::new(C::CardsInHand), Box::new(C::CardsInOpponentsHands)),
             A::CardsInOpponentsHands => C::CardsInOpponentsHands,
             A::CardTypesInOpponentsGraveyards => C::CardTypesInOpponentsGraveyards,
             A::TargetPlayerCards {
@@ -3869,6 +3870,31 @@ impl Compiler<'_> {
                 mana_value: *mana_value,
             },
             A::OpponentsAttacked => C::OpponentsAttacked,
+            A::Players { opponents } => C::Players {
+                opponents: *opponents,
+            },
+            A::CardsInLibrary => C::CardsInLibrary,
+            A::OpponentsPoison => C::OpponentsPoison,
+            A::ItsColors => C::ItsColors,
+            A::ItsManaValue => C::ItsManaValue,
+            A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
+            A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
+            // CR 119.3: damage to a player is life loss too.
+            A::LifeLostBy { all } => C::Happened(TurnCount::of(
+                TurnEvent::LifeLost,
+                if *all {
+                    TurnWho::Anyone
+                } else {
+                    TurnWho::Opponents
+                },
+            )),
+            A::DamageToTarget { n, .. } => C::HappenedTo {
+                count: TurnCount::of(TurnEvent::DamageTaken, TurnWho::You),
+                target: Some(target_index(self.tmap, *n)),
+            },
+            A::DamageToOpponentsThisTurn => {
+                C::Happened(TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponents))
+            }
             // Only the active player declares attackers (CR 508.1).
             A::AttackedWithThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Attacked, TurnWho::You))
@@ -7698,6 +7724,10 @@ impl Compiler<'_> {
             }
             Effect::CumulativeUpkeep(c) => out.push(CoreEffect::CumulativeUpkeep(c.clone())),
             Effect::Connive { what } => out.push(CoreEffect::Connive { what: r(*what) }),
+            Effect::ConniveN { what, n } => out.push(CoreEffect::ConniveN {
+                what: r(*what),
+                n: *n,
+            }),
             Effect::BecomeSaddledTarget { what } => {
                 out.push(CoreEffect::BecomeSaddledTarget { what: r(*what) });
             }

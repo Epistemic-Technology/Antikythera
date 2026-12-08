@@ -5632,9 +5632,13 @@ impl GameState {
         let mut c = self.printed(def);
         // CR 111.3, 707.2: an X/X token's X, then the exceptions over it
         // (CR 707.9b: "except it's 1/1").
+        // "an X/1 red Elemental creature token" (Purphoros's
+        // Intervention): a 0/1 definition keeps its toughness.
         if sized > 0 {
+            if c.power != 0 || c.toughness == 0 {
+                c.toughness = i16::from(sized);
+            }
             c.power = i16::from(sized);
-            c.toughness = i16::from(sized);
         }
         let Some(except) = except else {
             return c;
