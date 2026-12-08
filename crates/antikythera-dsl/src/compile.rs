@@ -3716,6 +3716,7 @@ impl Compiler<'_> {
             A::Speed => C::Speed,
             A::ThoseStillExiled => C::ThoseStillExiled,
             A::Their(what) => C::Their(*what),
+            A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
                 verb: *verb,
                 filter: self.filter(filter),
@@ -5575,7 +5576,7 @@ impl Compiler<'_> {
                 keywords: KeywordSet::of(keywords.iter().copied()),
                 to: r(*to),
             }),
-            Effect::GainControl { of, forever } => out.push(CoreEffect::GainControl {
+            Effect::GainControl { of, forever, .. } => out.push(CoreEffect::GainControl {
                 of: r(*of),
                 forever: *forever,
             }),
@@ -7678,7 +7679,7 @@ impl Compiler<'_> {
                 kind: *kind,
                 count: *count,
             }),
-            Effect::ExileUntilTotal { who, total } => out.push(CoreEffect::ExileUntilTotal {
+            Effect::ExileUntilTotal { who, total, .. } => out.push(CoreEffect::ExileUntilTotal {
                 who: who.map_or(CoreRecipient::You, r),
                 total: *total,
             }),

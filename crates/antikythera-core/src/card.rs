@@ -3437,6 +3437,9 @@ pub enum LibraryPlace {
     /// "into their library second from the top or on the bottom": the
     /// owner chooses.
     FromTopOrBottom(u8),
+    /// "on your choice of the top or bottom of its owner's library" (Not
+    /// Forgotten, Arashin Sovereign): the effect's controller chooses.
+    ChosenTopOrBottom,
     /// "shuffles it into their library" (CR 701.24).
     Shuffle,
 }
@@ -8696,7 +8699,10 @@ impl Effect {
                 | Effect::Cascade
                 | Effect::Ripple
                 | Effect::PutInLibrary {
-                    place: LibraryPlace::TopOrBottom | LibraryPlace::FromTopOrBottom(_),
+                    place:
+                        LibraryPlace::TopOrBottom
+                        | LibraryPlace::FromTopOrBottom(_)
+                        | LibraryPlace::ChosenTopOrBottom,
                     ..
                 }
                 | Effect::Discover(_)

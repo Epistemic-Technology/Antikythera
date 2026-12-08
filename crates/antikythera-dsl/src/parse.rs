@@ -11713,6 +11713,11 @@ impl P {
             } else if self.at_words(&["if", "you", "cant", "sacrifice", "creature"]) {
                 self.pos += 5;
                 Some(DontWords::CantSacrificeCreature)
+            } else if self.at_words(&["if", "the", "player", "doesnt"])
+                || self.at_words(&["if", "the", "player", "doesn't"])
+            {
+                self.pos += 4;
+                Some(DontWords::ThePlayer)
             } else {
                 None
             };
@@ -12508,8 +12513,14 @@ impl P {
                             untap: false,
                         });
                     }
+                    // "Until end of turn, you gain control of target
+                    // creature" (Grab the Reins): the subject printed.
                     self.until_end_of_turn();
-                    return Ok(Effect::GainControl { of, forever: false });
+                    return Ok(Effect::GainControl {
+                        of,
+                        forever: false,
+                        you: true,
+                    });
                 }
                 if self.eat_words(&["choice", "of"]) {
                     let mut keywords = Vec::new();
@@ -13615,9 +13626,11 @@ impl P {
             "exiles" if self.at_words(&["until", "total", "mana", "value"]) => {
                 self.pos += 4;
                 let total = self.num()?;
+                let that_player = self.eat_words(&["that", "player"]);
                 Ok(Effect::ExileUntilTotal {
                     who: Some(subject),
                     total,
+                    that_player,
                 })
             }
             "exiles" if self.at_word("until") => {
@@ -15285,6 +15298,30 @@ impl P {
                     "hand",
                 ])?;
                 (ChooseAct::ThisWayHandToBattlefield, f)
+            }
+            // `put 1 Elf or Tyvar card from your graveyard onto battlefield
+            // chosen`: `return ... to battlefield` worded "put ... onto the
+            // battlefield" (Harald Unites the Elves).
+            "put"
+                if {
+                    let at = self.pos;
+                    let d = card_filter(self).is_ok()
+                        && self.at_words(&["from", "your", "graveyard", "onto", "battlefield"]);
+                    self.pos = at;
+                    d
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.expect_words(&["from", "your", "graveyard", "onto", "battlefield"])?;
+                this_way = true;
+                (
+                    ChooseAct::GraveyardToBattlefield {
+                        tapped: false,
+                        counter: None,
+                        total_mv: None,
+                    },
+                    f,
+                )
             }
             // `put up to 1 land card discarded this way onto battlefield
             // tapped chosen`.
@@ -17357,7 +17394,11 @@ impl P {
                 // `exile until total mana value 4`.
                 if self.eat_words(&["until", "total", "mana", "value"]) {
                     let total = self.num()?;
-                    return Ok(Effect::ExileUntilTotal { who: None, total });
+                    return Ok(Effect::ExileUntilTotal {
+                        who: None,
+                        total,
+                        that_player: false,
+                    });
                 }
                 // `exile until nonland card`.
                 if self.eat_word("until") {
@@ -18374,7 +18415,11 @@ impl P {
                 if !forever {
                     self.until_end_of_turn();
                 }
-                Ok(Effect::GainControl { of, forever })
+                Ok(Effect::GainControl {
+                    of,
+                    forever,
+                    you: false,
+                })
             }
             // "draw another card" (Hymn of the Faller).
             "draw" if self.eat_words(&["another", "card"]) => Ok(Effect::DrawAnother),
@@ -19659,7 +19704,11 @@ impl P {
             });
         }
         self.expect_word("on")?;
-        let place = if self.eat_words(&["top", "or", "bottom"]) {
+        // `on your top or bottom of its owner's library`: "on your choice
+        // of the top or bottom of its owner's library" (Not Forgotten).
+        let place = if self.eat_words(&["your", "top", "or", "bottom"]) {
+            LibraryPlace::ChosenTopOrBottom
+        } else if self.eat_words(&["top", "or", "bottom"]) {
             LibraryPlace::TopOrBottom
         } else if self.eat_word("top") {
             LibraryPlace::Top
@@ -20221,6 +20270,9 @@ impl P {
             return Ok(CountExpr::LifeLostThisTurn);
         }
         // "the life that player lost this turn": the acting player's.
+        if self.eat_words(&["life", "they", "lost", "this", "turn"]) {
+            return Ok(CountExpr::TheyLostThisTurn);
+        }
         if self.eat_words(&["life", "that", "player", "lost", "this", "turn"]) {
             return Ok(CountExpr::Their(
                 antikythera_core::card::PlayerCount::LifeLostThisTurn,
@@ -21235,6 +21287,9 @@ impl P {
     fn is_many_subject(&self, subjects: &[Recipient]) -> bool {
         matches!(subjects, [Recipient::Target(i)]
             if matches!(self.targets.get(*i), Some(Target::Many { .. })))
+            // "Each of those creatures gains persist until end of turn."
+            // (Cauldron Haze): `those targets each gain`.
+            || matches!(subjects, [Recipient::ThoseTargets(..)])
     }
 
     /// What a divided amount is divided among: a variable target group.

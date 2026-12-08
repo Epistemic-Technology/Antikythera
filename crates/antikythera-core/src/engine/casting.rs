@@ -19194,7 +19194,28 @@ impl GameState {
                     }) {
                         continue;
                     }
-                    self.put_in_library(id, *place);
+                    // "Put target card from a graveyard on your choice of the
+                    // top or bottom of its owner's library." (Not Forgotten):
+                    // the effect's controller chooses.
+                    let place = if *place == crate::card::LibraryPlace::ChosenTopOrBottom {
+                        let def = self.objects[id].def;
+                        let top = self.choose_mid(
+                            ctx.controller,
+                            crate::decision::DecisionKind::TopOrBottom { def },
+                            vec![
+                                crate::decision::Choice::Accept,
+                                crate::decision::Choice::Decline,
+                            ],
+                        ) == 0;
+                        if top {
+                            crate::card::LibraryPlace::Top
+                        } else {
+                            crate::card::LibraryPlace::Bottom
+                        }
+                    } else {
+                        *place
+                    };
+                    self.put_in_library(id, place);
                 }
             }
             // "Put target creature card with mana value X exiled with this
