@@ -1283,8 +1283,9 @@ pub struct AltCost {
 /// <mana>] [with <cost>]`: "[Max speed — ]You may cast this card from your
 /// graveyard [as long as <cond> | if <cond>] [by paying <mana> rather than
 /// paying its mana cost | by <cost> in addition to paying its other
-/// costs]." (CR 601.3): not exiled as it leaves the stack.
+/// costs]." (CR 601.3): not exiled as it leaves the stack (but with `exile instead`).
 #[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // one per printed part
 pub struct GraveyardCast {
     pub cond: Option<StaticCond>,
     /// `while`: printed "as long as".

@@ -22809,6 +22809,8 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // Armory): the two target checks with one duration are one sentence.
     const SADDLED_OR_CREWED: &str = "If it's a Mount, it becomes saddled until end of turn. If it's a Vehicle, it becomes an artifact creature until end of turn.";
     const NEW_TARGETS_COPY: &str = ". You may choose new targets for the copy.";
+    const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
+    const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
     let out = sentences_inner(ss, ctx);
     if let Some(t) = target_in_life_amount(&out) {
         return t;
@@ -22832,7 +22834,6 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Copy target instant or sorcery spell, then return it to its
     // owner's hand. You may choose new targets for the copy." (Narset's
     // Reversal): the copy's new targets after the joined sentence.
-    const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
     if let Some(i) = out.find(NEW_TARGETS_THEN)
         && let Some(j) = out[i + NEW_TARGETS_THEN.len()..].find('.')
     {
@@ -22846,7 +22847,6 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     }
     // "Shuffle your library, then exile the top four cards." (Hazoret's
     // Undying Fury): the library just named.
-    const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
     if let Some(rest) = out.strip_prefix(SHUFFLE_EXILE)
         && let Some((n, tail)) = rest.split_once(" cards of your library.")
         && !n.contains(' ')
