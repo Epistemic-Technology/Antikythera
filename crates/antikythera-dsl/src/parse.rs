@@ -5454,6 +5454,13 @@ impl P {
                         .eat_words(&["if", "first", "time", "charge", "counters", "this", "turn"])
                     {
                         antikythera_core::card::ObjEvent::ChargeCountersPut
+                    } else if p.eat_words(&["if", "first", "time"])
+                        && p.counter_kind().ok() == Some(CounterKind::PlusOnePlusOne)
+                        && p.eat_words(&["this", "turn"])
+                    {
+                        // `if first time +1/+1 counters this turn` (Axgard
+                        // Artisan, Botanical Brawler).
+                        antikythera_core::card::ObjEvent::PlusOneCountersPut
                     } else {
                         p.pos = at;
                         return None;
@@ -7660,12 +7667,29 @@ impl P {
             let n = self.number()?;
             let filter = self.filter()?;
             self.expect_words(&["this", "turn"])?;
-            return Ok(StaticCond::EnteredAtLeast { filter, n });
+            return Ok(StaticCond::EnteredAtLeast {
+                filter,
+                n,
+                had: false,
+            });
         }
         if self.eat_word("entered") {
             let filter = self.filter()?;
             self.expect_words(&["this", "turn"])?;
             return Ok(StaticCond::EnteredWith { filter, had: false });
+        }
+        // `had 2 creature enter this turn`: "you had two or more creatures
+        // enter the battlefield under your control this turn".
+        if self.at_word("had") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
+            self.pos += 1;
+            let n = self.number()?;
+            let filter = self.filter()?;
+            self.expect_words(&["enter", "this", "turn"])?;
+            return Ok(StaticCond::EnteredAtLeast {
+                filter,
+                n,
+                had: true,
+            });
         }
         if self.word_at(0).as_deref() == Some("had") && self.word_at(1).as_deref() != Some("no") {
             self.pos += 1;
@@ -10743,8 +10767,11 @@ impl P {
                 wording: ThisWayWording::Drew,
             }));
         }
-        // `you returned Squirrel card to hand this way`.
-        if self.eat_words(&["you", "returned"]) {
+        // `you returned Squirrel card to hand this way`; `you return ...`
+        // in the present tense.
+        if self.at_words(&["you", "returned"]) || self.at_words(&["you", "return"]) {
+            let now = self.word_at(1).as_deref() == Some("return");
+            self.pos += 2;
             let (filter, card) = self.this_way_what()?;
             self.expect_words(&["to", "hand", "this", "way"])?;
             return Ok(Some(ThisWayCond {
@@ -10752,7 +10779,11 @@ impl P {
                 filter,
                 card,
                 negated: false,
-                wording: ThisWayWording::Returned,
+                wording: if now {
+                    ThisWayWording::ReturnedNow
+                } else {
+                    ThisWayWording::Returned
+                },
             }));
         }
         Ok(None)
@@ -11756,12 +11787,14 @@ impl P {
                 self.expect_words(&["on", "bottom", "of", "library"])?;
                 CardDest::LibraryBottom
             };
+            let this_way = self.eat_words(&["this", "way"]);
             self.expect(&Tok::Comma)?;
             let s = self.sentence()?;
             return Ok(Effect::IfYouDontPut {
                 to,
                 then: vec![s],
                 it,
+                this_way,
             });
         }
         if self.revealed && self.at_words(&["if", "revealed"]) {
@@ -19334,6 +19367,18 @@ impl P {
                     self.delayed_dies = was_dies;
                     (t, e?, true)
                 } else if self.at_word("at") || self.at_word("when") || self.at_word("whenever") {
+                    // `when you cast your next instant or sorcery spell
+                    // this turn`: `when next you cast ...` printed "When
+                    // you cast your next instant or sorcery spell this
+                    // turn" (Twinferno; `it` marks the wording).
+                    let your_next = self.at_words(&["when", "you", "cast", "your", "next"]);
+                    if your_next {
+                        let p = self.pos;
+                        for (k, w) in ["when", "next", "you", "cast"].iter().enumerate() {
+                            self.toks[p + 1 + k].tok = Tok::Word((*w).to_string());
+                        }
+                        self.pos += 1;
+                    }
                     // "Whenever it deals combat damage to a player this
                     // turn, ..." (Fire Giant's Fury): "it" is the object
                     // the trigger is about.
@@ -19342,6 +19387,12 @@ impl P {
                     let t = self.trigger();
                     self.delayed_it = false;
                     let t = t?;
+                    if your_next {
+                        if !matches!(t, Trigger::Next(_)) {
+                            return self.fail("`when you cast your next` takes a spell");
+                        }
+                        it = true;
+                    }
                     if it && crate::format::about_that_creature(&t) {
                         return self
                             .fail("write `when it dies this turn` for a dies trigger about it");
@@ -25189,6 +25240,10 @@ impl P {
             }
             "first" => SpellOrdinal::First,
             "second" => SpellOrdinal::Second,
+            // `your third spell in a turn` (Vance's Blasting Cannons).
+            "third" if self.eat_words(&["in", "a", "turn"]) => {
+                return Ok(Some(SpellOrdinal::ThirdInATurn));
+            }
             "third" => SpellOrdinal::Third,
             _ => {
                 return self.fail(format!(

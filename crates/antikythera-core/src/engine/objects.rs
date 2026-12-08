@@ -964,6 +964,9 @@ impl GameState {
                         if kind == CounterKind::Charge {
                             self.note_object_event(new, crate::card::ObjEvent::ChargeCountersPut);
                         }
+                        if kind == CounterKind::PlusOnePlusOne {
+                            self.note_object_event(new, crate::card::ObjEvent::PlusOneCountersPut);
+                        }
                     }
                     self.emit(Event::CountersAdded {
                         obj: new,
@@ -2588,6 +2591,9 @@ impl GameState {
             self.note_object_event(id, crate::card::ObjEvent::CountersPut);
             if kind == CounterKind::Charge {
                 self.note_object_event(id, crate::card::ObjEvent::ChargeCountersPut);
+            }
+            if kind == CounterKind::PlusOnePlusOne {
+                self.note_object_event(id, crate::card::ObjEvent::PlusOneCountersPut);
             }
         }
         self.emit(Event::CountersAdded {

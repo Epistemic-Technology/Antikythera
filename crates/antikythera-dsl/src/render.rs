@@ -3515,6 +3515,32 @@ impl<'a> Ctx<'a> {
             }
             return format!("{up_to}{count} {other}target {noun}");
         }
+        // "Untap up to two target creatures and up to two target lands."
+        // (Nissa, Genesis Mage): runs of the same "up to one" target, each
+        // two or more, one phrase each.
+        if fresh.len() == rs.len()
+            && fresh.len() > 3
+            && fresh.iter().all(|i| matches!(self.targets[*i], Target::UpTo(_)))
+        {
+            let mut runs: Vec<&[usize]> = Vec::new();
+            let mut start = 0;
+            for k in 1..=fresh.len() {
+                if k == fresh.len() || self.targets[fresh[k]] != self.targets[fresh[start]] {
+                    runs.push(&fresh[start..k]);
+                    start = k;
+                }
+            }
+            if runs.len() > 1 && runs.iter().all(|r| r.len() > 1) {
+                let items: Vec<String> = runs
+                    .iter()
+                    .map(|run| {
+                        let rs: Vec<Recipient> = run.iter().map(|i| Recipient::Target(*i)).collect();
+                        self.obj_list(&rs, all)
+                    })
+                    .collect();
+                return list(&items);
+            }
+        }
         let items: Vec<String> = rs
             .iter()
             .map(|r| {
@@ -11276,7 +11302,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("if {who} {verb}, {}", body.trim_end_matches('.')))
         }
-        Effect::IfYouDontPut { to, then, it } => {
+        Effect::IfYouDontPut {
+            to,
+            then,
+            it,
+            this_way,
+        } => {
             let body = lowercase_first(&sentences(then, ctx));
             let dest = match to {
                 antikythera_core::card::CardDest::Hand => "into your hand",
@@ -11284,6 +11315,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::CardDest::Battlefield { .. } => "onto the battlefield",
                 antikythera_core::card::CardDest::LibraryBottom => "on the bottom of your library",
             };
+            // "If you didn't put a card onto the battlefield this way"
+            // (Rulik Mons, Warren Chief).
+            if *this_way {
+                return Clause::imperative(format!(
+                    "if you didn't put a card {dest} this way, {}",
+                    body.trim_end_matches('.')
+                ));
+            }
             let what = if *it { "it" } else { "the card" };
             Clause::imperative(format!(
                 "if you don't put {what} {dest}, {}",
@@ -12355,6 +12394,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
             );
             if *indefinite { c } else { c.until_eot() }
+        }
+        // "You may cast spells this turn as though they had flash."
+        // (Alchemist's Refuge): the player's flash for the turn, the
+        // duration inside the sentence.
+        Effect::GrantAbility { ability, to: Recipient::You }
+            if !ctx.eot_first
+                && matches!(ability.as_ref(), Ability::SpellsHave { keywords, .. }
+                    if keywords.as_slice() == [Keyword::Flash]) =>
+        {
+            let text = ability_text(ctx.card, ability, ctx.lookup);
+            let text = lowercase_first(text.trim_end_matches('.'));
+            match text.split_once(" as though they had flash") {
+                Some((head, tail)) if tail.is_empty() => Clause::imperative(format!(
+                    "{head} this turn as though they had flash"
+                )),
+                _ => Clause::imperative(text),
+            }
         }
         Effect::GrantAbility { ability, to } => {
             let s = ctx.subj(*to);
@@ -20445,6 +20501,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body.trim_end_matches('.').to_string();
             let t = if let Some(named) = named {
                 named
+            } else if *it && matches!(trigger, Trigger::Next(_)) {
+                // "When you cast your next instant or sorcery spell this
+                // turn" (Twinferno).
+                let t = trigger_text(trigger, ctx, true).replacen(
+                    "when you next cast a ",
+                    "when you cast your next ",
+                    1,
+                );
+                let t = t.replacen("when you next cast an ", "when you cast your next ", 1);
+                if *this_turn { format!("{t} this turn") } else { t }
             } else if *it && crate::format::about_that_creature(trigger) {
                 crate::format::this_turn_trigger(trigger).replacen("that creature", "it", 1)
             } else if *it {
@@ -20544,6 +20610,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let text = replacement_text(r, ctx, this_turn);
             // The sentence ends after any ", where X is ..." tail.
             let text = text.strip_suffix('.').unwrap_or(&text);
+            // "Permanents enter tapped this turn." (Due Respect); "This
+            // turn, each creature you control enters with an additional
+            // +1/+1 counter on it." (Combine Guildmage): a permanent's
+            // static wording, for the turn.
+            if this_turn && matches!(r.event, Replaces::OthersEnter { .. }) && r.cond.is_none() {
+                return Clause::imperative(match r.outcome {
+                    Outcome::EnterTapped => format!("{} this turn", lowercase_first(text)),
+                    Outcome::EnterWithCounters { .. } => {
+                        format!("this turn, {}", lowercase_first(text))
+                    }
+                    _ => lowercase_first(text),
+                });
+            }
             Clause::imperative(lowercase_first(text))
         }
         Effect::Rule(RuleKind::NoLifeGain) => {
@@ -20957,6 +21036,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         }
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to your hand this way"),
+        ThisWayWording::ReturnedNow => format!("you return {what} to your hand this way"),
         // "if you exiled four or more cards this way" (Portent of
         // Calamity).
         ThisWayWording::YouAtLeast { n, .. } => {
@@ -21865,6 +21945,16 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                             c.subject,
                             Some((Recipient::ThatTarget(_) | Recipient::TriggeringObject, _))
                         ) =>
+                {
+                    ", and "
+                }
+                // "remove all +1/+1 counters from Ashling, and it deals that
+                // much damage to each creature and each player" (Ashling
+                // the Pilgrim).
+                Some(Join::AndRepeat)
+                    if clauses[i - 1].subject.is_none()
+                        && clauses[i - 1].text.starts_with("remove all ")
+                        && matches!(c.subject, Some((Recipient::Source, _))) =>
                 {
                     ", and "
                 }
@@ -24294,6 +24384,9 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
                 }
                 antikythera_core::card::ObjEvent::ChargeCountersPut => {
                     "charge counters have been put on it this turn"
+                }
+                antikythera_core::card::ObjEvent::PlusOneCountersPut => {
+                    "+1/+1 counters have been put on that creature this turn"
                 }
             }
         ),
@@ -28426,8 +28519,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you had {} enter the battlefield under your control this turn",
             filter_a(f, card)
         ),
-        StaticCond::EnteredAtLeast { filter: f, n } => format!(
+        StaticCond::EnteredAtLeast {
+            filter: f,
+            n,
+            had: false,
+        } => format!(
             "{} {} entered the battlefield under your control this turn",
+            or_more(*n),
+            filter_phrase(f, card, true)
+        ),
+        StaticCond::EnteredAtLeast {
+            filter: f,
+            n,
+            had: true,
+        } => format!(
+            "you had {} {} enter the battlefield under your control this turn",
             or_more(*n),
             filter_phrase(f, card, true)
         ),
@@ -30001,6 +30107,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     what: antikythera_core::card::ObjEvent::ChargeCountersPut,
                     your_turn: false,
                 })) => out.push_str(" for the first time each turn"),
+                // "Whenever one or more +1/+1 counters are put on this
+                // creature for the first time each turn" (Axgard Artisan);
+                // "..., if it's the first time +1/+1 counters have been put
+                // on that permanent this turn" (Botanical Brawler).
+                Some(crate::ast::TrigCond::Core(Condition::FirstTime {
+                    what: antikythera_core::card::ObjEvent::PlusOneCountersPut,
+                    your_turn: false,
+                })) => {
+                    if out.ends_with(&this_ref(card)) {
+                        out.push_str(" for the first time each turn");
+                    } else {
+                        let noun = if out.contains(" permanent") {
+                            "permanent"
+                        } else {
+                            "creature"
+                        };
+                        let _ = write!(
+                            out,
+                            ", if it's the first time +1/+1 counters have been put on that {noun} this turn"
+                        );
+                    }
+                }
                 Some(crate::ast::TrigCond::Core(c @ Condition::FirstTime { your_turn, .. })) => {
                     let cond = condition_text(*c, &mut ctx);
                     if *your_turn {
@@ -30081,6 +30209,22 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         text = format!("{this} is {rest}");
                     }
                     out.push_str(&text);
+                }
+                // "Whenever you draw a card during an opponent's turn"
+                // (The Watcher in the Water).
+                Some(crate::ast::TrigCond::Static(StaticCond::NotYourTurn))
+                    if out.to_lowercase().ends_with("whenever you draw a card") =>
+                {
+                    out.push_str(" during an opponent's turn");
+                }
+                // "At the end of the first combat phase on your turn"
+                // (Zariel's emblem): the condition in the event.
+                Some(crate::ast::TrigCond::Static(StaticCond::FirstCombatPhase))
+                    if out.to_lowercase().ends_with("at the end of combat on your turn") =>
+                {
+                    let at = out.len() - "combat on your turn".len();
+                    out.truncate(at);
+                    out.push_str("the first combat phase on your turn");
                 }
                 // "Whenever you cast a noncreature spell, if at least four
                 // mana was spent to cast it, ...".

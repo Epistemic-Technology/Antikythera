@@ -5841,6 +5841,12 @@ impl GameState {
     fn has_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
         def.keywords.contains(Keyword::Flash)
             || def.flash_cleanup
+            // "You may cast spells this turn as though they had flash."
+            || (!self.player_grants.is_empty()
+                && self
+                    .player_grants
+                    .iter()
+                    .any(|g| g.player == p && g.keywords.contains(Keyword::Flash)))
             || ((def.flash_if.is_some() || self.cost_change_sources > 0)
                 && self.flash_conditional(p, def, id))
     }
@@ -18858,6 +18864,20 @@ impl GameState {
                     if let Target::Player(p) = t {
                         if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
                             self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
+                        }
+                        // "You may cast spells this turn as though they had
+                        // flash." (Alchemist's Refuge, CR 702.8): every
+                        // spell the player casts, for the duration.
+                        if let AbilityDef::CostChange(cc) = self.pool.ability(*ability)
+                            && cc.generic == 0
+                            && cc.spells == crate::card::ObjFilter::default()
+                            && cc.from == crate::card::SpellFrom::default()
+                            && cc.cond.is_none()
+                            && cc.grant.as_ref().is_some_and(|g| {
+                                g.keywords == KeywordSet::of([Keyword::Flash])
+                            })
+                        {
+                            self.grant_player(ctx, p, KeywordSet::of([Keyword::Flash]), None);
                         }
                         continue;
                     }

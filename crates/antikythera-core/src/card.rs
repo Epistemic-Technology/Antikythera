@@ -11241,6 +11241,10 @@ pub enum ObjEvent {
     /// counters are put on U.S.S. Enterprise-D for the first time each
     /// turn"), one event per instruction.
     ChargeCountersPut,
+    /// +1/+1 counters were put on it ("Whenever one or more +1/+1
+    /// counters are put on this creature for the first time each turn",
+    /// Axgard Artisan), one event per instruction.
+    PlusOneCountersPut,
 }
 
 /// The event whose triggers an `AbilityDef::TriggerAgain` with a cause
@@ -11317,6 +11321,9 @@ pub enum SpellOrdinal {
     Second,
     /// "your third spell each turn".
     Third,
+    /// "your third spell in a turn" (Vance's Blasting Cannons): `Third`
+    /// in other words.
+    ThirdInATurn,
     /// "a spell other than your first spell each turn".
     NotFirst,
     /// "a spell during your turn other than your first spell that turn"
@@ -11368,7 +11375,7 @@ impl SpellOrdinal {
             | SpellOrdinal::FirstNoncreature
             | SpellOrdinal::FirstInstantOrSorcery => n == 1,
             SpellOrdinal::Second => n == 2,
-            SpellOrdinal::Third => n == 3,
+            SpellOrdinal::Third | SpellOrdinal::ThirdInATurn => n == 3,
             SpellOrdinal::NotFirst => n >= 2,
             SpellOrdinal::NotFirstOnOwnTurn => n >= 2 && own_turn,
             SpellOrdinal::FirstOnOpponentsTurn => n == 1 && !own_turn,

@@ -4212,6 +4212,10 @@ pub enum StaticCond {
     EnteredAtLeast {
         filter: Filter,
         n: u32,
+        /// `had 2 creature enter this turn`: "you had two or more creatures
+        /// enter the battlefield under your control this turn" (Park
+        /// Heights Pegasus); wording only.
+        had: bool,
     },
     /// `you control 1 or more Egg`: "you control one or more Eggs" (the
     /// same condition as `you control Egg`).
@@ -9089,6 +9093,10 @@ pub enum Effect {
         /// `if you dont put it itself into hand`: "If you don't put it
         /// into your hand" (Bucolic Ranch); wording only.
         it: bool,
+        /// `if you dont put it onto battlefield this way`: "If you didn't
+        /// put a card onto the battlefield this way" (Rulik Mons, Warren
+        /// Chief); wording only.
+        this_way: bool,
     },
     /// `reveal it`: "reveal it", the card looked at before (`reveal that
     /// card`: "reveal that card").
@@ -9645,6 +9653,9 @@ pub enum ThisWayWording {
     /// Squirrel card to your hand this way" (Cache Grab), put into the
     /// hand.
     Returned,
+    /// `you return nonland card to hand this way`: the present tense, "If
+    /// you return a nonland card to your hand this way" (Vengeful Rebirth).
+    ReturnedNow,
     /// `you drew cards this way`: "If you draw one or more cards this way"
     /// (Transcendent Archaic): a card put into the hand, from the library.
     Drew,

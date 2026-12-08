@@ -687,7 +687,7 @@ onto the battlefield if it is still there.
 | `whenever one or more of your opponents are attacked`, `whenever one or more creatures attack you`, `whenever one or more creatures attack one of your opponents` | once per declaration of attackers (CR 508.1m) in which a creature, anyone's, attacks a matching player (not a planeswalker or battle); the last once for each opponent attacked. The player attacked is `that player`. `those creatures` is the creatures attacking that player (or, without "one of", any matching player) as the ability resolves: `triggered whenever one or more creatures attack you: those creatures gets -1/-0` ("Whenever one or more creatures attack you, those creatures get -1/-0 until end of turn.", Sabotage Strategist); in a delayed trigger too |
 | `whenever creature attacks you or a planeswalker you control`, `whenever creature with flying attacks you` | "Whenever a creature attacks you or a planeswalker you control" (CR 508.1): once for each matching attacker declared attacking the controller (or, with `or a planeswalker you control`, one of their planeswalkers), whoever controls it. The attacker is `that creature` / `it`, and `controller of that creature` ("that creature's controller") or `its controller` is its controller (Blood Reckoning, Circle of Flame, Search the Premises) |
 | `whenever you attack with creatures with total power 12 or greater first time each turn` | "Whenever you attack with creatures with total power 12 or greater for the first time each turn" (Desert Were-Worm): once per declaration of attackers by the controller (CR 508.1m) whose attackers' total power, as declared, is at least the number; with `first time each turn`, only once each turn (the first such declaration) |
-| `whenever creature you control becomes tapped during your turn if first time tapped this turn`, `whenever one or more counters put on creature you control if first time counters this turn` | "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it." (Captain America, Living Legend), "..., if it's the first time counters have been put on that creature this turn, ..." (Stalwart Successor): the triggering event is the first of its kind this turn for the triggering object (each instruction putting counters is one event, so the ability's own counter doesn't trigger it again); judged as it triggers. Counted only while a permanent with such an ability is on the battlefield. |
+| `whenever creature you control becomes tapped during your turn if first time tapped this turn`, `whenever one or more counters put on creature you control if first time counters this turn` | "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it." (Captain America, Living Legend), "..., if it's the first time counters have been put on that creature this turn, ..." (Stalwart Successor): the triggering event is the first of its kind this turn for the triggering object (each instruction putting counters is one event, so the ability's own counter doesn't trigger it again); judged as it triggers. Counted only while a permanent with such an ability is on the battlefield. `if first time +1/+1 counters this turn` counts +1/+1 counters only (other kinds put earlier don't use it up): on `this`, "Whenever one or more +1/+1 counters are put on this creature for the first time each turn" (Axgard Artisan); on another object, "..., if it's the first time +1/+1 counters have been put on that permanent this turn" ("that creature" unless the trigger says permanent; Botanical Brawler). |
 | `whenever this attacks for the first time each turn` | the attacking creature hadn't attacked yet this turn (with additional combat phases, CR 500.8) |
 | `whenever you attack`, `whenever you attack with 3 or more creatures`, `label "Battalion" triggered whenever this and at least 2 other creatures attack` | once as the controller declares attackers (CR 508.1m), if at least that many attack (battalion: this creature among them); "Whenever this creature and at least two other creatures attack"; `whenever one or more creatures you control attack` is the same trigger in the older wording |
 | `whenever a player attacks with 3 or more creatures`, `whenever an opponent attacks with 2 or more creatures` | "Whenever a player attacks with three or more creatures": once per declaration of attackers by such a player (CR 508.1m) if at least that many attack; the attacking player is `that player`. `whenever 2 or more creatures your opponents control attack` is the opponent's form in the older wording ("Whenever two or more creatures your opponents control attack"), the same trigger |
@@ -5330,7 +5330,9 @@ compile error (it would trigger only once, CR 603.7c). `delayed
 this: when next you cast instant or sorcery spell this turn, copy that
 spell new targets` ("When you next cast an instant or sorcery spell this
 turn, copy that spell. ...", CR 603.7c) triggers only the first time,
-then ends; any cast trigger may follow `when next` (`when next you cast
+then ends; `when you cast your next instant or sorcery spell this
+turn, ...` is the same trigger printed "When you cast your next instant or
+sorcery spell this turn" (Twinferno); any cast trigger may follow `when next` (`when next you cast
 instant or sorcery with mana value 4 or less spell`), and so may `you
 attack`: `delayed this: when next you attack this turn, untap each
 creature you control` ("When you next attack this turn, untap each
@@ -5931,7 +5933,9 @@ graveyard this way, put that card from graveyard into hand` (after
 this way, put that card into your hand.", Chandra, Chill of Compliance:
 a card the resolution put from the library into the graveyard, still
 there), `if you returned Squirrel card to hand this
-way, ...` ("If you returned a Squirrel card to your hand this way"), `if
+way, ...` ("If you returned a Squirrel card to your hand this way";
+`if you return nonland card to hand this way`: "If you return a nonland
+card to your hand this way", Vengeful Rebirth), `if
 you drew cards this way, ...` ("If you draw one or more cards this way":
 cards put into your hand, Transcendent Archaic; `if you drew 3 or more
 cards this way` "If you draw three or more cards this way", Sarek), `if you discard land card
@@ -6315,7 +6319,9 @@ decides, that player shuffles).
 After `if it is ...`, `if you dont put it into hand, <sentence>` is "If
 you don't put the card into your hand, ..." (`onto battlefield`, `into
 graveyard`, `on bottom of library` likewise): it happens when the card
-didn't match or the optional put was declined. `if it shares creature type with this, ...` is kinship's "If it shares a
+didn't match or the optional put was declined; `this way` before the
+comma prints "If you didn't put a card onto the battlefield this way, ..."
+(Rulik Mons, Warren Chief). `if it shares creature type with this, ...` is kinship's "If it shares a
 creature type with this creature, ..." (changeling's every type
 included); `reveal it` reveals a looked-at card where it is ("you may
 reveal it. If you do, ..."; `reveal that card`: "You may reveal that
@@ -7080,3 +7086,15 @@ Forms that change only how Oracle words what an existing form does:
 | `choose x target creature your opponents control; create token copy of those targets with exceptions` | "Choose X target creatures your opponents control. For each of them, create a token that's a copy of that creature, except ..." (Dominion Infiltration) |
 | `counter target with mana value 2 or less spell; if kicked, instead counter target spell` | "Counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell." (Highly Illogical): kicking is chosen before targets (CR 601.2b-c), so a spell whose kicked targets are there may be cast kicked when its unkicked ones aren't, and then must be |
 | `triggered whenever this attacks while you control another creature with attached Communicator: this creature can't be blocked this turn` | "Whenever this creature attacks while you control another creature with a Communicator attached to it, ..." (Combadge): `with attached <Subtype>` is a filter qualifier, a permanent of that subtype attached to it (`StatusQuals::attached_sub`) |
+
+### Wording forms added in the twenty-seventh wave (wording-06)
+
+| DSL | Meaning |
+|---|---|
+| `had 2 creature enter this turn` | "you had two or more creatures enter the battlefield under your control this turn" (Park Heights Pegasus): `entered 2 creature this turn` in other words; `had creature enter this turn` is the one-creature form ("Activate only if you had a creature enter ...", Zhalfirin Decoy). |
+| `whenever you cast your third spell in a turn` | "Whenever you cast your third spell in a turn" (Vance's Blasting Cannons): `your third spell each turn` in other words. |
+| `you gain ability { spells you cast have flash } until end of turn` | "You may cast spells this turn as though they had flash." (Alchemist's Refuge, CR 702.8): the player may cast any spell at instant speed for the rest of the turn (a player grant; other abilities granted to a player, except protection, do nothing). |
+| `this turn, replace permanent enter: tapped`, `this turn, replace each creature you control enters: with 1 +1/+1 counter` | "Permanents enter tapped this turn." (Due Respect), "This turn, each creature you control enters with an additional +1/+1 counter on it." (Combine Guildmage): an entering replacement for the rest of the turn. |
+| `triggered whenever you draw a card if not your turn: ...` | "Whenever you draw a card during an opponent's turn, ..." (The Watcher in the Water). |
+| `emblem "..." { triggered at end of combat on your turn if first combat phase: ... }` | "At the end of the first combat phase on your turn, ..." (Zariel, Archduke of Avernus). |
+| `untap up to 2 target creature and up to 2 target land` | "Untap up to two target creatures and up to two target lands." (Nissa, Genesis Mage): runs of the same "up to one" target, two or more each, print as one phrase each. |
