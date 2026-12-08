@@ -749,6 +749,7 @@ impl GameState {
                 owner: old.owner,
                 sacrificed: false,
                 destroyed: false,
+                modified: false,
             });
         }
         // CR 702.109a: a dashed permanent returns to its owner's hand at
@@ -1735,8 +1736,30 @@ impl GameState {
         }
         self.log_typed(TurnEvent::Sacrificed, who, types);
         self.emit(Event::Sacrificed { obj: id, def });
+        // "If the modified creature was sacrificed": judged now, while its
+        // Equipment and Auras are still attached (CR 700.9).
+        let modified = self.this_way.is_some()
+            && self.modified(
+                id,
+                |a| {
+                    self.characteristics(a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::EQUIPMENT))
+                },
+                |a| {
+                    self.characteristics(a)
+                        .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+                },
+            );
         self.move_object(id, Zone::Graveyard, true);
         self.note_moved_how(id, true);
+        if modified
+            && let Some(m) = self
+                .this_way
+                .as_mut()
+                .and_then(|l| l.moved.iter_mut().rev().find(|m| m.old == id))
+        {
+            m.modified = true;
+        }
     }
 
     /// Mark the zone change of `id` just logged "this way" as a sacrifice

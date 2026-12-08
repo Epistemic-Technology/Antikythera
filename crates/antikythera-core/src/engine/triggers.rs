@@ -3349,7 +3349,8 @@ impl GameState {
         let mut fired: SmallVec<[PendingTrigger; 1]> = SmallVec::new();
         for &id in &self.battlefield {
             let o = &self.objects[id];
-            if !self.pool.get(o.def).flags().has_state_trigger() {
+            if !self.pool.get(o.def).flags().has_state_trigger() && self.granted_state_triggers == 0
+            {
                 continue;
             }
             let Some(chars) = self.characteristics(id) else {

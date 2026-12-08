@@ -793,6 +793,7 @@ impl GameState {
             saga_count: 0,
             player_static_sources: 0,
             granted_player_statics: 0,
+            granted_state_triggers: 0,
             mid: crate::state::MidDecision::default(),
             lki: std::collections::HashMap::default(),
             this_way: None,

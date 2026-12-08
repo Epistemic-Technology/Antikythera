@@ -7742,7 +7742,11 @@ fn filter_one(f: &Filter) -> String {
         ));
     }
     if let Some((lo, hi)) = f.status.mana_value_range {
-        words.push(format!("with mana value {lo} or {hi}"));
+        words.push(if f.status.mana_cost_generic {
+            format!("with mana cost {{{lo}}} or {{{hi}}}")
+        } else {
+            format!("with mana value {lo} or {hi}")
+        });
     }
     if let Some(stat) = f.status.greatest {
         words.push(
@@ -11687,6 +11691,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     head.push_str(" if in graveyard");
+                    None
+                }
+                Some(crate::ast::TrigCond::InGraveyardIfCreature) => {
+                    head.push_str(" if this creature in graveyard");
                     None
                 }
                 Some(crate::ast::TrigCond::Underpaid) => {

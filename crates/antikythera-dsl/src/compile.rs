@@ -9932,7 +9932,9 @@ impl Compiler<'_> {
                     }
                     // Wording: the ability works only from the graveyard.
                     Some(
-                        crate::ast::TrigCond::InGraveyard | crate::ast::TrigCond::InGraveyardIf,
+                        crate::ast::TrigCond::InGraveyard
+                        | crate::ast::TrigCond::InGraveyardIf
+                        | crate::ast::TrigCond::InGraveyardIfCreature,
                     ) => {
                         if !*from_graveyard {
                             return self.err(
