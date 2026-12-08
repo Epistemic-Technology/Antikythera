@@ -2694,8 +2694,12 @@ impl Decompiler<'_> {
                 each: false,
                 each_player: *each_player_not_this_way,
             },
-            CoreEffect::GraveyardToHand { filter } => Effect::GraveyardToHand {
+            CoreEffect::GraveyardToHand {
+                filter,
+                each_player,
+            } => Effect::GraveyardToHand {
                 filter: self.filter(filter),
+                each_player: *each_player,
             },
             CoreEffect::CloakTop {
                 of: CoreRecipient::You,
@@ -2717,10 +2721,11 @@ impl Decompiler<'_> {
                 who: r(*who),
                 combat_only: *combat_only,
             },
-            CoreEffect::GiveControl { of, to } => Effect::GiveControl {
+            CoreEffect::GiveControl { of, to, to_owners } => Effect::GiveControl {
                 of: r(*of),
                 to: r(*to),
                 untap: false,
+                they_own: *to_owners,
             },
             CoreEffect::Airbend { what } => Effect::Airbend {
                 what: vec![r(*what)],

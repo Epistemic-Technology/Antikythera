@@ -7367,3 +7367,31 @@ Forms that change only how Oracle words what an existing form does:
 | `static enchanted: has flying, has lifelink, has protection from Vampire, +1/+1 count where ...` | "Enchanted creature has flying, lifelink, and protection from Vampires, and it gets +X/+X, where X is ..." (Katilda's Rising Dawn). |
 | `put target face-up exiled card into graveyard`, `return target exiled card with flashback you own from exile to hand` | "Put target face-up exiled card into its owner's graveyard." (Pull from Eternity), "Return target card with flashback you own from exile to your hand." (Rootcoil Creeper): wording only, an exiled-card target is always face up. |
 | `triggered at beginning of your combat if you control 3 thatare creature with toughness greater than power: transform this` | "..., if you control three or more creatures that each have toughness greater than their power, transform this creature." (Catapult Fodder). |
+
+### Wording forms added in the twenty-seventh wave (wording-13)
+
+| DSL | Meaning |
+|---|---|
+| `each player gains control of all nontoken permanent they own` | "Each player gains control of all nontoken permanents they own." (Brooding Saurian, The Fall of Lord Konda; CR 613.1b): each matching permanent goes to its owner, indefinitely. Only after `each player`. |
+| `each player returns all creature card from their graveyard to hand` | "Each player returns all creature cards from their graveyard to their hand." (Empty the Catacombs): every player's graveyard, each card to its owner's hand. |
+| `you may put 1 card you own exiled with this into hand` | "you may put a card you own exiled with this enchantment into your hand" (Endless Horizons): one of the cards the source's abilities exiled that the controller owns. |
+| `choose target creature; controller of that target 1 sacrifices that target 1; that player creates ...` | "Target creature's controller sacrifices it, then that player creates ..." (Sarkhan the Mad): `that player` after a clause whose subject was `controller of that target N` is that controller (outside a trigger). |
+| `if that target 1 was Liliana planeswalker, controller of that target 1 loses 3 life` | "If that permanent was a Liliana planeswalker, her controller loses 3 life." (Liliana's Defeat). |
+| `activated remove 3 charge counters from this: this becomes 6/6 Construct artifact creature with trample until end of turn` | "Remove three charge counters from this artifact: This artifact becomes ... until end of turn." (Chimeric Egg): a noncreature's animation with the duration last names it again after a cost naming it; a noncreature's ability restricted to `if this is creature` calls it "This creature gets ..." (Chronatog Totem). |
+| `delayed this: when this dies this turn, ...` | "When this creature dies this turn, ..." (Golden Guardian). |
+| `triggered when this dies: you may you gain ... life; if you do, exile this card` | "... If you do, exile this card from your graveyard." (Skyfisher Spider). |
+| `leaving exiles this granted` | "It gains \"If this permanent would leave the battlefield, exile it ...\"" (Llanowar Greenwidow: the source granting it itself). |
+| `triggered at beginning of your upkeep if this isnt token: ...` | "At the beginning of your upkeep, if this creature isn't a token, ..." (Progenitor Mimic's granted ability). |
+| `triggered at beginning of your end step if this is that entered this turn: this phases out` with `pronoun he` | "..., if Kaito entered this turn, he phases out." (Kaito Shizuki). |
+| `put 1 +1/+1 counter and 1 lifelink counter on target 1 and put 1 +1/+1 counter and 1 lifelink counter on this` with a `pronoun` | "Put a +1/+1 counter and a lifelink counter on that creature and a +1/+1 counter and a lifelink counter on Arwen." (Arwen, Mortal Queen). |
+| `create count foreach 1 Aura or Equipment attached to this "..."` in a step trigger | "for each Aura and Equipment attached to Valduk, create ..." (Valduk, Keeper of the Flame). |
+| `put triggering card onto battlefield under your control unless that player pays 3 life` | "... unless that opponent pays 3 life." in a trigger on a permanent an opponent controls (Prince of Thralls). |
+| `that player reveals top card; if it is creature card, that player puts that card into graveyard and ...` | "If it's a creature card, the player puts the card into their graveyard and ..." (Shapeshifter's Marrow). |
+| `move 1 +1/+1 counter from target creature onto target creature` | "Move a +1/+1 counter from target creature onto a second target creature." (Daghatar the Adamant). |
+| `then if 3 cards exiled with this, transform this` | "Then if there are three or more cards exiled with Profane Procession, transform it." (`transform it` there is the exiled target). |
+| `this deals ... damage to this` with a `pronoun` | "Sarkhan deals damage to himself ..." (Sarkhan the Mad). |
+| `that player sacrifices ...; if you cant, that player discards 1 card, that player loses 2 life, you draw 1 card, you gain 2 life, you create ..., then you sacrifice this` | "If that player can't, they discard a card, they lose 2 life, you draw a card, you gain 2 life, you create ..., then you sacrifice this enchantment." (Doom Foretold). |
+| `static creature you control: has haste, has ability { activated {T}: this deals damage equal power to any target }` in an emblem | "'{T}: This creature deals damage equal to its power to any target.'" (Arlinn, Embraced by the Moon's emblem). |
+| `you may each other attacking creature gets +1/+1 count where power until end of turn` | "you may have other attacking creatures get +X/+X ..." (Cultivator of Blades). |
+| `replace other creature you control enter: with count each treasure spent +1/+1 counter` | "... for each mana from a Treasure spent to cast them." (Kalain, Reclusive Painter). |
+| `exile target card from a graveyard; if permanent card was exiled this way, ...`, `static equipped creature: +1/+1 count each +1/+1 counter on this` on an Equipment creature | "Exile target card from a graveyard. If it was a permanent card, ...", "... for each +1/+1 counter on this Equipment." (Lion Sash). |

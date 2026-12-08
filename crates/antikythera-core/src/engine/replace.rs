@@ -2223,7 +2223,9 @@ impl GameState {
                             targets: Vec::new(),
                             division: Vec::new(),
                             legal: Vec::new(),
-                            trigger_obj: None,
+                            // "for each mana from a Treasure spent to cast them" (Kalain,
+                            // Reclusive Painter): the entering object.
+                            trigger_obj: other.then_some(obj),
                             trigger_player: None,
                             trigger_other: None,
                             trigger_amount: 0,
