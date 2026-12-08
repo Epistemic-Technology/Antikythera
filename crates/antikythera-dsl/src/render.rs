@@ -12709,8 +12709,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // `then ... reword` after another player's clause: "You look
                 // at the top four cards of your library, then put one of
-                // those cards into your hand ..." (Witness the Future).
-                let head = if *reword && filter.is_none() {
+                // those cards into your hand ..." (Witness the Future); not
+                // in a trigger, where no other player acted before (Corpse
+                // Appraiser).
+                let head = if *reword && filter.is_none() && ctx.trigger.is_none() {
                     format!("you {head}")
                 } else {
                     head
