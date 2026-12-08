@@ -18275,6 +18275,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             look,
             and_choose,
             top,
+            place,
             words,
             ..
         } => {
@@ -18316,6 +18317,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(format!("look at {whose} hand{choose} {then}"));
             }
             let s = ctx.subj(*who);
+            // "That player shuffles that card into their library." (Perish
+            // the Thought); "That player puts that card into their library
+            // third from the top." (Lost Hours).
+            if let Some(p) = place {
+                let then = match p {
+                    antikythera_core::card::LibraryPlace::Shuffle => {
+                        "That player shuffles that card into their library".to_string()
+                    }
+                    antikythera_core::card::LibraryPlace::FromTop(n) => format!(
+                        "That player puts that card into their library {} from the top",
+                        ordinal_word(u32::from(*n))
+                    ),
+                    _ => "(unsupported)".to_string(),
+                };
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand{choose} {then}",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             // "Target player reveals their hand and you choose a card of
             // that color from it. That player discards that card." (Addle)
             if *and_choose {

@@ -6420,6 +6420,7 @@ impl Compiler<'_> {
                 exile,
                 until,
                 top,
+                place,
                 reveal,
                 ..
             } => {
@@ -6431,6 +6432,7 @@ impl Compiler<'_> {
                     exile: exile.is_some(),
                     until: *until,
                     top: *top,
+                    place: *place,
                     reveal: *reveal,
                 });
             }

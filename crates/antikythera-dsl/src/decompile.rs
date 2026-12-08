@@ -2116,6 +2116,7 @@ impl Decompiler<'_> {
                 exile,
                 until,
                 top,
+                place,
                 reveal,
             } => Effect::DiscardChosen {
                 who: r(*who),
@@ -2127,6 +2128,7 @@ impl Decompiler<'_> {
                 until: *until,
                 and_choose: false,
                 top: *top,
+                place: *place,
                 words: crate::ast::HandWords::Plain,
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },

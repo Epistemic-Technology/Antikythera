@@ -4340,9 +4340,23 @@ impl Fmt {
                 look,
                 and_choose,
                 top,
+                place,
                 words,
                 ..
             } => {
+                if let Some(p) = place {
+                    let verb = if *p == antikythera_core::card::LibraryPlace::Shuffle {
+                        "shuffling"
+                    } else {
+                        "third"
+                    };
+                    let may = if *may { "may " } else { "" };
+                    let lead = format!("{} reveals hand", self.recipient(*who, t));
+                    return match f {
+                        None => format!("{lead} {verb} {may}card"),
+                        Some(f) => format!("{lead} {verb} {may}{} card", filter(f)),
+                    };
+                }
                 let joined = if *words == crate::ast::HandWords::Joined {
                     " joined"
                 } else {

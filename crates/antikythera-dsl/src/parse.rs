@@ -13721,6 +13721,30 @@ impl P {
                 if self.eat_word("discarding") {
                     return self.discard_chosen(subject, false);
                 }
+                // `reveals hand shuffling card`: "You choose a card from
+                // it. That player shuffles that card into their library."
+                // (Perish the Thought); `third`: "That player puts that card
+                // into their library third from the top." (Lost Hours).
+                let place = if self.eat_word("shuffling") {
+                    Some(antikythera_core::card::LibraryPlace::Shuffle)
+                } else if self.eat_word("third") {
+                    Some(antikythera_core::card::LibraryPlace::FromTop(3))
+                } else {
+                    None
+                };
+                if place.is_some() {
+                    let mut e = self.discard_chosen(subject, false)?;
+                    if let Effect::DiscardChosen {
+                        place: p, words, ..
+                    } = &mut e
+                    {
+                        if *words != crate::ast::HandWords::Plain {
+                            return self.unexpected("the end of the hand reveal");
+                        }
+                        *p = place;
+                    }
+                    return Ok(e);
+                }
                 // "reveals their hand and you choose a card of that color
                 // from it. That player discards that card." (Addle).
                 if self.eat_words(&["and", "discarding"]) {
@@ -13766,6 +13790,7 @@ impl P {
                             until,
                             and_choose,
                             top: false,
+                            place: None,
                             words,
                         });
                     }
@@ -16329,6 +16354,7 @@ impl P {
             until: false,
             and_choose,
             top,
+            place: None,
             words,
         })
     }
@@ -19074,6 +19100,7 @@ impl P {
                         until,
                         and_choose: false,
                         top: false,
+                        place: None,
                         words: crate::ast::HandWords::Plain,
                     });
                 }

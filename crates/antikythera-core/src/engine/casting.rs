@@ -20501,6 +20501,7 @@ impl GameState {
                 exile,
                 until,
                 top,
+                place,
                 reveal,
             } => {
                 // "If you do" / "If you don't": whether a card was chosen.
@@ -20600,6 +20601,9 @@ impl GameState {
                                     l.to_hand = true;
                                 }
                             }
+                        } else if let Some(place) = place {
+                            // Perish the Thought, Lost Hours.
+                            self.put_in_library(card, *place);
                         } else if *top {
                             self.move_object(card, Zone::Library, true);
                         } else {

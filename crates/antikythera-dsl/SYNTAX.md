@@ -4222,7 +4222,12 @@ reveals their hand and you choose a card of that color from it. That
 player discards that card.", the color chosen as it resolves; `look at
 hand of target opponent topping card`: "Look at target opponent's hand
 and choose a card from it. Put that card on top of that player's
-library."), `<who> discards 1 card at
+library."; `target opponent reveals hand shuffling card`: "Target
+opponent reveals their hand. You choose a card from it. That player
+shuffles that card into their library.", Perish the Thought; `target
+player reveals hand third nonland card`: "... That player puts that
+card into their library third from the top.", Lost Hours, CR 401.7),
+`<who> discards 1 card at
 random` (`discard 1 card at random` for you; `that player discards
 another card at random`), `<who> reveals 1 card at random from hand`
 ("reveals a card at random from their hand"; the card is `that card`
