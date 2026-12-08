@@ -2522,6 +2522,7 @@ impl Compiler<'_> {
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
                     | SameRef::ShareCardType
+                    | SameRef::SharePermanentType
                     | SameRef::ShareCreatureType
                     | SameRef::SameController
                     | SameRef::SameOpponent,
@@ -2549,6 +2550,10 @@ impl Compiler<'_> {
                     SameRef::ShareCardType => Same {
                         of: target(0),
                         what: SameWhat::SharesType,
+                    },
+                    SameRef::SharePermanentType => Same {
+                        of: target(0),
+                        what: SameWhat::SharesPermanentType,
                     },
                     SameRef::ShareCreatureType => Same {
                         of: target(0),
@@ -9700,6 +9705,21 @@ impl Compiler<'_> {
             }
             Ability::ModalTwo(modes) => AbilityDef::Modal(self.modes(modes, false, true)?),
             Ability::ModalOf(head, modes) => AbilityDef::Modal(self.head_modes(*head, modes)?),
+            // "Choose one. If ..., you may choose two instead." (Flame of
+            // Anor): the single modes, then the pairs (the larger choices,
+            // offered while the condition holds).
+            Ability::ModalIf {
+                two: true, modes, ..
+            } => {
+                // The chosen mode is kept in three bits (`CastInfo`): three
+                // singles and three pairs.
+                if modes.len() != 3 || modes.iter().any(|m| m.name.is_some()) {
+                    return self.err("`choose one or two if` takes three unnamed modes");
+                }
+                let mut out = self.modes(modes, false, false)?;
+                out.extend(self.modes(modes, false, true)?);
+                AbilityDef::Modal(out)
+            }
             Ability::ModalIf {
                 more: false, modes, ..
             } => {
@@ -10605,6 +10625,7 @@ impl Compiler<'_> {
                 class,
                 activator,
                 per,
+                pay: _,
             } => {
                 let sources = match sources {
                     crate::ast::ActivationSources::Filter(filter) => {
@@ -11861,7 +11882,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             })],
             effects: one(E::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
-                count: Num::N(*n),
+                count: n.map_or(Num::X, Num::N),
                 to: Recipient::Target(0),
             }),
             equip: false,

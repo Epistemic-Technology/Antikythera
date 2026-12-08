@@ -188,7 +188,15 @@ impl GameState {
                 continue;
             }
             for a in &self.pool.get(s.def).ability_ids {
-                if let AbilityDef::PlayExiled { more, .. } = self.pool.ability(*a) {
+                // A lands-only permission ("You may play lands from among
+                // cards exiled with this enchantment.", Hedonist's Trove)
+                // casts nothing.
+                if let AbilityDef::PlayExiled {
+                    spells: Some(_),
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                {
                     if !more.once {
                         return None;
                     }

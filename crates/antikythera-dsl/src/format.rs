@@ -105,7 +105,13 @@ fn format_inner(card: &Card) -> String {
     if let Some(a) = &card.alt_cost {
         let mut text = cost_text(&a.cost);
         if a.count > 1 {
-            text = text.replacen("sacrifice ", &format!("sacrifice {} ", a.count), 1);
+            // `{W}, tap 4 untapped creature ...` (Sephara, Sky's Blade).
+            let verb = match a.cost.chosen {
+                antikythera_core::card::ChosenCost::Tap => "tap ",
+                antikythera_core::card::ChosenCost::Return => "return ",
+                _ => "sacrifice ",
+            };
+            text = text.replacen(verb, &format!("{verb}{} ", a.count), 1);
         }
         if a.others_gain > 0 {
             let gain = format!("each other player gains {} life", a.others_gain);
@@ -1720,7 +1726,9 @@ impl Fmt {
                     ""
                 },
                 if *play { "play" } else { "cast" },
-                if *those {
+                if *those && *among {
+                    "spells from among those cards"
+                } else if *those {
                     "those cards"
                 } else if *the_exiled {
                     "exiled cards"
@@ -5769,6 +5777,7 @@ impl Fmt {
                         if *many { "many " } else { "" },
                         this_way_cond(c)
                     ),
+                    (None, None) if *many => format!("when many you do, {body}"),
                     (None, None) => format!("when you do, {body}"),
                 }
             }
@@ -6224,6 +6233,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
             SpendWording::AsThoughBare => format!(" spend {kind} bare"),
+            SpendWording::AsThoughIt => format!(" spend {kind} it"),
             SpendWording::ThisWay => format!(" spend {kind} this way"),
             SpendWording::Bare => format!(" {kind} bare"),
             SpendWording::ThoseSpells => format!(" {kind} those spells"),
@@ -7289,6 +7299,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         Some(
             crate::ast::SameRef::ShareCreatureType
                 | crate::ast::SameRef::ShareCardType
+                | crate::ast::SameRef::SharePermanentType
                 | crate::ast::SameRef::DifferentControllers
                 | crate::ast::SameRef::SameController
                 | crate::ast::SameRef::SameOpponent
@@ -8128,6 +8139,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::SameNameAs(n) => format!("with same name as target {}", n + 1),
         SameRef::SharesColorWith(n) => format!("that shares color with target {}", n + 1),
         SameRef::ShareCardType => "that share card type".to_string(),
+        SameRef::SharePermanentType => "that share permanent type".to_string(),
         SameRef::ShareCreatureType => "that share creature type".to_string(),
         SameRef::DifferentControllers => "controlled by different players".to_string(),
         SameRef::SameController => "controlled by the same player".to_string(),
@@ -9855,7 +9867,9 @@ fn cost_text(c: &Cost) -> String {
             },
             CostItem::RemoveCounters if c.remove_among.is_some() => {
                 if let (Some((k, n)), Some(f)) = (c.remove_counters, &c.remove_among) {
-                    if c.remove_one_or_more {
+                    if c.remove_from_one {
+                        parts.push(format!("remove 1 counter from a {}", filter(f)));
+                    } else if c.remove_one_or_more {
                         let what = counter(k, Num::X);
                         parts.push(format!(
                             "remove one or more {what} from among {}",
@@ -11499,6 +11513,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Ability::ModalIf {
                     more,
                     any_number,
+                    two,
                     may,
                     cond,
                     ..
@@ -11506,6 +11521,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "choose one or {} if {}{}",
                     if *any_number {
                         "any number"
+                    } else if *two {
+                        "two"
                     } else if *more {
                         "more"
                     } else {
@@ -12490,7 +12507,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::JobSelect => "job select".to_string(),
                 crate::ast::Mechanic::Retrace => "retrace".to_string(),
                 crate::ast::Mechanic::Ingest => "ingest".to_string(),
-                crate::ast::Mechanic::Reinforce(n, c) => format!("reinforce {n} {c}"),
+                crate::ast::Mechanic::Reinforce(n, c) => format!(
+                    "reinforce {} {c}",
+                    n.map_or_else(|| "X".to_string(), |n| n.to_string())
+                ),
                 crate::ast::Mechanic::JumpStart => "jump start".to_string(),
                 crate::ast::Mechanic::BeamMeUp(c) => format!("beam me up {c}"),
                 crate::ast::Mechanic::Surge(c) => format!("surge {c}"),
@@ -12827,6 +12847,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             if more.once {
                 s.push_str(" once");
             }
+            if more.once_late {
+                s.push_str(" late");
+            }
             if more.free {
                 s.push_str(" free");
             }
@@ -13124,8 +13147,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             class,
             activator,
             per,
+            pay,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
+            if *pay {
+                let _ = writeln!(
+                    out,
+                    "{indent}equip costs you pay cost {{{by}}} {}",
+                    if *more { "more" } else { "less" }
+                );
+                return;
+            }
             let head = match class {
                 AbilityClass::All | AbilityClass::NonMana if activator.is_some() => "abilities",
                 AbilityClass::All | AbilityClass::NonMana => "activated abilities",

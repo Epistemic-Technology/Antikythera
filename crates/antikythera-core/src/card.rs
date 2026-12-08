@@ -1920,6 +1920,10 @@ pub enum SameWhat {
     /// Shares a card type (CR 205.2a: "two target permanents that share a
     /// card type").
     SharesType,
+    /// Shares a permanent type (CR 110.4a: artifact, battle, creature,
+    /// enchantment, land, planeswalker; not kindred): "two target
+    /// permanents that share a permanent type" (Role Reversal).
+    SharesPermanentType,
     /// Shares a creature type (CR 205.3m; a changeling has every one, CR
     /// 702.73a): "two target creature cards that share a creature type".
     /// Only a relation between targets (`GameState::that_player_ok`).
@@ -2149,6 +2153,17 @@ impl ObjFilter {
                 f.named = Some((CardRef(u32::MAX), true));
             }
             SameWhat::SharesType => f.any_types = types,
+            SameWhat::SharesPermanentType => {
+                let t = types
+                    .without(CardType::Kindred)
+                    .without(CardType::Instant)
+                    .without(CardType::Sorcery);
+                if t.is_empty() {
+                    f.named = Some((CardRef(u32::MAX), true));
+                } else {
+                    f.any_types = t;
+                }
+            }
             // Judged against the other target (`that_player_ok`).
             SameWhat::SharesCreatureType
             | SameWhat::DifferentController

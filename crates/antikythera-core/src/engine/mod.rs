@@ -4285,8 +4285,13 @@ impl GameState {
             }
         }
         if to_red == 0 {
-            // Restricted mana empties too (CR 500.4).
-            self.restricted_pool.clear();
+            // Restricted mana empties too (CR 500.4), but for what is kept
+            // until end of turn.
+            if cleanup {
+                self.restricted_pool.clear();
+            } else {
+                self.restricted_pool.retain(|u| u.turn);
+            }
         } else {
             // It becomes red too, keeping its restriction and rider (the
             // card's ruling).

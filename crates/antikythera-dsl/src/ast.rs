@@ -73,6 +73,9 @@ pub enum SpendWording {
     /// `spend any color bare`: " and you may spend mana as though it were
     /// mana of any color to cast that spell" (no comma, Daxos of Meletis).
     AsThoughBare,
+    /// `spend any color it`: "..., and you may spend mana as though it
+    /// were mana of any color to cast it" (You Find Some Prisoners).
+    AsThoughIt,
     /// "If you cast a spell this way, you may spend mana as though it
     /// were mana of any type to cast it."
     ThisWay,
@@ -1556,6 +1559,10 @@ pub struct Cost {
     /// `remove 6 counters from among creature you control`: the
     /// `remove_counters` from among the payer's matching permanents.
     pub remove_among: Option<Filter>,
+    /// `remove 1 counter from a permanent you control`: "Remove a counter
+    /// from a permanent you control" (Power Conduit), the same as `remove
+    /// 1 counter from among permanent you control`; wording only.
+    pub remove_from_one: bool,
     /// `sacrifice any number creature` (1): "sacrifice any number of
     /// creatures"; `may sacrifice any number Spirit` (2): "you may
     /// sacrifice any number of Spirits".
@@ -2336,6 +2343,9 @@ pub enum SameRef {
     /// "two target nonland permanents that share a card type" (each
     /// shares one with the first).
     ShareCardType,
+    /// `that share permanent type`: "that share a permanent type" (Role
+    /// Reversal; CR 110.4a, kindred isn't one).
+    SharePermanentType,
     /// `that share creature type`: "that share a creature type" (with the
     /// first target).
     ShareCreatureType,
@@ -2682,6 +2692,10 @@ pub enum Ability {
     ModalIf {
         more: bool,
         any_number: bool,
+        /// `choose one or two if may ...`: "you may choose two instead"
+        /// (Flame of Anor): one mode, or two different ones while the
+        /// condition holds.
+        two: bool,
         may: bool,
         cond: StaticCond,
         modes: Vec<Mode>,
@@ -3011,6 +3025,10 @@ pub enum Ability {
         /// `... cost {1} less count where power min one`: `by` this many
         /// times ("cost {X} less to activate, where X is Agatha's power").
         per: Option<Num>,
+        /// `equip costs you pay cost {1} less`: "Equip costs you pay cost
+        /// {1} less." (Auriok Steelshaper), the same as `equip abilities
+        /// you activate cost {1} less`; wording only.
+        pay: bool,
     },
     /// `ban casting noncreature spell with mana value equal chosen
     /// number`: "Noncreature spells with mana value equal to the chosen
@@ -3964,7 +3982,9 @@ pub enum Mechanic {
     Ingest,
     /// `reinforce 1 {1}{R}` (CR 702.77): "Reinforce 1—{1}{R}", "{1}{R},
     /// Discard this card: Put a +1/+1 counter on target creature."
-    Reinforce(u32, ManaCost),
+    /// `reinforce X {X}{W}{W}` (`None`): "Reinforce X—{X}{W}{W}", X
+    /// counters, X the value announced for the cost (Swell of Courage).
+    Reinforce(Option<u32>, ManaCost),
 }
 
 /// A blocking restriction on this creature.
@@ -4046,6 +4066,10 @@ pub struct PlayExiledMore {
     /// from among cards exiled with Maralen this turn without paying its
     /// mana cost." (Maralen, Fae Ascendant; each optional).
     pub once: bool,
+    /// `once late`: "You may cast spells from among cards exiled with this
+    /// enchantment. You can't cast more than one spell this way each
+    /// turn." (Hedonist's Trove), the same as `once`; wording only.
+    pub once_late: bool,
     pub free: bool,
     pub this_turn: bool,
     /// `if <condition>` last: "As long as <condition>, you may ...".

@@ -490,6 +490,9 @@ impl Decompiler<'_> {
                         SameRef::SharesColorWith(usize::from(n))
                     }
                     (SameOf::Target(_), SameWhat::SharesType) => SameRef::ShareCardType,
+                    (SameOf::Target(_), SameWhat::SharesPermanentType) => {
+                        SameRef::SharePermanentType
+                    }
                     (SameOf::Target(_), SameWhat::SharesCreatureType) => SameRef::ShareCreatureType,
                     (SameOf::Target(_), SameWhat::DifferentController) => {
                         SameRef::DifferentControllers
@@ -787,6 +790,7 @@ impl Decompiler<'_> {
             process: c.process,
             remove_from_creature: c.remove_from_creature,
             remove_among: c.remove_among.as_deref().map(|f| self.filter(f)),
+            remove_from_one: false,
             sacrifice_any: c.sacrifice_any,
             remove_x: c.remove_x && !c.remove_all,
             remove_all: c.remove_all,
@@ -4143,6 +4147,7 @@ impl Decompiler<'_> {
                 min_one: *min_one,
                 class: *class,
                 activator: *activator,
+                pay: false,
             },
             AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::CantCast { spells },
@@ -4330,6 +4335,7 @@ impl Decompiler<'_> {
                     life: more.life,
                     remove: more.remove,
                     once: more.once,
+                    once_late: false,
                     free: more.free,
                     this_turn: more.this_turn,
                     counter: more.counter,
