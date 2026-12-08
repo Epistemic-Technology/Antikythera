@@ -1601,6 +1601,12 @@ impl Fmt {
             Effect::Shuffle {
                 who, have: true, ..
             } => format!("have {} shuffle", self.recipient(*who, t)),
+            // `shuffle then scry 1` (Peregrination).
+            Effect::Shuffle {
+                who: Recipient::You,
+                library: false,
+                ..
+            } => "shuffle".to_string(),
             Effect::Shuffle { who, library, .. } => format!(
                 "{} shuffles{}",
                 self.recipient(*who, t),

@@ -16224,13 +16224,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let (what, after) = chosen_mv_after(what);
             // "That player exiles that card." (Ghastlord of Fugue; "If you
             // do, that player exiles that card.", Specter's Shriek).
-            let they = *words == crate::ast::HandWords::TheyExile;
+            let by_them = *words == crate::ast::HandWords::TheyExile;
             let exile = if *joined {
                 format!(" and exile that card{until}")
             } else if *may {
                 // "You may choose a nonland card from it. If you do, exile
                 // that card." (Severance Priest).
-                let then = if they {
+                let then = if by_them {
                     "that player exiles"
                 } else {
                     "exile"
@@ -16243,7 +16243,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ctx.verb(*who, "reveals", "reveal")
                     ),
                 );
-            } else if they {
+            } else if by_them {
                 ". That player exiles that card".to_string()
             } else {
                 format!(". Exile that card{until}")
@@ -34048,8 +34048,9 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "a card named Forest, a card named Brambleweft Behemoth, and a
         // card named Nissa, Genesis Mage" in "your library and graveyard"
         // (Nissa's Encouragement): each found.
-        if (name.is_some() || m.slots.iter().any(|(_, n)| n.is_some()) || m.and_or)
-            && !(m.zones == SearchZones::LibraryAnd && !m.and_or)
+        if m.and_or
+            || (m.zones != SearchZones::LibraryAnd
+                && (name.is_some() || m.slots.iter().any(|(_, n)| n.is_some())))
         {
             all.join(" and/or ")
         } else if all.len() == 2 {
