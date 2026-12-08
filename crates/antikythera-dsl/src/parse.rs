@@ -3528,6 +3528,27 @@ impl P {
                     filter,
                 })
             }
+            // "You can't play lands or cast spells from your hand."
+            // (Experimental Frenzy), "Your opponents can't cast spells from
+            // anywhere other than their hands." (Drannith Magistrate).
+            "you" | "opponents" | "players"
+                if self.at_words(&[w.as_str(), "can't", "play", "from", "hand"])
+                    || self.at_words(&[w.as_str(), "cast", "only", "from", "hand"])
+                        && self.word_at(5).is_none() =>
+            {
+                use antikythera_core::card::RulePlayers;
+                let players = match w.as_str() {
+                    "you" => RulePlayers::You,
+                    "opponents" => RulePlayers::Opponents,
+                    _ => RulePlayers::Each,
+                };
+                let hand = self.word_at(1).as_deref() == Some("can't");
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::PlayFrom {
+                    players,
+                    hand,
+                })
+            }
             // "You can't cast noncreature spells.", "You can't play
             // lands." (CR 601.2, 305.1).
             "you" | "opponents" | "players"
@@ -3602,6 +3623,39 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,
                     during: antikythera_core::card::SilenceWhen::YourTurn,
+                    activate: antikythera_core::card::ActivateBan::None,
+                })
+            }
+            // "Players can cast spells only during their own turns." (Dosan
+            // the Falling Leaf), "Each opponent can cast spells only any
+            // time they could cast a sorcery." (Teferi, Time Raveler).
+            "players"
+                if self.at_words(&[
+                    "players", "can", "cast", "spells", "only", "during", "their", "own", "turns",
+                ]) =>
+            {
+                self.pos += 9;
+                self.player_static(antikythera_core::card::PlayerStaticKind::Silence {
+                    players: antikythera_core::card::RulePlayers::Each,
+                    during: antikythera_core::card::SilenceWhen::NotOwnTurn,
+                    activate: antikythera_core::card::ActivateBan::None,
+                })
+            }
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "can",
+                    "cast",
+                    "spells",
+                    "only",
+                    "as",
+                    "sorcery",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::Silence {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    during: antikythera_core::card::SilenceWhen::NotSorcery,
                     activate: antikythera_core::card::ActivateBan::None,
                 })
             }
@@ -14646,6 +14700,14 @@ impl P {
                     attacker,
                 })
             }
+            // "You can cast only one more spell this turn." (Irencrag Feat).
+            "can"
+                if self.at_words(&["cast", "only", "one", "more", "spell", "this", "turn"])
+                    && subject == Recipient::You =>
+            {
+                self.pos += 7;
+                Ok(Effect::OneMoreSpell)
+            }
             "blocks" | "block" | "must" | "can" => {
                 let keyword = match w.as_str() {
                     "must" => {
@@ -14713,7 +14775,7 @@ impl P {
             }
             "can't"
                 if self.at_words(&["play", "lands"])
-                    || self.at_words(&["cast", "creature", "spells"])
+                    || self.at_words(&["cast", "creature", "spells", "this", "turn"])
                     || self.at_words(&["cast", "spells", "this", "turn"])
                     || self.at_words(&["gain", "life", "this", "turn"]) =>
             {
@@ -14729,6 +14791,34 @@ impl P {
                 };
                 self.expect_words(&["this", "turn"])?;
                 Ok(Effect::PlayerRule { who: subject, kind })
+            }
+            // "Players can't cast noncreature spells this turn.", "Each
+            // opponent can't cast instant or sorcery spells during that
+            // player's next turn." (`Effect::CastBan`).
+            "can't" if self.at_word("cast") => {
+                use antikythera_core::card::BanUntil;
+                self.pos += 1;
+                let filter = if self.at_word("spell") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_word("spell")?;
+                let until = if self.eat_words(&["this", "turn"]) {
+                    BanUntil::EndOfTurn
+                } else if self.eat_words(&["until", "your", "next", "turn"]) {
+                    BanUntil::YourNextTurn
+                } else if self.eat_words(&["until", "end", "of", "your", "next", "turn"]) {
+                    BanUntil::EndOfYourNextTurn
+                } else {
+                    self.expect_words(&["during", "their", "next", "turn"])?;
+                    BanUntil::TheirNextTurn
+                };
+                Ok(Effect::CastBan {
+                    who: subject,
+                    filter,
+                    until,
+                })
             }
             // "This creature assigns no combat damage this turn" (CR
             // 510.1a).
@@ -19123,6 +19213,27 @@ impl P {
                 self.expect_words(&["spell", "free"])?;
                 Ok(Effect::NextSpellFree(f))
             }
+            // "The next sorcery spell you cast this turn can be cast as
+            // though it had flash." (Quicken).
+            "next"
+                if (1..8).any(|k| {
+                    matches!(self.word_at(k).as_deref(), Some("spell" | "card"))
+                        && self.word_at(k + 1).as_deref() == Some("flash")
+                }) && !self.at_word("spell") =>
+            {
+                let filter = self.filter()?;
+                let play = if self.eat_word("card") {
+                    true
+                } else {
+                    self.expect_word("spell")?;
+                    false
+                };
+                self.expect_word("flash")?;
+                if play {
+                    self.expect_word("play")?;
+                }
+                Ok(Effect::NextSpellFlash { filter, play })
+            }
             // "the next noncreature spell you cast this turn has affinity
             // for artifacts".
             "next"
@@ -19442,6 +19553,12 @@ impl P {
                     rider,
                     subtype,
                 })
+            }
+            "grant" if self.at_words(&["flashback", "to"]) => {
+                self.pos += 2;
+                let f = self.filter()?;
+                self.expect_word("cards")?;
+                Ok(Effect::GrantFlashbackAll(f))
             }
             "grant" if self.at_words(&["graveyard", "cast", "to"]) => {
                 self.pos += 3;

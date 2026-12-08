@@ -13633,13 +13633,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "You may cast spells this turn as though they had flash."
         // (Alchemist's Refuge): the player's flash for the turn, the
         // duration inside the sentence.
+        // "Until your next turn, you may cast sorcery spells as though they
+        // had flash." (Teferi, Time Raveler): the duration printed first.
         Effect::GrantAbility { ability, to: Recipient::You }
-            if !ctx.eot_first
-                && matches!(ability.as_ref(), Ability::SpellsHave { keywords, .. }
+            if matches!(ability.as_ref(), Ability::SpellsHave { keywords, .. }
                     if keywords.as_slice() == [Keyword::Flash]) =>
         {
             let text = ability_text(ctx.card, ability, ctx.lookup);
             let text = lowercase_first(text.trim_end_matches('.'));
+            if ctx.eot_first {
+                return Clause::imperative(text);
+            }
             match text.split_once(" as though they had flash") {
                 Some((head, "")) => Clause::imperative(format!(
                     "{head} this turn as though they had flash"
@@ -14273,6 +14277,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "until end of turn, you may {}",
             grave_rider_text(cards, rider, ctx.card)
         )),
+        // "Each instant and sorcery card in your graveyard gains flashback
+        // until end of turn. The flashback cost is equal to its mana cost."
+        // (Past in Flames).
+        Effect::GrantFlashbackAll(f) => {
+            let cards = lowercase_first(&cards_phrase(f, ctx.card, true));
+            let one = cards
+                .strip_suffix('s')
+                .unwrap_or(&cards)
+                .replacen("instant or sorcery", "instant and sorcery", 1);
+            Clause::imperative(format!(
+                "each {one} in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost"
+            ))
+        }
         Effect::GrantGraveyardCast(f) => Clause::imperative(format!(
             "{} in your graveyard gain \"You may cast this card from your graveyard\" until end of turn",
             cards_phrase(f, ctx.card, true)
@@ -15702,6 +15719,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!(
                 "{subject} cost {{{amount}}} less to cast{tail}"
             ))
+        }
+        // "The next sorcery spell you cast this turn can be cast as though
+        // it had flash." (Quicken), "The next creature card you play this
+        // turn can be played as though it had flash." (Scout's Warning).
+        Effect::NextSpellFlash { filter, play } => {
+            let a = a_spell(filter, ctx.card);
+            let a = if *play {
+                a.strip_suffix(" spell")
+                    .map_or_else(|| a.clone(), |s| format!("{s} card"))
+            } else {
+                a
+            };
+            let what = a.trim_start_matches("a ").trim_start_matches("an ");
+            if *play {
+                Clause::imperative(format!(
+                    "the next {what} you play this turn can be played as though it had flash"
+                ))
+            } else {
+                Clause::imperative(format!(
+                    "the next {what} you cast this turn can be cast as though it had flash"
+                ))
+            }
         }
         Effect::NextSpellFree(f) => Clause::imperative(format!(
             "the next {} you cast this turn can be cast without paying its mana cost",
@@ -22909,6 +22948,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!(
                 "the \"legend rule\" doesn't apply to permanents {s} {verb} this turn"
             ))
+        }
+        // "Players can't cast noncreature spells this turn." (Calamity's
+        // Wake), "Each opponent can't cast instant or sorcery spells during
+        // that player's next turn." (Sphinx's Decree), "Players can't cast
+        // creature or planeswalker spells until the end of your next turn."
+        // (Single Combat).
+        Effect::OneMoreSpell => {
+            Clause::imperative("you can cast only one more spell this turn".to_string())
+        }
+        Effect::CastBan { who, filter, until } => {
+            use antikythera_core::card::BanUntil;
+            let s = match (who, until) {
+                (Recipient::EachOpponent, BanUntil::TheirNextTurn) => "each opponent".to_string(),
+                (Recipient::EachOpponent, _) => "your opponents".to_string(),
+                (Recipient::EachPlayer, _) => "players".to_string(),
+                _ => ctx.subj(*who),
+            };
+            let mut spells = lowercase_first(&spells_subject(filter, ctx.card));
+            // "instant or sorcery spells", "creature or planeswalker
+            // spells": a ban names either type.
+            if filter.any_types.len() == 2 {
+                spells = spells.replacen(" and ", " or ", 1);
+            }
+            let tail = match until {
+                BanUntil::EndOfTurn => " this turn",
+                BanUntil::YourNextTurn => "",
+                BanUntil::EndOfYourNextTurn => " until the end of your next turn",
+                BanUntil::TheirNextTurn => " during that player's next turn",
+            };
+            if *until == BanUntil::YourNextTurn {
+                Clause::imperative(format!("until your next turn, {s} can't cast {spells}"))
+            } else {
+                Clause::with_subject(*who, s, format!("can't cast {spells}{tail}"))
+            }
         }
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
@@ -36014,6 +36087,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "You can't cast noncreature spells." (CR 601.2).
         Ability::CantCastBy { players, filter } => {
             let s = spells_subject(filter, card);
+            // "spells of the chosen color" (Iona, Shield of Emeria): the
+            // quality follows the noun.
+            let s = match s.strip_prefix("Of the chosen color ") {
+                Some(rest) => format!("{rest} of the chosen color"),
+                None => s,
+            };
             let mut cs = s.chars();
             let lower = cs.next().map_or_else(String::new, |c| {
                 c.to_lowercase().chain(cs).collect::<String>()
@@ -36151,6 +36230,25 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
                 // CR 305.1.
                 K::CantPlayLands(ps) => format!("{} can't play lands", rule_players_subject(*ps)),
+                // "You can't play lands or cast spells from your hand."
+                // (Experimental Frenzy), "Your opponents can't cast spells
+                // from anywhere other than their hands." (Drannith
+                // Magistrate).
+                K::PlayFrom { players, hand } => {
+                    let you = *players == antikythera_core::card::RulePlayers::You;
+                    let whose = if you { "your hand" } else { "their hands" };
+                    if *hand {
+                        format!(
+                            "{} can't play lands or cast spells from {whose}",
+                            rule_players_subject(*players)
+                        )
+                    } else {
+                        format!(
+                            "{} can't cast spells from anywhere other than {whose}",
+                            rule_players_subject(*players)
+                        )
+                    }
+                }
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
@@ -36215,6 +36313,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     during: antikythera_core::card::SilenceWhen::YourTurn,
                     activate: antikythera_core::card::ActivateBan::None,
                 } => "your opponents can't cast spells during your turn".to_string(),
+                K::Silence {
+                    players: antikythera_core::card::RulePlayers::Each,
+                    during: antikythera_core::card::SilenceWhen::NotOwnTurn,
+                    activate: antikythera_core::card::ActivateBan::None,
+                } => "players can cast spells only during their own turns".to_string(),
+                K::Silence {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    during: antikythera_core::card::SilenceWhen::NotSorcery,
+                    activate: antikythera_core::card::ActivateBan::None,
+                } => "each opponent can cast spells only any time they could cast a sorcery"
+                    .to_string(),
                 K::NoZeroLifeLoss => {
                     "you don't lose the game for having 0 or less life".to_string()
                 }
@@ -36296,6 +36405,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     match during {
                         antikythera_core::card::SilenceWhen::Combat => "combat",
                         antikythera_core::card::SilenceWhen::YourTurn => "your turn",
+                        antikythera_core::card::SilenceWhen::NotOwnTurn => "other players' turns",
+                        antikythera_core::card::SilenceWhen::NotSorcery => {
+                            "any time they couldn't cast a sorcery"
+                        }
                     },
                     match players {
                         antikythera_core::card::RulePlayers::Opponents => "your opponents",
@@ -36643,6 +36756,16 @@ fn cast_only_bare(card: &Card) -> Option<String> {
         }
         StaticCond::During(t) => turn_time_text(*t).to_string(),
         StaticCond::DuringYourTurn => "during your turn".to_string(),
+        // "Cast this spell only during combat on your turn." (Savage
+        // Beating).
+        StaticCond::And(a, b)
+            if matches!(**a, StaticCond::During(_)) && **b == StaticCond::DuringYourTurn =>
+        {
+            let StaticCond::During(t) = **a else {
+                unreachable!()
+            };
+            format!("{} on your turn", turn_time_text(t))
+        }
         c => format!("if {}", static_cond_text(c, card)),
     };
     Some(format!("Cast this spell only {when}."))
@@ -37224,9 +37347,18 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             }
             let _ = write!(line, " If you do, it enters with {what} on it.");
         }
+        // "You may cast this card from your graveyard or from exile."
+        // (Squee, the Immortal): both permissions in one sentence.
+        if card.exile_cast && line == "You may cast this card from your graveyard." {
+            line = "You may cast this card from your graveyard or from exile.".to_string();
+        }
         lines.push(line);
     }
-    if card.exile_cast {
+    if card.exile_cast
+        && card.graveyard_cast.as_ref().is_none_or(|g| {
+            graveyard_cast_text(card, g) != "You may cast this card from your graveyard."
+        })
+    {
         lines.push("You may cast this card from exile.".to_string());
     }
     // Oracle prints rebound after the spell's effect.

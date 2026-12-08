@@ -857,6 +857,7 @@ impl GameState {
         if self.player_static_sources > 0
             || !self.name_rules.is_empty()
             || !self.hand_only_casts.is_empty()
+            || !self.cast_bans.is_empty()
         {
             let banned = |def: crate::card::CardRef| {
                 self.name_cant_be_cast(def, p) || self.spell_cant_be_cast(def, p)
@@ -919,6 +920,46 @@ impl GameState {
                 }),
                 _ => true,
             });
+        }
+        // "Your opponents can't cast spells from anywhere other than their
+        // hands.", "You can't play lands or cast spells from your hand."
+        // (CR 601.3, 305.1).
+        if self.player_static_sources > 0 {
+            let (hand, other) = self.play_from_bans(p);
+            if hand || other {
+                let objects = &self.objects;
+                let banned =
+                    |id: &ObjId| {
+                        objects
+                            .get(*id)
+                            .is_some_and(|o| if o.zone == Zone::Hand { hand } else { other })
+                    };
+                options.retain(|c| match c {
+                    Choice::PlayLand(id) => {
+                        !(hand && objects.get(*id).is_some_and(|o| o.zone == Zone::Hand))
+                    }
+                    Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
+                        !(hand && objects.get(*card).is_some_and(|o| o.zone == Zone::Hand))
+                    }
+                    Choice::Cast(id)
+                    | Choice::CastEvoke(id)
+                    | Choice::CastDash(id)
+                    | Choice::CastFree(id)
+                    | Choice::CastWarp(id)
+                    | Choice::CastSneak(id)
+                    | Choice::CastWebSlinging(id)
+                    | Choice::CastImpending(id)
+                    | Choice::CastHarmonize { card: id, .. }
+                    | Choice::CastAlt(id)
+                    | Choice::CastFaceDown(id)
+                    | Choice::CastBestow(id)
+                    | Choice::CastOverload(id)
+                    | Choice::CastAwaken(id)
+                    | Choice::CastDisturb(id) => !banned(id),
+                    Choice::CastFace { card, .. } => !banned(card),
+                    _ => true,
+                });
+            }
         }
         // "Your opponents can't cast spells during your turn.", "Each
         // player can't cast more than one spell each turn." (CR 101.2).
@@ -6205,12 +6246,54 @@ impl GameState {
             || def.flash_cleanup
             // "You may cast spells this turn as though they had flash."
             || (!self.player_grants.is_empty()
-                && self
-                    .player_grants
-                    .iter()
-                    .any(|g| g.player == p && g.keywords.contains(Keyword::Flash)))
+                && self.player_grants.iter().any(|g| {
+                    g.player == p
+                        && (g.keywords.contains(Keyword::Flash)
+                            || g.flash_for.is_some_and(|a| self.flash_for_matches(a, p, def, id)))
+                }))
+            // "The next sorcery spell you cast this turn can be cast as
+            // though it had flash." (Quicken).
+            || (!self.turn_spell_changes.is_empty() && self.turn_flash(p, def, id))
             || ((def.flash_if.is_some() || self.cost_change_sources > 0)
                 && self.flash_conditional(p, def, id))
+    }
+
+    /// Whether the granted ability `a` (a flash `CostChange`) covers
+    /// `def`'s card `id` that `p` would cast: its spell filter, judged by
+    /// printed characteristics.
+    #[cold]
+    #[inline(never)]
+    fn flash_for_matches(
+        &self,
+        a: crate::card::AbilityId,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        let AbilityDef::CostChange(cc) = self.pool.ability(a) else {
+            return false;
+        };
+        def.printed.as_ref().is_some_and(|c| {
+            cc.spells
+                .mana_value
+                .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                && cc.spells.matches(id, p, c, None, Some(p))
+        })
+    }
+
+    /// Whether a turn's spell change lets `p` cast `def`'s card `id` as
+    /// though it had flash ("The next sorcery spell you cast this turn can
+    /// be cast as though it had flash.", `Effect::SpellsThisTurn` with a
+    /// flash grant).
+    #[cold]
+    #[inline(never)]
+    fn turn_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        self.turn_spell_changes.iter().any(|tc| {
+            tc.grant
+                .as_ref()
+                .is_some_and(|g| g.keywords.contains(Keyword::Flash))
+                && Self::turn_change_applies(tc, p, def, id)
+        })
     }
 
     /// `has_flash`'s conditional ways, out of line: "This spell has flash
@@ -7671,7 +7754,7 @@ impl GameState {
         let def = self.pool.get(face);
         // "Each player can't cast more than one spell each turn." (CR
         // 101.2): an effect's permission doesn't override it.
-        if def.is_land() || self.cast_forbidden(p) {
+        if def.is_land() || self.cast_forbidden(p) || self.play_from_banned(card, p) {
             return false;
         }
         let targets_ok = match def.modes() {
@@ -17665,6 +17748,7 @@ impl GameState {
             player: p,
             keywords,
             protection,
+            flash_for: None,
             duration,
         });
         self.bump();
@@ -19153,6 +19237,39 @@ impl GameState {
                 }
                 self.bump();
             }
+            // CR 611.2b: "this turn", "until your next turn", "until the
+            // end of your next turn", "during that player's next turn".
+            Effect::CastBan { who, spells, until } => {
+                let turn = self.turn_number;
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        let (duration, starts) = match until {
+                            crate::card::BanUntil::EndOfTurn => (Duration::UntilEndOfTurn, None),
+                            crate::card::BanUntil::YourNextTurn => {
+                                (Duration::UntilYourNextTurn(ctx.controller), None)
+                            }
+                            crate::card::BanUntil::EndOfYourNextTurn => {
+                                (Duration::UntilEndOfYourNextTurn(ctx.controller, turn), None)
+                            }
+                            crate::card::BanUntil::TheirNextTurn => {
+                                (Duration::UntilEndOfYourNextTurn(p, turn), Some(turn))
+                            }
+                        };
+                        self.cast_bans.push(crate::state::CastBanEffect {
+                            player: p,
+                            spells: spells.clone(),
+                            duration,
+                            starts,
+                        });
+                    }
+                }
+                self.bump();
+            }
+            Effect::OneMoreSpell => {
+                let p = ctx.controller;
+                let n = self.tallied(crate::card::TurnEvent::Cast, p) + 1;
+                self.cast_caps.push((p, n));
+            }
             Effect::Rule(kind) => {
                 let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
                 self.rules.push(RuleEffect {
@@ -19530,6 +19647,24 @@ impl GameState {
                         {
                             self.grant_player(ctx, p, KeywordSet::of([Keyword::Flash]), None);
                         }
+                        // "You may cast sorcery spells this turn as though
+                        // they had flash." (Complete the Circuit): only
+                        // spells matching the grant's filter.
+                        if let AbilityDef::CostChange(cc) = self.pool.ability(*ability)
+                            && cc.generic == 0
+                            && cc.spells != crate::card::ObjFilter::default()
+                            && cc.from == crate::card::SpellFrom::default()
+                            && cc.cond.is_none()
+                            && cc
+                                .grant
+                                .as_ref()
+                                .is_some_and(|g| g.keywords == KeywordSet::of([Keyword::Flash]))
+                        {
+                            self.grant_player(ctx, p, KeywordSet::NONE, None);
+                            if let Some(g) = self.player_grants.last_mut() {
+                                g.flash_for = Some(*ability);
+                            }
+                        }
                         continue;
                     }
                     if let Some(id) = on_battlefield(self, t) {
@@ -19744,7 +19879,7 @@ impl GameState {
                 }
             }
             // CR 611.2c: the cards in the graveyard as it resolves.
-            Effect::GrantGraveyardCast(filter) => {
+            Effect::GrantGraveyardCast(filter) | Effect::GrantFlashbackAll(filter) => {
                 let p = ctx.controller;
                 let cards: Vec<ObjId> = self
                     .player(p)
@@ -19762,7 +19897,11 @@ impl GameState {
                         )
                     })
                     .collect();
-                self.granted_graveyard_cast.extend(cards);
+                if matches!(effect, Effect::GrantFlashbackAll(_)) {
+                    self.granted_flashback.extend(cards);
+                } else {
+                    self.granted_graveyard_cast.extend(cards);
+                }
             }
             // CR 601.3: "Until end of turn, you may cast creature spells
             // from your graveyard by foraging ..." (Osteomancer Adept).

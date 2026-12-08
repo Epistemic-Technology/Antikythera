@@ -1730,6 +1730,17 @@ impl Decompiler<'_> {
             },
             CoreEffect::SpellsThisTurn {
                 spells,
+                grant: Some(g),
+                next: true,
+                ..
+            } if g.keywords.contains(antikythera_core::card::Keyword::Flash) => {
+                Effect::NextSpellFlash {
+                    filter: self.filter(spells),
+                    play: false,
+                }
+            }
+            CoreEffect::SpellsThisTurn {
+                spells,
                 less,
                 grant,
                 next,
@@ -2589,6 +2600,12 @@ impl Decompiler<'_> {
                 who: Self::recipient(*who),
                 kind: *kind,
             },
+            CoreEffect::OneMoreSpell => Effect::OneMoreSpell,
+            CoreEffect::CastBan { who, spells, until } => Effect::CastBan {
+                who: Self::recipient(*who),
+                filter: self.filter(spells),
+                until: *until,
+            },
             CoreEffect::AddPoison { count, who } => Effect::AddPoison {
                 count: *count,
                 who: Self::recipient(*who),
@@ -3241,6 +3258,7 @@ impl Decompiler<'_> {
                 embalm: *embalm,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
+            CoreEffect::GrantFlashbackAll(f) => Effect::GrantFlashbackAll(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {
                 cards: self.filter(cards),
                 subtype: rider

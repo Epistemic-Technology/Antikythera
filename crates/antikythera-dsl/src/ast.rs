@@ -7545,6 +7545,14 @@ pub enum Effect {
     /// turn can be cast without paying its mana cost." (any filter before
     /// `spell`).
     NextSpellFree(Filter),
+    /// `next sorcery spell flash`: "The next sorcery spell you cast this
+    /// turn can be cast as though it had flash." (Quicken); with `play`
+    /// (`next creature card flash play`): "The next creature card you play
+    /// this turn can be played as though it had flash." (Scout's Warning).
+    NextSpellFlash {
+        filter: Filter,
+        play: bool,
+    },
     /// `next spell can't be countered`: "the next spell you cast this turn
     /// can't be countered".
     NextSpellUncounterable,
@@ -8893,6 +8901,18 @@ pub enum Effect {
         who: Recipient,
         kind: antikythera_core::card::PlayerRuleKind,
     },
+    /// `players can't cast noncreature spell this turn`, `opponents can't
+    /// cast instant or sorcery spell during their next turn`, `each player
+    /// can't cast creature or planeswalker spell until end of your next
+    /// turn`, `target player can't cast noncreature spell until your next
+    /// turn` (`CoreEffect::CastBan`).
+    CastBan {
+        who: Recipient,
+        filter: Filter,
+        until: antikythera_core::card::BanUntil,
+    },
+    /// `you can cast only one more spell this turn` (Irencrag Feat).
+    OneMoreSpell,
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {
@@ -9991,6 +10011,10 @@ pub enum Effect {
     /// graveyard gain \"You may cast this card from your graveyard\" until
     /// end of turn." (CR 611.2c: the cards there as it resolves).
     GrantGraveyardCast(Filter),
+    /// `grant flashback to instant or sorcery cards`: "Each instant and
+    /// sorcery card in your graveyard gains flashback until end of turn.
+    /// The flashback cost is equal to its mana cost." (Past in Flames).
+    GrantFlashbackAll(Filter),
     /// `graveyard cast this turn creature cards by forage finality`:
     /// "Until end of turn, you may cast creature spells from your graveyard
     /// by foraging in addition to paying their other costs. If you cast a
