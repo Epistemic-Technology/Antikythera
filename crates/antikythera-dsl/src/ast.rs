@@ -3294,6 +3294,9 @@ pub enum Ability {
     /// `deck any number`: "A deck can have any number of cards named ~."
     /// (CR 100.2a). A deck-building rule with no meaning in a game.
     DeckAnyNumber,
+    /// `deck up to 9`: "A deck can have up to nine cards named ~."
+    /// (Nazgûl; CR 100.2a). A deck-building rule with no meaning in a game.
+    DeckUpTo(u32),
     /// `companion "Each nonland card in your starting deck has a different
     /// name."`: "Companion — ..." (CR 702.139a). A deck-building condition
     /// for a card kept outside the game; here the card is simply a card
@@ -4202,6 +4205,8 @@ pub enum StaticCond {
     /// `they lost life this turn` (after `if`, with a target player
     /// declared): "they lost life this turn" (Thought-Stalker Warlock).
     TheyLostLife,
+    /// `you won`: "If you won" after "Whenever you clash" (CR 701.23).
+    WonClash,
     /// `you control greater mana value than that target 1 Villain`: "you
     /// control a Villain with greater mana value than that creature"
     /// (Evil's Thrall), judged as the effect resolves (`target` from 0).
@@ -6157,6 +6162,8 @@ pub enum Trigger {
     Scries,
     /// `whenever this saddles a Mount or crews a Vehicle`.
     CrewsOrSaddles(TriggerObj),
+    /// `whenever this crews a Vehicle` (CR 702.122): crew only.
+    Crews(TriggerObj),
     /// `whenever this becomes saddled first time each turn`: "Whenever this
     /// creature becomes saddled for the first time each turn".
     BecomesSaddled(TriggerObj),
@@ -6174,6 +6181,15 @@ pub enum Trigger {
     Activates {
         whose: Who,
         kind: antikythera_core::card::ActivationKind,
+    },
+    /// `whenever you activate a loyalty ability of a Chandra planeswalker`,
+    /// `... an ability of a Sarkhan planeswalker`, `... an ability of an
+    /// Elemental` (`TriggerSpec::ActivatesOfSubtype`).
+    ActivatesOf {
+        whose: Who,
+        sub: String,
+        loyalty: bool,
+        planeswalker: bool,
     },
     /// `whenever this transforms` (CR 701.27): "Whenever this creature
     /// transforms into <the name of the face this ability is on>".

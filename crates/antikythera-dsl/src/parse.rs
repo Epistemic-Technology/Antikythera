@@ -4236,6 +4236,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::KeepsDamage)
             }
+            "deck" if self.at_words(&["deck", "up", "to"]) => {
+                self.pos += 3;
+                let n = self.number()?;
+                self.end_stmt()?;
+                Ok(Ability::DeckUpTo(n))
+            }
             "deck" if self.at_words(&["deck", "any", "number"]) => {
                 self.pos += 3;
                 self.end_stmt()?;
@@ -4466,6 +4472,13 @@ impl P {
                 let c = self.mana_cost()?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::CumulativeUpkeep(c)))
+            }
+            // "You may exert this creature as it attacks." with nothing
+            // after it (Battlefield Scavenger): exerting is the point.
+            "exert" if matches!(self.peek_at(1), Some(Tok::Newline | Tok::RBrace) | None) => {
+                self.pos += 1;
+                self.end_stmt()?;
+                Ok(Ability::Exert(Vec::new()))
             }
             "exert" if self.peek_at(1) == Some(&Tok::Colon) => {
                 self.pos += 1;
@@ -6947,6 +6960,11 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // "If you won" after "Whenever you clash" (CR 701.23).
+        if self.at_words(&["you", "won"]) && matches!(self.peek_at(2), Some(Tok::Comma)) {
+            self.pos += 2;
+            return Ok(StaticCond::WonClash);
+        }
         // "you control fewer creatures than each opponent" (Even the
         // Odds).
         if self.eat_words(&[
@@ -25821,6 +25839,64 @@ impl P {
         Ok(first)
     }
 
+    /// `an ability of an artifact, creature, or land that isn't a mana
+    /// ability` (and the `on the battlefield, if it isn't a mana ability`
+    /// and `, if it isn't a mana ability` wordings): the
+    /// `ActivationKind::NonManaOf` mask, or `None` (nothing eaten).
+    fn nonmana_of(&mut self) -> R<Option<u8>> {
+        use antikythera_core::card as c;
+        let at = self.pos;
+        if !(self.eat_words(&["an", "ability", "of", "an"])
+            || self.eat_words(&["an", "ability", "of", "a"]))
+        {
+            return Ok(None);
+        }
+        let mut mask = 0u8;
+        loop {
+            let bit = if self.eat_word("artifact") {
+                c::NONMANA_ARTIFACT
+            } else if self.eat_word("creature") {
+                c::NONMANA_CREATURE
+            } else if self.eat_word("land") {
+                c::NONMANA_LAND
+            } else {
+                break;
+            };
+            mask |= bit;
+            if self.peek() == Some(&Tok::Comma) && !self.at_words(&[",", "if"]) {
+                self.pos += 1;
+            }
+            self.eat_word("or");
+        }
+        let tail = if self.eat_words(&["that", "isn't", "a", "mana", "ability"]) {
+            Some(0)
+        } else if self.eat_words(&[
+            "on",
+            "the",
+            "battlefield",
+            ",",
+            "if",
+            "it",
+            "isn't",
+            "a",
+            "mana",
+            "ability",
+        ]) {
+            Some(c::NONMANA_WORDING_BATTLEFIELD)
+        } else if self.eat_words(&[",", "if", "it", "isn't", "a", "mana", "ability"]) {
+            Some(c::NONMANA_WORDING_IF)
+        } else {
+            None
+        };
+        match tail {
+            Some(w) if mask != 0 => Ok(Some(mask | w)),
+            _ => {
+                self.pos = at;
+                Ok(None)
+            }
+        }
+    }
+
     /// The ordinal of `your second spell each turn` and kin, after `you
     /// cast` / `an opponent casts`.
     fn spell_ordinal(&mut self) -> R<Option<antikythera_core::card::SpellOrdinal>> {
@@ -26172,6 +26248,70 @@ impl P {
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
         }
+        // Keyword actions and like events (CR 701.43, 701.23, 701.24,
+        // 701.54, 702.112b, 309.7): "Whenever you exert a creature",
+        // "Whenever you clash", "Whenever an opponent shuffles their
+        // library", "Whenever the Ring tempts you", ...
+        {
+            use antikythera_core::card::KeywordAction as A;
+            for (words, action, whose) in [
+                (&["you", "exert", "a", "creature"][..], A::Exert, Who::You),
+                (&["you", "clash", "and", "win"][..], A::ClashWon, Who::You),
+                (&["you", "clash"][..], A::Clash, Who::You),
+                (
+                    &["an", "opponent", "shuffles", "their", "library"][..],
+                    A::Shuffle,
+                    Who::Opponents,
+                ),
+                (
+                    &[
+                        "a", "spell", "or", "ability", "causes", "a", "player", "to", "shuffle",
+                        "their", "library",
+                    ][..],
+                    A::Shuffle,
+                    Who::Any,
+                ),
+                (&["the", "ring", "tempts", "you"][..], A::RingTempts, Who::You),
+                (
+                    &["you", "choose", "a", "creature", "as", "your", "ringbearer"][..],
+                    A::RingBearer,
+                    Who::You,
+                ),
+                (
+                    &["a", "creature", "you", "control", "becomes", "renowned"][..],
+                    A::Renowned,
+                    Who::You,
+                ),
+                (&["you", "complete", "a", "dungeon"][..], A::CompletesDungeon, Who::You),
+                (&["you", "create", "a", "token"][..], A::CreateToken, Who::You),
+                (&["you", "pay", "life"][..], A::PayLife, Who::You),
+                (
+                    &["a", "creature", "you", "control", "fights"][..],
+                    A::Fights,
+                    Who::You,
+                ),
+            ] {
+                if self.eat_words(words) {
+                    return Ok(Trigger::Acts { action, whose });
+                }
+            }
+        }
+        // "Whenever a creature is exiled from the battlefield" (CR 406.3;
+        // Soulherder): one permanent at a time, judged as it last existed.
+        if self.at_word("a") {
+            let at = self.pos;
+            self.pos += 1;
+            if let Ok(f) = self.filter()
+                && self.eat_words(&["is", "exiled", "from", "the", "battlefield"])
+            {
+                return Ok(Trigger::PutIntoExile {
+                    battlefield: Some(Box::new(f)),
+                    graveyard: None,
+                    cards: false,
+                });
+            }
+            self.pos = at;
+        }
         // "Whenever you waterbend, earthbend, firebend, or airbend" (CR
         // 701.65b, 701.66b, 701.67c, 702.189b).
         if self.eat_words(&["you", "waterbend", "earthbend", "firebend", "or", "airbend"]) {
@@ -26276,15 +26416,58 @@ impl P {
         }
         // CR 602.2: "you activate an ability of a creature", "you activate
         // an exhaust ability", "an opponent activates a loyalty ability".
-        if self.at_words(&["you", "activate"]) || self.at_words(&["an", "opponent", "activates"]) {
+        // "Whenever an ability of equipped creature is activated, if it
+        // isn't a mana ability" (Illusionist's Bracers).
+        if self.eat_words(&[
+            "an", "ability", "of", "equipped", "creature", "is", "activated", ",", "if", "it",
+            "isn't", "a", "mana", "ability",
+        ]) {
+            return Ok(Trigger::Activates {
+                whose: Who::Any,
+                kind: antikythera_core::card::ActivationKind::OfEquippedNonMana,
+            });
+        }
+        if self.at_words(&["you", "activate"])
+            || self.at_words(&["an", "opponent", "activates"])
+            || self.at_words(&["a", "player", "activates"])
+        {
             use antikythera_core::card::ActivationKind;
             let whose = if self.eat_words(&["you", "activate"]) {
                 Who::You
+            } else if self.eat_words(&["a", "player", "activates"]) {
+                Who::Any
             } else {
                 self.pos += 3;
                 Who::Opponents
             };
-            let kind = if self.eat_words(&["an", "ability", "of", "a", "creature"]) {
+            // "a loyalty ability of a Chandra planeswalker", "an ability
+            // of a Sarkhan planeswalker", "an ability of an Elemental": a
+            // capitalized subtype.
+            {
+                let at = self.pos;
+                let loyalty = self.eat_words(&["a", "loyalty", "ability", "of"]);
+                if loyalty || self.eat_words(&["an", "ability", "of"]) {
+                    let _ = self.eat_word("a") || self.eat_word("an");
+                    if let Some(Tok::Word(w)) = self.peek().cloned()
+                        && w.starts_with(|c: char| c.is_ascii_uppercase())
+                    {
+                        self.pos += 1;
+                        let planeswalker = self.eat_word("planeswalker");
+                        return Ok(Trigger::ActivatesOf {
+                            whose,
+                            sub: w,
+                            loyalty,
+                            planeswalker,
+                        });
+                    }
+                }
+                self.pos = at;
+            }
+            let kind = if let Some(mask) = self.nonmana_of()? {
+                ActivationKind::NonManaOf(mask)
+            } else if self.eat_words(&["a", "boast", "ability"]) {
+                ActivationKind::Boast
+            } else if self.eat_words(&["an", "ability", "of", "a", "creature"]) {
                 ActivationKind::OfCreature
             } else if self.eat_words(&[
                 "an", "ability", "of", "a", "source", "with", "the", "chosen", "name",
@@ -26380,6 +26563,12 @@ impl P {
         if self.at_words(&["a", "player", "gains", "life"]) {
             self.pos += 4;
             return Ok(Trigger::GainsLife { whose: Who::Any });
+        }
+        // "Whenever an opponent gains life" (Kavu Predator).
+        if self.eat_words(&["an", "opponent", "gains", "life"]) {
+            return Ok(Trigger::GainsLife {
+                whose: Who::Opponents,
+            });
         }
         // CR 119.3: "an opponent loses life".
         for (words, whose) in [
@@ -27419,9 +27608,12 @@ impl P {
         // "Whenever a Detective you control enters or is turned face up".
         // "Whenever another artifact you control enters or leaves the
         // battlefield" (Sludge Strider).
+        // "Whenever another creature you control enters or dies" (Daxos,
+        // Blessed by the Sun).
         if let Trigger::Enters(TriggerObj::Filter(_)) = &first
             && (self.at_words(&["or", "is", "turned", "face", "up"])
-                || self.at_words(&["or", "leaves", "the", "battlefield"]))
+                || self.at_words(&["or", "leaves", "the", "battlefield"])
+                || self.at_words(&["or", "dies"]))
         {
             self.pos += 1;
             let second = self.trigger_verb(obj, whenever)?;
@@ -27587,6 +27779,21 @@ impl P {
                     whose: Who::You,
                 })
             }
+            // CR 702.112b.
+            "becomes" if obj == TriggerObj::This && self.eat_word("renowned") => {
+                Ok(Trigger::Acts {
+                    action: antikythera_core::card::KeywordAction::RenownedThis,
+                    whose: Who::You,
+                })
+            }
+            // CR 702.154c.
+            "enlists" if obj == TriggerObj::This && self.at_words(&["a", "creature"]) => {
+                self.pos += 2;
+                Ok(Trigger::Acts {
+                    action: antikythera_core::card::KeywordAction::Enlists,
+                    whose: Who::You,
+                })
+            }
             "explores" => {
                 let land = if self.eat_words(&["land", "card"]) {
                     Some(true)
@@ -27596,6 +27803,10 @@ impl P {
                     None
                 };
                 Ok(Trigger::Explores(obj, land))
+            }
+            "crews" if self.at_words(&["a", "Vehicle"]) => {
+                self.pos += 2;
+                Ok(Trigger::Crews(obj))
             }
             "saddles" if self.at_words(&["a", "Mount", "or", "crews", "a", "Vehicle"]) => {
                 self.pos += 6;
@@ -28077,6 +28288,10 @@ impl P {
         }
         if self.eat_words(&["it", "had", "counters"]) {
             return Ok(Condition::TriggerHadCounters);
+        }
+        // "if you chose a creature other than Aragorn as your Ring-bearer".
+        if self.eat_words(&["you", "chose", "another", "ringbearer"]) {
+            return Ok(Condition::ChoseOtherRingBearer);
         }
         // "if it had no counters on it": of any kind.
         if self.eat_words(&["it", "had", "no", "counters"]) {
@@ -30101,6 +30316,12 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         // land cards" (The Earth King): the matching attackers.
         Trigger::Batch(_)
         | Trigger::GainsLife { .. }
+        // "Whenever you pay life, put that many blood counters on this
+        // enchantment." (Font of Agonies).
+        | Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::PayLife,
+            ..
+        }
         | Trigger::OneOrMoreAttack(..)
         | Trigger::AttacksWithFilter { .. } => false,
         Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {

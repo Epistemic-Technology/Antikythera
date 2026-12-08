@@ -7343,3 +7343,29 @@ Forms that change only how Oracle words what an existing form does:
 | `static as long as city's blessing, creature you control of chosen type: has vigilance` after `static creature you control of chosen type: +1/+1` | "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance." (Radiant Destiny): one paragraph. |
 | `static enchanted: has ability { triggered at beginning of your end step: sacrifice this unless this is that attacked this turn }` | "... sacrifice this creature unless it attacked this turn." (Instill Furor). |
 | `static as long as either enchanted else equipped, this: has can attack as though it didn't have defender` | "As long as this creature is enchanted or equipped, it can attack as though it didn't have defender." (Novice Knight). |
+
+### Trigger events added in the twenty-seventh wave (feature-06)
+
+| DSL | Meaning |
+|---|---|
+| `exert` | "You may exert this creature as it attacks." with nothing after it (Battlefield Scavenger, CR 701.43a): as for `exert: ...`, an attack trigger whose "you may" exerts the creature. Both forms, and the `exert this` cost, now exert it as a keyword action, so "Whenever you exert a creature" sees them. |
+| `whenever you exert a creature` | "Whenever you exert a creature" (CR 701.43): the exerted creature is the triggering object. |
+| `whenever you clash`, `whenever you clash and win`; `if you won, ...` | "Whenever you clash" (CR 701.23): both clashing players clash, so it triggers for the opponent's clash too; after the clash ends (CR 701.23d). In its effects `if you won, ...` ("If you won, ...") checks that the clash this ability triggered on was won; elsewhere the condition is refused. "Whenever you clash and win" triggers only on a won clash. |
+| `whenever an opponent shuffles their library`, `whenever a spell or ability causes a player to shuffle their library` | CR 701.24: once per shuffle of a whole library; the shuffling player is `that player`. |
+| `whenever this crews a Vehicle` | "Whenever this creature crews a Vehicle" (CR 702.122): a crew ability only (`saddles a Mount or crews a Vehicle` for both); the Vehicle is `that creature`, printed "that Vehicle". |
+| `whenever a player activates an ability that isn't a mana ability` | As `you activate` / `an opponent activates`, by any player. |
+| `whenever an opponent activates an ability of an artifact, creature, or land that isn't a mana ability`, `... of a creature or land that isn't a mana ability`, `... of an artifact, creature, or land on the battlefield, if it isn't a mana ability`, `whenever you activate an ability of an artifact, if it isn't a mana ability` | A non-mana activated ability of a permanent of one of those types (as it is, or as it last existed on the battlefield when sacrificed to pay the cost). The ability is the triggering object: `copy that spell new targets` prints "copy that ability. You may choose new targets for the copy." (Kurkesh). |
+| `whenever you activate a boast ability` | CR 702.142. |
+| `whenever you activate a loyalty ability of a Chandra planeswalker`, `whenever you activate an ability of a Sarkhan planeswalker`, `whenever you activate an ability of an Elemental` | An activated ability (mana abilities included; with `a loyalty ability`, a loyalty ability only) of a source with that subtype, as it is or last existed (`planeswalker` after the subtype: a planeswalker too). The ability is the triggering object (`copy that spell new targets`: "copy that ability", Chandra's Regulator). |
+| `whenever an ability of equipped creature is activated, if it isn't a mana ability` | Illusionist's Bracers: a non-mana ability of the creature the source is attached to, whoever activates it; the ability is the triggering object. |
+| `whenever the ring tempts you [if you chose another ringbearer]`, `whenever you choose a creature as your ringbearer` | "Whenever the Ring tempts you[, if you chose a creature other than Faramir as your Ring-bearer]", "Whenever you choose a creature as your Ring-bearer" (CR 701.54): the chosen Ring-bearer is the triggering object; the condition holds when one was chosen and it isn't the source. With `triggered from graveyard when the ring tempts you` the card watches from its owner's graveyard (Ringwraiths). |
+| `when this becomes renowned`, `whenever a creature you control becomes renowned` | CR 702.112b: the renowned creature is the triggering object. |
+| `whenever this enlists a creature` | CR 702.154c: as the creature is tapped for enlist. |
+| `whenever you complete a dungeon` | CR 309.7. |
+| `whenever you create a token` | CR 111.2: once for each token created, which is the triggering object. |
+| `whenever an opponent gains life` | As `whenever you gain life`, for each opponent's gain; `that much` is the life gained. |
+| `whenever a creature is exiled from the battlefield` | "Whenever a creature is exiled from the battlefield" (Soulherder): once per permanent put into exile from the battlefield, judged as it last existed. |
+| `whenever you pay life` | "Whenever you pay life" (CR 119.4): a cost, Phyrexian mana, or an effect's payment; `that much` is the life paid (Font of Agonies). |
+| `whenever a creature you control fights` | CR 701.14: each of your creatures that fights is a triggering object (`delayed that creature: ...` acts on it later, Foe-Razer Regent). |
+| `whenever another creature you control enters or dies` | Two events of a filter's objects in one ability, as `enters or leaves the battlefield` (Daxos, Blessed by the Sun). |
+| `deck up to 9` | "A deck can have up to nine cards named Nazgûl." (CR 100.2a): a deck-building rule; nothing in a game. |

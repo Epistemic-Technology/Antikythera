@@ -1815,6 +1815,13 @@ impl GameState {
         }
         self.player_mut(p).library = lib;
         self.bump();
+        // "Whenever an opponent shuffles their library" (CR 701.24).
+        self.emit(Event::Acted {
+            player: p,
+            obj: None,
+            action: crate::card::KeywordAction::Shuffle,
+            n: 1,
+        });
     }
 
     /// `p` rolls a `sides`-sided die (CR 706.1a): a result from 1 to
@@ -2114,6 +2121,19 @@ impl GameState {
     /// `p` performs a bending action (CR 701.65-701.67, 702.189b): counted
     /// for "if you've done all four this turn", and triggering "Whenever you
     /// waterbend, earthbend, firebend, or airbend".
+    /// `id` was exerted (CR 701.43a): "Whenever you exert a creature".
+    pub(super) fn note_exert(&mut self, id: ObjId) {
+        let Some(player) = self.objects.get(id).map(|o| o.controller) else {
+            return;
+        };
+        self.emit(Event::Acted {
+            player,
+            obj: Some(id),
+            action: crate::card::KeywordAction::Exert,
+            n: 1,
+        });
+    }
+
     pub(super) fn note_bend(&mut self, p: PlayerId, action: crate::card::KeywordAction) {
         use crate::card::{KeywordAction as A, TurnEvent as T};
         let kind = match action {
@@ -2173,6 +2193,13 @@ impl GameState {
             return;
         }
         self.change_life(p, -life);
+        // "Whenever you pay life" (Font of Agonies).
+        self.emit(Event::Acted {
+            player: p,
+            obj: None,
+            action: crate::card::KeywordAction::PayLife,
+            n: u32::try_from(life).unwrap_or(0),
+        });
     }
 
     /// Change a life total directly (life loss, or a gain that has passed

@@ -61,7 +61,7 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
         }
         Event::Transformed { obj } => format!("{} transforms.", state.name_of_or_lki(*obj)),
         Event::Explored { obj, .. } => format!("{} explores.", state.name_of_or_lki(*obj)),
-        Event::Crewed { crew, vehicle } => format!(
+        Event::Crewed { crew, vehicle, .. } => format!(
             "{} crews {}.",
             state.name_of_or_lki(*crew),
             state.name_of_or_lki(*vehicle)
@@ -100,6 +100,29 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 A::Earthbend => format!("{} earthbends.", who(*player, viewer)),
                 A::Firebend => format!("{} firebends.", who(*player, viewer)),
                 A::Airbend | A::AnyBend => format!("{} airbends.", who(*player, viewer)),
+                A::Exert => format!(
+                    "{} exerts {}.",
+                    who(*player, viewer),
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
+                A::Clash => format!("{} clashes.", who(*player, viewer)),
+                A::ClashWon => format!("{} wins the clash.", who(*player, viewer)),
+                A::Shuffle => format!("{} shuffles their library.", who(*player, viewer)),
+                A::RingTempts | A::RingBearer => {
+                    format!("The Ring tempts {}.", who(*player, viewer))
+                }
+                A::Renowned | A::RenownedThis => format!(
+                    "{} becomes renowned.",
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
+                A::Enlists => format!(
+                    "{} enlists a creature.",
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
+                A::CompletesDungeon => format!("{} completes a dungeon.", who(*player, viewer)),
+                A::CreateToken => format!("{} creates a token.", who(*player, viewer)),
+                A::PayLife => format!("{} pays {n} life.", who(*player, viewer)),
+                A::Fights => format!("{} fights.", obj.map_or("", |o| state.name_of_or_lki(o))),
             }
         }
         Event::Searched { player } => {

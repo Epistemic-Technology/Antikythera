@@ -3048,6 +3048,14 @@ impl GameState {
                 }
                 ChooseAct::Enlist => {
                     self.tap(id);
+                    // "Whenever this creature enlists a creature" (CR
+                    // 702.154c).
+                    self.emit(Event::Acted {
+                        player: ctx.controller,
+                        obj: Some(ctx.source),
+                        action: crate::card::KeywordAction::Enlists,
+                        n: 1,
+                    });
                     let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
                     if self
                         .objects
@@ -3733,6 +3741,7 @@ impl GameState {
                 self.you_control_greater_mv(ctx, &filter, target)
             }
             // "If they lost life this turn": the targeted player.
+            crate::card::StaticCondition::WonClash => ctx.trigger_amount > 0,
             crate::card::StaticCondition::ThatLostLife => ctx
                 .targets
                 .iter()
@@ -10146,6 +10155,7 @@ impl GameState {
                 self.emit(Event::Crewed {
                     crew: c,
                     vehicle: sa.source,
+                    saddle: ab.saddles(),
                 });
             }
         }
@@ -11432,6 +11442,7 @@ impl GameState {
             && let Some(o) = self.objects.get_mut(this)
         {
             o.marks |= crate::state::OBJ_SKIP_UNTAP;
+            self.note_exert(this);
         }
         if cost.discard_hand {
             let hand: Vec<ObjId> = self.player(p).hand.clone();
@@ -18372,6 +18383,17 @@ impl GameState {
                     let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
                     self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
                     self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
+                    // "Whenever a creature you control fights" (CR 701.14).
+                    for id in [x, y] {
+                        if let Some(player) = self.objects.get(id).map(|o| o.controller) {
+                            self.emit(Event::Acted {
+                                player,
+                                obj: Some(id),
+                                action: crate::card::KeywordAction::Fights,
+                                n: 1,
+                            });
+                        }
+                    }
                 }
             }
             // "Each creature deals damage to itself equal to its power"
@@ -23423,6 +23445,22 @@ impl GameState {
                     && o.zone == Zone::Battlefield
                 {
                     o.marks |= crate::state::OBJ_RENOWNED;
+                    // "Whenever a creature you control becomes renowned".
+                    let player = o.controller;
+                    self.emit(Event::Acted {
+                        player,
+                        obj: Some(ctx.source),
+                        action: crate::card::KeywordAction::Renowned,
+                        n: 1,
+                    });
+                }
+            }
+            Effect::Exert => {
+                if let Some(o) = self.objects.get_mut(ctx.source)
+                    && o.zone == Zone::Battlefield
+                {
+                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
+                    self.note_exert(ctx.source);
                 }
             }
             Effect::BecomePrepared { what, on } => {
@@ -25322,6 +25360,13 @@ impl GameState {
             (Some(_), None) => opp != p,
             (None, _) => false,
         };
+        // "Whenever you clash" (CR 701.23): both players clash; each won
+        // if their card's mana value was higher.
+        let theirs_won = match (mine, theirs) {
+            (Some(m), Some(t)) => t > m,
+            (None, Some(_)) => true,
+            _ => false,
+        };
         revealed.sort_by_key(|r| r.0 != self.active_player);
         for (who, card, _) in revealed {
             let def = self.objects[card].def;
@@ -25336,6 +25381,27 @@ impl GameState {
                     let c = lib.remove(i);
                     lib.insert(0, c);
                 }
+            }
+        }
+        // CR 701.23d: abilities that trigger on clashing trigger after it.
+        for (who, w) in [(p, won), (opp, theirs_won)] {
+            self.emit(Event::Acted {
+                player: who,
+                obj: None,
+                action: crate::card::KeywordAction::Clash,
+                n: u32::from(w),
+            });
+            if w {
+                self.emit(Event::Acted {
+                    player: who,
+                    obj: None,
+                    action: crate::card::KeywordAction::ClashWon,
+                    n: 1,
+                });
+            }
+            // No opponent to clash with: only the controller clashed.
+            if opp == p {
+                break;
             }
         }
         won

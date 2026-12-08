@@ -822,6 +822,7 @@ impl Decompiler<'_> {
             StaticCondition::NotYourTurn => StaticCond::NotYourTurn,
             StaticCondition::NotTheirTurn => StaticCond::NotTheirTurn,
             StaticCondition::ThatLostLife => StaticCond::TheyLostLife,
+            StaticCondition::WonClash => StaticCond::WonClash,
             StaticCondition::TriggerAttachedTo(f) => StaticCond::ItAttachedTo(unowned(f)),
             StaticCondition::YouControlGreaterMv { filter, target } => {
                 StaticCond::YouControlGreaterMv {
@@ -3150,6 +3151,10 @@ impl Decompiler<'_> {
                 to: Self::recipient(*to),
                 steps: false,
             },
+            CoreEffect::Exert => Effect::SkipNextUntap {
+                to: Recipient::Source,
+                steps: false,
+            },
             CoreEffect::BlocksIfAble { blocker, attacker } => Effect::BlocksIfAble {
                 blocker: Self::recipient(*blocker),
                 attacker: Self::recipient(*attacker),
@@ -3697,8 +3702,20 @@ impl Decompiler<'_> {
             },
             TriggerSpec::Explores(o, land) => Trigger::Explores(self.trigger_obj(o), *land),
             TriggerSpec::CrewsOrSaddles(o) => Trigger::CrewsOrSaddles(self.trigger_obj(o)),
+            TriggerSpec::Crews(o) => Trigger::Crews(self.trigger_obj(o)),
             TriggerSpec::BecomesSaddled(o) => Trigger::BecomesSaddled(self.trigger_obj(o)),
             TriggerSpec::YouTap(f) => Trigger::YouTap(self.filter(f)),
+            TriggerSpec::ActivatesOfSubtype {
+                whose,
+                sub,
+                loyalty,
+                planeswalker,
+            } => Trigger::ActivatesOf {
+                whose: *whose,
+                sub: self.pool.subtype_name(*sub).to_string(),
+                loyalty: *loyalty,
+                planeswalker: *planeswalker,
+            },
             TriggerSpec::Activates { whose, kind } => Trigger::Activates {
                 whose: *whose,
                 kind: *kind,
