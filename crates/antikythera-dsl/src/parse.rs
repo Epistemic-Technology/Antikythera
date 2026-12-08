@@ -1753,7 +1753,15 @@ impl P {
                     count = *n;
                     self.toks.remove(self.pos + 5);
                 }
-                let cost = self.cost()?;
+                let mut cost = self.cost()?;
+                // `{W}, tap 4 untapped creature you control with flying`:
+                // "pay {W} and tap four untapped creatures you control with
+                // flying" (Sephara, Sky's Blade): the count after mana is
+                // the alternative cost's.
+                if count <= 1 && cost.count > 1 && cost.sacrifice.is_some() {
+                    count = cost.count;
+                    cost.count = 0;
+                }
                 if cost.sacrifice.is_none() && count > 1 {
                     return self.fail("a count needs a permanent to sacrifice");
                 }
@@ -3161,6 +3169,7 @@ impl P {
             class,
             activator,
             per,
+            pay: false,
         })
     }
 
@@ -3392,6 +3401,17 @@ impl P {
                 };
                 self.pos += 2;
                 self.activation_cost(class)
+            }
+            // "Equip costs you pay cost {1} less." (Auriok Steelshaper):
+            // `equip abilities you activate cost {1} less` in other words.
+            "equip" if self.at_words(&["equip", "costs", "you", "pay", "cost"]) => {
+                self.pos += 4;
+                let mut a = self.activation_cost(antikythera_core::card::AbilityClass::Equip)?;
+                if let Ability::ActivationCost { activator, pay, .. } = &mut a {
+                    *activator = Some(antikythera_core::card::RulePlayers::You);
+                    *pay = true;
+                }
+                Ok(a)
             }
             // "Abilities you activate that aren't mana abilities cost {2}
             // less to activate." (Zirda)
@@ -4227,12 +4247,14 @@ impl P {
                     None
                 };
                 let once = self.eat_word("once");
+                let once_late = once && self.eat_word("late");
                 let free = self.eat_word("free");
                 let this_turn = self.eat_words(&["this", "turn"]);
                 let mut more = crate::ast::PlayExiledMore {
                     counter,
                     not_owned,
                     once,
+                    once_late,
                     free,
                     this_turn,
                     the_card: self.eat_words(&["the", "card"]),
@@ -4669,11 +4691,17 @@ impl P {
                 Ok(Ability::Mechanic(Mechanic::Ingest))
             }
             "reinforce"
-                if matches!(self.peek_at(1), Some(Tok::Num(_)))
+                if matches!(self.peek_at(1), Some(Tok::Num(_) | Tok::Word(_)))
                     && matches!(self.peek_at(2), Some(Tok::Sym(_))) =>
             {
                 self.pos += 1;
-                let n = self.number()?;
+                // `reinforce X {X}{W}{W}`: X counters (Swell of Courage).
+                let n = if self.at_word("x") {
+                    self.pos += 1;
+                    None
+                } else {
+                    Some(self.number()?)
+                };
                 let c = self.mana_cost()?;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Reinforce(n, c)))
@@ -5370,7 +5398,12 @@ impl P {
                 let both = self.eat_words(&["or", "both"]);
                 let any_number = !both && self.eat_words(&["or", "any", "number"]);
                 let more = any_number || !both && self.eat_words(&["or", "more"]);
-                if (both || more) && self.eat_word("if") {
+                // `choose one or two if may ...` (Flame of Anor).
+                let two = !both && !more && self.at_words(&["or", "two", "if"]);
+                if two {
+                    self.pos += 2;
+                }
+                if (both || more || two) && self.eat_word("if") {
                     let may = self.eat_word("may");
                     let cond = self.static_cond()?;
                     let modes = self.modes_block()?;
@@ -5378,6 +5411,7 @@ impl P {
                     return Ok(Ability::ModalIf {
                         more,
                         any_number,
+                        two,
                         may,
                         cond,
                         modes,
@@ -11799,6 +11833,7 @@ impl P {
             || self.at_words(&["may", "cast", "exiled", "cards"])
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
+            || self.at_words(&["may", "cast", "spells", "from", "among", "those", "cards"])
         {
             self.pos += 1;
             return self.may_play(false);
@@ -12118,6 +12153,17 @@ impl P {
         // optional action, with targets of its own.
         if self.at_words(&["when", "you", "do"]) {
             return self.when_you_do();
+        }
+        // `when many you do` after `pay {G} up to 3 times`: "When you pay
+        // this cost one or more times, ..." (Tranquil Frillback; wording
+        // only, the same as `when you do`).
+        if self.at_words(&["when", "many", "you", "do"]) {
+            self.pos += 1;
+            let mut e = self.when_you_do()?;
+            if let Effect::WhenYouDo { many, .. } = &mut e {
+                *many = true;
+            }
+            return Ok(e);
         }
         // "When you discard a card this way, ...": the same after "discard
         // a card".
@@ -16716,6 +16762,7 @@ impl P {
 
     /// After `may` (`owner may`): `play target ...` / `cast that card ...`
     /// with a duration and a `CastRider`.
+    #[allow(clippy::too_many_lines)] // one branch per wording
     fn may_play(&mut self, owner: bool) -> R<Effect> {
         let cast = self.word()? == "cast";
         // `may play cards exiled this way next turn`, `owner may play cards
@@ -16726,9 +16773,14 @@ impl P {
             || self.at_words(&["exiled", "cards"])
             || self.at_words(&["own", "and", "lesser", "cards", "exiled", "this", "way"])
             || self.at_words(&["spells", "from", "among", "them"])
+            || self.at_words(&["spells", "from", "among", "those", "cards"])
         {
-            let among = self.eat_words(&["spells", "from", "among", "them"]);
-            let those = !among && self.eat_words(&["those", "cards"]);
+            // `spells from among those cards`: "You may cast spells from
+            // among those cards ..." (Shadow of the Enemy), as `those
+            // cards`.
+            let among_those = self.eat_words(&["spells", "from", "among", "those", "cards"]);
+            let among = among_those || self.eat_words(&["spells", "from", "among", "them"]);
+            let those = among_those || (!among && self.eat_words(&["those", "cards"]));
             // `exiled cards`: "the exiled cards" (Sanar, Innovative
             // First-Year).
             let the_exiled = !those && !among && self.eat_words(&["exiled", "cards"]);
@@ -16859,6 +16911,8 @@ impl P {
             rider.spend = k;
             rider.wording = if self.eat_words(&["this", "way"]) {
                 SpendWording::ThisWay
+            } else if self.eat_word("it") {
+                SpendWording::AsThoughIt
             } else if self.eat_word("bare") {
                 SpendWording::AsThoughBare
             } else {
@@ -26031,6 +26085,13 @@ impl P {
                     f.same = Some(SameRef::ShareCardType);
                 }
                 "that"
+                    if self.at_words(&["that", "share", "permanent", "type"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 4;
+                    f.same = Some(SameRef::SharePermanentType);
+                }
+                "that"
                     if self.at_words(&["that", "share", "creature", "type"])
                         && f.same.is_none() =>
                 {
@@ -29392,6 +29453,21 @@ impl P {
                         self.expect_words(&["from", "among"])?;
                         cost.remove_counters = Some((k, n));
                         cost.remove_among = Some(self.filter()?);
+                        cost.order.push(CostItem::RemoveCounters);
+                    }
+                    // `remove 1 counter from a permanent you control`
+                    // (Power Conduit): one counter of any kind from one of
+                    // them, as `from among`.
+                    "remove"
+                        if matches!(self.peek_at(1), Some(Tok::Num(1)))
+                            && matches!(self.word_at(2).as_deref(), Some("counter"))
+                            && self.word_at(3).as_deref() == Some("from")
+                            && self.word_at(4).as_deref() == Some("a") =>
+                    {
+                        self.pos += 5;
+                        cost.remove_counters = Some((CounterKind::Any, 1));
+                        cost.remove_among = Some(self.filter()?);
+                        cost.remove_from_one = true;
                         cost.order.push(CostItem::RemoveCounters);
                     }
                     // `remove 1 +1/+1 counter from creature you control`.

@@ -6038,7 +6038,17 @@ impl GameState {
         let mv_ok = cc
             .spells
             .mana_value
-            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)));
+            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+            // "a spell you cast with mana value X or less, where X is the
+            // number of time counters on this enchantment" (As Foretold):
+            // a count of the source's.
+            && cc.spells.status.bound.is_none_or(|b| {
+                b.stat != crate::card::Stat::ManaValue || {
+                    let v = i64::from(self.eval_num_of(b.n, src, o.controller))
+                        - i64::from(b.strict);
+                    b.cmp.holds(i64::from(def.mana_cost.mana_value()), v)
+                }
+            });
         // "The first creature spell you cast each turn": none cast before
         // it this turn (the spell being cast isn't cast until its costs
         // are paid, CR 601.2i); each judged as it was cast
@@ -9987,6 +9997,7 @@ impl GameState {
                 self.pool.filter(f).same,
                 Some(crate::card::Same {
                     what: crate::card::SameWhat::SharesType
+                        | crate::card::SameWhat::SharesPermanentType
                         | crate::card::SameWhat::SharesCreatureType
                         | crate::card::SameWhat::DifferentController
                         | crate::card::SameWhat::SameController,
@@ -24408,6 +24419,7 @@ impl GameState {
                         mana,
                         restriction: r.clone(),
                         rider: None,
+                        turn: false,
                     });
                 }
                 self.bump();
@@ -24464,14 +24476,22 @@ impl GameState {
                         mana,
                         restriction: any.clone(),
                         rider: Some(rider.clone()),
+                        turn: false,
                     });
                 }
                 self.bump();
             }
             Effect::KeepMana(inner) => {
                 let before = self.player(ctx.controller).mana_pool;
+                let restricted = self.restricted_pool.len();
                 for e in inner {
                     self.apply_effect(ctx, e);
+                }
+                // Restricted mana it adds is kept too ("This mana can't be
+                // spent to cast nonartifact spells. Until end of turn, you
+                // don't lose this mana ...", Karn, Legacy Reforged).
+                for u in self.restricted_pool.iter_mut().skip(restricted) {
+                    u.turn = true;
                 }
                 let ps = self.player_mut(ctx.controller);
                 let after = ps.mana_pool;

@@ -1737,6 +1737,9 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         (Some(k), SpendWording::AsThough) => {
             format!(", and you may spend mana as though it were mana of {k} to cast {spell}")
         }
+        (Some(k), SpendWording::AsThoughIt) => {
+            format!(", and you may spend mana as though it were mana of {k} to cast it")
+        }
         (Some(k), SpendWording::AsThoughBare) => {
             format!(" and you may spend mana as though it were mana of {k} to cast {spell}")
         }
@@ -4430,6 +4433,26 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             .collect();
         return format!("creature{you} that's {}", or_list(&each));
     }
+    // `all andor thatare green or white creature`: "creatures that are
+    // green and/or white" (Glistening Deluge): colors alone after the
+    // noun, in the plural.
+    if f.that_are && plural_form && f.colors.is_some() && f.who.is_none() {
+        let g = Filter {
+            that_are: false,
+            ..f.clone()
+        };
+        let p = filter_phrase(&g, card, true);
+        if let Some(cols) = p.strip_suffix(" creatures")
+            && cols.split(' ').all(|w| {
+                matches!(
+                    w,
+                    "white" | "blue" | "black" | "red" | "green" | "or" | "and" | "and/or"
+                )
+            })
+        {
+            return format!("creatures that are {cols}");
+        }
+    }
     // `thatare legendary artifact or creature or enchantment`: "legendary
     // permanent that's an artifact, creature, or enchantment" (Bounty
     // Agent).
@@ -5857,6 +5880,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             " that {} a card type",
             if plural_form { "share" } else { "shares" }
         ),
+        Some(SameRef::SharePermanentType) => format!(
+            " that {} a permanent type",
+            if plural_form { "share" } else { "shares" }
+        ),
         Some(SameRef::ShareCreatureType) => format!(
             " that {} a creature type",
             if plural_form { "share" } else { "shares" }
@@ -6077,6 +6104,10 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     // Wizard, and/or Ally cards": four or more alternatives.
     let p = serial_list(&p);
     let noun = if plural_form { "cards" } else { "card" };
+    // "target card named Rekindling Phoenix": only a name.
+    if f.named_card.is_some() && p.trim().starts_with("named ") {
+        return format!("{noun}{mv}{}", same_phrase(f, card, plural_form));
+    }
     // "a card with flash": only qualities after the noun.
     if let Some(after) = p.trim().strip_prefix("with ") {
         // "cards with {X} in their mana cost" (Rosheen, Roaring Prophet).
@@ -6797,6 +6828,10 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     // "Remove X +1/+1 counters from among creatures you
                     // control" (Retribution of the Ancients), "Remove one
                     // or more ..." (Ooze Flux).
+                    if cost.remove_from_one {
+                        parts.push(format!("Remove a counter from {}", filter_a(f, ctx.card)));
+                        continue;
+                    }
                     let what = if cost.remove_one_or_more {
                         counters(Num::X, k).replacen("X ", "one or more ", 1)
                     } else if cost.remove_x {
@@ -7130,6 +7165,19 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
         && last == "Sacrifice it"
     {
         let tail = format!("{first} and sacrifice it");
+        if rest.is_empty() {
+            return tail;
+        }
+        return format!("{}, {tail}", rest.join(", "));
+    }
+    // "{T}, Remove ten oil counters from among permanents you control and
+    // sacrifice The Filigree Sylex" (The Filigree Sylex).
+    if let [rest @ .., first, last] = parts.as_slice()
+        && first.starts_with("Remove ")
+        && first.contains(" from among ")
+        && let Some(what) = last.strip_prefix("Sacrifice ")
+    {
+        let tail = format!("{first} and sacrifice {what}");
         if rest.is_empty() {
             return tail;
         }
@@ -10943,6 +10991,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Night): some of the creatures just pumped.
                 ctx.pumped.push(same(*to));
                 "an additional "
+            } else if ctx.pumped.contains(&Recipient::EachCreature)
+                && narrower_creatures(*to, ctx.card)
+            {
+                // "All creatures get -1/-1 until end of turn. Creatures
+                // that are green and/or white get an additional -2/-2
+                // until end of turn." (Glistening Deluge).
+                ctx.pumped.push(same(*to));
+                "an additional "
             } else {
                 ctx.pumped.push(same(*to));
                 ""
@@ -12154,7 +12210,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "for each of those cards, its owner may {verb} it{free}{their_when}{tail}"
                 ));
             }
-            let what = if *those {
+            let what = if *those && *among {
+                "spells from among those cards"
+            } else if *those {
                 "those cards"
             } else if *the_exiled {
                 "the exiled cards"
@@ -13724,9 +13782,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let mut out = match e {
                 // "choose one. If you have no cards in hand, choose one or
                 // more instead." (Captain James T. Kirk).
-                Effect::ModesIf(c, _) => format!(
-                    "choose one. If {}, choose one or more instead.",
-                    static_cond_text(c, ctx.card)
+                // With two modes, "one or more" is both: "choose one. If
+                // there are four or more card types among cards in your
+                // graveyard, choose both instead." (Prophetic Titan).
+                Effect::ModesIf(c, m) => format!(
+                    "choose one. If {}, choose {} instead.",
+                    static_cond_text(c, ctx.card),
+                    if m.len() == 2 { "both" } else { "one or more" }
                 ),
                 Effect::ModesTwo(_) => "choose two —".to_string(),
                 // "choose one that hasn't been chosen this turn." (Lita).
@@ -20790,7 +20852,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 )
             } else if ctx.discarded_one {
                 "when you discard a card this way".to_string()
-            } else if std::mem::take(&mut ctx.paid_times) {
+            } else if std::mem::take(&mut ctx.paid_times) || *many {
+                // `when many you do` after `pay {G} up to 3 times`
+                // (Tranquil Frillback).
                 "when you pay this cost one or more times".to_string()
             } else if std::mem::take(&mut ctx.connived_it) {
                 "when it connives this way".to_string()
@@ -24914,6 +24978,18 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     if let Some(t) = target_controller_sacrifices(&out) {
         return t;
     }
+    // "Put two +1/+1 counters on up to one creature. It gains lifelink
+    // until end of turn." (Gix's Command): `choose up to 1 creature
+    // chosen; put 2 +1/+1 counters on it`, the untargeted choice named
+    // where the counters go.
+    if let Some(rest) = out.strip_prefix("Choose up to one ")
+        && let Some((noun, tail)) = rest.split_once(". Put ")
+        && !noun.contains(' ')
+        && let Some((put, after)) = tail.split_once(" on it.")
+        && put.contains(" counter")
+    {
+        return format!("Put {put} on up to one {noun}.{after}");
+    }
     // "Copy target instant or sorcery spell you control. If this spell
     // was cast from a graveyard, copy that spell twice instead. You may
     // choose new targets for the copies.": one new-targets sentence for
@@ -27209,6 +27285,20 @@ fn narrower_creatures_you_control(r: Recipient, card: &Card) -> bool {
             && f.or.is_none()
             && f.types.as_slice() == [antikythera_core::card::CardType::Creature]
             && (f.colors.is_some() || !f.subtypes.is_empty() || f.color_count.is_some())
+    })
+}
+
+/// A group of creatures of some colors, anyone's, after "All creatures
+/// get ..." (Glistening Deluge).
+fn narrower_creatures(r: Recipient, card: &Card) -> bool {
+    let Recipient::Group(i) = r else {
+        return false;
+    };
+    card.groups.get(usize::from(i)).is_some_and(|f| {
+        f.who.is_none()
+            && f.or.is_none()
+            && f.types.as_slice() == [antikythera_core::card::CardType::Creature]
+            && f.colors.is_some()
     })
 }
 
@@ -33583,6 +33673,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Ability::ModalIf {
                     more,
                     any_number,
+                    two,
                     may,
                     cond,
                     ..
@@ -33596,7 +33687,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         // this spell, choose one or more instead." (Wail of
                         // the Forgotten): judged as it is cast.
                         let t = static_cond_text(cond, card);
-                        if t.ends_with(" permanent cards in your graveyard") {
+                        // "If you control an artifact and an enchantment
+                        // as you cast this spell, you may choose both
+                        // instead." (Soul Transfer): modes are chosen as
+                        // it is cast (CR 601.2b).
+                        if t.ends_with(" permanent cards in your graveyard")
+                            || t.starts_with("you control ")
+                        {
                             format!("{t} as you cast this spell")
                         } else {
                             t
@@ -33605,6 +33702,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if *may { "you may " } else { "" },
                     if *any_number {
                         "any number"
+                    } else if *two {
+                        "two"
                     } else if *more {
                         "one or more"
                     } else {
@@ -35087,6 +35186,37 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if filter.each {
                 let mut f = filter.clone();
                 f.each = false;
+                // "Each red or green instant or sorcery spell you cast has
+                // conspire." (Wort, the Raidmother): two colors, either one,
+                // before the types.
+                if f.or.is_none()
+                    && !f.any_types.is_empty()
+                    && let Some(cs) = f.colors.clone()
+                    && cs.len() == 2
+                {
+                    let mut plain = f.clone();
+                    plain.colors = None;
+                    let color = |c| {
+                        let mut g = plain.clone();
+                        g.colors = Some(vec![c]);
+                        lowercase_first(&cost_spells_subject(&g, card))
+                            .split(' ')
+                            .next()
+                            .unwrap_or_default()
+                            .to_string()
+                    };
+                    let rest = lowercase_first(&cost_spells_subject(&plain, card));
+                    let rest = rest
+                        .strip_suffix('s')
+                        .unwrap_or(&rest)
+                        .replace(" and ", " or ");
+                    return format!(
+                        "Each {} or {} {rest} {whose}{from} has {}.",
+                        color(cs[0]),
+                        color(cs[1]),
+                        list(&items)
+                    );
+                }
                 let subject = cost_spells_subject(&f, card);
                 let one = subject.strip_suffix('s').unwrap_or(&subject);
                 return format!(
@@ -35158,6 +35288,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             let from = spell_from_text(*from);
             let subject = lowercase_first(&cost_spells_subject(filter, card));
+            // "Once each turn, you may pay {0} rather than pay the mana
+            // cost for a spell you cast with mana value X or less, where X
+            // is the number of time counters on this enchantment." (As
+            // Foretold): qualities alone follow "you cast".
+            if *once
+                && let Some(quals) = subject
+                    .strip_suffix(" spells")
+                    .filter(|t| t.starts_with("with "))
+            {
+                return format!(
+                    "Once each turn, you may {} rather than pay the mana cost for a spell you cast{from} {quals}.",
+                    parts.join(" and ")
+                );
+            }
             let spells = if *once {
                 with_article(subject.strip_suffix('s').unwrap_or(&subject))
             } else {
@@ -35680,7 +35824,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::JobSelect => "Job select".to_string(),
             crate::ast::Mechanic::Retrace => "Retrace".to_string(),
             crate::ast::Mechanic::Ingest => "Ingest".to_string(),
-            crate::ast::Mechanic::Reinforce(n, c) => format!("Reinforce {n}\u{2014}{c}"),
+            crate::ast::Mechanic::Reinforce(n, c) => format!(
+                "Reinforce {}\u{2014}{c}",
+                n.map_or_else(|| "X".to_string(), |n| n.to_string())
+            ),
             crate::ast::Mechanic::JumpStart => "Jump-start".to_string(),
             crate::ast::Mechanic::BeamMeUp(c) => format!("Beam me up {c}"),
             crate::ast::Mechanic::Surge(c) => format!("Surge {c}"),
@@ -36038,6 +36185,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // than or equal to the number of Elves and Faeries you control
             // from among cards exiled with Maralen this turn without paying
             // its mana cost." (Maralen, Fae Ascendant).
+            // "You may cast spells from among cards exiled with this
+            // enchantment. You can't cast more than one spell this way
+            // each turn." (Hedonist's Trove).
+            if more.once_late
+                && !*lands
+                && !more.free
+                && !more.this_turn
+                && let Some(f) = spells
+            {
+                return format!(
+                    "{lead} may cast {} from among {whose} exiled with {with}. You can't cast more than one spell this way each turn.",
+                    top_spells(f, card)
+                );
+            }
             if more.once
                 && !*lands
                 && let Some(f) = spells
@@ -36629,8 +36790,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             class,
             activator,
             per,
+            pay,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
+            if *pay {
+                return format!(
+                    "Equip costs you pay cost {{{by}}} {}.",
+                    if *more { "more" } else { "less" }
+                );
+            }
             let nonmana = *class == AbilityClass::NonMana;
             let what = match class {
                 AbilityClass::All | AbilityClass::NonMana if activator.is_some() => "Abilities",

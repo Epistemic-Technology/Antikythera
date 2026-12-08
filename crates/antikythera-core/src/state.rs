@@ -576,6 +576,10 @@ pub struct RestrictedMana {
     pub restriction: Box<crate::card::ManaRestriction>,
     /// "When you spend this mana to cast ...": what it triggers.
     pub rider: Option<Box<ManaRider>>,
+    /// "Until end of turn, you don't lose this mana as steps and phases
+    /// end." (Karn, Legacy Reforged; `Effect::KeepMana`): kept until the
+    /// cleanup step (CR 500.4).
+    pub turn: bool,
 }
 
 /// A rider on restricted mana (`Effect::SpendRider`): spent to cast a
@@ -8043,6 +8047,7 @@ impl GameState {
                     of: crate::card::SameOf::Target(_),
                     what:
                         crate::card::SameWhat::SharesType
+                        | crate::card::SameWhat::SharesPermanentType
                         | crate::card::SameWhat::SharesCreatureType
                         | crate::card::SameWhat::DifferentController
                         | crate::card::SameWhat::SameController,
@@ -8454,7 +8459,7 @@ impl GameState {
         if let Some(
             same @ crate::card::Same {
                 of: crate::card::SameOf::Target(n),
-                what: crate::card::SameWhat::SharesType,
+                what: crate::card::SameWhat::SharesType | crate::card::SameWhat::SharesPermanentType,
             },
         ) = filter.same
             && let Some(Target::Object(other)) = targets.get(usize::from(n))
