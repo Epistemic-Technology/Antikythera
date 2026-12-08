@@ -891,19 +891,6 @@ fn a_spell(f: &Filter, card: &Card) -> String {
             .collect();
         let mut g = f.clone();
         g.any_types.clear();
-        // "an instant or sorcery spell that has the same name as a card in
-        // your graveyard" (Pyromancer Ascension): after the noun.
-        let named = g.name_like.take().map_or(String::new(), |n| {
-            format!(
-                " {} the same name as {}",
-                if std::mem::take(&mut g.name_like_has) {
-                    "that has"
-                } else {
-                    "with"
-                },
-                name_like_phrase(&n, card)
-            )
-        });
         let rest = card_filter_phrase(&g, card);
         let types = or_list(&types);
         let what = if rest.trim().is_empty() {
@@ -911,7 +898,7 @@ fn a_spell(f: &Filter, card: &Card) -> String {
         } else {
             format!("{} {types}", rest.trim())
         };
-        return format!("{} spell{named}", with_article(&what));
+        return format!("{} spell", with_article(&what));
     }
     let what = spells_subject(f, card);
     let what = what.strip_suffix(" spells").unwrap_or(&what);
@@ -2727,19 +2714,8 @@ impl<'a> Ctx<'a> {
                 // "target creature card from a graveyard that was put there
                 // this turn": after the zone.
                 let there = put_there_suffix(&mut g, false);
-                // `target nonbasic card in a graveyard`: "target card in a
-                // graveyard other than a basic land card" (Surgical
-                // Extraction; only lands are basic, CR 205.4c).
-                if from == "in"
-                    && g.not_supertypes == [Supertype::Basic]
-                    && (Filter {
-                        not_supertypes: Vec::new(),
-                        ..g.clone()
-                    }) == Filter::default()
-                {
-                    return format!(
-                        "{tgt} card {from} {whose}{there} other than a basic land card"
-                    );
+                if from == "in" && only_nonbasic(&g) {
+                    return format!("{tgt} card in {whose}{there} other than a basic land card");
                 }
                 format!(
                     "{tgt} {} {from} {whose}{there}",
@@ -5829,6 +5805,15 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
     {
         return format!("the same {stat} as the sacrificed {what}");
     }
+    // "If you do, search your library for a card with the same mana value
+    // as that card" (Disciple of Deceit): the card discarded before.
+    if b.cmp == antikythera_core::card::Cmp::Exactly
+        && c.style == crate::ast::CountStyle::Where
+        && verb.is_empty()
+        && phrase == format!("the discarded card's {stat}")
+    {
+        return format!("the same {stat} as that card");
+    }
     // `with mana value equal to count where mana value of that spell`:
     // "target creature with that spell's mana value" (Skyfire Kirin).
     if b.cmp == antikythera_core::card::Cmp::Exactly
@@ -6230,6 +6215,17 @@ fn choice_noun(k: &ChoiceKind) -> String {
                 .collect::<Vec<_>>(),
         ),
     }
+}
+
+/// `target nonbasic card in a graveyard`: "target card in a graveyard
+/// other than a basic land card" (Surgical Extraction; only lands are
+/// basic, CR 205.4c): a filter that is "nonbasic" alone.
+fn only_nonbasic(g: &Filter) -> bool {
+    g.not_supertypes == [Supertype::Basic]
+        && (Filter {
+            not_supertypes: Vec::new(),
+            ..g.clone()
+        }) == Filter::default()
 }
 
 /// A filter as a kind of card, with an article: "a creature card", "a

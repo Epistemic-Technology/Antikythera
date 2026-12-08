@@ -7634,7 +7634,9 @@ pub enum Effect {
     /// `ban name of target 1 for owner until your next turn`: "That
     /// creature's owner can't cast spells with the same name as that
     /// creature until your next turn." (Reflector Mage).
-    BanOwnerName { what: Recipient },
+    BanOwnerName {
+        what: Recipient,
+    },
     BanChosenName {
         /// `None`: every player; `Some(true)`: "your opponents";
         /// `Some(false)`: "opponents".

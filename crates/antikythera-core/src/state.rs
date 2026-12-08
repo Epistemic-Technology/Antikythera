@@ -4601,14 +4601,11 @@ impl GameState {
                         !o.exiled_face_down() && self.pool.get(o.def).name == *name
                     })
             })))
-            || self
-                .name_rules
-                .iter()
-                .any(|r| {
-                    (!r.opponents || r.until != p)
-                        && r.only.is_none_or(|o| o == p)
-                        && self.pool.get(r.name).name == *name
-                })
+            || self.name_rules.iter().any(|r| {
+                (!r.opponents || r.until != p)
+                    && r.only.is_none_or(|o| o == p)
+                    && self.pool.get(r.name).name == *name
+            })
     }
 
     /// Whether a land with `def`'s name can't be played: "lands with the
