@@ -20855,11 +20855,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // creature instead".
             let kicked = match cond {
                 InsteadCond::Kicked | InsteadCond::KickedIt => !has_gift(ctx.card),
-                InsteadCond::Static(
-                    StaticCond::Teamwork
-                    | StaticCond::AdditionalCostPaid
-                    | StaticCond::EvidenceCollected,
-                ) => true,
+                // "If this spell's additional cost was paid, Voltage Surge
+                // deals 4 damage instead." (an optional sacrifice): named.
+                InsteadCond::Static(StaticCond::AdditionalCostPaid) => !ctx
+                    .card
+                    .optional_cost
+                    .as_ref()
+                    .is_some_and(|c| c.sacrifice.is_some()),
+                InsteadCond::Static(StaticCond::Teamwork | StaticCond::EvidenceCollected) => true,
                 _ => false,
             };
             // "If the discarded card was multicolored, this creature deals

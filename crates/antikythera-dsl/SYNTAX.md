@@ -617,6 +617,11 @@ only with that many cards there. `put 1 card from hand on top of library`
 is chosen like a discarded one (`discarding "Hill Giant"` in scenarios).
 `put this on bottom of library` ("Put this creature on the bottom of its
 owner's library", Timestream Navigator): the source, from the battlefield.
+`additional cost may sacrifice artifact` ("As an additional cost to cast
+this spell, you may sacrifice an artifact.", Voltage Surge): an optional
+additional cost (`kicked` in scenarios pays it), the permanent chosen as
+the costs are paid; `if additional cost paid, deal 4 damage instead`
+then names the spell ("..., Voltage Surge deals 4 damage instead").
 
 ### Triggers
 

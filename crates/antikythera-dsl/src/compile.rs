@@ -1426,7 +1426,14 @@ impl Compiler<'_> {
             b = b.additional_or(CoreCost::default());
         }
         if let Some(cost) = &card.optional_cost {
-            b = b.optional_cost(self.cost(cost));
+            let mut c = self.cost(cost);
+            // "you may sacrifice an artifact" (Voltage Surge): the permanent
+            // chosen as the cost is paid (`Cost::sac_also`), as no choice
+            // comes with the cast.
+            if let Some(antikythera_core::card::SacCost::Filter(f)) = c.sacrifice.take() {
+                c.sac_also = Some(Box::new(vec![f]));
+            }
+            b = b.optional_cost(c);
         }
         if let Some(a) = &card.alt_cost {
             // Cards from the hand only as exiled ones ("exile a blue card

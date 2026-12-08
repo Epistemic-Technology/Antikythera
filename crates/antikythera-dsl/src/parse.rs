@@ -1647,7 +1647,16 @@ impl P {
                             waterbend: true,
                             ..crate::ast::Cost::default()
                         };
-                    if !bend && (!c.mana.is_empty() || c.blight == 0 && c.evidence == 0) {
+                    // `additional cost may sacrifice artifact` ("you may
+                    // sacrifice an artifact", Voltage Surge).
+                    let sac = matches!(c.sacrifice, Some(SacCost::Filter(_)))
+                        && c.count <= 1
+                        && c == crate::ast::Cost {
+                            sacrifice: c.sacrifice.clone(),
+                            order: c.order.clone(),
+                            ..crate::ast::Cost::default()
+                        };
+                    if !bend && !sac && (!c.mana.is_empty() || c.blight == 0 && c.evidence == 0) {
                         return self.fail(
                             "an optional additional cost is blight, collect evidence, or waterbend",
                         );
