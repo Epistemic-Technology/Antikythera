@@ -580,7 +580,16 @@ permanent you control` prints "Discard a legendary card with the same
 name as a legendary permanent you control" (as a filter, `with same name
 as <filter>`: another permanent its controller controls matching the
 filter has its name; `with same name as target 1` is the older relation
-to a target). `additional cost blight X` prints "As an additional cost to
+to a target; `with same name as card in your graveyard`, "with the same
+name as a card in your graveyard" (Frostpyre Arcanist; `in their
+graveyard`, "their graveyard", Dragonlord Kolaghan's opponent's spell):
+a card in the graveyard of the object's controller, a card's owner,
+matching the filter has its name; `that has same name as ...` prints
+"that has the same name as ..." (Pyromancer Ascension). With
+alternatives (`instant or sorcery`, `creature or planeswalker`), the
+name qualifier is both sides'; after a search's `card`, `search instant
+or sorcery card with same name as card in your graveyard reveal to
+hand` puts it after the noun). `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a
@@ -4829,7 +4838,14 @@ same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
 each card exiled from their hand this way.", The End; `same name as
-that target 1` prints "as that card", the exiled target (Deicide); of a
+that target 1` prints "as that card", the exiled target (Deicide); a
+target card in a graveyard prints "Search its owner's graveyard, ..."
+(`choose target nonbasic card in a graveyard; exile any number same
+name as target 1 from its controller zones`: "Choose target card in a
+graveyard other than a basic land card. Search its owner's ...",
+Surgical Extraction; `target nonbasic card in a graveyard` alone prints
+"target card in a graveyard other than a basic land card", only lands
+being basic, CR 205.4c); of a
 card the resolution chose rather than a target, `exile 1 card from an opponent's
 graveyard chosen; then exile any number same name as that exiled card
 from its controller zones then draws for each from hand` prints "exile a
@@ -7322,6 +7338,8 @@ Forms that change only how Oracle words what an existing form does:
 | `additional cost choose or warped exiled creature`, `power of the revealed chosen` | "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile." and "the power of the chosen creature or card" (Close Encounter): the engine picks the one with the greatest power among the caster's creatures and their warped cards in exile (cards warp's delayed trigger exiled, CR 702.185a); castable only with one. |
 | `additional cost collect evidence X targets` | "As an additional cost to cast this spell, collect evidence X, where X is the total mana value of the permanents this spell targets." (Urgent Necropsy; CR 601.2h, 701.59a): paid after the targets, so only targets the caster's graveyard can still pay for are offered; with no targets, nothing is exiled. |
 | `search artifact card with mana value equal to count equal plus 1 mana value of the sacrificed artifact to battlefield that card` | "Search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value, put that card onto the battlefield, then shuffle." (Repurposing Bay): a search's `with mana value equal to <count>` (or `at most`, `less than`) is judged as the search happens. |
+| `search creature card with mana value at most count where plus 2 mana value of the sacrificed creature to battlefield that card those` | "Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle." (Eldritch Evolution): `those` after `that card` on a one-card search bounded by a `where` count prints the bound as its own sentence. `to battlefield with 1 additional +1/+1 counters that card` prints "with an additional +1/+1 counter on it" (Neoform). |
+| `search any number with same name as target 1 card reveal to hand` | "Search your library for any number of cards with the same name as that card, reveal them, put them into your hand, then shuffle." (Secret Salvage): the target's name as the search happens (CR 608.2h); a target card from a graveyard is "that card". |
 | `enters with count equal mana value of the returned creature +1/+1 counters if he web slung` | "If Scarlet Spider was cast using web-slinging, he enters with X +1/+1 counters on him, where X is the mana value of the returned creature." (CR 614.1c, 702.188a): a count, only while the condition holds as it enters; a permanent spell's own enters-with count reads what its costs moved (`the returned creature`, `the sacrificed creature`). |
 | `repeat count each blight counters on it, each opponent loses 4 life unless each opponent sacrifices nonland permanent else discards 1 card` | "for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card" (Rottenmouth Viper): the sentence that many times, the count taken once as it begins; `repeat 3, ...` prints "three times, ...". |
 | `static during your turn, as long as equipped, this: has double strike, indestructible` | "During your turn, as long as Cloud is equipped, it has double strike and indestructible." (Cloud, Planet's Champion): both conditions hold (`StaticCond::And` of `during your turn` and the condition). |

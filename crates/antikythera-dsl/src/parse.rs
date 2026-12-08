@@ -3095,6 +3095,28 @@ impl P {
         }
     }
 
+    /// The filter after `with same name as`: `legendary permanent you
+    /// control`, or `card in your graveyard` / `card in their graveyard`
+    /// ("a card in your graveyard", `StatusQuals::in_graveyard`).
+    fn name_like_filter(&mut self) -> R<Filter> {
+        let mut g = if self.at_words(&["card", "in"]) {
+            Filter::default()
+        } else {
+            self.filter()?
+        };
+        if self.at_words(&["card", "in"]) {
+            self.pos += 1;
+            if self.eat_words(&["in", "your", "graveyard"]) {
+                g.status.in_graveyard = true;
+            } else {
+                self.expect_words(&["in", "their", "graveyard"])?;
+                g.status.in_graveyard = true;
+                g.their = true;
+            }
+        }
+        Ok(g)
+    }
+
     fn player_static(&mut self, kind: antikythera_core::card::PlayerStaticKind) -> R<Ability> {
         let cond = if self.eat_words(&["as", "long", "as"]) {
             Some(self.static_cond()?)
@@ -19664,6 +19686,15 @@ impl P {
                 if self.eat_words(&["with", "basic", "land", "type"]) {
                     filter.basic_land_type = true;
                 }
+                // "an instant or sorcery card with the same name as a card
+                // in your graveyard" (Frostpyre Arcanist): of the whole
+                // filter, alternatives included.
+                if filter.name_like.is_none()
+                    && filter.same.is_none()
+                    && self.eat_words(&["with", "same", "name", "as"])
+                {
+                    filter.name_like = Some(Box::new(self.name_like_filter()?));
+                }
                 // "a creature card with mana value 6 or greater": the mana
                 // value after the noun.
                 if filter.mana_value.is_none() && self.at_words(&["with", "mana", "value"]) {
@@ -25537,6 +25568,17 @@ impl P {
                     let g = self.filter()?;
                     f.name_unlike = Some(Box::new(g));
                 }
+                // "that has the same name as a card in your graveyard"
+                // (Pyromancer Ascension).
+                "that"
+                    if f.name_like.is_none()
+                        && self.at_words(&["that", "has", "same", "name", "as"]) =>
+                {
+                    self.pos += 5;
+                    let g = self.name_like_filter()?;
+                    f.name_like = Some(Box::new(g));
+                    f.name_like_has = true;
+                }
                 // "with the same name as a legendary permanent you control".
                 "with"
                     if f.name_like.is_none()
@@ -25548,7 +25590,7 @@ impl P {
                         ) =>
                 {
                     self.pos += 4;
-                    let g = self.filter()?;
+                    let g = self.name_like_filter()?;
                     f.name_like = Some(Box::new(g));
                 }
                 // "with modular", "with a kicker ability", "with flashback
@@ -29649,7 +29691,7 @@ impl P {
                             // "a legendary card with the same name as a
                             // legendary permanent you control".
                             if self.eat_words(&["with", "same", "name", "as"]) {
-                                f.name_like = Some(Box::new(self.filter()?));
+                                f.name_like = Some(Box::new(self.name_like_filter()?));
                             }
                             cost.discard = 1;
                             cost.discard_filter = Some(f);

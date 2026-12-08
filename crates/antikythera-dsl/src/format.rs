@@ -8197,7 +8197,25 @@ fn filter_one(f: &Filter) -> String {
         words.push(format!("that doesn't have same name as {}", filter(g)));
     }
     if let Some(g) = &f.name_like {
-        words.push(format!("with same name as {}", filter(g)));
+        let mut h = (**g).clone();
+        let yard = std::mem::take(&mut h.status.in_graveyard);
+        let their = std::mem::take(&mut h.their);
+        words.push(format!(
+            "{} same name as {}{}",
+            if f.name_like_has { "that has" } else { "with" },
+            if yard && h == Filter::default() {
+                String::new()
+            } else {
+                filter(&h)
+            },
+            match (yard, their) {
+                (false, _) => "",
+                (true, false) if h == Filter::default() => "card in your graveyard",
+                (true, true) if h == Filter::default() => "card in their graveyard",
+                (true, false) => " card in your graveyard",
+                (true, true) => " card in their graveyard",
+            }
+        ));
     }
     words.join(" ")
 }

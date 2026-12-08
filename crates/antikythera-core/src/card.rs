@@ -1503,6 +1503,13 @@ pub struct StatusQuals {
     /// groups; elsewhere it doesn't restrict.
     #[serde(default)]
     pub you_own: bool,
+    /// In an `ObjFilter::name_like` filter only: "with the same name as a
+    /// card in your graveyard" (Frostpyre Arcanist; "their graveyard",
+    /// Dragonlord Kolaghan): a card in the graveyard of the object's
+    /// controller (a card's owner) matching the filter has its name,
+    /// rather than a permanent.
+    #[serde(default)]
+    pub in_graveyard: bool,
     /// "creatures you control but don't own" (CR 108.3): owned by another
     /// player than the one judging; judged like `you_own`.
     #[serde(default)]

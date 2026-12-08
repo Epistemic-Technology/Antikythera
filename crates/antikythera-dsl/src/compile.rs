@@ -2692,8 +2692,23 @@ impl Compiler<'_> {
             enchanted_player: f.enchanted_player,
             controlled_by: None,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
-            name_like: f.name_like.as_ref().map(|g| Box::new(self.filter(g))),
-            or: f.or.as_ref().map(|a| Box::new(self.filter(a))),
+            // "an instant or sorcery card with the same name as a card in
+            // your graveyard", "a creature or planeswalker spell with the
+            // same name as ...": the name qualifier is both sides'.
+            name_like: f
+                .name_like
+                .as_ref()
+                .or_else(|| f.or.as_ref().and_then(|a| a.name_like.as_ref()))
+                .map(|g| Box::new(self.filter(g))),
+            or: f.or.as_ref().map(|a| {
+                let mut c = self.filter(a);
+                if c.name_like.is_none()
+                    && let Some(g) = &f.name_like
+                {
+                    c.name_like = Some(Box::new(self.filter(g)));
+                }
+                Box::new(c)
+            }),
             targeting: f.targeting.as_ref().map(|t| {
                 Box::new(antikythera_core::card::SpellTargets {
                     you: t.you,

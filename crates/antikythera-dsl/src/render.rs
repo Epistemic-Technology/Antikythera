@@ -794,6 +794,11 @@ fn spell_noun(what: &str) -> String {
     if let Some(rest) = what.strip_prefix("of the chosen ") {
         return format!("spell of the chosen {rest}");
     }
+    // "an instant or sorcery spell that has the same name as a card in
+    // your graveyard" (Pyromancer Ascension).
+    if let Some(i) = what.find(" that has the same name as ") {
+        return format!("{} spell{}", &what[..i], &what[i..]);
+    }
     match what.find(" with ") {
         Some(i) => format!("{} spell{}", &what[..i], &what[i..]),
         None if what.is_empty() => "spell".to_string(),
@@ -886,6 +891,19 @@ fn a_spell(f: &Filter, card: &Card) -> String {
             .collect();
         let mut g = f.clone();
         g.any_types.clear();
+        // "an instant or sorcery spell that has the same name as a card in
+        // your graveyard" (Pyromancer Ascension): after the noun.
+        let named = g.name_like.take().map_or(String::new(), |n| {
+            format!(
+                " {} the same name as {}",
+                if std::mem::take(&mut g.name_like_has) {
+                    "that has"
+                } else {
+                    "with"
+                },
+                name_like_phrase(&n, card)
+            )
+        });
         let rest = card_filter_phrase(&g, card);
         let types = or_list(&types);
         let what = if rest.trim().is_empty() {
@@ -893,7 +911,7 @@ fn a_spell(f: &Filter, card: &Card) -> String {
         } else {
             format!("{} {types}", rest.trim())
         };
-        return format!("{} spell", with_article(&what));
+        return format!("{} spell{named}", with_article(&what));
     }
     let what = spells_subject(f, card);
     let what = what.strip_suffix(" spells").unwrap_or(&what);
@@ -2709,6 +2727,20 @@ impl<'a> Ctx<'a> {
                 // "target creature card from a graveyard that was put there
                 // this turn": after the zone.
                 let there = put_there_suffix(&mut g, false);
+                // `target nonbasic card in a graveyard`: "target card in a
+                // graveyard other than a basic land card" (Surgical
+                // Extraction; only lands are basic, CR 205.4c).
+                if from == "in"
+                    && g.not_supertypes == [Supertype::Basic]
+                    && (Filter {
+                        not_supertypes: Vec::new(),
+                        ..g.clone()
+                    }) == Filter::default()
+                {
+                    return format!(
+                        "{tgt} card {from} {whose}{there} other than a basic land card"
+                    );
+                }
                 format!(
                     "{tgt} {} {from} {whose}{there}",
                     cards_phrase(&g, self.card, false)
@@ -5665,8 +5697,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if let Some(g) = &f.name_like {
         let _ = write!(
             s,
-            " with the same name as {}",
-            with_article(&filter_phrase(g, card, false))
+            " {} the same name as {}",
+            if f.name_like_has { "that has" } else { "with" },
+            name_like_phrase(g, card)
         );
     }
     // "target creature that's one or more colors" (Reach of Shadows).
@@ -5741,6 +5774,22 @@ fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
 /// characteristic compared with a count (`StatusQuals::bound`).
 fn bound_phrase(b: antikythera_core::card::StatBound, card: &Card) -> String {
     bound_words(b, card, "")
+}
+
+/// What a `with same name as` filter names: "a legendary permanent you
+/// control", "a card in your graveyard" (`StatusQuals::in_graveyard`).
+fn name_like_phrase(g: &Filter, card: &Card) -> String {
+    if !g.status.in_graveyard {
+        return with_article(&filter_phrase(g, card, false));
+    }
+    let mut h = g.clone();
+    h.status.in_graveyard = false;
+    let their = std::mem::take(&mut h.their);
+    format!(
+        "{} in {} graveyard",
+        with_article(&cards_phrase(&h, card, false)),
+        if their { "their" } else { "your" }
+    )
 }
 
 /// `bound_phrase` with a verb after the characteristic ("its toughness is
@@ -6206,7 +6255,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         return format!(
             "{} with the same name as {}",
             card_filter_a(&base, card),
-            with_article(&filter_phrase(g, card, false))
+            name_like_phrase(g, card)
         );
     }
     // `Plains card or nonland permanent with mana value 3 or less card`:
@@ -9726,6 +9775,37 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             " cards, reveal those cards, put them ",
             1,
         );
+    }
+    // "Exile target nonland card from your graveyard. Search your library
+    // for any number of cards with the same name as that card" (Secret
+    // Salvage): a target card from a graveyard is "that card".
+    if let Effect::Search { filter, .. } = e
+        && let Some(SameRef::SameNameAs(n)) = filter.same
+        && ctx
+            .targets
+            .get(n)
+            .is_some_and(|t| matches!(t.base(), Target::GraveyardCard { .. }))
+    {
+        c.text = c.text.replacen(
+            " with the same name as it,",
+            " with the same name as that card,",
+            1,
+        );
+    }
+    // "Search your library for a creature card with mana value X or less,
+    // where X is 2 plus the sacrificed creature's mana value. Put that
+    // card onto the battlefield, then shuffle." (Eldritch Evolution): a
+    // one-card search bounded by a `where` count, with `those`.
+    if let Effect::Search {
+        those: true,
+        that_card: true,
+        ..
+    } = e
+        && let Some(i) = c.text.find(", where X is ")
+        && let Some(j) = c.text[i..].find(", put that card ")
+    {
+        c.text
+            .replace_range(i + j..i + j + ", put that card ".len(), ". Put that card ");
     }
     let mut nums = nums_of(e);
     // "sacrifices a land of their choice for each card in your hand"
@@ -15879,8 +15959,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "search its owner's graveyard, hand, and library for {how} cards with that name and exile them. {then}"
                 ));
             }
+            // A target card in a graveyard: "Search its owner's ..."
+            // (Surgical Extraction; its controller is its owner, CR
+            // 108.4a).
+            let whose = match what {
+                Recipient::Target(i)
+                    if ctx
+                        .targets
+                        .get(*i)
+                        .is_some_and(|t| matches!(t.base(), Target::GraveyardCard { .. })) =>
+                {
+                    "owner"
+                }
+                _ => "controller",
+            };
             Clause::imperative(format!(
-                "search its controller's graveyard, hand, and library for {how} cards with the same name as {o} and exile them. {then}"
+                "search its {whose}'s graveyard, hand, and library for {how} cards with the same name as {o} and exile them. {then}"
             ))
         }
         // "Search target opponent's graveyard, hand, and library for up to
@@ -26789,7 +26883,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 let joined = or_list(&types);
                 let what = if rest.is_empty() {
                     joined
-                } else if rest.starts_with("with ") {
+                } else if rest.starts_with("with ") || rest.starts_with("that has ") {
+                    // "an instant or sorcery spell that has the same name
+                    // as a card in your graveyard" (Pyromancer Ascension).
                     format!("{joined} {rest}")
                 } else {
                     format!("{rest} {joined}")
@@ -38303,6 +38399,22 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
             )
         }
     } else if one
+        && (filter.or.is_some() || !filter.any_types.is_empty())
+        && let Some(g) = &filter.name_like
+    {
+        // "an instant or sorcery card with the same name as a card in
+        // your graveyard" (Frostpyre Arcanist).
+        let base = Filter {
+            name_like: None,
+            name_like_has: false,
+            ..filter.clone()
+        };
+        format!(
+            "{} card with the same name as {}",
+            with_article(&filter_phrase(&base, ctx.card, false)),
+            name_like_phrase(g, ctx.card)
+        )
+    } else if one
         && (filter.or.is_none()
             // "a creature card with deathtouch, hexproof, reach, or
             // trample" (Mwonvuli Beast Tracker).
@@ -38372,7 +38484,9 @@ fn search_counters_text(more: Option<&crate::ast::SearchMore>, one: bool) -> Str
             let c = counters(n, k);
             let c = if additional {
                 // "X additional +1/+1 counters".
+                // "an additional +1/+1 counter" (Neoform).
                 let (head, tail) = c.split_once(' ').unwrap_or((&c, ""));
+                let head = if head == "a" { "an" } else { head };
                 format!("{head} additional {tail}")
             } else {
                 c

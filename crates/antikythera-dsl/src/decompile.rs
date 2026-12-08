@@ -545,6 +545,7 @@ impl Decompiler<'_> {
             not_granter: f.not_granter,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
             name_like: f.name_like.as_ref().map(|g| Box::new(self.filter(g))),
+            name_like_has: false,
 
             basic_land_type: false,
             greatest_per_player: false,

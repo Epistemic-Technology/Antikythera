@@ -5903,6 +5903,18 @@ impl GameState {
         }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
+        // "with the same name as a card in your graveyard" (Frostpyre
+        // Arcanist): the cards in its controller's (owner's) graveyard.
+        if std::mem::take(&mut g.status.in_graveyard) {
+            let name = &self.pool.get(c.def).name;
+            return self.player(o.controller).graveyard.iter().any(|&x| {
+                x != id
+                    && self.characteristics(x).is_some_and(|cx| {
+                        self.pool.get(cx.def).name == *name
+                            && g.matches(x, o.controller, &cx, None, Some(o.controller))
+                    })
+            });
+        }
         // "if it has the same name as a permanent" (Mitotic Manipulation):
         // anyone's permanent when the filter names no controller.
         let anyone = g.who.is_none();
