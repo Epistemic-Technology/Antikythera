@@ -4,5 +4,5 @@ card "Anax and Cymede" {
   type Legendary Creature — Human Soldier
   pt 3/2
   keywords first strike, vigilance
-  label "Heroic" triggered whenever you cast spell that targets this: each creature you control gets +1/+1 and gains trample
+  label "Heroic" triggered whenever you cast permanent spell that targets this: each creature you control gets +1/+1 and gains trample
 }

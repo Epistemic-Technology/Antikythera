@@ -3,5 +3,5 @@ card "Season of Growth" {
   cost {1}{G}
   type Enchantment
   triggered whenever creature you control enters: scry 1
-  triggered whenever you cast spell that targets a creature you control: draw 1 card
+  triggered whenever you cast permanent spell that targets a creature you control: draw 1 card
 }

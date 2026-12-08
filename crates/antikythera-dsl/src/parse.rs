@@ -6783,6 +6783,7 @@ impl P {
             || self.at_word("provoke")
             || self.at_word("mentor")
             || (self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))))
+            || self.at_word("landwalk")
     }
 
     /// `protection from artifact` granted (CR 702.16): from a quality
@@ -24736,17 +24737,6 @@ impl P {
                         && f.not_types == [CardType::Land] =>
                 {
                     f.not_types = vec![CardType::Land, CardType::Instant, CardType::Sorcery];
-                    self.pos += 1;
-                }
-                // "a white permanent spell": a spell that isn't an instant
-                // or sorcery (CR 110.4a); written out, `noninstant
-                // nonsorcery white permanent spell` (the same filter).
-                "permanent"
-                    if matches!(self.word_at(1).as_deref(), Some("spell" | "spells"))
-                        && !(f.not_types.contains(&CardType::Instant)
-                            && f.not_types.contains(&CardType::Sorcery)) =>
-                {
-                    f.not_types.extend([CardType::Instant, CardType::Sorcery]);
                     self.pos += 1;
                 }
                 "a" | "an" | "each" | "permanent" | "permanents" => self.pos += 1,
