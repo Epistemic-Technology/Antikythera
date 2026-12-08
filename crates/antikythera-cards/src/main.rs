@@ -640,10 +640,23 @@ fn run() -> Result<ExitCode> {
         }
         Command::Gate { diff, names } => {
             let cards = antikythera_dsl::builtin_cards()?;
-            // A card that compiles against nothing (an unknown token) would
-            // break every game and scenario: report it here.
-            if let Err(e) = antikythera_dsl::try_builtin_pool() {
-                println!("ERROR    {e}");
+            // A card that parses but doesn't compile (an unknown token, a
+            // form the compiler refuses) breaks every game and scenario, or
+            // is skipped when the cards are read at run time: each one
+            // fails the gate whatever it renders.
+            let compile_errors = antikythera_dsl::compile::compile_errors(&cards);
+            let errors: std::collections::HashMap<&str, &str> = compile_errors
+                .iter()
+                .map(|e| (e.card.as_str(), e.message.as_str()))
+                .collect();
+            // An error naming no card in the corpus (a token a card names
+            // but nobody defines).
+            let mut stray = 0usize;
+            for e in &compile_errors {
+                if !cards.iter().any(|c| c.name == e.card) {
+                    println!("ERROR    {}: {}", e.card, e.message);
+                    stray += 1;
+                }
             }
             let cards: Vec<_> = if names.is_empty() {
                 cards
@@ -658,7 +671,7 @@ fn run() -> Result<ExitCode> {
                     })
                     .collect()
             };
-            let rows = gate::run(&data, &cards)?;
+            let rows = gate::run(&data, &cards, &errors)?;
             let mut counts = std::collections::BTreeMap::new();
             for r in &rows {
                 let key = match &r.status {
@@ -668,6 +681,7 @@ fn run() -> Result<ExitCode> {
                     gate::Status::Skipped => "skipped",
                     gate::Status::NotInSnapshot => "NOT IN SNAPSHOT",
                     gate::Status::HeaderMismatch(_) => "HEADER",
+                    gate::Status::CompileError(_) => "COMPILE ERROR",
                 };
                 *counts.entry(key).or_insert(0usize) += 1;
                 match &r.status {
@@ -675,6 +689,7 @@ fn run() -> Result<ExitCode> {
                     gate::Status::Allowed(reason) => println!("allowed  {}: {reason}", r.name),
                     gate::Status::NotInSnapshot => println!("missing  {}", r.name),
                     gate::Status::HeaderMismatch(d) => println!("header   {}: {d}", r.name),
+                    gate::Status::CompileError(e) => println!("ERROR    {}: {e}", r.name),
                     gate::Status::Mismatch => {
                         println!("MISMATCH {}", r.name);
                         if diff {
@@ -693,6 +708,8 @@ fn run() -> Result<ExitCode> {
             }
             let bad = counts.get("MISMATCH").copied().unwrap_or(0)
                 + counts.get("HEADER").copied().unwrap_or(0)
+                + counts.get("COMPILE ERROR").copied().unwrap_or(0)
+                + stray
                 + counts.get("NOT IN SNAPSHOT").copied().unwrap_or(0);
             Ok(if bad == 0 {
                 ExitCode::SUCCESS

@@ -37,6 +37,9 @@ pub enum Status {
     NotInSnapshot,
     /// Header fields (cost, type line, P/T, loyalty) differ.
     HeaderMismatch(String),
+    /// The card parses but doesn't compile: whatever it renders, it can't
+    /// be played.
+    CompileError(String),
 }
 
 /// Oracle records by `oracle_id` from the snapshot, for the ids asked for.
@@ -191,8 +194,13 @@ fn faces_status(card: &Card, s: &ScryCard, lookup: &dyn Lookup) -> (Status, Stri
     (status, o, r)
 }
 
-/// Run the gate over `cards` against the snapshot in `data`.
-pub fn run(data: &DataDir, cards: &[Card]) -> Result<Vec<Row>> {
+/// Run the gate over `cards` against the snapshot in `data`. A card named
+/// in `compile_errors` (card name to message) fails whatever it renders.
+pub fn run(
+    data: &DataDir,
+    cards: &[Card],
+    compile_errors: &HashMap<&str, &str>,
+) -> Result<Vec<Row>> {
     let ids: Vec<&str> = cards
         .iter()
         .filter_map(|c| c.oracle_id.as_deref())
@@ -202,6 +210,15 @@ pub fn run(data: &DataDir, cards: &[Card]) -> Result<Vec<Row>> {
     let lookup: &dyn Lookup = &by_name;
     let mut rows = Vec::new();
     for card in cards {
+        if let Some(e) = compile_errors.get(card.name.as_str()) {
+            rows.push(Row {
+                name: card.name.clone(),
+                status: Status::CompileError((*e).to_string()),
+                rendered: render::oracle_text(card, lookup),
+                oracle: None,
+            });
+            continue;
+        }
         let rendered = render::oracle_text(card, lookup);
         let (status, oracle) = match (card.kind, &card.oracle_id) {
             (Kind::Card, Some(id)) => match records.get(id) {

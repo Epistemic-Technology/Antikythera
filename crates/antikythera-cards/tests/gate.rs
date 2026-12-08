@@ -12,7 +12,12 @@ fn corpus_round_trips_to_oracle_text() {
         return;
     }
     let cards = antikythera_dsl::builtin_cards().unwrap();
-    let rows = gate::run(&data, &cards).unwrap();
+    let errors = antikythera_dsl::compile::compile_errors(&cards);
+    let errors: std::collections::HashMap<&str, &str> = errors
+        .iter()
+        .map(|e| (e.card.as_str(), e.message.as_str()))
+        .collect();
+    let rows = gate::run(&data, &cards, &errors).unwrap();
     let bad: Vec<String> = rows
         .iter()
         .filter(|r| {
@@ -21,6 +26,7 @@ fn corpus_round_trips_to_oracle_text() {
                 gate::Status::Mismatch
                     | gate::Status::NotInSnapshot
                     | gate::Status::HeaderMismatch(_)
+                    | gate::Status::CompileError(_)
             )
         })
         .map(|r| {
