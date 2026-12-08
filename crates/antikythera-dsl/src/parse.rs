@@ -1127,6 +1127,44 @@ impl P {
         }
     }
 
+    /// At `except for <types>` or `other than <types>` after a filter's
+    /// noun: a type, `token` (after `except for`), or a capitalized subtype.
+    fn at_except_list(&self, f: &Filter, first: &str, second: &str) -> bool {
+        !f.except_for
+            && f.not_subtypes.is_empty()
+            && f.not_types.is_empty()
+            && self.at_words(&[first, second])
+            && matches!(self.peek_at(2), Some(Tok::Word(x))
+                if card_type(x).is_some()
+                    || (x == "token" && first == "except")
+                    || x.chars().next().is_some_and(char::is_uppercase))
+    }
+
+    /// `except for Giant or Wizard or land`, `other than Werewolf or Wolf`:
+    /// the negations printed after the noun (`Filter::except_for`).
+    fn except_list(&mut self, f: &mut Filter, other: bool) -> R<()> {
+        self.pos += 2;
+        while let Some(Tok::Word(x)) = self.peek_at(0) {
+            let x = x.clone();
+            if let Some(t) = card_type(&x) {
+                f.not_types.push(t);
+            } else if x == "token" && !other {
+                f.status.token = Some(false);
+            } else if x.chars().next().is_some_and(char::is_uppercase) {
+                f.not_subtypes.push(x);
+            } else {
+                return self.fail("expected a type after `except for` or `other than`");
+            }
+            self.pos += 1;
+            if !self.eat_word("or") {
+                break;
+            }
+        }
+        f.except_for = true;
+        f.other_than_list = other;
+        Ok(())
+    }
+
     fn fail<T>(&self, message: impl Into<String>) -> R<T> {
         Err(ParseError {
             line: self.line(),
@@ -3923,6 +3961,14 @@ impl P {
                     })
                     .collect();
                 let per = cost.mana_value() - u32::try_from(colors.len()).unwrap_or(0);
+                // `this spell costs {X} less count where ...` would reduce
+                // by nothing ({X} has mana value 0): the form is `{1} less
+                // count where ...`, printed "{X} less ..., where X is".
+                if per == 0 && colors.is_empty() {
+                    return self.fail(
+                        "a cost change of {X} or {0} changes nothing: write `{1} less count where ...`",
+                    );
+                }
                 // "costs {2}{U} less if ...", "{G} less for each ...": a
                 // reduction; an increase is generic.
                 if !colors.is_empty() && !self.at_word("less") {
@@ -13144,7 +13190,28 @@ impl P {
                 let of_choice = self.eat_words(&["of", "their", "choice"]);
                 // "a creature of their choice with flying".
                 let mut choice_first = false;
-                if of_choice && self.at_word("with") {
+                // "a creature of their choice with mana value 3 or less"
+                // (Exile into Darkness), "a permanent of their choice of
+                // that type" (World Queller): the qualifier after the
+                // choice.
+                if of_choice
+                    && filter.mana_value.is_none()
+                    && self.at_words(&["with", "mana", "value"])
+                {
+                    let g = self.filter()?;
+                    if g.mana_value.is_none() || g.status.mana_value_x {
+                        return self.fail("expected a fixed mana value after `of their choice`");
+                    }
+                    filter.mana_value = g.mana_value;
+                    choice_first = true;
+                } else if of_choice
+                    && filter.chosen.is_none()
+                    && self.eat_words(&["of", "that", "type"])
+                {
+                    filter.chosen = Some(OfChosen::ThatType);
+                    choice_first = true;
+                }
+                if of_choice && !choice_first && self.at_word("with") {
                     self.pos += 1;
                     let Some(k) = self.keyword() else {
                         return self.unexpected("a keyword after `with`");
@@ -23564,6 +23631,10 @@ impl P {
         }
         // `target exiled card with warp`, `target exiled adventurer card you
         // own`: a card in exile.
+        let face_up = self.at_words(&["face-up", "exiled"]);
+        if face_up {
+            self.pos += 1;
+        }
         if self.eat_word("exiled") {
             let mut f = if self.at_word("card") {
                 Filter::default()
@@ -23572,6 +23643,10 @@ impl P {
             };
             self.expect_word("card")?;
             let who = self.exile_card_tail(&mut f)?;
+            // "target face-up exiled card" (Pull from Eternity), "target
+            // card with flashback you own from exile" (Rootcoil Creeper).
+            f.face_up = face_up;
+            f.in_zone = self.eat_words(&["from", "exile"]);
             return Ok(Target::ExileCard {
                 filter: f,
                 who,
@@ -23629,6 +23704,13 @@ impl P {
         if named {
             self.pos += 2;
             f.same = Some(SameRef::NamedThis);
+        }
+        // "target legendary permanent card not named Staff of Eden, Vault's
+        // Key from a graveyard".
+        if !named && f.same.is_none() && self.at_words(&["card", "not", "named", "this", "from"]) {
+            self.pos += 3;
+            f.same = Some(SameRef::NotNamedThis);
+            named = true;
         }
         // "another target creature card with lesser mana value from your
         // graveyard" (than the triggering object, Jackdaw Savior).
@@ -23703,6 +23785,26 @@ impl P {
                 Some(k) if self.at_word("from") => {
                     f.keywords.push(k);
                     kw_after = true;
+                }
+                _ => self.pos = at,
+            }
+        }
+        // "target Dragon creature card or Ugin planeswalker card from your
+        // graveyard" (Haven of the Spirit Dragon): each side its own
+        // "card".
+        if !named
+            && !mv_after
+            && !kw_after
+            && f.or.is_none()
+            && f != Filter::default()
+            && self.at_words(&["card", "or"])
+        {
+            let at = self.pos;
+            self.pos += 2;
+            match self.filter() {
+                Ok(alt) if self.at_words(&["card", "from"]) => {
+                    f.or = Some(Box::new(alt));
+                    f.alt_card = true;
                 }
                 _ => self.pos = at,
             }
@@ -24121,6 +24223,11 @@ impl P {
                     self.pos += 4;
                     f.same = Some(SameRef::NotTriggering);
                 }
+                // "creatures other than Werewolves and Wolves" (`other than
+                // Werewolf or Wolf`, Moonmist).
+                "other" if self.at_except_list(&f, "other", "than") => {
+                    self.except_list(&mut f, true)?;
+                }
                 "other" | "another" => {
                     f.relation = Relation::Other;
                     self.pos += 1;
@@ -24267,6 +24374,9 @@ impl P {
                     f.your_opponents = true;
                     self.pos += 3;
                     f.control_late |= self.eat_word("late");
+                    // `your opponents control early`: printed before the
+                    // qualities in a group (Lavinia of the Tenth).
+                    f.control_early |= !f.control_late && self.eat_word("early");
                 }
                 "you" if self.at_words(&["you", "don't", "control"]) => {
                     f.who = Some(Who::Opponents);
@@ -24612,6 +24722,16 @@ impl P {
                     f.damaged_short = true;
                     self.pos += 4;
                 }
+                // "all nonland permanents that aren't legendary" (Urza's
+                // Ruinous Blast).
+                "that"
+                    if self.at_words(&["that", "isnt", "legendary"])
+                        && !f.not_supertypes.contains(&Supertype::Legendary) =>
+                {
+                    self.pos += 3;
+                    f.not_supertypes.push(Supertype::Legendary);
+                    f.isnt_subtypes = true;
+                }
                 // "each creature that isn't a Kraken, Leviathan, Merfolk,
                 // Octopus, or Serpent" (Summon: Leviathan).
                 "that"
@@ -24785,6 +24905,11 @@ impl P {
                 {
                     self.pos += 5;
                     f.status.except_your_tokens = true;
+                }
+                // "all permanents except for Giants, Wizards, and lands"
+                // (`except for Giant or Wizard or land`).
+                "except" if self.at_except_list(&f, "except", "for") => {
+                    self.except_list(&mut f, false)?;
                 }
                 // "that doesn't have the same name as a token you control".
                 "that"
@@ -25178,6 +25303,10 @@ impl P {
                     }
                     self.pos += words.len();
                     f.chosen = Some(c);
+                    // `creature without flying of chosen color early`:
+                    // "creatures of the chosen color without flying"
+                    // (Teferi's Moat).
+                    f.chosen_early = self.eat_word("early");
                 }
                 // "named ~", "not named ~": the card's own name.
                 "named" if self.at_words(&["named", "this"]) && f.same.is_none() => {
@@ -28561,6 +28690,15 @@ impl P {
                             // a filter.
                             let mut f = self.filter()?;
                             self.cards_word()?;
+                            // "Discard a land card or Shrine card"
+                            // (Sanctum of Shattered Heights): each side its
+                            // own "card".
+                            if f.or.is_none() && self.eat_word("or") {
+                                let alt = self.filter()?;
+                                self.cards_word()?;
+                                f.or = Some(Box::new(alt));
+                                f.alt_card = true;
+                            }
                             // "a legendary card with the same name as a
                             // legendary permanent you control".
                             if self.eat_words(&["with", "same", "name", "as"]) {

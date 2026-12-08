@@ -19522,6 +19522,10 @@ impl GameState {
             | Effect::ExileChosen { who, filter, count } => {
                 let bounce = matches!(effect, Effect::ReturnChosen { .. });
                 let exile = matches!(effect, Effect::ExileChosen { .. });
+                // "each player sacrifices a permanent of their choice of
+                // that type" (World Queller): the type chosen as it
+                // resolves.
+                let filter = &*self.chosen_filter(filter, ctx);
                 let players = self.recipients(ctx, *who);
                 self.begin_asking();
                 // "If the player can't, they lose 5 life." (Cruel Reality):
@@ -25476,10 +25480,36 @@ impl GameState {
             .into_iter()
             .filter_map(|t| on_battlefield(self, t))
             .collect();
-        let src = self
+        let srcs: Vec<ObjId> = self
             .recipients(ctx, from)
             .into_iter()
-            .find_map(|t| on_battlefield(self, t));
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        // "move any number of +1/+1 counters from other permanents you
+        // control onto this creature" (Aetherborn Marauder): from each
+        // permanent of a group in turn, the destination left out.
+        if srcs.len() > 1 {
+            for id in srcs {
+                if !dest.contains(&id) {
+                    self.move_counters_from(ctx, Some(id), &dest, kind, count, from);
+                }
+            }
+            return;
+        }
+        let src = srcs.first().copied();
+        self.move_counters_from(ctx, src, &dest, kind, count, from);
+    }
+
+    /// One source's part of `Effect::MoveCounters`.
+    fn move_counters_from(
+        &mut self,
+        ctx: &EffectCtx,
+        src: Option<ObjId>,
+        dest: &[ObjId],
+        kind: Option<CounterKind>,
+        count: Option<u32>,
+        from: Recipient,
+    ) {
         let counters = match src {
             Some(id) => self.objects[id].counters.clone(),
             // "put its counters on ...": as the source last existed.
@@ -25508,6 +25538,9 @@ impl GameState {
                 .filter(|(k, _)| kind.is_none_or(|x| x == *k))
                 .map(|(_, n)| *n)
                 .sum();
+            if have == 0 {
+                return;
+            }
             let options: Vec<Choice> = (0..=have).rev().map(Choice::X).collect();
             let k = self.choose_mid(
                 ctx.controller,
@@ -25572,7 +25605,7 @@ impl GameState {
             if let Some(id) = src {
                 self.remove_counters(id, k, m);
             }
-            for d in &dest {
+            for d in dest {
                 self.add_counters(*d, k, m);
             }
         }

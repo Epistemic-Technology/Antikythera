@@ -9974,6 +9974,14 @@ impl Compiler<'_> {
                 } else {
                     (filter, condition)
                 };
+                // "Creatures blocking or blocked by this creature have
+                // lifelink." (Alms Beast): the layers don't judge a combat
+                // relation, so the ability would reach every creature.
+                if filter.combat_with.is_some() {
+                    return self.err(
+                        "a static ability's subject can't name a combat relation: the layers would ignore it",
+                    );
+                }
                 let condition = condition.as_ref().map(|c| self.static_cond(c));
                 if let Some(why) = condition.as_ref().and_then(layers_ignore) {
                     return self.err(format!(
@@ -10320,6 +10328,21 @@ impl Compiler<'_> {
                 if f.chosen || f.or.as_deref().is_some_and(|o| o.chosen) {
                     return self
                         .err("protection from a chosen type or color of a filter isn't supported");
+                }
+                // "protection from mana value 3 or greater" (Mistmeadow
+                // Skulk): protection is judged on characteristics alone
+                // (`Characteristics::protected_from`), which hold no mana
+                // value, so it would protect from everything.
+                let mut side = Some(&f);
+                let mut state = false;
+                while let Some(s) = side {
+                    state |= s.needs_state_own();
+                    side = s.or.as_deref();
+                }
+                if state {
+                    return self.err(
+                        "protection from a mana value or a game-state quality isn't supported",
+                    );
                 }
                 AbilityDef::Protection(f)
             }

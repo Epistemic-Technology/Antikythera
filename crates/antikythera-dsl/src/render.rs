@@ -1269,6 +1269,12 @@ fn card_filter_phrase(f: &Filter, card: &Card) -> String {
         };
     }
     let p = filter_phrase(f, card, false);
+    // "a historic card": the noun is "card".
+    let p = if f.subtypes == [crate::ast::HISTORIC] {
+        p.replacen("historic permanent", "historic", 1)
+    } else {
+        p
+    };
     if f.types.is_empty() && f.subtypes.is_empty() && f.any_types.is_empty() {
         p.replace(" permanent", "").replace("permanent", "")
     } else {
@@ -1817,6 +1823,8 @@ fn activated_of_phrase(
 /// own in exile that has an Adventure".
 fn exile_card_phrase(f: &Filter, who: Who, linked: bool, card: &Card) -> String {
     let mut g = f.clone();
+    let face_up = std::mem::take(&mut g.face_up);
+    let from_exile = std::mem::take(&mut g.in_zone);
     let kw = if std::mem::take(&mut g.status.has_warp) {
         " with warp"
     } else if std::mem::take(&mut g.status.has_flashback) {
@@ -1837,6 +1845,14 @@ fn exile_card_phrase(f: &Filter, who: Who, linked: bool, card: &Card) -> String 
     };
     if linked {
         format!("target {noun}{owner} exiled with {}", this_ref(card))
+    } else if from_exile {
+        // "Return target card with flashback you own from exile to your
+        // hand." (Rootcoil Creeper).
+        format!("target {noun}{kw}{owner}{adventure} from exile")
+    } else if face_up {
+        // "Put target face-up exiled card into its owner's graveyard."
+        // (Pull from Eternity).
+        format!("target face-up exiled {noun}{kw}{owner}{adventure}")
     } else if !kw.is_empty() {
         format!("target exiled {noun}{kw}{owner}{adventure}")
     } else {
@@ -2042,7 +2058,11 @@ fn is_equipment(card: &Card) -> bool {
 /// A historic target on the battlefield is a "historic permanent" (CR
 /// 700.6): "another target historic permanent you control".
 fn historic_permanent(f: &Filter, phrase: String) -> String {
-    if f.subtypes == [crate::ast::HISTORIC] && f.types.is_empty() && f.any_types.is_empty() {
+    if f.subtypes == [crate::ast::HISTORIC]
+        && f.types.is_empty()
+        && f.any_types.is_empty()
+        && !phrase.contains("historic permanent")
+    {
         phrase.replacen("historic", "historic permanent", 1)
     } else {
         phrase
@@ -4554,6 +4574,33 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             1,
         );
     }
+    // `Goblin you control or an Elemental you control`: "Goblins you
+    // control and Elementals you control" (Caterwauling Boggart), each
+    // side with its own controller.
+    if plural_form
+        && f.alt_article
+        && alt.or.is_none()
+        && base.who == Some(Who::You)
+        && alt.who == Some(Who::You)
+    {
+        let mut b = base.clone();
+        b.alt_article = false;
+        // "Red creatures and white creatures you control" (Rise of the
+        // Hobgoblins): sides that differ in color alone name the
+        // controller once.
+        if b.subtypes.is_empty()
+            && alt.subtypes.is_empty()
+            && b.colors.is_some()
+            && alt.colors.is_some()
+        {
+            b.who = None;
+        }
+        return format!(
+            "{} and {}",
+            filter_phrase_one(&b, card, true),
+            filter_phrase_one(alt, card, true)
+        );
+    }
     // "Skeletons you control and other Zombies you control" (Death
     // Baron): when only one side is "other", each names its controller.
     if plural_form
@@ -4847,7 +4894,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.blocking {
         words.push("blocking".to_string());
     }
-    if f.status.equipped && f.equipped_late {
+    // "attacking equipped creature"; with neither "attacking" nor
+    // "blocking", "creatures you control that are equipped" (below).
+    let equipped_that = f.status.equipped && f.equipped_late && !f.attacking && !f.blocking;
+    if f.status.equipped && f.equipped_late && !equipped_that {
         words.push("equipped".to_string());
     }
     if let Some(cc) = f.color_count
@@ -4902,7 +4952,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     let mut negs: Vec<String> = if neg_first {
         Vec::new()
     } else {
-        f.not_supertypes.iter().map(not_supertype_word).collect()
+        f.not_supertypes
+            .iter()
+            .filter(|s| !(f.isnt_subtypes && **s == Supertype::Legendary))
+            .map(not_supertype_word)
+            .collect()
     };
     // "non-Faerie, nonland permanent" (Nurturing Pixie).
     if f.subtype_neg_first && !f.isnt_subtypes {
@@ -4920,6 +4974,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if !f.subtype_neg_first && !f.isnt_subtypes {
         negs.extend(f.not_subtypes.iter().map(|s| format!("non-{s}")));
     }
+    // "except for Giants, Wizards, and lands": printed after the noun.
+    if f.except_for {
+        negs.clear();
+    }
     if !negs.is_empty() {
         words.push(negs.join(", "));
     }
@@ -4929,6 +4987,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     let mut noun: Vec<String> = Vec::new();
     for s in &f.subtypes {
         noun.push(s.clone());
+    }
+    // "another nontoken historic permanent you control" (Arbaaz Mir),
+    // "historic permanents you control" (Excalibur): historic (CR 700.6)
+    // is an adjective, the noun "permanent" after it.
+    if f.subtypes == [crate::ast::HISTORIC] && f.types.is_empty() && f.any_types.is_empty() {
+        noun.push("permanent".to_string());
     }
     for t in &f.types {
         noun.push(type_noun(*t).to_string());
@@ -4993,9 +5057,32 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             s.push_str(" but don't own");
         }
     }
+    // `your opponents control early`: "each nonland permanent your
+    // opponents control with mana value 4 or less" (Lavinia of the
+    // Tenth).
+    let opponents_first = f.control_early
+        && f.your_opponents
+        && f.who == Some(Who::Opponents)
+        && !f.per_opponent
+        && !f.status.you_own;
+    if opponents_first {
+        s.push_str(" your opponents control");
+    }
+    // `of chosen color early`: "Creatures of the chosen color without
+    // flying" (Teferi's Moat).
+    if let Some(c) = f.chosen
+        && f.chosen_early
+    {
+        s.push_str(of_chosen(c));
+    }
     // "with toughness greater than its power" ("their power" in the
     // plural).
-    if f.status.toughness_over_power {
+    if f.status.toughness_over_power && f.that_are && plural_form {
+        // `thatare creature with toughness greater than power`: "creatures
+        // that each have toughness greater than their power" (Catapult
+        // Fodder).
+        s.push_str(" that each have toughness greater than their power");
+    } else if f.status.toughness_over_power {
         let its = if plural_form { "their" } else { "its" };
         let _ = write!(s, " with toughness greater than {its} power");
     }
@@ -5094,7 +5181,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // `permanent you control late of chosen type`: "each permanent of the
     // chosen type you control" (Pack's Disdain), the choice before the
     // controller.
-    let chosen_first = f.control_late && f.who.is_some();
+    let chosen_first = f.control_late && f.who.is_some() && !f.chosen_early;
     if let Some(c) = f.chosen
         && chosen_first
     {
@@ -5105,6 +5192,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "target permanent you own but don't control" (Coveted Falcon).
         Some(Who::Opponents) if f.dont_control && s.ends_with(" you own") => {
             s.push_str(" but don't control");
+        }
+        // "target permanent you neither own nor control" (Conjured
+        // Currency).
+        Some(Who::Opponents) if f.dont_control && f.status.not_own => {
+            s.push_str(" you neither own nor control");
         }
         Some(Who::Opponents) if f.dont_control => s.push_str(" you don't control"),
         // "For each opponent, tap up to one target nonland permanent that
@@ -5117,6 +5209,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(Who::Opponents) if f.your_opponents && f.status.you_own => {
             s.push_str(" that your opponents control");
         }
+        Some(Who::Opponents) if f.your_opponents && opponents_first => {}
         Some(Who::Opponents) if f.your_opponents => s.push_str(" your opponents control"),
         Some(Who::Opponents) if f.they_control => s.push_str(" they control"),
         Some(Who::Opponents) if f.per_opponent => s.push_str(" that player controls"),
@@ -5189,6 +5282,15 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "target Aura attached to a creature".
     match f.status.on {
         // "all permanents attached to creatures" (End Hostilities).
+        // `thatare Aura you control attached to creature`: "for each Aura
+        // you control that's attached to a creature" (Sage's Reverie).
+        Some(antikythera_core::card::OnHost::Creature) if f.that_are => {
+            s.push_str(if plural_form {
+                " that are attached to creatures"
+            } else {
+                " that's attached to a creature"
+            });
+        }
         Some(antikythera_core::card::OnHost::Creature) if plural_form => {
             s.push_str(" attached to creatures");
         }
@@ -5297,6 +5399,31 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             let _ = write!(s, " that isn't {}", with_article(&names));
         }
     }
+    // "all nonland permanents that aren't legendary" (Urza's Ruinous
+    // Blast).
+    if f.isnt_subtypes && f.not_supertypes.contains(&Supertype::Legendary) {
+        that(&mut s, " that isn't legendary", " that aren't legendary");
+    }
+    // "all permanents except for artifacts and lands" (Scourglass),
+    // "creatures other than Werewolves and Wolves" (Moonmist).
+    if f.except_for {
+        let mut names: Vec<String> = f.not_subtypes.iter().map(|x| pluralize(x)).collect();
+        names.extend(f.not_types.iter().map(|t| pluralize(type_noun(*t))));
+        if f.status.token == Some(false) {
+            names.push("tokens".to_string());
+        }
+        let head = if f.other_than_list {
+            "other than"
+        } else {
+            "except for"
+        };
+        let _ = write!(s, " {head} {}", list(&names));
+    }
+    // "Creatures you control that are equipped get +1/+0." (Hexgold
+    // Hoverwings).
+    if equipped_that {
+        that(&mut s, " that's equipped", " that are equipped");
+    }
     if f.status.enchanted == Some(true) && f.enchanted_late {
         that(&mut s, " that's enchanted", " that are enchanted");
         // "enchanted by an Aura you control", "enchanted by Auras you
@@ -5398,6 +5525,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if let Some(c) = f.chosen
         && !chosen_first
+        && !f.chosen_early
     {
         // "creatures that aren't of the chosen type".
         if f.status.not_chosen {
@@ -5535,6 +5663,18 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
         // "with power greater than or equal to the chosen number" (Expel
         // the Interlopers).
         return format!("{stat} greater than or equal to {phrase}");
+    }
+    // `with mana value equal to count where mana value of the sacrificed
+    // creature`: "each creature with the same mana value as the
+    // sacrificed creature" (Sanguine Praetor).
+    if b.cmp == antikythera_core::card::Cmp::Exactly
+        && c.style == crate::ast::CountStyle::Where
+        && verb.is_empty()
+        && let Some(what) = phrase
+            .strip_prefix("the sacrificed ")
+            .and_then(|r| r.strip_suffix(&format!("'s {stat}")))
+    {
+        return format!("the same {stat} as the sacrificed {what}");
     }
     // `with mana value equal to count where mana value of that spell`:
     // "target creature with that spell's mana value" (Skyfire Kirin).
@@ -5998,6 +6138,18 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         return with_article(&format!("{p} card"));
     }
     let p = filter_phrase(f, card, false);
+    // "a blue or artifact card" (Tezzeret's Gatebreaker): a first side
+    // with no type takes no noun.
+    let p = if f.or.is_some()
+        && f.types.is_empty()
+        && f.subtypes.is_empty()
+        && f.any_types.is_empty()
+        && f.colors.is_some()
+    {
+        p.replacen(" permanent or ", " or ", 1)
+    } else {
+        p
+    };
     let p = p.strip_suffix(" permanent").unwrap_or(&p);
     let p = if p == "permanent" { "" } else { p };
     if p.is_empty() {
@@ -7740,7 +7892,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         // "the number of permanents you control that are creatures and/or
         // Vehicles" (Collision Course).
-        CountExpr::Permanents(f) if f.that_are && f.who == Some(Who::You) => {
+        CountExpr::Permanents(f)
+            if f.that_are
+                && f.who == Some(Who::You)
+                && (f.or.is_some() || f.status.on.is_none()) =>
+        {
             let mut g = Filter {
                 that_are: false,
                 who: None,
@@ -11409,6 +11565,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "move any number of +1/+1 counters from this creature onto
             // another target creature" (Scrounging Bandar).
+            // "move any number of +1/+1 counters from other permanents you
+            // control onto this creature" (Aetherborn Marauder): `from all
+            // other permanent you control`, from each of them.
+            (Some(kind), Some(antikythera_core::card::MOVE_ANY_NUMBER))
+                if matches!(from, Recipient::Group(i)
+                    if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all))
+                    && *to == Recipient::Source =>
+            {
+                let Recipient::Group(i) = *from else {
+                    unreachable!("matched")
+                };
+                let src = ctx.group_phrase(i, true);
+                Clause::imperative(format!(
+                    "move any number of {} counters from {src} onto {}",
+                    counter_name(*kind),
+                    this_ref(ctx.card)
+                ))
+            }
             (Some(kind), Some(antikythera_core::card::MOVE_ANY_NUMBER)) => {
                 let src = ctx.obj(*from);
                 let dst = ctx.obj(*to);
@@ -14477,6 +14651,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 return Clause::imperative(format!("return to {hand} {o}"));
             }
+            // "Return all creatures to their owners' hands except for
+            // Krakens, Leviathans, Octopuses, and Serpents." (Whelming
+            // Wave): the exceptions last.
+            if all && let Some((head, except)) = o.split_once(" except for ") {
+                return Clause::imperative(format!(
+                    "return {head} to {hand} except for {except}"
+                ));
+            }
             Clause::imperative(format!("return {o} to {hand}"))
         }
         Effect::ReturnToBattlefield {
@@ -16781,6 +16963,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{} {what} of their choice other than enchanted {}",
                         ctx.verb(*who, "sacrifices", "sacrifice"),
                         enchanted_noun(ctx.card)
+                    ),
+                );
+            }
+            // "a creature of their choice with mana value 3 or less" (Exile
+            // into Darkness), "a permanent of their choice of that type"
+            // (World Queller).
+            if *choice_first
+                && *who != Recipient::You
+                && filter.keywords.is_empty()
+                && (filter.mana_value.is_some() || filter.chosen.is_some())
+            {
+                let mut g = filter.clone();
+                let tail = if let Some((cmp, n)) = g.mana_value.take() {
+                    format!(" with mana value {n}{}", cmp_words(cmp))
+                } else {
+                    g.chosen.take().map(of_chosen).unwrap_or_default().to_string()
+                };
+                let what = some(*count, &g);
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} {what} of their choice{tail}",
+                        ctx.verb(*who, "sacrifices", "sacrifice"),
                     ),
                 );
             }
@@ -22819,6 +23025,15 @@ fn status_only(f: &Filter) -> Option<&'static str> {
 }
 
 fn target_predicate(f: &Filter, card: &Card) -> String {
+    // "if it was historic" (Curator's Ward): an adjective (CR 700.6).
+    if f.subtypes == [crate::ast::HISTORIC]
+        && (Filter {
+            subtypes: Vec::new(),
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return "historic".to_string();
+    }
     // "If that creature is attacking" (Sweep Away).
     if f.types.iter().all(|t| *t == CardType::Creature)
         && (f.attacking || f.blocking)
@@ -24853,6 +25068,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             crate::format::discards_words(*whose),
             if *f == Filter::default() {
                 "a card".to_string()
+            } else if f.or.as_ref().is_some_and(|a| a.or.is_some()) {
+                // "Whenever you discard an Island, Pirate, or Vehicle card"
+                // (Mary Read and Anne Bonny): three or more as a list.
+                with_article(&cards_phrase(f, ctx.card, false))
             } else {
                 with_article(&format!("{} card", card_filter_phrase(f, ctx.card)))
             }
@@ -28373,6 +28592,11 @@ fn cda_count_text(c: &crate::ast::CountExpr, card: &Card) -> String {
         CountExpr::Permanents(f) if f.that_are && creature_types_only(f).is_some() => {
             count_phrase(c, card, false)
         }
+        // "the number of permanents you control that are Spirits and/or
+        // enchantments" (Katilda, Dawnhart Martyr).
+        CountExpr::Permanents(f) if f.that_are && f.who == Some(Who::You) && f.or.is_some() => {
+            count_phrase(c, card, false)
+        }
         CountExpr::Permanents(f) => format!(
             "the number of {}{}",
             filter_phrase(f, card, true),
@@ -28455,6 +28679,15 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         } else {
             body
         };
+        // "You, planeswalkers you control, and other creatures you control
+        // have hexproof." (Shalai, Voice of Plenty): a list of three.
+        if filter.and_you
+            && f.or.is_some()
+            && let Some((subj, rest)) = body.split_once(" have ")
+            && let Some((a, b)) = subj.split_once(" and ")
+        {
+            return format!("{head}, {a}, and {b} have {rest}");
+        }
         return format!("{head} and {body}");
     }
     // "Untap all permanents you control during each other player's untap
@@ -28684,7 +28917,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             && filter.status.counter.is_none()
             && filter.relation == Relation::Any;
         let p = filter_phrase(filter, card, true);
-        if bare || filter.all {
+        // `static plural creature: loses all abilities`: "Creatures lose
+        // all abilities." (Dress Down) rather than "All creatures ...".
+        if (bare && (!filter.plural || each)) || filter.all {
             (format!("All {p}"), true)
         } else {
             (capitalize(&p), true)
@@ -29590,7 +29825,34 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         && parts[1].ends_with(".\"")
         && parts[2].ends_with(" in addition to its other types")
         && (parts[2].starts_with("is a ") || parts[2].starts_with("is an "));
-    let mut body = if split {
+    // "Enchanted creature has flying, lifelink, and protection from
+    // Vampires, and it gets +X/+X, where X is ..." (Katilda's Rising
+    // Dawn): keywords first, then a pump with a where-X, "it" taking the
+    // verb again.
+    let has_then_where = !plural_form
+        && parts.len() >= 3
+        && parts
+            .last()
+            .is_some_and(|p| p.starts_with("gets ") && p.contains(", where X is "))
+        && parts[..parts.len() - 1]
+            .iter()
+            .all(|p| p.starts_with("has ") && !p.contains('"'));
+    let mut body = if has_then_where {
+        let items: Vec<String> = parts[..parts.len() - 1]
+            .iter()
+            .flat_map(|p| {
+                p["has ".len()..]
+                    .split(" and ")
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        format!(
+            "{subject} has {}, and it {}",
+            list(&items),
+            parts.last().expect("checked")
+        )
+    } else if split {
         format!("{subject} {}. It {}", parts[0], parts[1..].join(" and "))
     } else if type_after_list {
         format!(

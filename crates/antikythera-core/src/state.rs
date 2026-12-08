@@ -4115,7 +4115,9 @@ impl GameState {
                                 .is_some_and(|pc| pc.is_planeswalker())
                     }
                 };
-                let f = self.pool.filter(attackers);
+                // "Creatures of the chosen color without flying can't
+                // attack you." (Teferi's Moat): the color the source chose.
+                let f = &*self.with_source_chosen_filter(self.pool.filter(attackers), src);
                 protected
                     && f.matches(attacker, a.controller, &c, Some(src), Some(who))
                     && self.attack_ban_status_ok(f, attacker, who)
