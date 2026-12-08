@@ -7305,7 +7305,14 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         // `target of chosen type card`: no "permanent" for a card.
         format!("target {} card{named}{mv} {from} {whose}", of_chosen(c))
     } else {
-        format!("target {} card{named}{mv} {from} {whose}", filter(&g))
+        // `target with cycling card`: a card quality alone, no
+        // "permanent".
+        let what = filter(&g);
+        let what = match what.strip_prefix("permanent ") {
+            Some(rest) if rest.starts_with("with ") => rest.to_string(),
+            _ => what,
+        };
+        format!("target {what} card{named}{mv} {from} {whose}")
     }
 }
 
