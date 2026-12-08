@@ -1130,6 +1130,9 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::WarpGraveyard) => {
                     b = b.warp_graveyard();
                 }
+                Ability::Mechanic(Mechanic::BlitzGraveyard) => {
+                    b = b.blitz_graveyard();
+                }
                 Ability::Mechanic(Mechanic::Overload(cost)) => {
                     b = b.overload(cost.clone());
                 }
@@ -2101,6 +2104,7 @@ impl Compiler<'_> {
                             | Mechanic::Warp(_)
                             | Mechanic::WarpLife(..)
                             | Mechanic::WarpGraveyard
+                            | Mechanic::BlitzGraveyard
                             | Mechanic::Bestow(_)
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
@@ -10854,6 +10858,7 @@ impl Compiler<'_> {
                 | Mechanic::Warp(_)
                 | Mechanic::WarpLife(..)
                 | Mechanic::WarpGraveyard
+                | Mechanic::BlitzGraveyard
                 | Mechanic::Bestow(_)
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
@@ -12710,6 +12715,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Warp(_)
         | Mechanic::WarpLife(..)
         | Mechanic::WarpGraveyard
+        | Mechanic::BlitzGraveyard
         | Mechanic::Bestow(_)
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)

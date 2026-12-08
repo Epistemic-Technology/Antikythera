@@ -401,6 +401,142 @@ scenario "Ebondeath, Dracolich: its own death doesn't count" {
   assert graveyard A contains "Ebondeath, Dracolich"
 }
 
+scenario "Gaea's Will: lands and spells from the graveyard this turn, exiled instead" {
+  battlefield A: "Mountain", "Forest"
+  graveyard A: "Forest", "Shock"
+  hand A: "Gaea's Will"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Gaea's Will"
+  turn 9 upkeep A: cast "Gaea's Will"
+  turn 9 A: play "Forest"
+  turn 9 A: cast "Shock" from graveyard targeting player B
+  run_to turn 9 end
+  assert life B 18
+  assert exile A contains "Shock"
+  assert graveyard A lacks "Gaea's Will"
+  assert battlefield A count 3
+}
+
+scenario "Gaea's Will: the permission ends with the turn" {
+  battlefield A: "Mountain", "Forest"
+  graveyard A: "Shock"
+  hand A: "Gaea's Will"
+  library A: 10 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Gaea's Will"
+  turn 9 upkeep A: cast "Gaea's Will"
+  illegal turn 11 A: cast "Shock" from graveyard targeting player B
+  run_to turn 11 end
+  assert life B 20
+}
+
+scenario "Teferi, Mage of Zhalfir: creature cards have flash" {
+  battlefield A: "Teferi, Mage of Zhalfir", 2 "Forest"
+  hand A: "Grizzly Bears", "Shock"
+  start turn 1 A precombat_main
+  turn 1 end A: cast "Grizzly Bears"
+  run_to turn 1 cleanup
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Teferi, Mage of Zhalfir: opponents cast spells only at sorcery speed" {
+  battlefield A: "Teferi, Mage of Zhalfir"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 end B: cast "Shock" targeting player A
+  run_to turn 1 cleanup
+  assert life A 20
+}
+
+scenario "Worldheart Phoenix: cast from the graveyard for five colors, with two counters" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  graveyard A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Worldheart Phoenix"
+  assert counters "Worldheart Phoenix" +1/+1 2
+}
+
+scenario "Worldheart Phoenix: cast from the hand, no counters" {
+  battlefield A: 5 "Mountain"
+  hand A: "Worldheart Phoenix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Worldheart Phoenix"
+  run_to turn 1 end
+  assert counters "Worldheart Phoenix" +1/+1 0
+}
+
+scenario "Tenacious Underdog: blitzed from the graveyard" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tenacious Underdog" from graveyard blitzed
+  turn 1 declare_attackers A: attack "Tenacious Underdog"
+  run_to turn 1 cleanup
+  assert life A 18
+  assert life B 17
+  assert graveyard A contains "Tenacious Underdog"
+  assert hand A count 1
+}
+
+scenario "Tenacious Underdog: not for its mana cost from the graveyard" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Tenacious Underdog"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Tenacious Underdog" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Tenacious Underdog"
+}
+
+scenario "Eternal Scourge: cast from exile, exiled when an opponent targets it" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Mountain"
+  exile A: "Eternal Scourge"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eternal Scourge"
+  turn 1 A: wait
+  turn 1 end B: cast "Shock" targeting "Eternal Scourge"
+  run_to turn 1 cleanup
+  assert exile A contains "Eternal Scourge"
+}
+
+scenario "Furious Rise: the exiled card may be played until another is exiled" {
+  battlefield A: "Furious Rise", "Craw Wurm", "Mountain"
+  library A: "Lightning Bolt", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert hand A lacks "Lightning Bolt"
+}
+
+scenario "Furious Rise: no creature with power 4, no card exiled" {
+  battlefield A: "Furious Rise", "Grizzly Bears"
+  library A: "Island", "Lightning Bolt"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert exile A count 0
+}
+
+scenario "Unstable Amulet: play the exiled card, damage for a spell not from the hand" {
+  battlefield A: "Unstable Amulet", "Mountain"
+  energy A: 2
+  library A: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Unstable Amulet"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert energy A 0
+}
+
 scenario "Savage Beating: only during combat on your turn" {
   battlefield A: "Grizzly Bears", 5 "Mountain"
   hand A: "Savage Beating"

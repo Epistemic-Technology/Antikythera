@@ -1517,6 +1517,10 @@ impl Runner {
                         }
                     } else if *disturbed {
                         Choice::CastDisturb(self.in_graveyard(a.line, d.player, name)?)
+                    } else if *alternative && *from_graveyard {
+                        // "You may cast this card from your graveyard using
+                        // its blitz ability." (`from graveyard blitzed`).
+                        Choice::CastAlt(self.in_graveyard(a.line, d.player, name)?)
                     } else if *alternative {
                         // A card exiled with a permission to play it, cast
                         // for an alternative cost a permanent gives it

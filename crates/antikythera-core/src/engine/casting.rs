@@ -729,6 +729,14 @@ impl GameState {
                 {
                     options.push(Choice::CastWarp(*id));
                 }
+                // "You may cast this card from your graveyard using its
+                // blitz ability." (CR 702.152a, 601.3).
+                if def.blitz_graveyard
+                    && def.blitz
+                    && self.alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastAlt(*id));
+                }
                 // CR 702.127a: a split card's aftermath half, for its mana
                 // cost (`Choice::Cast` of the card in the graveyard).
                 if def.keywords.contains(Keyword::Aftermath) {
@@ -928,12 +936,11 @@ impl GameState {
             let (hand, other) = self.play_from_bans(p);
             if hand || other {
                 let objects = &self.objects;
-                let banned =
-                    |id: &ObjId| {
-                        objects
-                            .get(*id)
-                            .is_some_and(|o| if o.zone == Zone::Hand { hand } else { other })
-                    };
+                let banned = |id: &ObjId| {
+                    objects
+                        .get(*id)
+                        .is_some_and(|o| if o.zone == Zone::Hand { hand } else { other })
+                };
                 options.retain(|c| match c {
                     Choice::PlayLand(id) => {
                         !(hand && objects.get(*id).is_some_and(|o| o.zone == Zone::Hand))

@@ -257,6 +257,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .map(|c| d.cost(c)),
         graveyard_alias: def.graveyard_alias.clone(),
         exile_cast: def.exile_cast,
+        exile_cast_first: false,
         graveyard_cast: def.graveyard_cast.as_deref().map(|g| {
             let fb = def.flashback.as_deref().cloned().unwrap_or_default();
             let mut rest = fb.clone();
@@ -4441,6 +4442,7 @@ impl Decompiler<'_> {
                     conspire: g.conspire,
                     casualty: g.casualty,
                     joined: false,
+                    cards_own: false,
                 }
             }
             AbilityDef::CostChange(c) if !c.pay_life.is_colorless() => Ability::PayLifeFor {

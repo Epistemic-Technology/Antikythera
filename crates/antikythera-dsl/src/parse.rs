@@ -1508,6 +1508,7 @@ impl P {
             flashback: None,
             graveyard_cast: None,
             exile_cast: false,
+            exile_cast_first: false,
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
@@ -1899,6 +1900,7 @@ impl P {
             "cast" if self.at_words(&["cast", "from", "exile"]) => {
                 self.pos += 3;
                 card.exile_cast = true;
+                card.exile_cast_first = self.eat_word("first");
                 self.end_stmt()
             }
             "cast" if self.at_words(&["cast", "from", "graveyard"]) => {
@@ -3549,6 +3551,39 @@ impl P {
                     hand,
                 })
             }
+            // "Creature cards you own that aren't on the battlefield have
+            // flash." (Teferi, Mage of Zhalfir; CR 702.8).
+            "cards"
+                if (1..6).any(|k| {
+                    self.word_at(k).as_deref() == Some("you")
+                        && self.word_at(k + 1).as_deref() == Some("own")
+                        && self.word_at(k + 2).as_deref() == Some("have")
+                        && self.word_at(k + 3).as_deref() == Some("flash")
+                }) =>
+            {
+                self.pos += 1;
+                let mut filter = self.filter()?;
+                self.eat_words(&["you", "own"]);
+                // Cards their owner casts (CR 108.3).
+                filter.status.you_own = true;
+                self.expect_words(&["have", "flash"])?;
+                self.end_stmt()?;
+                Ok(Ability::SpellsHave {
+                    filter,
+                    from: antikythera_core::card::SpellFrom::Anywhere,
+                    whose: Who::You,
+                    keywords: vec![Keyword::Flash],
+                    storm: false,
+                    affinity: None,
+                    uncounterable: false,
+                    spend: None,
+                    control: false,
+                    conspire: false,
+                    casualty: 0,
+                    joined: false,
+                    cards_own: true,
+                })
+            }
             // "You can't cast noncreature spells.", "You can't play
             // lands." (CR 601.2, 305.1).
             "you" | "opponents" | "players"
@@ -4892,6 +4927,16 @@ impl P {
                 Ok(Ability::Mechanic(Mechanic::Mayhem(
                     antikythera_core::mana::ManaCost::default(),
                 )))
+            }
+            // "You may cast this card from your graveyard using its blitz
+            // ability." (Tenacious Underdog).
+            "blitz"
+                if self.word_at(1).as_deref() == Some("from")
+                    && self.word_at(2).as_deref() == Some("graveyard") =>
+            {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BlitzGraveyard))
             }
             // "You may cast this card from your graveyard using its warp
             // ability." (Timeline Culler).
@@ -6389,6 +6434,7 @@ impl P {
                 conspire: false,
                 casualty: 0,
                 joined,
+                cards_own: false,
             });
         }
         if cond.is_none()
@@ -6410,6 +6456,7 @@ impl P {
                 conspire: false,
                 casualty: 0,
                 joined: false,
+                cards_own: false,
             });
         }
         // "Instant and sorcery spells you cast [from your hand] have
@@ -9544,6 +9591,7 @@ impl P {
                 conspire: false,
                 casualty: 0,
                 joined: false,
+                cards_own: false,
             });
         }
         let mut keywords = Vec::new();
@@ -9610,6 +9658,7 @@ impl P {
             conspire,
             casualty,
             joined,
+            cards_own: false,
         })
     }
 
@@ -19525,7 +19574,14 @@ impl P {
             // card from your graveyard\" until end of turn."
             // "Until end of turn, you may cast creature spells from your
             // graveyard by foraging ..."
-            "graveyard" if self.at_words(&["cast", "this", "turn"]) => {
+            // `graveyard play this turn cards`: "Until end of turn, you may
+            // play lands and cast spells from your graveyard." (Gaea's
+            // Will): land cards too, with a land play (CR 305.1).
+            "graveyard"
+                if self.at_words(&["cast", "this", "turn"])
+                    || self.at_words(&["play", "this", "turn"]) =>
+            {
+                let lands = self.at_word("play");
                 self.pos += 3;
                 // `graveyard cast this turn cards`: any spells.
                 let cards = if self.at_word("cards") {
@@ -19534,7 +19590,7 @@ impl P {
                     self.filter()?
                 };
                 self.expect_word("cards")?;
-                let mut rider = self.grave_rider(false)?;
+                let mut rider = self.grave_rider(lands)?;
                 // `after`: "you may cast spells from your graveyard this
                 // turn" (Forgotten Cellar).
                 rider.this_turn_after = self.eat_word("after");
@@ -30065,6 +30121,11 @@ impl P {
         } else if self.at_words(&["that", "card", "and"]) && self.peek_at(3) == Some(&Tok::LBrace) {
             self.pos += 3;
             crate::ast::ThenWording::JoinedCard
+        } else if self.at_words(&["that", "card"])
+            && !matches!(self.peek_at(2), Some(Tok::LBrace | Tok::Word(_)))
+        {
+            self.pos += 2;
+            crate::ast::ThenWording::Card
         } else if self.at_words(&["for", "each"]) && self.peek_at(2) == Some(&Tok::LBrace) {
             self.pos += 2;
             crate::ast::ThenWording::ForEachFirst

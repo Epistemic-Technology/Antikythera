@@ -7542,3 +7542,9 @@ Forms that change only how Oracle words what an existing form does:
 | `opponents can't cast of chosen color spell` | "Your opponents can't cast spells of the chosen color." (Iona, Shield of Emeria): the static ban with the source's chosen color. |
 | `cast from graveyard` with `cast from exile` | "You may cast this card from your graveyard or from exile." (Squee, the Immortal): both permissions, one sentence. |
 | `cast only during combat and during your turn` | "Cast this spell only during combat on your turn." (Savage Beating). |
+| `graveyard play this turn cards` | "Until end of turn, you may play lands and cast spells from your graveyard." (Gaea's Will; CR 601.3, 305.1): `graveyard cast this turn cards` with land cards playable too, with a land play. |
+| `this turn, replace card put into your graveyard: exile that card` | "If a card would be put into your graveyard from anywhere this turn, exile that card instead." (Gaea's Will): `exile` printed "exile that card" (wording only). |
+| `cards creature you own have flash` | "Creature cards you own that aren't on the battlefield have flash." (Teferi, Mage of Zhalfir; CR 702.8): the flash grant of `spells creature you cast have flash`, for cards their owner casts. |
+| `cast from exile first` | "You may cast this card from exile." printed before the other abilities (Eternal Scourge). |
+| `blitz from graveyard` | "You may cast this card from your graveyard using its blitz ability." (Tenacious Underdog; CR 702.152a, 601.3): the blitz cost may be paid to cast the card from its owner's graveyard too, with its usual timing (scenarios: `cast "X" from graveyard blitzed`). |
+| `enters with 2 +1/+1 counter if cast from graveyard` after `cast from graveyard for <cost>` | "... If you do, it enters with two +1/+1 counters on it." (Worldheart Phoenix). |

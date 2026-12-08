@@ -494,6 +494,9 @@ pub struct Card {
     /// `cast from exile`: "You may cast this card from exile." (Khan,
     /// Vengeful Heart; CR 601.3).
     pub exile_cast: bool,
+    /// `cast from exile first`: the sentence printed before the other
+    /// abilities (Eternal Scourge); wording only.
+    pub exile_cast_first: bool,
     /// `counts as named "Flame Burst" in graveyard`: "If this card is in a
     /// graveyard, effects from spells named Flame Burst count it as a card
     /// named Flame Burst."
@@ -566,6 +569,7 @@ impl Card {
             flashback: None,
             graveyard_cast: None,
             exile_cast: false,
+            exile_cast_first: false,
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
@@ -2993,6 +2997,11 @@ pub enum Ability {
         /// creatures you control and Lesson spells you control have
         /// lifelink." (Lo and Li, Twin Tutors); wording only.
         joined: bool,
+        /// `cards creature you own have flash`: "Creature cards you own
+        /// that aren't on the battlefield have flash." (Teferi, Mage of
+        /// Zhalfir); the grant of `spells creature you cast have flash`
+        /// (the cards are cast by their owner; wording only).
+        cards_own: bool,
     },
     /// `spells you cast have alternative cost {W}{U}{B}{R}{G}`: "You may
     /// pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
@@ -3850,6 +3859,9 @@ pub enum Mechanic {
     /// `warp from graveyard`: "You may cast this card from your graveyard
     /// using its warp ability." (Timeline Culler; CR 601.3).
     WarpGraveyard,
+    /// `blitz from graveyard`: "You may cast this card from your graveyard
+    /// using its blitz ability." (Tenacious Underdog; CR 601.3).
+    BlitzGraveyard,
     /// CR 702.103: `bestow {3}{W}`: an alternative cost; the spell is an
     /// Aura with enchant creature, a creature again once unattached.
     Bestow(ManaCost),
@@ -5603,6 +5615,10 @@ pub enum ThenWording {
     /// instead exile that card and create a 2/2 black Zombie creature
     /// token.", Kalitas, Traitor of Ghet).
     JoinedCard,
+    /// `exile that card` with no effects after it: "If a card would be put
+    /// into your graveyard from anywhere this turn, exile that card
+    /// instead." (Gaea's Will; wording only).
+    Card,
     /// `for each { ... }` after a created prevention: "For each 1 damage
     /// prevented this way, put a +1/+1 counter on that creature." (Test of
     /// Faith).

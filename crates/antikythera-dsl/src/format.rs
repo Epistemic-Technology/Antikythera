@@ -202,7 +202,8 @@ fn format_inner(card: &Card) -> String {
         let _ = writeln!(out, "  counts as named {n:?} in graveyard");
     }
     if card.exile_cast {
-        let _ = writeln!(out, "  cast from exile");
+        let first = if card.exile_cast_first { " first" } else { "" };
+        let _ = writeln!(out, "  cast from exile{first}");
     }
     if let Some(g) = &card.graveyard_cast {
         let mut line = "  cast from graveyard".to_string();
@@ -2506,7 +2507,8 @@ impl Fmt {
                 rider,
                 subtype,
             } => format!(
-                "graveyard cast this turn {}cards{}{}{}{}",
+                "graveyard {} this turn {}cards{}{}{}{}",
+                if rider.lands { "play" } else { "cast" },
                 if *cards == Filter::default() {
                     String::new()
                 } else {
@@ -6066,10 +6068,21 @@ impl Fmt {
                     crate::ast::ThenWording::Sentence => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::JoinedCard => " that card and",
+                    crate::ast::ThenWording::Card => " that card",
                     crate::ast::ThenWording::ForEachFirst => " for each",
                     crate::ast::ThenWording::When => " when",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
+            }
+            Effect::CreateReplacement(rep) if rep.wording == crate::ast::ThenWording::Card => {
+                let bare = crate::ast::Replacement {
+                    wording: crate::ast::ThenWording::Sentence,
+                    ..rep.clone()
+                };
+                format!(
+                    "{} that card",
+                    self.effect(&Effect::CreateReplacement(bare), t)
+                )
             }
             Effect::CreateReplacement(rep) => match (&rep.event, &rep.outcome) {
                 (Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }, Outcome::Prevent)
@@ -12082,6 +12095,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::Sentence => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
+                    crate::ast::ThenWording::Card => format!("{head} that card"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
                     crate::ast::ThenWording::When => format!("{head} when"),
                 };
@@ -12415,12 +12429,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             conspire,
             casualty,
             joined,
+            cards_own,
         } => {
             let subject = if *f == Filter::default() {
                 String::new()
             } else {
                 format!(" {}", filter(f))
             };
+            if *cards_own {
+                let _ = writeln!(out, "{indent}cards{subject} have flash");
+                return;
+            }
             if let Some((kind, can, abilities, only)) = spend {
                 let from = spell_from(*from);
                 let kind = if *kind == antikythera_core::card::SpendAs::AnyType {
@@ -12655,6 +12674,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Warp(c) => format!("warp {c}"),
                 crate::ast::Mechanic::WarpLife(c, n) => format!("warp {c}, pay {n} life"),
                 crate::ast::Mechanic::WarpGraveyard => "warp from graveyard".to_string(),
+                crate::ast::Mechanic::BlitzGraveyard => "blitz from graveyard".to_string(),
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),

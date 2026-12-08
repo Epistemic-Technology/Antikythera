@@ -14270,6 +14270,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "you may cast {spell} from your graveyard this turn{tail}"
             ))
         }
+        // "Until end of turn, you may play lands and cast spells from your
+        // graveyard." (Gaea's Will).
+        Effect::GraveCastTurn { cards, rider, .. }
+            if rider.lands && *cards == Filter::default() && !rider.costs() =>
+        {
+            Clause::imperative(
+                "until end of turn, you may play lands and cast spells from your graveyard"
+                    .to_string(),
+            )
+        }
         Effect::GraveCastTurn { cards, rider, .. } if rider.this_turn_after => Clause::imperative(
             format!("you may {} this turn", grave_rider_text(cards, rider, ctx.card)),
         ),
@@ -28134,6 +28144,12 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 "from anywhere"
             };
             let instead = match outcome {
+                // "exile that card instead" (Gaea's Will).
+                Outcome::Instead(antikythera_core::state::Zone::Exile)
+                    if r.wording == crate::ast::ThenWording::Card =>
+                {
+                    "exile that card instead"
+                }
                 Outcome::Instead(antikythera_core::state::Zone::Exile) => "exile it instead",
                 _ => "something else happens instead",
             };
@@ -34492,6 +34508,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("{head}{}", lowercase_first(&body))
             }
         }
+        // "Creature cards you own that aren't on the battlefield have
+        // flash." (Teferi, Mage of Zhalfir).
+        Ability::SpellsHave {
+            filter,
+            cards_own: true,
+            ..
+        } => {
+            let mut f = filter.clone();
+            f.status.you_own = false;
+            format!(
+                "{} you own that aren't on the battlefield have flash.",
+                capitalize(&cards_phrase(&f, card, true))
+            )
+        }
         // "Instant and sorcery spells you cast have storm."
         Ability::SpellsHave {
             filter,
@@ -35059,6 +35089,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             crate::ast::Mechanic::WarpGraveyard => {
                 "You may cast this card from your graveyard using its warp ability.".to_string()
+            }
+            crate::ast::Mechanic::BlitzGraveyard => {
+                "You may cast this card from your graveyard using its blitz ability.".to_string()
             }
             crate::ast::Mechanic::Bestow(c) => format!("Bestow {c}"),
             crate::ast::Mechanic::Overload(c) => format!("Overload {c}"),
@@ -37015,6 +37048,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         }
         lines.push(keyword_line(card, *k));
     }
+    // "You may cast this card from exile." printed first (Eternal
+    // Scourge).
+    if card.exile_cast && card.exile_cast_first && card.graveyard_cast.is_none() {
+        lines.push("You may cast this card from exile.".to_string());
+    }
     let mut i = 0;
     while i < card.abilities.len() {
         // Consecutive mana abilities print as one line.
@@ -37355,6 +37393,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.push(line);
     }
     if card.exile_cast
+        && !(card.exile_cast_first && card.graveyard_cast.is_none())
         && card.graveyard_cast.as_ref().is_none_or(|g| {
             graveyard_cast_text(card, g) != "You may cast this card from your graveyard."
         })

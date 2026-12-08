@@ -14300,6 +14300,12 @@ pub struct CardDef {
     /// cast it from its owner's graveyard too, with its usual timing.
     #[serde(default)]
     pub warp_graveyard: bool,
+    /// "You may cast this card from your graveyard using its blitz
+    /// ability." (Tenacious Underdog; CR 601.3, 702.152a): the blitz cost
+    /// (its alternative cost) may be paid to cast it from its owner's
+    /// graveyard too, with its usual timing.
+    #[serde(default)]
+    pub blitz_graveyard: bool,
     /// Sneak (CR 702.190): during its controller's declare blockers step,
     /// cast for this cost, returning an unblocked attacker they control to
     /// its owner's hand, instead of its mana cost; the permanent enters
@@ -15546,6 +15552,7 @@ impl CardDef {
     pub fn graveyard_active(&self) -> bool {
         self.flashback.is_some()
             || self.warp_graveyard
+            || self.blitz_graveyard
             || self.keywords.contains(Keyword::Aftermath)
             || self.harmonize.is_some()
             || self.disturb.is_some()
@@ -17694,6 +17701,7 @@ impl Builder {
             warp: None,
             warp_life: 0,
             warp_graveyard: false,
+            blitz_graveyard: false,
             sneak: None,
             web_slinging: None,
             impending: None,
@@ -18054,6 +18062,14 @@ impl Builder {
     #[must_use]
     pub fn warp_graveyard(mut self) -> Self {
         self.0.warp_graveyard = true;
+        self
+    }
+
+    /// "You may cast this card from your graveyard using its blitz
+    /// ability."
+    #[must_use]
+    pub fn blitz_graveyard(mut self) -> Self {
+        self.0.blitz_graveyard = true;
         self
     }
 
