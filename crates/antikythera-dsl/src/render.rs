@@ -6289,9 +6289,16 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
         // creature you control": the other permanents joined to the one
         // part.
         if *item == CostItem::Sacrifice && !cost.sac_also.is_empty() && !cost.sac_also_part {
-            let mut one = cost.clone();
-            one.sac_also.clear();
-            one.order = vec![CostItem::Sacrifice];
+            // The sacrifice part alone (no restrictions or other parts).
+            let one = Cost {
+                sacrifice: cost.sacrifice.clone(),
+                chosen: cost.chosen,
+                count: cost.count,
+                different_names: cost.different_names,
+                sacrifice_any: cost.sacrifice_any,
+                order: vec![CostItem::Sacrifice],
+                ..Cost::default()
+            };
             let mut items: Vec<String> = vec![cost_text(&one, ctx)];
             items.extend(cost.sac_also.iter().map(|f| filter_a(f, ctx.card)));
             parts.push(list(&items));
@@ -20857,11 +20864,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 InsteadCond::Kicked | InsteadCond::KickedIt => !has_gift(ctx.card),
                 // "If this spell's additional cost was paid, Voltage Surge
                 // deals 4 damage instead." (an optional sacrifice): named.
-                InsteadCond::Static(StaticCond::AdditionalCostPaid) => !ctx
+                InsteadCond::Static(StaticCond::AdditionalCostPaid) => ctx
                     .card
                     .optional_cost
                     .as_ref()
-                    .is_some_and(|c| c.sacrifice.is_some()),
+                    .is_none_or(|c| c.sacrifice.is_none()),
                 InsteadCond::Static(StaticCond::Teamwork | StaticCond::EvidenceCollected) => true,
                 _ => false,
             };
@@ -33206,10 +33213,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     cost_text(c, &mut Ctx::new(card, lookup, &[]))
                 )
             }
-            crate::ast::Mechanic::CumulativeUpkeepCost(c) => {
+            crate::ast::Mechanic::CumulativeUpkeepCost(cost) => {
                 format!(
                     "Cumulative upkeep\u{2014}{}.",
-                    cost_text(c, &mut Ctx::new(card, lookup, &[]))
+                    cost_text(cost, &mut Ctx::new(card, lookup, &[]))
                 )
             }
             crate::ast::Mechanic::MorphCost(c) => {

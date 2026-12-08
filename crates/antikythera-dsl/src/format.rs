@@ -9594,9 +9594,16 @@ fn cost_text(c: &Cost) -> String {
     for item in order {
         // `sacrifice Swamp plus Forest`.
         if *item == CostItem::Sacrifice && !c.sac_also.is_empty() && !c.sac_also_part {
-            let mut one = c.clone();
-            one.sac_also.clear();
-            one.order = vec![CostItem::Sacrifice];
+            // The sacrifice part alone (no restrictions or other parts).
+            let one = Cost {
+                sacrifice: c.sacrifice.clone(),
+                chosen: c.chosen,
+                count: c.count,
+                different_names: c.different_names,
+                sacrifice_any: c.sacrifice_any,
+                order: vec![CostItem::Sacrifice],
+                ..Cost::default()
+            };
             let mut s = cost_text(&one);
             for f in &c.sac_also {
                 s.push_str(" plus ");
