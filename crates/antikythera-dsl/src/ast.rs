@@ -6906,6 +6906,11 @@ pub enum Effect {
         /// "return it to the battlefield transformed under your control"
         /// (CR 712.14a).
         transformed: bool,
+        /// `... under owners' control`: "return the exiled cards to the
+        /// battlefield tapped under their owners' control" (Realm Razer;
+        /// without it, "the exiled cards" take Oracle's singular "their
+        /// owner's control", Detention Sphere). Wording only.
+        owners: bool,
         /// `... to battlefield front face up`: "Exile Shiva, then return
         /// it to the battlefield (front face up)." (wording only: a card
         /// put onto the battlefield is front face up unless told
@@ -6955,6 +6960,10 @@ pub enum Effect {
     /// `exile all cards from all graveyards`: "Exile all cards from all
     /// graveyards" (Lantern of the Lost): the same effect, worded so.
     ExileAllCardsFromAllGraveyards,
+    /// `exile graveyards of all opponents`: "Exile all opponents'
+    /// graveyards." (Kaya's Guile): `exile graveyard of each opponent`,
+    /// worded so.
+    ExileOpponentsGraveyards,
     /// `exile graveyard of target player`: "Exile target player's
     /// graveyard."
     /// `exile all creature card from graveyard of target player`: "Exile

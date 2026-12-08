@@ -2854,8 +2854,15 @@ impl Fmt {
                 format!("remove all counters from {}", self.recipient(*to, t))
             }
             Effect::ReturnToHand {
-                what, put: true, ..
-            } => format!("put {} into hand", self.recipients(what, t)),
+                what,
+                put: true,
+                owner_hand,
+                ..
+            } => format!(
+                "put {} into {}hand",
+                self.recipients(what, t),
+                if *owner_hand { "owner's " } else { "" }
+            ),
             Effect::ReturnToHand {
                 what,
                 owner_hand,
@@ -2887,6 +2894,7 @@ impl Fmt {
                 if_creature_late,
                 if_creature_way,
                 transformed,
+                owners,
                 front_up,
                 first,
                 enters_attacking,
@@ -2917,6 +2925,9 @@ impl Fmt {
                 }
                 if *front_up {
                     s.push_str(" front face up");
+                }
+                if *owners {
+                    s.push_str(" under owners' control");
                 }
                 if *under_you {
                     s.push_str(" under your control");
@@ -3094,6 +3105,7 @@ impl Fmt {
             Effect::ExileAllCardsFromAllGraveyards => {
                 "exile all cards from all graveyards".to_string()
             }
+            Effect::ExileOpponentsGraveyards => "exile graveyards of all opponents".to_string(),
             Effect::ExileGraveyard {
                 who,
                 filter: Some(f),

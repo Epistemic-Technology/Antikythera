@@ -387,6 +387,7 @@ fn pluralize(word: &str) -> String {
         "Sphinx" => return "Sphinxes".to_string(),
         "Hero" => return "Heroes".to_string(),
         "Fox" => return "Foxes".to_string(),
+        "Octopus" => return "Octopuses".to_string(),
         "Ox" => return "Oxen".to_string(),
         "Mouse" => return "Mice".to_string(),
         "Homunculus" => return "Homunculi".to_string(),
@@ -3977,6 +3978,15 @@ fn enchanted_noun(card: &Card) -> &'static str {
         Some(Target::Filter(f)) if basic_types_only(f) => "land",
         // "Enchant nonland permanent".
         Some(Target::Filter(f)) if f.types.is_empty() && f.subtypes.is_empty() => "permanent",
+        // "Enchant artifact creature" (Domineer): "enchanted artifact
+        // creature".
+        Some(Target::Filter(f))
+            if f.types == [CardType::Artifact, CardType::Creature]
+                && f.any_types.is_empty()
+                && f.or.is_none() =>
+        {
+            "artifact creature"
+        }
         Some(Target::Filter(f)) if f.types.len() + f.any_types.len() > 1 => "permanent",
         // "Enchant creature or Food" (Sugar Coat): "Enchanted permanent";
         // a crewed Vehicle is a creature ("Enchant creature or Vehicle",
@@ -4524,6 +4534,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         if f.enchanted_permanent {
             return "enchanted permanent".to_string();
+        }
+        // `enchanted land` on an Aura with "Enchant Swamp": "When enchanted
+        // land becomes tapped" (Spreading Algae), the type written.
+        if f.types == [CardType::Land] && enchanted_noun(card) == "land" {
+            return "enchanted land".to_string();
         }
         return format!("enchanted {}", enchanted_subtype_noun(card));
     }
@@ -7801,10 +7816,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         // "for each time it was kicked" (CR 702.33d).
         CountExpr::TimesKicked => {
-            let it = if is_instant_or_sorcery(card) {
-                "this spell"
-            } else {
-                "it"
+            // "for each time Spell Contortion was kicked": `short_name`.
+            let it = match &card.short_name {
+                Some(n) if is_instant_or_sorcery(card) => n.as_str(),
+                _ if is_instant_or_sorcery(card) => "this spell",
+                _ => "it",
             };
             (
                 format!("time {it} was kicked"),
@@ -8946,6 +8962,18 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if named_in_cost_only(ctx, &c) {
                     ctx.source_mentioned = false;
                 }
+                // "When this creature dies, create X tapped 1/1 green
+                // Squirrel creature tokens, where X is this creature's
+                // power." (Nested Shambler; `power of it` prints "its").
+                if matches!(e, Effect::CreateToken { .. })
+                    && matches!(
+                        count.expr,
+                        crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
+                    )
+                    && matches!(ctx.trigger, Some(Trigger::Dies(TriggerObj::This)))
+                {
+                    ctx.source_mentioned = false;
+                }
                 // "Create X 1/1 colorless Pilot creature tokens, where X is
                 // .... The tokens have \"...\"" (Cloudspire Coordinator):
                 // with `it has`, the X comes before the tokens' abilities.
@@ -8973,6 +9001,20 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     count_phrase_in(&count.expr, ctx, false)
                 );
                 ctx.in_where = false;
+                // "attach up to one target Equipment to it. Then amass Orcs
+                // X, where X is the number of Equipment attached to
+                // Shagrat." (Shagrat, Loot Bearer): a legendary source named.
+                if let crate::ast::CountExpr::Permanents(f) = &count.expr
+                    && f.attached_to == Some(AttachedRef::Source)
+                    && ctx.card.supertypes.contains(&Supertype::Legendary)
+                    && ctx.card.pronoun.is_none()
+                {
+                    where_x = where_x.replacen(
+                        " attached to it",
+                        &format!(" attached to {}", this_ref(ctx.card)),
+                        1,
+                    );
+                }
                 // "that creature enters with X additional +1/+1 counters on
                 // it, where X is the number of colors of mana spent to cast
                 // it" (Wildgrowth Archaic): the spell is "it" by now.
@@ -9092,6 +9134,19 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     c.text.replacen("X ", "", 1)
                 };
+                // "put a +1/+1 counter on it, then create a number of 1/1
+                // red Goblin creature tokens equal to Krenko's power."
+                // (Krenko, Tin Street Kingpin): a legendary source named.
+                if matches!(e, Effect::CreateToken { .. })
+                    && matches!(
+                        count.expr,
+                        crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
+                    )
+                    && ctx.card.supertypes.contains(&Supertype::Legendary)
+                    && ctx.card.pronoun.is_none()
+                {
+                    ctx.source_mentioned = false;
+                }
                 let mut phrase = count_phrase_in(&count.expr, ctx, false);
                 counters_on_it(&mut phrase, e, ctx.card);
                 // "up to one target player mills cards equal to this
@@ -9499,11 +9554,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // your opponents control this turn."
         Effect::CantBeTargeted { what, ban } => {
             let s = ctx.subj(*what);
+            // "creatures you control can't be the targets of ..." (Veilstone
+            // Amulet): a plural subject.
+            let target = ctx.verb(*what, "target", "targets");
             Clause::with_subject(
                 *what,
                 s,
                 format!(
-                    "can't be the target of {} this turn",
+                    "can't be the {target} of {} this turn",
                     match ban {
                         antikythera_core::card::TargetBan::Opponents => {
                             "spells or abilities your opponents control"
@@ -12464,6 +12522,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{} {what} to {owner}", ctx.verb(*who, "returns", "return")),
                 );
             }
+            // "return three creatures you control to their owner's hand"
+            // (Dust Elemental): Oracle's singular owner for your own.
+            if *count != Num::N(1) {
+                return Clause::imperative(format!("return {what} to their owner's hand"));
+            }
             Clause::imperative(format!("return {what} to its owner's hand"))
         }
         Effect::BlocksIfAble { blocker, attacker } => {
@@ -13333,14 +13396,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("remove all counters from {o}"))
         }
         Effect::ReturnToHand {
-            what, put: true, ..
+            what,
+            put: true,
+            owner_hand,
+            ..
         } => {
             // "put the exiled card into its owner's hand"; "Put all cards
             // exiled with this creature into their owners' hands."
             let all = matches!(what.as_slice(), [Recipient::ExiledWith(i)]
                 if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all))
                 || what == &[Recipient::Those(crate::ast::Those::ExiledAll)];
-            let hand = if all {
+            // "put the cards exiled with it into their owner's hand"
+            // (Toluz, Clever Conductor).
+            let hand = if all && *owner_hand {
+                "their owner's hand"
+            } else if all {
                 "their owners' hands"
             } else {
                 "its owner's hand"
@@ -13393,12 +13463,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 _ => false,
             };
+            // "Return all cards exiled with this artifact to their owner's
+            // hand." (Bag of Holding).
+            let exiled_all = matches!(what.as_slice(), [Recipient::ExiledWith(i)]
+                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all));
             // "target nonland permanent and all other permanents with the
             // same name as that permanent ... to their owners' hands".
             let target_and = matches!(what.as_slice(), [Recipient::TargetAnd(..)]);
             // "Return X target creatures to their owners' hands".
             let plural = what.len() > 1
                 || all
+                || exiled_all
                 || target_and
                 || ctx.is_many(what[0])
                 || matches!(
@@ -13513,6 +13588,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if_creature_late,
             if_creature_way,
             transformed,
+            owners,
             front_up,
             first,
             enters_attacking,
@@ -13690,7 +13766,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // and attacking".
                 format!("put {o} onto the battlefield under your control{tapped}")
             } else if from_graveyard {
-                format!("return this card from your graveyard to the battlefield{tapped}")
+                // "return Akuta from your graveyard to the battlefield"
+                // (Akuta, Born of Ash): a legendary card's trigger names
+                // it ("Return this card ..." in an activated ability,
+                // Narfi).
+                let this = if ctx.card.supertypes.contains(&Supertype::Legendary)
+                    && ctx.trigger.is_some()
+                {
+                    short_name(ctx.card).to_string()
+                } else {
+                    "this card".to_string()
+                };
+                format!("return {this} from your graveyard to the battlefield{tapped}")
             } else if let Recipient::TargetAnd(t, _) = what
                 && matches!(
                     ctx.targets[*t].base(),
@@ -13725,6 +13812,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield under your control{tapped}")
             } else if *under_you {
                 format!("return {o} to the battlefield{tapped} under your control")
+            } else if *owners {
+                // "return the exiled cards to the battlefield tapped under
+                // their owners' control" (Realm Razer).
+                format!("return {o} to the battlefield{tapped} under their owners' control")
+            } else if *what == Recipient::ExiledCards {
+                // "return the exiled cards to the battlefield under their
+                // owner's control" (Detention Sphere).
+                format!("return {o} to the battlefield{tapped} under their owner's control")
             } else if *what == Recipient::Those(crate::ast::Those::Exiled) {
                 // "Exile any number of creatures you control, then return
                 // them to the battlefield under their owner's control."
@@ -13759,15 +13854,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // the next end step, return those cards to the battlefield
                 // tapped under their owners' control." (Morningtide's
                 // Light): any number of them.
-                let owners = if matches!(
-                    ctx.targets.first(),
-                    Some(Target::Many { max: None, .. })
-                ) {
+                // "Exile any number of target creatures you control. Return
+                // those cards ... under their owner's control" (Eerie
+                // Interlude): your own creatures keep "owner's".
+                let yours = matches!(
+                    ctx.targets.first().map(Target::base),
+                    Some(Target::Filter(f)) if f.who == Some(Who::You)
+                ) || matches!(
+                    ctx.targets.first().map(Target::base),
+                    Some(Target::Spec(TargetSpec::CreatureYouControl))
+                );
+                let owners = if !yours
+                    && matches!(
+                        ctx.targets.first(),
+                        Some(Target::Many { max: None, .. })
+                    ) {
                     "owners'"
                 } else {
                     "owner's"
                 };
                 format!("return {o} to the battlefield{tapped} under their {owners} control")
+            } else if *what == Recipient::SameExiledCards
+                && !ctx.target_noun.is_empty()
+                && ctx.target_noun.iter().all(|n| n == "player")
+            {
+                // "Exile all nonland permanents target player controls.
+                // Return the exiled cards to the battlefield under their
+                // owner's control ..." (Sudden Disappearance): one player's
+                // permanents, no card targeted.
+                format!("return {o} to the battlefield{tapped} under their owner's control")
             } else if matches!(what, Recipient::Targets(..) | Recipient::SameExiledCards) {
                 // "exile up to one target artifact you control and up to
                 // one target creature you control. Then return them to the
@@ -13956,6 +14071,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::ExileAllCardsFromAllGraveyards => {
             Clause::imperative("exile all cards from all graveyards".to_string())
+        }
+        Effect::ExileOpponentsGraveyards => {
+            Clause::imperative("exile all opponents' graveyards".to_string())
         }
         Effect::ExileGraveyard { who, filter } => {
             let o = ctx.obj(*who);
@@ -15424,6 +15542,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(*what);
                 return Clause::imperative(format!("shuffle {o} into their owners' libraries"));
             }
+            // "Put all creatures on the bottom of their owners' libraries."
+            // (Terminus, Hallowed Burial): `all` written on the group.
+            if *wording == W::Put
+                && matches!(place, P::Bottom | P::Top)
+                && graveyard_of.is_none()
+                && let Recipient::Group(i) = *what
+                && ctx.card.groups.get(usize::from(i)).is_some_and(|f| f.all)
+                && !ctx.single_group(*what)
+            {
+                let o = ctx.obj_all(*what);
+                let place = if *place == P::Top {
+                    "on top of"
+                } else {
+                    "on the bottom of"
+                };
+                return Clause::imperative(format!("put {o} {place} their owners' libraries"));
+            }
             if *wording == W::Put {
                 let o = ctx.obj(*what);
                 // "put him on the bottom of his owner's library" (The
@@ -15449,6 +15584,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     ""
                 };
+                // "Put two target lands on top of their owners' libraries."
+                // (Plow Under): several targets of one target word.
+                if graveyard_of.is_none()
+                    && matches!(place, P::Top | P::Bottom)
+                    && (ctx.is_many(*what) || matches!(what, Recipient::Targets(..)))
+                {
+                    let at = if *place == P::Top {
+                        "on top of"
+                    } else {
+                        "on the bottom of"
+                    };
+                    return Clause::imperative(format!("put {o} {at} their owners' libraries"));
+                }
                 return Clause::imperative(match place {
                     P::Top => format!("put {o} on top of {whose} library{order}"),
                     P::FromTop(n) => {
@@ -18792,13 +18940,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "It also gets +1/+0 until end of turn if you control a Mouse."
         Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
             let cond = static_cond_text(c, ctx.card);
+            // "Kami's Flare also deals 2 damage ... if you control a
+            // modified creature.": a spell's damage names it again.
+            if is_spell(ctx.card)
+                && matches!(inner.as_slice(), [s] if matches!(s.effects.as_slice(), [Effect::DealDamage { .. }]))
+            {
+                ctx.source_mentioned = false;
+            }
             let mut body = sentences(inner, ctx).trim_end_matches('.').to_string();
             let that = body
                 .strip_prefix("That ")
                 .and_then(|r| r.split_once(' '))
                 .map(|(noun, _)| format!("That {noun} "))
                 .unwrap_or_default();
-            let at = ["It ", "They ", that.as_str()]
+            // "Kami's Flare also deals 2 damage to that permanent's
+            // controller if you control a modified creature."
+            let name = format!("{} ", short_name(ctx.card));
+            let at = ["It ", "They ", that.as_str(), name.as_str()]
                 .into_iter()
                 .find(|s| !s.is_empty() && body.starts_with(s))
                 .map_or(0, str::len);
@@ -18963,6 +19121,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     },
                     None => t,
                 }
+            } else if *c == StaticCond::NotKicked
+                && ctx.source_mentioned
+                && !is_spell(ctx.card)
+                && !has_gift(ctx.card)
+            {
+                // "When this creature enters, draw three cards. Then if it
+                // wasn't kicked, discard three cards." (Sphinx of Lost
+                // Truths): named by the trigger.
+                "it wasn't kicked".to_string()
             } else if ctx.card.pronoun.is_some()
                 && ctx.source_mentioned
                 && !is_spell(ctx.card)
@@ -19124,7 +19291,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "it also gains lifelink", "that creature also gets +3/+0".
             if check.also {
                 let that = format!("that {noun} ");
-                let subject = ["it ", "they ", that.as_str()]
+                // "If that permanent is a Spirit, Rending Flame also deals 2
+                // damage to that permanent's controller."
+                let name = format!("{} ", short_name(ctx.card));
+                let subject = ["it ", "they ", that.as_str(), name.as_str()]
                     .into_iter()
                     .find(|s| body.starts_with(s))
                     .map_or(0, str::len);
@@ -23375,8 +23545,24 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             let s = trigger_subject(o, ctx);
             // "Whenever a permanent is returned to a player's hand" (Warped
             // Devotion): any permanent, its owner "that player".
+            let yours = match o {
+                TriggerObj::Filter(f) | TriggerObj::ThisOr(f) => f.status.you_own,
+                TriggerObj::This => false,
+            };
             if s == "a permanent" {
                 "whenever a permanent is returned to a player's hand".to_string()
+            } else if yours {
+                // "Whenever a permanent is returned to your hand" (Azorius
+                // Aethermage); "Whenever this creature or another creature
+                // is returned to your hand from the battlefield" (Stormfront
+                // Riders).
+                let s = s.replacen(" you own", "", 1);
+                let from = if matches!(o, TriggerObj::ThisOr(_)) {
+                    " from the battlefield"
+                } else {
+                    ""
+                };
+                format!("whenever {s} is returned to your hand{from}")
             } else {
                 format!("whenever {s} is returned to its owner's hand")
             }
@@ -30166,6 +30352,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 | StaticCond::SourceLacksCounter(_)
                                 | StaticCond::SourceCounterParity(_)
                                 | StaticCond::ManaSpent { that: false, .. }
+                                // "if this creature wasn't kicked,
+                                // sacrifice it" (Skizzik).
+                                | StaticCond::NotKicked
                                 | StaticCond::AttackedOrBlocked
                                 | StaticCond::SourceHistory { .. }
                         );
@@ -31152,9 +31341,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 if let Some((m, k)) = more {
                     let _ = write!(what, " and {}", counters(Num::N(*m), *k));
                 }
+                // "If Grunn was kicked, it enters with five +1/+1 counters
+                // on it." (Grunn, the Lonely King): a legendary card's name.
                 let mut s = format!(
-                    "If this {} was kicked, it enters with {what} on it",
-                    self_noun(card),
+                    "If {} was kicked, it enters with {what} on it",
+                    this_ref(card)
                 );
                 if !ks.is_empty() {
                     let names: Vec<String> =

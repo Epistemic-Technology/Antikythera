@@ -5169,6 +5169,7 @@ impl Compiler<'_> {
                 if_creature_late: _,
                 if_creature_way: _,
                 transformed,
+                owners: _,
                 front_up: _,
                 first: _,
                 enters_attacking: _,
@@ -5233,6 +5234,7 @@ impl Compiler<'_> {
                     if_creature_late: false,
                     if_creature_way: false,
                     transformed: false,
+                    owners: false,
                     front_up: false,
                     first: false,
                     enters_attacking: false,
@@ -5371,6 +5373,10 @@ impl Compiler<'_> {
             Effect::ExileAllGraveyards | Effect::ExileAllCardsFromAllGraveyards => {
                 out.push(CoreEffect::ExileAllGraveyards);
             }
+            Effect::ExileOpponentsGraveyards => out.push(CoreEffect::ExileGraveyard {
+                who: CoreRecipient::EachOpponent,
+                filter: None,
+            }),
             Effect::ExileGraveyard { who, filter } => out.push(CoreEffect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| Box::new(self.filter(f))),
@@ -9430,6 +9436,17 @@ impl Compiler<'_> {
                 )?,
             ),
             Ability::ModalBoth(modes) => AbilityDef::Modal(self.modes(modes, true, false)?),
+            // CR 702.42a: entwining a "choose two" spell chooses every
+            // mode, which the pairs can't hold (Kaya's Guile).
+            Ability::ModalTwo(_)
+                if self
+                    .card
+                    .abilities
+                    .iter()
+                    .any(|a| matches!(a, Ability::Mechanic(Mechanic::Entwine(_)))) =>
+            {
+                return self.err("`choose two` with entwine: the entwined set of every mode isn't supported");
+            }
             Ability::ModalTwo(modes) => AbilityDef::Modal(self.modes(modes, false, true)?),
             Ability::ModalOf(head, modes) => AbilityDef::Modal(self.head_modes(*head, modes)?),
             Ability::ModalIf {
@@ -12041,6 +12058,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         if_creature_late: false,
                         if_creature_way: false,
                         transformed: false,
+                        owners: false,
                         front_up: false,
                         first: false,
                         enters_attacking: false,
@@ -12280,6 +12298,7 @@ fn one_exiled_with(e: &Effect) -> Option<(u16, bool)> {
 /// (Journey to Nowhere's "When this enchantment leaves the battlefield,
 /// return the exiled card ..."), the card's triggered abilities that exile
 /// are linked to it: they remember what they exiled.
+#[allow(clippy::too_many_lines)] // one check per way a card refers to its exile
 fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     use antikythera_core::card::AbilityDef;
     // "cards exiled with this artifact", "cards exiled with Rona": every
@@ -12392,6 +12411,16 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
             for e in &mut t.effects {
                 if let CoreEffect::Exile { what } = *e {
                     *e = CoreEffect::ExileLinked { what, until: false };
+                }
+                // "you may exile target nonland permanent ... and all other
+                // permanents with the same name as that permanent"
+                // (Detention Sphere): an optional exile is linked too.
+                if let CoreEffect::YouMay(inner) = e {
+                    for e in inner {
+                        if let CoreEffect::Exile { what } = *e {
+                            *e = CoreEffect::ExileLinked { what, until: false };
+                        }
+                    }
                 }
             }
         }
