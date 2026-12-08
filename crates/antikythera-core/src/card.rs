@@ -4408,6 +4408,32 @@ pub enum StaticCondition {
     },
     /// "if you played a land this turn" (River of Tears; CR 305.1).
     PlayedLandThisTurn,
+    /// "if an opponent has at least four more cards in hand than you"
+    /// (Teachings of the Archaics), "controls at least four more
+    /// creatures" (Avatar of Might): any one opponent's count is at least
+    /// `by` more than yours. Judged where it is read, not by a static
+    /// ability's layers.
+    OpponentHasMoreBy {
+        what: MoreWhat,
+        by: u8,
+    },
+    /// "if you control more creatures than each other player" (Advice
+    /// from the Fae): yours is greater than every other player's. Judged
+    /// where it is read, not by a static ability's layers.
+    MoreThanEach(MoreWhat),
+    /// "if its controller has three or more poison counters" (Bring the
+    /// Ending), "if its controller is poisoned" (Corrupted Resolve): the
+    /// controller of the resolving effect's `n`th target (as it last
+    /// existed once it has left) has at least `at_least` poison counters.
+    /// Only while an effect resolves.
+    TargetControllerPoison {
+        n: u8,
+        at_least: u32,
+    },
+    /// "if you're the defending player" (Kazuul, Tyrant of the Cliffs; CR
+    /// 506.2): the triggering attacker attacks you, or a planeswalker you
+    /// control or a battle you protect. Only with a triggering attacker.
+    YouDefending,
     /// "If this ability has been activated four or more times this turn"
     /// (Initiates of the Ebon Hand): the source's counted abilities
     /// (`ActivatedAbility::counted`) activated at least N times this turn

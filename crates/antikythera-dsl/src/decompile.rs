@@ -1219,6 +1219,18 @@ impl Decompiler<'_> {
             StaticCondition::OwnCardInExile => StaticCond::OwnCardInExile,
             StaticCondition::OpponentOwnsCardInExile => StaticCond::OpponentOwnsCardInExile,
             StaticCondition::PlayedLandThisTurn => StaticCond::PlayedLandThisTurn,
+            StaticCondition::OpponentHasMoreBy { what, by } => StaticCond::OpponentHasMoreBy {
+                what: *what,
+                by: *by,
+            },
+            StaticCondition::MoreThanEach(w) => StaticCond::MoreThanEach(*w),
+            StaticCondition::YouDefending => StaticCond::YouDefending,
+            StaticCondition::TargetControllerPoison { n, at_least } => {
+                StaticCond::TargetControllerPoison {
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
             StaticCondition::RingBearer { source } => StaticCond::RingBearer {
                 this: *source,
                 not: false,

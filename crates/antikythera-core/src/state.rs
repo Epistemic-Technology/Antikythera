@@ -6956,6 +6956,23 @@ impl GameState {
                 }
             });
         }
+        // "if you're the defending player": the triggering attacker's
+        // (CR 506.2).
+        if *cond == crate::card::StaticCondition::YouDefending {
+            return trigger_obj.is_some_and(|t| {
+                self.combat
+                    .as_ref()
+                    .and_then(|c| c.attacker(t))
+                    .is_some_and(|a| match a.attacking {
+                        Target::Player(p) => p == you,
+                        Target::Object(o) => {
+                            self.protector(o)
+                                .or_else(|| self.objects.get(o).map(|x| x.controller))
+                                == Some(you)
+                        }
+                    })
+            });
+        }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
         // "attacks the player with the most life or tied for most life".
@@ -7182,6 +7199,9 @@ impl GameState {
                     self.characteristics(**id).is_some_and(|c| {
                         filter.matches(**id, o.controller, &c, Some(source), Some(whose))
                     }) && self.status_ok(filter, **id)
+                        // "if you control three or more permanents you
+                        // don't own" (Agent of Treachery).
+                        && (!filter.status.not_own || o.owner != whose)
                         // "if two or more of those creatures are attacking
                         // you and/or planeswalkers you control" (Tomik).
                         && (!filter.status.player_quals()
@@ -7611,6 +7631,16 @@ impl GameState {
                     .sum();
                 total >= i32::try_from(*n).unwrap_or(i32::MAX)
             }
+            C::OpponentHasMoreBy { what, by } => {
+                let mine = self.more_count(*what, you);
+                self.players_in_game()
+                    .any(|p| p != you && self.more_count(*what, p) >= mine + i64::from(*by))
+            }
+            C::MoreThanEach(what) => {
+                let mine = self.more_count(*what, you);
+                self.players_in_game()
+                    .all(|p| p == you || self.more_count(*what, p) < mine)
+            }
             C::OpponentHasMore(what) => {
                 let n = |p: PlayerId| -> i64 {
                     match what {
@@ -7838,6 +7868,27 @@ impl GameState {
                 self.condition_history(a, you, source) && self.condition_history(b, you, source)
             }
             _ => false,
+        }
+    }
+
+    /// A player's count of creatures, life, or cards in hand, as an
+    /// "an opponent has more ... than you" condition compares them.
+    fn more_count(&self, what: crate::card::MoreWhat, p: PlayerId) -> i64 {
+        match what {
+            crate::card::MoreWhat::Creatures => i64::try_from(
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        self.objects[**id].controller == p
+                            && self.characteristics(**id).is_some_and(|c| c.is_creature())
+                    })
+                    .count(),
+            )
+            .unwrap_or(i64::MAX),
+            crate::card::MoreWhat::Life => i64::from(self.player(p).life),
+            crate::card::MoreWhat::CardsInHand => {
+                i64::try_from(self.player(p).hand.len()).unwrap_or(i64::MAX)
+            }
         }
     }
 

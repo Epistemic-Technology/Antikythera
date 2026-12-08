@@ -4659,6 +4659,37 @@ pub enum StaticCond {
     /// power was 3 or greater", Deathknell Berserker): the source as it
     /// last existed (CR 603.10a).
     Was(Filter),
+    /// `opponent has 4 more cards in hand`, `opponent controls 4 more
+    /// creatures`: "an opponent has at least four more cards in hand than
+    /// you" (Teachings of the Archaics), "an opponent controls at least
+    /// four more creatures than you" (Avatar of Might).
+    OpponentHasMoreBy {
+        what: antikythera_core::card::MoreWhat,
+        by: u8,
+    },
+    /// `you control more creatures than each other player` (Advice from
+    /// the Fae); `you have more life than each other player`, `you have
+    /// more cards in hand than each other player`.
+    MoreThanEach(antikythera_core::card::MoreWhat),
+    /// `this is only creature card in your graveyard`: "this card is the
+    /// only creature card in your graveyard" (Nether Spirit, a trigger
+    /// that works from the graveyard): exactly one such card there, and
+    /// the source is a card in that graveyard matching the filter.
+    OnlyInGraveyard(Filter),
+    /// `controller of target 1 poison 3 or more`: "its controller has
+    /// three or more poison counters" (Bring the Ending); `controller of
+    /// target 1 poisoned`: "its controller is poisoned" (Corrupted
+    /// Resolve). Only while an effect with that target resolves.
+    TargetControllerPoison {
+        n: u8,
+        at_least: u32,
+    },
+    /// `you're defending player`: "you're the defending player" (Kazuul,
+    /// Tyrant of the Cliffs), after an attack trigger.
+    YouDefending,
+    /// `enchanted or equipped`: "it's enchanted or equipped" (Warchanter
+    /// Skald): either holds.
+    EnchantedOrEquipped,
     /// `played land this turn`: "you played a land this turn".
     PlayedLandThisTurn,
     /// `full party`: "you have a full party" (CR 700.8: four creatures in

@@ -30595,7 +30595,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             } else {
                 format!("{} {}", or_more(*at_least), filter_phrase(&f, card, true))
             };
-            format!("you control {what}")
+            // "if you control three or more permanents you don't own"
+            // (Agent of Treachery).
+            let unowned = if f.status.not_own && !what.contains(" own") {
+                " you don't own"
+            } else {
+                ""
+            };
+            format!("you control {what}{unowned}")
         }
         StaticCond::YouControlOneOrMore(filter) => {
             let mut f = filter.clone();
@@ -31027,6 +31034,43 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 now.replacen(" is ", " was ", 1)
             }
         }
+        StaticCond::OpponentHasMoreBy { what, by } => {
+            let k = number_word(u32::from(*by));
+            match what {
+                antikythera_core::card::MoreWhat::Creatures => {
+                    format!("an opponent controls at least {k} more creatures than you")
+                }
+                antikythera_core::card::MoreWhat::Life => {
+                    format!("an opponent has at least {by} more life than you")
+                }
+                antikythera_core::card::MoreWhat::CardsInHand => {
+                    format!("an opponent has at least {k} more cards in hand than you")
+                }
+            }
+        }
+        StaticCond::MoreThanEach(w) => match w {
+            antikythera_core::card::MoreWhat::Creatures => {
+                "you control more creatures than each other player"
+            }
+            antikythera_core::card::MoreWhat::Life => "you have more life than each other player",
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                "you have more cards in hand than each other player"
+            }
+        }
+        .to_string(),
+        StaticCond::OnlyInGraveyard(f) => format!(
+            "this card is the only {} card in your graveyard",
+            card_filter_phrase(f, card)
+        ),
+        StaticCond::EnchantedOrEquipped => "it's enchanted or equipped".to_string(),
+        StaticCond::YouDefending => "you're the defending player".to_string(),
+        StaticCond::TargetControllerPoison { at_least: 1, .. } => {
+            "its controller is poisoned".to_string()
+        }
+        StaticCond::TargetControllerPoison { at_least, .. } => format!(
+            "its controller has {} or more poison counters",
+            number_word(*at_least)
+        ),
         StaticCond::PlayedLandThisTurn => "you played a land this turn".to_string(),
         // Damage in digits (CR 120).
         StaticCond::DamageDealtToItAtLeast(n) => {

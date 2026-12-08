@@ -3503,6 +3503,34 @@ impl Compiler<'_> {
                 )
             }
             StaticCond::Was(f) => self.static_cond(&StaticCond::Is(f.clone())),
+            StaticCond::OpponentHasMoreBy { what, by } => StaticCondition::OpponentHasMoreBy {
+                what: *what,
+                by: *by,
+            },
+            StaticCond::MoreThanEach(w) => StaticCondition::MoreThanEach(*w),
+            StaticCond::OnlyInGraveyard(f) => {
+                let f = self.filter(f);
+                StaticCondition::And(
+                    Box::new(StaticCondition::SourceIs(f.clone())),
+                    Box::new(StaticCondition::Not(Box::new(
+                        StaticCondition::GraveyardCards {
+                            filter: f,
+                            at_least: 2,
+                        },
+                    ))),
+                )
+            }
+            StaticCond::TargetControllerPoison { n, at_least } => {
+                StaticCondition::TargetControllerPoison {
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
+            StaticCond::YouDefending => StaticCondition::YouDefending,
+            StaticCond::EnchantedOrEquipped => StaticCondition::Or(
+                Box::new(StaticCondition::SourceEnchanted),
+                Box::new(StaticCondition::SourceEquipped),
+            ),
             StaticCond::PlayedLandThisTurn => StaticCondition::PlayedLandThisTurn,
             StaticCond::FullParty => StaticCondition::CountAtLeast(
                 Box::new(self.count_expr(&crate::ast::CountExpr::Party)),
@@ -11698,6 +11726,11 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
+        StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
+        StaticCondition::YouDefending => Some("a static ability has no attacker"),
+        StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
+            "a comparison with each player's count is judged where it is read, not by a static ability",
+        ),
         StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",

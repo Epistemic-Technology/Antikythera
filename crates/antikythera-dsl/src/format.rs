@@ -10728,6 +10728,36 @@ fn static_cond(c: &StaticCond) -> String {
             format!("on battlefield exactly {n} {}", filter(f))
         }
         StaticCond::Was(f) => format!("this was {}", filter(f)),
+        StaticCond::OpponentHasMoreBy { what, by } => match what {
+            antikythera_core::card::MoreWhat::Creatures => {
+                format!("opponent controls {by} more creatures")
+            }
+            antikythera_core::card::MoreWhat::Life => format!("opponent has {by} more life"),
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                format!("opponent has {by} more cards in hand")
+            }
+        },
+        StaticCond::MoreThanEach(w) => match w {
+            antikythera_core::card::MoreWhat::Creatures => {
+                "you control more creatures than each other player"
+            }
+            antikythera_core::card::MoreWhat::Life => "you have more life than each other player",
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                "you have more cards in hand than each other player"
+            }
+        }
+        .to_string(),
+        StaticCond::OnlyInGraveyard(f) => {
+            format!("this is only {} card in your graveyard", filter(f))
+        }
+        StaticCond::EnchantedOrEquipped => "enchanted or equipped".to_string(),
+        StaticCond::YouDefending => "you're defending player".to_string(),
+        StaticCond::TargetControllerPoison { n, at_least: 1 } => {
+            format!("controller of target {} poisoned", n + 1)
+        }
+        StaticCond::TargetControllerPoison { n, at_least } => {
+            format!("controller of target {} poison {at_least} or more", n + 1)
+        }
         StaticCond::PlayedLandThisTurn => "played land this turn".to_string(),
         StaticCond::DamageDealtToItAtLeast(n) => format!("{n} damage dealt to it this turn"),
         StaticCond::RingBearer { this, not } => match (this, not) {

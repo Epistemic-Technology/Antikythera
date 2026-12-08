@@ -7229,6 +7229,98 @@ impl P {
             self.pos += 6;
             return Ok(StaticCond::DamageDealtToItAtLeast(n));
         }
+        // `opponent has 4 more cards in hand`, `opponent controls 4 more
+        // creatures`, `opponent has 4 more life`.
+        if (self.at_words(&["opponent", "has"]) || self.at_words(&["opponent", "controls"]))
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && self.word_at(3).as_deref() == Some("more")
+        {
+            use antikythera_core::card::MoreWhat;
+            let at = self.pos;
+            self.pos += 2;
+            let n = self.number()?;
+            self.pos += 1;
+            let what = if self.eat_words(&["cards", "in", "hand"]) {
+                Some(MoreWhat::CardsInHand)
+            } else if self.eat_word("creatures") {
+                Some(MoreWhat::Creatures)
+            } else if self.eat_word("life") {
+                Some(MoreWhat::Life)
+            } else {
+                None
+            };
+            if let Some(what) = what {
+                return Ok(StaticCond::OpponentHasMoreBy {
+                    what,
+                    by: u8::try_from(n).unwrap_or(u8::MAX),
+                });
+            }
+            self.pos = at;
+        }
+        {
+            use antikythera_core::card::MoreWhat;
+            let forms: [(&[&str], MoreWhat); 3] = [
+                (
+                    &[
+                        "you",
+                        "control",
+                        "more",
+                        "creatures",
+                        "than",
+                        "each",
+                        "other",
+                        "player",
+                    ],
+                    MoreWhat::Creatures,
+                ),
+                (
+                    &[
+                        "you", "have", "more", "life", "than", "each", "other", "player",
+                    ],
+                    MoreWhat::Life,
+                ),
+                (
+                    &[
+                        "you", "have", "more", "cards", "in", "hand", "than", "each", "other",
+                        "player",
+                    ],
+                    MoreWhat::CardsInHand,
+                ),
+            ];
+            for (ws, w) in forms {
+                if self.eat_words(ws) {
+                    return Ok(StaticCond::MoreThanEach(w));
+                }
+            }
+        }
+        if self.at_words(&["controller", "of", "target"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+            && matches!(self.word_at(4).as_deref(), Some("poison" | "poisoned"))
+        {
+            self.pos += 3;
+            let n = self.number()?;
+            if n == 0 || n as usize > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            let at_least = if self.eat_word("poisoned") {
+                1
+            } else {
+                self.expect_word("poison")?;
+                let k = self.number()?;
+                self.expect_words(&["or", "more"])?;
+                k
+            };
+            return Ok(StaticCond::TargetControllerPoison {
+                n: u8::try_from(n - 1).unwrap_or(u8::MAX),
+                at_least,
+            });
+        }
+        if self.eat_words(&["you're", "defending", "player"]) {
+            return Ok(StaticCond::YouDefending);
+        }
+        if self.eat_words(&["enchanted", "or", "equipped"]) {
+            return Ok(StaticCond::EnchantedOrEquipped);
+        }
         if self.eat_words(&["played", "land", "this", "turn"]) {
             return Ok(StaticCond::PlayedLandThisTurn);
         }
@@ -7830,6 +7922,11 @@ impl P {
                 return self.fail("`this isnt` takes card types only");
             }
             return Ok(StaticCond::Isnt(f));
+        }
+        if self.eat_words(&["this", "is", "only"]) {
+            let f = self.filter()?;
+            self.graveyard_cards_tail()?;
+            return Ok(StaticCond::OnlyInGraveyard(f));
         }
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
