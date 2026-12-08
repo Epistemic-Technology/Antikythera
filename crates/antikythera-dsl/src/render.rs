@@ -2204,6 +2204,10 @@ struct Ctx<'a> {
     /// each opponent"): a following "each opponent discards" is "Those
     /// players each discard" (Skull Rend).
     opponents_object: bool,
+    /// The sentence is done "for each opponent": a token created tapped
+    /// and attacking attacks "that player or a planeswalker they control"
+    /// (Adeline, Resplendent Cathar).
+    per_opponent: bool,
     /// An activated ability's cost named the source ("Put a stun counter
     /// on Jessica Jones"): a "where X is" count in an effect that doesn't
     /// name it again names it ("where X is Jessica Jones's power").
@@ -2294,6 +2298,7 @@ impl<'a> Ctx<'a> {
             x_defined: Vec::new(),
             x_pending: Vec::new(),
             opponents_object: false,
+            per_opponent: false,
             cost_named: false,
             milled_into: None,
             equal_damage: None,
@@ -5059,8 +5064,17 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if !f.keywords.is_empty() {
         let _ = write!(s, " with {}", keywords_list(&f.keywords));
     }
-    if !f.not_keywords.is_empty() {
-        let _ = write!(s, " without {}", keywords_list(&f.not_keywords));
+    if let [one] = f.not_keywords.as_slice() {
+        let _ = write!(s, " without {}", keywords_list(&[*one]));
+    } else if !f.not_keywords.is_empty() {
+        // "Creatures without flying or islandwalk can't attack."
+        // (Stormtide Leviathan): lacking every one of them.
+        let ks: Vec<String> = f
+            .not_keywords
+            .iter()
+            .map(|k| keywords_list(std::slice::from_ref(k)))
+            .collect();
+        let _ = write!(s, " without {}", or_list(&ks));
     }
     if f.named_first {
         s.push_str(&same_phrase(f, card, plural_form));
@@ -7076,6 +7090,11 @@ fn token_description_plain(
     } else if !all_colors && !land_only {
         words.push("colorless".to_string());
     }
+    // "a colorless snow artifact token named Icy Manalith" (Svella, Ice
+    // Shaper).
+    if token.supertypes.contains(&Supertype::Snow) {
+        words.push("snow".to_string());
+    }
     words.extend(token.subtypes.iter().cloned());
     words.extend(token.types.iter().map(|t| type_noun(*t).to_string()));
     let mut s = format!(
@@ -7127,6 +7146,13 @@ fn token_description_plain(
             Ability::Mechanic(crate::ast::Mechanic::Toxic(n)) => bare.push(format!("toxic {n}")),
             // "a 3/2 colorless Vehicle artifact token with crew 1".
             Ability::Mechanic(crate::ast::Mechanic::Crew(n)) => bare.push(format!("crew {n}")),
+            // "a 1/1 red and green Dragon creature token with flying and
+            // devour 2" (Dragon Broodmother), "a 1/1 green and white Human
+            // Soldier creature token with training" (Torens).
+            Ability::Mechanic(crate::ast::Mechanic::Devour(None, n)) => {
+                bare.push(format!("devour {n}"));
+            }
+            Ability::Mechanic(crate::ast::Mechanic::Training) => bare.push("training".to_string()),
             // "a 2/2 red Soldier creature token with firebending 1".
             Ability::Mechanic(crate::ast::Mechanic::Firebending(Num::N(n))) => {
                 bare.push(format!("firebending {n}"));
@@ -7178,6 +7204,13 @@ fn token_description_plain(
             let _ = write!(s, " with \"{}\"", quoted.join("\" and \""));
             return s;
         }
+        // "a green Treefolk creature token with reach and \"This token's
+        // power and toughness are each equal to the number of lands you
+        // control.\"" (Wrenn and Seven).
+        if !it_has && !bare.is_empty() && quoted.len() == 1 && named.is_none() {
+            let _ = write!(s, " with {} and \"{}\"", list(&bare), quoted[0]);
+            return s;
+        }
         if !bare.is_empty() {
             let _ = write!(s, " with {}", list(&bare));
         }
@@ -7194,6 +7227,22 @@ fn token_description_plain(
     if equipment && bare.is_empty() && quoted.len() >= 2 && !equip_last.is_empty() && !it_has {
         let q: Vec<String> = quoted.iter().map(|q| format!("\"{q},\"")).collect();
         let _ = write!(s, " with {} and {}", q.join(" "), equip_last.join(" and "));
+        return s;
+    }
+    // "create a 2/2 red Dragon creature token with flying. It has \"{R}:
+    // This creature gets +1/+0 until end of turn.\"" (Brood Keeper,
+    // Triskelavus): an unnamed token's keywords stay with the token, its
+    // quoted abilities follow.
+    if it_has
+        && count == Num::N(1)
+        && named.is_none()
+        && that_part.is_empty()
+        && !bare.is_empty()
+        && !quoted.is_empty()
+        && equip_last.is_empty()
+    {
+        let q: Vec<String> = quoted.iter().map(|q| format!("\"{q}\"")).collect();
+        let _ = write!(s, " with {}. It has {}", list(&bare), list(&q));
         return s;
     }
     let parts: Vec<String> = bare
@@ -7378,6 +7427,9 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         };
         if current == Some(a) || (inner.is_some() && current == inner) {
             has.push("this ability".to_string());
+        } else if let Ability::Mechanic(crate::ast::Mechanic::Toxic(n)) = a {
+            // "except it's 1/1 and has toxic 1" (Kinzu of the Bleak Coven).
+            has.push(format!("toxic {n}"));
         } else {
             has.push(format!("\"{}\"", ability_text(about, a, &())));
         }
@@ -13186,6 +13238,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // \"{T}: This permanent deals 1 damage to any target.\""
                     // (Flame Fusillade).
                     quoted_as(ability, ctx.card, &[], ctx.lookup)
+                } else if *to == Recipient::CreatedObject && !is_spell(ctx.card) {
+                    // "Create a token that's a copy of ... It gains haste
+                    // and \"When this token dies, draw a card.\"" (Jaxis,
+                    // the Troublemaker): the created token's own noun.
+                    quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
+                        .replace("this creature", "this token")
+                } else if *to == Recipient::Source
+                    && ctx.card.subtypes.iter().any(|s| s == "Equipment")
+                {
+                    // "this Equipment gains \"Whenever equipped creature
+                    // deals combat damage ...\"" (Vorpal Sword).
+                    quoted_with(
+                        ability,
+                        ctx.card,
+                        &[CardType::Artifact],
+                        &["Equipment"],
+                        ctx.lookup,
+                    )
+                } else if matches!(*to, Recipient::Target(i) if matches!(
+                    ctx.targets.get(i).map(Target::base),
+                    Some(Target::Filter(f)) if f.types == [CardType::Artifact]
+                )) {
+                    // "target artifact you control gains \"{T}: This
+                    // artifact deals 2 damage to any target\"" (Quicksmith
+                    // Rebel).
+                    quoted(ability, ctx.card, CardType::Artifact, ctx.lookup)
                 } else {
                     quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
                 }
@@ -15644,10 +15722,38 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // with \"When this token dies, ...\"" (Pugnacious Pugilist):
             // before the noun once the token has a quoted ability.
             if *attacking
+                && *tapped
                 && *count == Num::N(1)
-                && what.contains('"')
-                && let Some(rest) = what.strip_prefix("a ")
+                && let Some((name, _)) = what.split_once(", a legendary ")
+                && !name.contains(' ')
             {
+                // "create Ragavan, a legendary 2/1 red Monkey creature
+                // token. Ragavan enters tapped and attacking." (Kari Zev,
+                // Skyship Raider).
+                let name = name.to_string();
+                let _ = write!(what, ". {name} enters tapped and attacking");
+            } else if *attacking && !*tapped {
+                // "create two 4/4 white Angel creature tokens with flying
+                // and vigilance that are attacking" (Parhelion II).
+                let _ = write!(
+                    what,
+                    " {} attacking",
+                    if *count == Num::N(1) {
+                        "that's"
+                    } else {
+                        "that are"
+                    }
+                );
+            } else if *attacking
+                && *count == Num::N(1)
+                && (what.contains('"') || sized.is_some())
+                && let Some(rest) = what
+                    .strip_prefix("a ")
+                    .or_else(|| what.strip_prefix("an "))
+            {
+                // "Create a tapped and attacking X/X green Dinosaur
+                // creature token with trample, where X is ..." (Ghalta and
+                // Mavren): a sized token too.
                 what = format!("a tapped and attacking {rest}");
             } else if *attacking {
                 let _ = write!(
@@ -15659,6 +15765,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "that are"
                     }
                 );
+                // "for each opponent, create a 1/1 white Human creature
+                // token that's tapped and attacking that player or a
+                // planeswalker they control" (Adeline, Resplendent
+                // Cathar).
+                if ctx.per_opponent {
+                    what.push_str(" that player or a planeswalker they control");
+                }
             }
             // "Create a Wicked Role token attached to up to one target
             // creature you control", "... attached to it".
@@ -18979,6 +19092,44 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             bare,
         } => {
             let s = ctx.subj(*to);
+            // "It becomes a legendary 0/0 Elemental creature with haste
+            // named Vitu-Ghazi. It's still a land." (Awakening of
+            // Vitu-Ghazi): a land target given a printed P/T and a name.
+            if let (Some(n), Some((p, q)), false) = (name, pt, *base)
+                && ability.is_none()
+                && !*in_addition
+                && !*loses_abilities
+                && types.as_slice() == [CardType::Creature]
+                && matches!(*to, Recipient::Target(i) | Recipient::ThatTarget(i) if matches!(
+                    ctx.targets.get(i).map(Target::base),
+                    Some(Target::Filter(f)) if f.types == [CardType::Land]
+                ))
+            {
+                let mut words: Vec<String> = Vec::new();
+                if supertype.is_some() {
+                    words.push("legendary".to_string());
+                }
+                words.push(format!("{p}/{q}"));
+                words.extend(colors.iter().map(|c| color_name(*c).to_string()));
+                words.extend(subtypes.iter().cloned());
+                words.push("creature".to_string());
+                let with = if keywords.is_empty() {
+                    String::new()
+                } else {
+                    format!(" with {}", keywords_list(keywords))
+                };
+                let text = format!(
+                    "{} {}{with} named {n}",
+                    ctx.verb(*to, "becomes", "become"),
+                    with_article(&words.join(" "))
+                );
+                let mut clause = Clause::with_subject(*to, s, text);
+                if !*indefinite {
+                    clause = clause.until_eot();
+                }
+                clause.tail.push_str(". It's still a land");
+                return clause;
+            }
             // "it becomes a legendary creature named Mileva, the Stalwart,
             // it has base power and toughness 5/5, and it gains \"...\""
             // (Tenth District Hero): after a name, each change is a clause.
@@ -19010,6 +19161,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     list(&items)
                 };
+                let clause = Clause::with_subject(*to, s, text);
+                return if *indefinite {
+                    clause
+                } else {
+                    clause.until_eot()
+                };
+            }
+            // "Until end of turn, this creature has base power and
+            // toughness 5/3, gains trample, and is a Werewolf." (Werewolf
+            // Pack Leader): a creature type it already has, last.
+            if let (Some((p, q)), true, true) = (pt, base, *gains)
+                && matches!(*to, Recipient::Source)
+                && types.is_empty()
+                && colors.is_empty()
+                && !subtypes.is_empty()
+                && subtypes.iter().all(|t| ctx.card.subtypes.contains(t))
+                && !keywords.is_empty()
+                && ability.is_none()
+                && !*in_addition
+                && !*loses_abilities
+                && !*is_word
+                && supertype.is_none()
+                && name.is_none()
+            {
+                let text = format!(
+                    "has base power and toughness {p}/{q}, gains {}, and is {}",
+                    keywords_list(keywords),
+                    with_article(&subtypes.join(" "))
+                );
                 let clause = Clause::with_subject(*to, s, text);
                 return if *indefinite {
                     clause
@@ -19252,15 +19432,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 .card
                 .groups
                 .get(usize::from(g))
-                .is_some_and(|f| f.types == [CardType::Land] && f.subtypes.is_empty()))
+                .is_some_and(|f| f.types == [CardType::Land] && f.subtypes.is_empty() && !f.all_word))
                 && !types.contains(&CardType::Land)
                 && ctx.eot_first;
+            // "All lands become 2/2 creatures until end of turn. They're
+            // still lands." (Natural Affinity; Sylvan Awakening, Jolrael):
+            // a group written `every`, its own sentence.
+            let every_land = matches!(*to, Recipient::Group(g) if ctx
+                .card
+                .groups
+                .get(usize::from(g))
+                .is_some_and(|f| f.types == [CardType::Land] && f.subtypes.is_empty() && f.all_word))
+                && !types.contains(&CardType::Land)
+                && types.contains(&CardType::Creature)
+                && !*in_addition
+                && !*loses_abilities
+                && ability.is_none();
             // "the chosen permanents become Treasure artifacts with \"...\"
             // and lose all other abilities" (Kitesail Larcenist).
             let loses_other = *loses_abilities && ability.is_some() && pt.is_none();
             let chosen = matches!(to, Recipient::ChosenTargets(..));
             let mut text = if plural
-                && (*in_addition || group || land_targets || many_lands || land_group || chosen)
+                && (*in_addition
+                    || group
+                    || land_targets
+                    || many_lands
+                    || land_group
+                    || every_land
+                    || chosen)
             {
                 if let Some(last) = words.pop() {
                     words.push(pluralize(&last));
@@ -19398,6 +19597,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "If you do, that land becomes a 0/0 Elemental creature with
             // haste that's still a land." (Noyan Dar, Roil Shaper).
             let that_land = matches!(*to, Recipient::ThatTarget(_)) && !*in_addition;
+            // "Target Mountain becomes a 3/1 creature. It's still a land."
+            // (Siege of Towers; Woodwraith Corrupter, Awakener Druid, Koth
+            // of the Hammer): a basic land type's target, its own sentence.
+            let basic_target = !*in_addition
+                && !plural
+                && !types.contains(&CardType::Land)
+                && matches!(*to, Recipient::Target(i) | Recipient::ThatTarget(i) if matches!(
+                    ctx.targets.get(i).map(Target::base),
+                    Some(Target::Filter(f)) if f.types.is_empty()
+                        && matches!(
+                            f.subtypes.as_slice(),
+                            [s] if ["Plains", "Island", "Swamp", "Mountain", "Forest"]
+                                .contains(&s.as_str())
+                        )
+                ));
+            if basic_target {
+                clause.tail.push_str(". It's still a land");
+                return clause;
+            }
             let land_target = matches!(*to, Recipient::Target(i) | Recipient::ThatTarget(i)
                 if (that_land || matches!(*to, Recipient::Target(_))) && matches!(
                 ctx.targets[i].base(),
@@ -19420,6 +19638,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 clause.text.push_str(" that are still lands");
                 return clause;
             }
+            if every_land {
+                clause.tail.push_str(". They're still lands");
+                return clause;
+            }
             // "They're still lands." (Anthousa, Setessan Hero).
             if land_targets && !*in_addition && !types.contains(&CardType::Land) {
                 clause.tail.push_str(". They're still lands");
@@ -19433,6 +19655,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !types.contains(&CardType::Planeswalker)
                 && !*in_addition
                 && ability.is_none()
+                // "Sarkhan becomes a legendary 4/4 red Dragon creature
+                // with flying, indestructible, and haste." (Sarkhan, the
+                // Dragonspeaker: no longer a planeswalker).
+                && supertype.is_none()
             {
                 clause.text.push_str(" that's still a planeswalker");
                 return clause;
@@ -19469,9 +19695,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "that land becomes ... that's still a land" (Wall of
                 // Resurgence) and several lands (Primal Adversary) stay one
                 // sentence.
-                let own_sentence = ctx.card.types.contains(&CardType::Creature)
-                    && matches!(*to, Recipient::Target(_))
-                    && !many_lands;
+                // "Target land becomes a 2/2 creature that's still a land."
+                // (Spike Tiller): a bare creature, no colors or abilities.
+                let bare_creature = types.as_slice() == [CardType::Creature]
+                    && subtypes.is_empty()
+                    && colors.is_empty()
+                    && keywords.is_empty()
+                    && ability.is_none()
+                    && *indefinite;
+                // "Put X +1/+1 counters on target land you control. That
+                // land becomes a 0/0 Elemental creature with haste. It's
+                // still a land." (Waker of the Wilds: a creature's activated
+                // ability); "+1: Target land you control becomes a 4/4
+                // Elemental creature with trample. It's still a land."
+                // (Nissa, Worldwaker).
+                let activated = matches!(ctx.current, Some(Ability::Activated { cost, .. })
+                    if cost.loyalty.is_none());
+                let own_sentence = (ctx.card.types.contains(&CardType::Creature)
+                    && (matches!(*to, Recipient::Target(_))
+                        || (activated && matches!(*to, Recipient::ThatTarget(_))))
+                    && !many_lands
+                    && !bare_creature)
+                    || (ctx.card.types.contains(&CardType::Planeswalker)
+                        && matches!(*to, Recipient::Target(_))
+                        && !many_lands
+                        && !pronoun
+                        && *indefinite);
                 if ((*indefinite && !own_sentence) || (ctx.eot_first && keywords.is_empty()))
                     && land_target
                     && !clause.text.ends_with(".\"")
@@ -19492,10 +19741,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     } else {
                         " that's still a land"
                     });
+                } else if *to == Recipient::Source
+                    && *indefinite
+                    && ctx.card.types == [CardType::Land]
+                    && ctx.card.subtypes.is_empty()
+                    && types.contains(&CardType::Artifact)
+                    && !clause.text.ends_with(".\"")
+                {
+                    // "{6}: This land becomes a 3/3 Elemental artifact
+                    // creature that's still a land." (Stalking Stones).
+                    clause.text.push_str(" that's still a land");
                 } else if clause.text.ends_with(".\"") {
                     // "... with \"... until end of turn.\" It's still a
-                    // land." (Great Hall of the Biblioplex).
-                    clause.tail.push_str(" It's still a land");
+                    // land." (Great Hall of the Biblioplex). A duration
+                    // after the quote takes the period: "with \"{B}:
+                    // Regenerate this creature\" until end of turn. It's
+                    // still a land." (Spawning Pool).
+                    if *indefinite || ctx.eot_first {
+                        clause.tail.push_str(" It's still a land");
+                    } else {
+                        clause.tail.push_str(". It's still a land");
+                    }
                 } else if *to == Recipient::Source
                     && ctx.card.types == [CardType::Land]
                     && let [sub] = ctx.card.subtypes.as_slice()
@@ -23106,6 +23372,8 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     ctx.groups_mentioned
         .retain(|r| !matches!(r, Recipient::Group(_)));
     let eot = std::mem::replace(&mut ctx.eot_first, s.eot_first);
+    let outer_per_opponent =
+        std::mem::replace(&mut ctx.per_opponent, s.per_opponent && !s.per_player);
     let lasting = s.lasting.map(|l| lasting_text(l, ctx));
     let outer_lasting = std::mem::replace(&mut ctx.lasting, lasting.clone());
     let mut clauses: Vec<Clause> = s
@@ -23176,6 +23444,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         }
     }
     ctx.eot_first = eot;
+    ctx.per_opponent = outer_per_opponent;
     ctx.lasting = outer_lasting;
     // Two pumps of different recipients each keep their duration
     // ("target creature an opponent controls gets -2/-2 until end of turn
@@ -27854,6 +28123,12 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                     .join(" ")
             )
         ),
+        // "All lands are Islands in addition to their other types."
+        // (Stormtide Leviathan).
+        Mod::AddLandType(c) if plural_form => format!(
+            "are {} in addition to their other types",
+            pluralize(basic_land_name(*c))
+        ),
         Mod::AddLandType(c) => format!(
             "{} {} in addition to its other land types",
             v("is", "are"),
@@ -28471,6 +28746,132 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     // "Enchanted land is a 2/2 blue Elemental creature with flying. It's
     // still a land." (Wind Zendikon): base P/T, a set color, subtypes, and
     // a type added to a land as one noun phrase.
+    // "During turns other than yours, this artifact is a 2/3 Gargoyle
+    // artifact creature with flying." (Warden of the Wall): its subtype,
+    // card types, base P/T, and keywords as one noun phrase.
+    // "As long as this creature is tapped, it's a Human Citizen with base
+    // power and toughness 1/1 and can't be blocked." (Futurist Operative):
+    // a creature type set and one added, a base P/T, and one more change.
+    if let [
+        Mod::SetSubtype(a),
+        Mod::AddSubtype(b),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        last @ Mod::AddKeywords(_),
+    ] = mods
+        && !plural_form
+        && filter.relation == Relation::This
+    {
+        return format!(
+            "{subject} is {} with base power and toughness {p}/{t} and {}.",
+            with_article(&format!("{a} {b}")),
+            mod_text(last, false)
+        );
+    }
+    // "As long as this artifact has eight or more +1/+1 counters on it,
+    // it's a 0/0 creature in addition to its other types and it has
+    // annihilator 2." (Idol of False Gods).
+    if let [
+        Mod::AddTypes(types),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        Mod::AddAbility(a),
+    ] = mods
+        && !plural_form
+        && filter.relation == Relation::This
+        && types.as_slice() == [CardType::Creature]
+        && let Some(k) = granted_keyword(a, card)
+    {
+        return format!(
+            "{subject} is a {p}/{t} creature in addition to its other types and it has {k}."
+        );
+    }
+    // "Enchanted permanent is an enchantment and loses all other card
+    // types." (One with the Stars).
+    if let [Mod::SetTypes(types)] = mods
+        && !plural_form
+        && filter.enchanted
+        && types.len() == 1
+        && enchanted_noun(card) == "permanent"
+    {
+        return format!(
+            "{subject} is {} and loses all other card types.",
+            with_article(type_noun(types[0]))
+        );
+    }
+    // "During your turn, Gideon Blackblade is a 4/4 Human Soldier creature
+    // with indestructible that's still a planeswalker.": a planeswalker's
+    // added creature type.
+    if let [
+        Mod::SetSubtype(sub),
+        more @ ..,
+        Mod::SetTypes(types) | Mod::AddTypes(types),
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        Mod::AddKeywords(ks),
+    ] = mods
+        && !plural_form
+        && filter.relation == Relation::This
+        && types.contains(&CardType::Creature)
+        && more.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
+    {
+        let added = matches!(mods[mods.len() - 3], Mod::AddTypes(_));
+        let still_pw = added && card.types.contains(&CardType::Planeswalker);
+        if !added || still_pw {
+            let mut words = vec![format!("{p}/{t}"), sub.clone()];
+            words.extend(more.iter().filter_map(|m| match m {
+                Mod::AddSubtype(s) => Some(s.clone()),
+                _ => None,
+            }));
+            words.extend(types.iter().map(|t| type_noun(*t).to_string()));
+            let still = if still_pw {
+                " that's still a planeswalker"
+            } else {
+                ""
+            };
+            return format!(
+                "{subject} is a {} with {}{still}.",
+                words.join(" "),
+                keywords_list(ks)
+            );
+        }
+    }
+    // "Enchanted land is a 4/4 Elemental creature with reach and haste.
+    // It's still a land." (Nissa's Zendikon): no color.
+    if let [
+        Mod::SetPt {
+            power: PtValue::Fixed(p),
+            toughness: PtValue::Fixed(t),
+        },
+        subs @ ..,
+        Mod::AddTypes(types),
+        Mod::AddKeywords(ks),
+    ] = mods
+        && !plural_form
+        && filter.enchanted
+        && enchanted_noun(card) == "land"
+        && types.as_slice() == [CardType::Creature]
+        && !subs.is_empty()
+        && subs.iter().all(|m| matches!(m, Mod::AddSubtype(_)))
+    {
+        let mut words = vec![format!("{p}/{t}")];
+        words.extend(subs.iter().filter_map(|m| match m {
+            Mod::AddSubtype(s) => Some(s.clone()),
+            _ => None,
+        }));
+        words.push("creature".to_string());
+        return format!(
+            "{subject} is a {} with {}. It's still a land.",
+            words.join(" "),
+            keywords_list(ks)
+        );
+    }
     if let [
         Mod::SetPt {
             power: PtValue::Fixed(p),
@@ -28508,6 +28909,11 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             Some(Mod::AddKeywords(ks)) => format!(" with {}", keywords_list(ks)),
             _ => String::new(),
         };
+        // "Enchanted land is a 5/6 green Treefolk creature that's still a
+        // land." (Living Terrain): an Aura with nothing else to say.
+        if with.is_empty() && card.abilities.len() <= 2 {
+            return format!("{subject} is a {} that's still a land.", words.join(" "));
+        }
         return format!(
             "{subject} is a {}{with}. It's still a land.",
             words.join(" ")
@@ -28665,7 +29071,15 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     };
                     return format!("{have} \"{text}\"");
                 }
+                // "Mountains you control have '{T}: This land deals 1
+                // damage to any target.'" (Koth of the Hammer's emblem).
+                let basic_lands = filter.types.is_empty()
+                    && !filter.subtypes.is_empty()
+                    && filter.subtypes.iter().all(|s| {
+                        ["Plains", "Island", "Swamp", "Mountain", "Forest"].contains(&s.as_str())
+                    });
                 let noun = if filter.types == [CardType::Land]
+                    || basic_lands
                     || (filter.enchanted && enchanted_noun(card) == "land")
                 {
                     CardType::Land
@@ -28775,6 +29189,44 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         if let Mod::SetName(n) = m {
             name = Some(n.clone());
             parts[i] = "\u{2}".to_string();
+        }
+    }
+    // "Creatures you control are Slivers in addition to their other
+    // creature types." (Hivestone; Graaz, Unstoppable Juggernaut;
+    // Mephidross Vampire): a creature type added to creatures.
+    // Only creatures you control, with no other qualifier; a new base P/T
+    // too only for other creatures ("Creatures you control have base
+    // power and toughness 6/6 and are Oozes in addition to their other
+    // types", March of the World Ooze).
+    let plain_yours = {
+        let mut g = filter.clone();
+        g.relation = Relation::Any;
+        g.each = false;
+        g.all = false;
+        g.plural = false;
+        g == Filter {
+            who: Some(antikythera_core::card::Who::You),
+            types: vec![CardType::Creature],
+            ..Filter::default()
+        }
+    };
+    let new_base = mods.iter().any(|m| matches!(m, Mod::SetPt { .. }));
+    if plain_yours
+        && filter.relation != Relation::This
+        && (!new_base || filter.relation == Relation::Other)
+    {
+        for (i, m) in mods.iter().enumerate() {
+            if matches!(m, Mod::AddSubtype(_)) && !matches!(mods.get(i + 1), Some(Mod::AddTypes(_)))
+            {
+                for poss in ["its", "their"] {
+                    let from = format!(" in addition to {poss} other types");
+                    if parts[i].ends_with(&from) {
+                        let keep = parts[i].len() - from.len();
+                        parts[i].truncate(keep);
+                        let _ = write!(parts[i], " in addition to {poss} other creature types");
+                    }
+                }
+            }
         }
     }
     // "has defender, and loses all other abilities": abilities it gains
@@ -29354,6 +29806,10 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
             Some(format!("equip {sub}{}", cost.mana))
         }
         Ability::Mechanic(crate::ast::Mechanic::Afflict(n)) => Some(format!("afflict {n}")),
+        // "Vehicles you control have crew 1." (Astor, Bearer of Blades),
+        // "Creature tokens you control have evolve." (Propagator Drone).
+        Ability::Mechanic(crate::ast::Mechanic::Crew(n)) => Some(format!("crew {n}")),
+        Ability::Mechanic(crate::ast::Mechanic::Evolve) => Some("evolve".to_string()),
         _ => crate::format::granted_mechanic(a),
     }
 }
@@ -29377,6 +29833,12 @@ fn quoted_with(
     lookup: &dyn Lookup,
 ) -> String {
     let mut holder = card.blank();
+    // An emblem's grant to lands names the land: "Mountains you control
+    // have '{T}: This land deals 1 damage to any target.'" (Koth of the
+    // Hammer).
+    if card.kind == Kind::Emblem && types == [CardType::Land] {
+        holder.kind = Kind::Card;
+    }
     holder.name.clone_from(&card.name);
     holder.types = types.to_vec();
     holder.subtypes = subtypes.iter().map(|s| (*s).to_string()).collect();
@@ -32584,6 +33046,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "• Khans — At the beginning of ...".
         Ability::DuringYourTurn(ability) => {
             let text = ability_text(card, ability, lookup);
+            // "Prevent all damage that would be dealt to Gideon Blackblade
+            // during your turn." (a planeswalker's turn last).
+            if card.types.contains(&CardType::Planeswalker)
+                && let Some(who) = text
+                    .strip_prefix("Prevent all damage that would be dealt to ")
+                    .and_then(|r| r.strip_suffix('.'))
+            {
+                return format!(
+                    "Prevent all damage that would be dealt to {who} during your turn."
+                );
+            }
             format!("During your turn, {}", lowercase_first(&text))
         }
         Ability::Labeled { label, ability }

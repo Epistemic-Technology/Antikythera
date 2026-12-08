@@ -3446,7 +3446,8 @@ impl Fmt {
                     match (*tapped, *attacking) {
                         (true, true) => " tapped and attacking",
                         (true, false) => " tapped",
-                        _ => "",
+                        (false, true) => " attacking",
+                        (false, false) => "",
                     }
                 );
                 if *it_has {
@@ -7454,6 +7455,10 @@ pub fn filter(f: &Filter) -> String {
 #[allow(clippy::too_many_lines)] // one clause per qualifier
 fn filter_one(f: &Filter) -> String {
     let mut words: Vec<String> = Vec::new();
+    // `static plural every land: ...`: the static's own word comes first.
+    if f.plural {
+        words.push("plural".to_string());
+    }
     if f.all_word {
         words.push("every".to_string());
     } else if f.all {
@@ -7461,9 +7466,6 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.each {
         words.push("each".to_string());
-    }
-    if f.plural {
-        words.push("plural".to_string());
     }
     if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
         words.push("unchosen".to_string());
@@ -7776,8 +7778,10 @@ fn filter_one(f: &Filter) -> String {
     if !f.keywords.is_empty() {
         words.push(format!("with {}", keywords(&f.keywords)));
     }
-    if !f.not_keywords.is_empty() {
-        words.push(format!("without {}", keywords(&f.not_keywords)));
+    // `without flying without islandwalk`: the parser takes one keyword
+    // after each `without`.
+    for k in &f.not_keywords {
+        words.push(format!("without {}", keyword_name(*k)));
     }
     if f.named_first
         && let Some(r) = f.same

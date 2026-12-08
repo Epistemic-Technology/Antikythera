@@ -6547,7 +6547,11 @@ impl Compiler<'_> {
                     && matches!(to, Recipient::Source | Recipient::SourceNamed)
                     && types.contains(&antikythera_core::card::CardType::Creature)
                     && !*in_addition
-                    && ability.is_none();
+                    && ability.is_none()
+                    // "Sarkhan becomes a legendary 4/4 red Dragon creature
+                    // ..." (Sarkhan, the Dragonspeaker): no longer a
+                    // planeswalker (CR 205.1a).
+                    && supertype.is_none();
                 // Its planeswalker types stay with the card type (CR
                 // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
                 let subtypes = if still_planeswalker

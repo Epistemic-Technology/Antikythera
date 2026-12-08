@@ -15944,7 +15944,16 @@ impl CardPool {
     fn register(&mut self, a: AbilityDef) -> AbilityId {
         let id = AbilityId(u32::try_from(self.abilities.len()).expect("too many abilities"));
         let effects = a.all_effects();
-        self.asks.push(effects.iter().any(|e| e.asks()));
+        // A token that chooses as it enters ("create a 1/1 red and green
+        // Dragon creature token with flying and devour 2", Dragon
+        // Broodmother, CR 702.82a) asks as the ability resolves.
+        self.asks.push(effects.iter().any(|e| {
+            e.asks()
+                || matches!(e, Effect::CreateToken { token, .. } if self
+                    .defs
+                    .get(token.0 as usize)
+                    .is_some_and(|d| d.flags().has_enters_choice()))
+        }));
         self.static_layers.push(match &a {
             AbilityDef::Static(sa) => sa.parts.iter().fold(0, |m, p| m | p.layer().bit()),
             _ => 0,
