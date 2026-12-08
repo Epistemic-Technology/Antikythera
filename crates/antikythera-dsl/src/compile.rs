@@ -3536,7 +3536,6 @@ impl Compiler<'_> {
                 Box::new(self.count_expr(&crate::ast::CountExpr::Party)),
                 4,
             ),
-            StaticCond::YouHaveLess(w) => StaticCondition::OpponentHasMore(*w),
             StaticCond::YourLibraryAtLeast(n) => StaticCondition::YourLibraryAtLeast(*n),
             StaticCond::AnyGraveyardAtLeast { n, .. } => StaticCondition::AnyGraveyardAtLeast(*n),
             StaticCond::EachPlayerLifeAtMost(n) => StaticCondition::EachPlayerLifeAtMost(*n),
@@ -3565,7 +3564,10 @@ impl Compiler<'_> {
             }
             StaticCond::CreaturesDied { n, who } => at_least(TurnEvent::Died, *who, *n),
             StaticCond::OpponentMoreLands => StaticCondition::OpponentMoreLands,
-            StaticCond::OpponentHasMore(w) => StaticCondition::OpponentHasMore(*w),
+            // `YouHaveLess` is the same condition worded from your side.
+            StaticCond::OpponentHasMore(w) | StaticCond::YouHaveLess(w) => {
+                StaticCondition::OpponentHasMore(*w)
+            }
             StaticCond::PlayerHand { who, n, at_most } => StaticCondition::PlayerHand {
                 who: *who,
                 n: *n,
@@ -11725,13 +11727,14 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
             "\"there are N cards in exile\" is judged where it is read, not by a static ability's layers",
         ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
-        StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
-        StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
-        StaticCondition::YouDefending => Some("a static ability has no attacker"),
+        StaticCondition::YouControlGreaterMv { .. }
+        | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
         StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",
         ),
-        StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
+        StaticCondition::DefenderMostLife | StaticCondition::YouDefending => {
+            Some("a static ability has no attacker")
+        }
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",
         ),
