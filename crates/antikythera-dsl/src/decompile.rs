@@ -2182,6 +2182,7 @@ impl Decompiler<'_> {
                         pick: m.pick.as_ref().map(|p| (p.n, p.by.map(r), p.chosen)),
                         counters: m.counters.map(|(k, n)| (k, n, false)),
                         and_or: false,
+                        library: m.library.map(r),
                     })
                 }),
             },

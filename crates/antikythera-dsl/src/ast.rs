@@ -2298,6 +2298,11 @@ pub struct SearchMore {
     /// `search Aura card andor Equipment card`: the slots joined with
     /// "and/or" ("an Aura card and/or an Equipment card", Axgard Armory).
     pub and_or: bool,
+    /// `search library of target opponent creature card to battlefield
+    /// that card then`: "Search target opponent's library for a creature
+    /// card and put that card onto the battlefield under your control.
+    /// Then that player shuffles." (Bribery): another player's library.
+    pub library: Option<Recipient>,
 }
 
 /// How a search's "different names" prints.

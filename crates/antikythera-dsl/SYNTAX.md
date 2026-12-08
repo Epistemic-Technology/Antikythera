@@ -4564,7 +4564,10 @@ activated ability that only adds mana is a mana ability and resolves at
 once, CR 605), `keep mana add {R}{R}{R}{G}{G}{G}` ("Add {R}{R}{R}{G}{G}{G}.
 Until end of turn, you don't lose this mana as steps and phases end.": the
 mana that sentence adds stays in the pool as steps end, until the cleanup
-step ends, the player's other mana taken to be spent first; CR 500.4),
+step ends, the player's other mana taken to be spent first; CR 500.4;
+`that player does keep mana add {G}{G}{G}` is "That player adds
+{G}{G}{G}. Until end of turn, they don't lose this mana as steps and
+phases end.", that player's mana, Shizuko, Caller of Autumn),
 `keep red mana this turn` ("Until end of turn, you don't lose unspent red
 mana as steps and phases end.": all the controller's red mana stays as
 each step ends this turn, until the cleanup step), `add each color among permanent you control` ("For each color among
@@ -4662,6 +4665,26 @@ King). `that player may search count that many exiled this way, basic
 land card to battlefield tapped that card` ("That player may search their
 library for that many basic land cards, put those cards onto the
 battlefield tapped, then shuffle.", Settle the Wreckage).
+`search library of target opponent, creature card to battlefield that
+card then` searches another player's library (CR 701.19; a comma ends
+the player): "Search target opponent's library for a creature card and
+put that card onto the battlefield under your control. Then that player
+shuffles." (Bribery). The searcher chooses and may fail to find; a card
+put onto the battlefield is the searcher's, one put into a graveyard
+goes to its owner's (`to graveyard`, "put them into their graveyard",
+Life's Finale), and `to exile` / `to exile face down` exile it ("exile
+it face down", the searcher may look at it: Praetor's Grasp's `may play
+that card remains` after it). That library is the one shuffled, and it
+is not "searching their library" for a search trigger. Without `then`,
+"Search target player's library for up to three cards, exile them, then
+that player shuffles." (Sadistic Sacrament, also inside `instead`);
+with `up to count where Swamp you control,` the count prints "for up to
+X cards, where X is the number of Swamps you control, and exile them"
+(Nightmare Incursion); `unshuffled` prints only "... and exile it." for
+a `then that player shuffles` sentence later, and `mana value of it`
+after one exiled card is that card's (Seek: "You gain life equal to its
+mana value. Then that player shuffles."). Other destinations, a searcher
+other than you, `may`, `reveal` and the rarer search parts are refused.
 `card named "X"` names
 another card by its name (`card named "X" or named "Y"`: "a card named X
 or Y", either name) (also without `library or graveyard`: "Search

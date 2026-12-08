@@ -9940,6 +9940,19 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .text
                     .replacen(" cards, ", &format!(" cards, where X is {phrase}, "), 1);
             }
+            // "Search target player's library for up to X cards, where X
+            // is the number of Swamps you control, and exile them."
+            // (Nightmare Incursion).
+            CountStyle::Where
+                if matches!(e, Effect::Search { .. }) && c.text.contains(" cards and ") =>
+            {
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                c.text = c.text.replacen(
+                    " cards and ",
+                    &format!(" cards, where X is {phrase}, and "),
+                    1,
+                );
+            }
             // "Target player draws 2ˣ cards."
             CountStyle::Where if count.expr == crate::ast::CountExpr::TwoToX => {
                 c.text = c.text.replacen("X ", "2ˣ ", 1);
@@ -19196,6 +19209,51 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             more,
             ..
         } => {
+            // "Search target opponent's library for a creature card and
+            // put that card onto the battlefield under your control. Then
+            // that player shuffles." (Bribery); without `then`, "Search
+            // target player's library for up to three cards, exile them,
+            // then that player shuffles." (Sadistic Sacrament).
+            if let Some(l) = more.as_ref().and_then(|m| m.library) {
+                let one = *count == Num::N(1) && !*up_to;
+                let whose = possessive(&ctx.subj(l));
+                let what = search_what(e, ctx);
+                let pron = match (one, *that_card) {
+                    (true, true) => "that card",
+                    (true, false) => "it",
+                    (false, true) => "those cards",
+                    (false, false) => "them",
+                };
+                let put = match to {
+                    antikythera_core::card::SearchTo::Battlefield { tapped } => format!(
+                        "put {pron} onto the battlefield{} under your control",
+                        if *tapped { " tapped" } else { "" }
+                    ),
+                    antikythera_core::card::SearchTo::Graveyard => {
+                        format!("put {pron} into their graveyard")
+                    }
+                    antikythera_core::card::SearchTo::ExileFaceDown => {
+                        format!("exile {pron} face down")
+                    }
+                    _ => format!("exile {pron}"),
+                };
+                // `unshuffled`: "Search target opponent's library for a
+                // card and exile it." (Seek: a `that player shuffles`
+                // sentence follows).
+                if more
+                    .as_ref()
+                    .is_some_and(|m| m.wording == crate::ast::SearchWording::Unshuffled)
+                {
+                    return Clause::imperative(format!(
+                        "search {whose} library for {what} and {put}"
+                    ));
+                }
+                return Clause::imperative(if *old {
+                    format!("search {whose} library for {what} and {put}. Then that player shuffles")
+                } else {
+                    format!("search {whose} library for {what}, {put}, then that player shuffles")
+                });
+            }
             // The rarer forms, and the sentence wordings.
             if more.as_ref().is_some_and(|m| {
                 !m.slots.is_empty()
@@ -22684,7 +22742,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body
                 .replace("your hand", "their hand")
                 .replace("your library", "their library")
-                .replace("your graveyard", "their graveyard");
+                .replace("your graveyard", "their graveyard")
+                // "That player adds {G}{G}{G}. Until end of turn, they
+                // don't lose this mana as steps and phases end." (Shizuko).
+                .replace(". Until end of turn, you don't lose this mana", ". Until end of turn, they don't lose this mana");
             let third = |v: &str| -> String {
                 match v {
                     "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"

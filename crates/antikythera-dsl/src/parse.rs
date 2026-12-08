@@ -19554,6 +19554,12 @@ impl P {
             }),
             "search" | "searches" => {
                 let mut more = crate::ast::SearchMore::default();
+                // `search library of target opponent ...`: "Search target
+                // opponent's library for ..." (Bribery); a comma ends the
+                // player.
+                if self.eat_words(&["library", "of"]) {
+                    more.library = Some(self.player_recipient_until_comma()?);
+                }
                 // `search graveyard, hand, or library ...`: "your
                 // graveyard, hand, and/or library" (`graveyard, hand or
                 // library` without the serial comma); `graveyard, hand,
@@ -19844,6 +19850,16 @@ impl P {
                 } else {
                     crate::ast::SearchWording::Plain
                 };
+                // "Search target opponent's library for a card and exile
+                // it. You gain life equal to its mana value." (Seek): `mana
+                // value of it` is the exiled card's.
+                if more.library.is_some()
+                    && count == Num::N(1)
+                    && !up_to
+                    && to == antikythera_core::card::SearchTo::Exile
+                {
+                    self.exiled_chosen = true;
+                }
                 let more = (more != crate::ast::SearchMore::default()).then(|| Box::new(more));
                 Ok(Effect::Search {
                     filter,
@@ -21159,6 +21175,17 @@ impl P {
                     that: false,
                 },
             });
+        }
+        // In a spell, after one card exiled by the resolution: "Search
+        // target opponent's library for a card and exile it. You gain
+        // life equal to its mana value." (Seek).
+        if !self.in_trigger
+            && self.exiled_chosen
+            && stat == Stat::ManaValue
+            && at(0).as_deref() == Some("it")
+        {
+            self.pos += len + 1;
+            return Some(CountExpr::CardManaValue(crate::ast::CardWord::Its));
         }
         if self.in_trigger && at(0).as_deref() == Some("it") {
             // After a target, its stat ("you lose life equal to its mana
@@ -22821,6 +22848,29 @@ impl P {
         } else {
             None
         }
+    }
+
+    /// A recipient that ends at the next comma, which is eaten
+    /// (`search library of target opponent, creature card ...`: the
+    /// filter after it would otherwise read as the target's).
+    fn player_recipient_until_comma(&mut self) -> R<Recipient> {
+        let Some(off) = self.toks[self.pos..]
+            .iter()
+            .position(|t| t.tok == Tok::Comma)
+        else {
+            return self.unexpected("`,` after the player");
+        };
+        let end = self.pos + off;
+        let rest = self.toks.split_off(end);
+        let r = self.recipient();
+        let done = self.pos == end;
+        self.toks.extend(rest);
+        let r = r?;
+        if !done {
+            return self.unexpected("`,` after the player");
+        }
+        self.pos += 1;
+        Ok(r)
     }
 
     fn recipient(&mut self) -> R<Recipient> {

@@ -4482,6 +4482,10 @@ impl Fmt {
                 more,
             } => {
                 let searcher = who.map(|w| self.recipient(w, t));
+                let library = more
+                    .as_ref()
+                    .and_then(|m| m.library)
+                    .map(|r| self.recipient(r, t));
                 let picker = more
                     .as_ref()
                     .and_then(|m| m.pick)
@@ -4496,6 +4500,9 @@ impl Fmt {
                     (false, true) => "searches ",
                     (false, false) => "search ",
                 });
+                if let Some(l) = &library {
+                    let _ = write!(t, "library of {l}, ");
+                }
                 let zones = more
                     .as_ref()
                     .map_or(crate::ast::SearchZones::Library, |m| m.zones);

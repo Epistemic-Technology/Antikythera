@@ -3914,6 +3914,15 @@ pub struct SearchMore {
     /// with these counters (CR 122.6).
     #[serde(default)]
     pub counters: Option<(CounterKind, Num)>,
+    /// "Search target opponent's library for a creature card and put that
+    /// card onto the battlefield under your control. Then that player
+    /// shuffles." (Bribery, CR 701.19): the searcher looks through this
+    /// player's library instead of their own; that library is the one
+    /// shuffled. A card put onto the battlefield enters under the
+    /// searcher's control; one put into a graveyard or exiled goes to its
+    /// owner's.
+    #[serde(default)]
+    pub library: Option<Recipient>,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with

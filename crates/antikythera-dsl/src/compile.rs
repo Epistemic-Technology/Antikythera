@@ -6479,6 +6479,45 @@ impl Compiler<'_> {
                     "`search library or graveyard` and `card named \"...\"` find one card for a hand or the battlefield",
                 );
             }
+            // "Search target opponent's library ...": what is found goes
+            // onto the battlefield under the searcher's control, into its
+            // owner's graveyard, or into exile; nothing else.
+            Effect::Search {
+                to,
+                who,
+                may,
+                reveal,
+                graveyard,
+                name,
+                more: Some(m),
+                ..
+            } if m.library.is_some()
+                && (!matches!(
+                    to,
+                    antikythera_core::card::SearchTo::Battlefield { .. }
+                        | antikythera_core::card::SearchTo::Graveyard
+                        | antikythera_core::card::SearchTo::Exile
+                        | antikythera_core::card::SearchTo::ExileFaceDown
+                ) || who.is_some()
+                    || *may
+                    || *reveal
+                    || *graveyard
+                    || name.is_some()
+                    || **m
+                        != crate::ast::SearchMore {
+                            library: m.library,
+                            wording: m.wording,
+                            ..crate::ast::SearchMore::default()
+                        }
+                    || !matches!(
+                        m.wording,
+                        crate::ast::SearchWording::Plain | crate::ast::SearchWording::Unshuffled
+                    )) =>
+            {
+                return self.err(
+                    "`search library of <player>` finds cards for the battlefield, a graveyard or exile, with nothing more",
+                );
+            }
             Effect::Search {
                 count,
                 up_to,
@@ -6525,6 +6564,7 @@ impl Compiler<'_> {
                                 chosen,
                             }),
                         counters: m.counters.map(|(k, n, _)| (k, n)),
+                        library: m.library.map(r),
                     })
                 });
                 out.push(CoreEffect::Search {
