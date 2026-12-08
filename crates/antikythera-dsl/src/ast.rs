@@ -7356,12 +7356,14 @@ pub enum Effect {
     /// `remove all hatchling counters from this worded all of them`:
     /// `RemoveCounters` of every counter of that kind, worded after a
     /// condition that counted them: `all of them` "remove all of them"
-    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror).
+    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror),
+    /// `them all` "remove them all" (Strixhaven Stadium, `them_all`).
     /// Wording only.
     RemoveAllWorded {
         kind: CounterKind,
         to: Recipient,
         all: bool,
+        them_all: bool,
     },
     /// `keyword counters haste, flying from target 1`: "If that creature
     /// has haste and Super-Adaptoid doesn't, put a haste counter on

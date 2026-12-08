@@ -2225,6 +2225,13 @@ impl GameState {
                     (crate::card::DamageVictim::YouOrYours, Target::Object(o)) => {
                         self.objects.get(*o).is_some_and(|o| o.controller == w.controller)
                     }
+                    (crate::card::DamageVictim::EnchantedPlayer, Target::Player(p)) => {
+                        self.attached_player_of(w.source) == Some(*p)
+                    }
+                    (crate::card::DamageVictim::AnotherPlayer, Target::Player(p)) => {
+                        *p != w.controller
+                    }
+                    (crate::card::DamageVictim::Any, _) => true,
                     _ => false,
                 };
                 if !damaged {
@@ -2249,7 +2256,12 @@ impl GameState {
                     .then_some(l.object.controller)?
                 };
                 let player = match (to, target) {
-                    (crate::card::DamageVictim::Opponent, Target::Player(p)) => *p,
+                    (
+                        crate::card::DamageVictim::Opponent
+                        | crate::card::DamageVictim::AnotherPlayer
+                        | crate::card::DamageVictim::EnchantedPlayer,
+                        Target::Player(p),
+                    ) => *p,
                     _ => controller,
                 };
                 Some((Some(*source), Some(player)))
@@ -2308,6 +2320,12 @@ impl GameState {
                         let obj = self.objects.get(*o)?;
                         let creature = self.characteristics(*o).is_some_and(|c| c.is_creature());
                         (creature || *to == crate::card::DamageTo::Any)
+                            .then_some((Some(*o), Some(obj.controller)))
+                    }
+                    (crate::card::DamageTo::Planeswalker, Target::Object(o)) => {
+                        let obj = self.objects.get(*o)?;
+                        self.characteristics(*o)
+                            .is_some_and(|c| c.is_planeswalker())
                             .then_some((Some(*o), Some(obj.controller)))
                     }
                     _ => None,

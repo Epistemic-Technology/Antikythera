@@ -157,7 +157,7 @@ impl GameState {
                     }
                 })
                 .count(),
-            TaxScope::Enchanted { attack: true, .. } => {
+            TaxScope::Enchanted { attack: true, .. } | TaxScope::This { attack: true, .. } => {
                 set.iter().filter(|(id, _)| Some(*id) == attached).count()
             }
             _ => 0,
@@ -175,7 +175,7 @@ impl GameState {
             return 0;
         }
         self.combat_tax(|scope, _, attached| match scope {
-            TaxScope::Enchanted { block: true, .. } => {
+            TaxScope::Enchanted { block: true, .. } | TaxScope::This { block: true, .. } => {
                 usize::from(blocks.iter().any(|(b, _)| Some(*b) == attached))
             }
             TaxScope::EnchantedBlocked => {
@@ -204,7 +204,8 @@ impl GameState {
 
     /// The taxes of every `AbilityDef::CombatTax` on the battlefield whose
     /// condition holds: `creatures(scope, its controller, what its source
-    /// is attached to)` creatures each, at its rate.
+    /// is attached to, or itself for `TaxScope::This`)` creatures each, at
+    /// its rate.
     fn combat_tax(&self, creatures: impl Fn(TaxScope, PlayerId, Option<ObjId>) -> usize) -> u32 {
         let mut total = 0u32;
         for src in self.battlefield.iter().copied() {
@@ -221,7 +222,14 @@ impl GameState {
                 {
                     continue;
                 }
-                let n = creatures(t.scope, o.controller, o.attached_to);
+                // The creature the tax is about: the enchanted one, or
+                // the source itself.
+                let about = if matches!(t.scope, TaxScope::This { .. }) {
+                    Some(src)
+                } else {
+                    o.attached_to
+                };
+                let n = creatures(t.scope, o.controller, about);
                 if n == 0 {
                     continue;
                 }
@@ -1119,6 +1127,16 @@ impl GameState {
                 .copied()
                 .filter(|b| self.is_creature_on_battlefield(*b))
                 .collect();
+            // "You may have this creature assign its combat damage as
+            // though it weren't blocked" (CR 510.1c-d): its controller
+            // chooses, blocked or not by live creatures.
+            if a.blocked
+                && c.has(Keyword::AssignsAsUnblocked)
+                && self.attack_target_live(a).is_some()
+            {
+                queue.push(a.id);
+                continue;
+            }
             if !a.blocked {
                 if let Some(target) = self.attack_target_live(a) {
                     assigned.push(DamageAssignment {
@@ -1307,7 +1325,8 @@ impl GameState {
             }
             out.push(canonical);
         }
-        out.into_iter()
+        let mut out: Vec<Vec<(Target, u32)>> = out
+            .into_iter()
             .map(|parts| {
                 recipients
                     .iter()
@@ -1316,7 +1335,23 @@ impl GameState {
                     .filter(|(_, amt)| *amt > 0)
                     .collect()
             })
-            .collect()
+            .collect();
+        // "as though it weren't blocked": all of it to what it attacks,
+        // offered last (the usual division stays the default).
+        if a.blocked
+            && c.has(Keyword::AssignsAsUnblocked)
+            && let Some(t) = self.attack_target_live(&a)
+        {
+            if out.is_empty() {
+                // No live blockers and no trample: the usual is none.
+                out.push(Vec::new());
+            }
+            let all = vec![(t, power)];
+            if !out.contains(&all) {
+                out.push(all);
+            }
+        }
+        out
     }
 
     /// CR 510.2: all combat damage is dealt simultaneously.

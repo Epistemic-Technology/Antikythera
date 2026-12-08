@@ -411,6 +411,12 @@ pub enum Keyword {
     /// to pay a beam me up cost (`CardDef::beam_me_up`). A restriction
     /// kept with the keywords.
     CantBeBeamedUp,
+    /// "You may have this creature assign its combat damage as though it
+    /// weren't blocked." (Thorn Elemental, CR 510.1c-d): blocked, its
+    /// controller may assign all its combat damage to the player,
+    /// planeswalker or battle it's attacking instead of dividing it among
+    /// its blockers.
+    AssignsAsUnblocked,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -706,7 +712,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 85] = [
+    pub const ALL: [Keyword; 86] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -792,6 +798,7 @@ impl Keyword {
         Keyword::CantBeSuspected,
         Keyword::CantBeAttacked,
         Keyword::CantBeBeamedUp,
+        Keyword::AssignsAsUnblocked,
     ];
 
     /// The keyword as Oracle prints it.
@@ -881,6 +888,7 @@ impl Keyword {
             Keyword::CantBeSuspected => "can't become suspected",
             Keyword::CantBeAttacked => "can't be attacked",
             Keyword::CantBeBeamedUp => "can't be beamed up",
+            Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -5279,6 +5287,10 @@ pub enum TaxScope {
     /// block unless their controller pays {1} for each of those
     /// creatures", Archangel of Tithes): each blocker's controller pays.
     Blocking,
+    /// The creature with the ability itself, attacking and/or blocking
+    /// ("This creature can't attack or block unless you pay {2}.", Qal
+    /// Sisma Behemoth): its controller pays.
+    This { attack: bool, block: bool },
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
@@ -11550,6 +11562,14 @@ pub enum DamageVictim {
     This,
     /// "an opponent", "another player".
     Opponent,
+    /// "enchanted player" (Curse of Stalked Prey): the player the source,
+    /// a Curse, is attached to.
+    EnchantedPlayer,
+    /// "another player" (Night Dealings): any player but the controller.
+    AnotherPlayer,
+    /// No recipient named ("Whenever a noncreature source you control
+    /// deals damage", Tamanoa): any player or permanent.
+    Any,
 }
 
 /// What a `TriggerSpec::Acts` trigger watches.
@@ -11836,6 +11856,9 @@ pub enum DamageTo {
     /// target opponent. Whenever a creature you control deals combat
     /// damage to that player this turn, ..."), that player only.
     ThatPlayer,
+    /// "to a planeswalker" (Zagras, Thief of Heartbeats): the planeswalker
+    /// is the triggering object ("that planeswalker").
+    Planeswalker,
 }
 
 impl TriggerSpec {
