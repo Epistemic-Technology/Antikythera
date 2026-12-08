@@ -3358,7 +3358,7 @@ impl Decompiler<'_> {
             TriggerSpec::LeavesWithoutDying(o) => Trigger::LeavesWithoutDying(self.trigger_obj(o)),
             TriggerSpec::ExiledWhileCrafting => Trigger::ExiledWhileCrafting,
             TriggerSpec::ReturnedToHand(o) => Trigger::ReturnedToHand(self.trigger_obj(o)),
-            TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o)),
+            TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o), false),
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
             TriggerSpec::BlockPair {
                 what,
@@ -3372,6 +3372,7 @@ impl Decompiler<'_> {
                 blocks: *blocks,
                 blocked: *blocked,
                 any: *any,
+                other_first: false,
             },
             TriggerSpec::DealsCombatDamageToPlayer(o) => {
                 Trigger::DealsCombatDamageToPlayer(self.trigger_obj(o))

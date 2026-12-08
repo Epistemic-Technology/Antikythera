@@ -2921,6 +2921,17 @@ impl<'a> Ctx<'a> {
             }
             Recipient::DefendingPlayer => "the player or planeswalker it's attacking".to_string(),
             Recipient::DefendingPlayerWord => "defending player".to_string(),
+            // "Whenever this creature is dealt combat damage, you gain that
+            // much life and attacking player loses that much life." (Souls
+            // of the Faultless).
+            Recipient::AttackingPlayer
+                if matches!(
+                    self.trigger,
+                    Some(Trigger::DealtCombatDamage(TriggerObj::This))
+                ) =>
+            {
+                "attacking player".to_string()
+            }
             Recipient::AttackingPlayer => "the attacking player".to_string(),
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::EachPlayer => "each player".to_string(),
@@ -3344,7 +3355,7 @@ impl<'a> Ctx<'a> {
             matches!(
                 t,
                 Trigger::Dies(TriggerObj::Filter(f))
-                    | Trigger::DiesOrExiled(TriggerObj::Filter(f))
+                    | Trigger::DiesOrExiled(TriggerObj::Filter(f), _)
                     | Trigger::DealtDamageAtLeast(TriggerObj::Filter(f), _)
                     | Trigger::DealtDamage(TriggerObj::Filter(f))
                     | Trigger::DealtCombatDamage(TriggerObj::Filter(f))
@@ -5203,6 +5214,17 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         let _ = match r {
             crate::ast::CombatRef::BlockingThis => write!(s, " blocking {this}"),
             crate::ast::CombatRef::BlockingIt => write!(s, " blocking it"),
+            crate::ast::CombatRef::ThatsBlockingIt => {
+                write!(
+                    s,
+                    " {}",
+                    if plural_form {
+                        "that are blocking it"
+                    } else {
+                        "that's blocking it"
+                    }
+                )
+            }
             crate::ast::CombatRef::BlockedByThis => write!(s, " {this} is blocking"),
             crate::ast::CombatRef::BlockedByIt => write!(s, " it's blocking"),
             crate::ast::CombatRef::BlockingOrBlockedByThis => {
@@ -16201,6 +16223,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "defending player sacrifices a creature of their choice that's
+            // blocking it" (Labyrinth Raptor).
+            if *who != Recipient::You
+                && filter.combat_with == Some(crate::ast::CombatRef::ThatsBlockingIt)
+            {
+                let g = Filter {
+                    combat_with: None,
+                    ..filter.clone()
+                };
+                let what = some(*count, &g);
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} {what} of their choice that's blocking it",
+                        ctx.verb(*who, "sacrifices", "sacrifice"),
+                    ),
+                );
+            }
             let mut what = some(*count, filter);
             // "an artifact and a land of their choice".
             if let Some(b) = and {
@@ -20810,6 +20851,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             have_you,
         } => {
             let you = *who == Recipient::You;
+            // "defending player may have you draw a card. If they do, ..."
+            // (Shakedown Heavy).
+            let defending = *who == Recipient::DefendingPlayerWord;
             // "If the player does, they may copy this spell and may choose
             // a new target for that copy." (Chain Lightning): the player
             // of the "may" before.
@@ -20875,7 +20919,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 body
             };
-            ctx.player_did = true;
+            if defending {
+                ctx.they_paid = true;
+            } else {
+                ctx.player_did = true;
+            }
             let have = if *have_you { "have you " } else { "" };
             Clause::imperative(format!("{who} may {have}{}", body.trim_end_matches('.')))
         }
@@ -22890,6 +22938,13 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             .replace("until end of turn", "until end of combat")
             .replace("this turn", "this combat");
     }
+    // "Until your next turn, creatures your opponents control attack each
+    // combat if able." (The Akroan War): the requirement outlasts a turn.
+    if s.lasting == Some(antikythera_core::card::Lasting::YourNextTurn) {
+        out = out
+            .replace("attack this turn if able", "attack each combat if able")
+            .replace("attacks this turn if able", "attacks each combat if able");
+    }
     // "Until end of turn, target creature ... can attack as though it
     // didn't have defender." (The Pride of Hull Clade): the duration
     // already said.
@@ -23493,6 +23548,23 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             .replacen("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
+            // "Whenever you discard one or more artifact cards" (Urza,
+            // Powerstone Prodigy).
+            Trigger::Discards { whose, filter: f } => format!(
+                "whenever {} one or more {} cards",
+                crate::format::discards_words(*whose),
+                card_filter_phrase(f, ctx.card)
+            ),
+            // "Whenever one or more +1/+1 counters are put on one or more
+            // Humans you control" (Cloaked Cadet).
+            Trigger::CountersPut {
+                obj: TriggerObj::Filter(f),
+                kind,
+            } => format!(
+                "whenever one or more {} counters are put on one or more {}",
+                counter_name(*kind),
+                controller_first(f, filter_phrase(f, ctx.card, true))
+            ),
             Trigger::PutIntoGraveyard(f) => format!(
                 "whenever one or more {} cards are put into your graveyard from anywhere",
                 card_filter_phrase(f, ctx.card)
@@ -23571,6 +23643,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 obj,
                 kind: CounterKind::Any,
             } => format!("whenever a counter is put on {}", trigger_subject(obj, ctx)),
+            // "Whenever a +1/+1 counter is put on this creature" (Fathom
+            // Mage): once for each counter.
+            Trigger::CountersPut { obj, kind } => format!(
+                "whenever {} is put on {}",
+                with_article(&format!("{} counter", counter_name(*kind))),
+                trigger_subject(obj, ctx)
+            ),
             Trigger::YouPutCounters { obj, kind, .. } => format!(
                 "whenever you put {} on {}",
                 with_article(&format!(
@@ -23618,6 +23697,48 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 ctx.source_mentioned = false;
             }
             format!("{a} and {b}")
+        }
+        // "Whenever you cast a black spell or a Swamp you control enters",
+        // "When a player casts a spell or a creature attacks", "Whenever
+        // Jerren enters or another nontoken Human you control dies",
+        // "Whenever an opponent sacrifices a nontoken permanent or discards
+        // a permanent card" (a shared subject printed once).
+        // "Whenever you cycle this card or cycle another card while this
+        // enchantment is on the battlefield" (Astral Drift).
+        Trigger::EitherOr(a, b)
+            if matches!(**a, Trigger::Cycles { this: true, .. })
+                && matches!(
+                    **b,
+                    Trigger::Cycles {
+                        another: true,
+                        or_discard: false,
+                        ..
+                    }
+                ) =>
+        {
+            ctx.source_mentioned = true;
+            format!(
+                "whenever you cycle this card or cycle another card while {} is on the battlefield",
+                this_ref(ctx.card)
+            )
+        }
+        Trigger::EitherOr(a, b) => {
+            let a = trigger_text(a, ctx, next);
+            let b = trigger_text(b, ctx, next);
+            let head = if a.starts_with("when ") && b.starts_with("when ") {
+                "when"
+            } else {
+                "whenever"
+            };
+            let ra = a.split_once(' ').map_or(a.as_str(), |(_, r)| r);
+            let rb = b.split_once(' ').map_or(b.as_str(), |(_, r)| r);
+            let (wa, wb): (Vec<&str>, Vec<&str>) = (ra.split(' ').collect(), rb.split(' ').collect());
+            let k = wa.iter().zip(&wb).take_while(|(x, y)| x == y).count();
+            if k >= 2 && k < wb.len() {
+                format!("{head} {ra} or {}", wb[k..].join(" "))
+            } else {
+                format!("{head} {ra} or {rb}")
+            }
         }
         // "When this creature enters or dies", "Whenever this creature
         // enters or attacks": the subject printed once.
@@ -24006,15 +24127,32 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::LeavesBatch { filter: f, dies } => format!(
             "whenever one or more {} {}",
             controller_first(f, filter_phrase(f, ctx.card, true)),
-            if *dies {
+            // "Whenever one or more artifacts and/or creatures you control
+            // are put into a graveyard from the battlefield" (Seer of
+            // Stolen Sight): only creatures die (CR 700.4). ("one or more
+            // other creatures and/or artifacts you control die", G'raha
+            // Tia: creatures named first.)
+            if *dies
+                && !f.types.contains(&CardType::Creature)
+                && f.any_types.first() != Some(&CardType::Creature)
+                && f.types
+                    .iter()
+                    .chain(&f.any_types)
+                    .any(|t| *t != CardType::Creature)
+            {
+                "are put into a graveyard from the battlefield"
+            } else if *dies {
                 "die"
             } else {
                 "leave the battlefield"
             }
         ),
-        Trigger::DiesOrExiled(o) => {
+        Trigger::DiesOrExiled(o, from_bf) => {
             let dies = trigger_text(&Trigger::Dies(o.clone()), ctx, next);
-            format!("{dies} or is put into exile")
+            format!(
+                "{dies} or is put into exile{}",
+                if *from_bf { " from the battlefield" } else { "" }
+            )
         }
         Trigger::Dies(o @ TriggerObj::ThisOr(_)) => {
             format!("whenever {} dies", trigger_subject(o, ctx))
@@ -24339,12 +24477,29 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::Blocks(TriggerObj::This) => format!("whenever {} blocks", this(ctx)),
+        // "Whenever a creature with deathtouch blocks or becomes blocked by
+        // this creature" (Mirror Shield).
+        Trigger::BlockPair {
+            obj,
+            other,
+            other_first: true,
+            ..
+        } => {
+            let s = format!(
+                "whenever {} blocks or becomes blocked by {}",
+                filter_a(other, ctx.card),
+                trigger_subject(obj, ctx)
+            );
+            ctx.source_mentioned = false;
+            s
+        }
         Trigger::BlockPair {
             obj,
             other,
             blocks,
             blocked,
             any,
+            ..
         } => {
             let who = if *any {
                 // "by one or more blue and/or black creatures" (CR
@@ -30848,6 +31003,25 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 // "if that creature has greater power or toughness than
                 // this creature" (Evolving Adaptive).
+                Some(crate::ast::TrigCond::ItIs(i)) => match i {
+                    crate::ast::ItIs::Filter(f) => {
+                        let _ = write!(
+                            out,
+                            ", if it's {}",
+                            with_article(&filter_phrase(f, card, false))
+                        );
+                    }
+                    crate::ast::ItIs::Pt(p, t) => {
+                        let _ = write!(out, ", if that creature is {p}/{t}");
+                    }
+                    crate::ast::ItIs::HasCounters(k) => {
+                        let _ = write!(
+                            out,
+                            ", if it has one or more {} counters on it",
+                            counter_name(*k)
+                        );
+                    }
+                },
                 Some(crate::ast::TrigCond::OutstatsThat) => {
                     let _ = write!(
                         out,
@@ -31242,12 +31416,39 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 text = "sacrifice a permanent for each 1 life you lost.".to_string();
             }
             out.push_str(&mana_trigger_body(trigger, text, card));
-            if matches!(condition, Some(crate::ast::TrigCond::InGraveyardIf)) {
+            // "Whenever an opponent sacrifices a nontoken permanent or
+            // discards a permanent card, you may put that card from a
+            // graveyard onto the battlefield under your control." (Tergrid,
+            // God of Fright): a sacrificed permanent or a discarded card.
+            if matches!(trigger, Trigger::EitherOr(a, b)
+                if matches!(**a, Trigger::Sacrifices(_) | Trigger::Sacrificed { .. })
+                    || matches!(**b, Trigger::Discards { .. }))
+            {
                 out = out.replacen(
-                    "this card from your graveyard to your hand",
-                    "this card to your hand",
+                    "put that card onto the battlefield",
+                    "put that card from a graveyard onto the battlefield",
                     1,
                 );
+            }
+            if matches!(condition, Some(crate::ast::TrigCond::InGraveyardIf)) {
+                // "At the beginning of your upkeep, if this card is in your
+                // graveyard, you may pay 1 life. If you do, return it to
+                // your hand." (Master of Death): a step names no other
+                // object.
+                let back = if matches!(trigger, Trigger::BeginningOfStep { .. }) {
+                    "it to your hand"
+                } else {
+                    "this card to your hand"
+                };
+                out = out
+                    .replacen("this card from your graveyard to your hand", back, 1)
+                    // "..., you may put this card on top of your library."
+                    // (Moss-Pit Skeleton).
+                    .replacen(
+                        "this card from your graveyard on top of your library",
+                        "this card on top of your library",
+                        1,
+                    );
             }
             match limit {
                 antikythera_core::card::TurnLimit::None => {}
@@ -34034,8 +34235,19 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     }
     let alone_pair = card.keywords.contains(&Keyword::CantAttackAlone)
         && card.keywords.contains(&Keyword::CantBlockAlone);
+    // "This creature attacks or blocks each combat if able." (Iron Golem).
+    let must_pair =
+        card.keywords.contains(&Keyword::MustAttack) && card.keywords.contains(&Keyword::MustBlock);
     for k in &card.keywords {
-        if alone_pair && *k == Keyword::CantBlockAlone
+        if must_pair && *k == Keyword::MustAttack {
+            lines.push(format!(
+                "{} attacks or blocks each combat if able.",
+                capitalize(&this_ref(card))
+            ));
+            continue;
+        }
+        if (must_pair && *k == Keyword::MustBlock)
+            || alone_pair && *k == Keyword::CantBlockAlone
             || (flash_first && *k == Keyword::Flash)
             || (devoid_first && *k == Keyword::Devoid)
             || *k == Keyword::Rebound

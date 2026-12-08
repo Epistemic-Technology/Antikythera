@@ -4172,6 +4172,15 @@ fn chapter_copies(trigger: &TriggerSpec, event: &Event) -> usize {
             },
             Event::CountersRemoved { n, .. },
         ) => *n as usize,
+        // "Whenever a +1/+1 counter is put on this creature" (Fathom Mage):
+        // once for each counter (the `Any` kind is the older wording of
+        // "one or more counters").
+        (TriggerSpec::Each(inner), Event::CountersAdded { n, .. })
+            if matches!(&**inner, TriggerSpec::CountersPut { kind, .. }
+                if *kind != crate::card::CounterKind::Any) =>
+        {
+            *n as usize
+        }
         _ => 1,
     }
 }

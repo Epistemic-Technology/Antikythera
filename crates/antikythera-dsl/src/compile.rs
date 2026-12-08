@@ -2589,7 +2589,9 @@ impl Compiler<'_> {
                 use crate::ast::CombatRef;
                 use antikythera_core::card::CombatWith;
                 match r {
-                    CombatRef::BlockingThis | CombatRef::BlockingIt => CombatWith::Blocking,
+                    CombatRef::BlockingThis
+                    | CombatRef::BlockingIt
+                    | CombatRef::ThatsBlockingIt => CombatWith::Blocking,
                     CombatRef::BlockedByThis | CombatRef::BlockedByIt => CombatWith::BlockedBy,
                     CombatRef::BlockingOrBlockedByThis | CombatRef::BlockingOrBlockedByIt => {
                         CombatWith::BlockingOrBlockedBy
@@ -8527,7 +8529,7 @@ impl Compiler<'_> {
             Trigger::Dies(o) | Trigger::PutInGraveyard { obj: o, .. } => {
                 TriggerSpec::Dies(self.trigger_obj(o))
             }
-            Trigger::DiesOrExiled(o) => TriggerSpec::DiesOrExiled(self.trigger_obj(o)),
+            Trigger::DiesOrExiled(o, _) => TriggerSpec::DiesOrExiled(self.trigger_obj(o)),
             Trigger::EveryStep(step) => TriggerSpec::BeginningOfStep {
                 step: *step,
                 whose: Who::Any,
@@ -8612,6 +8614,7 @@ impl Compiler<'_> {
                 blocks,
                 blocked,
                 any,
+                ..
             } => TriggerSpec::BlockPair {
                 what: self.trigger_obj(obj),
                 other: self.filter(other),
@@ -8954,7 +8957,7 @@ impl Compiler<'_> {
             Trigger::Or { first, second, .. } => {
                 TriggerSpec::Either(Box::new((self.trigger(first), self.trigger(second))))
             }
-            Trigger::Either(a, b) => {
+            Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
                 TriggerSpec::Either(Box::new((self.trigger(a), self.trigger(b))))
             }
         }
@@ -9631,7 +9634,9 @@ impl Compiler<'_> {
             // "Whenever a creature is put into a graveyard" means from
             // anywhere, a card from a hand or library too; it compiles to a
             // dies trigger, right only for what can be only on the
-            // battlefield ("enchanted artifact").
+            // battlefield ("enchanted artifact"; "Whenever a permanent you
+            // control is put into a graveyard", Aetherworks Marvel: only a
+            // permanent is a permanent).
             Ability::Triggered {
                 trigger:
                     Trigger::PutInGraveyard {
@@ -9639,7 +9644,9 @@ impl Compiler<'_> {
                         from_battlefield: false,
                     },
                 ..
-            } if !f.enchanted => {
+            } if !f.enchanted
+                && (!f.types.is_empty() || !f.any_types.is_empty() || !f.subtypes.is_empty()) =>
+            {
                 return self.err(
                     "`is put into a graveyard` without `from the battlefield` would mean from anywhere; only `enchanted ...` may omit it",
                 );
@@ -9693,6 +9700,26 @@ impl Compiler<'_> {
                     Some(crate::ast::TrigCond::HadCounter { .. }) => {
                         Some(antikythera_core::card::Condition::TriggerHadCounters)
                     }
+                    Some(crate::ast::TrigCond::ItIs(what)) => {
+                        let f = match what {
+                            crate::ast::ItIs::Filter(f) => self.filter(f),
+                            crate::ast::ItIs::Pt(power, toughness) => ObjFilter {
+                                power: Some((antikythera_core::card::Cmp::Exactly, *power)),
+                                toughness: Some((antikythera_core::card::Cmp::Exactly, *toughness)),
+                                ..ObjFilter::default()
+                            },
+                            crate::ast::ItIs::HasCounters(kind) => {
+                                let mut f = ObjFilter::default();
+                                f.status.counter =
+                                    Some(antikythera_core::card::CounterQual::Kind(*kind));
+                                f
+                            }
+                        };
+                        Some(antikythera_core::card::Condition::Static(
+                            self.pool
+                                .intern_condition(antikythera_core::card::StaticCondition::TriggerIs(f)),
+                        ))
+                    }
                     Some(crate::ast::TrigCond::Outstats | crate::ast::TrigCond::OutstatsThat) => {
                         Some(antikythera_core::card::Condition::Evolves)
                     }
@@ -9742,6 +9769,13 @@ impl Compiler<'_> {
                         Some(antikythera_core::card::Condition::Static(
                             self.pool.intern_condition(c),
                         ))
+                    }
+                    // Two events joined with "or": no wording says which
+                    // event a `while` is about.
+                    Some(crate::ast::TrigCond::While(_))
+                        if matches!(trigger, crate::ast::Trigger::EitherOr(..)) =>
+                    {
+                        return self.err("`while` after two events joined with `or`");
                     }
                     // "When this enters and whenever this attacks while
                     // saddled": the condition is the second event's.

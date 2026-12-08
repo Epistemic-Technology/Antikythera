@@ -5436,14 +5436,19 @@ impl P {
                             ..
                         }
                         | Trigger::Dies(TriggerObj::This)
-                        | Trigger::DiesOrExiled(TriggerObj::This)
+                        | Trigger::DiesOrExiled(TriggerObj::This, _)
                         | Trigger::Leaves(TriggerObj::This)
                         | Trigger::TurnedFaceUp(TriggerObj::This)
                         | Trigger::CastThis { .. }
                 );
                 self.no_trigger_amount = no_trigger_amount(&trigger);
                 if when && !crate::format::natural_when(&trigger) {
-                    trigger = Trigger::When(Box::new(trigger));
+                    trigger = match trigger {
+                        // "When a player casts a spell or a creature
+                        // attacks": the first event's word.
+                        Trigger::EitherOr(a, b) => Trigger::EitherOr(Box::new(Trigger::When(a)), b),
+                        t => Trigger::When(Box::new(t)),
+                    };
                 }
                 // "attacks while saddled", "attacks while you control two
                 // or more artifacts": a trigger condition, not an
@@ -5525,6 +5530,25 @@ impl P {
                         "this",
                     ]) {
                         Some(crate::ast::TrigCond::OutstatsThat)
+                    } else if self.eat_word("it's") {
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
+                            Box::new(self.filter()?),
+                        )))
+                    } else if self.at_words(&["that", "creature", "is"])
+                        && let Some(Tok::Pt {
+                            power,
+                            toughness,
+                            signed: false,
+                        }) = self.peek_at(3).cloned()
+                    {
+                        self.pos += 4;
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Pt(
+                            i16::try_from(power).unwrap_or(0),
+                            i16::try_from(toughness).unwrap_or(0),
+                        )))
+                    } else if self.eat_words(&["it", "has", "one", "or", "more"]) {
+                        let k = self.counter_kind()?;
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::HasCounters(k)))
                     } else if self.at_word("its")
                         && let Some(c) = self.its_stat()?
                     {
@@ -23197,7 +23221,7 @@ impl P {
                         && matches!(after.as_deref(), Some("power" | "toughness" | "mana" | "total")))
                     // "target creature that's one or more colors".
                     || (matches!(next.as_deref(), Some("that's"))
-                        && matches!(after.as_deref(), Some("one" | "attacking")))
+                        && matches!(after.as_deref(), Some("one" | "attacking" | "blocking")))
                     || next.as_deref().and_then(card_type).is_some()
                     || (matches!(next.as_deref(), Some("spell" | "spells"))
                         && !ws.ends_with(&["spell"]))
@@ -24730,6 +24754,13 @@ impl P {
                     f.combat_with = Some(r);
                     self.pos += n;
                 }
+                // "target creature that's blocking it" (Arc Spitter).
+                "that's"
+                    if f.combat_with.is_none() && self.at_words(&["that's", "blocking", "it"]) =>
+                {
+                    f.combat_with = Some(crate::ast::CombatRef::ThatsBlockingIt);
+                    self.pos += 3;
+                }
                 // "a Vehicle crewed by this creature this turn".
                 "crewed" if f.combat_with.is_none() && self.at_words(&["crewed", "by", "this"]) => {
                     f.combat_with = Some(crate::ast::CombatRef::CrewedByThis);
@@ -25394,7 +25425,9 @@ impl P {
         // `whenever a creature dies`: the article is the older wording.
         let article = matches!(self.word_at(0).as_deref(), Some("a" | "an"));
         let mut f = self.filter()?;
-        if article && self.at_word("dies") {
+        if article
+            && (self.at_word("dies") || self.at_words(&["is", "put", "into", "a", "graveyard"]))
+        {
             f.article = true;
         }
         // "a creature you control or a creature spell you control becomes
@@ -25420,6 +25453,7 @@ impl P {
             blocks,
             blocked,
             any,
+            other_first: false,
         })
     }
 
@@ -25440,6 +25474,17 @@ impl P {
                 second = Trigger::When(Box::new(second));
             }
             return Ok(Trigger::Either(Box::new(first), Box::new(second)));
+        }
+        // "Whenever you cast a black spell or a Swamp you control enters"
+        // (Staff of the Death Magus): two events joined with "or".
+        if self.at_words(&["or", "when"]) || self.at_words(&["or", "whenever"]) {
+            self.pos += 1;
+            let when = self.at_word("when");
+            let mut second = self.trigger_one()?;
+            if when && !crate::format::natural_when(&second) {
+                second = Trigger::When(Box::new(second));
+            }
+            return Ok(Trigger::EitherOr(Box::new(first), Box::new(second)));
         }
         // "Whenever this creature transforms into Ashling, Rimebound and at
         // the beginning of your first main phase": one ability, an event
@@ -25719,6 +25764,23 @@ impl P {
         ]) {
             let your_turn = self.eat_words(&["during", "your", "turn"]);
             return Ok(Trigger::OpponentsDealtCombatDamage { your_turn });
+        }
+        // "Whenever a +1/+1 counter is put on this creature" (Fathom
+        // Mage): once for each counter of that kind.
+        if matches!(self.peek(), Some(Tok::Pt { .. }))
+            || self.word_at(1).as_deref() == Some("counter")
+        {
+            let before = self.pos;
+            // (`counter_kind` takes the word "counter" too.)
+            if let Ok(kind) = self.counter_kind()
+                && self.eat_words(&["put", "on", "this"])
+            {
+                return Ok(Trigger::Each(Box::new(Trigger::CountersPut {
+                    obj: TriggerObj::This,
+                    kind,
+                })));
+            }
+            self.pos = before;
         }
         // CR 702.55b: "When the creature this card haunts dies".
         if !whenever && self.eat_words(&["haunted", "dies"]) {
@@ -26089,6 +26151,17 @@ impl P {
             (&["an", "opponent", "discards"][..], Who::Opponents),
         ] {
             if self.eat_words(words) {
+                // "Whenever you discard one or more artifact cards" (Urza,
+                // Powerstone Prodigy): once for the cards discarded
+                // together (CR 603.2c).
+                if self.eat_words(&["one", "or", "more"]) {
+                    let filter = self.filter()?;
+                    self.expect_word("cards")?;
+                    return Ok(Trigger::Batch(Box::new(Trigger::Discards {
+                        whose,
+                        filter,
+                    })));
+                }
                 let filter = if self.eat_words(&["a", "card"]) {
                     Filter::default()
                 } else {
@@ -26523,6 +26596,13 @@ impl P {
             let kind = self.counter_kind()?;
             self.eat_word("counters");
             self.expect_words(&["put", "on"])?;
+            // "Whenever one or more +1/+1 counters are put on one or more
+            // Humans you control" (Cloaked Cadet): once for the permanents
+            // they're put on together (CR 603.2c).
+            if self.eat_words(&["one", "or", "more"]) {
+                let obj = TriggerObj::Filter(self.filter()?);
+                return Ok(Trigger::Batch(Box::new(Trigger::CountersPut { obj, kind })));
+            }
             let obj = if self.eat_word("this") {
                 TriggerObj::This
             } else {
@@ -26609,7 +26689,18 @@ impl P {
             }
             // "one or more other creatures die", "... leave the
             // battlefield" (CR 603.10a).
-            if self.eat_word("die") {
+            if self.eat_word("die")
+                || self.eat_words(&[
+                    "are",
+                    "put",
+                    "into",
+                    "a",
+                    "graveyard",
+                    "from",
+                    "the",
+                    "battlefield",
+                ])
+            {
                 return Ok(Trigger::LeavesBatch {
                     filter: f,
                     dies: true,
@@ -26936,7 +27027,11 @@ impl P {
         let first = self.trigger_verb(obj.clone(), whenever)?;
         // "this enters or dies", "this enters or attacks": one ability,
         // two events of the same object.
-        if first == Trigger::Enters(TriggerObj::This) && self.eat_word("or") {
+        if first == Trigger::Enters(TriggerObj::This)
+            && !self.at_words(&["or", "when"])
+            && !self.at_words(&["or", "whenever"])
+            && self.eat_word("or")
+        {
             // CR 702.55b: "When this creature enters or the creature it
             // haunts dies".
             if !whenever && self.eat_words(&["haunted", "dies"]) {
@@ -26989,8 +27084,11 @@ impl P {
             });
         }
         // "Whenever a Detective you control enters or is turned face up".
+        // "Whenever another artifact you control enters or leaves the
+        // battlefield" (Sludge Strider).
         if let Trigger::Enters(TriggerObj::Filter(_)) = &first
-            && self.at_words(&["or", "is", "turned", "face", "up"])
+            && (self.at_words(&["or", "is", "turned", "face", "up"])
+                || self.at_words(&["or", "leaves", "the", "battlefield"]))
         {
             self.pos += 1;
             let second = self.trigger_verb(obj, whenever)?;
@@ -27143,7 +27241,8 @@ impl P {
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;
-                Ok(Trigger::DiesOrExiled(obj))
+                let from_bf = self.eat_words(&["from", "battlefield"]);
+                Ok(Trigger::DiesOrExiled(obj, from_bf))
             }
             "dies" => Ok(Trigger::Dies(obj)),
             // CR 701.27: "transforms into <this face>".
@@ -27311,6 +27410,25 @@ impl P {
                     return Ok(Trigger::AttacksYou { obj, planeswalkers });
                 }
                 Ok(Trigger::Attacks(obj))
+            }
+            // "Whenever a creature with deathtouch blocks or becomes blocked
+            // by this creature" (Mirror Shield).
+            "blocks"
+                if matches!(obj, TriggerObj::Filter(_))
+                    && self.at_words(&["or", "becomes", "blocked", "by", "this"]) =>
+            {
+                self.pos += 5;
+                let TriggerObj::Filter(f) = obj else {
+                    unreachable!("matched above")
+                };
+                Ok(Trigger::BlockPair {
+                    obj: TriggerObj::This,
+                    other: Box::new(f),
+                    blocks: true,
+                    blocked: true,
+                    any: false,
+                    other_first: true,
+                })
             }
             "blocks" if self.at_words(&["or", "becomes", "blocked"]) => {
                 self.pos += 3;
@@ -29629,7 +29747,9 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         | Trigger::GainsLife { .. }
         | Trigger::OneOrMoreAttack(..)
         | Trigger::AttacksWithFilter { .. } => false,
-        Trigger::Either(a, b) => no_trigger_amount(a) && no_trigger_amount(b),
+        Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
+            no_trigger_amount(a) && no_trigger_amount(b)
+        }
         Trigger::CastsSpell { .. }
         | Trigger::CastsFiltered { .. }
         | Trigger::CastThis { .. }
@@ -29661,7 +29781,9 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::Batch(t)
         | Trigger::Each(t)
         | Trigger::OnNextTurn(t) => no_trigger_object(t),
-        Trigger::Either(a, b) => no_trigger_object(a) && no_trigger_object(b),
+        Trigger::Either(a, b) | Trigger::EitherOr(a, b) => {
+            no_trigger_object(a) && no_trigger_object(b)
+        }
         Trigger::State(_)
         | Trigger::EveryStep(_)
         | Trigger::EachPlayersEndStep
