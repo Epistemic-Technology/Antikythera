@@ -27209,7 +27209,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         let p = filter_phrase(filter, card, true);
         // `static plural creature: loses all abilities`: "Creatures lose
         // all abilities." (Dress Down) rather than "All creatures ...".
-        if (bare && !(filter.plural && !each)) || filter.all {
+        if (bare && (!filter.plural || each)) || filter.all {
             (format!("All {p}"), true)
         } else {
             (capitalize(&p), true)

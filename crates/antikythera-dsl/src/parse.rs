@@ -1144,10 +1144,7 @@ impl P {
     /// the negations printed after the noun (`Filter::except_for`).
     fn except_list(&mut self, f: &mut Filter, other: bool) -> R<()> {
         self.pos += 2;
-        loop {
-            let Some(Tok::Word(x)) = self.peek_at(0) else {
-                break;
-            };
+        while let Some(Tok::Word(x)) = self.peek_at(0) {
             let x = x.clone();
             if let Some(t) = card_type(&x) {
                 f.not_types.push(t);

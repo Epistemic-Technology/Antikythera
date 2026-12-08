@@ -7100,6 +7100,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         _ if shares => "",
         Some(crate::ast::SameRef::ManaValueAtMostPower) => " with mana value at most this power",
         Some(crate::ast::SameRef::LesserManaValue) => " with lesser mana value",
+        Some(crate::ast::SameRef::NotNamedThis) => " not named this",
         Some(_) => " named this",
         None => "",
     };
