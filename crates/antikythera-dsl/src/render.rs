@@ -1306,6 +1306,22 @@ fn cost_spells_subject(f: &Filter, card: &Card) -> String {
     {
         return format!("Spells{}", of_chosen(c));
     }
+    // "Creature spells of the chosen type cost {2} less to cast." (Urza's
+    // Incubator): the choice after "spells" too.
+    if let Some(c) = f.chosen
+        && f.or.is_none()
+    {
+        let rest = cost_spells_subject(
+            &Filter {
+                chosen: None,
+                ..f.clone()
+            },
+            card,
+        );
+        if rest.ends_with(" spells") {
+            return format!("{rest}{}", of_chosen(c));
+        }
+    }
     let second = |s: String, keep_case: bool| if keep_case { s } else { lowercase_first(&s) };
     if let Some(alt) = &f.or {
         let (b, a) = crate::format::factor_qualifiers(f, alt);
@@ -1348,6 +1364,14 @@ fn cost_spells_subject(f: &Filter, card: &Card) -> String {
     // "Creature spells with flying you cast": the keyword quality follows
     // "spells".
     let subject = spells_subject(f, card);
+    // "Spells with flash you cast" (Cunning Nightbonder).
+    if !f.keywords.is_empty()
+        && let Some(quality) = subject
+            .strip_prefix("With ")
+            .and_then(|s| s.strip_suffix(" spells"))
+    {
+        return format!("Spells with {quality}");
+    }
     if !f.keywords.is_empty()
         && let Some(head) = subject.strip_suffix(" spells")
         && let Some((head, quality)) = head.split_once(" with ")
@@ -2420,9 +2444,25 @@ impl<'a> Ctx<'a> {
         // "target spell you don't control", "target spell an opponent
         // controls".
         let who = crate::format::spell_controller(&mut base_filter);
-        let base = card_filter_phrase(&base_filter, self.card);
+        let mut base = card_filter_phrase(&base_filter, self.card);
+        // "target instant spell you control with mana value 2 or less"
+        // (Izzet Guildmage): the mana value after the controller.
+        let mut tail = String::new();
+        if !who.is_empty() && base_filter.mana_value.is_some() && base_filter.or.is_none() {
+            let mut short = base_filter.clone();
+            short.mana_value = None;
+            short.status.mana_value_x = false;
+            let short = card_filter_phrase(&short, self.card);
+            if let Some(t) = base.strip_prefix(&short)
+                && t.starts_with(" with mana value")
+            {
+                tail = t.to_string();
+                base = short;
+            }
+        }
         let mut out = format!("target {}", spell_noun(&base));
         out.push_str(who);
+        out.push_str(&tail);
         if let Some(what) = targeting {
             // "that targets this creature".
             out.push_str(&crate::format::targeting_suffix(&what, |g| {
@@ -21577,6 +21617,7 @@ fn lowercase_first(s: &str) -> String {
                 | "Tapped"
                 | "Face-down"
                 | "Untapped"
+                | "Kicked"
                 | "Legendary"
                 | "Nonland"
                 | "Noncreature"
@@ -24105,7 +24146,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             {
                 return format!("whenever {who} a spell that's {what}{that}");
             }
-            format!("whenever {who} {}{that}", with_article(&spell_noun(&what)))
+            // "a creature spell of the chosen type" (Vanquisher's Banner).
+            let noun = with_article(&spell_noun(&what))
+                .replace(" of the chosen type spell", " spell of the chosen type");
+            format!("whenever {who} {noun}{that}")
         }
         Trigger::TurnedFaceUp(TriggerObj::This) => format!("when {} is turned face up", this(ctx)),
         Trigger::TurnedFaceUp(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
@@ -24211,6 +24255,11 @@ fn trigger_subject(o: &TriggerObj, ctx: &mut Ctx) -> String {
             if f.enchanted {
                 return format!("{} or {p}", this_ref(ctx.card));
             }
+            // "Whenever Syr Carah or an instant or sorcery spell you
+            // control deals damage": a spell is never the source itself.
+            if instant_sorcery_only(f) {
+                return format!("{} or {}", this_ref(ctx.card), with_article(p));
+            }
             // "Whenever High Perfect Morcant or another Elf you control
             // enters": a legendary source by name (CR 201.5).
             format!("{} or another {p}", this_ref(ctx.card))
@@ -24247,7 +24296,26 @@ fn trigger_filter_a(f: &Filter, card: &Card) -> String {
     if f.and_or {
         return s.replacen(" or ", " and/or ", 1);
     }
+    // "Whenever an instant or sorcery spell you control deals damage"
+    // (Blaze Commando): an instant or sorcery as a source is a spell.
+    if instant_sorcery_only(f) {
+        for t in ["instant or sorcery", "instant", "sorcery"] {
+            if s.contains(&format!("{t} you control")) {
+                return s.replacen(t, &format!("{t} spell"), 1);
+            }
+        }
+    }
     s
+}
+
+/// A filter of instants and sorceries alone ("instant or sorcery you
+/// control"): as a damage source, a spell (CR 120.1).
+fn instant_sorcery_only(f: &Filter) -> bool {
+    use antikythera_core::card::CardType as T;
+    let types = f.types.iter().chain(&f.any_types);
+    f.or.is_none()
+        && f.types.len() + f.any_types.len() > 0
+        && types.clone().all(|t| matches!(t, T::Instant | T::Sorcery))
 }
 
 /// A rendered filter with its "you control" moved before its "with ..."
@@ -24442,6 +24510,10 @@ fn chosen_source(f: &Filter, card: &Card) -> String {
     } else if let Some(i) = p.find("creature") {
         let j = i + "creature".len();
         format!("{} of your choice{}", &p[..j], &p[j..])
+    } else if p == "artifact" {
+        // "an artifact source of your choice" (Circle of Protection:
+        // Artifacts).
+        "artifact source of your choice".to_string()
     } else {
         format!("{p} of your choice")
     };
@@ -24633,7 +24705,37 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             Outcome::PreventNext(n),
         ) if !this_turn && r.then.is_empty() => {
             let n = digits(*n);
+            // "If a spell would deal damage to a permanent or player,
+            // prevent 1 damage that spell would deal to that permanent or
+            // player." (Plated Pegasus): every instant and sorcery.
+            if let Some(Affects::Objects(f)) = from
+                && matches!(to, Affects::Any)
+                && (Filter {
+                    any_types: Vec::new(),
+                    types: Vec::new(),
+                    ..f.clone()
+                }) == Filter::default()
+                && instant_sorcery_only(f)
+                && f.types.len() + f.any_types.len() == 2
+            {
+                return format!(
+                    "If a spell would deal damage to a permanent or player, prevent {n} damage \
+                     that spell would deal to that permanent or player."
+                );
+            }
             let by = match from {
+                // "If a source an opponent controls would deal damage to
+                // you" (Protection of the Hekma): a filter of no type is
+                // any source, a spell too.
+                Some(Affects::Objects(f))
+                    if f.types.is_empty()
+                        && f.any_types.is_empty()
+                        && f.subtypes.is_empty()
+                        && f.or.is_none()
+                        && !f.enchanted =>
+                {
+                    filter_a(f, ctx.card).replacen("a permanent", "a source", 1)
+                }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
                 None => "a source".to_string(),
@@ -24963,6 +25065,29 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     } else {
                         p.replacen(" you control", " source you control", 1)
                     };
+                    // "If a red or artifact source you control would deal
+                    // damage" (Mechanized Warfare): one noun for both.
+                    let by = match by
+                        .strip_prefix("a ")
+                        .and_then(|r| r.strip_suffix(" you control"))
+                        .and_then(|r| r.split_once(" source or "))
+                    {
+                        Some((a, b)) if !a.contains(' ') && !b.contains(' ') => {
+                            format!("a {a} or {b} source you control")
+                        }
+                        _ => by,
+                    };
+                    // "If any source you control would deal damage to a
+                    // permanent or player this turn" (Quest for Pure Flame).
+                    let by = if by == "a source you control"
+                        && to_text == "a permanent or player"
+                        && when.contains("this turn")
+                        && kind == "damage"
+                    {
+                        "any source you control".to_string()
+                    } else {
+                        by
+                    };
                     format!(
                         "If {by} would deal {kind} to {to_text}{when}, it deals {} instead.",
                         deals(&that)
@@ -24978,6 +25103,38 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!(
                         "If {by} would deal {kind} to {to_text}{when}, it deals double that damage{that} instead."
                     )
+                }
+                // "If a red instant or sorcery spell you control would deal
+                // damage, it deals double that damage instead." (Fire
+                // Servant); "If a red instant or sorcery spell you control
+                // or a red planeswalker you control would deal damage to a
+                // permanent or player, it deals that much damage plus 2 to
+                // that permanent or player instead." (Pyromancer's
+                // Gauntlet): an instant or sorcery source is a spell.
+                Some(Affects::Objects(f))
+                    if instant_sorcery_only(&Filter {
+                        or: None,
+                        alt_article: false,
+                        ..f.clone()
+                    }) =>
+                {
+                    let base = Filter {
+                        or: None,
+                        alt_article: false,
+                        ..f.clone()
+                    };
+                    let mut by = trigger_filter_a(&base, ctx.card);
+                    if let Some(alt) = &f.or {
+                        by = format!("{by} or {}", trigger_filter_a(alt, ctx.card));
+                    }
+                    if matches!(to, Affects::Any) && matches!(outcome, Outcome::Double) {
+                        format!("If {by} would deal {kind}{when}, it deals double that damage instead.")
+                    } else {
+                        format!(
+                            "If {by} would deal {kind} to {to_text}{when}, it deals {} instead.",
+                            deals(&that)
+                        )
+                    }
                 }
                 Some(f) => {
                     let by = match f {
@@ -26292,8 +26449,11 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         let mut f = filter.clone();
         f.who = None;
         let noun = filter_phrase(&f, card, false);
+        // "permanent spells you control and nonland permanent cards you
+        // own" (Encroaching Mycosynth): a land is never a spell.
+        let spell_noun = noun.strip_prefix("nonland ").unwrap_or(&noun);
         return format!(
-            "{} The same is true for {noun} spells you control and {noun} cards you own that aren't on the battlefield.",
+            "{} The same is true for {spell_noun} spells you control and {noun} cards you own that aren't on the battlefield.",
             static_text(filter, rest, card, lookup)
         );
     }
@@ -29312,7 +29472,16 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
     // CR 602.1.
     match cost.activators {
         Some(Who::Any) => out.push_str(" Any player may activate this ability."),
-        Some(Who::Opponents) => out.push_str(" Only your opponents may activate this ability."),
+        // "Only your opponents may activate this ability and only as a
+        // sorcery." (Detention Vortex): one sentence.
+        Some(Who::Opponents) => match out.strip_suffix(" Activate only as a sorcery.") {
+            Some(rest) => {
+                out = format!(
+                    "{rest} Only your opponents may activate this ability and only as a sorcery."
+                );
+            }
+            None => out.push_str(" Only your opponents may activate this ability."),
+        },
         _ => {}
     }
     out
@@ -29937,6 +30106,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "Equip {3}. This ability costs {1} less to activate for
                 // each other Equipment you control."
                 let reduce = reduce_text(cost, card);
+                // "Equip {3}\nThis Equipment's equip ability costs {2} less
+                // to activate if it targets a colorless creature." (Ghostfire
+                // Blade): a paragraph of its own.
+                if let Some(rest) = reduce.strip_prefix(" This ability costs ")
+                    && rest.contains(" if it targets ")
+                    && once.is_empty()
+                {
+                    return format!(
+                        "Equip {sub}{}\nThis Equipment's equip ability costs {rest}",
+                        cost.mana
+                    );
+                }
                 if !reduce.is_empty() {
                     return format!("Equip {sub}{}.{reduce}", cost.mana);
                 }
@@ -30805,12 +30986,36 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
             });
             let head = match cond {
-                Some(StaticCond::NotYourTurn) => "During turns other than yours, ",
-                Some(StaticCond::DuringYourTurn) => "During your turn, ",
-                _ => "",
+                Some(StaticCond::NotYourTurn) => "During turns other than yours, ".to_string(),
+                Some(StaticCond::DuringYourTurn) => "During your turn, ".to_string(),
+                // "As long as this creature is tapped, creature spells you
+                // cast cost {2} less to cast." (Centaur Omenreader).
+                // "Noncreature spells you cast cost {1} less to cast as long
+                // as there are three or more Lesson cards in your
+                // graveyard." (Gran-Gran): that condition after the cost.
+                Some(c)
+                    if !matches!(c, StaticCond::SpellNumber(_))
+                        && static_cond_text(c, card).starts_with("there are ") =>
+                {
+                    String::new()
+                }
+                Some(c) if !matches!(c, StaticCond::SpellNumber(_)) => {
+                    let t = static_cond_text(c, card);
+                    let t = match t.strip_prefix("it's ") {
+                        Some(rest) => format!("{} is {rest}", this_ref(card)),
+                        None => t,
+                    };
+                    format!("As long as {t}, ")
+                }
+                _ => String::new(),
             };
+            // "Spells your opponents cast during your turn cost {1} more to
+            // cast." (Paladin Class).
+            let opp_turn = *whose == Who::Opponents && *cond == Some(StaticCond::DuringYourTurn);
+            let head = if opp_turn { "" } else { head.as_str() };
             let whose = match whose {
                 Who::You => " you cast",
+                Who::Opponents if opp_turn => " your opponents cast during your turn",
                 Who::Opponents => " your opponents cast",
                 Who::Any => "",
             };
@@ -30869,6 +31074,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some((cmp, n)) => (f, format!(" with mana value {n}{}", cmp_words(cmp))),
                 None => (filter.clone(), String::new()),
             };
+            // "Creature spells you cast with power 4 or greater cost {2}
+            // less to cast." (Goreclaw, Terror of Qal Sisma).
+            if f.or.is_none()
+                && let Some((cmp, n)) = f.power.take()
+            {
+                mv.push_str(&format!(" with power {n}{}", cmp_words(cmp)));
+            }
             // "Permanent spells you cast that have an Adventure cost {1}
             // less to cast." (Beluna Grandsquall, CR 715.2a).
             if std::mem::take(&mut f.status.adventure) {
@@ -30910,9 +31122,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     format!("{head}{}", lowercase_first(&body))
                 };
             }
+            // "Spells your opponents cast with the chosen name cost {2} more
+            // to cast." (Anointed Peacekeeper): the name after who casts
+            // them.
+            let mut subject = cost_spells_subject(&f, card);
+            if subject == "Spells with the chosen name" && !whose.is_empty() {
+                subject = "Spells".to_string();
+                mv.insert_str(0, " with the chosen name");
+            }
+            let cond_tail = match cond {
+                Some(c) if !matches!(c, StaticCond::SpellNumber(_)) => {
+                    let t = static_cond_text(c, card);
+                    if t.starts_with("there are ") {
+                        format!(" as long as {t}")
+                    } else {
+                        String::new()
+                    }
+                }
+                _ => String::new(),
+            };
             let body = format!(
-                "{} {whose}{from}{mv} cost {{{amount}}} {more} to cast{per_text}.",
-                cost_spells_subject(&f, card),
+                "{subject} {whose}{from}{mv} cost {{{amount}}} {more} to cast{per_text}{cond_tail}."
             )
             .replace("  ", " ");
             if head.is_empty() {
@@ -30980,9 +31210,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 } else {
                     " you control"
                 };
+                // "Creature spells you control with power 5 or greater
+                // can't be countered." (Spellbreaker Behemoth): the
+                // qualities after the controller.
+                let mut f = filter.clone();
+                let mut tail = String::new();
+                if f.or.is_none() && !whose.is_empty() {
+                    if let Some((cmp, n)) = f.power.take() {
+                        tail = format!(" with power {n}{}", cmp_words(cmp));
+                    } else if !f.status.mana_value_x
+                        && let Some((cmp, n)) = f.mana_value.take()
+                    {
+                        tail = format!(" with mana value {n}{}", cmp_words(cmp));
+                    }
+                }
                 return format!(
-                    "{}{whose} can't be countered.",
-                    cost_spells_subject(filter, card)
+                    "{}{whose}{tail} can't be countered.",
+                    cost_spells_subject(&f, card)
                 );
             }
             let from = spell_from_text(*from);
@@ -31346,7 +31590,28 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Sunburst => "Sunburst".to_string(),
             crate::ast::Mechanic::Vanishing(0) => "Vanishing".to_string(),
             crate::ast::Mechanic::Vanishing(n) => format!("Vanishing {n}"),
-            crate::ast::Mechanic::CumulativeUpkeep(c) => format!("Cumulative upkeep {c}"),
+            // "Cumulative upkeep {R} or {G}" (Earthen Goo): one hybrid
+            // symbol per age counter is a choice of either color.
+            crate::ast::Mechanic::CumulativeUpkeep(c) => {
+                let s = c.to_string();
+                let b = s.as_bytes();
+                let color = |x: u8| b"WUBRG".contains(&x);
+                if b.len() == 5
+                    && b[0] == b'{'
+                    && color(b[1])
+                    && b[2] == b'/'
+                    && color(b[3])
+                    && b[4] == b'}'
+                {
+                    format!(
+                        "Cumulative upkeep {{{}}} or {{{}}}",
+                        char::from(b[1]),
+                        char::from(b[3])
+                    )
+                } else {
+                    format!("Cumulative upkeep {c}")
+                }
+            }
             crate::ast::Mechanic::Escape(c, n) => format!(
                 "Escape\u{2014}{c}, Exile {} other cards from your graveyard.",
                 count_words(Num::N(*n), "a")
@@ -33070,8 +33335,14 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             && let Some(rest) = text.strip_prefix("This spell costs ")
             && rest.contains(" less to cast if ")
         {
-            prev.pop();
-            let _ = write!(prev, " and {rest}");
+            // "... if you control a Spirit. It also costs {1} less to
+            // cast if you control an enchantment." (Geistlight Snare).
+            if matches!(a, Ability::CondCost { also: true, .. }) {
+                let _ = write!(prev, " It also costs {rest}");
+            } else {
+                prev.pop();
+                let _ = write!(prev, " and {rest}");
+            }
             continue;
         }
         lines.push(text);
@@ -33085,8 +33356,16 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.push(
             label
                 + &if card.flash_if_may && card.flash_if_named {
+                    // "As long as you control a green or blue permanent,
+                    // you may cast this spell as though it had flash."
+                    // (Hungering Yeti).
                     format!(
-                        "If {}, you may cast this spell as though it had flash.",
+                        "{} {}, you may cast this spell as though it had flash.",
+                        if card.flash_if_long {
+                            "As long as"
+                        } else {
+                            "If"
+                        },
                         static_cond_text(c, card)
                     )
                 } else if card.flash_if_may {
@@ -33109,8 +33388,16 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if card.flash_cleanup {
         lines.push(FLASH_CLEANUP.to_string());
     }
-    // "Cast this spell only during combat." (CR 601.3), first.
-    lines.splice(0..0, cast_only_text(card));
+    // "Cast this spell only during combat." (CR 601.3), first; after
+    // flash, though ("Flash\nTragic Backstory — Cast this spell only if a
+    // creature died this turn.", Grim Wanderer).
+    let flash_then_cast_only = card.keywords.first() == Some(&Keyword::Flash)
+        && card.cast_only.is_some()
+        && card.additional.is_none()
+        && card.kicker.is_none();
+    if !flash_then_cast_only {
+        lines.splice(0..0, cast_only_text(card));
+    }
     // Aftermath heads its half, before an additional cost (Start //
     // Finish).
     if card.keywords.contains(&Keyword::Aftermath) {
@@ -33124,6 +33411,19 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if devoid_first {
         lines.insert(0, keyword_line(card, Keyword::Devoid));
     }
+    // Flash, though, comes before the additional cost ("Flash\nAs an
+    // additional cost to cast this spell, behold a Kithkin and exile it.",
+    // Champion of the Clachan) and before kicker ("Flash\nKicker {2}{R}",
+    // Cleaving Skyrider).
+    let flash_first = (card.additional.is_some() || card.kicker.is_some())
+        && card.keywords.first() == Some(&Keyword::Flash);
+    if flash_first {
+        lines.push(keyword_line(card, Keyword::Flash));
+    }
+    if flash_then_cast_only {
+        lines.push(keyword_line(card, Keyword::Flash));
+        lines.extend(cast_only_text(card));
+    }
     if let Some(k) = &card.kicker {
         lines.push(format!("Kicker {k}"));
     }
@@ -33131,13 +33431,6 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if let Some(c) = &card.kicker_cost {
         let c = cost_text(c, &mut Ctx::new(card, lookup, &[]));
         lines.push(format!("Kicker\u{2014}{c}."));
-    }
-    // Flash, though, comes before the additional cost ("Flash\nAs an
-    // additional cost to cast this spell, behold a Kithkin and exile it.",
-    // Champion of the Clachan).
-    let flash_first = card.additional.is_some() && card.keywords.first() == Some(&Keyword::Flash);
-    if flash_first {
-        lines.push(keyword_line(card, Keyword::Flash));
     }
     // Oracle prints an additional cost before keywords ("... sacrifice a
     // creature or pay {1}{B}.\nMenace").
@@ -33185,7 +33478,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         && card.keywords.contains(&Keyword::CantBlockAlone);
     for k in &card.keywords {
         if alone_pair && *k == Keyword::CantBlockAlone
-            || (flash_first && *k == Keyword::Flash)
+            || ((flash_first || flash_then_cast_only) && *k == Keyword::Flash)
             || (devoid_first && *k == Keyword::Devoid)
             || *k == Keyword::Rebound
             || *k == Keyword::Cipher
@@ -33279,6 +33572,15 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         {
             text = bracket_removed(&text, &ability_text(card, cleaved, lookup));
         }
+        // "{G}: Choose one. Activate only once each turn.\n• ..."
+        // (Skinshifter): a modal activated ability's restriction follows
+        // its head.
+        if matches!(card.abilities[i], Ability::Activated { .. })
+            && let Some((head, modes)) = text.split_once(": Choose one \u{2014}\n")
+            && let Some(modes) = modes.strip_suffix(" Activate only once each turn.")
+        {
+            text = format!("{head}: Choose one. Activate only once each turn.\n{modes}");
+        }
         // "This land enters tapped. As it enters, choose a color." is one
         // line.
         // "{X}: ... Spend only black mana on X." after an activated ability
@@ -33345,6 +33647,28 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             // "Noble creatures you control and Lesson spells you control
             // have lifelink." (Lo and Li): the grant before it and this one
             // share their verb.
+            // "Spells you cast with mana value 5 or greater cost {1} less
+            // to cast and can't be countered." (Thryx, the Sudden Storm):
+            // the same spells, one sentence.
+            Ability::SpellsHave {
+                joined: true,
+                uncounterable: true,
+                ..
+            } => {
+                if let Some(last) = lines.last_mut()
+                    && let Some(head) = last.strip_suffix(" to cast.")
+                    && i > 0
+                    && let Ability::SpellsHave { filter: g, .. } = &card.abilities[i]
+                    && matches!(&card.abilities[i - 1],
+                        Ability::CostChange { filter: f, whose: Who::You, .. }
+                            if Filter { who: None, ..f.clone() } == *g)
+                {
+                    *last = format!("{head} to cast and can't be countered.");
+                    i += 1;
+                    continue;
+                }
+                false
+            }
             Ability::SpellsHave { joined: true, .. } => {
                 if let Some(last) = lines.last_mut()
                     && let Some((_, kws)) = text.rsplit_once(" have ")
@@ -33760,7 +34084,7 @@ pub fn normalize(text: &str) -> String {
             p.split_once(' ').is_some_and(|(w, rest)| {
                 matches!(
                     w.to_ascii_lowercase().as_str(),
-                    "ward" | "firebending" | "rampage" | "bushido"
+                    "ward" | "firebending" | "rampage" | "bushido" | "toxic"
                 ) && (rest.starts_with('{') && !rest.contains(' ')
                     || rest == "X"
                     || rest.chars().all(|c| c.is_ascii_digit()))

@@ -8470,7 +8470,20 @@ impl Compiler<'_> {
             TriggerObj::This => CoreTriggerObj::This,
             // "this creature or equipped creature" (reconfigure): the
             // source, or what it's attached to.
-            TriggerObj::ThisOr(f) if f.enchanted && f.or.is_none() => {
+            // "Syr Carah or an instant or sorcery spell you control": the
+            // filter can't match the source itself, so it's added.
+            TriggerObj::ThisOr(f)
+                if f.or.is_none()
+                    && (f.enchanted
+                        || (f.types.len() + f.any_types.len() > 0
+                            && f.types.iter().chain(&f.any_types).all(|t| {
+                                matches!(
+                                    t,
+                                    antikythera_core::card::CardType::Instant
+                                        | antikythera_core::card::CardType::Sorcery
+                                )
+                            }))) =>
+            {
                 let mut g = self.filter(f);
                 g.or = Some(Box::new(ObjFilter::this()));
                 CoreTriggerObj::Filter(g)
@@ -10040,6 +10053,13 @@ impl Compiler<'_> {
                 off_turn,
                 less_colors,
             } => {
+                // "The first kicked spell you cast each turn costs {1}
+                // less" (Vine Gecko): whether the spell is kicked isn't
+                // known to the cost change (`cost_change_applies` checks
+                // no cast state), so it would apply to every spell.
+                if filter.status.kicked {
+                    return self.err("a cost change can't name kicked spells");
+                }
                 let cond = cond.as_ref().map(|c| {
                     let c = self.static_cond(c);
                     self.pool.intern_condition(c)

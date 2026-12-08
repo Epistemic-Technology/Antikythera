@@ -388,6 +388,11 @@ pub struct Card {
     /// though it had flash." (Serpent of the Pass).
     pub flash_if_named: bool,
     pub flash_if_may: bool,
+    /// `flash first as long as <condition>`: "As long as you control a
+    /// green or blue permanent, you may cast this spell as though it had
+    /// flash." (Hungering Yeti); with `flash_if_may` and `flash_if_named`,
+    /// wording only.
+    pub flash_if_long: bool,
     /// `label "Spell mastery" flash first if ...`: the ability word before
     /// the flash permission ("Spell mastery — If there are two or more
     /// instant and/or sorcery cards in your graveyard, you may cast this
@@ -501,6 +506,7 @@ impl Card {
             flash_if: None,
             flash_if_may: false,
             flash_if_named: false,
+            flash_if_long: false,
             flash_label: None,
             cast_only_label: None,
             flash_cleanup: false,
@@ -2730,6 +2736,11 @@ pub enum Ability {
         /// first ("If you have 3 or less life, this spell costs {6} less to
         /// cast.", Avatar of Hope).
         first: bool,
+        /// `this spell costs {1} less also if ...`: after another
+        /// conditional reduction, a sentence of its own, "It also costs
+        /// {1} less to cast if you control an enchantment." (Geistlight
+        /// Snare; wording only).
+        also: bool,
     },
     /// `affinity for artifact`: "Affinity for artifacts" (CR 702.41), this
     /// spell costs {1} less for each such permanent you control.

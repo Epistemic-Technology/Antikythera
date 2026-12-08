@@ -124,7 +124,9 @@ fn format_inner(card: &Card) -> String {
         let _ = writeln!(out, "  {label}alternative cost {text}{late}");
     }
     if let Some(c) = &card.flash_if {
-        let how = if card.flash_if_may && card.flash_if_named {
+        let how = if card.flash_if_may && card.flash_if_named && card.flash_if_long {
+            "first as long as"
+        } else if card.flash_if_may && card.flash_if_named {
             "first if"
         } else if card.flash_if_may {
             "if"
@@ -11702,7 +11704,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 } else {
                     " you control"
                 };
-                let _ = writeln!(out, "{indent}spells{subject}{whose} can't be countered");
+                let joined = if *joined { " joined" } else { "" };
+                let _ = writeln!(
+                    out,
+                    "{indent}spells{subject}{whose} can't be countered{joined}"
+                );
                 return;
             }
             let from = spell_from(*from);
@@ -11755,6 +11761,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             cond,
             as_long_as,
             first,
+            also,
         } => {
             let _ = writeln!(
                 out,
@@ -11765,6 +11772,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "as long as"
                 } else if *first {
                     "first if"
+                } else if *also {
+                    "also if"
                 } else {
                     "if"
                 },

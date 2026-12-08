@@ -1287,7 +1287,7 @@ impl GameState {
             .get(src)
             .is_some_and(|o| o.zone == Zone::Battlefield);
         f.matches(src, ctl, &c, Some(source), Some(controller))
-            && (!f.needs_state() || (on_battlefield && self.status_ok(f, src)))
+            && (!f.needs_state_any() || (on_battlefield && self.status_ok(f, src)))
     }
 
     /// Whether damage (combat damage, with `combat`) dealt now can't be
