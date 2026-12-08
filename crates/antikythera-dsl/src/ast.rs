@@ -456,6 +456,8 @@ pub struct Card {
     /// controls causes you to discard this card, put it onto the
     /// battlefield instead of putting it into your graveyard."
     pub opponent_discard_enters: bool,
+    /// `discarded by opponent enters with 2 +1/+1 counters` (Dodecapod).
+    pub opponent_discard_counters: u8,
     /// `pronoun he`: how the text refers to the card after naming it.
     pub pronoun: Option<Pronoun>,
     /// `noun permanent`: the noun the card's text calls itself by ("When
@@ -559,6 +561,7 @@ impl Card {
             cast_only_label: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            opponent_discard_counters: 0,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -5652,6 +5655,10 @@ pub enum ThenWording {
     /// is prevented this way, ..." (New Way Forward; CR 603.12, the
     /// effects happen as the damage is prevented).
     When,
+    /// `if { ... }` after a prevention: "If damage is prevented this way,
+    /// Deflecting Palm deals that much damage to that source's
+    /// controller." (CR 615.5: part of the prevention effect).
+    IfPrevented,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -5675,6 +5682,10 @@ pub enum Replaces {
     GainLife {
         whose: Who,
     },
+    /// `a spell or ability causes its controller to gain life`: "If a
+    /// spell or ability would cause its controller to gain life, ..."
+    /// (Rain of Gore).
+    GainLifeByOwn,
     /// `an opponent loses life during your turn`: "If an opponent would
     /// lose life during your turn, ..." (`your_turn` sets the ability's
     /// condition).
@@ -5810,6 +5821,10 @@ pub enum DamageWording {
     /// `damage would be dealt to A` (a static replacement): "If A would be
     /// dealt damage, ..." (Unbreathing Horde).
     WouldBeDealt,
+    /// `damage from source S to A`: an instant or sorcery source named
+    /// "source", not "spell" ("If an instant or sorcery source you control
+    /// would deal damage ...", Pyromancer's Swath).
+    FromSource,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]

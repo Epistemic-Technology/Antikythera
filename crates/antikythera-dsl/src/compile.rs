@@ -1515,6 +1515,9 @@ impl Compiler<'_> {
         if card.opponent_discard_enters {
             b = b.opponent_discard_enters();
         }
+        if card.opponent_discard_counters > 0 {
+            b = b.opponent_discard_counters(card.opponent_discard_counters);
+        }
         // "secretly choose ..." (A Killer Among Us): the kept choice is
         // hidden.
         if format!("{:?}", card.abilities).contains("ChooseSecretly(") {
@@ -9376,6 +9379,7 @@ impl Compiler<'_> {
                 combat: *combat,
             },
             Replaces::GainLife { whose } => CoreReplaces::GainLife { whose: *whose },
+            Replaces::GainLifeByOwn => CoreReplaces::GainLifeByOwn,
             Replaces::LoseLife { whose, .. } => CoreReplaces::LoseLife { whose: *whose },
             Replaces::Draw {
                 whose,
@@ -9454,7 +9458,11 @@ impl Compiler<'_> {
                 O::TripleToThat | O::HalfDown | O::PreventAllBut(_) => {
                     matches!(replaces, CoreReplaces::Damage { .. })
                 }
-                O::LoseInstead => matches!(replaces, CoreReplaces::GainLife { .. }),
+                O::LoseInstead => matches!(
+                    replaces,
+                    CoreReplaces::GainLife { .. } | CoreReplaces::GainLifeByOwn
+                ),
+                _ if matches!(replaces, CoreReplaces::GainLifeByOwn) => false,
                 O::StealDraw => matches!(replaces, CoreReplaces::Draw { .. }),
                 O::Instead(_) => !matches!(replaces, CoreReplaces::EntersUncast { .. })
                     || replacement == O::Instead(antikythera_core::state::Zone::Exile),

@@ -235,6 +235,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         cast_only_label: None,
         flash_cleanup: def.flash_cleanup,
         opponent_discard_enters: def.opponent_discard_enters,
+        opponent_discard_counters: def.opponent_discard_counters,
         pronoun: None,
         self_noun: None,
         short_name: None,
@@ -3912,6 +3913,7 @@ impl Decompiler<'_> {
                     combat: *combat,
                 },
                 CoreReplaces::GainLife { whose } => Replaces::GainLife { whose: *whose },
+                CoreReplaces::GainLifeByOwn => Replaces::GainLifeByOwn,
                 CoreReplaces::LoseLife { whose } => Replaces::LoseLife {
                     whose: *whose,
                     your_turn: false,

@@ -5653,6 +5653,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.damaged_by_source {
         let _ = write!(s, " dealt damage by {} this turn", this_ref(card));
     }
+    // "a creature dealt damage by enchanted creature this turn" (Kumano's
+    // Blessing).
+    if f.status.damaged_by_attached {
+        s.push_str(" dealt damage by enchanted creature this turn");
+    }
     // "whose controller was dealt combat damage by this creature this turn".
     if f.status.controller_combat_damaged {
         let _ = write!(
@@ -27644,7 +27649,10 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
                     let by = damage_source(f, ctx);
                     format!("Prevent all {kind} that would be dealt{to}{turn} by {by}.")
                 }
-                (Some(f), DamageWording::Dealt | DamageWording::WouldBeDealt) => {
+                (
+                    Some(f),
+                    DamageWording::Dealt | DamageWording::WouldBeDealt | DamageWording::FromSource,
+                ) => {
                     let to = to_text(ctx);
                     let by = damage_source(f, ctx);
                     format!("Prevent all {kind} that would be dealt{to} by {by}{turn}.")
@@ -27990,7 +27998,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         (
             Replaces::Damage {
-                from, to, combat, ..
+                from,
+                to,
+                combat,
+                wording,
             },
             outcome @ (Outcome::Double
             | Outcome::Triple
@@ -28131,6 +28142,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     let mut by = trigger_filter_a(&base, ctx.card);
                     if let Some(alt) = &f.or {
                         by = format!("{by} or {}", trigger_filter_a(alt, ctx.card));
+                    }
+                    // "If an instant or sorcery source you control ..."
+                    // (Pyromancer's Swath).
+                    if *wording == DamageWording::FromSource {
+                        by = by.replacen(" spell", " source", 1);
                     }
                     if matches!(to, Affects::Any) && matches!(outcome, Outcome::Double) {
                         format!("If {by} would deal {kind}{when}, it deals double that damage instead.")
@@ -28347,6 +28363,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 _ => format!("If {subj} would lose life{when}, something else happens instead."),
             }
         }
+        // "If a spell or ability would cause its controller to gain life,
+        // that player loses that much life instead." (Rain of Gore).
+        (Replaces::GainLifeByOwn, _) => "If a spell or ability would cause its controller to gain life, that player loses that much life instead.".to_string(),
         (Replaces::GainLife { whose }, outcome) => {
             let (subj, obj) = match whose {
                 Who::You => ("you", "you"),
@@ -29160,10 +29179,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // CR 603.12: "When damage is prevented this way, New Way Forward
         // deals that much damage to that source's controller and you draw
         // that many cards."
-        if r.wording == crate::ast::ThenWording::When {
+        if matches!(
+            r.wording,
+            crate::ast::ThenWording::When | crate::ast::ThenWording::IfPrevented
+        ) {
             // `controller of that source`: the prevented damage's source.
             let then = then.replace("that creature's controller", "that source's controller");
-            out.push_str("When damage is prevented this way, ");
+            out.push_str(if r.wording == crate::ast::ThenWording::When {
+                "When damage is prevented this way, "
+            } else {
+                "If damage is prevented this way, "
+            });
             if then.starts_with(short_name(ctx.card)) {
                 out.push_str(&then);
             } else {
@@ -37013,6 +37039,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }
+                K::DiceAdvantage => "if you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll".to_string(),
                 K::LostManaBecomesColorless => {
                     "if you would lose unspent mana, that mana becomes colorless instead".to_string()
                 }
@@ -38072,11 +38099,16 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         i += 1;
     }
     if card.opponent_discard_enters {
-        lines.push(
+        // "... with two +1/+1 counters on it ..." (Dodecapod).
+        let with = match card.opponent_discard_counters {
+            0 => String::new(),
+            1 => " with a +1/+1 counter on it".to_string(),
+            n => format!(" with {} +1/+1 counters on it", number_word(u32::from(n))),
+        };
+        lines.push(format!(
             "If a spell or ability an opponent controls causes you to discard this card, put it \
-             onto the battlefield instead of putting it into your graveyard."
-                .to_string(),
-        );
+             onto the battlefield{with} instead of putting it into your graveyard."
+        ));
     }
     if let Some(fb) = &card.flashback {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3

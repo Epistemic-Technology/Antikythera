@@ -9026,7 +9026,7 @@ fn replaces_kind(r: &crate::card::Replaces) -> u16 {
     use crate::card::Replaces as R;
     match r {
         R::Damage { .. } | R::DamageToAndBy { .. } => 1,
-        R::GainLife { .. } => 1 << 1,
+        R::GainLife { .. } | R::GainLifeByOwn => 1 << 1,
         R::LoseLife { .. } => 1 << 2,
         R::Draw { .. } => 1 << 3,
         R::ToGraveyard { .. }

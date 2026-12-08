@@ -1499,6 +1499,7 @@ impl P {
             cast_only_label: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            opponent_discard_counters: 0,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1862,6 +1863,13 @@ impl P {
             "discarded" if self.at_words(&["discarded", "by", "opponent", "enters"]) => {
                 self.pos += 4;
                 card.opponent_discard_enters = true;
+                if self.eat_word("with") {
+                    let n = self.number()?;
+                    if self.counter_kind()? != antikythera_core::card::CounterKind::PlusOnePlusOne {
+                        return self.fail("`discarded by opponent enters with` takes +1/+1 counters");
+                    }
+                    card.opponent_discard_counters = u8::try_from(n).unwrap_or(u8::MAX);
+                }
                 self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -3528,6 +3536,12 @@ impl P {
             "lost" if self.at_words(&["lost", "mana", "becomes", "red"]) => {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesRed)
+            }
+            // "If you would roll one or more dice, instead roll that many
+            // dice plus one and ignore the lowest roll."
+            "dice" if self.at_words(&["dice", "advantage"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::DiceAdvantage)
             }
             "lost" if self.at_words(&["lost", "mana", "becomes", "colorless"]) => {
                 self.pos += 4;
@@ -25440,6 +25454,10 @@ impl P {
                     f.status.damaged_by_source = true;
                     self.pos += 6;
                 }
+                "dealt" if self.at_words(&["dealt", "damage", "by", "enchanted", "this", "turn"]) => {
+                    f.status.damaged_by_attached = true;
+                    self.pos += 6;
+                }
                 // "whose controller was dealt combat damage by this creature
                 // this turn" (Steel Hellkite).
                 "whose"
@@ -30216,6 +30234,9 @@ impl P {
         } else if self.at_word("when") && self.peek_at(1) == Some(&Tok::LBrace) {
             self.pos += 1;
             crate::ast::ThenWording::When
+        } else if self.at_word("if") && self.peek_at(1) == Some(&Tok::LBrace) {
+            self.pos += 1;
+            crate::ast::ThenWording::IfPrevented
         } else {
             crate::ast::ThenWording::Sentence
         }
@@ -30444,6 +30465,20 @@ impl P {
         if self.at_words(&["you", "gain", "life"]) {
             self.pos += 3;
             return Ok(Replaces::GainLife { whose: Who::You });
+        }
+        if self.eat_words(&[
+            "a",
+            "spell",
+            "or",
+            "ability",
+            "causes",
+            "its",
+            "controller",
+            "to",
+            "gain",
+            "life",
+        ]) {
+            return Ok(Replaces::GainLifeByOwn);
         }
         if self.at_words(&["a", "player", "gains", "life"]) {
             self.pos += 4;
@@ -30691,7 +30726,10 @@ impl P {
         }
         let mut to = Affects::Any;
         loop {
-            if from.is_none() && self.eat_word("from") {
+            if from.is_none() && self.eat_words(&["from", "source"]) {
+                from = Some(self.source()?);
+                wording = DamageWording::FromSource;
+            } else if from.is_none() && self.eat_word("from") {
                 from = Some(self.source()?);
             } else if self.eat_word("to") {
                 to = self.affects()?;

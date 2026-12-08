@@ -151,7 +151,23 @@ fn format_inner(card: &Card) -> String {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
     }
     if card.opponent_discard_enters {
-        let _ = writeln!(out, "  discarded by opponent enters");
+        let _ = writeln!(
+            out,
+            "  discarded by opponent enters{}",
+            if card.opponent_discard_counters > 0 {
+                format!(
+                    " with {} +1/+1 counter{}",
+                    card.opponent_discard_counters,
+                    if card.opponent_discard_counters == 1 {
+                        ""
+                    } else {
+                        "s"
+                    }
+                )
+            } else {
+                String::new()
+            }
+        );
     }
     if let Some(n) = &card.short_name {
         let _ = writeln!(out, "  short_name {n:?}");
@@ -965,7 +981,12 @@ impl Fmt {
                     }
                     _ => {
                         if let Some(f) = from {
-                            let _ = write!(s, " from {}", self.affects(f, targets));
+                            let source = if *wording == DamageWording::FromSource {
+                                " source"
+                            } else {
+                                ""
+                            };
+                            let _ = write!(s, " from{source} {}", self.affects(f, targets));
                         }
                         if *to != Affects::Any || to_any_written {
                             let _ = write!(s, " to {}", self.affects(to, targets));
@@ -999,6 +1020,7 @@ impl Fmt {
                 let kind = Self::damage_kind(r);
                 format!("{kind}{}", self.damage_event(r, targets, ""))
             }
+            Replaces::GainLifeByOwn => "a spell or ability causes its controller to gain life".to_string(),
             Replaces::GainLife { whose } => match whose {
                 Who::You => "you gain life",
                 Who::Any => "a player gains life",
@@ -6100,6 +6122,7 @@ impl Fmt {
                     crate::ast::ThenWording::JoinedCard => " that card and",
                     crate::ast::ThenWording::ForEachFirst => " for each",
                     crate::ast::ThenWording::When => " when",
+                    crate::ast::ThenWording::IfPrevented => " if",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
             }
@@ -8186,6 +8209,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
+    }
+    if f.status.damaged_by_attached {
+        words.push("dealt damage by enchanted this turn".to_string());
     }
     if f.status.controller_combat_damaged {
         words.push("whose controller was dealt combat damage by this this turn".to_string());
@@ -12147,6 +12173,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
                     crate::ast::ThenWording::When => format!("{head} when"),
+                    crate::ast::ThenWording::IfPrevented => format!("{head} if"),
                 };
                 let _ = writeln!(out, "{indent}{head} {{");
                 let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
@@ -13555,6 +13582,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
                 K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
+                K::DiceAdvantage => "dice advantage".to_string(),
                 K::PayLifeExiles => "paid life exiles from library".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {

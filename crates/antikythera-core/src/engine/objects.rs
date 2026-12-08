@@ -1859,7 +1859,19 @@ impl GameState {
     /// (as a shuffle draws on it, so a game replays from its seed and a
     /// search resamples it with the hidden cards, `GameState::determinize`).
     pub(super) fn roll_die(&mut self, p: PlayerId, sides: u8) -> u8 {
-        let result = rand::Rng::random_range(&mut self.rng, 1..=sides.max(1));
+        let mut result = rand::Rng::random_range(&mut self.rng, 1..=sides.max(1));
+        // "instead roll that many dice plus one and ignore the lowest
+        // roll" (CR 706.6): one more die for each such ability, the
+        // highest kept.
+        if self.player_static_sources > 0 {
+            let extra = self
+                .player_statics()
+                .filter(|(who, k)| *who == p && *k == crate::card::PlayerStaticKind::DiceAdvantage)
+                .count();
+            for _ in 0..extra {
+                result = result.max(rand::Rng::random_range(&mut self.rng, 1..=sides.max(1)));
+            }
+        }
         self.emit(Event::RolledDie {
             player: p,
             sides,
@@ -2748,7 +2760,20 @@ impl GameState {
                 .and_then(|s| self.objects.get(*s))
                 .is_some_and(|o| o.controller != p)
         {
-            self.put_onto_battlefield(card, p);
+            // "with two +1/+1 counters on it" (Dodecapod).
+            let n = self.pool.get(def).opponent_discard_counters;
+            if n > 0 {
+                self.put_onto_battlefield_with(
+                    card,
+                    p,
+                    Enter {
+                        counters: Some((crate::card::CounterKind::PlusOnePlusOne, u32::from(n))),
+                        ..Enter::default()
+                    },
+                );
+            } else {
+                self.put_onto_battlefield(card, p);
+            }
             return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its

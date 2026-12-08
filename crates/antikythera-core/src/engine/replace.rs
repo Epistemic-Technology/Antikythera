@@ -840,6 +840,9 @@ impl GameState {
                     && (self.affects(what, *target, source, controller, lock)
                         || self.source_is(what, *src, source, controller, lock))
             }
+            (Replaces::GainLifeByOwn, Proposed::GainLife { player, .. }) => {
+                self.effect_controller == Some(*player)
+            }
             (Replaces::GainLife { whose }, Proposed::GainLife { player, .. })
             | (Replaces::LoseLife { whose }, Proposed::LoseLife { player, .. }) => {
                 whose_ok(*whose, *player)
@@ -1289,6 +1292,14 @@ impl GameState {
             // "a creature dealt damage by this creature this turn"
             // (Frostwielder): the source dealt it damage this turn.
             && (!f.status.damaged_by_source || self.damaged_by_this_turn.contains(&(source, id)))
+            // "a creature dealt damage by enchanted creature this turn"
+            // (Kumano's Blessing).
+            && (!f.status.damaged_by_attached
+                || self
+                    .objects
+                    .get(source)
+                    .and_then(|s| s.attached_to)
+                    .is_some_and(|a| self.damaged_by_this_turn.contains(&(a, id))))
     }
 
     /// `f` with "of the chosen color" filled in from what `source` chose as

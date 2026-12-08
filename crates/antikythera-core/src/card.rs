@@ -1475,6 +1475,11 @@ pub struct StatusQuals {
     /// dies triggers ("Whenever a creature dealt damage by this creature
     /// this turn dies", looking back, CR 603.10a).
     pub damaged_by_source: bool,
+    /// "dealt damage by enchanted creature this turn" (Kumano's
+    /// Blessing): the permanent the source is attached to dealt damage to
+    /// it this turn. Judged only by replacement effects.
+    #[serde(default)]
+    pub damaged_by_attached: bool,
     /// "with mana value X": `ObjFilter::mana_value`'s number is the X of
     /// the spell (CR 107.3, 601.2b: X is announced before targets are
     /// chosen), filled in by the engine where X is known; elsewhere the
@@ -1822,6 +1827,7 @@ impl StatusQuals {
             || self.blocked_this_turn
             || self.attacked_this_turn
             || self.damaged_by_source
+            || self.damaged_by_attached
             || self.mana_value_x
             || self.spent_colors
             || self.counter.is_some()
@@ -9688,6 +9694,11 @@ pub enum PlayerStaticKind {
     /// instead." (Kruphix, God of Horizons; CR 500.4, 106.4): as
     /// `LostManaBecomesRed`, the mana colorless.
     LostManaBecomesColorless,
+    /// "If you would roll one or more dice, instead roll that many dice
+    /// plus one and ignore the lowest roll." (Barbarian Class, Pixie
+    /// Guide; CR 706.6, 614.1a): each such ability adds a die, the lowest
+    /// ignored.
+    DiceAdvantage,
     /// "Damage that would be dealt by this creature can't be prevented."
     /// (Excruciator; `from` `None`, the source itself), "Combat damage
     /// that would be dealt by creatures you control can't be prevented."
@@ -10411,6 +10422,10 @@ pub enum Replaces {
     GainLife {
         whose: Who,
     },
+    /// "If a spell or ability would cause its controller to gain life"
+    /// (Rain of Gore): a player would gain life by a spell or ability
+    /// they control (not by lifelink, CR 702.15b, a static ability).
+    GainLifeByOwn,
     /// A player would lose life (CR 119.3), damage included, but not life
     /// paid as a cost: "If an opponent would lose life during your turn,
     /// they lose twice that much life instead." (Bloodletter of
@@ -14534,6 +14549,10 @@ pub struct CardDef {
     /// made by a resolving spell or ability another player controls.
     #[serde(default)]
     pub opponent_discard_enters: bool,
+    /// "... put it onto the battlefield with two +1/+1 counters on it
+    /// instead ..." (Dodecapod): the +1/+1 counters it enters with.
+    #[serde(default)]
+    pub opponent_discard_counters: u8,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -17786,6 +17805,7 @@ impl Builder {
             flash_if: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            opponent_discard_counters: 0,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -18018,6 +18038,14 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_enters(mut self) -> Self {
         self.0.opponent_discard_enters = true;
+        self
+    }
+
+    /// "... onto the battlefield with two +1/+1 counters on it instead
+    /// ..." (Dodecapod).
+    #[must_use]
+    pub fn opponent_discard_counters(mut self, n: u8) -> Self {
+        self.0.opponent_discard_counters = n;
         self
     }
 
