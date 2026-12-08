@@ -3526,6 +3526,7 @@ impl GameState {
                 let ps = self.player(p);
                 let req = a.cost.mana.requirements(0);
                 (life == 0 || i64::from(ps.life) >= i64::from(life))
+                    && ps.energy >= a.cost.energy
                     && self.additional_payable(p, &a.cost, src)
                     && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
             })
@@ -6738,7 +6739,7 @@ impl GameState {
         // chosen permanents are settled like an additional cost's (CR
         // 702.34a, 601.2h); such a card has no additional cost of its own.
         if let Some(fb) = def.flashback.as_deref()
-            && (fb.sacrifice.is_some() || fb.discard > 0)
+            && (fb.sacrifice.is_some() || fb.discard > 0 || fb.discard_x)
             && o.cast.flashback()
         {
             return fb;
@@ -10204,7 +10205,10 @@ impl GameState {
                 self.move_object(s, Zone::Hand, false);
             }
         }
-        if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
+        if ab.cost.bottom_this && self.objects[sa.source].zone == Zone::Battlefield {
+            // "Put this creature on the bottom of its owner's library".
+            self.move_object(sa.source, Zone::Library, false);
+        } else if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
             // "Put this card from your graveyard on the bottom of your
             // library" (CR 401.1: the bottom).
             self.move_object(sa.source, Zone::Library, false);
@@ -11552,6 +11556,49 @@ impl GameState {
                 self.move_object(m, Zone::Exile, true);
             }
         }
+        // "Mill a card" (CR 701.17a).
+        if cost.mill > 0 {
+            self.mill(p, cost.mill);
+        }
+        // "Exile the top ten cards of your library".
+        for _ in 0..cost.exile_top {
+            let Some(top) = self.player(p).library.last().copied() else {
+                break;
+            };
+            self.move_object(top, Zone::Exile, true);
+        }
+        // "Sacrifice a green creature, a white creature, and a blue
+        // creature": the payer chooses one for each filter in turn among
+        // those that leave the rest payable, then they are sacrificed
+        // together (CR 701.21a).
+        if let Some(fs) = cost.sac_also.as_deref() {
+            let cands: Vec<Vec<ObjId>> = fs
+                .iter()
+                .map(|f| self.sac_also_candidates(p, f, cost, this))
+                .collect();
+            let mut picks: Vec<ObjId> = Vec::with_capacity(cands.len());
+            for i in 0..cands.len() {
+                let ok: Vec<ObjId> = cands[i]
+                    .iter()
+                    .copied()
+                    .filter(|c| {
+                        let mut t = picks.clone();
+                        if t.contains(c) {
+                            return false;
+                        }
+                        t.push(*c);
+                        GameState::craft_assign(&cands, i + 1, &mut t)
+                    })
+                    .collect();
+                if ok.is_empty() {
+                    break;
+                }
+                picks.push(self.choose_cost_picks(p, ok, 1, None, true)[0]);
+            }
+            for s in picks {
+                self.sacrifice(s);
+            }
+        }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
         if cost.loyalty > 0 {
@@ -11749,7 +11796,12 @@ impl GameState {
         } else if cost.discard > 0
             && let Some(c) = discard
         {
-            self.discard_or_exile(p, c, cost.discard_exile);
+            if cost.hand_to_top {
+                // "Put a card from your hand on top of your library".
+                self.move_object(c, Zone::Library, true);
+            } else {
+                self.discard_or_exile(p, c, cost.discard_exile);
+            }
             // "Discard two cards": the card chosen with the action, then
             // the player's choice of each of the rest (CR 601.2h), asked
             // as the cost is paid; nothing is asked when every card that
@@ -12459,6 +12511,10 @@ impl GameState {
             if act.exile {
                 self.exile_for_cost(p, act.id, act.ability);
             }
+            // "{T}, Mill a card: Add {C}." (CR 701.17a).
+            if act.mill > 0 {
+                self.mill(p, act.mill);
+            }
             if let Some((k, n)) = act.remove {
                 self.remove_counters(act.id, k, n);
             }
@@ -12715,13 +12771,22 @@ impl GameState {
             } else {
                 None
             };
-            let card = if fb.discard > 0 { discard.take() } else { None };
+            let card = if fb.discard > 0 || fb.discard_x {
+                discard.take()
+            } else {
+                None
+            };
             // "Flashback—{1}{U}, Exile X blue cards from your graveyard."
             // (Flash of Insight): as many as the X announced (CR 601.2b).
-            if fb.exile_cards.as_ref().is_some_and(|g| g.x) {
+            if fb.exile_cards.as_ref().is_some_and(|g| g.x) || fb.discard_x {
                 let mut fb = fb.clone();
                 if let Some(g) = &mut fb.exile_cards {
                     g.n = x;
+                }
+                // "Flashback—{R}{R}, Discard X cards." (Conflagrate): as
+                // many as the X announced (CR 601.2b).
+                if fb.discard_x {
+                    fb.discard = x;
                 }
                 self.pay_other_costs(caster, &fb, spell, pick, card);
             } else {
@@ -23208,6 +23273,32 @@ impl GameState {
                 if paid {
                     self.pay(p, &req);
                 } else {
+                    self.sacrifice(id);
+                }
+            }
+            Effect::CumulativeUpkeepCost(cost) => {
+                let Some(id) = self
+                    .current_object(ctx.source)
+                    .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                else {
+                    return;
+                };
+                self.add_counters(id, CounterKind::Age, 1);
+                let n = self.objects[id].counters(CounterKind::Age);
+                // CR 702.24a: the cost once for each age counter.
+                let mut c = (**cost).clone();
+                c.life *= n;
+                c.discard *= n;
+                c.energy *= n;
+                if c.sacrifice.is_some() {
+                    c.count = u32::try_from(c.chosen_count()).unwrap_or(1) * n;
+                }
+                let alts = [crate::card::UnlessCost {
+                    cost: c,
+                    life_count: None,
+                    poison: 0,
+                }];
+                if !self.pay_unless_cost(ctx, ctx.controller, &alts) {
                     self.sacrifice(id);
                 }
             }

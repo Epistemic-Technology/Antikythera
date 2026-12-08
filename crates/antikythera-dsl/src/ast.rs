@@ -1581,6 +1581,27 @@ pub struct Cost {
     pub remove_all: bool,
     /// `{Q}`: the untap symbol.
     pub untap: bool,
+    /// `mill 1 card`: "Mill a card" (CR 701.17a).
+    pub mill: u32,
+    /// `sacrifice green creature plus white creature plus blue creature`,
+    /// `sacrifice this plus creature you control`: the other permanents
+    /// the one sacrifice part takes ("Sacrifice a green creature, a white
+    /// creature, and a blue creature", "Sacrifice this land and a creature
+    /// you control"); with `sac_also_part`, a part of its own after a
+    /// permanent part of another kind (`tap 2 untapped creature you
+    /// control, sacrifice this`: "Tap two untapped creatures you control,
+    /// Sacrifice this land").
+    pub sac_also: Vec<Filter>,
+    pub sac_also_part: bool,
+    /// `exile top 10 cards of library`: "Exile the top ten cards of your
+    /// library".
+    pub exile_top: u32,
+    /// `put 1 card from hand on top of library` (with `discard` 1): "Put a
+    /// card from your hand on top of your library".
+    pub hand_to_top: bool,
+    /// `put this on bottom of library`: "Put this creature on the bottom
+    /// of its owner's library".
+    pub bottom_this: bool,
 }
 
 /// `behold Kithkin`: "behold a Kithkin" (CR 701.69a); `and exile`: "and
@@ -1708,6 +1729,17 @@ pub enum CostItem {
     /// `reveal chosen type`: "Reveal the creature type you chose" (A
     /// Killer Among Us): the secret choice is shown to every player.
     RevealChosen,
+    /// `mill 1 card`.
+    Mill,
+    /// `exile top 10 cards of library`.
+    ExileTop,
+    /// `put 1 card from hand on top of library`.
+    HandToTop,
+    /// `put this on bottom of library`.
+    BottomThis,
+    /// `sacrifice this` after a permanent part of another kind
+    /// (`Cost::sac_also_part`).
+    SacAlso,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -3660,6 +3692,10 @@ pub enum Mechanic {
     Vanishing(u32),
     /// CR 702.24: `cumulative upkeep {1}`.
     CumulativeUpkeep(ManaCost),
+    /// `cumulative upkeep sacrifice creature`: "Cumulative upkeep—
+    /// Sacrifice a creature." (life, discarded cards, sacrificed
+    /// permanents, energy).
+    CumulativeUpkeepCost(Cost),
     /// CR 702.54: enters with N +1/+1 counters if an opponent was dealt
     /// damage this turn.
     Bloodthirst(u32),
@@ -8578,6 +8614,9 @@ pub enum Effect {
         /// `ward {2}, pay 2 life`: the mana and the life together (else
         /// mana with life is "{1} or 1 life", either).
         both: bool,
+        /// `unless you pay 2 energy`: "unless you pay {E}{E}" (CR 107.14),
+        /// compiled to `Effect::UnlessPaysCost`.
+        energy: u32,
         effect: Box<Effect>,
     },
     /// A ward cost of any kind, from `Mechanic::WardCost` and
@@ -9049,6 +9088,7 @@ pub enum Effect {
     },
     /// Cumulative upkeep's payment (internal).
     CumulativeUpkeep(ManaCost),
+    CumulativeUpkeepCost(Box<Cost>),
     /// `target Mount you control becomes saddled`: "... becomes saddled
     /// until end of turn" (CR 702.171b).
     BecomeSaddledTarget {
@@ -10227,6 +10267,21 @@ pub fn or_cost_second(cost: &Cost, other: &Cost) -> Option<Cost> {
             CostItem::Sacrifice | CostItem::Discard | CostItem::Life
         ) && bare == *c)
             .then_some(*item)
+    }
+    // "{3}, {T} or {U}, {T}: ..." (Crystal Shard): two whole costs of mana
+    // and {T}, the second the other ability's.
+    let mana_tap = |c: &Cost| {
+        c.order.first() == Some(&CostItem::Mana)
+            && *c
+                == Cost {
+                    mana: c.mana.clone(),
+                    tap: c.tap,
+                    order: c.order.clone(),
+                    ..Cost::default()
+                }
+    };
+    if mana_tap(cost) && mana_tap(other) {
+        return Some(other.clone());
     }
     part_only(other)?;
     let mut out = cost.clone();

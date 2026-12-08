@@ -741,11 +741,26 @@ impl Decompiler<'_> {
             discard_exile: c.discard_exile,
             loyalty: (c.loyalty != 0 || c.loyalty_x || c.loyalty_ability).then_some(c.loyalty),
             loyalty_x: c.loyalty_x,
-            sacrifice: c.sacrifice.as_ref().map(|s| match s {
-                CoreSacCost::This => SacCost::This,
-                CoreSacCost::Granter => SacCost::Granter,
-                CoreSacCost::Filter(f) => SacCost::Filter(self.filter(f)),
-            }),
+            sacrifice: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
+                // "Sacrifice a Swamp and a Forest": the first filter leads.
+                (None, Some([f, ..])) => Some(SacCost::Filter(self.filter(f))),
+                (s, _) => s.as_ref().map(|s| match s {
+                    CoreSacCost::This => SacCost::This,
+                    CoreSacCost::Granter => SacCost::Granter,
+                    CoreSacCost::Filter(f) => SacCost::Filter(self.filter(f)),
+                }),
+            },
+            mill: c.mill,
+            exile_top: c.exile_top,
+            hand_to_top: c.hand_to_top,
+            bottom_this: c.bottom_this,
+            sac_also: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
+                (None, Some([_, rest @ ..])) => rest.iter().map(|f| self.filter(f)).collect(),
+                (_, Some(fs)) => fs.iter().map(|f| self.filter(f)).collect(),
+                _ => Vec::new(),
+            },
+            sac_also_part: matches!(c.sacrifice, Some(CoreSacCost::Filter(_)))
+                && c.sac_also.is_some(),
             sorcery: false,
             from_graveyard: false,
             exile_self: c.exile_self,
@@ -2523,6 +2538,7 @@ impl Decompiler<'_> {
                 waterbend: *waterbend,
                 discard_random: *discard_random,
                 both: *both,
+                energy: 0,
                 effect: Box::new(
                     effects
                         .first()
@@ -2796,6 +2812,7 @@ impl Decompiler<'_> {
                 to: Self::recipient(*to),
             },
             CoreEffect::CumulativeUpkeep(c) => Effect::CumulativeUpkeep(c.clone()),
+            CoreEffect::CumulativeUpkeepCost(c) => Effect::CumulativeUpkeepCost(Box::new(self.cost(c))),
             CoreEffect::BecomePrepared { what, on } => Effect::BecomePrepared {
                 what: r(*what),
                 on: *on,

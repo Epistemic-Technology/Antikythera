@@ -6640,6 +6640,12 @@ impl GameState {
                     >= u32::from(n)
             })
             && (!c.forage || self.forage_payable(p, except))
+            // "Mill a card" (CR 118.3): that many cards to mill.
+            && (c.mill == 0 || self.player(p).library.len() >= c.mill as usize)
+            && (c.exile_top == 0 || self.player(p).library.len() >= c.exile_top as usize)
+            && c.sac_also
+                .as_deref()
+                .is_none_or(|fs| self.sac_also_picks(p, fs, c, except).is_some())
             && c.craft
                 .as_deref()
                 .is_none_or(|f| self.craft_picks(p, f, except).is_some())
@@ -6759,6 +6765,46 @@ impl GameState {
             .flat_map(|ps| ps.exile.iter().copied())
             .filter(|id| self.objects[*id].owner != p)
             .collect()
+    }
+
+    /// The permanents `p` controls a `Cost::sac_also` filter may take (with
+    /// `source` the ability's source): matching, able to be sacrificed,
+    /// and not the source when the cost sacrifices it anyway.
+    pub fn sac_also_candidates(
+        &self,
+        p: PlayerId,
+        f: &crate::card::ObjFilter,
+        c: &crate::card::Cost,
+        source: ObjId,
+    ) -> Vec<ObjId> {
+        let self_too = !matches!(c.sacrifice, Some(crate::card::SacCost::This));
+        self.permanents_of(p)
+            .filter(|id| {
+                (self_too || *id != source)
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|ch| f.matches(*id, p, &ch, Some(source), Some(p)))
+                    && self.status_ok(f, *id)
+                    && self.can_be_sacrificed(*id)
+            })
+            .collect()
+    }
+
+    /// A different permanent for each `Cost::sac_also` filter ("Sacrifice a
+    /// Swamp and a Forest"), or `None` if `p` can't pay it (CR 118.3).
+    pub fn sac_also_picks(
+        &self,
+        p: PlayerId,
+        fs: &[crate::card::ObjFilter],
+        c: &crate::card::Cost,
+        source: ObjId,
+    ) -> Option<Vec<ObjId>> {
+        let cands: Vec<Vec<ObjId>> = fs
+            .iter()
+            .map(|f| self.sac_also_candidates(p, f, c, source))
+            .collect();
+        let mut picks = Vec::with_capacity(cands.len());
+        Self::craft_assign(&cands, 0, &mut picks).then_some(picks)
     }
 
     /// What craft may exile (CR 702.167a): cards in `p`'s graveyard, then
