@@ -11743,7 +11743,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     count_words(*count, "one")
                 )
             };
-            let their = if from.is_some() { "their" } else { "your" };
+            // "exile one of them face down, then put the rest on the bottom
+            // of that library in a random order. You may cast that card
+            // ..." (Gonti, Lord of Luxury: one card, spells only).
+            let gonti = *dig > 0 && one && *spells && from.is_some();
+            let their = if gonti {
+                "that"
+            } else if from.is_some() {
+                "their"
+            } else {
+                "your"
+            };
             let head = if *dig > 0 {
                 // "look at the top nine cards of target opponent's library,
                 // exile two of them face down, then put the rest on the
@@ -11834,6 +11844,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let what = match (one || *choose, *it) {
                 _ if *this_way => "cards exiled this way",
+                _ if gonti => "that card",
                 _ if *dig > 0 => "the exiled cards",
                 // "you may cast spells from among those cards".
                 _ if *spells => "spells from among those cards",
@@ -22750,7 +22761,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 match v {
                     "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
                     | "sacrifice" | "shuffle" | "exile" | "return" | "mill" | "scry"
-                    | "surveil" | "gain" | "lose" | "search" => {
+                    | "surveil" | "gain" | "lose" | "search" | "manifest" => {
                         if v.ends_with('s') || v.ends_with('h') {
                             format!("{v}es")
                         } else if let Some(stem) = v.strip_suffix('y') {
