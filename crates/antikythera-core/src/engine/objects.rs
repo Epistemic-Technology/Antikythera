@@ -2336,7 +2336,7 @@ impl GameState {
                     // (CR 702.16j).
                     || self.player_static_sources > 0
                         && controller.is_some_and(|q| self.protected_from_player(p, q)))
-                    && !self.damage_unpreventable(combat)
+                    && !self.damage_unpreventable(combat, source)
                 {
                     return;
                 }
@@ -2437,7 +2437,7 @@ impl GameState {
                             .is_none_or(|s| s.controller != o.controller),
                         &self.pool,
                     )
-                    && !self.damage_unpreventable(combat)
+                    && !self.damage_unpreventable(combat, source)
                 {
                     return;
                 }
@@ -2712,6 +2712,8 @@ impl GameState {
         self.trigger_grant_sources += u32::from(flags.grants_triggers());
         // A player-level static (`player_statics_of`, the card grants).
         self.player_static_sources += u32::from(flags.has_player_static());
+        // A replacement ability (Ajani Steadfast's emblem; `candidates`).
+        self.replacement_sources += u32::from(flags.has_replacements());
         self.cbump();
         self.emit(Event::EmblemCreated {
             obj: id,

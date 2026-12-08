@@ -3984,6 +3984,7 @@ impl Decompiler<'_> {
                     what: self.filter(what),
                     each: true,
                 },
+                CoreReplaces::EntersUncast { what } => Replaces::EntersUncast(self.filter(what)),
             },
             outcome: r.replacement,
             then: self.sentences(&r.then),
@@ -4217,6 +4218,13 @@ impl Decompiler<'_> {
                 ..
             } => Ability::NoLegendRuleFor {
                 filter: self.filter(self.pool.filter(*filter)),
+            },
+            AbilityDef::PlayerStatic {
+                kind: antikythera_core::card::PlayerStaticKind::Unpreventable { from, combat },
+                ..
+            } => Ability::Unpreventable {
+                from: from.map(|f| self.filter(self.pool.filter(f))),
+                combat: *combat,
             },
             AbilityDef::PlayerStatic {
                 kind:

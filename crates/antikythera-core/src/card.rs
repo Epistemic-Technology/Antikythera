@@ -9684,6 +9684,16 @@ pub enum PlayerStaticKind {
     /// ends, the controller's mana stays in their pool as red mana, any
     /// restriction or rider kept (the card's ruling).
     LostManaBecomesRed,
+    /// "If you would lose unspent mana, that mana becomes colorless
+    /// instead." (Kruphix, God of Horizons; CR 500.4, 106.4): as
+    /// `LostManaBecomesRed`, the mana colorless.
+    LostManaBecomesColorless,
+    /// "Damage that would be dealt by this creature can't be prevented."
+    /// (Excruciator; `from` `None`, the source itself), "Combat damage
+    /// that would be dealt by creatures you control can't be prevented."
+    /// (Questing Beast; `from` the pooled filter, judged for this source;
+    /// `combat`, combat damage only). CR 615.12.
+    Unpreventable { from: Option<u16>, combat: bool },
     /// "If you would pay life while your library has at least that many
     /// cards in it, exile that many cards from the top of your library
     /// instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every
@@ -9783,6 +9793,14 @@ pub enum PlayerStaticKind {
     /// opponent can't ..." (CR 101.2, 121.1): a draw beyond the first in a
     /// turn doesn't happen.
     DrawLimit(RulePlayers),
+    /// "Skip your draw step.", "Players skip their upkeep steps." (CR
+    /// 500.11, 614.10): each of those players' steps of this kind
+    /// (`Upkeep` or `Draw`, of a turn's own beginning phase) doesn't
+    /// happen, so its triggers don't trigger and its draw isn't made.
+    SkipStep {
+        players: RulePlayers,
+        step: crate::turn::Step,
+    },
     /// "Your opponents can't gain life.", "Enchanted player can't gain
     /// life." (CR 119.7): life those players would gain isn't gained.
     CantGainLife(RulePlayers),
@@ -10501,6 +10519,13 @@ pub enum Replaces {
     OthersEnter {
         what: ObjFilter,
     },
+    /// A permanent matching the filter would enter and it wasn't cast
+    /// ("If a nontoken creature would enter and it wasn't cast, exile it
+    /// instead.", Containment Priest; CR 614.1c): it enters other than as
+    /// a resolving permanent spell, judged by its card as it would enter.
+    EntersUncast {
+        what: ObjFilter,
+    },
     /// One or more tokens (`creature`: creature tokens; `artifact`:
     /// artifact tokens) would be created under the controller's control
     /// (CR 111.1, 614.1a). `effect` prints the older "If an effect would
@@ -10604,8 +10629,26 @@ pub enum Replacement {
     /// instruction of the turn (`TurnEvent::CoinFlips`).
     WinFirstFlips,
     /// "three times that many of those tokens are created instead" (Ojer
-    /// Taq, CR 614.1a): token creation only.
+    /// Taq, CR 614.1a); for damage, "it deals triple that damage instead"
+    /// (City on Fire).
     Triple,
+    /// "it deals triple that damage to that permanent or player instead"
+    /// (Fiery Emancipation): `Triple` for damage, worded with the
+    /// recipient (rendering only).
+    TripleToThat,
+    /// "it deals half that damage, rounded down, to that permanent or
+    /// player instead" (Ghosts of the Innocent, CR 614.1a).
+    HalfDown,
+    /// "prevent all but 1 of that damage" (Temple Altisaur, CR 615.1):
+    /// a damage event of more than `n` becomes `n`.
+    PreventAllBut(u32),
+    /// "If an opponent would gain life, that player loses that much life
+    /// instead." (Tainted Remedy, CR 614.1a).
+    LoseInstead,
+    /// "instead that player skips that draw and you draw a card" (Notion
+    /// Thief, CR 614.1a, 614.10): the replacement's controller draws
+    /// instead.
+    StealDraw,
     /// That many plus one counters; that much life plus 1.
     PlusOne,
     /// "that many -1/-1 counters minus one are put on it instead" (Vizier
@@ -10806,7 +10849,10 @@ impl ReplacementAbility {
     pub fn is_prevention(&self) -> bool {
         matches!(
             self.replacement,
-            Replacement::Prevent | Replacement::PreventNext(_) | Replacement::PreventNextTime
+            Replacement::Prevent
+                | Replacement::PreventNext(_)
+                | Replacement::PreventNextTime
+                | Replacement::PreventAllBut(_)
         ) && matches!(
             self.replaces,
             Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }

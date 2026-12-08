@@ -9443,8 +9443,34 @@ impl Compiler<'_> {
             Replaces::OthersEnter { what, .. } => CoreReplaces::OthersEnter {
                 what: self.filter(what),
             },
+            Replaces::EntersUncast(what) => CoreReplaces::EntersUncast {
+                what: self.filter(what),
+            },
         };
         let mut replacement = r.outcome;
+        {
+            use antikythera_core::card::Replacement as O;
+            let ok = match replacement {
+                O::TripleToThat | O::HalfDown | O::PreventAllBut(_) => {
+                    matches!(replaces, CoreReplaces::Damage { .. })
+                }
+                O::LoseInstead => matches!(replaces, CoreReplaces::GainLife { .. }),
+                O::StealDraw => matches!(replaces, CoreReplaces::Draw { .. }),
+                O::Instead(_) => !matches!(replaces, CoreReplaces::EntersUncast { .. })
+                    || replacement == O::Instead(antikythera_core::state::Zone::Exile),
+                _ if matches!(replaces, CoreReplaces::EntersUncast { .. }) => false,
+                O::Triple => matches!(
+                    replaces,
+                    CoreReplaces::Damage { .. }
+                        | CoreReplaces::CreateTokens { .. }
+                        | CoreReplaces::TappedForMana { .. }
+                ),
+                _ => true,
+            };
+            if !ok {
+                return self.err("this replacement outcome doesn't apply to this event");
+            }
+        }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
         | antikythera_core::card::Replacement::TokensInstead { token } = &mut replacement
         {
@@ -10759,6 +10785,19 @@ impl Compiler<'_> {
                     suppress: *suppress,
                     condition,
                     emblems: *emblems,
+                }
+            }
+            Ability::Unpreventable { from, combat } => {
+                let from = from.as_ref().map(|f| {
+                    let f = self.filter(f);
+                    self.pool.intern_filter(f)
+                });
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::Unpreventable {
+                        from,
+                        combat: *combat,
+                    },
+                    condition: None,
                 }
             }
             Ability::NoLegendRuleFor { filter } => {

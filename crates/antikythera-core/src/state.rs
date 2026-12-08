@@ -3968,6 +3968,16 @@ impl GameState {
                 })
     }
 
+    /// Whether a static ability skips `p`'s `step` (CR 500.11): "Skip
+    /// your draw step.", "Players skip their upkeep steps."
+    pub fn step_skipped(&self, p: PlayerId, step: crate::turn::Step) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics_of().any(|(who, kind, src)| {
+                matches!(kind, crate::card::PlayerStaticKind::SkipStep { players, step: s }
+                    if s == step && self.rule_players_include(players, who, src, p))
+            })
+    }
+
     /// Whether `p` may cast no more spells this turn: "Each player can't
     /// cast more than one spell each turn." once they have cast one, or
     /// "Your opponents can't cast spells during your turn." (CR 101.2).
@@ -9023,7 +9033,7 @@ fn replaces_kind(r: &crate::card::Replaces) -> u16 {
         | R::FilteredToGraveyard { .. }
         | R::ThisToGraveyard
         | R::Dies { .. } => 1 << 4,
-        R::OthersEnter { .. } => 1 << 5,
+        R::OthersEnter { .. } | R::EntersUncast { .. } => 1 << 5,
         R::PlusCounters { .. } | R::AnyCounters { .. } => 1 << 5 | 1 << 6,
         R::Destroy { .. } => 1 << 7,
         R::Enters => 0,

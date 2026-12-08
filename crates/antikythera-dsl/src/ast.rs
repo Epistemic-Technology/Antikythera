@@ -3126,6 +3126,12 @@ pub enum Ability {
     NoLegendRuleFor {
         filter: Filter,
     },
+    /// `damage from this can't be prevented`, `combat damage from creature
+    /// you control can't be prevented` (`PlayerStaticKind::Unpreventable`).
+    Unpreventable {
+        from: Option<Filter>,
+        combat: bool,
+    },
     /// `activated abilities of artifact you control cost {1} less min
     /// one`, `power-up abilities of other creature you control cost {3}
     /// less`: "Activated abilities of artifacts you control cost {1} less
@@ -5776,6 +5782,9 @@ pub enum Replaces {
         what: Filter,
         each: bool,
     },
+    /// `nontoken creature enter not cast`: "If a nontoken creature would
+    /// enter and it wasn't cast, ..." (Containment Priest).
+    EntersUncast(Filter),
 }
 
 /// Where "Prevent all damage" names a damage source (CR 609.7).
