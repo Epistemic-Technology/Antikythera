@@ -331,7 +331,7 @@ pub fn add_card(
                 delayed_counts: Vec::new(),
                 counts_len: 0,
                 reveal_who: None,
-            reveal_creature: false,
+                reveal_creature: false,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -373,7 +373,7 @@ pub fn add_card(
         delayed_counts: Vec::new(),
         counts_len: 0,
         reveal_who: None,
-            reveal_creature: false,
+        reveal_creature: false,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -8023,7 +8023,8 @@ impl Compiler<'_> {
                     && matches!(to, antikythera_core::card::CardDest::Battlefield { .. })
                 {
                     if *attacking || rest.is_some() {
-                        return self.err("another player's put onto the battlefield takes no rider");
+                        return self
+                            .err("another player's put onto the battlefield takes no rider");
                     }
                     let mut inner = Vec::new();
                     self.effect(

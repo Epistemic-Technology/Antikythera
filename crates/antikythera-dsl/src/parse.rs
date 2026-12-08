@@ -9948,9 +9948,7 @@ impl P {
     }
 
     fn at_subject_verb(&self) -> bool {
-        if self.revealed
-            && (self.at_word("puts") || self.at_words(&["shuffles", "the", "rest"]))
-        {
+        if self.revealed && (self.at_word("puts") || self.at_words(&["shuffles", "the", "rest"])) {
             return true;
         }
         // "That creature can't be blocked this turn and has base power
@@ -13334,7 +13332,8 @@ impl P {
                 Ok(Effect::Shuffle {
                     who: subject,
                     library: false,
-                    have: false, rest: false,
+                    have: false,
+                    rest: false,
                 })
             }
             // "Target player shuffles their library."
@@ -13347,7 +13346,8 @@ impl P {
                 Ok(Effect::Shuffle {
                     who: subject,
                     library: true,
-                    have: false, rest: false,
+                    have: false,
+                    rest: false,
                 })
             }
             "reveal" | "reveals" if self.at_word("until") => {
@@ -17262,7 +17262,8 @@ impl P {
                 Ok(Effect::Shuffle {
                     who,
                     library: false,
-                    have: true, rest: false,
+                    have: true,
+                    rest: false,
                 })
             }
             // `shuffle then scry 1`: "Shuffle, then scry 1." (Peregrination).
@@ -17270,7 +17271,8 @@ impl P {
                 Ok(Effect::Shuffle {
                     who: Recipient::You,
                     library: false,
-                    have: false, rest: false,
+                    have: false,
+                    rest: false,
                 })
             }
             // `shuffle library then mill 4 cards`: "Shuffle your library,
@@ -17284,7 +17286,8 @@ impl P {
                 Ok(Effect::Shuffle {
                     who: Recipient::You,
                     library: true,
-                    have: false, rest: false,
+                    have: false,
+                    rest: false,
                 })
             }
             "shuffle" if !self.at_word("library") && !self.at_word("your") => {

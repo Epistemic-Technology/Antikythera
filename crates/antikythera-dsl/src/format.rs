@@ -1913,8 +1913,12 @@ impl Fmt {
                     } else {
                         "reveals"
                     };
-                    let p = if *passive { " is revealed" } else { "" };
-                    format!("{} {v} until {} card{p}", self.recipient(*w, t), filter(f))
+                    let tail = if *passive { " is revealed" } else { "" };
+                    format!(
+                        "{} {v} until {} card{tail}",
+                        self.recipient(*w, t),
+                        filter(f)
+                    )
                 }
             },
             Effect::RevealIt { that } => if *that {

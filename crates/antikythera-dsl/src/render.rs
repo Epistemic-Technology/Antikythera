@@ -4598,7 +4598,11 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         let kw = keyword_name(base.keywords[0]);
         let mut names = vec![kw.to_string()];
         names.extend(ks.iter().map(|k| keyword_name(*k).to_string()));
-        return one.replacen(&format!("with {kw}"), &format!("with {}", or_list(&names)), 1);
+        return one.replacen(
+            &format!("with {kw}"),
+            &format!("with {}", or_list(&names)),
+            1,
+        );
     }
     // `Goblin you control or an Elemental you control`: "Goblins you
     // control and Elementals you control" (Caterwauling Boggart), each
@@ -6245,14 +6249,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
     {
         // "a creature card of the chosen type" (Icon of Ancestry).
         with_article(&format!("{kind} card of the chosen type"))
-    } else if (f.or.is_none()
-        // "a creature card with deathtouch, hexproof, reach, or trample"
-        // (Mwonvuli Beast Tracker).
-        || f.or.as_deref().is_some_and(|alt| {
-            let mut base = f.clone();
-            base.or = None;
-            crate::format::keyword_alternative(&base, alt).is_some()
-        }))
+    } else if f.or.is_none()
         && let Some((kind, quality)) = p.split_once(" with ")
     {
         // "a creature card with power 2 or less".
@@ -33481,7 +33478,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "has" in a serial list.
             if condition.is_some()
                 && filter.relation == Relation::This
-                && let [Mod::ModifyPt { .. }, Mod::AddKeywords(_), Mod::AddAbility(_)] = mods.as_slice()
+                && let [
+                    Mod::ModifyPt { .. },
+                    Mod::AddKeywords(_),
+                    Mod::AddAbility(_),
+                ] = mods.as_slice()
                 && let Some((head, rest)) = body.split_once(" and has ")
                 && let Some((kws, quoted)) = rest.split_once(" and \"")
                 && !kws.contains(" and ")
