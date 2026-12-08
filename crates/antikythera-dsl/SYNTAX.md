@@ -3961,7 +3961,11 @@ this at random onto battlefield tapped` prints "choose a card at random
 exiled with this enchantment and put it onto the battlefield tapped"
 (Omenpath Journey: picked by the game's random number generator). After it, `each other
 card exiled with this` ("Return each other card exiled with this land to
-its owner's hand") is the rest of them.
+its owner's hand") is the rest of them; with no card chosen before it,
+the cards exiled with the source other than those the resolution itself
+exiled ("exile up to one other target creature until this Vehicle leaves
+the battlefield. If a creature is put into exile this way, return each
+other card exiled with this Vehicle ...", Mysterious Limousine).
 `exile <what> until this leaves` ("exile target creature an opponent
 controls until this enchantment leaves the battlefield", CR 610.3: nothing
 is exiled if the source has already left, and the card returns under its
@@ -5897,7 +5901,13 @@ enchantment` likewise names "destroy" once; three or more tokens, `create 1
 a Blood token, a Clue token, or a Food token"). A subject is named in each
 alternative: `deal 2 damage to each attacking creature or deal 2 damage to
 each blocking creature` is "Lava Storm deals 2 damage to each attacking
-creature or Lava Storm deals 2 damage to each blocking creature". `target creature gains choice of lifelink or
+creature or Lava Storm deals 2 damage to each blocking creature". Two
+changes of one recipient's power and toughness print it once: `this gets
++1/-1 until end of turn or this gets -1/+1 until end of turn` is "This
+creature gets +1/-1 or -1/+1 until end of turn." (Endling; `target
+creature gets +2/-2 ... or target 1 gets -2/+2 ...`: "target creature gets
++2/-2 or -2/+2 until end of turn", Shaper Parasite), chosen as it
+resolves (`choose "2"` in scenarios). `target creature gains choice of lifelink or
 indestructible` is "gains your choice of lifelink or indestructible until
 end of turn". With none possible nothing happens and `if you do` sees that.
 After a choice (`return 1 creature card from your graveyard to hand chosen`,
@@ -5988,7 +5998,11 @@ this way into your hand" (the same cards as `milled this way cards`).
 repeat this process` prints "If two cards that share a card type were
 milled this way, draw a card and repeat this process." (The Tale of
 Tamiyo, CR 205.2a: two of the cards moved so have a card type in common,
-judged where they went; any verb of `this way` reads so).
+judged where they went; any verb of `this way` reads so). `are` for `were`
+prints the present tense ("If two cards that share a card type are
+discarded this way", Rowdy Crew). `if card is put into exile this way, ...`
+is "If a card is put into exile this way" (Corpse Appraiser): `is exiled`
+in other words.
 `return 1 creature card put into a graveyard this way it to battlefield
 under your control chosen` prints "return it to the battlefield under
 your control" (Come Back Wrong; `delayed that card: sacrifice it at
@@ -6229,7 +6243,10 @@ spells this way" / "... a spell this way"; CR 609.4b: each colored, hybrid,
 and {C} symbol of the total cost is paid with any mana, after cost
 changes; Phyrexian and snow symbols are unchanged), `spend any color`
 (", and you may spend mana as though it were mana of any color to cast
-that spell": {C} still needs colorless mana), `spend any type this way`
+that spell": {C} still needs colorless mana; `spend any color bare`
+leaves out the comma, `may cast that card this turn first spend any color
+bare`: "Until end of turn, you may cast that card and you may spend mana
+as though ...", Daxos of Meletis), `spend any type this way`
 (". If you cast a spell this way, you may spend mana as though it were
 mana of any type to cast it", Outrageous Robbery), then `costs {2} more`
 (". A spell cast this way costs {2} more to cast", Elite Spellbinder;
@@ -6987,7 +7004,7 @@ Forms that change only how Oracle words what an existing form does:
 | `triggered whenever other creature you control enters if that creature power or toughness greater than this: ...` | "if that creature has greater power or toughness than this creature" (Evolving Adaptive): evolve's comparison (`if its power or toughness greater than this` prints "if its power is greater than this creature's power or its toughness is greater than this creature's toughness") |
 | `triggered from graveyard whenever ... if in graveyard: you may return this to hand` | "Whenever ..., if this card is in your graveyard, you may return this card to your hand." (Auntie's Snitch; `while in graveyard` prints "while this card is in your graveyard") |
 | `if city's blessing, instead only all creature your opponents control gets -2/-2 until end of turn` | "If you have the city's blessing, instead only creatures your opponents control get -2/-2 until end of turn." (Golden Demise): `instead` with "only" |
-| `deal 3 damage to each creature without flying if spent {R} and deal 3 damage to each creature with flying if spent {G}` | "Firespout deals 3 damage to each creature without flying if {R} was spent to cast this spell and 3 damage to each creature with flying if {G} was spent to cast this spell.": two clauses each with its own trailing condition, judged apart |
+| `deal 3 damage to each creature without flying if spent {R} and deal 3 damage to each creature with flying if spent {G}` | "Firespout deals 3 damage to each creature without flying if {R} was spent to cast this spell and 3 damage to each creature with flying if {G} was spent to cast this spell.": two clauses each with its own trailing condition, judged apart. A second clause with the same subject and verb prints them once (`you gain X life if spent {G} and you gain X life if spent {W}`: "You gain X life if {G} was spent to cast this spell and X life if {W} ...", Dawnglow Infusion; `target player can't play lands this turn if spent {R} and target 1 can't cast creature spells this turn if spent {W}`: "... and can't cast creature spells this turn if {W} ...", Moonhold); `, and` before the second names its subject ("Creatures your opponents control lose flying until end of turn if {G} was spent to cast this spell, and creatures you control gain flying ...", Invert the Skies). |
 | `each player sacrifices count each hand land` | "Each player sacrifices a land of their choice for each card in your hand." (Thoughts of Ruin: the count is the caster's) |
 | `mill 4 cards then return 1 creature card from your graveyard to hand chosen and return 1 land card from your graveyard to hand chosen` | "Mill four cards, then return a creature card and a land card from your graveyard to your hand." (Sudden Reclamation); three or more chosen returns joined with `, then` of single-word kinds print "Return a Pirate card from your graveyard to your hand, then do the same for Vampire, Dinosaur, and Merfolk." (Grim Captain's Call) |
 | `split top 3 into hand, bottom, exile; may play exiled card this turn` | "Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn." (Expressive Iteration: three piles with exile, each its own verb) |

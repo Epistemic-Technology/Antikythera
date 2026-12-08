@@ -15228,6 +15228,22 @@ impl GameState {
                 } else {
                     &[]
                 };
+                // "exile up to one other target creature until this
+                // Vehicle leaves the battlefield. If a creature is put into
+                // exile this way, return each other card exiled with this
+                // Vehicle ..." (Mysterious Limousine): with nothing chosen,
+                // other than the cards this resolution exiled.
+                let exiled_now: SmallVec<[ObjId; 2]> = if other && chosen.is_empty() {
+                    self.this_way.as_ref().map_or_else(SmallVec::new, |l| {
+                        l.moved[l.paid.min(l.moved.len())..]
+                            .iter()
+                            .filter(|m| m.to == Zone::Exile)
+                            .map(|m| m.new)
+                            .collect()
+                    })
+                } else {
+                    SmallVec::new()
+                };
                 let any;
                 let filter = if other {
                     any = crate::card::ObjFilter {
@@ -15244,6 +15260,7 @@ impl GameState {
                             let o = &self.objects[*id];
                             let c = self.base_characteristics(o);
                             !chosen.iter().any(|(_, ch)| ch == id)
+                                && !exiled_now.contains(id)
                                 && filter.matches(*id, o.owner, &c, None, Some(you))
                         })
                         .map(Target::Object),

@@ -1657,6 +1657,9 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         (Some(k), SpendWording::AsThough) => {
             format!(", and you may spend mana as though it were mana of {k} to cast {spell}")
         }
+        (Some(k), SpendWording::AsThoughBare) => {
+            format!(" and you may spend mana as though it were mana of {k} to cast {spell}")
+        }
         (Some(k), SpendWording::ThisWay) => format!(
             ". If you cast a spell this way, you may spend mana as though it were mana of {k} to cast it"
         ),
@@ -7624,6 +7627,17 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                     format!("card {verb} this way"),
                     format!("cards {verb} this way"),
                 ),
+                // "the number of creatures you controlled that were
+                // destroyed this way" (Kaya's Wrath): control as it was.
+                Some(f)
+                    if verb == "destroyed" && filter_phrase(f, card, true).ends_with(" you control") =>
+                {
+                    let (one, many) = (filter_phrase(f, card, false), filter_phrase(f, card, true));
+                    (
+                        format!("{one}led that was destroyed this way"),
+                        format!("{many}led that were destroyed this way"),
+                    )
+                }
                 Some(f) if own_kind => (
                     format!(
                         "{} {verb} this way",
@@ -14464,11 +14478,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                                 "assign combat damage equal to their toughness rather than their power",
                             )
                             .to_string(),
+                        // The subject named, the lure names it "it".
+                        Keyword::Lure => lure_sentence("it", true),
                         k => restriction_phrase(&[*k]),
                     });
                 }
                 if !plain.is_empty() {
                     parts.push(format!("{gains} {}", keywords_list(&plain)));
+                }
+                // "gains trample, and all creatures able to block it this
+                // turn do so" (Revenge of the Hunted): a lure last is a
+                // clause with its own subject.
+                if let [first, lure] = parts.as_slice()
+                    && keywords.last() == Some(&Keyword::Lure)
+                {
+                    return Clause::with_subject(*to, s, format!("{first}, and {lure}"))
+                        .until_eot();
                 }
                 return Clause::with_subject(*to, s, list(&parts)).until_eot();
             }
@@ -16894,6 +16919,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "put {} counter on {o}",
                 with_article(&or_list(&kinds))
             ))
+        }
+        // "This creature gets +1/-1 or -1/+1 until end of turn." (Endling),
+        // "target creature gets +2/-2 or -2/+2 until end of turn" (Shaper
+        // Parasite): one recipient, its change chosen as it resolves.
+        Effect::OneOf(options)
+            if options.len() == 2
+                && match (&options[0], &options[1]) {
+                    (Effect::Pump { to: a, .. }, Effect::Pump { to: b, .. }) => {
+                        let same = |r: Recipient| match r {
+                            Recipient::ThatTarget(n) => Recipient::Target(n),
+                            r => r,
+                        };
+                        same(*a) == same(*b)
+                    }
+                    _ => false,
+                } =>
+        {
+            let first = clause(&options[0], ctx);
+            let second = clause(&options[1], ctx);
+            let pt = second
+                .text
+                .strip_prefix("gets ")
+                .or_else(|| second.text.strip_prefix("get "))
+                .unwrap_or(&second.text)
+                .to_string();
+            Clause {
+                text: format!("{} or {pt}", first.text),
+                ..first
+            }
         }
         Effect::OneOf(options) => {
             // "sacrifice an artifact or discard a card"; "create a Food
@@ -20838,6 +20892,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share a card type were {verb} this way")
         }
+        ThisWayWording::TwoShareTypeAre => {
+            format!("two cards that share a card type are {verb} this way")
+        }
         ThisWayWording::BecomeAttached => unreachable!("returned above"),
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
@@ -20863,6 +20920,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::Is | ThisWayWording::IsLate | ThisWayWording::IsDealtExcess => {
             format!("{what} is {verb} this way")
         }
+        ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         // "If at least one creature card was exiled this way".
         ThisWayWording::AtLeastOne | ThisWayWording::AtLeastOneIs => {
             let what = match (&c.filter, c.card) {
@@ -21339,6 +21397,24 @@ fn card_grant_text(
 }
 
 #[allow(clippy::too_many_lines)] // one list of words that keep their case
+/// Two pumps of groups, one a bonus and the other a penalty ("Creatures
+/// with shadow get +1/+0 until end of turn and creatures without shadow
+/// get -1/-0 until end of turn").
+fn group_pumps_opposed(effects: &[Effect]) -> bool {
+    let signs: Vec<bool> = effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::Pump {
+                power,
+                toughness,
+                to: Recipient::Group(_),
+            } => Some(*power + *toughness > 0),
+            _ => None,
+        })
+        .collect();
+    signs.len() == 2 && signs[0] != signs[1]
+}
+
 fn lowercase_first(s: &str) -> String {
     // "Goblin creatures you control get +1/+1": a subtype keeps its
     // capital.
@@ -21613,15 +21689,34 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     // "Firespout deals 3 damage to each creature without flying if {R}
     // was spent to cast this spell and 3 damage to each creature with
     // flying if {G} was spent to cast this spell.": one subject for both.
+    // "You gain X life if {G} was spent to cast this spell and X life if
+    // {W} was spent to cast this spell." (Dawnglow Infusion); "Target
+    // player can't play lands this turn if {R} was spent to cast this
+    // spell and can't cast creature spells this turn if {W} ..."
+    // (Moonhold): the subject and verb once.
     if let [
         Effect::IfCondition(_, _, crate::ast::IfWording::After),
         Effect::IfCondition(_, _, crate::ast::IfWording::After),
     ] = s.effects.as_slice()
-        && s.joins == [Join::And]
-        && clauses[0].text.contains(" deals ")
-        && let Some(rest) = clauses[1].text.strip_prefix("It deals ")
     {
-        clauses[1].text = rest.to_string();
+        if s.joins == [Join::And] {
+            if clauses[0].text.contains(" deals ")
+                && let Some(rest) = clauses[1].text.strip_prefix("It deals ")
+            {
+                clauses[1].text = rest.to_string();
+            } else if clauses[0].text.starts_with("You gain ")
+                && let Some(rest) = clauses[1].text.strip_prefix("You gain ")
+            {
+                clauses[1].text = rest.to_string();
+            } else if let Some(rest) = clauses[1].text.strip_prefix("It can't ") {
+                clauses[1].text = format!("can't {rest}");
+            }
+        } else if s.joins == [Join::AndRepeat] {
+            // "..., and creatures you control gain flying until end of
+            // turn if {U} was spent to cast this spell" (Invert the
+            // Skies): one sentence, the second subject named.
+            clauses[1].text = lowercase_first(&clauses[1].text);
+        }
     }
     ctx.eot_first = eot;
     ctx.lasting = outer_lasting;
@@ -21637,10 +21732,14 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         .any(|w| w[0] != w[1])
         // "attacking red creatures get +2/+0 and attacking white creatures
         // get +0/+2 until end of turn" (Agrus Kos): groups share it.
-        && !clauses
+        && (!clauses
             .iter()
             .filter(|c| c.text.starts_with("get"))
-            .all(|c| matches!(c.subject, Some((Recipient::Group(_), _))));
+            .all(|c| matches!(c.subject, Some((Recipient::Group(_), _))))
+            // "Creatures with shadow get +1/+0 until end of turn and
+            // creatures without shadow get -1/-0 until end of turn"
+            // (Stronghold Overseer): a bonus and a penalty keep theirs.
+            || group_pumps_opposed(&s.effects));
     // "this creature has base power and toughness 4/4 until end of turn
     // and gains flying until end of turn" (the Mimics): a base power and
     // toughness keeps its own duration, unless the duration comes first
@@ -21742,8 +21841,13 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // "you may have Allies you control gain lifelink until end
                 // of turn, and you may put a +1/+1 counter on this
                 // creature" (Talus Paladin).
-                Some(Join::And | Join::AndRepeat)
-                    if c.subject.is_none() && c.text.starts_with("you may ") =>
+                // "you gain 3 life and you may return up to one target
+                // creature card ..." (Sword of Light and Shadow): after a
+                // plain clause, `and`.
+                Some(j @ (Join::And | Join::AndRepeat))
+                    if c.subject.is_none()
+                        && c.text.starts_with("you may ")
+                        && (*j == Join::AndRepeat || clauses[i - 1].text.starts_with("you may ")) =>
                 {
                     ", and "
                 }
@@ -21761,6 +21865,21 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                             c.subject,
                             Some((Recipient::ThatTarget(_) | Recipient::TriggeringObject, _))
                         ) =>
+                {
+                    ", and "
+                }
+                // "that player creates two ... tokens, and those tokens gain
+                // haste until end of turn" (Warren Weirding).
+                Some(Join::AndRepeat) if matches!(c.subject, Some((Recipient::CreatedThose, _))) => {
+                    ", and "
+                }
+                // "... if {G} was spent to cast this spell, and creatures
+                // you control gain flying ..." (Invert the Skies).
+                Some(Join::AndRepeat)
+                    if matches!(
+                        s.effects.get(i),
+                        Some(Effect::IfCondition(_, _, crate::ast::IfWording::After))
+                    ) =>
                 {
                     ", and "
                 }
@@ -26800,8 +26919,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     // with base power and toughness 4/4, flying, and \"...\"").
     let base_pt = mods.iter().any(|m| matches!(m, Mod::SetPt { .. }));
     for i in 1..parts.len() {
-        let keyword_grant =
-            matches!(&mods[i], Mod::AddAbility(a) if granted_keyword(a, card).is_some());
+        // "has protection from artifacts and from each color" (Pristine
+        // Angel): color protections after a granted one join it.
+        let color_protection = matches!(&mods[i], Mod::AddKeywords(_))
+            && parts[i].starts_with("has protection from ")
+            && matches!(&mods[i - 1], Mod::AddAbility(a) if granted_keyword(a, card).is_some());
+        let keyword_grant = color_protection
+            || matches!(&mods[i], Mod::AddAbility(a) if granted_keyword(a, card).is_some());
         // A third "has" joins the two before it (Swashbuckler's Whip).
         let after_has = parts[i - 1].starts_with("has ")
             || (parts[i - 1].starts_with('\u{1}')

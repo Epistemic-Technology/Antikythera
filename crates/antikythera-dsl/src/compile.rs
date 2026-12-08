@@ -4638,7 +4638,10 @@ impl Compiler<'_> {
                 | crate::ast::ThisWayWording::DrewAtLeast(n) => n,
                 _ => 0,
             },
-            shared_type: c.wording == crate::ast::ThisWayWording::TwoShareType,
+            shared_type: matches!(
+                c.wording,
+                crate::ast::ThisWayWording::TwoShareType | crate::ast::ThisWayWording::TwoShareTypeAre
+            ),
         }
     }
 

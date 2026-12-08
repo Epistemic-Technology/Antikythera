@@ -9265,8 +9265,14 @@ impl P {
             // if spent {G}`: "Firespout deals 3 damage to ... if {R} was
             // spent to cast this spell and 3 damage to ... if {G} was spent
             // to cast this spell." Each condition is judged alone.
-            if self.at_word("and") {
-                self.pos += 1;
+            // `..., and <clause> if <condition>`: "Creatures your
+            // opponents control lose flying until end of turn if {G} was
+            // spent to cast this spell, and creatures you control gain
+            // flying ..." (Invert the Skies): the second subject named.
+            let repeat =
+                self.peek() == Some(&Tok::Comma) && self.word_at(1).as_deref() == Some("and");
+            if self.at_word("and") || repeat {
+                self.pos += if repeat { 2 } else { 1 };
                 let mut second = self.sentence()?;
                 if second.effects.len() != 1
                     || !matches!(
@@ -9280,7 +9286,7 @@ impl P {
                 }
                 let e = second.effects.remove(0);
                 let mut joined = Sentence::new(vec![first, e]);
-                joined.joins = vec![Join::And];
+                joined.joins = vec![if repeat { Join::AndRepeat } else { Join::And }];
                 return Ok(joined);
             }
             return Ok(Sentence::new(vec![first]));
@@ -9737,6 +9743,11 @@ impl P {
                     // "deals X damage to any other target and X damage to
                     // itself" (Self-Destruct: `... and target 1 deals ...`).
                     | "deals"
+                    // "deals damage equal to that creature's power to any
+                    // target and you create three Treasure tokens"
+                    // (Ziatora, the Incinerator).
+                    | "create"
+                    | "creates"
             )
         )
     }
@@ -10439,7 +10450,11 @@ impl P {
         }
         // `two cards that share card type were milled this way` (The Tale
         // of Tamiyo).
-        if self.eat_words(&["two", "cards", "that", "share", "card", "type", "were"]) {
+        if self.at_words(&["two", "cards", "that", "share", "card", "type"])
+            && matches!(self.word_at(6).as_deref(), Some("were" | "are"))
+        {
+            let are = self.word_at(6).as_deref() == Some("are");
+            self.pos += 7;
             let Some(verb) = verb_at(self) else {
                 return self.unexpected("`milled`, `exiled`, ...");
             };
@@ -10450,7 +10465,11 @@ impl P {
                 filter: None,
                 card: true,
                 negated: false,
-                wording: ThisWayWording::TwoShareType,
+                wording: if are {
+                    ThisWayWording::TwoShareTypeAre
+                } else {
+                    ThisWayWording::TwoShareType
+                },
             });
         }
         // `you put no cards into hand this way`: "If you put no cards into
@@ -10619,6 +10638,17 @@ impl P {
                 ThisWayWording::AtLeastOne
             }
         } else if self.eat_word("is") {
+            // `card is put into exile this way`: "If a card is put into
+            // exile this way" (Corpse Appraiser).
+            if self.eat_words(&["put", "into", "exile", "this", "way"]) {
+                return Ok(ThisWayCond {
+                    verb: antikythera_core::card::ThisWay::Exiled,
+                    filter,
+                    card,
+                    negated: false,
+                    wording: ThisWayWording::IsPutIntoExile,
+                });
+            }
             // `creature an opponent controls is excess damaged this way`
             // (The Last Agni Kai).
             if self.eat_words(&["excess", "damaged", "this", "way"]) {
@@ -16013,6 +16043,8 @@ impl P {
             rider.spend = k;
             rider.wording = if self.eat_words(&["this", "way"]) {
                 SpendWording::ThisWay
+            } else if self.eat_word("bare") {
+                SpendWording::AsThoughBare
             } else {
                 SpendWording::AsThough
             };

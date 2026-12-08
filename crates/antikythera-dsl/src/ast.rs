@@ -65,6 +65,9 @@ pub enum SpendWording {
     /// "you may spend mana as though it were mana of any color to cast
     /// that spell".
     AsThough,
+    /// `spend any color bare`: " and you may spend mana as though it were
+    /// mana of any color to cast that spell" (no comma, Daxos of Meletis).
+    AsThoughBare,
     /// "If you cast a spell this way, you may spend mana as though it
     /// were mana of any type to cast it."
     ThisWay,
@@ -9620,6 +9623,9 @@ pub enum ThisWayWording {
     AtLeastOneIs,
     /// "If an artifact is destroyed this way".
     Is,
+    /// `card is put into exile this way`: "If a card is put into exile
+    /// this way" (Corpse Appraiser): `Is` of an exile.
+    IsPutIntoExile,
     /// `... is milled this way late`: `Is` printed after the sentence it
     /// governs, "You gain 2 life if a Lesson card is milled this way."
     /// (Sparring Dummy).
@@ -9671,6 +9677,10 @@ pub enum ThisWayWording {
     /// cards that share a card type were milled this way" (The Tale of
     /// Tamiyo; `ThisWayCond::shared_type`); no filter.
     TwoShareType,
+    /// `two cards that share card type are discarded this way`: the
+    /// present tense, "If two cards that share a card type are discarded
+    /// this way" (Rowdy Crew).
+    TwoShareTypeAre,
     /// `when many Equipment attached this way, ...`: "When one or more
     /// Equipment become attached to that creature this way, ..." (Thorin,
     /// Mountain-king), after `attach ... to target creature`.

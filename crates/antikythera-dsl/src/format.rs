@@ -5999,6 +5999,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::CanBeSpent => format!(" {kind}"),
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
+            SpendWording::AsThoughBare => format!(" spend {kind} bare"),
             SpendWording::ThisWay => format!(" spend {kind} this way"),
             SpendWording::Bare => format!(" {kind} bare"),
             SpendWording::ThoseSpells => format!(" {kind} those spells"),
@@ -6202,6 +6203,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share card type were {verb} this way")
         }
+        ThisWayWording::TwoShareTypeAre => {
+            format!("two cards that share card type are {verb} this way")
+        }
         ThisWayWording::BecomeAttached => format!("{what} attached this way"),
         _ if c.verb == antikythera_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
@@ -6210,6 +6214,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
         ThisWayWording::AtLeastOneIs => format!("at least one {what} is {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
+        ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
         ThisWayWording::YouAtLeast { n, late } => format!(
             "you {verb} {n} or more cards this way{}",
