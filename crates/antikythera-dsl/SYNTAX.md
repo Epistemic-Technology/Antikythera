@@ -605,7 +605,12 @@ energy, discarded cards, or sacrificed permanents once for each age
 counter, offered only when payable in full (`accept`/`decline`), else the
 permanent is sacrificed. `<clause> unless you pay 2 energy` ("sacrifice
 this creature unless you pay {E}{E}", CR 107.14) is payable only with that
-much energy.
+much energy. `activated {3}, {T} or {U}, {T}: ...` ("{3}, {T} or {U},
+{T}: ...", Crystal Shard): two whole costs of mana and {T}, compiled to two
+abilities with the same effects (`ability 2` in scenarios is the second
+cost). `morph return 2 Island you control` ("Morph—Return two Islands you
+control to their owner's hand.", Fathom Seer): the first chosen as it is
+turned face up, the rest as the cost is paid.
 
 ### Triggers
 

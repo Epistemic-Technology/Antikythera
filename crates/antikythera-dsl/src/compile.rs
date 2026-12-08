@@ -961,7 +961,15 @@ impl Compiler<'_> {
                     b = b.buyback_sacrifice(f);
                 }
                 Ability::Mechanic(Mechanic::MorphCost(cost)) => {
-                    if cost.tap || cost.discard_self || cost.discard_x || cost.count > 1 {
+                    // "Morph—Return two Islands you control to their
+                    // owner's hand." (Fathom Seer): the rest chosen as it
+                    // is paid.
+                    if cost.tap
+                        || cost.discard_self
+                        || cost.discard_x
+                        || (cost.count > 1
+                            && cost.chosen != antikythera_core::card::ChosenCost::Return)
+                    {
                         return self.err("a morph cost may be mana, life, a discard, or a return");
                     }
                     let c = self.cost(cost);

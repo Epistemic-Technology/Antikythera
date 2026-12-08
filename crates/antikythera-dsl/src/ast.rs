@@ -10120,6 +10120,21 @@ pub fn or_cost_second(cost: &Cost, other: &Cost) -> Option<Cost> {
         ) && bare == *c)
             .then_some(*item)
     }
+    // "{3}, {T} or {U}, {T}: ..." (Crystal Shard): two whole costs of mana
+    // and {T}, the second the other ability's.
+    let mana_tap = |c: &Cost| {
+        c.order.first() == Some(&CostItem::Mana)
+            && *c
+                == Cost {
+                    mana: c.mana.clone(),
+                    tap: c.tap,
+                    order: c.order.clone(),
+                    ..Cost::default()
+                }
+    };
+    if mana_tap(cost) && mana_tap(other) {
+        return Some(other.clone());
+    }
     part_only(other)?;
     let mut out = cost.clone();
     match out.order.pop()? {
