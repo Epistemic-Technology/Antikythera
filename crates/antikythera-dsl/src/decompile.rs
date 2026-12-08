@@ -469,6 +469,7 @@ impl Decompiler<'_> {
             each: false,
             status: f.status,
             counter_many: false,
+            counter_some: false,
             counter_without: 0,
             cycling_ability: false,
             chosen: (f.chosen && f.status.equal_chosen.is_none())
@@ -2905,6 +2906,7 @@ impl Decompiler<'_> {
                 who: r(*who),
                 library: false,
                 have: false,
+                rest: false,
             },
             CoreEffect::MoveCounters {
                 from,
@@ -3020,6 +3022,7 @@ impl Decompiler<'_> {
                     w => Some(w),
                 },
                 filter: self.filter(filter),
+                passive: false,
             },
             CoreEffect::IfCard {
                 filter,

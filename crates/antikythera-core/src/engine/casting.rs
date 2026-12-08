@@ -18099,6 +18099,15 @@ impl GameState {
                 }
                 if all {
                     ctx.x = total;
+                    // "remove all +1/+1 counters from Ashling, and it deals
+                    // that much damage ..." (Ashling the Pilgrim): outside a
+                    // triggered ability, "that much" is the number removed.
+                    if ctx.trigger_obj.is_none()
+                        && ctx.trigger_player.is_none()
+                        && ctx.trigger_amount == 0
+                    {
+                        ctx.trigger_amount = total;
+                    }
                 }
                 ctx.did = removed;
             }

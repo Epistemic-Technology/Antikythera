@@ -228,6 +228,10 @@ pub enum CardWords {
     TheRest,
     /// `all other revealed`: "all other cards revealed this way".
     OtherRevealed,
+    /// `all noncreature revealed`: "all noncreature cards revealed this
+    /// way" after a reveal until a creature card (Telemin Performance):
+    /// the same cards as `all other revealed`.
+    NoncreatureRevealed,
     /// `the nonland card`: "the nonland card" (Explosive Revelation), the
     /// card revealed until; as `that card`.
     TheNonland,
@@ -1975,6 +1979,9 @@ pub struct Filter {
     /// more counters on it" (Shadow Urchin) rather than "with a counter on
     /// it"; wording only.
     pub counter_many: bool,
+    /// `with some counters`: `status.counter` any kind, printed "with
+    /// counters on it" (Cleopatra, Exiled Pharaoh); wording only.
+    pub counter_some: bool,
     /// How a `CounterQual::Without` prints: 0 `that doesn't have +1/+1
     /// counter` ("that doesn't have a +1/+1 counter on it"), 1 `without
     /// fate counter` ("without a fate counter on it", Oblivion Stone), 2
@@ -9632,6 +9639,11 @@ pub enum Effect {
     RevealUntil {
         who: Option<Recipient>,
         filter: Filter,
+        /// `<who> reveals until creature card is revealed`: "That player
+        /// reveals cards from the top of their library until a creature
+        /// card is revealed. The player puts ..." (Blessed Reincarnation;
+        /// wording only).
+        passive: bool,
     },
     /// `put its counters on <what>` ("put its counters on target creature
     /// you control": the source's, as it last existed), `move all counters
@@ -9651,6 +9663,10 @@ pub enum Effect {
         /// `you may have that player shuffle`: "You may have that player
         /// shuffle." (wording only).
         have: bool,
+        /// `<who> shuffles the rest` after a reveal-until: "then shuffles
+        /// the rest into their library" (Transmogrify; the revealed cards
+        /// never left the library, wording only).
+        rest: bool,
     },
     /// `if it is land card, <sentence>` ("If it's a land card, ..."), `if
     /// it isnt land card, ...` ("If it isn't a land card"), `if that card

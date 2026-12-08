@@ -2484,8 +2484,13 @@ impl P {
             });
         }
         let x = self.at_word("x") && self.word_at(1).as_deref() == Some("mana");
-        if x || matches!(self.peek(), Some(Tok::Num(_))) {
-            let mut count = if x {
+        // `add that much mana any combination of {R}{G}`: "add that much
+        // mana in any combination of {R} and/or {G}" (Grand Warlord Radha).
+        let much = self.at_words(&["that", "much", "mana"]);
+        if x || much || matches!(self.peek(), Some(Tok::Num(_))) {
+            let mut count = if much {
+                self.num()?
+            } else if x {
                 self.pos += 1;
                 Num::X
             } else {
@@ -10216,7 +10221,7 @@ impl P {
     }
 
     fn at_subject_verb(&self) -> bool {
-        if self.revealed && self.at_word("puts") {
+        if self.revealed && (self.at_word("puts") || self.at_words(&["shuffles", "the", "rest"])) {
             return true;
         }
         // "That creature can't be blocked this turn and has base power
@@ -10273,6 +10278,7 @@ impl P {
             || self.at_words(&["that", "card"])
             || self.at_words(&["all", "revealed"])
             || self.at_words(&["all", "other", "revealed"])
+            || self.at_words(&["all", "noncreature", "revealed"])
             || self.at_words(&["those", "revealed"])
             || self.at_words(&["the", "revealed"])
             || self.at_words(&["the", "rest", "on"])
@@ -10293,6 +10299,8 @@ impl P {
             CardWords::AllRevealed
         } else if self.eat_words(&["all", "other", "revealed"]) {
             CardWords::OtherRevealed
+        } else if self.eat_words(&["all", "noncreature", "revealed"]) {
+            CardWords::NoncreatureRevealed
         } else if self.eat_words(&["those", "revealed"]) {
             CardWords::Those
         } else if self.eat_words(&["the", "rest"]) {
@@ -13581,12 +13589,24 @@ impl P {
                     of: false,
                 })
             }
+            // "That player puts that card onto the battlefield, then
+            // shuffles the rest into their library." (Transmogrify).
+            "shuffles" if self.revealed && self.at_words(&["the", "rest"]) => {
+                self.pos += 2;
+                Ok(Effect::Shuffle {
+                    who: subject,
+                    library: false,
+                    have: false,
+                    rest: true,
+                })
+            }
             // "Then that player shuffles" (CR 701.24).
             "shuffle" | "shuffles" if !matches!(self.peek(), Some(Tok::Word(_))) => {
                 Ok(Effect::Shuffle {
                     who: subject,
                     library: false,
                     have: false,
+                    rest: false,
                 })
             }
             // "Target player shuffles their library."
@@ -13600,6 +13620,7 @@ impl P {
                     who: subject,
                     library: true,
                     have: false,
+                    rest: false,
                 })
             }
             "reveal" | "reveals" if self.at_word("until") => {
@@ -13607,9 +13628,11 @@ impl P {
                 self.revealed = true;
                 let filter = self.filter()?;
                 self.expect_word("card")?;
+                let passive = self.eat_words(&["is", "revealed"]);
                 Ok(Effect::RevealUntil {
                     who: Some(subject),
                     filter,
+                    passive,
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
@@ -17558,6 +17581,7 @@ impl P {
                     who,
                     library: false,
                     have: true,
+                    rest: false,
                 })
             }
             // `shuffle then scry 1`: "Shuffle, then scry 1." (Peregrination).
@@ -17566,6 +17590,7 @@ impl P {
                     who: Recipient::You,
                     library: false,
                     have: false,
+                    rest: false,
                 })
             }
             // `shuffle library then mill 4 cards`: "Shuffle your library,
@@ -17580,6 +17605,7 @@ impl P {
                     who: Recipient::You,
                     library: true,
                     have: false,
+                    rest: false,
                 })
             }
             "shuffle" if !self.at_word("library") && !self.at_word("your") => {
@@ -18899,7 +18925,11 @@ impl P {
                 self.revealed = true;
                 let filter = self.filter()?;
                 self.expect_word("card")?;
-                Ok(Effect::RevealUntil { who: None, filter })
+                Ok(Effect::RevealUntil {
+                    who: None,
+                    filter,
+                    passive: false,
+                })
             }
             // `may look face-down this turn` (Lumbering Laundry).
             "may" if self.at_words(&["look", "face-down", "this", "turn"]) => {
@@ -25141,6 +25171,16 @@ impl P {
                     f.status.counter = Some(antikythera_core::card::CounterQual::Without(k));
                     f.counter_without = 1;
                 }
+                // "with counters on it" (Cleopatra, Exiled Pharaoh).
+                "with"
+                    if f.status.counter.is_none()
+                        && self.word_at(1).as_deref() == Some("some")
+                        && self.word_at(2).as_deref() == Some("counters") =>
+                {
+                    self.pos += 3;
+                    f.status.counter = Some(antikythera_core::card::CounterQual::Any);
+                    f.counter_some = true;
+                }
                 // "with one or more counters on it" (Shadow Urchin).
                 "with"
                     if f.status.counter.is_none()
@@ -26145,16 +26185,30 @@ impl P {
                     }
                     // "creatures with flying or reach": the same filter
                     // with the other keyword, as an alternative.
+                    // `with deathtouch or hexproof or reach or trample`: a
+                    // chain of them (Mwonvuli Beast Tracker).
                     if self.at_word("or") && f.or.is_none() {
-                        let save = self.pos;
-                        self.pos += 1;
-                        if let Some(k2) = self.keyword() {
+                        let mut alts = Vec::new();
+                        loop {
+                            let save = self.pos;
+                            if !self.eat_word("or") {
+                                break;
+                            }
+                            if let Some(k2) = self.keyword() {
+                                alts.push(k2);
+                            } else {
+                                self.pos = save;
+                                break;
+                            }
+                        }
+                        let mut chain: Option<Box<Filter>> = None;
+                        for k2 in alts.into_iter().rev() {
                             let mut alt = f.clone();
                             alt.keywords = vec![k2];
-                            f.or = Some(Box::new(alt));
-                        } else {
-                            self.pos = save;
+                            alt.or = chain;
+                            chain = Some(Box::new(alt));
                         }
+                        f.or = chain;
                     }
                 }
                 _ => {

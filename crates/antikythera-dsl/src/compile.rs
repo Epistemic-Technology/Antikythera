@@ -211,6 +211,8 @@ pub fn add_card(
             granting: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
+            reveal_who: None,
+            reveal_creature: false,
         };
         let from = c.pool.ability_count();
         let mut def = c.card()?;
@@ -290,6 +292,8 @@ pub fn add_card(
             granting: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
+            reveal_who: None,
+            reveal_creature: false,
             created_tokens: false,
         };
         let from = c.pool.ability_count();
@@ -326,6 +330,8 @@ pub fn add_card(
                 granting: false,
                 delayed_counts: Vec::new(),
                 counts_len: 0,
+                reveal_who: None,
+                reveal_creature: false,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -366,6 +372,8 @@ pub fn add_card(
         granting: false,
         delayed_counts: Vec::new(),
         counts_len: 0,
+        reveal_who: None,
+        reveal_creature: false,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -477,6 +485,8 @@ fn add_stages(
             granting: false,
             delayed_counts: Vec::new(),
             counts_len: 0,
+            reveal_who: None,
+            reveal_creature: false,
             sunburst: None,
         };
         let from = c.pool.ability_count();
@@ -625,6 +635,11 @@ struct Compiler<'a> {
     /// How many counts the card has before its abilities compile; a count
     /// an effect adds (`delayed_counts` at or past it) is appended.
     counts_len: usize,
+    /// The player named by the last `<who> reveals until ...`, for "That
+    /// player puts that card onto the battlefield" after it (Transmogrify).
+    reveal_who: Option<Recipient>,
+    /// The last `reveals until` was until a creature card.
+    reveal_creature: bool,
 }
 
 impl Compiler<'_> {
@@ -7941,6 +7956,15 @@ impl Compiler<'_> {
                 rest: *rest,
                 alternate: *alternate,
             }),
+            // "then shuffles the rest into their library": the player who
+            // revealed.
+            Effect::Shuffle {
+                who: Recipient::TriggeringPlayer,
+                rest: true,
+                ..
+            } if self.reveal_who.is_some() => out.push(CoreEffect::ShuffleLibrary {
+                who: r(self.reveal_who.unwrap_or(Recipient::You)),
+            }),
             Effect::Shuffle { who, .. } => out.push(CoreEffect::ShuffleLibrary { who: r(*who) }),
             Effect::MoveCounters {
                 from,
@@ -8038,10 +8062,18 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
             }),
-            Effect::RevealUntil { who, filter } => out.push(CoreEffect::RevealUntil {
-                who: r(who.unwrap_or(Recipient::You)),
-                filter: self.filter(filter),
-            }),
+            Effect::RevealUntil { who, filter, .. } => {
+                self.reveal_who = *who;
+                self.reveal_creature = *filter
+                    == Filter {
+                        types: vec![antikythera_core::card::CardType::Creature],
+                        ..Filter::default()
+                    };
+                out.push(CoreEffect::RevealUntil {
+                    who: r(who.unwrap_or(Recipient::You)),
+                    filter: self.filter(filter),
+                });
+            }
             Effect::IfCard {
                 filter,
                 negated,
@@ -8123,10 +8155,47 @@ impl Compiler<'_> {
                 random,
                 rest,
                 attacking,
+                who,
                 ..
             } => {
                 use crate::ast::CardWords;
                 use antikythera_core::card::CardSet;
+                // "That player puts that card onto the battlefield"
+                // (Transmogrify): the card enters under that player's
+                // control (CR 110.2a), so that player does the putting.
+                if let Some(w) = who
+                    && *w != Recipient::You
+                    && matches!(to, antikythera_core::card::CardDest::Battlefield { .. })
+                {
+                    if *attacking || rest.is_some() {
+                        return self
+                            .err("another player's put onto the battlefield takes no rider");
+                    }
+                    let mut inner = Vec::new();
+                    self.effect(
+                        &Effect::PutCard {
+                            what: *what,
+                            to: *to,
+                            who: None,
+                            that_player: false,
+                            their: false,
+                            random: false,
+                            rest: None,
+                            attacking: false,
+                        },
+                        &mut inner,
+                    )?;
+                    // "That player" is the player who revealed.
+                    let w = match (*w, self.reveal_who) {
+                        (Recipient::TriggeringPlayer, Some(rw)) => rw,
+                        (w, _) => w,
+                    };
+                    out.push(CoreEffect::PlayerDoes {
+                        who: r(w),
+                        effects: inner,
+                    });
+                    return Ok(());
+                }
                 out.push(CoreEffect::PutCard {
                     what: match what {
                         CardWords::It
@@ -8138,6 +8207,15 @@ impl Compiler<'_> {
                         | CardWords::TheRevealed
                         | CardWords::TheRest => CardSet::Revealed,
                         CardWords::OtherRevealed => CardSet::OtherRevealed,
+                        // The reveal stopped at the creature card, if any.
+                        CardWords::NoncreatureRevealed if self.reveal_creature => {
+                            CardSet::OtherRevealed
+                        }
+                        CardWords::NoncreatureRevealed => {
+                            return self.err(
+                                "`all noncreature revealed` needs a `reveals until creature card` before it",
+                            );
+                        }
                         CardWords::ExiledUnlessCast
                         | CardWords::ExiledIfNotCast
                         | CardWords::ExiledOtherwise
