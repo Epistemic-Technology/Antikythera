@@ -980,10 +980,6 @@ wrong thing in some case.
     another creature you control attacks (the Tanglewalker fix), so
     "this gets +N/+0 as long as defending player controls ..." on a
     creature that stayed home applies during your combat.
-  - A count of the triggering spell in a target filter ("target
-    creature with mana value equal to that spell's mana value",
-    Skyfire Kirin) is not evaluated when targets are chosen: the
-    trigger is removed for want of a target. Card left out.
   - Innocent Traveler // Malicious Invader: the opponent's sacrifice is
     taken with no choice to decline, so the +2/+0 branch has no
     scenario.
@@ -1007,15 +1003,6 @@ wrong thing in some case.
   "Creatures attack") and Thought Gorger ("put a +1/+1 counter on it
   for each card in your hand" prints "put X ... where X is").
 
-- **Wave of 2026-12-06, sim panic, not traced:** `target/debug/aky sim
-  --deck1 random:553 --deck2 random:1553 --games 16 --seed 553` (branch
-  `wave-2026-12-06` at ce99536dc) panics in game seed 560 at
-  `engine/objects.rs:1473`, "invalid SlotMap key used": `turn_face_up`
-  is called for an object that no longer exists. The other 399 pairs of
-  the 300..699 sweep are clean. The same pair was clean before the
-  last 24 cards and the bugs26b branch, but the random decks changed
-  with the pool, so it may be an older fault (the face-up code was not
-  touched this wave).
 - **Wave of 2026-12-06, not fixed:** a card found by discover that
   turns out not to be castable as the cast begins (its only targets
   are gone) stays in exile; it should go to its owner's hand
@@ -1300,17 +1287,11 @@ by rejecting the form at compile time or by binding it correctly.
   - Avacyn's Collar: `whenever equipped creature dies if this is Human`
     tests the Equipment and prints "if it's a Human"; there is no "if
     the dying equipped creature was a <type>" condition.
-  - Skyfire Kirin: a target's count bound (`target creature with mana
-    value equal to count where mana value of that spell` in a cast
-    trigger) is counted without the triggering spell, so it is 0 and the
-    trigger never has a legal target. Celestial Kirin and Infernal Kirin
-    read the same count. The eighteenth wave's bugs branch left it open:
-    `GameState::target_filter` fills the bound with
-    `eval_num_of(source, controller)`, which has no triggering object, and
-    the fix passes the triggering object in (a signature change).
   - Golden-Tail Trainer: `spells Aura or Equipment you cast cost {X}
     less count where power` discounts nothing; `{1} less count where
-    power` works but prints "for each power".
+    power` works but prints "for each power". Since 66276a94e the
+    `{X}` spelling with a count parses as the `{1}` one, so it reduces;
+    whether it still prints right was not checked.
   - Dragonspark Reactor (in, written another way): `deal that much
     damage` in an activated ability or a spell reads the absent
     triggering event's amount (`Num::ThatMuch`) and deals 0; the card
@@ -2934,6 +2915,623 @@ named the feature; a card may need more than one.
   rest as one wording a card (their notes: "two times X", "When you
   cast your next", "their other creature types", "Return it to your
   hand" after a put, a card filter with two nouns in a cost).
+- **Wave of 2026-12-06: 1,162 cards reported unsupported without a
+  `RENDER:` line** (78 batches, `report-m*`, `report-a*`, `report-l*`
+  and `report-r*.tsv` in the wave's state directory, see section 4;
+  Modern, the Arena pool and Legacy, mostly old Legacy cards and
+  Commander-product cards). None has a card file on the branch.
+  Grouped by the first form each card names, commonest groups first,
+  with a few examples; counts are approximate (a note naming several
+  forms counts once). About 350 notes name a form no other card shares
+  and are left in the reports.
+  - Commander and multiplayer (about 60): no commanders or command zone
+    (about 30: "can be your commander", Quintorius, History Chaser;
+    times you've cast your commander, Jyoti, Moag Ancient, The
+    Swarmlord, Hatut Zeraze Strike Force; eminence, The Ur-Sphinx,
+    Inalla, Archmage Ritualist; color identity, Commander's Plate, War
+    Room; "if you control a commander", Will of the Abzan, Szat's Will;
+    Command Beacon, Netherborn Altar, Jeweled Lotus, Cloudkill, Visions
+    of Ruin); the number of opponents you have (9: Goblin Goliath,
+    Tyranid Invasion, Glory to the Empire!, Inspired Sphinx, Rasputin,
+    the Oneiromancer, Arterial Alchemy, Embereth Skyblazer, Heidegger,
+    Shinra Executive, Wolfcaller's Howl); "unless you have two or more
+    opponents" (Rejuvenating Springs, Spire Garden, Bountiful
+    Promenade, Luxury Suite) and attacking two or more opponents
+    (Nemesis Phoenix); "each other opponent" relative to a damaged one
+    (Human Torch, Grenzo's Ruffians, Super State, Parapet Thrasher);
+    villainous choice (Genesis of the Daleks, Damocles Base, Sword of
+    Kang, Sycorax Commander, Dr. Eggman); tempting offer (Tempt with
+    Immortality, Tempt with Reflections, Tempt with Mayhem); seats to the
+    left or right (Inniaz, the Gale Force; Aminatou, the Fateshifter;
+    Barroom Brawl); join forces (Mana-Charged Dragon); "your team"
+    (Nimbus Champion).
+  - Counter kinds the DSL lacks (about 48; `CounterKind` is a closed
+    list): story, rope, slumber, everything, shadow, burden, feeding,
+    saurian, reprieve, hourglass, bounty (Bounty Board, Mathas, Fiend
+    Seeker, Bounty Hunter), eon, doom, fury, cell, elixir, takeover,
+    winch, vortex, pain, strife, music, descent, cage, vitality, rally,
+    kick, wind, vow, contested, petal, bloodline, eyeball, pressure,
+    hoofprint, plague, ritual, tower, filibuster, invitation, knowledge,
+    study, pin, blessing, magnet, scream (Staff of the Storyteller, The
+    One Ring, Armageddon Clock, Lotus Blossom, Helix Pinnacle, Voodoo
+    Doll, Edgar, Charmed Groom // Edgar Markov's Coffin, Wedding
+    Announcement // Wedding Festivity, ...).
+  - Player counters (19): experience (8: Ezuri, Claw of Progress; Aang,
+    Katara, Zuko and Toph, the "Master" cycle; Azula, Ruthless
+    Firebender; Azlask, the Swelling Scourge; Kelsien, the Plague) and
+    rad with its mill trigger (10: The Master, Transcendent; Mariposa
+    Military Base; Nuclear Fallout; Vault 12: The Necropolis; Feral
+    Ghoul; Tato Farmer; ...); "each opponent loses all counters" (Final
+    Act).
+  - Triggers (about 130): a player attacking, or a creature attacking
+    one of your opponents (19: "whenever a player attacks you", Lulu,
+    Stern Guardian, Mirkwood Trapper, Suppressor Skyguard; "attacks one
+    of your opponents", Genestealer Locus, Calculating Lich, Skyboon
+    Evangelist, Mazzy, Truesword Paladin; "attacks enchanted player",
+    Curse of Chaos, Curse of Verbosity, Archnemesis; "attacks a player
+    who has more life than you", Namor, Atlantean King, Guild Artisan,
+    Agent of the Shadow Thieves; Coveted Jewel, Avatar Roku, Firebender,
+    Cunning Rhetoric, Mila, Crafty Companion, Combat Calligrapher,
+    Shredder, Shadow Master); keyword actions and
+    events with no trigger (about 27: any player cycling or the first
+    cycle each turn, Astral Slide, Stoic Champion, Invigorating Boon,
+    Valiant Rescuer; connives, Iron Monger, Sadistic Tycoon, Ultron,
+    Unlimited; fights, Neyith of the Dire Hunt, Foe-Razer Regent;
+    clash, Marvo, Deep Operative, Entangling Trap; becomes crewed, Ghost
+    Ark, Mighty Servant of Leuk-o; the Ring-bearer chosen, Call of the
+    Ring, Galadriel of Lothlórien; creating tokens, Staff of the
+    Storyteller, Akim, the Soaring Wind; exert, Rohirrim Chargers;
+    mentor, Aegis of the Legion; exploits, Henry Wu, InGen Geneticist;
+    mills, Lo and Li, Royal Advisors; shuffles, Psychic Surgery; scry to
+    the bottom, The Temporal Anchor; an opponent commits a crime,
+    Patrolling Peacemaker; copying an instant, Kalamax, the Stormsire;
+    a spell you control countering, Baral, Chief of Compliance,
+    Multani's Presence; a player losing, Blood Tyrant); zone moves (12:
+    "put into an opponent's graveyard from the battlefield", Bridge from
+    Below; "from anywhere other than the battlefield", Ultron's
+    Auxiliary, Ultron the Annihilator, Disa the Restless, Desert
+    Warfare; any graveyard, Planar Void, Dennick, Pious Apprentice;
+    "exiled from the battlefield", Captain Marvel, Shooting Star,
+    Soulherder, The War Doctor; "put into a library from anywhere", Wan
+    Shi Tong, All-Knowing, Dutiful Knowledge Seeker); activating an
+    ability of an artifact, a graveyard card, the equipped creature or
+    any player's non-mana ability (7: Kurkesh, Onakke Ancient,
+    Burning-Tree Shaman, Illusionist's Bracers, Neerdiv, Devious Diver;
+    power-up, Marvel Boy, Noh-Varr; boast, Frenzied Raider; {X} in the
+    cost, Magus Lucea Kane); phasing in or out as an event or effect (7:
+    Warping Wurm, Teferi's Imp, Shimmering Efreet, Ertai's Familiar,
+    Spatial Binding, Time and Tide, Out of Time); filtered cast triggers
+    (8: the first {X} spell each turn, Zimone, Infinite Analyst, Owlin
+    Spiralmancer; from your graveyard or library, Sevinne, the
+    Chronoclasm, Melek, Izzet Paragon; "with {H} in its mana cost", Rage
+    Extractor; sharing a creature type, Folk Hero; "with one or more
+    targets", Voracious Bibliophile; mana spent above a power,
+    Liberator, Urza's Battlethopter); damage events (8: noncombat,
+    Smaug the Impenetrable; by a creature or by a spell, Tephraderm; to
+    a planeswalker, Zagras, Thief of Heartbeats; first time each turn,
+    Raphael, Tag Team Tough; a red source batched, The Red Terror; a
+    creature dealt damage by equipped creature dies, Unscythe, Killer of
+    Kings; "those creatures" after combat damage, Heroes in a Half
+    Shell; Spiritualize); batched discards and life loss with a filter
+    (6: Doctor Doom, King of Latveria, Veronica, Dissident Scribe, Pure
+    Intentions, Mangara's Blessing, Emet-Selch of the Third Seat,
+    Valgavoth, Harrower of Souls); two events in one trigger (6:
+    "enters or attacks", Kindred Discovery; "enters or dies", Daxos,
+    Blessed by the Sun; "enters or becomes monstrous", Protector of the
+    Wastes; "attacks or enters attacking", Arni Metalbrow; "cast a blue
+    spell or an Island enters", Staff of the Mind Magus; "attacks or
+    becomes the target of a spell", Goldspan Dragon); land plays and
+    puts with a filter (5: Hidden Herd, Jokulmorder, Tourach's Chant,
+    Nature's Wrath, The Lost and the Damned); another permanent
+    transforming (Norn's Inquisitor, Neglected Heirloom // Ashmouth
+    Blade, Corruption of Towashi); state triggers (Floodgate, Opal
+    Avenger, Phyrexian Devourer, Porphyry Nodes); "that turn's end
+    step" for an extra turn (Warrior's Oath, Final Fortune, Last
+    Chance); other delayed triggers on an object (Reckless Blaze,
+    T'Pring, Never Parted, Coffin Queen, Tatsumasa, the Dragon's Fang,
+    Havengul Lich, Infinite Authority).
+  - Counts (about 70): this turn's tallies (about 15: damage dealt to
+    opponents, Notorious Throng, Knollspine Dragon, Gnoll War Band,
+    Estinien Varlineau; spells your opponents cast, Delightful
+    Discovery; tokens you created, Thalisse, Reverent Medium; cards put
+    into graveyards, Fraying Sanity, Asmira, Holy Avenger; players who
+    lost life, Reaper's Scythe; total mana value of spells you cast,
+    Call Forth the Tempest, Rootha, Mastering the Moment; cards an
+    opponent drew, Thought Sponge; energy paid or lost, Blaster Hulk;
+    creatures that dealt combat damage, Indulge // Excess); all players'
+    or another player's zones (about 10: cards in all hands, Realm
+    Seekers, Multani, Maro-Sorcerer, Sage of Ancient Lore; in all
+    graveyards, Avatar of Woe; per player, Stormbreath Dragon, Nature's
+    Resurgence, Corpse Augur, Kaya, Orzhov Usurper, Collapsing
+    Borders); totals of things done this way (about 10: the milled
+    cards' mana value, Combustible Gearhulk; the exiled cards' power,
+    Stitcher Geralf; counters removed, Catti-brie of Mithral Hall,
+    Sensational Spider-Man, Sage of Hours; creatures or lands sacrificed
+    as this enters, Wood Elemental, Dracoplasm, Gluttonous Hellkite;
+    life paid as this enters, Phyrexian Processor, Nameless Race);
+    variable power and toughness (11: an X/1 token, Purphoros's
+    Intervention; power and toughness from an exiled card, Soul
+    Separator; "+X/+Y" with two counts, Aspect of Wolf; "becomes an X/X"
+    with a count, Veiled Sentry, Obuun, Mul Daya Ancestor, Testament of
+    Faith, Karn, Silver Golem; base toughness alone, Wall of
+    Tombstones, Sentinel; base power and toughness from another
+    creature, Halfdane, Tanazir Quandrix); mana: {C}{C} or {B}{B} per
+    count (Metalworker, Belbe, Corrupted Observer), "that much mana of
+    any one color" (Photon, Mighty Marvel), an object's mana cost as
+    mana (Elemental Resonance, Charmed Pendant), snow or Desert mana
+    spent (Blood on the Snow, Graven Lore, Search for Glory,
+    Cataclysmic Prospecting); one object's values: its colors
+    (Blessing of the Nephilim, Knight of New Alara), its base power
+    (Curie, Emergent Intelligence), different mana costs (Embodiment of
+    Agonies), counter kinds among permanents (Storm of Forms),
+    "greatest power and/or toughness" (Freelance Muscle), the greater
+    of two counts (Willowdusk, Essence Seer), poison counters (Vishgraz,
+    the Doomhive; "that many", Etali, Primal Conqueror).
+  - Costs (about 60): cumulative upkeep, evoke, replicate, entwine,
+    escalate, buyback or freerunning with a non-mana cost (15: Fury,
+    Grief; Decomposition, Aboroth, Glacial Chasm, Psychic Vortex,
+    Herald of Leshrac, Morinfen, Polar Kraken; Psionic Ritual; Solar
+    Tide; Collective Brutality; Flowstone Flood; Escape Detection;
+    Heart of Bogardan's unpaid trigger), and echo replaced (Thick-Skinned
+    Goblin); cost changes by a count or a target (about 14: the
+    greatest number of artifacts an opponent controls, Cavern-Hoard
+    Dragon; card types among permanents sacrificed this turn, Korvold,
+    Gleeful Glutton; opponents attacked this turn, Own the Day; per
+    target, Hinata, Dawn-Crowned, Battlefield Thaumaturge; "that target
+    enchanted creature", Strong Back; a target's controller's
+    graveyard, Lullmage's Domination; a cap, Valiant Changeling; card
+    types shared with exiled cards, Cemetery Prowler; per chosen color,
+    Seal of the Guildpact; any player at half life, Game Over; cycling,
+    Fluctuator; per card in hand on an activation, Loreseeker's Stone;
+    sharing a creature type, Mistform Warchief); colored increases (4:
+    Andradite Leech, Alabaster Leech, Jade Leech, Derelor: "a cost
+    increase may not have colored mana"); life or mana scaled by a
+    count (9: Tornado, Hand of Vecna, Skeleton Scavengers, Extravagant
+    Spirit, Phyrexian Purge, Overencumbered, Magnetic Mountain; the
+    permanent's own mana cost, Essence Leak, Disruption Aura); cost parts
+    with no form (about 19: exile the top N, Seasoned Tactician; untap
+    two creatures, Crackleburr; unattach an Equipment, Captain America,
+    First Avenger; a hand card on top, Hidden Retreat; "2 life or {2}",
+    Tidal Control; two sacrifice filters, Sandstone Deadfall, Mount
+    Doom; "up to three", Baba Lysaga, Night Witch; "all permanents you
+    control", Kaervek's Spite; half your lands, Tectonic Split; X
+    counters of any kind, Moxite Refinery; a card exiled with this,
+    Shelob, Dread Weaver; choose a creature type, Caller of the Hunt;
+    two same-name cards, Sphinx of the Chimes; X at random, Devastating
+    Dreams; optional exiles from the graveyard, Gorex, the Tombshell,
+    Redemptor Dreadnought); alternative costs (about 14: life equal to
+    mana value, Bismuth Mindrender, Marshland Bloodcaster; a pitched card
+    of mana value X, Sickening Shoal, Disrupting Shoal; a Plains,
+    Abolish; energy, Amped Raptor; mana and sacrifices from the
+    graveyard, Scourge of Nel Toth; for every spell, Dream Halls; 2 life
+    per {B}, K'rrik, Son of Yawgmoth; {0} cycling, New Perspectives;
+    Trap conditions, Archive Trap, Summoning Trap, Permafrost Trap,
+    Ravenous Trap).
+  - Conditions (about 55): turn history of one creature (about 13:
+    "if this creature attacked this turn", Taigam, Ojutai Master;
+    "didn't attack", Air Nomad Student, Aggression, Angel's Trumpet;
+    "dealt damage to another creature / to an opponent", Wolverine, Best
+    There Is, Whirling Dervish; blocked or was blocked, Sea Troll, Heat
+    Stroke; alone, Thijarian Witness; during combat, Mongrel Pack;
+    fought, Boxing Ring; since your last upkeep, Shape of the Wiitigo;
+    "isn't attacking or blocking", Intrepid Ace); things that left or
+    entered this turn by type (7: That's Rough Buddy, Tale of Momo,
+    Brimaz, Blight of Oreskos, White Glove Gourmand, The Lady of
+    Otaria, Cleaving Reaper, Tunnel Ignus); comparisons with every other
+    player (about 12: Advice from the Fae, Wild Mammoth, Thoughtbound
+    Primoc, Teachings of the Archaics, Monstrous Hound; opponents
+    controlling none, Kezzerdrix, Kavu Runner; the active player's life
+    or permanents, Razor Pendulum, Urborg Stalker; Keeper of the Light,
+    Oath of Lieges, Selvala, Heart of the Wilds); colors, names and
+    types on the battlefield (about 10: a permanent of each color,
+    Spirit of Resistance; most common color, Tsabo's Assassin, Sulam
+    Djinn; same name, Winnow, Brothers Yamazaki, Sceptre of Eternal
+    Glory; six card types, Happily Ever After; all colors, Jenson
+    Carthalion, Druid Exile; {W}{U} spent, Mythos of Vadrok); a full
+    party (6: Nalia de'Arnise, The Destined Black Mage, Multiclass
+    Baldric, Archpriest of Iona, Linvala, Shield of Sea Gate, Ravager's
+    Mace); Auras attached (Timber Paladin, Kitsune Mystic, Dawn Evangel,
+    Hateful Eidolon); the starting player (Forsaken Crossroads).
+  - Players and turns (about 75): combat restrictions (about 25: no
+    more than one or two attackers, Crawlspace, Caverns of Despair,
+    Dueling Grounds; "a player it has already attacked this turn", Port
+    Razer, Bloodthirster; at least one attacker, Seeker of Slaanesh,
+    Trove of Temptation; attacks a given player, Silver Surfer,
+    Galactus's Herald, The Brothers' War, Galactus, Devourer of Worlds;
+    changing what a creature attacks, Portal Manipulator, Windshaper
+    Planetar, Capricopian, Portal Mage; taxes for a turn or with a
+    filter, War Tax, War Cadence, Forbidding Spirit, Nils, Discipline
+    Enforcer, Elephant Grass, Norn's Annex, Reclamation, Flooded
+    Woodlands, Onakke Oathkeeper); random choices (16: a random mode,
+    Umaro, Raging Yeti, Cult of Skaro; a random opponent, The Ruinous
+    Powers, Ruhan of the Fomori, Ursine Monstrosity, Explosion of
+    Riches; a random creature or card, The Nipton Lottery, Infectious
+    Rage, Tomb Tyrant, Storm of Memories, Mysterious Stranger,
+    Capricious Hellraiser, Ore-Rich Stalactite, Signal the Clans; Grip
+    of Chaos, Tibalt's Trickery); a chosen or secretly chosen player
+    (about 12: Stalking Leonin, Emissary of Grudges, Guardian Archon,
+    Sewer Nemesis, Lost Order of Jarkeld, Stuffy Doll, Nyxathid, Triarch
+    Stalker, Gluntch, the Bestower; "choose an opponent. You and that
+    player each create", Sylvan Offering, Benevolent Offering) and each
+    player choosing in secret or for themselves (about 10: a number,
+    Wheel of Misfortune, Menacing Ogre; a card, Stronghold Gambit; a
+    creature type, Patriarch's Bidding, Grave Sifter; a color, Selective
+    Obliteration; war or peace, Archangel of Strife; fame or fortune,
+    Seize the Spotlight; friend or foe, Zndrsplt's Judgment; Master of
+    Ceremonies); an opponent choosing for you (10: a target, Diaochan,
+    Artful Beauty, Nova Pentacle, Erithizon; a sacrifice, Demonic
+    Hordes; a mode, Library of Lat-Nam, Fatal Lore; among targets or
+    revealed cards, Deliver Unto Evil, Animal Magnetism, Covenant of
+    Minds; Infernal Denizen); cast bans and limits (10: until your next
+    turn, Innocuous Researcher, Hope of Ghirapur; during that player's
+    next turn, Sphinx's Decree; filtered this turn, Ranger-Captain of
+    Eos, Hand to Hand; one more spell, Irencrag Feat; two a turn, Fires
+    of Invention; sharing a color with the last spell, Mana Maze; the
+    enchanted creature's controller, Brand of Ill Omen; no life or
+    sacrifice payments, Yasharn, Implacable Earth); life totals (8:
+    "can't change", Teferi's Protection, Flare of Fortitude, Perch
+    Protection; a floor of 1, Ali from Cairo, Worship; "would lose the
+    game" replaced, Lich's Mirror, Exquisite Archangel; highest life
+    wins, Celestial Convergence); "skip your draw step" (4: Infernal
+    Sovereign, Null Profusion, Damia, Sage of Stone, Island Sanctuary);
+    untap limits (Mungha Wurm, Winter Orb, Rhonas's Last Stand);
+    text-changing effects (6: Crystal Spray, Magical Hack, Alter
+    Reality, Glamerdye, Mind Bend, Swirl the Mists); targeting bans on
+    groups (6: Dense Foliage, Spellbane Centaur, Bartel Runeaxe, Lurker,
+    Autumn Willow, Dream Leash); controlling another player or the turn
+    order (Opposition Agent, Word of Command, Cruel Entertainment, Aeon
+    Engine); cards from outside the game with a filter (Living Wish,
+    Legion Angel, Burning Wish, Coax from the Blind Eternities).
+  - Keyword grants (about 45): to spells as they are cast or to the
+    next spell (about 18: cascade, Sloppity Bilepiper, Yidris,
+    Maelstrom Wielder, TARDIS; convoke, Flockchaser Phantom; improvise,
+    Archway of Innovation; storm, Storm, Force of Nature; sunburst,
+    Solar Array, Lux Artillery; undaunted, Võx, Child of the
+    Collective; casualty to the first spell, Anhelo, the Painter;
+    rebound, Cast Through Time; replicate, Hugh, First of Many; emerge,
+    Herigast, Erupting Nullkite; blitz, Henzie "Toolbox" Torre; evoke,
+    Ashling, the Limitless; split second by mana spent, Shadow the
+    Hedgehog; cascade by Treasure mana, Rain of Riches; flash to the
+    next spell, Ride the Avalanche); to graveyard cards (11: escape,
+    Underworld Breach, The Grim Captain's Locker, The Master of Keys,
+    Desdemona, Freedom's Edge; encore, Sliver Gravemother, Wire
+    Surgeons, Graywater's Fixer; jump-start to a target, Filigree Racer;
+    flashback to all until end of turn, Backdraft Hellkite, Will of the
+    Jeskai; a reduced miracle cost, Aminatou, Veil Piercer); keywords
+    `has` and `gains` don't take (11: myriad, Legion Loyalty, Cybermen
+    Squadron, Corporeal Projection, Firbolg Flutist, Duke Ulder
+    Ravengard; dethrone, Marchesa, the Black Rose; melee, Adriana,
+    Captain of the Guard; riot, Uncivil Unrest; annihilator, Hideous
+    Taskmaster; afterlife, Indebted Spirit; "bands with other",
+    Adventurers' Guildhouse); keywords inherited from exiled or
+    graveyard cards (5: Urborg Scavengers, Eater of Virtue, Cairn
+    Wanderer, Altar of the Wretched // Wretched Bonemass, Thunderous
+    Orator).
+  - Names and shared types (about 35): "the same name as" an object
+    that isn't the source (about 20: in a search, Pack Hunt, Verdant
+    Succession, Infernal Tutor, Captain Kirk, Boldly Going; in a count,
+    Aven Shrine, Cephalid Shrine, Mirror Box; in a return, Bloodbond
+    March, Ozox, the Clattering King, Deathpact Angel; in a ban, Circu,
+    Dimir Lobotomist, Ashiok's Erasure; in a filter, Callidus Assassin,
+    The Curse of Fenric, Hour of Glory, Bride's Gown; Guardian Project,
+    Tainted Pact, Sphinx of the Chimes); sharing a creature type, color
+    or card type with a non-target object (about 15: the sacrificed
+    creature, Endemic Plague; the dying creature, Heirloom Blade, Faces
+    of the Past; the entering creature, Spreading Plague; the equipped
+    creature, Stoneforge Masterwork; the attacking creature, Conjurer's
+    Mantle; this, Haunted One, Folk Hero, Mistform Warchief; tapped
+    creatures, Cryptic Gateway; a creature you control, Descendants'
+    Path, Radagast the Brown; a cost-exiled card, Holistic Wisdom; the
+    countered spell, Counterlash; two milled cards, Grindstone).
+  - Digs, searches and reveals (about 30): another player's library (9:
+    Denying Wind, Earwig Squad, Acquire, Grinning Totem, Jester's Mask,
+    Ransack, Dimir Machinations, Ashnod's Cylix, Guild Feud); one card
+    per kind or several destinations (10: Bounty of Skemfar, Wakanda
+    Forever!, Harper Recruiter, Kaalia, Zenith Seeker, Niv-Mizzet
+    Reborn, Gaea's Balance, Viewpoint Synchronization, Verdant Mastery,
+    The Five Doctors, Doomsday); reveal until N matches (5: Mind Funeral,
+    Mirko Vosk, Mind Drinker, Old Stickfingers, Mass Polymorph, Helm of
+    Obedience); the rest exiled (Eye of Yawgmoth, Devourer of Destiny);
+    onto the battlefield tapped and attacking (Jet, Rebel Leader;
+    Arthur, Marigold Knight); a reveal-until bounded by a sacrificed
+    creature (Kethek, Crucible Goliath).
+  - Casting and playing from other zones (about 25): permissions for
+    cards put into a graveyard this turn (Kagha, Shadow Archdruid,
+    Coram, the Undertaker, Raul, Trouble Shooter, Banon, the Returners'
+    Leader, Eye of Duskmantle); every graveyard card (Yawgmoth's
+    Agenda, Magus of the Will, Bösium Strip); other players' cards
+    (Ian Malcolm, Chaotician, Share the Spoils, Whispersteel Dagger,
+    Mindleech Mass, Mindclaw Shaman, Locke, Treasure Hunter, Cmdr. Troi,
+    Outgoing Empath); turn-long free casts (Chandra, Flame's Catalyst;
+    Chandra Ablaze; Temporal Aperture); suspend and time counters put by
+    an effect (8: Sibylline Soothsayer, Kang Prime, Delay, Doom's Time
+    Platform, Suspended Sentence, Alaundo the Seer; suspend X, Benalish
+    Commander; delay counters, Ertai's Meddling).
+  - Returns from every graveyard or by each player (about 11: Planar
+    Birth, Twilight's Call, Roar of Reclamation, Myojin of Grim
+    Betrayal, Thrilling Encore, Saprazzan Bailiff, Extract from
+    Darkness, Sudden Salvation; each opponent may return, Enslaved
+    Horror, Reincarnation); per-player "they own" control (Alicia
+    Masters, Skilled Sculptor).
+  - Replacements (about 30): draws replaced by an effect (10: Ormos,
+    Archive Keeper, Words of Wilding, Words of Worship, Sages of the
+    Anima, Forbidden Crypt; an opponent's draw,
+    Hullbreacher, Alms Collector; Reed Richards, Smartest Man, River
+    Song, Unpredictable Cyclone); prevention with a variable amount or
+    a branch on the source (9: Comeuppance, Shadowbane, Swans of Bryn
+    Argoll, Battletide Alchemist, Silhouette, Scars of the Veteran,
+    Captain's Maneuver; redirected to the source's controller, Harsh
+    Judgment, Reverberation); "prevent half" or "all but 1" (Hyperion,
+    Supreme Hero, Gisela, Blade of Goldnight, Dark Sphere); mana of
+    another type (Ritual of Subdual, Pale Moon, Naked Singularity,
+    Quarum Trench Gnomes); a named token replaced (Bilbo, Fellow
+    Conspirator, Fisher's Talent) and any player's tokens (Primal
+    Vigor); life gained becoming life lost (Plague Drone).
+  - Copies (about 15): a copy for each other object it could target
+    (Radiate, Radiant Performer, Precursor Golem, Beamsplitter Mage,
+    Feather, Radiant Arbiter); a copy whose target is a given object
+    (Ivy, Gleeful Spellthief, Frontline Heroism, Exterminator Magmarch,
+    Orvar, the All-Form); copies made by other players (Hive Mind);
+    conditional copy exceptions (Flesh Duplicate, Vizier of Many Faces,
+    Spark Double); restricted or forced "enter as a copy" (Ezri Dax,
+    Newly Joined, Infinite Reflection, Cytoshape).
+  - Targets and filters (about 40): ability and keyword filters (11:
+    "with a mana ability", Raggadragga, Goreguts Boss, Midnight
+    Arsonist, Ravager Wurm; "with cycling", Herald of the Forgotten,
+    Zenith Flare, Rooting Moloch; "with flashback", Tombfire; "if it
+    has madness", Anje Falkenrath; "with enchant creature", Rootwater
+    Shaman; double-faced, Tetzin, Gnome Champion; goaded, Serene
+    Sleuth); stat bounds (about 10: base power, Primo, the Unbounded,
+    Sword of the Squeak; even or odd mana value, Desecrate Reality, Void
+    Winnower; "greater than <count>", Fell the Mighty; below 0, Wasp,
+    Shrinking Savior; equal or lesser, Body Launderer; power only,
+    Ensign Harry Kim; another target's power, Spawnbroker, Earthshape);
+    counter-target filters by source (6: Emerald Dragon // Dissonant
+    Wave, Interdict, Siren Stormtamer; copy-ability sources, Abstruse
+    Archaic, Weaver of Harmony, The Peregrine Dynamo); variable target
+    counts (6: Agility Bobblehead, Reap, Vile Requiem, Recantation,
+    Strength of the Tajuru, Sylvan Paradise); a negated counter kind
+    (Hindervines, Arcus Acolyte, Oblivion Stone); changing a target to a
+    given object (Captured by the Consulate, Hydroelectric Specimen //
+    Hydroelectric Laboratory, Reflecting Mirror, Rebound); player
+    targets (another target player, Cybernetica Datasmith; each player
+    but the target, Death by Dragons; Admiral Beckett Brass).
+  - Counters of any kind moved, chosen or copied (11: Rikku,
+    Resourceful Guardian, Tidus, Yuna's Guardian, Nesting Grounds,
+    Forgotten Ancient, Black Panther, Wakandan King, Spike Cannibal,
+    Resourceful Defense; a chosen kind, Contractual Safeguard, The Caves
+    of Androzani, Bribe Taker; "the same number and kind", Captain
+    Marvel, Apex Avenger).
+  - Assign combat damage as though it weren't blocked, or to a
+    creature (9: Wolverine, Claws Out, Wolf Pack, Imaryll, Elfhame
+    Elite, Siege Behemoth, Deathcoil Wurm, Spinebiter, Garruk, Savage
+    Herald, Cunning Giant, Butcher Orgg).
+  - Licids (6: Transmogrifying Licid, Nurturing Licid, Calming Licid,
+    Convulsing Licid, Tempting Licid, Gliding Licid): "becomes an Aura
+    enchantment ... You may pay {X} to end this effect".
+  - Graveyard order and the top card of a graveyard (6: Krovikan
+    Horror, Nether Shadow, Shallow Grave, Corpse Dance, Bone Dancer,
+    Guiding Spirit); statics that work only from the graveyard
+    (Riftstone Portal, Brawn, Wonder).
+  - Energy as a variable payment or gain (9: Pia Nalaar, Chief
+    Mechanic, Satya, Aetherflux Genius, HELIOS One, Aurora Shifter,
+    Sphinx of the Revelation, Empyreal Voyager, Electrosiphon, Vault
+    112: Sadistic Simulation, Wheel of Potential; with Amped Raptor and
+    Blaster Hulk under costs).
+  - From the bug branches' notes (not card reports): a delayed ability
+    acting on the creating ability's target (Jaya, Fiery Negotiator's
+    -2; `delayed this: ... that target 1` is a compile error since
+    c54409543); a reflexive trigger with targets created by a
+    prevention (Phyrexian Vindicator; a replacement's `{ ... }` with
+    targets is refused at parse time since df4428a8d); a link from one
+    Saga chapter's exile to the next chapters' "the exiled card" (The
+    Aesir Escape Valhalla, II and III; chapter I's `it` is fixed); a
+    flashback cost "Discard X cards" (Conflagrate: refused by the
+    compiler, no longer a panic since 99dce24d3). Krile Baldesion
+    reported Skyfire Kirin's target bound, fixed since by ee52a10c7:
+    retry it.
+- **Wave of 2026-12-06: 638 wording near-misses** (`RENDER:` lines,
+  626 starting the note and about 12 inside a note; none has a card
+  file). Grouped by the kind of difference, for the next wave's wording
+  agents; counts are approximate, and about 200 lines are one-card
+  wordings or need a form rather than words:
+  - Back-references naming the wrong object (about 45): "that creature"
+    for "that land's controller" (Ankh of Mishra, Dingus Egg, Zo-Zu the
+    Punisher), "that spell" (Mana Drain), "that planeswalker" (Hooded
+    Blightfang), "that spell or ability" (Diffusion Sliver), "that
+    artifact" (Replication Specialist), "that Hero" (Captain America,
+    Team Leader; She-Hulk, Wallbreaker); "the sacrificed creature" not
+    printable (The Ever-Changing 'Dane, Cleaver Skaab) or printed where
+    Oracle says "its power" (Felothar the Steadfast, Minsc & Boo,
+    Timeless Heroes); "it" for "that card" or "the copy" (Wondrous
+    Crucible, Spellbinder, Puresight Merrow); "that creature" for "the
+    creature" or "the token" (Sneak Attack, Gyrus, Waker of Corpses);
+    "those creatures" for a single target (Loki, God of Lies, Energy
+    Arc).
+  - Self-reference and pronouns (about 40): the name where Oracle says
+    "it" or "this creature" and the reverse (Ivora, Insatiable Heir,
+    Eshki, Temur's Roar, Evereth, Viceroy of Plunder, Shagrat, Loot
+    Bearer, Valduk, Keeper of the Flame, Vulshok Factory, Akuta, Born of
+    Ash, Chaos Harlequin, Hecatomb, Skizzik, Magmasaur, Bellowing Fiend,
+    Time Bomb, Electric Seaweed, Riders of the Mark, Tribble Cluster);
+    full name against short name (Aisha of Sparks and Smoke, Gregor,
+    Shrewd Magistrate, Hansk, Slayer Zealot, Liliana, Heretical Healer);
+    "he"/"she" not reaching possessives and counts (Bob, Reluctant HYDRA
+    Agent "his owner's", Toph, Greatest Earthbender "cast her", Kes,
+    Evolving Telepath "on her", Fang, Roku's Companion); the source noun
+    on a non-creature (Chronatog Totem, Quicksmith Rebel, Serpent
+    Generator "this token", Progenitor Mimic, Inspired Skypainter //
+    Maestro's Gift).
+  - Owners and plurals (about 30): "their owners'" against "its owner's"
+    after a group (Mirror of Life Trapping, Petradon, Helvault,
+    Worldgorger Dragon, Planar Guide, Temporal Tribulation; and the
+    reverse, Cephalid Constable, Wormfang Behemoth, Bag of Holding);
+    "each player returns ... all cards they own exiled with it"
+    (Parallax Wave, Parallax Tide, Parallax Nexus); "Put all creatures on
+    the bottom of their owners' libraries" for "each creature ... its
+    owner's library" (Hallowed Burial, Terminus, Harmonic Convergence,
+    Plow Under); "they own" per player printing "you own" (Brooding
+    Saurian, The Fall of Lord Konda // Fragment of Konda); "to your
+    hand" (Phenomenon Investigators, Endless Horizons); "their next
+    upkeep" (Phytotitan).
+  - Sentences Oracle joins or splits (about 40): two statics or
+    effects printed as two sentences (Spectral Shield, Tribal Golem,
+    Tek, Vow of Flight, Varchild, Betrayer of Kjeldor, Nahiri, Storm of
+    Stone, Tsagan, Raider Warlord, Unnerving Assault, Dawnglow
+    Infusion, Enter the God-Eternals, Form of the Dinosaur, Anthem of
+    Rakdos, Persistent Constrictor, Doors of Durin, Ultimate
+    Nullification, Elixir of Immortality, Geistlight Snare); "attacks or
+    blocks each combat if able" (Iron Golem, Relentless Raptor); "cast
+    X or Y enters" as one trigger (Staff of the Death Magus, Staff of
+    the Wild Magus, Faldorn, Dread Wolf Herald, Jerren, Corrupted
+    Bishop); "Any player may activate this ability but only as a
+    sorcery" (Endbringer's Revel, Detention Vortex); "and" for ", then"
+    (RMS Titanic, Narset's Reversal, Sword of Light and Shadow); a
+    token's abilities as a separate "It has" sentence in Oracle
+    (Brood Keeper, Triskelavus, Cloudseeder, Drudge Spell).
+  - "For each" placement and counts (about 40): a leading "For each X,
+    <effect>" (Captain America, Liberator, Release to Memory, Canoptek
+    Scarab Swarm, Murmuration, Woodvine Elemental; reversed, Big Apple,
+    3 a.m.); "counters among" (Ferrafor, Young Yew, Chong and Lily,
+    Nomads, Moira Brown, Guide Author, Ascendant Acolyte); "the amount
+    of life you gained" without "this turn" (Hurska Sweet-Tooth,
+    Field-Tested Frying Pan) and "the life you've lost" (Betor,
+    Ancestor's Voice, Astarion, the Decadent); "the amount of excess
+    damage" (Overwhelming Victory, Windswift Slice); "damage equal to"
+    against "where X is" and its placement (Jack of Hearts, Volatile
+    Hero, Karma, Weight of Spires, Superior Numbers, Pyromancy, Arwen,
+    Weaver of Hope); "an additional {B}" or "additional cards"
+    (Black Mana Battery, Red Mana Battery, Curse of Obsession,
+    Malignant Growth); "historic permanents" (Alistair, the Brigadier,
+    Arbaaz Mir, Curator's Ward); "X is fixed as you cast" (Monstrous
+    Onslaught, Lukka, Bound to Ruin, Volcanic Wind).
+  - Copies and free casts (about 22): "cast it" against "cast the
+    copy" or "cast that spell" (Mizzix's Mastery, Once Upon a Time,
+    Spellbinder, Spell Queller, Leaf-Crowned Elder "play"); "an instant
+    or sorcery spell from among them" (Gandalf, Party Guest, Summons of
+    Saruman, Lieutenant Nyota Uhura, Epistolary Librarian, Narset,
+    Enlightened Master); copy riders in Oracle's order (Nalfeshnee,
+    Malicious Affliction, Howl of the Horde "an additional time");
+    copy exceptions' order and wording (Irenicus's Vile Duplication,
+    Nightmare Shepherd, Anikthea, Hand of Erebos, Double Major, Splinter
+    Twin); "exile it instead" into "their graveyard" (Arcane Heist, Jace,
+    Vryn's Prodigy).
+  - Digs and searches (about 28): "Then put all revealed cards not
+    cast this way on the bottom" (Neera, Wild Mage, Knickknack Ouphe,
+    Chaos Warp); "reveal them, put them" and the order of reveal,
+    shuffle and discard (Corpse Harvester, Krosan Verge, Scouting Trek,
+    Wild Research, Gamble, Worldly Tutor); "Then each player who
+    searched" (From the Ashes, Hired Giant, Noble Benefactor); "Mill
+    five cards, then return" (Monster Manual // Zoological Study); "from
+    among them" and "the nonland card" (Muxus, Goblin Grandee,
+    Explosive Revelation, Trepanation Blade, Intuition, Duelist's Flame,
+    Ao, the Dawn Sky, Aethermage's Touch, Munda, Ambush Leader, Nael,
+    Avizoa Aeronaut, Cream of the Crop, Mitotic Manipulation); "under
+    your control" after an opponent's library (Lord of the Void).
+  - Filter word order (about 20): the quality after "you cast" or
+    "you control" ("Creature spells you cast of the chosen type",
+    Herald's Horn, Imoti, Celebrant of Bounty, Spellbreaker Behemoth,
+    Anointed Peacekeeper, Archon of Valor's Reach, Vanquisher's Banner,
+    Psychic Allergy, Lavinia of the Tenth, Teferi's Moat, Renewed
+    Solidarity, Dauthi Warlord); "creatures you control that are
+    equipped" or "enchanted or equipped" (Long-Lost Lances, Hexgold
+    Hoverwings, Reyav, Master Smith, Dogmeat, Ever Loyal, Halvar, God of
+    Battle); a leading or trailing duration or timing (Elspeth,
+    Undaunted Hero, Vorpal Sword, Kry Shield, Barbed Wire, Basandra,
+    Battle Seraph).
+  - Lists of types (about 18): "X, Y, or Z" printed "X or Y or Z" or
+    split (Thurid, Mare of Destiny, Fíli and Kíli, Joyous, Mary Read and
+    Anne Bonny, Gallifrey Council Chamber, Vision, Spectral Synthezoid,
+    Swarmyard Massacre); "and/or" lists (Relic of Sauron, Unfinished
+    Business, Samut, the Tested, Eivor, Wolf-Kissed); one "card" per
+    alternative or none (Haven of the Spirit Dragon, Tezzeret's
+    Gatebreaker, Archangel Elspeth, Staff of Eden, Vault's Key); "power
+    or toughness 6 or greater" (Rootless Yew); "instant and sorcery
+    cards" in a count (Academy Elite).
+  - Players and subjects (about 30): "you and that player each draw"
+    (Black Widow, Intel Expert; "another target player", Splinter, Aging
+    Champion); "each of that player's opponents" (Standstill); "that
+    opponent" (Zhang Liao, Hero of Hefei); "their graveyard" for "that
+    player's" (Eldritch Pact, Origin of Black Widow); "each player who
+    drew a card this way" (Kwain, Itinerant Meddler, Snort); "you each"
+    (Keen Duelist); "you may have <player> <verb>" (Faerie Tauntings,
+    Najeela, the Blade-Blossom, Vrondiss, Rage of Ancients, Elektra,
+    Femme Fatale); a dropped "you" (Mu Yanling, Grab the Reins, Curse of
+    Clinging Webs); "of their choice" added (Shattergang Brothers) or
+    missing (The Abyss); "your opponents control" in total (Turbulent
+    Crater, Call the Coppercoats); "one of their opponents"
+    (Antagonism); "if it isn't that player's turn" (Tataru Taru,
+    Vision, Synthezoid Avenger, Price of Glory, Breath of the
+    Sleepless).
+  - Attacks (about 20): "opponents you attacked this turn" printed
+    "you're attacking" (Worf, Defiant Commander, Korok, Liberated Rage,
+    Rose, Cutthroat Raider, Militant Angel, Custodi Soulcaller, Martok,
+    Hero of the Empire, Apothecary White); a bare "Whenever you attack a
+    player" (Horizon Explorer, Ordruun Mentor, Soaring Lightbringer,
+    Long-Range Sensor, Rigo, Streetwise Mentor); "if no opponent has more
+    life than that player" (Hardy Outlander, Sword Coast Sailor);
+    "tapped and attacking that player" or "attacking" alone (Seraphic
+    Greatsword, Adeline, Resplendent Cathar, Kari Zev, Skyship Raider,
+    Nick Fury, Spymaster, Parhelion II).
+  - Commander wording (about 15): "If you control a commander as you
+    cast this spell" (Jeska's Will, Akroma's Will, Klauth's Will, Will
+    of the Mardu, Nexus Mentality); "your commander" (Loyal Subordinate,
+    Loyal Drake, Vivi's Persistence, Ancestral Communion); "or a
+    commander you control" (Ironsoul Enforcer, Jocasta, Automaton
+    Avenger); Cultist of the Absolute, Sanctum of Eternity.
+  - Damage sources (about 12): "a white source" printed "a white
+    permanent" (Sphere of Reason, Sphere of Truth, Sphere of Duty,
+    Protection of the Hekma, Circle of Protection: Artifacts, Martyrs of
+    Korlis); spell sources (Energy Storm, Plated Pegasus, Fire Servant,
+    Chandra's Phoenix); "a red or artifact source" (Mechanized Warfare);
+    "creature sources" (Absorbing Man and Titania).
+  - Times and tenses (about 25): "each of your postcombat main phases"
+    for "your second main phase" (Brazen Cannonade, Sorin of House
+    Markov // Sorin, Ravenous Neonate, Kirri, Talented Sprout); "the
+    first combat phase of your turn" (Tifa, Martial Artist, Zariel,
+    Archduke of Avernus); "for the first time each turn" on a trigger
+    (Tale of Katara and Toph, Axgard Artisan, Danny Pink, Botanical
+    Brawler); present against past tense ("you gained", Aerith, Last
+    Ancient; "are discarded", Rowdy Crew; "is put into exile", Corpse
+    Appraiser, Mysterious Limousine; "if it was enchanted", Gunner
+    Conscript; "if you sacrifice", Serendib Djinn; "you had two or more
+    creatures enter", Park Heights Pegasus; "put into your hand",
+    Barrin, Tolarian Archmage).
+  - Untap steps and animated lands (about 16): "Those creatures don't
+    untap during their controller's next untap step" in Oracle's
+    variants (Juvenile Mist Dragon, Mana Vapors, Exhaustion, Icebreaker
+    Kraken, Sleep, Pollen Lullaby, Spectral Bears); "that's still a
+    land" against "It's still a land." and plural lands (Spike Tiller,
+    Nissa, Worldwaker, Woodwraith Corrupter, Living Lands, Nature's
+    Revolt, Ambush Commander, Sylvan Awakening, Life // Death).
+  - "All" against "each" and plural groups (about 12): Bedlam and Song
+    of Serenity ("All creatures" for "Creatures"), Alms Beast,
+    Galadriel's Dismissal, Hemlock Vial, Warriors' Lesson ("each gain"),
+    Vulture, Feathered Fiend ("on each of those creatures"), Jorn, God
+    of Winter, Kaya's Guile ("all opponents' graveyards"), Glistening
+    Deluge, Allosaurus Shepherd.
+  - Tokens (about 12): a named token printed by its stats (T'Challa, the
+    Black Panther "Vibranium token", Hansk, Slayer Zealot "Walker
+    tokens", Tarmogoyf Nest, Lita, Mechanical Engineer "named
+    Zeppelin"); "creature token named Minor Demon" order (Boris
+    Devilboon); a snow token (Svella, Ice Shaper); colors before the
+    type (Sand Scout); Aura tokens (Scriv, the Obligator, Smoke Spirits'
+    Aid).
+  - Keywords printed in quotes (8): myriad, dethrone, fabricate,
+    afterlife, renown and annihilator granted or in an `except` block
+    print as quoted abilities (Muddle, the Ever-Changing, Auton Soldier,
+    Dack's Duplicate, Cayth, Famed Mechanist, Afterlife Insurance,
+    Aragorn, Hornburg Hero, Flayer of Loyalties); "Flying, soulbond" on
+    one line (Breathkeeper Seraph).
+  - Numbers and spelling (about 10): numbers above twenty as words
+    (Fire Nation Turret "fifty", Knuckles the Echidna "thirty"); "1
+    plus" and "minus one" (Food Chain, Proft's Eidetic Memory);
+    irregular plurals (Thurid "Pegasi", Serpent of Yawning Depths
+    "Octopuses"); capitals after a comma (Elvish Dreadlord "non-Elf",
+    Captain America, Unbowed "Soldiers"); stray words ("a historic",
+    Curator's Ward; "the attacking player", Souls of the Faultless; "you
+    may may", Gandalf, Party Guest; "Cumulative upkeep {U} or {B}",
+    Krovikan Whispers).
 - **Standard is complete** (5,164 of 5,164, twenty-second wave; 5,460
   of 5,460 on the snapshot of 2026-12-01, which added Star Trek). Left
   out by the template author on that snapshot: Graven Abomination
@@ -3001,10 +3599,15 @@ named the feature; a card may need more than one.
   branch; two Opus bug-fix branches (bugs26, bugs26b) took the
   batches' `ENGINE BUG:` lines. Acceptance: Modern 40%, Arena pool
   47%, Legacy 31%. The reports (638 `RENDER:` lines among 1,788
-  unsupported) have not been folded into section 3: they are in
+  unsupported) are folded into section 3 (the two "Wave of 2026-12-06"
+  entries there); they are in
   `~/.local/state/coverage-wave/wave-2026-12-06/reports/`, with the
   bug agents' notes beside them. About 2,350 never-tried Legacy cards
   are left; no never-tried Modern or Arena-pool card is.
+  Throughput against main at 55604e415 (pinned, best of five,
+  2026-12-08): mono-red mirror 3,401 games/s against 3,373,
+  mono-green v mono-blue 2,782 against 2,834, layers v triggers 1,297
+  against 1,319. No perf agent ran.
 - **Wave of 2026-12-02 (sized to 15% of a week's allowance).** 24
   Sonnet batches of 40 never-tried Modern cards accepted 366 (38%, 11
   to 21 a batch, 185 to 275k tokens each, 5.5M in all); 359 reached

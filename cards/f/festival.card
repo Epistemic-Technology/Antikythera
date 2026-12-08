@@ -3,5 +3,5 @@ card "Festival" {
   cost {W}
   type Instant
   cast only during opponent upkeep
-  spell: all creature can't attack
+  spell: all creature can't attack this turn
 }

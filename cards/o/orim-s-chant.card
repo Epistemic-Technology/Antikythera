@@ -3,5 +3,5 @@ card "Orim's Chant" {
   cost {W}
   type Instant
   kicker {W}
-  spell: target player can't cast spells this turn; if kicked, all creature can't attack
+  spell: target player can't cast spells this turn; if kicked, all creature can't attack this turn
 }
