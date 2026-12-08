@@ -21126,7 +21126,9 @@ impl P {
             return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Drawn));
         }
         if self.eat_words(&["their", "poison"]) {
-            return Ok(CountExpr::Their(antikythera_core::card::PlayerCount::Poison));
+            return Ok(CountExpr::Their(
+                antikythera_core::card::PlayerCount::Poison,
+            ));
         }
         if self.at_word("their")
             && matches!(
@@ -21319,7 +21321,8 @@ impl P {
             return Ok(CountExpr::GreatestToughness(self.filter()?));
         }
         // `power of target creature you control`: declares the target.
-        if self.at_words(&["power", "of", "target"]) && !matches!(self.peek_at(3), Some(Tok::Num(_)))
+        if self.at_words(&["power", "of", "target"])
+            && !matches!(self.peek_at(3), Some(Tok::Num(_)))
         {
             self.pos += 3;
             let target = self.target_spec()?;
@@ -21770,7 +21773,9 @@ impl P {
                 declared: true,
             });
         }
-        if self.at_words(&["damage", "to", "target"]) && matches!(self.peek_at(3), Some(Tok::Num(_))) {
+        if self.at_words(&["damage", "to", "target"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
             self.pos += 3;
             let n = self.number()? as usize;
             if n == 0 || n > self.targets.len() {

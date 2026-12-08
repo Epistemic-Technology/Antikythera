@@ -8436,7 +8436,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return format!("{inner} that {verb} {one} creature type with it");
         }
         CountExpr::LifeLostBy { all } => {
-            let who = if *all { "all players" } else { "your opponents" };
+            let who = if *all {
+                "all players"
+            } else {
+                "your opponents"
+            };
             return format!("the total life lost by {who} this turn");
         }
         CountExpr::DamageToOpponentsThisTurn => {

@@ -847,7 +847,9 @@ pub enum CountExpr {
     /// `opponents you have`: "the number of opponents you have", "for
     /// each opponent you have"; `players`: "for each player", "the number
     /// of players" (CR 102.2: those still in the game).
-    Players { opponents: bool },
+    Players {
+        opponents: bool,
+    },
     /// `your library`: "the number of cards in your library".
     CardsInLibrary,
     /// `poison counters opponents have`: "for each poison counter your
@@ -867,18 +869,26 @@ pub enum CountExpr {
     /// one type with it <filter>`: "... that shares at least one creature
     /// type with it" (each affected creature's own, as `ItsColors`; in a
     /// triggered ability the triggering creature's).
-    SharesTypeWithIt { filter: Filter, at_least_one: bool },
+    SharesTypeWithIt {
+        filter: Filter,
+        at_least_one: bool,
+    },
     /// `life opponents lost this turn`: "the total life lost by your
     /// opponents this turn"; `life all players lost this turn`: "the
     /// total life lost by all players this turn".
-    LifeLostBy { all: bool },
+    LifeLostBy {
+        all: bool,
+    },
     /// `damage to opponents this turn`: "the damage dealt to your
     /// opponents this turn".
     DamageToOpponentsThisTurn,
     /// `damage to target opponent this turn` (declares the target): "the
     /// damage dealt to target opponent this turn"; `damage to target 1
     /// this turn`: "the damage already dealt to that player this turn".
-    DamageToTarget { n: usize, declared: bool },
+    DamageToTarget {
+        n: usize,
+        declared: bool,
+    },
     /// `attacked with this turn`: "creatures you attacked with this turn".
     AttackedWithThisTurn,
     /// `andor <expr>`: the same count, its two types joined "and/or"
@@ -1269,7 +1279,10 @@ pub enum CountExpr {
     ScryLooked,
     /// `power of target creature you control` (declares the target): "the
     /// power of target creature you control" (Soul's Majesty).
-    TargetPowerDeclared { n: usize, target: Target },
+    TargetPowerDeclared {
+        n: usize,
+        target: Target,
+    },
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
     AttachedToThem(Filter),
@@ -1294,7 +1307,10 @@ pub enum CountExpr {
     /// `their graveyard of target 1 creature`: `graveyard of target 1
     /// creature` worded "creature cards in their graveyard" (Liliana,
     /// Death Mage).
-    TheirGraveyardOf { n: usize, filter: Option<Filter> },
+    TheirGraveyardOf {
+        n: usize,
+        filter: Option<Filter>,
+    },
     /// `opponents hands`: "cards in your opponents' hands".
     CardsInOpponentsHands,
     /// `card types in opponents graveyards`: "card types among cards in

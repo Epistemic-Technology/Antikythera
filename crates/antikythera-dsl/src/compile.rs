@@ -3772,7 +3772,6 @@ impl Compiler<'_> {
             A::Const { n, .. } => C::Const(*n),
             A::HighestLife | A::HighestLifeAll => C::HighestLife,
             A::AllHands => C::Sum(Box::new(C::CardsInHand), Box::new(C::CardsInOpponentsHands)),
-            A::ScryLooked => C::TriggerAmount,
             A::TargetPowerDeclared { n, .. } => C::TargetStat {
                 n: target_index(self.tmap, *n),
                 toughness: false,
@@ -4031,6 +4030,7 @@ impl Compiler<'_> {
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
             A::TriggerAmount
+            | A::ScryLooked
             | A::TriggerAmountTo { .. }
             | A::LifeYouGained
             | A::TriggerDiscarded => C::TriggerAmount,

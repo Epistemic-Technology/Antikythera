@@ -6537,7 +6537,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
         CountExpr::GraveyardSymbols(c) => {
-            format!("{} mana symbols in graveyard", crate::render::color_name(*c))
+            format!(
+                "{} mana symbols in graveyard",
+                crate::render::color_name(*c)
+            )
         }
         CountExpr::DifferentManaCosts(None) => "different mana costs among graveyard".to_string(),
         CountExpr::DifferentManaCosts(Some(f)) => {
