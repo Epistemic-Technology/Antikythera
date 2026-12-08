@@ -473,6 +473,9 @@ pub struct Card {
     pub cast_only_cant: bool,
     /// `kicker {R}` (CR 702.33).
     pub kicker: Option<ManaCost>,
+    /// `kicker {R} and {W}`: "Kicker {R} and/or {W}" (CR 702.33f), the
+    /// second.
+    pub kicker2: Option<ManaCost>,
     /// `kicker sacrifice 2 land`: "Kicker—Sacrifice two lands." (CR
     /// 702.33a), a kicker cost other than mana.
     pub kicker_cost: Option<Cost>,
@@ -554,6 +557,7 @@ impl Card {
             cast_only: None,
             cast_only_cant: false,
             kicker: None,
+            kicker2: None,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -802,6 +806,9 @@ pub enum CountExpr {
     SpentTreasure,
     /// `cave spent`: "mana from a Cave spent to cast it".
     SpentCave,
+    /// `snow spent`: "the amount of {S} spent to cast this spell", "for
+    /// each {S} spent to cast this spell" (CR 107.4h).
+    SpentSnow,
     /// `mana spent`: "the amount of mana spent to cast it"; `mana spent
     /// that spell`: "... to cast that spell", the spell that triggered the
     /// ability (CR 601.2h).
@@ -4266,6 +4273,9 @@ pub enum StaticCond {
     Equipped,
     /// `monstrous`: "this creature is monstrous" (CR 701.37b).
     Monstrous,
+    /// `renowned`: "it's renowned", "this creature is renowned" (CR
+    /// 702.112b).
+    Renowned,
     /// `suspected`: "it's suspected"; `not suspected`: "it's not
     /// suspected" (CR 701.60).
     Suspected(bool),
@@ -4920,6 +4930,28 @@ pub enum StaticCond {
     /// `prowl paid`: "its prowl cost was paid", "this spell's prowl cost
     /// was paid" (CR 702.76a).
     ProwlPaid,
+    /// `spent {U}{B}`: "{U}{B} was spent to cast this spell" (the
+    /// Mythos cycle): mana of each of two colors (both `ManaSpent`).
+    SpentBoth(antikythera_core::mana::Color, antikythera_core::mana::Color),
+    /// `kicked first`, `kicked second`: "it was kicked with its {R}
+    /// kicker"; `kicked twice`: "it was kicked twice" (CR 702.33f, a card
+    /// with two kickers).
+    KickedWith(u8),
+    /// `no mana spent it` ("no mana was spent to cast it"), `no colored
+    /// mana spent that spell` ("no colored mana was spent to cast that
+    /// spell"): the triggering spell's.
+    ThatNoneSpent {
+        colored: bool,
+        that: bool,
+    },
+    /// `surge paid`, `spectacle paid`, `freerunning paid`, `alt cost paid`
+    /// ("the {1}{B} cost was paid"), `alternative paid`, `madness paid`,
+    /// `foretold`, `escaped`; `this spectacle paid`: "this creature's
+    /// spectacle cost was paid" (CR 118.9).
+    AltPaid {
+        kind: antikythera_core::card::PaidCost,
+        this: bool,
+    },
     /// `more votes for death`: "death gets more votes"; `more votes for
     /// torture or tied`: "torture gets more votes or the vote is tied"
     /// (CR 701.38), after the ability's vote.

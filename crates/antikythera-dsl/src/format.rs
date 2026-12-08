@@ -183,7 +183,14 @@ fn format_inner(card: &Card) -> String {
         }
     }
     if let Some(k) = &card.kicker {
-        let _ = writeln!(out, "  kicker {k}");
+        match &card.kicker2 {
+            Some(k2) => {
+                let _ = writeln!(out, "  kicker {k} and {k2}");
+            }
+            None => {
+                let _ = writeln!(out, "  kicker {k}");
+            }
+        }
     }
     if let Some(c) = &card.kicker_cost {
         let _ = writeln!(out, "  kicker {}", cost_text(c));
@@ -6724,6 +6731,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),
         CountExpr::SpentCave => "cave spent".to_string(),
+        CountExpr::SpentSnow => "snow spent".to_string(),
         CountExpr::CardsInOpponentsGraveyards(None) => "opponents graveyards".to_string(),
         CountExpr::ExiledWith(None) => "exiled with this".to_string(),
         CountExpr::LastChosen => "last chosen card".to_string(),
@@ -10471,6 +10479,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Enchanted => "enchanted".to_string(),
         StaticCond::Equipped => "equipped".to_string(),
         StaticCond::Monstrous => "monstrous".to_string(),
+        StaticCond::Renowned => "renowned".to_string(),
         StaticCond::Suspected(true) => "suspected".to_string(),
         StaticCond::Suspected(false) => "not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("opponent life {n} or less"),
@@ -10760,6 +10769,38 @@ fn static_cond(c: &StaticCond) -> String {
             }
         ),
         StaticCond::ProwlPaid => "prowl paid".to_string(),
+        StaticCond::SpentBoth(a, b) => format!("spent {{{}}}{{{}}}", a.letter(), b.letter()),
+        StaticCond::KickedWith(i) => format!(
+            "kicked {}",
+            match i {
+                0 => "first",
+                1 => "second",
+                _ => "twice",
+            }
+        ),
+        StaticCond::ThatNoneSpent { colored, that } => format!(
+            "no {}mana spent {}",
+            if *colored { "colored " } else { "" },
+            if *that { "that spell" } else { "it" }
+        ),
+        StaticCond::AltPaid { kind, this } => {
+            use antikythera_core::card::PaidCost;
+            let w = match kind {
+                PaidCost::Surge => "surge paid",
+                PaidCost::Spectacle => "spectacle paid",
+                PaidCost::Freerunning => "freerunning paid",
+                PaidCost::Madness => "madness paid",
+                PaidCost::Alternative => "alternative paid",
+                PaidCost::Mana => "alt cost paid",
+                PaidCost::Foretold => "foretold",
+                PaidCost::Escaped => "escaped",
+            };
+            if *this {
+                format!("this {w}")
+            } else {
+                w.to_string()
+            }
+        }
         StaticCond::MayhemPaid => "mayhem paid".to_string(),
         StaticCond::SneakPaidThisTurn(p) => format!(
             "{}sneak paid this turn",
@@ -13340,6 +13381,9 @@ fn spent_cond(kind: antikythera_core::card::SpentKind, at_least: u8) -> String {
         SpentKind::Color(c) => format!("spent {at_least} {}", crate::render::color_name(c)),
         SpentKind::Treasure => "spent treasure".to_string(),
         SpentKind::Total => format!("spent {at_least} mana"),
+        SpentKind::Snow => format!("spent {}", "{S}".repeat(at_least as usize)),
+        SpentKind::Colorless => format!("spent {}", "{C}".repeat(at_least as usize)),
+        SpentKind::SameColor => format!("spent {at_least} same"),
     }
 }
 

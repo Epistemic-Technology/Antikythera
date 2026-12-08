@@ -607,6 +607,8 @@ pub struct SpentMana {
     pub treasure: u8,
     /// Mana Caves made (Bat Colony).
     pub cave: u8,
+    /// Mana snow permanents made ({S}, CR 107.4h).
+    pub snow: u8,
 }
 
 impl SpentMana {
@@ -616,6 +618,9 @@ impl SpentMana {
         match kind {
             SpentKind::Color(c) => u32::from(self.colored[c as usize]),
             SpentKind::Treasure => u32::from(self.treasure),
+            SpentKind::Snow => u32::from(self.snow),
+            SpentKind::Colorless => u32::from(self.colorless),
+            SpentKind::SameColor => u32::from(self.colored.iter().copied().max().unwrap_or(0)),
             SpentKind::Total => {
                 self.colored.iter().map(|n| u32::from(*n)).sum::<u32>() + u32::from(self.colorless)
             }
@@ -888,6 +893,19 @@ impl CastInfo {
     /// How many times it was kicked with its multikicker (CR 702.33d).
     pub const fn kicks(self) -> u32 {
         (self.0 & Self::KICKS_MASK) >> Self::KICKS_SHIFT
+    }
+
+    /// "the number of times it was kicked" (CR 702.33e): the multikicker
+    /// count, or with two kickers (`two`, CR 702.33f) how many of them
+    /// were paid; a single kicker counts once.
+    pub const fn times_kicked(self, two: bool) -> u32 {
+        if two {
+            self.kicks().count_ones()
+        } else if self.kicks() == 0 && self.kicked() {
+            1
+        } else {
+            self.kicks()
+        }
     }
 
     /// Kicked `n` times with its multikicker; kicked at all if `n > 0`
@@ -6865,6 +6883,7 @@ impl GameState {
 
     /// `condition_now` for an ability that `trigger_obj` triggered: "that
     /// spell" in a condition is that object (CR 603.4).
+    #[allow(clippy::too_many_lines)] // one branch per kind of "that"
     pub fn condition_for(
         &self,
         cond: &crate::card::StaticCondition,
@@ -6880,6 +6899,16 @@ impl GameState {
         {
             return trigger_obj
                 .is_some_and(|t| self.spent_on(t).count(*kind) >= u32::from(*at_least));
+        }
+        if let crate::card::StaticCondition::ThatNoneSpent { colored, .. } = cond {
+            return trigger_obj.is_some_and(|t| {
+                let s = self.spent_on(t);
+                if *colored {
+                    s.colored.iter().all(|n| *n == 0)
+                } else {
+                    s.count(crate::card::SpentKind::Total) == 0
+                }
+            });
         }
         // "if its toughness was less than 1": the triggering object, as it
         // last existed once it has left (CR 603.10a).
@@ -7213,6 +7242,7 @@ impl GameState {
                 .as_ref()
                 .is_some_and(|c| c.attackers.iter().any(|a| a.id == source)),
             C::SourceMonstrous => self.objects.get(source).is_some_and(GameObject::monstrous),
+            C::SourceRenowned => self.objects.get(source).is_some_and(GameObject::renowned),
             C::SourceSuspected(want) => {
                 self.objects.get(source).is_some_and(GameObject::suspected) == *want
             }
@@ -7267,6 +7297,19 @@ impl GameState {
             C::AttackedLastTurn => self.attacked_last_turn.contains(&(you, source)),
             C::Kicked => self.objects.get(source).is_some_and(|o| o.cast.kicked()),
             C::NotKicked => self.objects.get(source).is_some_and(|o| !o.cast.kicked()),
+            C::KickedWith(which) => self
+                .objects
+                .get(source)
+                .map(|o| o.cast)
+                .or_else(|| self.lki.get(&source).map(|l| l.object.cast))
+                .is_some_and(|c| {
+                    let k = c.kicks();
+                    match which {
+                        0 => k & 1 != 0,
+                        1 => k & 2 != 0,
+                        _ => k & 3 == 3,
+                    }
+                }),
             C::ManaSpent {
                 kind,
                 at_least,
@@ -7278,6 +7321,7 @@ impl GameState {
             // "they"), `TriggerIs` by `condition_for` (the triggering
             // object).
             C::ManaSpent { that: true, .. }
+            | C::ThatNoneSpent { .. }
             | C::ThatKicked
             | C::MoreVotes { .. }
             | C::NotTheirTurn
@@ -7331,6 +7375,20 @@ impl GameState {
                     .get(&source)
                     .is_some_and(|l| l.object.alt == AltCast::Mayhem),
             },
+            // The spell, or the permanent it became (CR 118.9).
+            C::AltPaid { kind, .. } => {
+                use crate::card::PaidCost;
+                let want = match kind {
+                    PaidCost::Madness => AltCast::Madness,
+                    PaidCost::Foretold => AltCast::Foretell,
+                    PaidCost::Escaped => AltCast::Escape,
+                    _ => AltCast::AltCost,
+                };
+                match self.objects.get(source) {
+                    Some(o) => o.alt == want,
+                    None => self.lki.get(&source).is_some_and(|l| l.object.alt == want),
+                }
+            }
             C::SneakPaid(_) => match self.objects.get(source) {
                 Some(o) => o.alt == AltCast::Sneak,
                 None => self

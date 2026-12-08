@@ -608,6 +608,13 @@ impl GameState {
             {
                 // CR 702.76a: cast for its prowl cost.
                 AltCast::Prowl
+            } else if old.zone == Zone::Stack
+                && to == Zone::Battlefield
+                && matches!(old.alt, AltCast::AltCost | AltCast::Madness)
+            {
+                // "if its surge cost was paid", "if its madness cost was
+                // paid" (`StaticCondition::AltPaid`).
+                old.alt
             } else {
                 AltCast::None
             },

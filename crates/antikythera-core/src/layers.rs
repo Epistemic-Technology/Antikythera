@@ -938,6 +938,10 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             .objects
             .get(source)
             .is_some_and(super::state::GameObject::monstrous),
+        StaticCondition::SourceRenowned => state
+            .objects
+            .get(source)
+            .is_some_and(super::state::GameObject::renowned),
         StaticCondition::SourceSuspected(want) => {
             state
                 .objects
@@ -2167,6 +2171,7 @@ fn per_count(
         | CountExpr::EnergyPaid
         | CountExpr::SpentTreasure
         | CountExpr::SpentCave
+        | CountExpr::SpentSnow
         | CountExpr::SpentTotal
         | CountExpr::ThatSpellSpent
         | CountExpr::ThatSpellKicks

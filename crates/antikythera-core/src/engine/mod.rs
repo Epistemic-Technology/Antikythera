@@ -1189,7 +1189,14 @@ impl GameState {
                         continue;
                     };
                     let player = obj.controller;
-                    let options = (0..=self.multikicker_max(spell)).map(Choice::X).collect();
+                    // Two kickers (CR 702.33f): which were paid, as a kick
+                    // count (1 the first, 2 the second, 3 both).
+                    let two = self.kicker2_options(spell);
+                    let options = if two.is_empty() {
+                        (0..=self.multikicker_max(spell)).map(Choice::X).collect()
+                    } else {
+                        two.into_iter().map(Choice::X).collect()
+                    };
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::Multikicker { spell },
@@ -3097,8 +3104,11 @@ impl GameState {
             ));
         if kicked_targets && self.kicker_payable(spell) {
             Flow::ChoosingKicker { spell }
-        } else if self.multikicker_max(spell) > 0 {
-            // CR 702.33c: multikicker, payable at least once.
+        } else if self.multikicker_max(spell) > 0
+            || kicked_targets && self.kicker2_options(spell).len() > 1
+        {
+            // CR 702.33c: multikicker, payable at least once; CR 702.33f:
+            // two kickers, either payable.
             Flow::ChoosingMultikicker { spell }
         } else {
             self.after_kicker(spell)
@@ -3372,7 +3382,20 @@ impl GameState {
     fn after_splice(&self, spell: ObjId) -> Flow {
         let def = self.pool.get(self.objects[spell].def);
         let add = self.additional_of(spell);
+        // CR 107.3: an alternative cost with {X} in it ("Madness
+        // {X}{B}{B}", "Foretell {X}{X}{W}") for a card whose mana cost has
+        // none.
+        let alt_x = match self.objects[spell].alt {
+            crate::state::AltCast::Madness => def.madness.as_ref().is_some_and(|c| c.has_x()),
+            crate::state::AltCast::Foretell => def.foretell.as_ref().is_some_and(|c| c.has_x()),
+            // "Freerunning {X}{R}" (Monastery Raid).
+            crate::state::AltCast::AltCost => {
+                def.alt_cost.as_ref().is_some_and(|a| a.cost.mana.has_x())
+            }
+            _ => false,
+        };
         if def.mana_cost.has_x()
+            || alt_x
             || (self.objects[spell].cast.kicked() && def.kicker.as_ref().is_some_and(|k| k.has_x()))
             || add.discard_x
             || add.life_x

@@ -430,10 +430,18 @@ impl GameState {
         let def = b.def;
         // "Kicker {X}" (Verdeloth the Ancient): X is the spell's (CR
         // 107.3, 601.2b).
+        // "Kicker {R} and/or {W}" (CR 702.33f): the kick count says which.
+        let two = def.kicker2.is_some();
         if b.cast.kicked()
+            && (!two || b.cast.kicks() & 1 != 0)
             && let Some(k) = &def.kicker
         {
             req.add(&k.requirements(b.x));
+        }
+        if b.cast.kicks() & 2 != 0
+            && let Some(k) = &def.kicker2
+        {
+            req.add(&k.requirements(0));
         }
         // CR 702.33c: the multikicker cost, once for each time it was paid.
         if let Some(k) = &def.multikicker {

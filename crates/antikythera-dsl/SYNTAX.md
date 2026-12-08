@@ -155,6 +155,7 @@ like the card; either half may still be cast alone.
 | `flash with cleanup sacrifice` | "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step." (Spider Climb): cast other than in its controller's main phase with an empty stack (CR 307.1), the permanent gets a delayed trigger at the next cleanup step (CR 514.3a). |
 | `cast only during combat`, `cast only during opponent upkeep`, `cast only during combat before blockers`, `cast only during combat after blockers`, `cast only during declare attackers`, `cast only during declare attackers if attacked`, `cast only if you control creature` | "Cast this spell only during combat." (CR 601.3), printed first: the card is offered for casting from the hand only while the condition holds for its caster (any static condition, or a part of the turn as for activation restrictions). `if attacked` prints "during the declare attackers step and only if you've been attacked this step" (a creature attacks the caster; not one of their planeswalkers). |
 | `kicker {1}{U}` | Kicker (CR 702.33): an optional additional mana cost, chosen as the spell is cast. Prints "Kicker {1}{U}" after the keywords. Effects that depend on it: `if kicked, <clause>` in a spell, `if kicked` as a trigger condition. `kicker sacrifice 2 land`, `kicker sacrifice artifact or creature`, `kicker return land you control` print "Kicker—Sacrifice two lands." and kin (CR 702.33a: a kicker cost other than mana): the permanent is chosen after targets, like an additional cost's (`kicked sacrificing "Forest"` in scenarios; the engine picks the rest of two), and kicking is offered only when there are enough of them. Such a card has no additional cost of its own. |
+| `kicker {R} and {W}`, `kicked first`, `kicked second`, `kicked twice` | Two kickers (CR 702.33f): "Kicker {R} and/or {W}"; the caster pays either, both, or neither, chosen as the spell is cast like multikicker's count (scenarios: `multikicked 1` the first, `multikicked 2` the second, `multikicked 3` both; unscripted, neither). The spell is kicked if either was paid; `times kicked` counts the kickers paid ("for each time it was kicked"). Conditions: `kicked first` "it was kicked with its {R} kicker", `kicked second` "... with its {W} kicker", `kicked twice` "it was kicked twice" (both). |
 | `flashback {4}{R}` / `flashback {1}{U}, pay 3 life` / `flashback sacrifice 3 creature` / `flashback tap 3 untapped white creature you control` | Flashback (CR 702.34): the card may be cast from the graveyard for this cost and is exiled as it leaves the stack. The cost is mana, life, and a chosen permanent to sacrifice, return, or tap (chosen after targets like an additional cost's, so not on a card that also has an additional cost), or a behold (`flashback {1}{R}, behold 3 Elemental`, "Flashback—{1}{R}, Behold three Elementals."), or one card discarded (`flashback {1}{U/R}{U/R}, discard 1 card`, Twinned Vision: scenarios `from graveyard discarding "Mountain"`; not with a chosen permanent or an additional cost); the card can be cast this way only when every part can be paid. Prints last, as "Flashback {4}{R}" or "Flashback—Sacrifice three creatures." |
 | `oracle_mismatch "reason"` | The rendered text is allowed to differ from Oracle; the gate reports it as allowed. Use it for cards whose text includes an ability the engine does not implement. |
 
@@ -268,6 +269,8 @@ like the card; either half may still be cast alone.
 | `blitz {3}{G}`, `blitz {2}{B}{B}, pay 2 life` | Blitz (CR 702.152): "Blitz {3}{G}", "Blitz—{2}{B}{B}, Pay 2 life.". The card's alternative cost (`alternative` in scenarios); cast for it, the permanent has haste and "When this creature dies, draw a card." (a dies trigger of the card's that triggers only if its blitz cost was paid, `if blitzed`), and is sacrificed at the beginning of the next end step (a delayed trigger, `Builtin::BlitzSacrifice`). A card with blitz has no other alternative cost of its own. |
 | `escalate {1}{W}` | Escalate (CR 702.120): "Escalate {1}{W}", on a `choose one or both` spell: choosing both modes costs the escalate cost on top (entwine's cost on the both-mode). On a `choose one or more` spell (Blessed Alliance), the escalate cost is paid once for each mode chosen beyond the first (CR 702.120a). |
 | `prowl {2}{U}`, `prowl paid` | Prowl (CR 702.76): "Prowl {2}{U}", the card's alternative cost (`alternative` in scenarios), offered if its caster dealt combat damage to a player this turn with a creature of one of the card's creature types (a Kindred card's too). Condition `prowl paid`: "if its prowl cost was paid" (a permanent), "if this spell's prowl cost was paid" (an instant or sorcery). |
+| `surge paid`, `spectacle paid`, `freerunning paid`, `madness paid`, `alt cost paid`, `alternative paid`, `foretold`, `escaped`; `this spectacle paid` | Conditions on how the source was cast (CR 118.9), anywhere a static condition goes: "its surge cost was paid" (a permanent), "this spell's surge cost was paid" (an instant or sorcery), `this spectacle paid` "this creature's spectacle cost was paid" (Rix Maadi Reveler); `alt cost paid` "the {1}{B} cost was paid" (the card's `alternative cost`, the Masteries), `alternative paid` "the alternative cost was paid"; `foretold` "this spell was foretold" (cast for its foretell cost); `escaped` "it escaped". Surge, spectacle, freerunning and the Masteries' costs are the card's alternative cost (`alternative` in scenarios); the permanent a spell cast for it (or for its madness cost) becomes keeps it. |
+| `renowned` | Condition "it's renowned" (CR 702.112b; "this creature is renowned" where the trigger hasn't named the source, and then "this creature" again after it: Scab-Clan Berserker): `triggered whenever this attacks if renowned: ...` (Consul's Lieutenant), `static as long as renowned, this: has menace` (Goblin Glory Chaser). Becoming renowned updates static abilities at once. |
 | `miracle {R}` | Miracle (CR 702.94): "Miracle {R}". The first card a player draws in a turn, if it has miracle, is revealed as it's drawn (always: revealing costs nothing) and its trigger (`Builtin::Miracle`) lets its owner cast it from the hand for this cost as the trigger resolves, whatever its type. In scenarios the cast is always taken; script it after `wait` in that step to give its targets (`turn 3 draw A: wait`, `turn 3 draw A: cast "Thunderous Wrath" targeting player B`). |
 | `emerge {6}{B}` | Emerge (CR 702.119): "Emerge {6}{B}", the card's alternative cost (`alternative ... sacrificing "Hill Giant"` in scenarios): a creature is sacrificed and the cost is reduced by its mana value (generic mana only); offered when the best creature to sacrifice makes it payable. A card with emerge has no other alternative cost of its own. "Emerge from artifact" isn't supported. |
 | `recover {2}{B}` | Recover (CR 702.59): "Recover {2}{B}", a triggered ability of the card in its owner's graveyard: "When a creature is put into your graveyard from the battlefield, you may pay {2}{B}. If you do, return this card from your graveyard to your hand. Otherwise, exile this card." (`accept`/`decline` in scenarios; unpayable, it is exiled). |
@@ -4764,7 +4767,11 @@ Until the end of your next turn, you may play those cards."; ending
 the condition holds as it resolves, CR 608.2c: `impulse 2 next turn first
 instead count 3 if additional cost paid` prints "... library. If this
 spell's additional cost was paid, exile the top three cards instead.
-Until the end ...", Burning Curiosity; impulse
+Until the end ...", Burning Curiosity; with `count X`, "exile the
+top X cards of your library instead", and without `first` "You may play
+the exiled cards until the end of your next turn.", Monastery Raid's
+`impulse 2 next turn instead count X if freerunning paid`, X that of
+its freerunning {X}{R}; impulse
 draw: the controller may play the exiled cards, paying their costs, with
 the usual timing permissions and a land only with a land play left, CR
 305.2, 601.3; `impulse 1 this turn` is "You may play that card this
@@ -6636,13 +6643,25 @@ and reveals above.
 The static conditions `spent {B}` ("{B} was spent to cast this spell" for
 an instant or sorcery, "... to cast it" otherwise), `spent {R}{R}`, `spent
 3 red` ("at least three red mana was spent ...", adamant with `label
-"Adamant"`) and `spent treasure` ("mana from a Treasure was spent ...")
+"Adamant"`), `spent 3 same` ("at least three mana of the same color was
+spent ...", adamant on an artifact), `spent {U}{B}` ("{U}{B} was spent
+to cast this spell", the Mythos cycle: at least one of each color), `spent {C}` ("{C} was spent ...":
+colorless mana), `spent {S}` ("{S} was spent to cast this spell", even
+on a permanent, Berg Strider: mana a snow permanent made while the spell
+was paid for, CR 107.4h; the payment taps snow permanents first) and
+`spent treasure` ("mana from a Treasure was spent ...")
 read what paid for the card itself (CR 601.2h): `triggered when this enters
 if spent {U}: return target creature to hand`, `if spent {W}, untap all
 creature you control` in a spell. The permanent a spell becomes remembers
 it; a card put onto the battlefield or a copy had nothing spent. `that
-spell spent 4 mana` reads the spell that triggered the ability: after a
-trigger it prints "if at least four mana was spent to cast it" (`triggered
+spell spent 4 mana` reads the spell that triggered the ability, as do
+`no mana spent it` and `no colored mana spent it` ("Whenever a player
+casts a spell, if no (colored) mana was spent to cast it, ...", Vexing
+Bauble, Void Mirror; `... that spell` prints "to cast that spell",
+Roiling Vortex). The count `snow spent` is "the amount of {S} spent to
+cast this spell" (`scry count where snow spent`, Graven Lore; `add {C}
+count each snow spent`: "Add {C} for each {S} spent to cast this
+spell"). After a trigger `that spell spent 4 mana` prints "if at least four mana was spent to cast it" (`triggered
 whenever you cast a noncreature spell if that spell spent 4 mana: ...`),
 in an effect "If five or more mana was spent to cast that spell" (`if that
 spell spent 5 mana, put 2 +1/+1 counters on this creature instead`). After
