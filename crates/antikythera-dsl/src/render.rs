@@ -258,6 +258,24 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "permanent returned to your hand from the battlefield this turn",
             "permanents returned to your hand from the battlefield this turn",
         ),
+        // "for each 1 life your opponents have lost this turn" (Rakdos,
+        // Lord of Riots).
+        Tally::OpponentsLifeLost => (
+            "1 life your opponents have lost this turn",
+            "life your opponents have lost this turn",
+        ),
+        Tally::OpponentsDrew => (
+            "card your opponents have drawn this turn",
+            "cards your opponents have drawn this turn",
+        ),
+        Tally::OpponentDrew => (
+            "card an opponent has drawn this turn",
+            "cards an opponent has drawn this turn",
+        ),
+        Tally::OpponentCast => (
+            "spell an opponent cast this turn",
+            "spells an opponent cast this turn",
+        ),
     }
 }
 
@@ -306,6 +324,14 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         Tally::ReturnedToHand => {
             format!("{k} permanents were returned to your hand from the battlefield this turn")
         }
+        Tally::OpponentsLifeLost => format!("your opponents have lost {k} life this turn"),
+        Tally::OpponentsDrew => format!("your opponents have drawn {k} cards this turn"),
+        // "if an opponent has drawn four or more cards this turn" (Even
+        // the Score).
+        Tally::OpponentDrew => format!("an opponent has drawn {k} cards this turn"),
+        // "if an opponent cast two or more spells this turn" (Ertai's
+        // Scorn).
+        Tally::OpponentCast => format!("an opponent cast {k} spells this turn"),
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
             format!("red sources you controlled dealt {n} or more noncombat damage this turn")
@@ -14991,6 +15017,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             affinity,
             next,
         } => {
+            // "The next Giant spell you cast this turn costs {2} less to
+            // cast." (Invasion of the Giants), "... costs {X} less to cast,
+            // where X is the number of Wizards you control as this ability
+            // resolves." (Kaza, Roil Chaser).
+            if *next && affinity.is_none() {
+                let spell = a_spell(filter, ctx.card);
+                let spell = spell
+                    .strip_prefix("an ")
+                    .or_else(|| spell.strip_prefix("a "))
+                    .unwrap_or(&spell)
+                    .replacen("instant and sorcery", "instant or sorcery", 1);
+                let (amount, tail) = match less {
+                    Num::N(n) => (n.to_string(), String::new()),
+                    Num::Count(i) => (
+                        "X".to_string(),
+                        ctx.card
+                            .counts
+                            .get(usize::from(*i))
+                            .map(|c| {
+                                let p = count_phrase(&c.expr, ctx.card, false);
+                                // "this creature's power" (Maelstrom Muse).
+                                let p = if matches!(c.expr, crate::ast::CountExpr::SourcePower) {
+                                    p.replacen("its", &format!("{}'s", this_ref(ctx.card)), 1)
+                                } else {
+                                    p
+                                };
+                                format!(", where X is {p} as this ability resolves")
+                            })
+                            .unwrap_or_default(),
+                    ),
+                    _ => ("X".to_string(), String::new()),
+                };
+                return Clause::imperative(format!(
+                    "the next {spell} you cast this turn costs {{{amount}}} less to cast{tail}"
+                ));
+            }
             if *next {
                 let a = affinity
                     .as_ref()
@@ -29298,6 +29360,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     kind.name(),
                     filter_phrase(f, card, true)
                 ),
+                // "there are ten or more creature cards total in all
+                // graveyards" (Avatar of Woe).
+                CountExpr::CardsInGraveyards {
+                    filter: Some(f),
+                    each: false,
+                } => format!(
+                    "there are {} {} cards total in all graveyards",
+                    or_more(*n),
+                    card_filter_phrase(f, card)
+                ),
                 // "a non-Zombie creature died this turn" (Undead Sprinter).
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))
@@ -30319,6 +30391,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     "an opponent controls {}",
                     with_article(&filter_phrase(&f, card, false))
                 )
+            } else if *at_least == 0 {
+                // "if an opponent controls no basic lands" (Hagra Mauling).
+                format!("an opponent controls no {}", filter_phrase(&f, card, true))
             } else {
                 format!(
                     "an opponent controls {} {}",
@@ -32954,7 +33029,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "During your turn, this spell costs {} {} to cast.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         // "This spell costs {1} less to cast during your turn." (Mental
         // Modulation).
@@ -32966,7 +33045,29 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "This spell costs {} {} to cast during your turn.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
+        ),
+        // "This spell costs {2} less to cast during your end step."
+        // (Closing Statement).
+        Ability::CondCost {
+            delta,
+            colors,
+            cond: StaticCond::During(antikythera_core::card::TurnTime::YourEnd),
+            first: false,
+            as_long_as: false,
+            ..
+        } => format!(
+            "This spell costs {} {} to cast during your end step.",
+            crate::format::less_mana(delta.unsigned_abs(), colors),
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         // "During turns other than yours, this spell costs {3} more to
         // cast." (Hurkyl's Final Meditation).
@@ -32978,7 +33079,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "During turns other than yours, this spell costs {} {} to cast.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         Ability::CondCost {
             delta,
@@ -32990,7 +33095,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "If {}, this spell costs {} {} to cast.",
             static_cond_text(cond, card),
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
         ),
         Ability::CondCost {
             delta,
@@ -33001,7 +33110,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         } => format!(
             "This spell costs {} {} to cast {} {}.",
             crate::format::less_mana(delta.unsigned_abs(), colors),
-            if *delta < 0 { "less" } else { "more" },
+            if *delta < 0 || !colors.is_empty() {
+                "less"
+            } else {
+                "more"
+            },
             if *as_long_as { "as long as" } else { "if" },
             match cond {
                 StaticCond::Bargained => "it's bargained".to_string(),
@@ -34045,6 +34158,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // name (the card in a hand), its pronoun.
         // "Plotting cards from your hand costs {2} less." (CR 702.170a).
         Ability::PlotLess(n) => format!("Plotting cards from your hand costs {{{n}}} less."),
+        Ability::DashLess(n) => format!(
+            "Dash costs you pay cost {{{n}}} less (as long as {} is on the battlefield).",
+            this_ref(card)
+        ),
         // "Spells your opponents cast that target this creature cost an
         // additional 3 life to cast." (Terror of the Peaks).
         Ability::TargetedLife(n) => format!(
@@ -34434,6 +34551,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         "each turn"
                     }
                 ),
+                K::CyclingFree => "you may pay {0} rather than pay cycling costs".to_string(),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => {
                     "the top card of your library has plot. The plot cost is equal to its mana cost"
@@ -34876,13 +34994,15 @@ fn cast_only_bare(card: &Card) -> Option<String> {
     // more cards in your graveyard." (Proft, Sinister Mastermind).
     if card.cast_only_cant {
         let c = card.cast_only.as_ref()?;
-        let label = if *c == StaticCond::CardsInGraveyard(7) {
-            "Threshold — "
+        // "You can't cast Rakdos unless an opponent lost life this turn."
+        // (Rakdos, Lord of Riots): the card by name, but for threshold.
+        let (label, what) = if *c == StaticCond::CardsInGraveyard(7) {
+            ("Threshold — ", "this spell".to_string())
         } else {
-            ""
+            ("", this_ref(card))
         };
         return Some(format!(
-            "{label}You can't cast this spell unless {}.",
+            "{label}You can't cast {what} unless {}.",
             static_cond_text(c, card)
         ));
     }

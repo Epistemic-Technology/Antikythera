@@ -1185,7 +1185,8 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         }),
         StaticCondition::OpponentControls { filter, at_least } => {
             state.players_in_game().filter(|p| *p != you).any(|p| {
-                work.ids
+                let n = work
+                    .ids
                     .iter()
                     .filter(|id| {
                         work.on_battlefield(**id)
@@ -1202,8 +1203,13 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                                 .is_none_or(|t| state.objects[**id].tapped == t)
                             && is_token_ok(state, filter, **id)
                     })
-                    .count()
-                    >= *at_least as usize
+                    .count();
+                // "an opponent controls no basic lands": 0 is none.
+                if *at_least == 0 {
+                    n == 0
+                } else {
+                    n >= *at_least as usize
+                }
             })
         }
         StaticCondition::SourceIs(filter) => work.index.get(&source).is_some_and(|i| {

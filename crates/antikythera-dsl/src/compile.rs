@@ -10304,6 +10304,7 @@ impl Compiler<'_> {
             })),
             Ability::OpeningHand => AbilityDef::OpeningHand,
             Ability::PlotLess(n) => AbilityDef::PlotLess(*n),
+            Ability::DashLess(n) => AbilityDef::DashLess(*n),
             Ability::TargetedLife(n) => AbilityDef::TargetedLife(*n),
             // The delayed trigger the revealed card leaves (CR 603.7).
             Ability::OpeningHandReveal {

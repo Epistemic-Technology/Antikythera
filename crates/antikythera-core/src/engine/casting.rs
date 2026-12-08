@@ -8461,6 +8461,24 @@ impl GameState {
                     }
                     continue;
                 }
+                // "As long as you have seven or more cards in hand, you may
+                // pay {0} rather than pay cycling costs."
+                if let AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::CyclingFree,
+                    condition,
+                } = self.pool.ability(*a)
+                {
+                    if !more_pass
+                        && holder.controller == p
+                        && ab.cycling
+                        && condition.is_none_or(|i| {
+                            self.condition_now(self.pool.condition(i), holder.controller, *id)
+                        })
+                    {
+                        *req = ManaRequirement::default();
+                    }
+                    continue;
+                }
                 let AbilityDef::PlayerStatic {
                     kind:
                         PlayerStaticKind::ActivationCost {

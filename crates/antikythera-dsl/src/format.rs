@@ -3299,7 +3299,12 @@ impl Fmt {
                 } else {
                     format!(" {}", filter(f))
                 };
-                if *next {
+                if *next && affinity.is_none() {
+                    match less {
+                        Num::N(n) => format!("next{subject} spell costs {{{n}}} less"),
+                        n => format!("next{subject} spell costs {{X}} less {}", num(*n)),
+                    }
+                } else if *next {
                     let a = affinity.as_ref().map(filter).unwrap_or_default();
                     format!("next{subject} spell has affinity for {a}")
                 } else {
@@ -12725,6 +12730,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::OpeningHand => {
             let _ = writeln!(out, "{indent}opening hand");
         }
+        Ability::DashLess(n) => {
+            let _ = writeln!(out, "{indent}dash costs {{{n}}} less");
+        }
         Ability::PlotLess(n) => {
             let _ = writeln!(out, "{indent}plotting costs {{{n}}} less");
         }
@@ -12949,6 +12957,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::FirstEquipFree { your_turns: true } => {
                     "first equip free during your turns".to_string()
                 }
+                K::CyclingFree => "cycling free".to_string(),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),

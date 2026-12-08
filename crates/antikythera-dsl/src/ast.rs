@@ -2990,6 +2990,9 @@ pub enum Ability {
     /// `plotting costs {2} less`: "Plotting cards from your hand costs {2}
     /// less." (CR 702.170a).
     PlotLess(u32),
+    /// `dash costs {2} less`: "Dash costs you pay cost {2} less (as long
+    /// as this creature is on the battlefield)." (Warbringer).
+    DashLess(u32),
     /// `spells your opponents cast that target this cost 3 life more`:
     /// "Spells your opponents cast that target this creature cost an
     /// additional 3 life to cast." (CR 601.2f, 119.4).
@@ -4008,10 +4011,24 @@ pub enum Tally {
     /// "a permanent was returned to your hand from the battlefield this
     /// turn" (permanents you own).
     ReturnedToHand,
+    /// "the life your opponents have lost this turn" (together, in life).
+    OpponentsLifeLost,
+    /// "cards your opponents have drawn this turn" (together).
+    OpponentsDrew,
+    /// "an opponent has drawn four or more cards this turn" (any one
+    /// opponent's; a condition).
+    OpponentDrew,
+    /// "an opponent cast two or more spells this turn" (any one
+    /// opponent's; a condition).
+    OpponentCast,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 15] = [
+    pub const ALL: [Tally; 19] = [
+        Tally::OpponentsLifeLost,
+        Tally::OpponentsDrew,
+        Tally::OpponentDrew,
+        Tally::OpponentCast,
         Tally::Dilemmas,
         Tally::ReturnedToHand,
         Tally::RedNoncombatDamage,
@@ -4076,6 +4093,10 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::OpponentsLifeLost => &["life", "opponents", "lost", "this", "turn"],
+            Tally::OpponentsDrew => &["cards", "opponents", "drew", "this", "turn"],
+            Tally::OpponentDrew => &["cards", "opponent", "drew", "this", "turn"],
+            Tally::OpponentCast => &["spells", "opponent", "cast", "this", "turn"],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -4121,6 +4142,10 @@ impl Tally {
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
             Tally::ReturnedToHand => TurnCount::of(E::ReturnedToHand, W::You),
+            Tally::OpponentsLifeLost => TurnCount::of(E::LifeLost, W::Opponents),
+            Tally::OpponentsDrew => TurnCount::of(E::Drew, W::Opponents),
+            Tally::OpponentDrew => TurnCount::of(E::Drew, W::Opponent),
+            Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
         }
     }
 

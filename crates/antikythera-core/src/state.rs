@@ -7394,14 +7394,20 @@ impl GameState {
             C::OpponentControls { filter, at_least } => {
                 self.players_in_game().filter(|p| *p != you).any(|p| {
                     let filter = &*self.source_filter(filter, Some(source), None);
-                    self.permanents_of(p)
+                    let n = self
+                        .permanents_of(p)
                         .filter(|id| {
                             self.characteristics(*id)
                                 .is_some_and(|c| filter.matches(*id, p, &c, Some(source), Some(p)))
                                 && self.status_ok(filter, *id)
                         })
-                        .count()
-                        >= *at_least as usize
+                        .count();
+                    // "an opponent controls no basic lands": 0 is none.
+                    if *at_least == 0 {
+                        n == 0
+                    } else {
+                        n >= *at_least as usize
+                    }
                 })
             }
             C::SourceIs(filter) => match self.objects.get(source) {

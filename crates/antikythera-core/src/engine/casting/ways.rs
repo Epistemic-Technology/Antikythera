@@ -574,7 +574,20 @@ impl GameState {
                 reqs(def.bestow.as_ref().expect("checked"))
             }
             (_, false) if alt == AltCast::Dash && def.dash.is_some() => {
-                reqs(def.dash.as_ref().expect("checked"))
+                let mut req = reqs(def.dash.as_ref().expect("checked"));
+                // "Dash costs you pay cost {2} less" (Warbringer).
+                if self.pool.dash_discounts {
+                    let less: u32 = self
+                        .permanents_of(b.p)
+                        .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+                        .map(|a| match self.pool.ability(*a) {
+                            AbilityDef::DashLess(n) => *n,
+                            _ => 0,
+                        })
+                        .sum();
+                    super::adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
+                }
+                req
             }
             (_, false) if alt == AltCast::Warp && def.warp.is_some() => {
                 reqs(def.warp.as_ref().expect("checked"))

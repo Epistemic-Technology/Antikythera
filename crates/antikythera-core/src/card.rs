@@ -9530,6 +9530,11 @@ pub enum PlayerStaticKind {
     /// each of your turns"): the engine takes it for the first equip
     /// ability its controller activates in such a turn.
     FirstEquipFree { your_turns: bool },
+    /// "You may pay {0} rather than pay cycling costs." (New
+    /// Perspectives, with its condition; CR 118.9, 702.29a): the mana of
+    /// the controller's cycling abilities is {0} (the card is still
+    /// discarded); the engine takes it.
+    CyclingFree,
     /// "Enchanted creature can't be the target of spells or abilities your
     /// opponents control.", "Enchanted creature can't be the target of
     /// spells." (CR 115.4): the permanent this is attached to, judged
@@ -13360,6 +13365,10 @@ pub enum AbilityDef {
     /// 702.170a): the controller's plot costs have this much less generic
     /// mana.
     PlotLess(u32),
+    /// "Dash costs you pay cost {2} less (as long as this creature is on
+    /// the battlefield)." (Warbringer; CR 702.109a, 601.2f): generic mana
+    /// off the dash costs its controller pays.
+    DashLess(u32),
     /// "Spells your opponents cast that target this creature cost an
     /// additional 3 life to cast." (Terror of the Peaks; CR 601.2f,
     /// 119.4): an opponent's spell pays this much life for targeting the
@@ -13540,6 +13549,7 @@ impl AbilityDef {
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
             | AbilityDef::PlotLess(_)
+            | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
@@ -13587,6 +13597,7 @@ impl AbilityDef {
             | AbilityDef::PlayerStatic { .. }
             | AbilityDef::OpeningHand
             | AbilityDef::PlotLess(_)
+            | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
@@ -15430,6 +15441,8 @@ pub struct CardPool {
     pub alt_grants: bool,
     /// Whether some card makes plotting cheaper (`AbilityDef::PlotLess`).
     pub plot_discounts: bool,
+    /// Whether some card makes dash cheaper (`AbilityDef::DashLess`).
+    pub dash_discounts: bool,
     /// Whether some card makes spells that target it cost life
     /// (`AbilityDef::TargetedLife`).
     pub targeted_life: bool,
@@ -15564,6 +15577,7 @@ impl CardPool {
             cost_floors: false,
             alt_grants: false,
             plot_discounts: false,
+            dash_discounts: false,
             targeted_life: false,
             target_cost_changes: false,
             stack_grants: false,
@@ -16477,6 +16491,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::PlotLess(_)));
+        self.dash_discounts |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::DashLess(_)));
         self.alt_grants |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.alt.is_some()))

@@ -4011,6 +4011,7 @@ impl Decompiler<'_> {
             },
             AbilityDef::OpeningHand => Ability::OpeningHand,
             AbilityDef::PlotLess(n) => Ability::PlotLess(*n),
+            AbilityDef::DashLess(n) => Ability::DashLess(*n),
             AbilityDef::TargetedLife(n) => Ability::TargetedLife(*n),
             AbilityDef::OpeningHandReveal(id) => match self.ability(self.pool.ability(*id)) {
                 Ability::Triggered {

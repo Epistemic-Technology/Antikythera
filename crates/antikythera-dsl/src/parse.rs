@@ -3204,6 +3204,14 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::OpeningHand)
             }
+            // `dash costs {2} less` (Warbringer; CR 702.109a).
+            "dash" if self.at_words(&["dash", "costs"]) => {
+                self.pos += 2;
+                let n = self.mana_cost()?.mana_value();
+                self.expect_word("less")?;
+                self.end_stmt()?;
+                Ok(Ability::DashLess(n))
+            }
             // `plotting costs {2} less` (CR 702.170a).
             "plotting" if self.at_words(&["plotting", "costs"]) => {
                 self.pos += 2;
@@ -3589,6 +3597,12 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::FirstEquipFree {
                     your_turns,
                 })
+            }
+            // "You may pay {0} rather than pay cycling costs." (New
+            // Perspectives).
+            "cycling" if self.at_words(&["cycling", "free"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CyclingFree)
             }
             // "Players can't draw cards [or gain life]." (CR 121.1).
             "players" if self.at_words(&["players", "can't", "draw", "cards"]) => {
@@ -7663,10 +7677,11 @@ impl P {
             return Ok(StaticCond::OpponentGraveyard(n));
         }
         if self.eat_words(&["opponent", "controls"]) {
+            // `opponent controls no basic land`: 0, none.
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
                 self.number()?
             } else {
-                1
+                u32::from(!self.eat_word("no"))
             };
             let filter = self.filter()?;
             return Ok(StaticCond::OpponentControls { filter, at_least });
@@ -18754,6 +18769,32 @@ impl P {
                 Ok(Effect::SpellEntersWith {
                     what: Recipient::TriggeringObject,
                     count,
+                })
+            }
+            // "The next Giant spell you cast this turn costs {2} less to
+            // cast.", "... costs {X} less to cast, where X is the number of
+            // Wizards you control as this ability resolves."
+            "next"
+                if !self.at_word("spell")
+                    && (1..8).any(|k| {
+                        self.word_at(k).as_deref() == Some("spell")
+                            && self.word_at(k + 1).as_deref() == Some("costs")
+                    }) =>
+            {
+                let filter = self.filter()?;
+                self.expect_words(&["spell", "costs"])?;
+                let cost = self.mana_cost()?;
+                self.expect_word("less")?;
+                let less = if cost.has_x() {
+                    self.num()?
+                } else {
+                    Num::N(cost.mana_value())
+                };
+                Ok(Effect::SpellsThisTurn {
+                    filter,
+                    less,
+                    affinity: None,
+                    next: true,
                 })
             }
             "next" if self.at_word("spell") => {
