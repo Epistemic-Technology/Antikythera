@@ -4776,6 +4776,13 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::WarpGraveyard))
             }
+            // "Splice onto instant or sorcery {2}{U}" (CR 702.47a).
+            "splice" if self.at_words(&["splice", "onto", "instant", "or", "sorcery"]) => {
+                self.pos += 5;
+                let c = self.mana_cost()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::SpliceInstantSorcery(c)))
+            }
             "ward" | "echo" | "unearth" | "buyback" | "outlast" | "morph" | "megamorph"
             | "disguise" | "evoke" | "madness" | "mayhem" | "foretell" | "plot" | "sneak"
             | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
@@ -5021,15 +5028,21 @@ impl P {
                 Ok(Ability::Affinity(filter))
             }
             w if w.ends_with("cycling") && w != "cycling"
-                || w == "basic" && self.word_at(1).as_deref() == Some("landcycling") =>
+                || matches!(w, "basic" | "artifact")
+                    && self.word_at(1).as_deref() == Some("landcycling") =>
             {
                 // Typecycling (CR 702.29e): "Plainscycling {2}" searches
-                // for a Plains card; "basic landcycling" for a basic land.
+                // for a Plains card; "basic landcycling" for a basic land;
+                // "artifact landcycling" for an artifact land.
                 let mut filter = Filter::default();
                 if w == "basic" {
                     self.pos += 2;
                     filter.types.push(CardType::Land);
                     filter.supertypes.push(Supertype::Basic);
+                } else if w == "artifact" {
+                    self.pos += 2;
+                    filter.types.push(CardType::Artifact);
+                    filter.types.push(CardType::Land);
                 } else {
                     self.pos += 1;
                     let stem = &w[..w.len() - "cycling".len()];
@@ -6281,6 +6294,11 @@ impl P {
             antikythera_core::card::SpellFrom::Anywhere
         };
         if whose == Who::You && cond.is_none() && self.eat_word("have") {
+            // "The first spell you cast each turn has cascade." (Maelstrom
+            // Nexus) isn't supported: `first` would be dropped.
+            if first {
+                return self.fail("`spells first ... have` isn't supported");
+            }
             return self.spells_have(filter, from, false);
         }
         // "Instant and sorcery spells you control have lifelink." (the
@@ -9250,13 +9268,14 @@ impl P {
                         k @ (Keyword::Lifelink
                         | Keyword::Deathtouch
                         | Keyword::Wither
-                        | Keyword::SplitSecond),
+                        | Keyword::SplitSecond
+                        | Keyword::Rebound),
                     ) if control => keywords.push(k),
                     _ => {
                         return self.fail(
                             "spells you cast can have convoke, improvise, delve, cascade, storm, \
                          affinity, conspire, or casualty; spells you control lifelink, \
-                         deathtouch, wither, or split second",
+                         deathtouch, wither, split second, or rebound",
                         );
                     }
                 }
@@ -9470,6 +9489,18 @@ impl P {
             self.pos += 1;
             let cond = self.static_cond()?;
             let first = Effect::IfCondition(cond, vec![s], crate::ast::IfWording::After);
+            // `same for first strike, trample`: "The same is true for first
+            // strike and trample." (Thunderous Orator).
+            let has = self.at_words(&["same", "has", "for"]);
+            if has || self.at_words(&["same", "for"]) {
+                self.pos += if has { 3 } else { 2 };
+                let keywords = self.keyword_list()?;
+                return Ok(Sentence::new(vec![Effect::SameFor {
+                    base: Box::new(first),
+                    keywords,
+                    has,
+                }]));
+            }
             // `deal 3 damage to ... if spent {R} and deal 3 damage to ...
             // if spent {G}`: "Firespout deals 3 damage to ... if {R} was
             // spent to cast this spell and 3 damage to ... if {G} was spent
@@ -21778,6 +21809,12 @@ impl P {
                         || color(&w).is_some()
                         || w == "named"
                         || w == "permanent"
+                        // `graveyard with cycling card` (Vile Manifestation).
+                        || (w == "with"
+                            && matches!(
+                                self.word_at(1).as_deref(),
+                                Some("cycling" | "awaken" | "disturb" | "kicker")
+                            ))
                 }) && !matches!(self.peek(), Some(Tok::Word(w))
                     if w.chars().next().is_some_and(char::is_uppercase))
             {
@@ -24961,6 +24998,27 @@ impl P {
                 {
                     f.status.has_activated = true;
                     self.pos += 3;
+                }
+                // "a card with cycling", "with a cycling ability" (CR
+                // 702.29).
+                "with" if self.at_words(&["with", "cycling"]) && !f.status.has_cycling => {
+                    f.status.has_cycling = true;
+                    self.pos += 2;
+                    f.cycling_ability = self.eat_word("ability");
+                }
+                // "a card with awaken" (CR 702.113).
+                "with" if self.at_words(&["with", "awaken"]) && !f.status.has_awaken => {
+                    f.status.has_awaken = true;
+                    self.pos += 2;
+                }
+                // "a creature with disturb" (CR 702.146).
+                "with"
+                    if self.at_words(&["with", "disturb"])
+                        && !f.status.has_disturb
+                        && !f.status.has_flashback =>
+                {
+                    f.status.has_disturb = true;
+                    self.pos += 2;
                 }
                 "with" if self.at_words(&["with", "kicker"]) && !f.status.has_kicker => {
                     f.status.has_kicker = true;
@@ -29995,6 +30053,7 @@ impl P {
             "loses" | "lose" if self.keyword_ahead() => {
                 Ok(Mod::LosesKeywords(self.keyword_list()?))
             }
+            "cant" if self.eat_word("have") => Ok(Mod::CantHaveKeywords(self.keyword_list()?)),
             "loses" | "lose" if self.eat_words(&["all", "land", "types"]) => Ok(Mod::NoLandTypes),
             "loses" | "lose" if self.eat_words(&["all", "creature", "types"]) => {
                 Ok(Mod::NoCreatureTypes)

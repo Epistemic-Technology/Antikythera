@@ -469,6 +469,7 @@ impl Decompiler<'_> {
             status: f.status,
             counter_many: false,
             counter_without: 0,
+            cycling_ability: false,
             chosen: (f.chosen && f.status.equal_chosen.is_none())
                 .then_some(crate::ast::OfChosen::ChosenType),
             same: f.same.map(|r| {
@@ -3939,6 +3940,7 @@ impl Decompiler<'_> {
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::AddKeywords(k) => Mod::AddKeywords(keywords(*k)),
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
+            Modification::CantHaveKeywords(k) => Mod::CantHaveKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::OffBattlefieldToo => Mod::OffBattlefieldToo,

@@ -1134,6 +1134,12 @@ impl Compiler<'_> {
                         ..antikythera_core::card::Cost::default()
                     });
                 }
+                Ability::Mechanic(Mechanic::SpliceInstantSorcery(cost)) => {
+                    b = b.splice_instant_sorcery(antikythera_core::card::Cost {
+                        mana: cost.clone(),
+                        ..antikythera_core::card::Cost::default()
+                    });
+                }
                 Ability::Mechanic(Mechanic::SpliceCost(cost)) => {
                     if cost.tap
                         || cost.discard > 0
@@ -2073,6 +2079,7 @@ impl Compiler<'_> {
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
                             | Mechanic::SpliceCost(_)
+                            | Mechanic::SpliceInstantSorcery(_)
                             | Mechanic::Bargain
                             | Mechanic::Conspire
                             | Mechanic::Compleated
@@ -6912,6 +6919,21 @@ impl Compiler<'_> {
                 let i = self.pool.intern_condition(c);
                 out.push(CoreEffect::IfCondition(i, effects));
             }
+            // "The same is true for first strike and trample.": the grant
+            // and its condition once for each keyword.
+            Effect::SameFor { base, keywords, .. } => {
+                let Some(first) = same_for_keyword(base) else {
+                    return self.err(
+                        "`same for` follows `<grant of one keyword> if you control <filter with \
+                         that keyword>`",
+                    );
+                };
+                self.effect_match(base, out, r)?;
+                for k in keywords {
+                    let e = same_for_swap(base, first, *k);
+                    self.effect_match(&e, out, r)?;
+                }
+            }
             Effect::WhenYouDo {
                 targets,
                 effects,
@@ -9312,6 +9334,9 @@ impl Compiler<'_> {
             Mod::LosesKeywords(k) => {
                 Modification::RemoveKeywords(KeywordSet::of(k.iter().copied()))
             }
+            Mod::CantHaveKeywords(k) => {
+                Modification::CantHaveKeywords(KeywordSet::of(k.iter().copied()))
+            }
             Mod::RemoveAllAbilities => Modification::RemoveAllAbilities,
             // The card is marked as goading too (`Builder::goads`).
             Mod::Goaded => Modification::AddKeywords(
@@ -10587,6 +10612,7 @@ impl Compiler<'_> {
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
                 | Mechanic::SpliceCost(_)
+        | Mechanic::SpliceInstantSorcery(_)
                 | Mechanic::Bargain
                 | Mechanic::Conspire
                 | Mechanic::Compleated
@@ -12403,6 +12429,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)
         | Mechanic::SpliceCost(_)
+        | Mechanic::SpliceInstantSorcery(_)
         | Mechanic::Embalm(_)
         | Mechanic::Encore(_)
         | Mechanic::Craft(..)
@@ -13163,4 +13190,50 @@ fn delayed_return_rider(ss: &[Sentence]) -> Option<Vec<Sentence>> {
         push_into(e, rider);
     }
     Some(v)
+}
+
+/// The one keyword a `same for` sentence's grant and condition name
+/// (`Effect::SameFor`): a grant of that keyword alone, if you control a
+/// permanent with it.
+fn same_for_keyword(base: &Effect) -> Option<Keyword> {
+    let Effect::IfCondition(
+        StaticCond::YouControl { filter, .. },
+        inner,
+        crate::ast::IfWording::After,
+    ) = base
+    else {
+        return None;
+    };
+    let [s] = inner.as_slice() else { return None };
+    let [Effect::Grant { keywords, .. }] = s.effects.as_slice() else {
+        return None;
+    };
+    let [k] = keywords.as_slice() else {
+        return None;
+    };
+    (filter.keywords.as_slice() == [*k]).then_some(*k)
+}
+
+/// `base` with `to` in place of `from` in its grant and its condition.
+fn same_for_swap(base: &Effect, from: Keyword, to: Keyword) -> Effect {
+    let mut e = base.clone();
+    if let Effect::IfCondition(StaticCond::YouControl { filter, .. }, inner, _) = &mut e {
+        for k in &mut filter.keywords {
+            if *k == from {
+                *k = to;
+            }
+        }
+        for s in inner.iter_mut() {
+            for x in &mut s.effects {
+                if let Effect::Grant { keywords, .. } = x {
+                    for k in keywords.iter_mut() {
+                        if *k == from {
+                            *k = to;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    e
 }

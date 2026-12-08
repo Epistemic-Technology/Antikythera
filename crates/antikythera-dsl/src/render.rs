@@ -441,6 +441,13 @@ fn typecycling_word(effects: &[Sentence]) -> Option<String> {
     {
         return Some("Basic land".to_string());
     }
+    // "Artifact landcycling" (Sojourner's Companion).
+    if filter
+        .types
+        .contains(&antikythera_core::card::CardType::Artifact)
+    {
+        return Some("Artifact land".to_string());
+    }
     Some("Land".to_string())
 }
 
@@ -5140,6 +5147,19 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
     }
+    if f.status.has_cycling {
+        s.push_str(if f.cycling_ability {
+            " with a cycling ability"
+        } else {
+            " with cycling"
+        });
+    }
+    if f.status.has_awaken {
+        s.push_str(" with awaken");
+    }
+    if f.status.has_disturb && !f.status.has_flashback {
+        s.push_str(" with disturb");
+    }
     if f.status.has_activated {
         s.push_str(if plural_form {
             " with activated abilities"
@@ -6161,6 +6181,8 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         with_article(&format!("{before}card named {name}"))
     } else if f.or.is_none()
         && (f.status.has_kicker
+            || f.status.has_cycling
+            || f.status.has_awaken
             || f.status.has_modular
             || f.status.has_disturb
             || f.status.x_in_cost)
@@ -20573,6 +20595,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(format!("{body} if {cond}"))
         }
+        // "... if you control a creature with flying. The same is true for
+        // first strike and trample." (Thunderous Orator).
+        Effect::SameFor {
+            base,
+            keywords,
+            has,
+        } => {
+            let mut c = clause(base, ctx);
+            // "if a creature you control has first strike" (Odric).
+            if *has {
+                for (from, to) in [
+                    ("if you control a creature with ", "if a creature you control has "),
+                    ("if you control an creature with ", "if a creature you control has "),
+                ] {
+                    c.text = c.text.replace(from, to);
+                }
+            }
+            let _ = write!(
+                c.tail,
+                ". The same is true for {}",
+                keywords_list(keywords)
+            );
+            c
+        }
         // "It also gets +1/+0 until end of turn if you control a Mouse."
         Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
             let cond = static_cond_text(c, ctx.card);
@@ -25072,6 +25118,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 // "Whenever you discard an Island, Pirate, or Vehicle card"
                 // (Mary Read and Anne Bonny): three or more as a list.
                 with_article(&cards_phrase(f, ctx.card, false))
+            } else if f.alt_article && f.or.is_some() {
+                // `Spirit or a with disturb card`: "a Spirit card or a card
+                // with disturb" (Shipwreck Sifters).
+                card_filter_a(f, ctx.card)
             } else {
                 with_article(&format!("{} card", card_filter_phrase(f, ctx.card)))
             }
@@ -26260,6 +26310,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "a creature spell of the chosen type" (Vanquisher's Banner).
             let noun = with_article(&spell_noun(&what))
                 .replace(" of the chosen type spell", " spell of the chosen type");
+            // "another spell that has flash" (Slitherwisp), "a spell that
+            // has convoke": a keyword the spell has as it's cast.
+            let noun = if base.keywords.len() == 1
+                && matches!(base.keywords[0], Keyword::Flash | Keyword::Convoke)
+            {
+                noun.replace(" spell with ", " spell that has ")
+            } else {
+                noun
+            };
             format!("whenever {who} {noun}{that}")
         }
         Trigger::TurnedFaceUp(TriggerObj::This) => format!("when {} is turned face up", this(ctx)),
@@ -28526,6 +28585,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::NoCreatureTypes => format!("{} all creature types", v("loses", "lose")),
         Mod::NoLandTypes => format!("{} all land types", v("loses", "lose")),
         Mod::LosesKeywords(ks) => format!("{} {}", v("loses", "lose"), keywords_list(ks)),
+        Mod::CantHaveKeywords(ks) => format!("can't have or gain {}", keywords_list(ks)),
         Mod::SetPt {
             power: PtValue::Fixed(p),
             toughness: PtValue::Fixed(t),
@@ -34347,6 +34407,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Bestow(c) => format!("Bestow {c}"),
             crate::ast::Mechanic::Overload(c) => format!("Overload {c}"),
             crate::ast::Mechanic::Splice(c) => format!("Splice onto Arcane {c}"),
+            crate::ast::Mechanic::SpliceInstantSorcery(c) => {
+                format!("Splice onto instant or sorcery {c}")
+            }
             crate::ast::Mechanic::SpliceCost(c) => {
                 format!(
                     "Splice onto Arcane\u{2014}{}.",

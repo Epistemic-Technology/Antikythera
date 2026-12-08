@@ -1846,6 +1846,10 @@ pub struct Filter {
     /// `with no +1/+1 counters` ("with no +1/+1 counters on it",
     /// Hindervines). Wording only.
     pub counter_without: u8,
+    /// `with cycling ability`: `status.has_cycling` printed "with a
+    /// cycling ability" (Zenith Flare) rather than "with cycling"; wording
+    /// only.
+    pub cycling_ability: bool,
     /// `that isnt Kraken or Leviathan`: `not_subtypes` printed "that isn't
     /// a Kraken or Leviathan" after the noun (Summon: Leviathan) rather
     /// than "non-Kraken, non-Leviathan". Wording only.
@@ -3695,6 +3699,10 @@ pub enum Mechanic {
     /// `splice sacrifice 2 Mountain`: splice onto Arcane with a cost
     /// other than mana ("Splice onto Arcane—Sacrifice two Mountains.").
     SpliceCost(Cost),
+    /// `splice onto instant or sorcery {2}{U}`: "Splice onto instant or
+    /// sorcery {2}{U}" (CR 702.47a; Everdream): spliced onto an instant or
+    /// sorcery spell.
+    SpliceInstantSorcery(ManaCost),
     /// CR 702.128: `embalm {W}`: exile it from your graveyard as a
     /// sorcery; a token copy that's a white Zombie with no mana cost.
     Embalm(ManaCost),
@@ -6392,6 +6400,10 @@ pub enum Mod {
     AddAbility(Box<Ability>),
     /// `loses flying`.
     LosesKeywords(Vec<Keyword>),
+    /// `cant have first strike`: "can't have or gain first strike" (the
+    /// Archetypes): removed, and applied after every other ability effect,
+    /// so nothing gives them back (layer 6).
+    CantHaveKeywords(Vec<Keyword>),
     /// `goaded`: "is goaded" (CR 701.15): attacks each combat if able,
     /// and a player other than the source's controller if able.
     Goaded,
@@ -7471,6 +7483,18 @@ pub enum Effect {
     /// becomes blocked." (CR 509.1h).
     BecomeBlocked {
         what: Recipient,
+    },
+    /// `<grant> if you control creature with flying same for first strike,
+    /// trample`: "... gains flying until end of turn if you control a
+    /// creature with flying. The same is true for first strike and
+    /// trample." (Thunderous Orator): the conditional grant once for each
+    /// keyword, the keyword put in both the grant and the condition.
+    /// `same has for ...`: the condition printed "if a creature you
+    /// control has first strike" (Odric, Lunarch Marshal). Wording only.
+    SameFor {
+        base: Box<Effect>,
+        keywords: Vec<Keyword>,
+        has: bool,
     },
     Grant {
         keywords: Vec<Keyword>,
