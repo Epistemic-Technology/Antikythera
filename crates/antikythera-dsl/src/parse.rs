@@ -13355,9 +13355,11 @@ impl P {
                 self.revealed = true;
                 let filter = self.filter()?;
                 self.expect_word("card")?;
+                let passive = self.eat_words(&["is", "revealed"]);
                 Ok(Effect::RevealUntil {
                     who: Some(subject),
                     filter,
+                    passive,
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
@@ -18602,7 +18604,11 @@ impl P {
                 self.revealed = true;
                 let filter = self.filter()?;
                 self.expect_word("card")?;
-                Ok(Effect::RevealUntil { who: None, filter })
+                Ok(Effect::RevealUntil {
+                    who: None,
+                    filter,
+                    passive: false,
+                })
             }
             // `may look face-down this turn` (Lumbering Laundry).
             "may" if self.at_words(&["look", "face-down", "this", "turn"]) => {

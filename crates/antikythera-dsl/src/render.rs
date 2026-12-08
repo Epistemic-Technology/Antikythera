@@ -2199,6 +2199,9 @@ struct Ctx<'a> {
     /// "That player may pay {4}": a following "If you do" prints "If the
     /// player does".
     player_did: bool,
+    /// After a passive reveal-until: the revealing player is next named
+    /// "the player" (Blessed Reincarnation).
+    the_player: bool,
     /// "Target opponent sacrifices a ... of their choice": a following
     /// "If you do" prints "If that player does" (Self-Inflicted Wound).
     sacrificer_did: bool,
@@ -2325,6 +2328,7 @@ impl<'a> Ctx<'a> {
             they_paid: false,
             lost_life_did: false,
             player_did: false,
+            the_player: false,
             sacrificer_did: false,
             any_player_did: false,
             cast_this: false,
@@ -5183,7 +5187,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         });
     }
     if f.status.x_in_cost {
-        s.push_str(" with {X} in its mana cost");
+        // "Reveal any number of cards with {X} in their mana cost"
+        // (Rosheen, Roaring Prophet).
+        s.push_str(if plural_form {
+            " with {X} in their mana cost"
+        } else {
+            " with {X} in its mana cost"
+        });
     }
     if let Some(c) = f.status.cost_symbol {
         let _ = write!(
@@ -6001,6 +6011,12 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     let noun = if plural_form { "cards" } else { "card" };
     // "a card with flash": only qualities after the noun.
     if let Some(after) = p.trim().strip_prefix("with ") {
+        // "cards with {X} in their mana cost" (Rosheen, Roaring Prophet).
+        let after = if plural_form {
+            after.replace(" in its mana cost", " in their mana cost")
+        } else {
+            after.to_string()
+        };
         return format!(
             "{noun} with {after}{mv}{}",
             same_phrase(f, card, plural_form)
@@ -10074,6 +10090,20 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         1,
                     );
                 }
+                // "Add {C}{C} for each card revealed this way." (Rosheen,
+                // Roaring Prophet).
+                if per > 1
+                    && let Effect::AddManaTimes {
+                        mana: m @ (Mana::Colorless | Mana::Colored(_)),
+                        ..
+                    } = e
+                {
+                    let sym = match m {
+                        Mana::Colored(c) => format!("{{{}}}", c.letter()),
+                        _ => "{C}".to_string(),
+                    };
+                    c.text = c.text.replacen(&sym, &sym.repeat(per as usize), 1);
+                }
                 if matches!(e, Effect::AddManaResolvedColor { .. }) {
                     c.text = c.text.replacen(
                         "X mana",
@@ -12162,7 +12192,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
         }
-        Effect::RevealUntil { who, filter } => {
+        Effect::RevealUntil {
+            who,
+            filter,
+            passive,
+        } => {
             let pred = card_filter_a(filter, ctx.card);
             match who {
                 None => Clause::imperative(format!(
@@ -12176,6 +12210,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     } else {
                         ("their", "they")
                     };
+                    // "That player reveals cards from the top of their
+                    // library until a creature card is revealed. The player
+                    // puts ..." (Blessed Reincarnation).
+                    if *passive {
+                        ctx.the_player = true;
+                        return Clause::with_subject(
+                            *w,
+                            subject,
+                            format!("{v} cards from the top of {whose} library until {pred} is revealed"),
+                        );
+                    }
                     Clause::with_subject(
                         *w,
                         subject,
@@ -12437,7 +12482,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             match who {
                 None => Clause::imperative(format!("put {words} {dest}")),
                 Some(player) => {
-                    let subject = ctx.subj(*player);
+                    let subject = if std::mem::take(&mut ctx.the_player) {
+                        "the player".to_string()
+                    } else {
+                        ctx.subj(*player)
+                    };
                     let verb = ctx.verb(*player, "puts", "put");
                     Clause::with_subject(*player, subject, format!("{verb} {words} {dest}"))
                 }
@@ -36462,13 +36511,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             // cost's, so the spell's definition of X is a sentence of its
             // own at the end.
             if !cut.contains(", where X is ")
-                && let Some((head, rest)) = text.split_once(", where X is ")
-                && let Some((def, after)) = rest.split_once(" and ")
+                && let Some((head, def)) = text.split_once(", where X is ")
+                && let Some(def) = def.strip_suffix('.')
                 && !def.contains('.')
-                && after.ends_with('.')
-                && !after.contains(". ")
             {
-                text = format!("{head} and {after} X is {def}.");
+                text = format!("{head}. X is {def}.");
             }
             text = bracket_removed(&text, &cut);
         }

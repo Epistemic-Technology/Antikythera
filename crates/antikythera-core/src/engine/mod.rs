@@ -3374,6 +3374,16 @@ impl GameState {
         let add = self.additional_of(spell);
         if def.mana_cost.has_x()
             || (self.objects[spell].cast.kicked() && def.kicker.as_ref().is_some_and(|k| k.has_x()))
+            // "Cleave {X}{R}{W}" (Lantern Flare): an alternative cost with
+            // X announces it too (CR 601.2b).
+            // The cleaved face has none of its own: the card's.
+            || (self.objects[spell].alt == crate::state::AltCast::AltCost
+                && self
+                    .pool
+                    .get(self.objects[spell].card)
+                    .alt_cost
+                    .as_ref()
+                    .is_some_and(|a| a.cost.mana.has_x()))
             || add.discard_x
             || add.life_x
             || add.blight_x

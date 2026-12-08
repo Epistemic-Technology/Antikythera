@@ -1901,7 +1901,11 @@ impl Fmt {
                 s.push_str(&rider_text(rider.as_ref()));
                 s
             }
-            Effect::RevealUntil { who, filter: f } => match who {
+            Effect::RevealUntil {
+                who,
+                filter: f,
+                passive,
+            } => match who {
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
                     let v = if *w == Recipient::You {
@@ -1909,7 +1913,8 @@ impl Fmt {
                     } else {
                         "reveals"
                     };
-                    format!("{} {v} until {} card", self.recipient(*w, t), filter(f))
+                    let p = if *passive { " is revealed" } else { "" };
+                    format!("{} {v} until {} card{p}", self.recipient(*w, t), filter(f))
                 }
             },
             Effect::RevealIt { that } => if *that {

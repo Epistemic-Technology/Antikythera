@@ -7917,7 +7917,7 @@ impl Compiler<'_> {
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
             }),
-            Effect::RevealUntil { who, filter } => {
+            Effect::RevealUntil { who, filter, .. } => {
                 self.reveal_who = *who;
                 self.reveal_creature = *filter
                     == Filter {

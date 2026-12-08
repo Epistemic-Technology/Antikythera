@@ -2962,6 +2962,7 @@ impl Decompiler<'_> {
                     w => Some(w),
                 },
                 filter: self.filter(filter),
+                passive: false,
             },
             CoreEffect::IfCard {
                 filter,
