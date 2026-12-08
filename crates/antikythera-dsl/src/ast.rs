@@ -6127,6 +6127,13 @@ pub enum Trigger {
     /// `whenever this deals 4 or more damage`: one damage event of at
     /// least that much.
     DealsDamageAtLeast(TriggerObj, u32),
+    /// `whenever this deals 6 or more damage to an opponent` (`this`),
+    /// `whenever an opponent is dealt 3 or more damage by a single source`
+    /// (`TriggerSpec::OpponentDealtAtLeast`).
+    OpponentDealtAtLeast {
+        this: bool,
+        n: u32,
+    },
     /// `when that creature dies under your control this turn` (a delayed
     /// trigger about an object).
     DiesUnderYourControl,

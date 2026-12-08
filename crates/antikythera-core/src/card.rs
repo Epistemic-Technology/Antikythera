@@ -11136,6 +11136,12 @@ pub enum TriggerSpec {
     /// recipient, a permanent or a player, is the triggering object or
     /// player.
     DealsDamageAtLeast(TriggerObj, u32),
+    /// "Whenever this creature deals 6 or more damage to an opponent"
+    /// (`this`, Deus of Calamity), "Whenever an opponent is dealt 3 or more
+    /// damage by a single source" (Pain Magnification): one damage event
+    /// of at least `n` to an opponent of the controller (from the source
+    /// itself with `this`); that opponent is the triggering player.
+    OpponentDealtAtLeast { this: bool, n: u32 },
     /// "When it dies under your control this turn" (a delayed trigger,
     /// CR 603.7c): the object it is about dies while its controller, as it
     /// last existed, is the delayed trigger's controller.
@@ -11996,6 +12002,7 @@ impl TriggerSpec {
             | TriggerSpec::DealtDamage(_)
             | TriggerSpec::DealtDamageAtLeast(..)
             | TriggerSpec::DealsDamageAtLeast(..)
+            | TriggerSpec::OpponentDealtAtLeast { .. }
             | TriggerSpec::DealtCombatDamage(_)
             | TriggerSpec::DealsDamage { .. }
             | TriggerSpec::DealsDamageTo { .. }

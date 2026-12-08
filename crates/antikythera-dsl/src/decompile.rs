@@ -3576,6 +3576,9 @@ impl Decompiler<'_> {
             TriggerSpec::DealtDamageAtLeast(o, n) => {
                 Trigger::DealtDamageAtLeast(self.trigger_obj(o), *n)
             }
+            TriggerSpec::OpponentDealtAtLeast { this, n } => {
+                Trigger::OpponentDealtAtLeast { this: *this, n: *n }
+            }
             TriggerSpec::DealsDamageAtLeast(o, n) => {
                 Trigger::DealsDamageAtLeast(self.trigger_obj(o), *n)
             }

@@ -9515,6 +9515,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DealsDamageAtLeast(o, n) => {
             format!("whenever {} deals {n} or more damage", trigger_obj(o))
         }
+        Trigger::OpponentDealtAtLeast { this: true, n } => {
+            format!("whenever this deals {n} or more damage to an opponent")
+        }
+        Trigger::OpponentDealtAtLeast { this: false, n } => {
+            format!("whenever an opponent is dealt {n} or more damage by a single source")
+        }
         Trigger::DiesUnderYourControl => this_turn_trigger(t).to_string(),
         Trigger::DealtCombatDamage(o) => {
             format!("whenever {} is dealt combat damage", trigger_obj(o))

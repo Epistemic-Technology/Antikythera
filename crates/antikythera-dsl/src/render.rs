@@ -26535,6 +26535,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(o, ctx)
             )
         }
+        Trigger::OpponentDealtAtLeast { this: true, n } => {
+            format!(
+                "whenever {} deals {n} or more damage to an opponent",
+                trigger_subject(&TriggerObj::This, ctx)
+            )
+        }
+        Trigger::OpponentDealtAtLeast { this: false, n } => {
+            format!("whenever an opponent is dealt {n} or more damage by a single source")
+        }
         Trigger::DiesUnderYourControl => crate::format::this_turn_trigger(t).to_string(),
         Trigger::DealtCombatDamage(o) => {
             format!(

@@ -27658,6 +27658,16 @@ impl P {
             }
             self.pos = at;
         }
+        // "an opponent is dealt 3 or more damage by a single source"
+        // (Pain Magnification).
+        if self.at_words(&["an", "opponent", "is", "dealt"])
+            && matches!(self.peek_at(4), Some(Tok::Num(_)))
+        {
+            self.pos += 4;
+            let n = self.number()?;
+            self.expect_words(&["or", "more", "damage", "by", "a", "single", "source"])?;
+            return Ok(Trigger::OpponentDealtAtLeast { this: false, n });
+        }
         if self.eat_words(&["an", "opponent", "is", "dealt", "noncombat", "damage"]) {
             return Ok(Trigger::NoncombatDamageToOpponent {
                 yours: false,
@@ -28758,6 +28768,11 @@ impl P {
             {
                 let n = self.number()?;
                 self.expect_words(&["or", "more", "damage"])?;
+                // "deals 6 or more damage to an opponent" (Deus of
+                // Calamity).
+                if obj == TriggerObj::This && self.eat_words(&["to", "an", "opponent"]) {
+                    return Ok(Trigger::OpponentDealtAtLeast { this: true, n });
+                }
                 Ok(Trigger::DealsDamageAtLeast(obj, n))
             }
             "deals" => {

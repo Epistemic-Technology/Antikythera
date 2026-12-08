@@ -8993,6 +8993,9 @@ impl Compiler<'_> {
             Trigger::DealtDamageAtLeast(o, n) => {
                 TriggerSpec::DealtDamageAtLeast(self.trigger_obj(o), *n)
             }
+            Trigger::OpponentDealtAtLeast { this, n } => {
+                TriggerSpec::OpponentDealtAtLeast { this: *this, n: *n }
+            }
             Trigger::DealsDamageAtLeast(o, n) => {
                 TriggerSpec::DealsDamageAtLeast(self.trigger_obj(o), *n)
             }

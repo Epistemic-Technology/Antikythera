@@ -2176,6 +2176,18 @@ impl GameState {
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
             }
+            (
+                TriggerSpec::OpponentDealtAtLeast { this, n },
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    amount,
+                    ..
+                },
+            ) if amount >= n => {
+                (*p != w.controller && (!*this || *source == w.source))
+                    .then_some((Some(*source), Some(*p)))
+            }
             // The source as it last existed, if it has left (CR 603.10a).
             (
                 TriggerSpec::DealsDamageAtLeast(what, n),
