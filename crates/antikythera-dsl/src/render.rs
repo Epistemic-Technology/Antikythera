@@ -3520,7 +3520,9 @@ impl<'a> Ctx<'a> {
         // two or more, one phrase each.
         if fresh.len() == rs.len()
             && fresh.len() > 3
-            && fresh.iter().all(|i| matches!(self.targets[*i], Target::UpTo(_)))
+            && fresh
+                .iter()
+                .all(|i| matches!(self.targets[*i], Target::UpTo(_)))
         {
             let mut runs: Vec<&[usize]> = Vec::new();
             let mut start = 0;
@@ -3534,7 +3536,8 @@ impl<'a> Ctx<'a> {
                 let items: Vec<String> = runs
                     .iter()
                     .map(|run| {
-                        let rs: Vec<Recipient> = run.iter().map(|i| Recipient::Target(*i)).collect();
+                        let rs: Vec<Recipient> =
+                            run.iter().map(|i| Recipient::Target(*i)).collect();
                         self.obj_list(&rs, all)
                     })
                     .collect();
@@ -7656,7 +7659,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 // "the number of creatures you controlled that were
                 // destroyed this way" (Kaya's Wrath): control as it was.
                 Some(f)
-                    if verb == "destroyed" && filter_phrase(f, card, true).ends_with(" you control") =>
+                    if verb == "destroyed"
+                        && filter_phrase(f, card, true).ends_with(" you control") =>
                 {
                     let (one, many) = (filter_phrase(f, card, false), filter_phrase(f, card, true));
                     (
@@ -12406,7 +12410,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let text = ability_text(ctx.card, ability, ctx.lookup);
             let text = lowercase_first(text.trim_end_matches('.'));
             match text.split_once(" as though they had flash") {
-                Some((head, tail)) if tail.is_empty() => Clause::imperative(format!(
+                Some((head, "")) => Clause::imperative(format!(
                     "{head} this turn as though they had flash"
                 )),
                 _ => Clause::imperative(text),
@@ -21476,7 +21480,6 @@ fn card_grant_text(
     }
 }
 
-#[allow(clippy::too_many_lines)] // one list of words that keep their case
 /// Two pumps of groups, one a bonus and the other a penalty ("Creatures
 /// with shadow get +1/+0 until end of turn and creatures without shadow
 /// get -1/-0 until end of turn").
@@ -21495,6 +21498,7 @@ fn group_pumps_opposed(effects: &[Effect]) -> bool {
     signs.len() == 2 && signs[0] != signs[1]
 }
 
+#[allow(clippy::too_many_lines)] // one list of words that keep their case
 fn lowercase_first(s: &str) -> String {
     // "Goblin creatures you control get +1/+1": a subtype keeps its
     // capital.
@@ -21927,7 +21931,8 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 Some(j @ (Join::And | Join::AndRepeat))
                     if c.subject.is_none()
                         && c.text.starts_with("you may ")
-                        && (*j == Join::AndRepeat || clauses[i - 1].text.starts_with("you may ")) =>
+                        && (*j == Join::AndRepeat
+                            || clauses[i - 1].text.starts_with("you may ")) =>
                 {
                     ", and "
                 }
@@ -21960,7 +21965,9 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 }
                 // "that player creates two ... tokens, and those tokens gain
                 // haste until end of turn" (Warren Weirding).
-                Some(Join::AndRepeat) if matches!(c.subject, Some((Recipient::CreatedThose, _))) => {
+                Some(Join::AndRepeat)
+                    if matches!(c.subject, Some((Recipient::CreatedThose, _))) =>
+                {
                     ", and "
                 }
                 // "... if {G} was spent to cast this spell, and creatures
@@ -30220,7 +30227,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "At the end of the first combat phase on your turn"
                 // (Zariel's emblem): the condition in the event.
                 Some(crate::ast::TrigCond::Static(StaticCond::FirstCombatPhase))
-                    if out.to_lowercase().ends_with("at the end of combat on your turn") =>
+                    if out
+                        .to_lowercase()
+                        .ends_with("at the end of combat on your turn") =>
                 {
                     let at = out.len() - "combat on your turn".len();
                     out.truncate(at);

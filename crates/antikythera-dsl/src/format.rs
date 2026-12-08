@@ -5800,8 +5800,16 @@ impl Fmt {
                 let trig = if *it && matches!(trigger, Trigger::Next(_)) {
                     // `when you cast your next instant or sorcery spell
                     // this turn` (Twinferno).
-                    let t = trigger_text(trigger, true).replacen("when next you cast ", "when you cast your next ", 1);
-                    if *this_turn { format!("{t} this turn") } else { t }
+                    let t = trigger_text(trigger, true).replacen(
+                        "when next you cast ",
+                        "when you cast your next ",
+                        1,
+                    );
+                    if *this_turn {
+                        format!("{t} this turn")
+                    } else {
+                        t
+                    }
                 } else if *it && about_that_creature(trigger) {
                     this_turn_trigger(trigger).replacen("that creature", "it", 1)
                 } else if *it {

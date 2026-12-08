@@ -235,3 +235,20 @@ scenario "Nissa, Genesis Mage +2: untap up to two creatures and up to two lands"
   assert untapped "Forest"
   assert untapped "Island"
 }
+
+scenario "Cruel Ultimatum: the opponent sacrifices, discards three, loses 5; you return, draw three, gain 5" {
+  battlefield A: 2 "Island", 3 "Swamp", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  hand A: "Cruel Ultimatum"
+  hand B: "Forest", "Island", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cruel Ultimatum" targeting player B
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert hand B count 0
+  assert life B 15
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 4
+  assert life A 25
+}

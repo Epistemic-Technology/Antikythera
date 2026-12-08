@@ -4641,7 +4641,8 @@ impl Compiler<'_> {
             },
             shared_type: matches!(
                 c.wording,
-                crate::ast::ThisWayWording::TwoShareType | crate::ast::ThisWayWording::TwoShareTypeAre
+                crate::ast::ThisWayWording::TwoShareType
+                    | crate::ast::ThisWayWording::TwoShareTypeAre
             ),
         }
     }

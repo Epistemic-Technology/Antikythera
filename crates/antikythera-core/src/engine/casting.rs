@@ -18873,9 +18873,10 @@ impl GameState {
                             && cc.spells == crate::card::ObjFilter::default()
                             && cc.from == crate::card::SpellFrom::default()
                             && cc.cond.is_none()
-                            && cc.grant.as_ref().is_some_and(|g| {
-                                g.keywords == KeywordSet::of([Keyword::Flash])
-                            })
+                            && cc
+                                .grant
+                                .as_ref()
+                                .is_some_and(|g| g.keywords == KeywordSet::of([Keyword::Flash]))
                         {
                             self.grant_player(ctx, p, KeywordSet::of([Keyword::Flash]), None);
                         }
