@@ -5017,6 +5017,56 @@ pub enum CounterKind {
     Peace,
     /// A haste counter (CR 122.1b): the permanent has haste.
     Haste,
+    /// An exalted counter (CR 122.1b): the permanent has exalted (Emissary
+    /// of Soulfire).
+    Exalted,
+    /// Named counters with no rules of their own (CR 122.1), added for
+    /// the twenty-seventh wave's cards.
+    Muster,
+    Feather,
+    Filibuster,
+    Gem,
+    Unity,
+    Bounty,
+    Acorn,
+    Velocity,
+    Egg,
+    Hope,
+    Gold,
+    Bloodline,
+    Study,
+    Bribery,
+    Ritual,
+    Task,
+    Tower,
+    Pressure,
+    Hoofprint,
+    Doom,
+    Harmony,
+    Corpse,
+    Eyeball,
+    Ghostform,
+    Awakening,
+    Hatchling,
+    Eon,
+    Mannequin,
+    Foreshadow,
+    Influence,
+    Palliation,
+    Phylactery,
+    Plague,
+    Isolation,
+    Night,
+    Training,
+    Book,
+    Prey,
+    Enlightened,
+    Knowledge,
+    Rejection,
+    Phyresis,
+    Invitation,
+    Petrification,
+    Ember,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -5070,7 +5120,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 95] = [
+    pub const NAMED: [(&'static str, CounterKind); 141] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5166,6 +5216,52 @@ impl CounterKind {
         ("promotion", CounterKind::Promotion),
         ("peace", CounterKind::Peace),
         ("haste", CounterKind::Haste),
+        ("muster", CounterKind::Muster),
+        ("feather", CounterKind::Feather),
+        ("filibuster", CounterKind::Filibuster),
+        ("gem", CounterKind::Gem),
+        ("unity", CounterKind::Unity),
+        ("bounty", CounterKind::Bounty),
+        ("acorn", CounterKind::Acorn),
+        ("velocity", CounterKind::Velocity),
+        ("egg", CounterKind::Egg),
+        ("hope", CounterKind::Hope),
+        ("gold", CounterKind::Gold),
+        ("bloodline", CounterKind::Bloodline),
+        ("exalted", CounterKind::Exalted),
+        ("study", CounterKind::Study),
+        ("bribery", CounterKind::Bribery),
+        ("ritual", CounterKind::Ritual),
+        ("task", CounterKind::Task),
+        ("tower", CounterKind::Tower),
+        ("pressure", CounterKind::Pressure),
+        ("hoofprint", CounterKind::Hoofprint),
+        ("doom", CounterKind::Doom),
+        ("harmony", CounterKind::Harmony),
+        ("corpse", CounterKind::Corpse),
+        ("eyeball", CounterKind::Eyeball),
+        ("ghostform", CounterKind::Ghostform),
+        ("awakening", CounterKind::Awakening),
+        ("hatchling", CounterKind::Hatchling),
+        ("eon", CounterKind::Eon),
+        ("mannequin", CounterKind::Mannequin),
+        ("foreshadow", CounterKind::Foreshadow),
+        ("influence", CounterKind::Influence),
+        ("palliation", CounterKind::Palliation),
+        ("phylactery", CounterKind::Phylactery),
+        ("plague", CounterKind::Plague),
+        ("isolation", CounterKind::Isolation),
+        ("night", CounterKind::Night),
+        ("training", CounterKind::Training),
+        ("book", CounterKind::Book),
+        ("prey", CounterKind::Prey),
+        ("enlightened", CounterKind::Enlightened),
+        ("knowledge", CounterKind::Knowledge),
+        ("rejection", CounterKind::Rejection),
+        ("phyresis", CounterKind::Phyresis),
+        ("invitation", CounterKind::Invitation),
+        ("petrification", CounterKind::Petrification),
+        ("ember", CounterKind::Ember),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -5252,6 +5348,12 @@ impl CounterKind {
             })
     }
 
+    /// Whether it is a keyword counter for a triggered keyword (CR
+    /// 122.1b: exalted, decayed): `GameState::trigger_counters`.
+    pub const fn triggers(self) -> bool {
+        matches!(self, CounterKind::Exalted | CounterKind::Decayed)
+    }
+
     /// The keyword a keyword counter grants (CR 122.1b).
     pub const fn keyword(self) -> Option<Keyword> {
         Some(match self {
@@ -5268,6 +5370,7 @@ impl CounterKind {
             CounterKind::DoubleStrike => Keyword::DoubleStrike,
             CounterKind::Decayed => Keyword::Decayed,
             CounterKind::Haste => Keyword::Haste,
+            CounterKind::Exalted => Keyword::Exalted,
             _ => return None,
         })
     }

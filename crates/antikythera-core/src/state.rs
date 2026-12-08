@@ -2689,6 +2689,11 @@ pub struct GameState {
     /// (CR 122.1c; never cleared): with one, another replacement of
     /// damage or destruction may meet the counter's.
     pub shield_counters: bool,
+    /// Whether a keyword counter for a triggered keyword (an exalted
+    /// counter, CR 122.1b) has been put on a permanent this game (never
+    /// cleared): with one, trigger detection looks at every permanent's
+    /// keywords, as it does once abilities may have been granted.
+    pub trigger_counters: bool,
     /// How many times a permanent has become prepared this game (CR
     /// 722.3a), never decreased: with none, priority skips looking for
     /// prepared permanents.

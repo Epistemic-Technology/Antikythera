@@ -269,6 +269,7 @@ impl Engine {
                 for (kind, n) in &perm.counters {
                     o.add_counters(*kind, *n);
                     state.shield_counters |= *kind == crate::card::CounterKind::Shield;
+                    state.trigger_counters |= kind.triggers();
                 }
                 // CR 306.5b: a planeswalker set up on the battlefield has its
                 // printed loyalty unless the scenario gives it loyalty.
@@ -672,6 +673,7 @@ impl GameState {
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
             shield_counters: false,
+            trigger_counters: false,
             prepared_ever: 0,
             spells_last_turn: [0; 4],
             active_player: starting_player,

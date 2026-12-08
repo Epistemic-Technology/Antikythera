@@ -4831,7 +4831,7 @@ impl GameState {
     /// `grants_exist` for trigger detection: only grants that could give
     /// a triggered ability (`DefFlags::grants_triggers`).
     pub(super) fn trigger_grants_exist(&self) -> bool {
-        self.trigger_grant_sources > 0 || self.eot_grants > 0
+        self.trigger_grant_sources > 0 || self.eot_grants > 0 || self.trigger_counters
     }
 
     /// Convoke and improvise (CR 702.51, 702.126): untapped creatures (each
