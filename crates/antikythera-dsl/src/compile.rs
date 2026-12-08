@@ -3352,6 +3352,14 @@ impl Compiler<'_> {
             StaticCond::MayhemPaid => StaticCondition::MayhemPaid,
             StaticCond::ProwlPaid => StaticCondition::ProwlPaid,
             StaticCond::KickedWith(i) => StaticCondition::KickedWith(*i),
+            StaticCond::SpentBoth(a, b) => {
+                let spent = |c| StaticCondition::ManaSpent {
+                    kind: antikythera_core::card::SpentKind::Color(c),
+                    at_least: 1,
+                    that: false,
+                };
+                StaticCondition::And(Box::new(spent(*a)), Box::new(spent(*b)))
+            }
             StaticCond::ThatNoneSpent { colored, that } => StaticCondition::ThatNoneSpent {
                 colored: *colored,
                 that: *that,

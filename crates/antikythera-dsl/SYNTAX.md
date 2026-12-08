@@ -4737,7 +4737,11 @@ Until the end of your next turn, you may play those cards."; ending
 the condition holds as it resolves, CR 608.2c: `impulse 2 next turn first
 instead count 3 if additional cost paid` prints "... library. If this
 spell's additional cost was paid, exile the top three cards instead.
-Until the end ...", Burning Curiosity; impulse
+Until the end ...", Burning Curiosity; with `count X`, "exile the
+top X cards of your library instead", and without `first` "You may play
+the exiled cards until the end of your next turn.", Monastery Raid's
+`impulse 2 next turn instead count X if freerunning paid`, X that of
+its freerunning {X}{R}; impulse
 draw: the controller may play the exiled cards, paying their costs, with
 the usual timing permissions and a land only with a land play left, CR
 305.2, 601.3; `impulse 1 this turn` is "You may play that card this
@@ -6610,7 +6614,8 @@ The static conditions `spent {B}` ("{B} was spent to cast this spell" for
 an instant or sorcery, "... to cast it" otherwise), `spent {R}{R}`, `spent
 3 red` ("at least three red mana was spent ...", adamant with `label
 "Adamant"`), `spent 3 same` ("at least three mana of the same color was
-spent ...", adamant on an artifact), `spent {C}` ("{C} was spent ...":
+spent ...", adamant on an artifact), `spent {U}{B}` ("{U}{B} was spent
+to cast this spell", the Mythos cycle: at least one of each color), `spent {C}` ("{C} was spent ...":
 colorless mana), `spent {S}` ("{S} was spent to cast this spell", even
 on a permanent, Berg Strider: mana a snow permanent made while the spell
 was paid for, CR 107.4h; the payment taps snow permanents first) and

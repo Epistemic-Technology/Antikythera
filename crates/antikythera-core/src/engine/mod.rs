@@ -3371,6 +3371,10 @@ impl GameState {
         let alt_x = match self.objects[spell].alt {
             crate::state::AltCast::Madness => def.madness.as_ref().is_some_and(|c| c.has_x()),
             crate::state::AltCast::Foretell => def.foretell.as_ref().is_some_and(|c| c.has_x()),
+            // "Freerunning {X}{R}" (Monastery Raid).
+            crate::state::AltCast::AltCost => {
+                def.alt_cost.as_ref().is_some_and(|a| a.cost.mana.has_x())
+            }
             _ => false,
         };
         if def.mana_cost.has_x()

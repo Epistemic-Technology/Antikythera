@@ -11018,10 +11018,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if let Effect::ExilePlayable { alt, .. } = &mut plain {
                     *alt = None;
                 }
-                let base = clause_inner(&plain, ctx).text;
+                let mut base = clause_inner(&plain, ctx).text;
                 let c = instead_cond_phrase(&a.0, ctx);
                 let n = count_words(a.1, "one");
-                let sentence = format!("If {c}, exile the top {n} cards instead");
+                // "If this spell's freerunning cost was paid, exile the top
+                // X cards of your library instead. You may play the exiled
+                // cards until the end of your next turn." (Monastery Raid,
+                // the permission not first).
+                let sentence = if a.1 == Num::X {
+                    format!("If {c}, exile the top {n} cards of your library instead")
+                } else {
+                    format!("If {c}, exile the top {n} cards instead")
+                };
+                if a.1 == Num::X && !*first {
+                    base = base.replacen("may play those cards", "may play the exiled cards", 1);
+                }
                 return Clause::imperative(match base.find(". ") {
                     Some(i) => {
                         let (head, tail) = base.split_at(i);
@@ -30042,6 +30053,16 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::ProwlPaid if is_spell(card) => "this spell's prowl cost was paid".to_string(),
         StaticCond::ProwlPaid => "its prowl cost was paid".to_string(),
+        StaticCond::SpentBoth(a, b) => format!(
+            "{{{}}}{{{}}} was spent to cast {}",
+            a.letter(),
+            b.letter(),
+            if is_instant_or_sorcery(card) {
+                "this spell"
+            } else {
+                "it"
+            }
+        ),
         StaticCond::KickedWith(2) => "it was kicked twice".to_string(),
         StaticCond::KickedWith(i) => {
             let k = if *i == 0 {

@@ -450,6 +450,43 @@ scenario "surge paid: Tyrant of Valakut deals 3 damage" {
   assert life B 14
 }
 
+scenario "two colors spent: Mythos of Brokkos with {U}{B} searches a card into the graveyard" {
+  battlefield A: 2 "Forest", "Island", "Swamp"
+  hand A: "Mythos of Brokkos"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Mythos of Brokkos"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "one color short: Mythos of Brokkos without {B} searches nothing" {
+  battlefield A: 3 "Forest", "Island"
+  hand A: "Mythos of Brokkos"
+  library A: "Grizzly Bears"
+  turn 1 A: cast "Mythos of Brokkos"
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "freerunning paid: Monastery Raid exiles the top X cards" {
+  battlefield A: "Brotherhood Ambushers", 4 "Mountain"
+  library A: "Island", "Forest", "Swamp", "Plains", "Wastes"
+  hand A: "Monastery Raid"
+  turn 1 A: attack "Brotherhood Ambushers"
+  turn 1 postcombat_main A: cast "Monastery Raid" alternative x 3
+  run_to turn 1 end
+  assert exile A count 3
+}
+
+scenario "freerunning not paid: Monastery Raid exiles the top two" {
+  battlefield A: 3 "Mountain"
+  library A: "Island", "Forest", "Swamp", "Plains", "Wastes"
+  hand A: "Monastery Raid"
+  turn 1 A: cast "Monastery Raid"
+  run_to turn 1 end
+  assert exile A count 2
+}
+
 scenario "colorless spent: Drowner of Truth makes two Eldrazi Spawn" {
   battlefield A: 5 "Wastes", "Forest", "Island"
   hand A: "Drowner of Truth // Drowned Jungle"

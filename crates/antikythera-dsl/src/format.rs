@@ -10630,6 +10630,7 @@ fn static_cond(c: &StaticCond) -> String {
             }
         ),
         StaticCond::ProwlPaid => "prowl paid".to_string(),
+        StaticCond::SpentBoth(a, b) => format!("spent {{{}}}{{{}}}", a.letter(), b.letter()),
         StaticCond::KickedWith(i) => format!(
             "kicked {}",
             match i {

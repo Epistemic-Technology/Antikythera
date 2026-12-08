@@ -6886,6 +6886,15 @@ impl P {
                 }
             }
             let colors = cost.colors();
+            // `spent {U}{B}`: one of each of two colors.
+            if let [
+                antikythera_core::mana::ManaSymbol::Colored(a),
+                antikythera_core::mana::ManaSymbol::Colored(b),
+            ] = cost.symbols()
+                && a != b
+            {
+                return Ok(StaticCond::SpentBoth(*a, *b));
+            }
             let mut it = colors.iter();
             let (Some(c), None) = (it.next(), it.next()) else {
                 return self.fail("`spent` names mana of one color");

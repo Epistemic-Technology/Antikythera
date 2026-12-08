@@ -4869,6 +4869,9 @@ pub enum StaticCond {
     /// `prowl paid`: "its prowl cost was paid", "this spell's prowl cost
     /// was paid" (CR 702.76a).
     ProwlPaid,
+    /// `spent {U}{B}`: "{U}{B} was spent to cast this spell" (the
+    /// Mythos cycle): mana of each of two colors (both `ManaSpent`).
+    SpentBoth(antikythera_core::mana::Color, antikythera_core::mana::Color),
     /// `kicked first`, `kicked second`: "it was kicked with its {R}
     /// kicker"; `kicked twice`: "it was kicked twice" (CR 702.33f, a card
     /// with two kickers).

@@ -16201,9 +16201,12 @@ impl CardPool {
     /// `SpentUse`): its intervening "if"s, its "If {B} was spent ..."
     /// sentences, and its converge and Treasure counts.
     fn spent_use(&self, def: &CardDef) -> SpentUse {
-        let mut out = SpentUse::default();
-        let mut converge = false;
-        let mut want = |c: &StaticCondition| {
+        fn want(out: &mut SpentUse, c: &StaticCondition) {
+            // "If {U}{B} was spent to cast this spell" (the Mythos cycle).
+            if let StaticCondition::And(a, b) = c {
+                want(out, a);
+                want(out, b);
+            }
             if *c == StaticCondition::NoManaSpent {
                 out.record = true;
             }
@@ -16224,12 +16227,14 @@ impl CardPool {
                     SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
                 }
             }
-        };
+        }
+        let mut out = SpentUse::default();
+        let mut converge = false;
         for a in &def.abilities {
             if let AbilityDef::Triggered(t) = a
                 && let Some(Condition::Static(i)) = t.condition
             {
-                want(self.condition(i));
+                want(&mut out, self.condition(i));
             }
             // Adamant: "If at least three white mana was spent to cast this
             // spell, this creature enters with a +1/+1 counter on it."
@@ -16238,7 +16243,7 @@ impl CardPool {
                 ..
             }) = a
             {
-                want(self.condition(*cond));
+                want(&mut out, self.condition(*cond));
             }
             for e in a.all_effects() {
                 match e {
@@ -16246,7 +16251,7 @@ impl CardPool {
                     | Effect::Instead {
                         cond: EffectCond::Static(i),
                         ..
-                    } => want(self.condition(*i)),
+                    } => want(&mut out, self.condition(*i)),
                     // Converge in a target check: "if its mana value is
                     // less than or equal to the number of colors ...".
                     Effect::IfTarget { filter, .. } if filter.status.spent_colors => {

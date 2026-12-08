@@ -950,6 +950,33 @@ impl Decompiler<'_> {
             {
                 StaticCond::LostLifeThisTurn { gained: true }
             }
+            // "If {U}{B} was spent to cast this spell".
+            StaticCondition::And(a, b)
+                if matches!(
+                    (&**a, &**b),
+                    (
+                        StaticCondition::ManaSpent {
+                            kind: antikythera_core::card::SpentKind::Color(_),
+                            at_least: 1,
+                            that: false,
+                        },
+                        StaticCondition::ManaSpent {
+                            kind: antikythera_core::card::SpentKind::Color(_),
+                            at_least: 1,
+                            that: false,
+                        },
+                    )
+                ) =>
+            {
+                let color = |c: &StaticCondition| match c {
+                    StaticCondition::ManaSpent {
+                        kind: antikythera_core::card::SpentKind::Color(c),
+                        ..
+                    } => *c,
+                    _ => unreachable!("matched above"),
+                };
+                StaticCond::SpentBoth(color(a), color(b))
+            }
             StaticCondition::And(a, b) => {
                 match (self.static_cond(a), self.static_cond(b)) {
                     // "a Pirate and a Vehicle attacked this combat".
