@@ -1611,6 +1611,9 @@ impl GameState {
                 });
                 return obj.map_or(0, |o| self.mana_value(o));
             }
+            CountExpr::CardStat(stat) => {
+                return ctx.created.map_or(0, |id| self.stat_value(id, *stat));
+            }
             CountExpr::ExiledCardManaValue => {
                 return self
                     .linked_exiles
@@ -19642,6 +19645,21 @@ impl GameState {
                 ctx.did = win;
             }
             Effect::Clash { won } => {
+                // "Otherwise, that player gains control of enchanted
+                // creature." (Captivating Glance): with no other player of
+                // its own (a step trigger's is its controller), the
+                // ability's "that player" is the opponent clashed with (CR
+                // 701.23a).
+                if ctx.trigger_player.is_none_or(|t| t == ctx.controller) {
+                    let p = ctx.controller;
+                    let mut opp = self.next_player(p);
+                    while opp != p && self.player(opp).lost.is_some() {
+                        opp = self.next_player(opp);
+                    }
+                    if opp != p {
+                        ctx.trigger_player = Some(opp);
+                    }
+                }
                 // "Otherwise, ..." follows whether the clash was won.
                 ctx.did = self.clash(ctx.controller);
                 if ctx.did {

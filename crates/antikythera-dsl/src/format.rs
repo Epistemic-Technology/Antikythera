@@ -850,6 +850,7 @@ impl Fmt {
                 }
             }
             Affects::DamagedThisWay => "creature dealt damage this way".to_string(),
+            Affects::PermanentDamagedThisWay => "permanent dealt damage this way".to_string(),
             Affects::DamagedByThis => "permanent dealt damage by this".to_string(),
             Affects::ThatPlayerAnd => "that player and permanent that player controls".to_string(),
             Affects::Except(f) => format!("except from {}", filter(f)),
@@ -1293,6 +1294,7 @@ impl Fmt {
                 no_regen,
                 joined,
                 this_way,
+                named,
             } => {
                 let mut s = format!("destroy {}", self.recipients(to, t));
                 if *no_regen {
@@ -1303,6 +1305,11 @@ impl Fmt {
                 }
                 if *this_way {
                     s.push_str(" this way");
+                }
+                match named {
+                    crate::ast::RegenNoun::Pronoun => {}
+                    crate::ast::RegenNoun::That => s.push_str(" that"),
+                    crate::ast::RegenNoun::The => s.push_str(" the"),
                 }
                 s
             }
@@ -5786,12 +5793,17 @@ impl Fmt {
                 trigger_first,
                 this_turn,
                 it,
+                dies_word,
                 closed,
                 ..
             } => {
                 let about = self.recipient(*about, t);
                 let body = self.line(effects, t);
-                let trig = if *it && about_that_creature(trigger) {
+                let trig = if *dies_word == crate::ast::DiesWord::DamagedThisWay {
+                    "when creature dealt damage this way dies this turn".to_string()
+                } else if *dies_word == crate::ast::DiesWord::The {
+                    "when the permanent dies this turn".to_string()
+                } else if *it && about_that_creature(trigger) {
                     this_turn_trigger(trigger).replacen("that creature", "it", 1)
                 } else if *it {
                     // `whenever it deals combat damage to a player this turn`
@@ -5826,6 +5838,7 @@ impl Fmt {
                 let how = match rep.wording {
                     crate::ast::ThenWording::Sentence => "",
                     crate::ast::ThenWording::Joined => " and",
+                    crate::ast::ThenWording::JoinedCard => " that card and",
                     crate::ast::ThenWording::ForEachFirst => " for each",
                     crate::ast::ThenWording::When => " when",
                 };
@@ -6238,6 +6251,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::DrewAtLeast(n) => format!("you drew {n} or more cards this way"),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
+        ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
         ThisWayWording::The(noun) => format!(
@@ -6453,6 +6467,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             crate::ast::CardWord::ThatCard => "mana value of that card",
             crate::ast::CardWord::TheCard => "mana value of the card",
             crate::ast::CardWord::Its => "its mana value",
+            crate::ast::CardWord::ItsShort => "mana value of that card short",
         }
         .to_string(),
         CountExpr::TargetManaValue { n, that, the_spell } => format!(
@@ -6524,6 +6539,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("greatest power graveyard {}", card_filter(f))
         }
         CountExpr::AttachedStat(stat) => format!("{} of attached", stat_word(*stat)),
+        CountExpr::TheSpellStat(stat) => format!("{} of the spell", stat_word(*stat)),
         CountExpr::TriggerStat { stat, that, spell } => format!(
             "{} of {}",
             stat_word(*stat),
@@ -6543,6 +6559,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             noun,
             that,
             its,
+            ..
         } => format!(
             "{} of {} {} {noun}",
             stat_word(*stat),
@@ -11349,6 +11366,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 let head = match rep.wording {
                     crate::ast::ThenWording::Sentence => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
+                    crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
                     crate::ast::ThenWording::When => format!("{head} when"),
                 };

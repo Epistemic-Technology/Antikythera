@@ -2628,6 +2628,11 @@ pub enum CountExpr {
     /// a card revealed this way, `Effect::RevealTop`), last known
     /// information once it has moved; 0 with none.
     CardManaValue,
+    /// The power or toughness of the resolution's card, as
+    /// `CardManaValue` ("you draw cards equal to its power and you gain
+    /// life equal to its toughness" after "reveal the top card of your
+    /// library", Nissa's Revelation, Sapling of Colfenor).
+    CardStat(Stat),
     /// The greatest power among battlefield permanents matching the
     /// filter ("the greatest power among creatures you control"); 0 with
     /// none.
@@ -3251,6 +3256,7 @@ impl CountExpr {
             | CountExpr::BlockingIt { .. }
             | CountExpr::TargetManaValue(_)
             | CountExpr::CardManaValue
+            | CountExpr::CardStat(_)
             | CountExpr::ExiledCardManaValue
             | CountExpr::GreatestPower(_)
             | CountExpr::Devoured(_)

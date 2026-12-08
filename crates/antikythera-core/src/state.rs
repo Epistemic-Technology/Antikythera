@@ -1026,6 +1026,9 @@ impl CastInfo {
                     | Self::BARGAINED
                     | Self::OPTIONAL_PAID
                     | Self::BEHELD
+                    // "When this Aura enters, if you cast it during your
+                    // main phase" (Sentinel's Mark).
+                    | Self::AS_CAST
                     | Self::CAST_MASK),
         )
     }

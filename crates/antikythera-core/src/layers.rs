@@ -2135,6 +2135,7 @@ fn per_count(
         | CountExpr::BlockingIt { .. }
         | CountExpr::TargetManaValue(_)
         | CountExpr::CardManaValue
+        | CountExpr::CardStat(_)
         | CountExpr::ExiledCardManaValue
         | CountExpr::GreatestPower(_)
         | CountExpr::Devoured(_)

@@ -1472,12 +1472,14 @@ impl Decompiler<'_> {
                 no_regen: false,
                 joined: false,
                 this_way: false,
+                named: crate::ast::RegenNoun::Pronoun,
             },
             CoreEffect::DestroyNoRegen { to } => Effect::Destroy {
                 to: vec![r(*to)],
                 no_regen: true,
                 joined: false,
                 this_way: false,
+                named: crate::ast::RegenNoun::Pronoun,
             },
             CoreEffect::GainLife { amount, who } => Effect::GainLife {
                 amount: *amount,
@@ -2488,6 +2490,7 @@ impl Decompiler<'_> {
                     trigger_first: *this_turn,
                     this_turn: *this_turn,
                     it: false,
+                    dies_word: crate::ast::DiesWord::That,
                     closed: false,
                     own_targets: None,
                 }

@@ -10393,6 +10393,23 @@ impl P {
     fn this_way_cond(&mut self) -> R<crate::ast::ThisWayCond> {
         use crate::ast::{ThisWayCond, ThisWayWording, this_way_verb};
         let verb_at = |p: &Self| p.word_at(0).and_then(|w| this_way_verb(&w));
+        // `that artifact is graveyarded this way` (Tuktuk Scrapper).
+        if self.at_word("that")
+            && self.word_at(2).as_deref() == Some("is")
+            && self.word_at(3).as_deref() == Some("graveyarded")
+            && self.word_at(4).as_deref() == Some("this")
+            && self.word_at(5).as_deref() == Some("way")
+            && let Some(noun) = self.word_at(1)
+        {
+            self.pos += 6;
+            return Ok(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::PutInGraveyard,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::ThatIs(noun),
+            });
+        }
         if self.eat_word("the") {
             let Some(verb) = verb_at(self) else {
                 return self.unexpected("`sacrificed`, `discarded`, ...");
@@ -16350,11 +16367,22 @@ impl P {
                 let no_regen = self.eat_words(&["without", "regeneration"]);
                 let joined = no_regen && self.eat_word("joined");
                 let this_way = no_regen && !joined && self.eat_words(&["this", "way"]);
+                // `without regeneration that`: "That creature can't be
+                // regenerated." (Nekrataal); `... the`: "The creature ..."
+                // (Mephitic Ooze).
+                let named = if no_regen && !joined && !this_way && self.eat_word("that") {
+                    crate::ast::RegenNoun::That
+                } else if no_regen && !joined && !this_way && self.eat_word("the") {
+                    crate::ast::RegenNoun::The
+                } else {
+                    crate::ast::RegenNoun::Pronoun
+                };
                 Ok(Effect::Destroy {
                     to,
                     no_regen,
                     joined,
                     this_way,
+                    named,
                 })
             }
             // `put 2 cards from hand on top of library`.
@@ -19252,10 +19280,30 @@ impl P {
                 let targets_before = self.targets.len();
                 // "When that creature dies this turn, ..." (CR 603.7c).
                 let mut it = false;
+                let mut dies_word = crate::ast::DiesWord::That;
                 let this_turn = if self
                     .at_words(&["when", "that", "creature", "dies", "this", "turn"])
                 {
                     self.pos += 6;
+                    Some(Trigger::Dies(TriggerObj::This))
+                } else if matches!(about, Recipient::Target(_))
+                    && self.at_words(&[
+                        "when", "creature", "dealt", "damage", "this", "way", "dies", "this",
+                        "turn",
+                    ])
+                {
+                    // "When a creature dealt damage this way dies this
+                    // turn" (Skeletonize): the target, named so.
+                    self.pos += 9;
+                    dies_word = crate::ast::DiesWord::DamagedThisWay;
+                    Some(Trigger::Dies(TriggerObj::This))
+                } else if matches!(about, Recipient::Target(_))
+                    && self.at_words(&["when", "the", "permanent", "dies", "this", "turn"])
+                {
+                    // "When the permanent you don't control dies this turn"
+                    // (Devouring Tendrils).
+                    self.pos += 6;
+                    dies_word = crate::ast::DiesWord::The;
                     Some(Trigger::Dies(TriggerObj::This))
                 } else if self.at_words(&["when", "it", "dies", "this", "turn"]) {
                     // "When it dies this turn, manifest dread."
@@ -19370,6 +19418,7 @@ impl P {
                     trigger_first,
                     this_turn: this_turn.is_some() || turn_long,
                     it,
+                    dies_word,
                     closed,
                     own_targets: (self.targets.len() > targets_before)
                         .then(|| (targets_before, self.targets.len() - targets_before)),
@@ -20092,6 +20141,17 @@ impl P {
                 spell: false,
             });
         }
+        // `mana value of the spell`: "the spell's mana value", the
+        // triggering spell's (Dovescape).
+        if self.in_trigger
+            && at(0).as_deref() == Some("the")
+            && at(1).as_deref() == Some("spell")
+            && at(2).as_deref() != Some("target")
+            && !self.no_trigger_obj
+        {
+            self.pos += len + 2;
+            return Some(CountExpr::TheSpellStat(stat));
+        }
         if self.in_trigger
             && at(0).as_deref() == Some("that")
             && matches!(at(1).as_deref(), Some("creature" | "spell"))
@@ -20118,6 +20178,12 @@ impl P {
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
         self.pos += len + 3;
         Some(CountExpr::MovedStat {
+            // "Reveal the top card of your library. If it's a creature
+            // card, you draw cards equal to its power": the card the
+            // effect revealed.
+            effect: self.revealed
+                && verb == antikythera_core::card::ThisWay::Revealed
+                && stat != Stat::ManaValue,
             verb,
             stat,
             noun,
@@ -20903,6 +20969,13 @@ impl P {
         }
         if self.eat_word("andor") {
             return Ok(CountExpr::AndOr(Box::new(self.count_expr()?)));
+        }
+        // `mana value of that card short`: "its mana value" where no
+        // reveal makes `its` the card ("If a card with the chosen name was
+        // milled this way, you gain life equal to its mana value.",
+        // Lammastide Weave).
+        if self.eat_words(&["mana", "value", "of", "that", "card", "short"]) {
+            return Ok(CountExpr::CardManaValue(crate::ast::CardWord::ItsShort));
         }
         if self.eat_words(&["mana", "value", "of", "that", "card"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::ThatCard));
@@ -28109,6 +28182,9 @@ impl P {
         if self.at_word("and") && self.peek_at(1) == Some(&Tok::LBrace) {
             self.pos += 1;
             crate::ast::ThenWording::Joined
+        } else if self.at_words(&["that", "card", "and"]) && self.peek_at(3) == Some(&Tok::LBrace) {
+            self.pos += 3;
+            crate::ast::ThenWording::JoinedCard
         } else if self.at_words(&["for", "each"]) && self.peek_at(2) == Some(&Tok::LBrace) {
             self.pos += 2;
             crate::ast::ThenWording::ForEachFirst
@@ -28280,6 +28356,13 @@ impl P {
         if self.eat_words(&["creature", "dealt", "damage", "this", "way", "dies"]) {
             return Ok(Replaces::Dies {
                 to: Affects::DamagedThisWay,
+            });
+        }
+        // `permanent dealt damage this way dies`: the same permanents,
+        // worded "a permanent" (Underworld Fires).
+        if self.eat_words(&["permanent", "dealt", "damage", "this", "way", "dies"]) {
+            return Ok(Replaces::Dies {
+                to: Affects::PermanentDamagedThisWay,
             });
         }
         // `permanent dealt damage by this dies`: "If a permanent dealt
