@@ -556,6 +556,10 @@ pub enum CountStyle {
     ForEach,
     /// `count that many ...`: "draw that many cards".
     ThatMany,
+    /// `count counted ...` after `life total becomes`: "count the number
+    /// of permanents you control. Your life total becomes that number."
+    /// (Touch of the Eternal); wording only, as `equal`.
+    Counted,
     /// `deal damage equal <expr> to <what>`: "deals damage equal to ... to
     /// <what>", the amount before the recipient.
     EqualBefore,
@@ -646,6 +650,10 @@ pub enum CountExpr {
         verb: antikythera_core::card::ThisWay,
         filter: Option<Filter>,
     },
+    /// `creature card exiled this way`: the same count of exiled cards,
+    /// printed "creature card exiled this way" (Midnight Ritual: cards
+    /// exiled from a graveyard or library, not permanents).
+    CardsExiledThisWay(Filter),
     /// `life lost this way`: "the life lost this way".
     LifeLostThisWay,
     /// `chosen number`: "the chosen number" (`choose number between 0
@@ -707,6 +715,14 @@ pub enum CountExpr {
     /// `mana value of exiled card`: "the mana value of the exiled card"
     /// (the source's linked exiled card, CR 607.2a).
     ExiledCardManaValue,
+    /// `power of exiled card`, `toughness of exiled card`: "the power of
+    /// the exiled card" (Bishop of Binding), the source's linked exiled
+    /// card still in exile (the core `ExiledStat`, CR 607.2a).
+    ExiledCardStat(antikythera_core::card::Stat),
+    /// `power of the card you exiled`: "the power of the card you exiled"
+    /// (Flesh // Blood), the card this resolution exiled (the core
+    /// `MovedStat`, as `power of the exiled card`; wording only).
+    CardYouExiledStat(antikythera_core::card::Stat),
     /// `mana value of exiled card used to craft`: the same, printed "the
     /// mana value of the exiled card used to craft it" (CR 702.167c: the
     /// craft ability's material, linked to the permanent it returned).
@@ -726,6 +742,9 @@ pub enum CountExpr {
     SpentColors(SpentOf),
     /// `times kicked`: "time(s) it was kicked" (multikicker, CR 702.33d).
     TimesKicked,
+    /// `times that spell kicked`: "the number of times that spell was
+    /// kicked", the triggering spell's (Rumbling Aftershocks).
+    ThatSpellKicks,
     /// `energy paid`: "{E} paid this way" (after `pay any energy`).
     EnergyPaid,
     /// `treasure spent`: "mana from a Treasure spent to cast it".
@@ -809,6 +828,9 @@ pub enum CountExpr {
         noun: String,
         that: bool,
         its: bool,
+        /// `mana value of the sacrificed permanent long`: "the mana value
+        /// of the sacrificed permanent" (Morbid Curiosity); wording only.
+        long: bool,
     },
     /// `greatest mana value discarded this way`: "the greatest mana value
     /// among cards discarded this way" (Ill-Timed Explosion).
@@ -970,6 +992,13 @@ pub enum CountExpr {
     /// `damage dealt`: "the amount of damage dealt", the triggering
     /// event's amount (Kotis, the Fangkeeper).
     TriggerAmount,
+    /// `damage it dealt to that player`, `damage those creatures dealt
+    /// to that player`: the same, printed "the amount of damage it dealt
+    /// to that player" (Desmond Miles) and "the amount of damage those
+    /// creatures dealt to that player" (Quartzwood Crasher); wording only.
+    TriggerAmountTo {
+        those: bool,
+    },
     /// `cards discarded together`: "for each card discarded this way" in
     /// a "whenever you discard one or more cards" trigger (Captain Howler,
     /// Sea Scourge): the cards the triggering discard took, the
@@ -983,6 +1012,10 @@ pub enum CountExpr {
     /// `colors among Ally you control`: "for each color among Allies you
     /// control", "the number of colors among ...".
     ColorsAmong(Filter),
+    /// `colors among those Ally creature you control`: the same count,
+    /// printed "colors among those creatures" after the effect's subject
+    /// named them (General Tazri); wording only.
+    ColorsAmongThose(Filter),
     /// `card types among other nonland permanent you control`: "the number
     /// of card types among other nonland permanents you control".
     CardTypesAmong(Filter),
@@ -1003,6 +1036,10 @@ pub enum CountExpr {
     /// `their nonbasic land`: "the number of nonbasic lands that player
     /// controls", the acting player's.
     TheirPermanents(Filter),
+    /// `theirs opponent tapped creature`: the same count, printed "tapped
+    /// creatures that opponent controls" (Mjölnir, Storm Hammer, after
+    /// "each opponent"); wording only.
+    TheirPermanentsOpponent(Filter),
     /// `unlocked doors`: "the number of unlocked doors among Rooms you
     /// control".
     UnlockedDoors,
@@ -1049,6 +1086,13 @@ pub enum CountExpr {
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
+    /// `flip you win`: the same count, printed "for each flip you win"
+    /// (Goblin Traprunner: no call is made, so winning is heads).
+    FlipsWon,
+    /// `life you gained`: the life the triggering gain gave, printed
+    /// "for each 1 life you gained" (Cradle of Vitality; the trigger's
+    /// amount, as `that much`).
+    LifeYouGained,
     /// `x`: X, under a count built on it (`half up x`: "half X, rounded
     /// up").
     X,
@@ -4437,6 +4481,9 @@ pub enum StaticCond {
     AttachedIs(Filter),
     /// `drew 2 this turn`: "you've drawn two or more cards this turn".
     DrawnThisTurn(u32),
+    /// `drew more than 1 this turn`: "you've drawn more than one card
+    /// this turn" (Proft's Eidetic Memory): `n + 1` or more.
+    DrawnMoreThan(u32),
     /// `cast instant or sorcery spell this turn`: "you've cast an instant
     /// or sorcery spell this turn"; `cast 2 spell this turn` ("you've cast
     /// two or more spells this turn"), `cast another blue spell this turn`
@@ -8300,6 +8347,9 @@ pub enum Effect {
     /// times." (`count where ...` for X).
     Proliferate {
         times: Option<Num>,
+        /// `proliferate twice again`: "proliferate, then proliferate
+        /// again" (Roalesk, Apex Hybrid); wording only.
+        again: bool,
     },
     /// `the ring tempts you` (CR 701.54): "the Ring tempts you".
     RingTempts,

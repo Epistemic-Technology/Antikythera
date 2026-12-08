@@ -7145,6 +7145,9 @@ fn nums_of(e: &Effect) -> Vec<Num> {
             ..
         }
         | Effect::LoseLife { amount, .. } => vec![*amount],
+        // "have base power and toughness X/X, where X is the number of
+        // cards in your hand" (Jolrael, Mwonvuli Recluse).
+        Effect::SetBasePtVar { n, .. } => vec![*n],
         Effect::DrawCards { count, .. }
         | Effect::Mill { count, .. }
         | Effect::Discard { count, .. }
@@ -7177,7 +7180,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Bolster(n)
         // "Proliferate X times, where X is the number of planeswalker
         // types among planeswalkers you control." (Tam, the Possibility).
-        | Effect::Proliferate { times: Some(n) } => vec![*n],
+        | Effect::Proliferate { times: Some(n), .. } => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
         Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
@@ -7544,6 +7547,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} milled this way", cards_phrase(f, card, false)),
             format!("{} milled this way", cards_phrase(f, card, true)),
         ),
+        // "For each creature card exiled this way" (Midnight Ritual).
+        CountExpr::CardsExiledThisWay(f) => (
+            format!("{} exiled this way", cards_phrase(f, card, false)),
+            format!("{} exiled this way", cards_phrase(f, card, true)),
+        ),
         CountExpr::ThisWay {
             verb: antikythera_core::card::ThisWay::Revealed,
             filter: Some(f),
@@ -7670,6 +7678,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::SourceToughness => return "its toughness".to_string(),
         CountExpr::ExiledCardManaValue => return "the mana value of the exiled card".to_string(),
+        CountExpr::ExiledCardStat(stat) => {
+            return format!("the {} of the exiled card", stat_word(*stat));
+        }
+        CountExpr::CardYouExiledStat(stat) => {
+            return format!("the {} of the card you exiled", stat_word(*stat));
+        }
         CountExpr::LastChosen => return "the last chosen card".to_string(),
         CountExpr::CraftCardManaValue => {
             return "the mana value of the exiled card used to craft it".to_string();
@@ -7800,6 +7814,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "{E} paid this way".to_string(),
         ),
         // "for each time it was kicked" (CR 702.33d).
+        CountExpr::ThatSpellKicks => (
+            "time that spell was kicked".to_string(),
+            "times that spell was kicked".to_string(),
+        ),
         CountExpr::TimesKicked => {
             let it = if is_instant_or_sorcery(card) {
                 "this spell"
@@ -7919,7 +7937,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             noun,
             that,
             its,
+            long,
         } => {
+            if *long {
+                return format!(
+                    "the {} of the {} {noun}",
+                    stat_word(*stat),
+                    crate::ast::this_way_word(*verb)
+                );
+            }
             // `power of the revealed choice`: "the power of the creature you
             // chose or the card you revealed" (Monstrous Emergence).
             // `power of the revealed chosen`: "the power of the chosen
@@ -8303,6 +8329,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the amount of damage dealt to it this turn".to_string();
         }
         CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
+        CountExpr::TriggerAmountTo { those } => {
+            let who = if *those { "those creatures" } else { "it" };
+            return format!("the amount of damage {who} dealt to that player");
+        }
         CountExpr::TargetColors(_) => {
             return if each {
                 "for each of its colors".to_string()
@@ -8313,6 +8343,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::CreaturesLeftThisTurn => (
             "creature that left the battlefield under your control this turn".to_string(),
             "creatures that left the battlefield under your control this turn".to_string(),
+        ),
+        CountExpr::ColorsAmongThose(_) => (
+            "color among those creatures".to_string(),
+            "colors among those creatures".to_string(),
         ),
         CountExpr::ColorsAmong(f) => (
             format!("color among {}", filter_phrase(f, card, true)),
@@ -8353,6 +8387,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         // "the number of nonbasic lands that player controls" (Sunspine
         // Lynx).
+        CountExpr::TheirPermanentsOpponent(f) => (
+            format!("{} that opponent controls", filter_phrase(f, card, false)),
+            format!("{} that opponent controls", filter_phrase(f, card, true)),
+        ),
         CountExpr::TheirPermanents(f) => (
             format!("{} that player controls", filter_phrase(f, card, false)),
             format!("{} that player controls", filter_phrase(f, card, true)),
@@ -8425,6 +8463,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ChosenPowerDifference => {
             return "the difference between the chosen creatures' powers".to_string();
         }
+        CountExpr::FlipsWon => ("flip you win".to_string(), "flips you win".to_string()),
+        CountExpr::LifeYouGained => (
+            "1 life you gained".to_string(),
+            "1 life you gained".to_string(),
+        ),
         CountExpr::CoinsHeads => {
             return "the number of coins that came up heads".to_string();
         }
@@ -9067,6 +9110,13 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "exile a number of cards from the top of your library equal
             // to its power" (End-Blaze Epiphany): worded by the effect.
             CountStyle::Equal if matches!(e, Effect::ExilePlayable { .. }) => {}
+            // "count the number of permanents you control. Your life total
+            // becomes that number." (Touch of the Eternal).
+            CountStyle::Counted if matches!(e, Effect::LifeBecomes { .. }) => {
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                let rest = c.text.replacen("becomes X", "becomes that number", 1);
+                c.text = format!("count {phrase}. {}", capitalize(&rest));
+            }
             CountStyle::Equal if matches!(e, Effect::LifeBecomes { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 c.text = c
@@ -9083,11 +9133,23 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 let _ = write!(c.tail, " equal to {phrase}");
             }
-            CountStyle::Equal => {
+            CountStyle::Equal | CountStyle::Counted => {
                 // "Create a number of 1/1 red Goblin creature tokens equal
                 // to ...", "put a number of +1/+1 counters on it equal to
                 // ...".
-                c.text = if matches!(e, Effect::CreateToken { .. } | Effect::AddCounters { .. }) {
+                // "Target player discards a number of cards equal to the
+                // sacrificed creature's power" (Tormented Thoughts).
+                let player_discards_sacrificed = matches!(e, Effect::Discard { who: Some(_), .. })
+                    && matches!(
+                        count.expr,
+                        crate::ast::CountExpr::MovedStat {
+                            verb: antikythera_core::card::ThisWay::Sacrificed,
+                            ..
+                        }
+                    );
+                c.text = if matches!(e, Effect::CreateToken { .. } | Effect::AddCounters { .. })
+                    || player_discards_sacrificed
+                {
                     c.text.replacen("X ", "a number of ", 1)
                 } else {
                     c.text.replacen("X ", "", 1)
@@ -9215,12 +9277,20 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     c.text = c.text.replacen("X ", &format!("{n} "), 1);
                 } else {
+                    // "For each creature card exiled this way, you gain 1
+                    // life." (The Binding of the Titans): life as a digit.
                     c.text = c
                         .text
+                        .replacen("X life", "1 life", 1)
                         .replacen("X ", "a ", 1)
                         .replacen("a cards", "a card", 1);
                     if matches!(e, Effect::CreateToken { .. }) {
-                        c.text = c.text.replacen(" tokens", " token", 1);
+                        // "For each flip you win, create a 1/1 red Goblin
+                        // creature token that's tapped and attacking."
+                        c.text = c
+                            .text
+                            .replacen(" tokens that are tapped", " token that's tapped", 1)
+                            .replacen(" tokens", " token", 1);
                     }
                     // "For each nonland card revealed this way, put a +1/+1
                     // counter on this creature." (parley).
@@ -9268,6 +9338,11 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "an additional +1/+1 counter",
                         1,
                     );
+                }
+                // "investigate twice for each card discarded this way"
+                // (Tamiyo Meets the Story Circle).
+                if matches!(e, Effect::InvestigateCount { once: false, .. }) && per == 2 {
+                    c.text = c.text.replacen("investigate", "investigate twice", 1);
                 }
                 if matches!(e, Effect::AddCounters { .. }) {
                     c.text =
@@ -9846,7 +9921,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
         }
-        Effect::Proliferate { times } => Clause::imperative(match times {
+        // "Proliferate twice." (Contagion Engine); "proliferate, then
+        // proliferate again" (Roalesk, Apex Hybrid).
+        Effect::Proliferate { times, again } => Clause::imperative(match times {
+            Some(Num::N(2)) if *again => "proliferate, then proliferate again".to_string(),
+            Some(Num::N(2)) => "proliferate twice".to_string(),
             Some(n) => format!("proliferate {} times", digits(*n)),
             None => "proliferate".to_string(),
         }),
@@ -12998,14 +13077,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{each}{} {h}", ctx.verb(*who, "loses", "lose")),
                 );
             }
+            // "loses two times X life" (Debt to the Deathless): Oracle
+            // spells out the multiplier when life is lost.
+            let amount = match amount {
+                Num::XTimes(2) => "two times X".to_string(),
+                a => digits(*a),
+            };
             Clause::with_subject(
                 *who,
                 s,
                 format!(
-                    "{}{} {} life",
+                    "{}{} {amount} life",
                     ctx.each_many(*who),
                     ctx.verb(*who, "loses", "lose"),
-                    digits(*amount)
                 ),
             )
         }
@@ -15276,8 +15360,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
                 _ => false,
             };
-            let o = ctx.obj(*to);
             let who = if named { "they pay" } else { "its controller pays" };
+            // "For each spell and ability your opponents control, counter
+            // it unless its controller pays {4}." (Whirlwind Denial).
+            if *to == Recipient::OpponentsStack {
+                return Clause::imperative(format!(
+                    "for each spell and ability your opponents control, counter it unless {who} {mana}"
+                ));
+            }
+            let o = ctx.obj(*to);
+            // "unless its controller pays twice {X}" (Thassa's
+            // Intervention).
+            let mana = match mana.to_string().as_str() {
+                "{X}{X}" => "twice {X}".to_string(),
+                m => m.to_string(),
+            };
             Clause::imperative(format!("counter {o} unless {who} {mana}"))
         }
         Effect::Scry(n) => Clause::imperative(format!("scry {}", digits(*n))),
@@ -25474,6 +25571,21 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 });
             let name = short_name(ctx.card);
             let expr = &ctx.card.counts[usize::from(*i)].expr;
+            // "If this creature was kicked, it enters with a +1/+1 counter
+            // on it for each nonbasic land your opponents control."
+            // (Myriad Construct).
+            if ctx.card.counts[usize::from(*i)].style == crate::ast::CountStyle::Each {
+                let name = if name == ctx.card.name {
+                    this_ref(ctx.card)
+                } else {
+                    name.to_string()
+                };
+                return format!(
+                    "If {name} {rest}, {pron} enters with {} on {obj} {}.",
+                    counters(Num::N(1), *kind),
+                    count_phrase(expr, ctx.card, true)
+                );
+            }
             let amount = count_phrase(expr, ctx.card, false);
             // "the returned creature's mana value": "the mana value of the
             // returned creature".
@@ -25500,7 +25612,21 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         ) if ctx.card.counts.get(usize::from(*i)).is_some() => {
             let count = &ctx.card.counts[usize::from(*i)];
             let this = capitalize(&this_ref(ctx.card));
-            if count.style == crate::ast::CountStyle::Each
+            if count.style == crate::ast::CountStyle::EachFirst
+                && let crate::ast::CountExpr::Sum(a, b) = &count.expr
+            {
+                // `enters with count eachfirst A plus B +1/+1 counters`:
+                // "Ulasht enters with a +1/+1 counter on it for each other
+                // red creature you control and a +1/+1 counter on it for
+                // each other green creature you control."
+                let it = it_obj(ctx.card);
+                let one = counters(Num::N(1), *kind);
+                format!(
+                    "{this} enters with {one} on {it} {} and {one} on {it} {}.",
+                    count_phrase(a, ctx.card, true),
+                    count_phrase(b, ctx.card, true)
+                )
+            } else if count.style == crate::ast::CountStyle::Each
                 && let crate::ast::CountExpr::Plus { n, inner, .. } = &count.expr
             {
                 // `enters with count each plus 1 other creature you control
@@ -28649,6 +28775,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::DrawnThisTurn(n) => {
             format!("you've drawn {} cards this turn", or_more(*n))
         }
+        StaticCond::DrawnMoreThan(n) => format!(
+            "you've drawn more than {} {} this turn",
+            count_words(Num::N(*n), "one"),
+            plural(Num::N(*n), "card")
+        ),
         StaticCond::CastThisTurn {
             filter: f,
             at_least,

@@ -7947,6 +7947,7 @@ impl GameState {
                 CountExpr::TriggerStat(_)
                     | CountExpr::ThatSpellX
                     | CountExpr::ThatSpellSpent
+                    | CountExpr::ThatSpellKicks
                     | CountExpr::ThatSpellSpentColors
                     | CountExpr::ThatSpellSymbols(_)
                     | CountExpr::ThatSpellColors

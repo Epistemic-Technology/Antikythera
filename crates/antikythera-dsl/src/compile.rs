@@ -3343,6 +3343,7 @@ impl Compiler<'_> {
             StaticCond::CardsDrawnThisTurn(n) | StaticCond::DrawnThisTurn(n) => {
                 at_least(TurnEvent::Drew, TurnWho::You, *n)
             }
+            StaticCond::DrawnMoreThan(n) => at_least(TurnEvent::Drew, TurnWho::You, n + 1),
             StaticCond::HandFewerThan(n) => StaticCondition::CardsInHand {
                 n: n.saturating_sub(1),
                 at_most: true,
@@ -3756,6 +3757,10 @@ impl Compiler<'_> {
             A::ThisWay { verb, filter } => {
                 C::ThisWay(*verb, filter.as_ref().map(|f| self.filter(f)))
             }
+            A::CardsExiledThisWay(f) => C::ThisWay(
+                antikythera_core::card::ThisWay::Exiled,
+                Some(self.filter(f)),
+            ),
             A::LifeLostThisWay => C::LifeLostThisWay,
             A::ChosenNumber => C::ChosenNumber,
             A::Votes { index, .. } => C::Votes(*index),
@@ -3792,6 +3797,13 @@ impl Compiler<'_> {
             A::TargetManaValue { n, .. } => C::TargetManaValue(target_index(self.tmap, *n)),
             A::CardManaValue(_) => C::CardManaValue,
             A::ExiledCardManaValue | A::CraftCardManaValue => C::ExiledCardManaValue,
+            A::ExiledCardStat(s) => C::ExiledStat(*s),
+            A::CardYouExiledStat(s) => C::MovedStat {
+                verb: antikythera_core::card::ThisWay::Exiled,
+                stat: *s,
+                greatest: false,
+                total: false,
+            },
             A::CraftTotal(s) => C::ExiledStat(*s),
             A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
@@ -3805,6 +3817,7 @@ impl Compiler<'_> {
             A::ManaSpent { that: false } | A::ManaSpentThis => C::SpentTotal,
             A::ManaSpent { that: true } => C::ThatSpellSpent,
             A::TimesKicked => C::TimesKicked,
+            A::ThatSpellKicks => C::ThatSpellKicks,
             A::EnergyPaid => C::EnergyPaid,
             A::SpentTreasure => C::SpentTreasure,
             A::SpentCave => C::SpentCave,
@@ -3932,19 +3945,21 @@ impl Compiler<'_> {
             A::AtLeast(n, inner) => C::AtLeast(*n, Box::new(self.count_expr(inner))),
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
-            A::TriggerAmount | A::TriggerDiscarded => C::TriggerAmount,
+            A::TriggerAmount | A::TriggerAmountTo { .. } | A::TriggerDiscarded => C::TriggerAmount,
             A::CreaturesLeftThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureLeft, TurnWho::You))
             }
             A::TargetColors(n) => C::TargetColors(target_index(self.tmap, *n)),
             A::ManaSpentTarget(n) => C::TargetSpent(target_index(self.tmap, *n)),
-            A::ColorsAmong(f) => C::ColorsAmong(self.filter(f)),
+            A::ColorsAmong(f) | A::ColorsAmongThose(f) => C::ColorsAmong(self.filter(f)),
             A::CardTypesAmong(f) => C::CardTypesAmong(self.filter(f)),
             A::CreatureTypesAmong(f) => C::CreatureTypesAmong(self.filter(f)),
             A::PlaneswalkerTypesAmong(f) => C::PlaneswalkerTypesAmong(self.filter(f)),
             A::ColorPairsAmong(f) => C::ColorPairsAmong(self.filter(f)),
             A::OpponentsControlling(f) => C::OpponentsControlling(self.filter(f)),
-            A::TheirPermanents(f) => C::TheirPermanents(self.filter(f)),
+            A::TheirPermanents(f) | A::TheirPermanentsOpponent(f) => {
+                C::TheirPermanents(self.filter(f))
+            }
             A::UnlockedDoors => C::UnlockedDoors,
             A::ItsCreatureTypes(n) => C::ItsCreatureTypes(*n),
             A::Prime(c) => C::Prime(Box::new(self.count_expr(c))),
@@ -3959,7 +3974,8 @@ impl Compiler<'_> {
             A::TriggerPtDifference => C::TriggerPtDifference,
             A::PowerOverBase => C::PowerOverBase,
             A::ChosenPowerDifference => C::ChosenPowerDifference,
-            A::CoinsHeads => C::CoinsHeads,
+            A::CoinsHeads | A::FlipsWon => C::CoinsHeads,
+            A::LifeYouGained => C::TriggerAmount,
             A::X | A::RemovedThisWay(_) => C::X,
         }
     }
@@ -7297,7 +7313,10 @@ impl Compiler<'_> {
                         && fixed.is_none()
                         && matches!(
                             self.card.counts.get(usize::from(i)).map(|c| &c.expr),
-                            Some(crate::ast::CountExpr::ThisWay { .. })
+                            Some(
+                                crate::ast::CountExpr::ThisWay { .. }
+                                    | crate::ast::CountExpr::CardsExiledThisWay(_)
+                            )
                         )
                     {
                         fixed = Some(*count);
@@ -7379,7 +7398,7 @@ impl Compiler<'_> {
                 who: r(*who),
                 kind: *kind,
             }),
-            Effect::Proliferate { times } => out.push(CoreEffect::Proliferate {
+            Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),
             Effect::RingTempts => out.push(CoreEffect::RingTempts),

@@ -1314,7 +1314,9 @@ impl Fmt {
                 };
                 format!("{} {v} {} life", self.recipient(*who, t), num(*amount))
             }
-            Effect::Proliferate { times } => match times {
+            Effect::Proliferate { times, again } => match times {
+                Some(Num::N(2)) if *again => "proliferate twice again".to_string(),
+                Some(Num::N(2)) => "proliferate twice".to_string(),
                 Some(n) => format!("proliferate {} times", num(*n)),
                 None => "proliferate".to_string(),
             },
@@ -6264,6 +6266,7 @@ fn count_text(c: &crate::ast::Count) -> String {
         CountStyle::EachFirst => "eachfirst",
         CountStyle::ForEach => "foreach",
         CountStyle::ThatMany => "that many",
+        CountStyle::Counted => "counted",
         // Printed by the damage clause: `deal damage equal <expr> to`.
         CountStyle::EqualBefore => return count_expr_text(&c.expr),
     };
@@ -6378,6 +6381,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 Some(f) => format!("{} {verb} this way", filter(f)),
             }
         }
+        CountExpr::CardsExiledThisWay(f) => format!("{} card exiled this way", filter(f)),
         CountExpr::LifeLostThisWay => "life lost this way".to_string(),
         CountExpr::ChosenNumber => "chosen number".to_string(),
         CountExpr::Votes { word, .. } => format!("votes for {word}"),
@@ -6441,6 +6445,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceToughness => "toughness".to_string(),
         CountExpr::ExiledCardManaValue => "mana value of exiled card".to_string(),
         CountExpr::CraftCardManaValue => "mana value of exiled card used to craft".to_string(),
+        CountExpr::ExiledCardStat(s) => format!("{} of exiled card", stat_word(*s)),
+        CountExpr::CardYouExiledStat(s) => format!("{} of the card you exiled", stat_word(*s)),
         CountExpr::CraftTotal(s) => format!(
             "total {} of exiled cards used to craft",
             match s {
@@ -6483,6 +6489,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
         }
         CountExpr::TimesKicked => "times kicked".to_string(),
+        CountExpr::ThatSpellKicks => "times that spell kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),
         CountExpr::SpentCave => "cave spent".to_string(),
@@ -6543,8 +6550,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             noun,
             that,
             its,
+            long,
         } => format!(
-            "{} of {} {} {noun}",
+            "{} of {} {} {noun}{}",
             stat_word(*stat),
             if *its {
                 "its"
@@ -6553,7 +6561,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             } else {
                 "the"
             },
-            crate::ast::this_way_word(*verb)
+            crate::ast::this_way_word(*verb),
+            if *long { " long" } else { "" }
         ),
         CountExpr::GreatestThisWay { verb, stat } => format!(
             "greatest {} {} this way",
@@ -6643,16 +6652,22 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
+        CountExpr::TriggerAmountTo { those: false } => "damage it dealt to that player".to_string(),
+        CountExpr::TriggerAmountTo { those: true } => {
+            "damage those creatures dealt to that player".to_string()
+        }
         CountExpr::TriggerDiscarded => "cards discarded together".to_string(),
         CountExpr::CreaturesLeftThisTurn => "creatures left this turn".to_string(),
         CountExpr::TargetColors(n) => format!("colors of target {}", n + 1),
         CountExpr::ColorsAmong(f) => format!("colors among {}", filter(f)),
+        CountExpr::ColorsAmongThose(f) => format!("colors among those {}", filter(f)),
         CountExpr::CardTypesAmong(f) => format!("card types among {}", filter(f)),
         CountExpr::CreatureTypesAmong(f) => format!("creature types among {}", filter(f)),
         CountExpr::PlaneswalkerTypesAmong(f) => format!("planeswalker types among {}", filter(f)),
         CountExpr::ColorPairsAmong(f) => format!("color pairs among {}", filter(f)),
         CountExpr::OpponentsControlling(f) => format!("opponents controlling {}", filter(f)),
         CountExpr::TheirPermanents(f) => format!("their {}", filter(f)),
+        CountExpr::TheirPermanentsOpponent(f) => format!("theirs opponent {}", filter(f)),
         CountExpr::UnlockedDoors => "unlocked doors".to_string(),
         CountExpr::ItsCreatureTypes(n) => format!("its creature types max {n}"),
         CountExpr::Prime(c) => format!("prime {}", count_expr_text(c)),
@@ -6672,6 +6687,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::PowerOverBase => "power over base".to_string(),
         CountExpr::ChosenPowerDifference => "chosen power difference".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
+        CountExpr::FlipsWon => "flip you win".to_string(),
+        CountExpr::LifeYouGained => "life you gained".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared { opponent, .. } => format!(
             "hand of target {}",
@@ -10487,6 +10504,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::AttachedIs(fl) => format!("attached is {}", filter(fl)),
         StaticCond::DrawnThisTurn(n) => format!("drew {n} this turn"),
+        StaticCond::DrawnMoreThan(n) => format!("drew more than {n} this turn"),
         StaticCond::CastThisTurn {
             filter: fl,
             at_least,

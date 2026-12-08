@@ -2511,6 +2511,7 @@ impl Decompiler<'_> {
             CoreEffect::PayEnergy(n) => Effect::PayEnergy(*n),
             CoreEffect::Proliferate { times } => Effect::Proliferate {
                 times: (*times != antikythera_core::card::Num::N(1)).then_some(*times),
+                again: false,
             },
             CoreEffect::BecomeStage(_) => {
                 unreachable!("a Class's level or a Case's to-solve line, never decompiled")

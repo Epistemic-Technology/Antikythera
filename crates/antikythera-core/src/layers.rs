@@ -2149,6 +2149,7 @@ fn per_count(
         | CountExpr::SpentCave
         | CountExpr::SpentTotal
         | CountExpr::ThatSpellSpent
+        | CountExpr::ThatSpellKicks
         | CountExpr::ThatSpellSpentColors
         | CountExpr::ThatSpellX
         | CountExpr::ModesChosen

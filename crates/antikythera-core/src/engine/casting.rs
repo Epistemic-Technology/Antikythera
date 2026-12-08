@@ -1319,6 +1319,14 @@ impl GameState {
             CountExpr::SpentTotal => self
                 .spent_on(ctx.source)
                 .count(crate::card::SpentKind::Total) as usize,
+            CountExpr::ThatSpellKicks => ctx.trigger_obj.map_or(0, |t| {
+                self.objects
+                    .get(t)
+                    .map(|o| o.cast)
+                    .or_else(|| self.lki.get(&t).map(|l| l.object.cast))
+                    // A single kicker sets only `kicked` (CR 702.33d).
+                    .map_or(0, |c| c.kicks().max(u32::from(c.kicked())) as usize)
+            }),
             CountExpr::ThatSpellSpent => ctx.trigger_obj.map_or(0, |t| {
                 self.spent_on(t).count(crate::card::SpentKind::Total) as usize
             }),
