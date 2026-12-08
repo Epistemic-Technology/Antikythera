@@ -462,6 +462,7 @@ impl Decompiler<'_> {
             each: false,
             status: f.status,
             counter_many: false,
+            counter_without: 0,
             chosen: (f.chosen && f.status.equal_chosen.is_none())
                 .then_some(crate::ast::OfChosen::ChosenType),
             same: f.same.map(|r| {
@@ -759,7 +760,8 @@ impl Decompiler<'_> {
             remove_from_creature: c.remove_from_creature,
             remove_among: c.remove_among.as_deref().map(|f| self.filter(f)),
             sacrifice_any: c.sacrifice_any,
-            remove_x: c.remove_x,
+            remove_x: c.remove_x && !c.remove_all,
+            remove_all: c.remove_all,
             different_names: c.different_names,
             remove_any: false,
             remove_one_or_more: false,

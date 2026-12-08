@@ -1803,6 +1803,66 @@ impl GameState {
                     amount: amount.saturating_add(1),
                 })
             }
+            // "Creatures your opponents control can't have +1/+1 counters
+            // put on them." (Blightbeetle); "that many -1/-1 counters minus
+            // one are put on it instead" (Vizier of Remedies).
+            (Replacement::Prevent, Proposed::AddCounters { .. }) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Nothing
+            }
+            (Replacement::MinusOne, Proposed::AddCounters { obj, kind, n }) => {
+                self.emit(Event::Replaced { by: c.def });
+                if n <= 1 {
+                    Outcome::Nothing
+                } else {
+                    Outcome::Event(Proposed::AddCounters {
+                        obj,
+                        kind,
+                        n: n - 1,
+                    })
+                }
+            }
+            // The same as it enters (CR 122.6): the counters of the
+            // replacement's kind it would enter with.
+            (
+                Replacement::Prevent | Replacement::MinusOne,
+                Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter,
+                },
+            ) if matches!(
+                c.ability.replaces,
+                Replaces::PlusCounters { .. } | Replaces::AnyCounters { kind: Some(_), .. }
+            ) =>
+            {
+                self.emit(Event::Replaced { by: c.def });
+                let only = match c.ability.replaces {
+                    Replaces::AnyCounters { kind: Some(k), .. } => k,
+                    _ => CounterKind::PlusOnePlusOne,
+                };
+                let minus = c.ability.replacement == Replacement::MinusOne;
+                let less = |kn: Option<(CounterKind, u32)>| match kn {
+                    Some((k, n)) if k == only => {
+                        let n = if minus { n.saturating_sub(1) } else { 0 };
+                        (n > 0).then_some((k, n))
+                    }
+                    other => other,
+                };
+                Outcome::Event(Proposed::ZoneChange {
+                    obj,
+                    to,
+                    to_top,
+                    controller,
+                    enter: Enter {
+                        counters: less(enter.counters),
+                        more: less(enter.more),
+                        ..enter
+                    },
+                })
+            }
             (Replacement::PlusOne, Proposed::AddCounters { obj, kind, n }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Event(Proposed::AddCounters {

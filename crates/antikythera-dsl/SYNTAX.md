@@ -342,7 +342,7 @@ like the card; either half may still be cast alone.
 | `lost mana becomes red` | "If you would lose unspent mana, that mana becomes red instead." (Ozai, the Phoenix King; CR 500.4): as each step and phase ends, all of its controller's unspent mana stays in their pool as red mana (restricted mana keeping its restriction and rider, the card's ruling), while the source is on the battlefield. |
 | `paid life exiles from library` | "If you would pay life while your library has at least that many cards in it, exile that many cards from the top of your library instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every payment of life by its controller (a cost, Phyrexian mana, an "unless" or "you may pay N life" payment), not life lost; whether they can pay is still judged by their life total (the card's rulings), and with too few cards in the library life is paid as normal. |
 | `you may play lands from your graveyard` | "You may play lands from your graveyard." (CR 305.1): its controller may play land cards from their graveyard, with their usual land plays. |
-| `you have hexproof`, `you have shroud`, `opponents can't cast spells during your turn`, `players can't gain life`, `damage can't be prevented`, `spells and abilities can't be countered` (Spider-Punk: an effect that counters a spell or an ability does nothing to it), `combat damage can't be prevented` | Static abilities about players: "You have hexproof." (CR 702.11c: spells and abilities your opponents control can't target you), "You have shroud." (CR 702.18c: no spell or ability can target you), "Your opponents can't cast spells during your turn." (the rule of the next row, `during your turn opponents can't cast spells`, printed in this order), "Players can't gain life.", "Damage can't be prevented." (CR 614.17), "Combat damage can't be prevented." (Frenzied Baloth: combat damage only; as an effect, `combat damage can't be prevented this turn`). Damage that can't be prevented isn't prevented by protection either (CR 615.12, 702.16d). `you can't lose the game` prints "You can't lose the game and your opponents can't win the game.": the controller doesn't lose for the state-based actions of CR 704.5a-c while it applies, and an effect that would make an opponent win does nothing. `you don't lose for zero life` prints "You don't lose the game for having 0 or less life." (CR 704.5a, Lich's Tomb): only that state-based action stops applying to the controller (ten poison counters or drawing from an empty library still lose); right after `hand size none` the two print as one sentence, "You have no maximum hand size and don't lose the game for having 0 or less life." (Marina Vendrell's Grimoire). `as long as <condition>` may follow any of them. None can be granted (`has ability { you can't lose the game }`, Cloudsteel Kirin, is an error): the engine looks for them on permanents whose own card has one. |
+| `you have hexproof`, `you have shroud`, `you can't get poison counters` (Melira, Sylvok Outcast: poison counters given to you aren't, CR 122.1f), `opponents can't cast spells during your turn`, `players can't gain life`, `damage can't be prevented`, `spells and abilities can't be countered` (Spider-Punk: an effect that counters a spell or an ability does nothing to it), `combat damage can't be prevented` | Static abilities about players: "You have hexproof." (CR 702.11c: spells and abilities your opponents control can't target you), "You have shroud." (CR 702.18c: no spell or ability can target you), "Your opponents can't cast spells during your turn." (the rule of the next row, `during your turn opponents can't cast spells`, printed in this order), "Players can't gain life.", "Damage can't be prevented." (CR 614.17), "Combat damage can't be prevented." (Frenzied Baloth: combat damage only; as an effect, `combat damage can't be prevented this turn`). Damage that can't be prevented isn't prevented by protection either (CR 615.12, 702.16d). `you can't lose the game` prints "You can't lose the game and your opponents can't win the game.": the controller doesn't lose for the state-based actions of CR 704.5a-c while it applies, and an effect that would make an opponent win does nothing. `you don't lose for zero life` prints "You don't lose the game for having 0 or less life." (CR 704.5a, Lich's Tomb): only that state-based action stops applying to the controller (ten poison counters or drawing from an empty library still lose); right after `hand size none` the two print as one sentence, "You have no maximum hand size and don't lose the game for having 0 or less life." (Marina Vendrell's Grimoire). `as long as <condition>` may follow any of them. None can be granted (`has ability { you can't lose the game }`, Cloudsteel Kirin, is an error): the engine looks for them on permanents whose own card has one. |
 | `you can't cast creature spell`, `you can't cast noncreature spell`, `opponents can't cast with mana value 3 or less spell`, `players can't cast spell`, `you can't play lands` | "You can't cast creature spells.", "You can't cast noncreature spells." (Steel Golem, Nikya of the Old Ways; `opponents`: "Your opponents can't cast ..."; `players`: "Players can't cast ..."; any spell filter, `spell` alone for every spell): those players are offered no matching spell to cast (CR 601.2), judged as `ban casting` judges it. "You can't play lands." (Aggressive Mining, CR 305.1): no land play, from any zone; `as long as <condition>` may follow. |
 | `each player can't cast more than one noncreature spell each turn`, `each player who has cast nonartifact spell this turn can't cast additional` | "Each player can't cast more than one noncreature spell each turn." (Deafening Silence; any spell filter, and `you`, `opponents` as for `can't cast more than one spell each turn`), "Each player who has cast a nonartifact spell this turn can't cast additional nonartifact spells." (Ethersworn Canonist): once a player has cast a matching spell this turn (judged by printed characteristics; spells cast before the limiter arrived count, CR 101.2), no other matching spell is offered to them; spells outside the filter neither count nor are limited. |
 | `ban entering creature from graveyards and libraries`, `ban entering nonland permanent card from graveyards`, `ban casting from graveyards or libraries`, `ban casting noncreature from graveyards or exile`, `players can't search libraries` | "Creature cards in graveyards and libraries can't enter the battlefield." (Grafdigger's Cage; any card filter, by printed characteristics: a matching card in one of those zones stays there instead of entering, whatever puts it there; a land still enters unless the filter takes it), "Players can't cast spells from graveyards or libraries." (a filter first: "Players can't cast noncreature spells from graveyards or exile.", Soulless Jailer; flashback, disturb, harmonize and casting from the top of a library are refused), "Players can't search libraries." (Mindlock Orb, CR 701.19: a library search finds nothing; the library is still shuffled; as an effect, `players can't search libraries this turn`, Shadow of Doubt). |
@@ -1043,7 +1043,12 @@ follows it. A conditional static ability that pumps what an earlier
 static ability of the card pumps prints "gets an additional +2/+2".
 in hand"), `hand 1 or less` ("you have one or fewer cards in hand"),
 `opponent poison 3 or more` ("an opponent has three or more poison
-counters", corrupted), `this has 4 or more oil counters` ("this creature
+counters", corrupted), `this has 5 or more filibuster counters named`
+and `this has no hope counters named` (the source named again after an
+effect named it, where the plain condition prints "it": "Then if this
+creature has five or more filibuster counters on it", Azor's Elocutors;
+"Then if this enchantment has no hope counters on it", Dawn of a New
+Age), `this has 4 or more oil counters` ("this creature
 has four or more oil counters on it"; first, "As long as ..., it gets
 ..."; `this has 3 or more counters`: "this creature has three or more
 counters on it", every kind together; `this has fewer than 3 +1/+1
@@ -1117,7 +1122,11 @@ and the first X in its effects prints "that many": `create X "1/1 green
 Insect creature"` is "Create that many 1/1 green Insect creature
 tokens."), `remove one or more +1/+1 counters from this` ("Remove one
 or more +1/+1 counters from this creature": X at least 1, so the ability
-can't be activated with none); the count `+1/+1 counters
+can't be activated with none), `remove all charge counters from this`
+("Remove all charge counters from this artifact": X is every counter of
+that kind on the source, none included, so it can always be paid; an X
+in its effects is the number removed, `deal X damage` printing "deals
+that much damage", Relic Amulet); the count `+1/+1 counters
 removed this way` ("the number of +1/+1 counters removed this way", `add
 {C} count each storage counters removed this way`: "Add {C} for each
 storage counter removed this way"; `counters removed this way` for any
@@ -1838,7 +1847,16 @@ on that creature instead." (also the counters it enters with, CR 122.6);
 and `replace +1/+1 counters put on creature you control: plus one on that
 creature` "... that many plus one +1/+1 counters are put on that creature
 instead." (Conclave Mentor), where plain `plus one` prints "on it" (Hardened
-Scales); wording only.
+Scales); wording only. `replace +1/+1 counters put on creature your
+opponents control: prevent` prints "Creatures your opponents control can't
+have +1/+1 counters put on them." (Blightbeetle), and `replace -1/-1
+counters put on creature you control: prevent` "Creatures you control
+can't have -1/-1 counters put on them." (Melira, Sylvok Outcast): none
+are put on them, as they enter either (CR 122.6); `replace -1/-1 counters
+put on creature you control: minus one` prints "If one or more -1/-1
+counters would be put on a creature you control, that many -1/-1
+counters minus one are put on it instead." (Vizier of Remedies; one
+becomes none).
 Counters of any kind: `replace counters put on creature or Spacecraft or
 Planet you control: double` prints "If one or more counters would be put
 on a creature, Spacecraft, or Planet you control, twice that many of each
@@ -2960,7 +2978,11 @@ oil counter`, "permanents you control with oil counters on them"; `with
 counters` is `with counter` printed "with one or more counters on it",
 Shadow Urchin), `with
 3 or more level counters` ("a creature with three or more level counters
-on it"), `with no counters` ("target creature with no counters on it": none
+on it"), `without fate counter` ("each nonland permanent without a fate
+counter on it", Oblivion Stone; "without +1/+1 counters on them"), `with
+no +1/+1 counters` ("creatures with no +1/+1 counters on them",
+Hindervines): none of that kind, the same as `that doesn't have +1/+1
+counter`, worded so, `with no counters` ("target creature with no counters on it": none
 of any kind, Heartless Act), and `modified` ("a modified
 creature", CR 700.9: it has a counter, is equipped, or is enchanted by an
 Aura its controller controls), `attached to creature` / `attached to land`
@@ -3915,7 +3937,12 @@ four.": the controller chooses how many as it resolves, as many as it may
 unscripted; scenarios `choose "2"`; without `capped`, `put up to 3 lore
 counters on it` prints "put up to three lore counters on it", Esper
 Terra),
-`remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal),
+`remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal; after it, an X is how many came off, printed "that many":
+`remove all +1/+1 counters from target creature you control; draw X
+cards` prints "Remove all +1/+1 counters from target creature you
+control. Draw that many cards.", Take; after an intervening "if this has
+five or more charge counters on it", "remove all of them from it",
+Lightning Coils),
 `keyword counters haste, flying, first strike from target 1` ("If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying and first strike.": each kind in turn, one on the source if the target has that keyword and the source doesn't; after `choose another target creature`), `attach 1 Equipment attached to this to target 1 chosen` ("attach an Equipment that was attached to Zack Fair to that creature": an Equipment attached to the source, or unattached from it this turn by CR 704.5n after the source left; with a sacrifice cost, `put its counters on target 1` before it prints "Put Zack Fair's counters on that creature", the counters it had as it last existed),
 `return <what> to hand`, `return <what> to battlefield [with 1 +1/+1 counter]`,
 `regenerate <what>`, `exile <what> [and <what>]` (a permanent or a graveyard card),
@@ -6338,7 +6365,11 @@ activated {2}, once: reveal top card; if it is land card, this gets +1/+0 and ga
 and `move 1 +1/+1 counter from this onto target creature` ("Move a +1/+1
 counter from this artifact onto target creature") take the counters off
 the first permanent and put them on the second (CR 122.5); nothing moves
-if the second is gone. `move any number +1/+1 counters from this onto
+if the second is gone. `move 1 counter from target creature onto target
+creature` ("Move a counter from target creature onto a second target
+creature", Leech Bonder): a counter of any kind, the controller choosing
+the kind among those on it (scenarios: `choose "2"`, the second kind on
+it; unscripted, the first). `move any number +1/+1 counters from this onto
 another target creature` ("Move any number of +1/+1 counters from this
 creature onto another target creature", Scrounging Bandar): how many is
 chosen as it resolves (scenarios: `choose "2"`; unscripted, all). `move X +1/+1 counters from this onto another target creature`

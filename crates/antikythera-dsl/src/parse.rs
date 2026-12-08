@@ -3456,6 +3456,10 @@ impl P {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Shroud)
             }
+            "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)
+            }
             // Chosen-name bans (CR 201.3): Meddling Mage, Pithing Needle.
             // "Unlock costs you pay cost {1} less." (CR 709.5e).
             "unlock" if self.at_words(&["unlock", "costs", "you", "pay", "cost"]) => {
@@ -6745,6 +6749,13 @@ impl P {
             if self.eat_words(&["on", "it"]) {
                 return Ok(StaticCond::SourceHasNoCounters(kind));
             }
+            if self.eat_word("named") {
+                return Ok(StaticCond::SourceCountersNamed {
+                    kind,
+                    n: 0,
+                    at_least: false,
+                });
+            }
             return Ok(StaticCond::SourceCounters {
                 kind,
                 n: 0,
@@ -6780,6 +6791,9 @@ impl P {
             });
         }
         let kind = self.counter_kind()?;
+        if self.eat_word("named") {
+            return Ok(StaticCond::SourceCountersNamed { kind, n, at_least });
+        }
         Ok(StaticCond::SourceCounters { kind, n, at_least })
     }
 
@@ -16521,8 +16535,15 @@ impl P {
                     (Some(k), Some(antikythera_core::card::MOVE_X))
                 } else {
                     let n = self.number()?;
-                    let k = self.counter_kind()?;
-                    (Some(k), Some(n))
+                    // `move 1 counter from target creature onto ...`: a
+                    // counter of a kind the controller chooses (Leech
+                    // Bonder).
+                    if self.eat_word("counter") || self.eat_word("counters") {
+                        (None, Some(n))
+                    } else {
+                        let k = self.counter_kind()?;
+                        (Some(k), Some(n))
+                    }
                 };
                 self.expect_word("from")?;
                 let from = self.recipient()?;
@@ -23849,6 +23870,29 @@ impl P {
                     self.pos += 3;
                     f.status.counter = Some(antikythera_core::card::CounterQual::NoCounters);
                 }
+                // "with no +1/+1 counters on it" (Hindervines): none of
+                // that kind.
+                "with"
+                    if f.status.counter.is_none()
+                        && self.word_at(1).as_deref() == Some("no")
+                        && self.word_at(2).as_deref() != Some("counters")
+                        && (2..5).any(|k| self.word_at(k).as_deref() == Some("counters")) =>
+                {
+                    self.pos += 2;
+                    let k = self.counter_kind()?;
+                    f.status.counter = Some(antikythera_core::card::CounterQual::Without(k));
+                    f.counter_without = 2;
+                }
+                // "without a fate counter on it" (Oblivion Stone).
+                "without"
+                    if f.status.counter.is_none()
+                        && (2..4).any(|k| self.word_at(k).as_deref() == Some("counter")) =>
+                {
+                    self.pos += 1;
+                    let k = self.counter_kind()?;
+                    f.status.counter = Some(antikythera_core::card::CounterQual::Without(k));
+                    f.counter_without = 1;
+                }
                 // "with one or more counters on it" (Shadow Urchin).
                 "with"
                     if f.status.counter.is_none()
@@ -27469,6 +27513,10 @@ impl P {
                         let n = if self.eat_word("x") {
                             cost.remove_x = true;
                             0
+                        } else if self.eat_word("all") {
+                            // `remove all charge counters from this`.
+                            cost.remove_all = true;
+                            0
                         } else if self.eat_words(&["any", "number"]) {
                             cost.remove_x = true;
                             cost.remove_any = true;
@@ -28722,6 +28770,12 @@ impl P {
             }
             "double" => Outcome::Double,
             "triple" => Outcome::Triple,
+            // `minus one`: "that many -1/-1 counters minus one are put on
+            // it instead" (Vizier of Remedies).
+            "minus" => {
+                self.expect_word("one")?;
+                Outcome::MinusOne
+            }
             // `first each turn may copies of attached [creature]`: "the
             // first time you would create one or more tokens each turn,
             // you may instead create that many tokens that are copies of

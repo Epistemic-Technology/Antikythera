@@ -8970,11 +8970,16 @@ impl GameState {
             }
             _ => max_x,
         };
-        // "Remove X ki counters from this creature": no more than it has.
+        // "Remove X ki counters from this creature": no more than it has;
+        // "Remove all charge counters from this artifact": exactly that.
+        let mut all_x = None;
         let max_x = match ability {
             Some((source, a)) if a.cost.remove_x => {
                 let k = a.cost.remove_counters.map_or(CounterKind::Any, |(k, _)| k);
                 let n = self.objects.get(source).map_or(0, |o| o.counters(k));
+                if a.cost.remove_all {
+                    all_x = Some(n);
+                }
                 max_x.min(n)
             }
             _ => max_x,
@@ -9138,6 +9143,7 @@ impl GameState {
                 }
                 ok
             })
+            .filter(|x| all_x.is_none_or(|n| *x == n))
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
             .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
@@ -17503,14 +17509,19 @@ impl GameState {
                 // "Remove a bait counter from this Equipment. If you do,
                 // ...": with none to remove, it isn't done (CR 608.2c).
                 let mut removed = false;
+                // "Remove all charge counters from this artifact. Add one
+                // mana of any color for each charge counter removed this
+                // way." (Coalition Relic): how many came off is the X of
+                // what follows.
+                let all = *count == crate::card::Num::N(crate::card::REMOVE_ALL);
+                let mut total = 0;
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         let before = self.objects[id].counters(CounterKind::Any);
                         self.remove_counters(id, *kind, self.eval_num(*count, ctx));
-                        removed |= self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.counters(CounterKind::Any) < before);
+                        let after = self.objects.get(id).map_or(0, |o| o.counters(CounterKind::Any));
+                        total += before.saturating_sub(after);
+                        removed |= after < before;
                     } else if let Some(id) = self.suspended_target(t) {
                         // "Remove two time counters from target permanent
                         // or suspended card."
@@ -17520,6 +17531,9 @@ impl GameState {
                         removed |= self.objects[id].counters(CounterKind::Any) < before;
                         self.suspend_last_removed(id);
                     }
+                }
+                if all {
+                    ctx.x = total;
                 }
                 ctx.did = removed;
             }
@@ -25309,6 +25323,45 @@ impl GameState {
         } else {
             count
         };
+        // "Move a counter from target creature onto a second target
+        // creature" (Leech Bonder): a kind at a time, the controller's
+        // choice among those on it.
+        if kind.is_none()
+            && let (Some(n), Some(id)) = (count, src)
+            && count != Some(crate::card::MOVE_X)
+        {
+            let def = self.objects[id].def;
+            for _ in 0..n {
+                let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                    .counters
+                    .iter()
+                    .filter(|(_, n)| *n > 0)
+                    .map(|(k, _)| *k)
+                    .collect();
+                let i = match kinds.len() {
+                    0 => break,
+                    1 => 0,
+                    m => {
+                        let labels = kinds
+                            .iter()
+                            .map(|k| format!("move a {}", crate::decision::counter_label(*k)))
+                            .collect();
+                        self.choose_mid_labeled(
+                            ctx.controller,
+                            DecisionKind::ChooseOption { def },
+                            (0..m).map(Choice::Mode).collect(),
+                            labels,
+                        )
+                    }
+                };
+                let k = kinds[i.min(kinds.len() - 1)];
+                self.remove_counters(id, k, 1);
+                for d in &dest {
+                    self.add_counters(*d, k, 1);
+                }
+            }
+            return;
+        }
         let mut left = count.unwrap_or(u32::MAX);
         for (k, n) in counters {
             if kind.is_some_and(|x| x != k) {

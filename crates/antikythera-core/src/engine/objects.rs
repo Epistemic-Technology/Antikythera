@@ -2062,6 +2062,14 @@ impl GameState {
         if n == 0 {
             return;
         }
+        // "You can't get poison counters." (Melira, Sylvok Outcast).
+        if self.player_static_sources > 0
+            && self.player_statics().any(|(who, kind)| {
+                who == p && kind == crate::card::PlayerStaticKind::CantGetPoison
+            })
+        {
+            return;
+        }
         let n = by.map_or(n, |b| n.saturating_mul(self.player_counter_factor(b)));
         self.player_mut(p).poison += n;
         self.cbump();

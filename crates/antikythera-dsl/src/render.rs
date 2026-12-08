@@ -1149,6 +1149,10 @@ fn article(word: &str) -> &'static str {
     if word.starts_with("hour") {
         return "an";
     }
+    // "a unity counter" (Call for Unity): said "yoo".
+    if word.starts_with("unity") {
+        return "a";
+    }
     match word.chars().next() {
         Some('a' | 'e' | 'i' | 'o' | 'u' | 'A' | 'E' | 'I' | 'O' | 'U' | '8') => "an",
         _ => "a",
@@ -2084,6 +2088,15 @@ struct Ctx<'a> {
     /// after it is "When one or more counters are removed from this
     /// creature this way" (Magma Pummeler).
     removed_from_source: bool,
+    /// Every counter of a kind was just removed (`remove all charge
+    /// counters from ...`): the X that follows, how many came off, is
+    /// "that many" ("Remove all +1/+1 counters from target creature you
+    /// control. Draw that many cards.", Take).
+    after_remove_all: bool,
+    /// The kind of counter a trigger's "if this has N or more ...
+    /// counters on it" counts: removing all of them is "remove all of them
+    /// from it" (Lightning Coils).
+    cond_counters: Option<CounterKind>,
     /// The sentence ends "Round down each time." (Pox Plague) or "Round up
     /// each time." (Fraying Omnipotence), so its halves don't say
     /// "rounded down" each.
@@ -2220,6 +2233,8 @@ impl<'a> Ctx<'a> {
             paid_times: false,
             connived_it: false,
             removed_from_source: false,
+            after_remove_all: false,
+            cond_counters: None,
             round_each: false,
             attached_mentioned: false,
             countered: None,
@@ -5061,7 +5076,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     } else if let Some(antikythera_core::card::CounterQual::Without(k)) = f.status.counter {
         let name = counter_name(k);
         let a = if article(name) == "an" { "an" } else { "a" };
-        if plural_form {
+        let them = if plural_form { "them" } else { "it" };
+        if f.counter_without == 1 {
+            let _ = write!(s, " without {a} {name} counter on {them}");
+        } else if f.counter_without == 2 {
+            let _ = write!(s, " with no {name} counters on {them}");
+        } else if plural_form {
             let _ = write!(s, " that don't have {a} {name} counter on them");
         } else {
             let _ = write!(s, " that doesn't have {a} {name} counter on it");
@@ -6277,7 +6297,11 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 if let Some((k, n)) = cost.remove_counters {
                     let what = counters(if cost.remove_x { Num::X } else { Num::N(n) }, k);
                     let src = ctx.source();
-                    if cost.remove_any {
+                    if cost.remove_all {
+                        // "Remove all charge counters from this artifact".
+                        let what = counters(Num::X, k).replacen("X ", "all ", 1);
+                        parts.push(format!("Remove {what} from {src}"));
+                    } else if cost.remove_any {
                         // "Remove any number of +1/+1 counters from ~".
                         let what = what.replacen("X ", "any number of ", 1);
                         parts.push(format!("Remove {what} from {src}"));
@@ -6569,11 +6593,17 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
     }
     // "Remove three quest counters from this enchantment and sacrifice
     // it" (Ior Ruin Expedition).
-    if let [first, last] = parts.as_slice()
+    // "{1}{R}, {T}, Remove two pressure counters from this land and
+    // sacrifice it" (Hellion Crucible): the last two parts.
+    if let [rest @ .., first, last] = parts.as_slice()
         && first.starts_with("Remove ")
         && last == "Sacrifice it"
     {
-        return format!("{first} and sacrifice it");
+        let tail = format!("{first} and sacrifice it");
+        if rest.is_empty() {
+            return tail;
+        }
+        return format!("{}, {tail}", rest.join(", "));
     }
     parts.join(", ")
 }
@@ -8774,8 +8804,33 @@ fn half_text(n: Num, ctx: &Ctx) -> Option<String> {
     ))
 }
 
-#[allow(clippy::too_many_lines)] // one arm per count style
+/// `clause_of`, with what a `remove all <kind> counters` before it makes of
+/// an X ("that many").
 fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
+    let after_all = std::mem::take(&mut ctx.after_remove_all);
+    let mut c = clause_of(e, ctx);
+    if let Effect::RemoveCounters {
+        count: Num::N(antikythera_core::card::REMOVE_ALL),
+        kind,
+        to,
+    } = e
+    {
+        ctx.after_remove_all = true;
+        if ctx.cond_counters == Some(*kind) && *to == Recipient::Source {
+            c.text = c.text.replacen(
+                &format!("remove all {} counters from", counter_name(*kind)),
+                "remove all of them from",
+                1,
+            );
+        }
+    } else if after_all {
+        c.text = c.text.replacen(" X ", " that many ", 1);
+    }
+    c
+}
+
+#[allow(clippy::too_many_lines)] // one arm per count style
+fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     use crate::ast::CountStyle;
     // "for each creature you control with power greater than that
     // creature's base power, put a number of +1/+1 counters on that
@@ -9349,6 +9404,16 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                 ) {
                     c.text = c.text.replacen("X mana", "one mana", 1);
+                }
+                // "Add one mana of any color for each charge counter
+                // removed this way." (Coalition Relic): each mana its own
+                // color, in any combination.
+                if per == 1 {
+                    c.text = c.text.replacen(
+                        "X mana in any combination of colors",
+                        "one mana of any color",
+                        1,
+                    );
                 }
                 if matches!(e, Effect::AddManaResolvedColor { .. }) {
                     c.text = c.text.replacen(
@@ -10889,6 +10954,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let what = counters(Num::N(*n), *kind);
                 let src = ctx.obj(*from);
                 let dst = ctx.obj(*to);
+                Clause::imperative(format!("move {what} from {src} onto {dst}"))
+            }
+            // "Move a counter from target creature onto a second target
+            // creature." (Leech Bonder): any kind.
+            (None, Some(n)) => {
+                let what = if *n == 1 {
+                    "a counter".to_string()
+                } else {
+                    format!("{} counters", count_words(Num::N(*n), "one"))
+                };
+                let src = ctx.obj(*from);
+                let mut dst = ctx.obj(*to);
+                // "... onto a second target creature": the same kind of
+                // target twice (Leech Bonder, Nesting Grounds).
+                if let (Recipient::Target(f), Recipient::Target(t)) = (from, to)
+                    && f < t
+                    && dst.starts_with("target ")
+                    && src.starts_with("target ")
+                    && dst.len() <= src.len()
+                    && src.starts_with(&dst)
+                {
+                    dst = format!("a second {dst}");
+                }
                 Clause::imperative(format!("move {what} from {src} onto {dst}"))
             }
             _ => {
@@ -13367,7 +13455,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // follow-up, Magma Pummeler), not "you may remove two oil
             // counters from it. When you do, ...".
             ctx.removed_from_source = *to == Recipient::Source && *count == Num::ThatMuch;
-            let o = ctx.obj(*to);
+            // "remove all fate counters from all permanents" (Oblivion
+            // Stone): as written, like `remove all counters from`.
+            let o = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
+                ctx.obj_written(*to)
+            } else {
+                ctx.obj(*to)
+            };
             Clause::imperative(format!("remove {c} from {o}"))
         }
         // CR 601.2d.
@@ -25533,6 +25627,39 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             "If one or more +1/+1 counters would be put on {}, that many plus one +1/+1 counters are put on that creature instead.",
             filter_a(on, ctx.card)
         ),
+        // "Creatures your opponents control can't have +1/+1 counters put
+        // on them." (Blightbeetle; CR 122.6, also as they enter).
+        (Replaces::PlusCounters { on, you: false, .. }, Outcome::Prevent) => format!(
+            "{} can't have +1/+1 counters put on them.",
+            capitalize(&controller_first(on, filter_phrase(on, ctx.card, true)))
+        ),
+        (
+            Replaces::AnyCounters {
+                on,
+                by: antikythera_core::card::CountersBy::Any,
+                kind: Some(k),
+            },
+            Outcome::Prevent,
+        ) => format!(
+            "{} can't have {} counters put on them.",
+            capitalize(&controller_first(on, filter_phrase(on, ctx.card, true))),
+            counter_name(*k)
+        ),
+        // "If one or more -1/-1 counters would be put on a creature you
+        // control, that many -1/-1 counters minus one are put on it
+        // instead." (Vizier of Remedies).
+        (
+            Replaces::AnyCounters {
+                on,
+                by: antikythera_core::card::CountersBy::Any,
+                kind: Some(k),
+            },
+            Outcome::MinusOne,
+        ) => format!(
+            "If one or more {k} counters would be put on {}, that many {k} counters minus one are put on it instead.",
+            filter_a(on, ctx.card),
+            k = counter_name(*k)
+        ),
         (Replaces::AnyCounters { on, by, kind }, Outcome::Double | Outcome::PlusOne) => {
             use antikythera_core::card::CountersBy;
             let on_text = filter_a(on, ctx.card);
@@ -27880,6 +28007,23 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             kind.name(),
             this_ref(card)
         ),
+        StaticCond::SourceCountersNamed {
+            kind,
+            n: 0,
+            at_least: false,
+        } => format!(
+            "{} has no {} counters on it",
+            this_ref(card),
+            kind.name()
+        ),
+        StaticCond::SourceCountersNamed { kind, n, at_least } => static_cond_text(
+            &StaticCond::SourceCounters {
+                kind: *kind,
+                n: *n,
+                at_least: *at_least,
+            },
+            card,
+        ),
         StaticCond::SourceCounters { kind, n, at_least } => {
             if *at_least && *n == 1 {
                 // "this creature has a +1/+1 counter on it"; "Captain
@@ -29965,6 +30109,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if cost.remove_any {
                 body = body.replacen(" X ", " that many ", 1);
             }
+            // "Remove all charge counters from this artifact: It deals that
+            // much damage to target creature." (Relic Amulet).
+            if cost.remove_all {
+                body = body.replacen(" X damage", " that much damage", 1);
+            }
             let mut text = format!("{c}: {body}");
             // CR 702.142, 702.177, 702.193: the keyword prints before the
             // cost and its rules are reminder text.
@@ -30330,6 +30479,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // it" (Ayara's Oathsworn): named by the trigger.
                     if ctx.source_mentioned && matches!(c, StaticCond::SourceCountersBound { .. }) {
                         cond = cond.replacen(&this_ref(card), "it", 1);
+                    }
+                    // "if this artifact has five or more charge counters on
+                    // it, remove all of them from it" (Lightning Coils).
+                    if let StaticCond::SourceCounters {
+                        kind,
+                        at_least: true,
+                        ..
+                    } = c
+                    {
+                        ctx.cond_counters = Some(*kind);
                     }
                     out.push_str(&cond);
                     // "if Katara is tapped, put a +1/+1 counter on her": a
@@ -32544,6 +32703,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::CantPlayLands(ps) => format!("{} can't play lands", rule_players_subject(*ps)),
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
+                K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()
                 }

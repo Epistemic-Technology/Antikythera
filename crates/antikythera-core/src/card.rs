@@ -8770,6 +8770,13 @@ impl Effect {
                     count: Some(MOVE_ANY_NUMBER),
                     ..
                 }
+                // "Move a counter from target creature onto a second
+                // target creature": which kind is asked (Leech Bonder).
+                | Effect::MoveCounters {
+                    kind: None,
+                    count: Some(_),
+                    ..
+                }
                 | Effect::ExileFromHand { .. }
                 | Effect::ExileFromGraveyardOrHand { .. }
                 // "You may exile a nonland card from their hand or the
@@ -9377,6 +9384,9 @@ pub enum PlayerStaticKind {
     /// "You have shroud." (CR 702.18c): the controller can't be the target
     /// of spells or abilities.
     Shroud,
+    /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
+    /// 122.1f): poison counters given to the controller aren't.
+    CantGetPoison,
     /// "You have protection from each of your opponents." (CR 702.16j,
     /// 702.16b-e): the controller can't be targeted, enchanted, or dealt
     /// damage by anything an opponent controls.
@@ -10326,6 +10336,9 @@ pub enum Replacement {
     Triple,
     /// That many plus one counters; that much life plus 1.
     PlusOne,
+    /// "that many -1/-1 counters minus one are put on it instead" (Vizier
+    /// of Remedies): counters only, none from one.
+    MinusOne,
     /// "those tokens plus a 1/1 green Frog creature token are created
     /// instead" (Quina); `that_many`: "plus that many ... tokens"
     /// (Chatterfang).
@@ -12131,6 +12144,11 @@ pub struct Cost {
     /// activated, at most the source's counters of that kind.
     #[serde(default)]
     pub remove_x: bool,
+    /// "Remove all charge counters from this artifact" (with `remove_x`):
+    /// X is every counter of that kind on the source, none included
+    /// (Relic Amulet, Jar of Eyeballs).
+    #[serde(default)]
+    pub remove_all: bool,
     /// "Sacrifice three artifact tokens with different names"
     /// (Transmutation Font; CR 201.2): no two of the `count` chosen
     /// permanents share a name.
@@ -12319,6 +12337,7 @@ impl Cost {
             remove_among: None,
             sacrifice_any: 0,
             remove_x: false,
+            remove_all: false,
             different_names: false,
             untap: false,
         }

@@ -4167,7 +4167,7 @@ impl GameState {
 
     /// The player-level static abilities in force: each with its
     /// source's controller (CR 611.3a: a condition is judged for them).
-    fn player_statics(
+    pub(crate) fn player_statics(
         &self,
     ) -> impl Iterator<Item = (PlayerId, crate::card::PlayerStaticKind)> + '_ {
         self.player_statics_of().map(|(p, k, _)| (p, k))
