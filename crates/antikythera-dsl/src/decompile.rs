@@ -1708,6 +1708,7 @@ impl Decompiler<'_> {
             CoreEffect::GainControl { of, forever } => Effect::GainControl {
                 of: r(*of),
                 forever: *forever,
+                you: false,
             },
             CoreEffect::Attach { what, to } => Effect::Attach {
                 what: r(*what),
@@ -2823,6 +2824,7 @@ impl Decompiler<'_> {
                 count: *count,
             },
             CoreEffect::ExileUntilTotal { who, total } => Effect::ExileUntilTotal {
+                that_player: false,
                 who: match who {
                     CoreRecipient::You => None,
                     w => Some(Self::recipient(*w)),

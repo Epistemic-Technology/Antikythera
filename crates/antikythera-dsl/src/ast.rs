@@ -180,6 +180,10 @@ pub enum DontWords {
     /// `if you cant sacrifice creature, ...`: "If you can't sacrifice a
     /// creature, ..." (Xathrid Demon), `if you cant, ...` in meaning.
     CantSacrificeCreature,
+    /// `if the player doesnt, ...` after another player's "may": "If the
+    /// player doesn't, ..." (Smothering Tithe), `if they dont, ...` in
+    /// meaning.
+    ThePlayer,
 }
 
 /// How `Effect::PutCard` names the cards it moves.
@@ -834,6 +838,10 @@ pub enum CountExpr {
     Sum(Box<CountExpr>, Box<CountExpr>),
     /// `life you lost this turn`: "the life you've lost this turn".
     LifeLostThisTurn,
+    /// `life they lost this turn`: `life that player lost this turn` (the
+    /// acting player's) printed "the life they lost this turn" (Warlock
+    /// Class).
+    TheyLostThisTurn,
     /// `loyalty of this`: "Nissa's loyalty", the loyalty counters on
     /// this planeswalker (CR 306.5b; `loyalty counters on this` prints
     /// "the number of loyalty counters on Nissa").
@@ -7166,6 +7174,9 @@ pub enum Effect {
     GainControl {
         of: Recipient,
         forever: bool,
+        /// `you gain control of ...` until end of turn: "you gain control
+        /// of target creature" (Grab the Reins); wording only.
+        you: bool,
     },
     /// `attach to <to>` (this), `attach <what> to <to>`.
     Attach {
@@ -8893,6 +8904,10 @@ pub enum Effect {
     ExileUntilTotal {
         who: Option<Recipient>,
         total: Num,
+        /// `... until total mana value 20 that player`: "until that player
+        /// has exiled cards with total mana value 20 or greater" (Tasha's
+        /// Hideous Laughter, no "this way"); wording only.
+        that_player: bool,
     },
     /// `may cast cards exiled this way this turn free`: "Until end of
     /// turn, you may cast cards exiled this way without paying their mana

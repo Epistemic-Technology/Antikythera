@@ -1768,7 +1768,11 @@ impl GameState {
             LibraryPlace::Top | LibraryPlace::Shuffle => Some(1),
             LibraryPlace::Bottom => None,
             LibraryPlace::FromTop(n) => Some(n),
-            LibraryPlace::TopOrBottom => choose(self).then_some(1),
+            // Chosen by the effect's controller before this (`apply_effect`);
+            // the owner if it gets here.
+            LibraryPlace::TopOrBottom | LibraryPlace::ChosenTopOrBottom => {
+                choose(self).then_some(1)
+            }
             LibraryPlace::FromTopOrBottom(n) => choose(self).then_some(n),
         };
         let new = self.move_object(id, Zone::Library, depth.is_some());

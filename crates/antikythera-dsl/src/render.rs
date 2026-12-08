@@ -2112,6 +2112,9 @@ struct Ctx<'a> {
     /// "That player may pay {4}": a following "If you do" prints "If the
     /// player does".
     player_did: bool,
+    /// "Target opponent sacrifices a ... of their choice": a following
+    /// "If you do" prints "If that player does" (Self-Inflicted Wound).
+    sacrificer_did: bool,
     /// After "any player may ...": "If a player does" / "If no one does".
     any_player_did: bool,
     /// In a "When you cast this spell" trigger: "counter Brain Gorgers"
@@ -2228,6 +2231,7 @@ impl<'a> Ctx<'a> {
             they_paid: false,
             lost_life_did: false,
             player_did: false,
+            sacrificer_did: false,
             any_player_did: false,
             cast_this: false,
             any_player_said: false,
@@ -7983,6 +7987,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             );
         }
         CountExpr::LifeLostThisTurn => return "the life you've lost this turn".to_string(),
+        CountExpr::TheyLostThisTurn => return "the life they lost this turn".to_string(),
         // CR 306.5b: "Nissa's loyalty".
         CountExpr::SourceLoyalty => return format!("{}'s loyalty", this_ref(card)),
         CountExpr::TargetLoyalty(_) => return "its loyalty".to_string(),
@@ -10893,7 +10898,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             })
         }
-        Effect::ExileUntilTotal { who, total } => {
+        Effect::ExileUntilTotal {
+            who,
+            total,
+            that_player,
+        } => {
             let n = digits(*total);
             match who {
                 None => Clause::imperative(format!(
@@ -10902,12 +10911,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some(w) => {
                     let subject = ctx.subj(*w);
                     let v = ctx.verb(*w, "exiles", "exile");
+                    // "until that player has exiled cards with total mana
+                    // value 20 or greater." (Tasha's Hideous Laughter).
+                    let until = if *that_player {
+                        format!(
+                            "until that player has exiled cards with total mana value {n} or greater"
+                        )
+                    } else {
+                        format!(
+                            "until they have exiled cards with total mana value {n} or greater this way"
+                        )
+                    };
                     Clause::with_subject(
                         *w,
                         subject,
-                        format!(
-                            "{v} cards from the top of their library until they have exiled cards with total mana value {n} or greater this way"
-                        ),
+                        format!("{v} cards from the top of their library {until}"),
                     )
                 }
             }
@@ -11251,7 +11269,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 crate::ast::DontWords::PutHand => "don't put a card into your hand this way",
                 crate::ast::DontWords::DidntPutHand => "didn't put a card into your hand this way",
                 crate::ast::DontWords::CantSacrificeCreature => "can't sacrifice a creature",
+                crate::ast::DontWords::ThePlayer => "doesn't",
             };
+            // "that player may pay {2}. If the player doesn't, ..."
+            // (Smothering Tithe).
+            if *words == crate::ast::DontWords::ThePlayer {
+                ctx.player_did = false;
+                return Clause::imperative(format!(
+                    "if the player {verb}, {}",
+                    body.trim_end_matches('.')
+                ));
+            }
             // "Target opponent may sacrifice ... If they don't, you draw two
             // cards." (Rakdos, Patron of Chaos).
             let who = if they {
@@ -12434,7 +12462,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             });
             // "Until end of turn, any number of target creatures each gain
             // \"Whenever this creature attacks, ...\"" (Launch the Fleet).
-            let verb = if s.starts_with("any number of target ") && q.starts_with('"') {
+            // "up to two target creatures you control each gain \"...\""
+            // (Warriors' Lesson).
+            let verb = if (s.starts_with("any number of target ")
+                || (s.starts_with("up to ") && matches!(to, Recipient::Targets(..))))
+                && q.starts_with('"')
+            {
                 "each gain"
             } else {
                 ctx.verb(*to, "gains", "gain")
@@ -12520,6 +12553,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "that player's".to_string(),
                 )
             };
+            // "During that player's next untap step, creatures they
+            // control don't untap." (Imaginary Threats): the player named
+            // before.
+            if owner == "that player controls" {
+                return Clause::imperative(
+                    "during that player's next untap step, creatures they control don't untap"
+                        .to_string(),
+                );
+            }
             Clause::imperative(format!(
                 "creatures {owner} don't untap during {whose} next untap step"
             ))
@@ -12659,6 +12701,53 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "don't untap during your next untap step".to_string(),
                 );
             }
+            // "Creatures and lands target opponent controls don't untap
+            // during their next untap step." (Exhaustion); a trigger's
+            // "... during that player's next untap step" (Icebreaker
+            // Kraken): `all <filter> target opponent controls`.
+            if let Recipient::Group(i) = *to
+                && !ctx.groups_mentioned.contains(to)
+                && let Some(g) = ctx.card.groups.get(usize::from(i))
+                && g.all
+                && !g.all_word
+                && matches!(
+                    g.that_player,
+                    Some(antikythera_core::card::ThatPlayer::Target(_))
+                )
+                && !*steps
+            {
+                ctx.groups_mentioned.insert(*to);
+                let s = ctx.group_phrase(i, true);
+                let whose = if ctx.trigger.is_some() {
+                    "that player's"
+                } else {
+                    "their"
+                };
+                return Clause::with_subject(
+                    *to,
+                    s,
+                    format!("don't untap during {whose} next untap step"),
+                );
+            }
+            // "Tap all creatures target player controls. Those creatures
+            // don't untap during that player's next untap step." (Sleep).
+            if *to == Recipient::Those(crate::ast::Those::Creatures)
+                && !*steps
+                && ctx.card.groups.iter().any(|g| {
+                    g.all
+                        && matches!(
+                            g.that_player,
+                            Some(antikythera_core::card::ThatPlayer::Target(_))
+                        )
+                })
+            {
+                let s = ctx.subj(*to);
+                return Clause::with_subject(
+                    *to,
+                    s,
+                    "don't untap during that player's next untap step".to_string(),
+                );
+            }
             let s = match *to {
                 // "Tap up to two target creatures. Those creatures don't
                 // untap ...", named again without who controls them.
@@ -12691,6 +12780,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let yours = match *to {
                 // "This land doesn't untap during your next untap step."
                 Recipient::Source | Recipient::SourceNamed | Recipient::SourceIt => true,
+                // "Whenever this creature attacks, ..., it doesn't untap
+                // during your next untap step." (Spectral Force).
+                Recipient::TriggeringIt | Recipient::TriggeringObject => matches!(
+                    ctx.trigger,
+                    Some(Trigger::Attacks(crate::ast::TriggerObj::This))
+                ),
                 Recipient::Target(n) | Recipient::ThatTarget(n) => {
                     match ctx.targets.get(n).map(Target::base) {
                         Some(Target::Filter(f)) => f.who == Some(Who::You) && f.or.is_none(),
@@ -13986,7 +14081,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("sacrifice {o}"))
         }
         Effect::SacrificeBy { who, what } => {
-            let s = ctx.subj(*who);
+            // "..., choose target creature that player controls. The player
+            // sacrifices that creature." (Ashling, the Extinguisher).
+            let s = if *who == Recipient::TriggeringPlayer
+                && matches!(what, Recipient::Target(_) | Recipient::ThatTarget(_))
+            {
+                "the player".to_string()
+            } else {
+                ctx.subj(*who)
+            };
             // "Then each player sacrifices all other nonland permanents
             // they control."
             let o = match what {
@@ -14483,6 +14586,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 ""
             };
+            // "Choose any number of target creatures. Each of those
+            // creatures gains persist until end of turn." (Cauldron Haze):
+            // `those targets each gain`.
+            if *each
+                && matches!(to, Recipient::ThoseTargets(..))
+                && let Some(rest) = s.strip_prefix("those ")
+            {
+                let s = format!("each of those {rest}");
+                return Clause::with_subject(
+                    *to,
+                    s,
+                    format!("{also}gains {}", keywords_list(keywords)),
+                )
+                .until_eot();
+            }
             let gains = format!(
                 "{also}{}{} {}",
                 if *each { "each " } else { "" },
@@ -14519,11 +14637,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::with_subject(*to, s, gains).until_eot()
         }
-        Effect::GainControl { of, forever } => {
+        Effect::GainControl { of, forever, you } => {
             // "Gain control of all artifacts your opponents control" (`all
             // <filter>`) against "each permanent with a corruption counter".
             let o = ctx.obj_flagged_all(*of);
-            let c = Clause::imperative(format!("gain control of {o}"));
+            let c = if *you {
+                Clause::with_subject(Recipient::You, "you".to_string(), format!("gain control of {o}"))
+            } else {
+                Clause::imperative(format!("gain control of {o}"))
+            };
             if *forever { c } else { c.until_eot() }
         }
         Effect::Attach { what, to } if *what != Recipient::Source => {
@@ -15455,6 +15577,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("put {o} into {whose} library {} from the top", ordinal(*n))
                     }
                     P::Shuffle => format!("shuffle {o} into {whose} library"),
+                    P::ChosenTopOrBottom => {
+                        format!("put {o} on your choice of the top or bottom of {whose} library")
+                    }
                     _ => format!("put {o} on the bottom of {whose} library"),
                 });
             }
@@ -15479,6 +15604,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "puts it into their library {} from the top or on the bottom",
                     ordinal(*n)
                 ),
+                P::ChosenTopOrBottom => {
+                    "puts it on your choice of the top or bottom of their library".to_string()
+                }
                 P::Shuffle => "shuffles it into their library".to_string(),
             };
             // "Gandalf's owner shuffles him into their library and draws
@@ -15585,6 +15713,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 " of their choice"
             };
+            ctx.sacrificer_did = matches!(who, Recipient::Target(_)) && *count == Num::N(1);
             Clause::with_subject(
                 *who,
                 s,
@@ -16394,6 +16523,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let verb = verb.strip_suffix('s').unwrap_or(verb);
                 body = format!("They {verb} {tail}");
             }
+            // "If a nonred permanent is dealt damage this way, you
+            // sacrifice a land." (Redcap Melee).
+            if cond.contains(" is dealt damage this way")
+                && let Some(rest) = body.strip_prefix("Sacrifice ")
+            {
+                body = format!("you sacrifice {rest}");
+            }
             let body = if starts_with_name(&body, ctx.card) {
                 body
             } else {
@@ -17174,6 +17310,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         search_counters_text(more.as_deref(), one)
                     );
                 }
+                // "Target player searches their library for a card, then
+                // shuffles and puts that card on top." (Varragoth,
+                // Bloodsky Sire).
+                antikythera_core::card::SearchTo::TopOfLibrary if third => {
+                    let _ = write!(text, "then shuffles and puts that card on top");
+                }
                 antikythera_core::card::SearchTo::TopOfLibrary => {
                     let _ = write!(text, "then shuffle and put {it} on top");
                 }
@@ -17202,6 +17344,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
             }
             match who {
+                // "Choose two target players. Each of them searches their
+                // library for a card, then shuffles and puts that card on
+                // top." (Scheming Symmetry).
+                Some(w @ Recipient::Targets(first, n))
+                    if *n >= 2 && !ctx.target_mentioned[*first] && !*may =>
+                {
+                    let s = ctx.subj(*w);
+                    Clause::imperative(format!("choose {s}. Each of them {text}"))
+                }
                 Some(w) if *w != Recipient::You => {
                     let s = ctx.subj(*w);
                     Clause::with_subject(*w, s, text)
@@ -18495,6 +18646,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::IfYouDo(inner) => {
             // "Counter target spell unless its controller pays {2}. If they
             // do, ...".
+            // "Target opponent sacrifices a green or white creature of
+            // their choice. If that player does, they lose 2 life."
+            // (Self-Inflicted Wound).
+            if std::mem::take(&mut ctx.sacrificer_did) {
+                let body = lowercase_first(&sentences(inner, ctx));
+                if let Some(rest) = body.strip_prefix("that player loses ") {
+                    return Clause::imperative(format!(
+                        "if that player does, they lose {}",
+                        rest.trim_end_matches('.')
+                    ));
+                }
+                return Clause::imperative(format!(
+                    "if that player does, {}",
+                    body.trim_end_matches('.')
+                ));
+            }
             let who = if std::mem::take(&mut ctx.lost_life_did) {
                 "you lost life this way"
             } else if std::mem::take(&mut ctx.any_player_did) {
@@ -20252,6 +20419,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "you may have two target players exchange life
                     // totals" (Axis of Mortality).
                     "two target ",
+                    // "you may have each opponent lose 1 life" (Faerie
+                    // Tauntings).
+                    "each opponent ",
                     // "you may have enchanted creature fight target
                     // creature an opponent controls" (Cartouche of
                     // Strength).
@@ -22067,6 +22237,9 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     if let Some(t) = target_in_damage_recipient(&out) {
         return t;
     }
+    if let Some(t) = target_controller_sacrifices(&out) {
+        return t;
+    }
     if out.contains(SADDLED_OR_CREWED) {
         return out.replacen(
             SADDLED_OR_CREWED,
@@ -22141,6 +22314,36 @@ fn target_in_damage_recipient(out: &str) -> Option<String> {
     Some(format!(
         "{src} deals damage to target {what}'s controller equal to {amount}"
     ))
+}
+
+/// `choose target creature; controller of that target 1 sacrifices that
+/// target 1`: the target named in the subject, "Target creature's
+/// controller sacrifices it." (Arcum Dagsson, Mercy Killing, Sarkhan the
+/// Mad). A following `controller of that target 1 creates ...` joins as
+/// ", then creates ..." and `that player creates ...` as ", then that
+/// player creates ...", and `controller of that target 1 may ...` as
+/// ". That player may ...". Only text that begins "Choose target <what>. That
+/// <noun>'s controller sacrifices that <noun>", <noun> the last word of
+/// <what>.
+fn target_controller_sacrifices(out: &str) -> Option<String> {
+    let rest = out.strip_prefix("Choose target ")?;
+    let (what, rest) = rest.split_once(". ")?;
+    if what.contains(['.', ',']) {
+        return None;
+    }
+    let noun = what.rsplit(' ').next()?;
+    let rest = rest.strip_prefix(&format!("That {noun}'s controller sacrifices that {noun}"))?;
+    let rest = if let Some(r) = rest.strip_prefix(&format!(". That {noun}'s controller creates ")) {
+        format!(", then creates {r}")
+    } else if let Some(r) = rest.strip_prefix(". That player creates ") {
+        format!(", then that player creates {r}")
+    } else if let Some(r) = rest.strip_prefix(&format!(". That {noun}'s controller may ")) {
+        // "That player may search their library ..." (Arcum Dagsson).
+        format!(". That player may {r}")
+    } else {
+        rest.to_string()
+    };
+    Some(format!("Target {what}'s controller sacrifices it{rest}"))
 }
 
 /// A sentence whose copy prints "You may choose new targets for the copy."

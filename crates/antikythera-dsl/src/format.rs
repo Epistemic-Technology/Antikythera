@@ -1687,12 +1687,17 @@ impl Fmt {
                 if *free { " free" } else { "" },
                 rider_text(rider.as_ref())
             ),
-            Effect::ExileUntilTotal { who, total } => match who {
+            Effect::ExileUntilTotal {
+                who,
+                total,
+                that_player,
+            } => match who {
                 None => format!("exile until total mana value {}", num(*total)),
                 Some(w) => format!(
-                    "{} exiles until total mana value {}",
+                    "{} exiles until total mana value {}{}",
                     self.recipient(*w, t),
-                    num(*total)
+                    num(*total),
+                    if *that_player { " that player" } else { "" }
                 ),
             },
             Effect::CastAmong {
@@ -1864,6 +1869,11 @@ impl Fmt {
                 "reveal it"
             }
             .to_string(),
+            Effect::IfYouDont {
+                then,
+                words: crate::ast::DontWords::ThePlayer,
+                ..
+            } => format!("if the player doesnt, {}", self.line(then, t)),
             Effect::IfYouDont { cant, then, words } => format!(
                 "if you {}, {}",
                 match words {
@@ -1873,6 +1883,7 @@ impl Fmt {
                     crate::ast::DontWords::PutHand => "dont put into hand this way",
                     crate::ast::DontWords::DidntPutHand => "didnt put into hand this way",
                     crate::ast::DontWords::CantSacrificeCreature => "cant sacrifice creature",
+                    crate::ast::DontWords::ThePlayer => unreachable!("formatted above"),
                 },
                 self.line(then, t)
             ),
@@ -3293,8 +3304,9 @@ impl Fmt {
                     keywords(ks)
                 )
             }
-            Effect::GainControl { of, forever } => format!(
-                "gain control of {}{}",
+            Effect::GainControl { of, forever, you } => format!(
+                "{}gain control of {}{}",
+                if *you { "you " } else { "" },
                 self.recipient(*of, t),
                 if *forever { " indefinitely" } else { "" }
             ),
@@ -3600,6 +3612,7 @@ impl Fmt {
                     P::Top => "on top of library".to_string(),
                     P::Bottom => "on bottom of library".to_string(),
                     P::TopOrBottom => "on top or bottom of library".to_string(),
+                    P::ChosenTopOrBottom => "on your top or bottom of library".to_string(),
                     P::FromTop(n) => format!("into library {n} from top"),
                     P::FromTopOrBottom(n) => format!("into library {n} from top or bottom"),
                     P::Shuffle => "into library".to_string(),
@@ -6569,6 +6582,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
+        CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
