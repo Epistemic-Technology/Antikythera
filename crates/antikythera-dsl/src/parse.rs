@@ -7349,6 +7349,11 @@ impl P {
             return Ok(StaticCond::BeingBlocked);
         }
         if self.eat_word("drew") {
+            if self.eat_words(&["more", "than"]) {
+                let n = self.number()?;
+                self.expect_words(&["this", "turn"])?;
+                return Ok(StaticCond::DrawnMoreThan(n));
+            }
             let n = self.number()?;
             // `drew 2 cards this turn` (the "instead" form) and `drew 2 this
             // turn` (statics) read the same count.
@@ -16369,6 +16374,7 @@ impl P {
                 })
             }
             "deal" | "deals" => {
+                let counts = self.counts.len();
                 let amount = self.num()?;
                 self.expect_word("damage")?;
                 // CR 601.2d: "divided as you choose among ...".
@@ -16388,6 +16394,19 @@ impl P {
                 }
                 self.expect_word("to")?;
                 let to = self.recipients()?;
+                // "deals damage to that player equal to the number of
+                // Swamps they control" (Karma): the triggering player's.
+                if to.as_slice() == [Recipient::TriggeringPlayer] {
+                    for c in &mut self.counts[counts..] {
+                        if let crate::ast::CountExpr::Permanents(f) = &mut c.expr
+                            && f.they_control
+                            && f.that_player.is_none()
+                        {
+                            f.who = None;
+                            f.that_player = Some(antikythera_core::card::ThatPlayer::Triggering);
+                        }
+                    }
+                }
                 Ok(Effect::DealDamage {
                     amount,
                     to,
@@ -17580,6 +17599,15 @@ impl P {
             }
             "proliferate" => {
                 // `proliferate X times`.
+                // `proliferate twice` ("Proliferate twice."), `proliferate
+                // twice again` ("proliferate, then proliferate again").
+                if self.eat_word("twice") {
+                    let again = self.eat_word("again");
+                    return Ok(Effect::Proliferate {
+                        times: Some(Num::N(2)),
+                        again,
+                    });
+                }
                 let times = if self
                     .word_at(0)
                     .is_some_and(|w| w.eq_ignore_ascii_case("x") || w == "count")
@@ -17590,7 +17618,10 @@ impl P {
                 } else {
                     None
                 };
-                Ok(Effect::Proliferate { times })
+                Ok(Effect::Proliferate {
+                    times,
+                    again: false,
+                })
             }
             "adapt" => Ok(Effect::Adapt(self.count()?)),
             "bolster" => Ok(Effect::Bolster(self.num()?)),
@@ -19780,7 +19811,7 @@ impl P {
         if self.at_word("count")
             && (matches!(
                 self.word_at(1).as_deref(),
-                Some("where" | "equal" | "each" | "foreach" | "eachfirst")
+                Some("where" | "equal" | "each" | "foreach" | "eachfirst" | "counted")
             ) || self.at_words(&["count", "that", "many"]))
         {
             self.pos += 1;
@@ -19789,6 +19820,7 @@ impl P {
                 "equal" => crate::ast::CountStyle::Equal,
                 "foreach" => crate::ast::CountStyle::ForEach,
                 "eachfirst" => crate::ast::CountStyle::EachFirst,
+                "counted" => crate::ast::CountStyle::Counted,
                 "that" => {
                     self.expect_word("many")?;
                     crate::ast::CountStyle::ThatMany
@@ -19989,6 +20021,11 @@ impl P {
             {
                 self.pos += 1;
             }
+            // `creature card exiled this way`: printed as cards.
+            if self.at_words(&["card", "exiled", "this", "way"]) {
+                self.pos += 4;
+                return Ok(Some(CountExpr::CardsExiledThisWay(f)));
+            }
             // `creature tapped this way`: those an additional cost tapped
             // ("the number of creatures tapped this way").
             let Some(verb) = self.word_at(0).and_then(|w| {
@@ -20161,6 +20198,24 @@ impl P {
             return None;
         };
         let at = |k: usize| self.word_at(len + k);
+        // `power of exiled card`: the source's linked exiled card (Bishop
+        // of Binding); `power of the card you exiled`: this resolution's.
+        if stat != Stat::ManaValue
+            && at(0).as_deref() == Some("exiled")
+            && at(1).as_deref() == Some("card")
+            && at(2).as_deref() != Some("used")
+        {
+            self.pos += len + 2;
+            return Some(CountExpr::ExiledCardStat(stat));
+        }
+        if at(0).as_deref() == Some("the")
+            && at(1).as_deref() == Some("card")
+            && at(2).as_deref() == Some("you")
+            && at(3).as_deref() == Some("exiled")
+        {
+            self.pos += len + 4;
+            return Some(CountExpr::CardYouExiledStat(stat));
+        }
         if at(0).as_deref() == Some("attached") {
             self.pos += len + 1;
             return Some(CountExpr::AttachedStat(stat));
@@ -20264,6 +20319,9 @@ impl P {
         let verb = at(1).and_then(|w| crate::ast::this_way_verb(&w))?;
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
         self.pos += len + 3;
+        // `mana value of the sacrificed permanent long`: "the mana value of
+        // the sacrificed permanent" (wording only).
+        let long = !that && self.eat_word("long");
         Some(CountExpr::MovedStat {
             // "Reveal the top card of your library. If it's a creature
             // card, you draw cards equal to its power": the card the
@@ -20276,12 +20334,21 @@ impl P {
             noun,
             that,
             its,
+            long,
         })
     }
 
     #[allow(clippy::too_many_lines)] // one branch per count
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
+        // `their hand of target 1`: "the number of cards in their hand".
+        if self.eat_words(&["their", "hand", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetHandTheir(n - 1));
+        }
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(CountExpr::BatchPower);
         }
@@ -20318,6 +20385,9 @@ impl P {
         }
         if self.eat_words(&["colors", "among", "exiled", "cards", "used", "to", "craft"]) {
             return Ok(CountExpr::CraftColors);
+        }
+        if self.eat_words(&["colors", "among", "those"]) {
+            return Ok(CountExpr::ColorsAmongThose(self.filter()?));
         }
         if self.at_words(&["colors", "among"]) && self.word_at(2).as_deref() != Some("permanents") {
             self.pos += 2;
@@ -20388,6 +20458,13 @@ impl P {
         }
         if self.eat_words(&["chosen", "power", "difference"]) {
             return Ok(CountExpr::ChosenPowerDifference);
+        }
+        if self.eat_words(&["flip", "you", "win"]) {
+            return Ok(CountExpr::FlipsWon);
+        }
+        if self.at_words(&["life", "you", "gained"]) && self.word_at(3).as_deref() != Some("this") {
+            self.pos += 3;
+            return Ok(CountExpr::LifeYouGained);
         }
         if self.eat_words(&["coins", "heads"]) {
             return Ok(CountExpr::CoinsHeads);
@@ -20531,6 +20608,9 @@ impl P {
         {
             self.pos += 1;
             return Ok(CountExpr::TheirPermanents(self.filter()?));
+        }
+        if self.eat_words(&["theirs", "opponent"]) {
+            return Ok(CountExpr::TheirPermanentsOpponent(self.filter()?));
         }
         // `opponents didn't discard 2 nonland card`, `those opponents
         // didn't discard 1 card with mana value 4 or greater`.
@@ -20923,6 +21003,20 @@ impl P {
         if self.eat_words(&["damage", "dealt", "to", "it", "this", "turn"]) {
             return Ok(CountExpr::SourceDamage);
         }
+        if self.eat_words(&["damage", "it", "dealt", "to", "that", "player"]) {
+            return Ok(CountExpr::TriggerAmountTo { those: false });
+        }
+        if self.eat_words(&[
+            "damage",
+            "those",
+            "creatures",
+            "dealt",
+            "to",
+            "that",
+            "player",
+        ]) {
+            return Ok(CountExpr::TriggerAmountTo { those: true });
+        }
         // `damage dealt`: the triggering event's amount (Kotis).
         if self.at_words(&["damage", "dealt"])
             && !matches!(self.word_at(2).as_deref(), Some("to" | "this" | "by"))
@@ -20960,6 +21054,9 @@ impl P {
         }
         if self.eat_words(&["spells", "cast", "this", "turn", "but", "first"]) {
             return Ok(CountExpr::SpellsCastButFirst);
+        }
+        if self.eat_words(&["spells", "cast", "this", "turn", "by", "anyone"]) {
+            return Ok(CountExpr::AnySpellsCastThisTurn { other: false });
         }
         if self.eat_words(&["spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: false });
@@ -21001,6 +21098,9 @@ impl P {
                 filter: Some(self.filter()?),
                 graveyard: false,
             });
+        }
+        if self.eat_words(&["other", "spells", "cast", "this", "turn", "by", "anyone"]) {
+            return Ok(CountExpr::AnySpellsCastThisTurn { other: true });
         }
         if self.eat_words(&["other", "spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: true });
@@ -21047,6 +21147,9 @@ impl P {
         }
         if self.eat_words(&["times", "kicked"]) {
             return Ok(CountExpr::TimesKicked);
+        }
+        if self.eat_words(&["times", "that", "spell", "kicked"]) {
+            return Ok(CountExpr::ThatSpellKicks);
         }
         if self.eat_words(&["energy", "paid"]) {
             return Ok(CountExpr::EnergyPaid);

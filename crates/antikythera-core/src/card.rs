@@ -2687,6 +2687,10 @@ pub enum CountExpr {
     /// triggered the ability ("Whenever you cast an instant or sorcery
     /// spell"); 0 for one not cast.
     ThatSpellSpent,
+    /// "the number of times that spell was kicked" (Rumbling
+    /// Aftershocks): the triggering spell's kicks (CR 702.33d); 0 for
+    /// one not cast.
+    ThatSpellKicks,
     /// "for each color of mana spent to cast that spell".
     ThatSpellSpentColors,
     /// The X of the spell that triggered the ability ("Whenever you cast a
@@ -3271,6 +3275,7 @@ impl CountExpr {
             | CountExpr::SpentCave
             | CountExpr::SpentTotal
             | CountExpr::ThatSpellSpent
+            | CountExpr::ThatSpellKicks
             | CountExpr::ThatSpellSpentColors
             | CountExpr::ThatSpellX
             | CountExpr::ModesChosen

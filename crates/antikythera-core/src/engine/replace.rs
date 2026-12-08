@@ -612,6 +612,14 @@ impl GameState {
                     if !matches!(r.replaces, Replaces::Enters) {
                         continue;
                     }
+                    // "If this creature was kicked, it enters with ..."
+                    // (Myriad Construct): the condition, judged for the
+                    // entering object.
+                    if let Some(k) = r.condition
+                        && !self.condition_now(self.pool.condition(k), *controller, *obj)
+                    {
+                        continue;
+                    }
                     let key = Key::Ability {
                         source: *obj,
                         ability,
