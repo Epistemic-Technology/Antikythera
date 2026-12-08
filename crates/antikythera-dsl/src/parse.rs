@@ -25243,7 +25243,7 @@ impl P {
                 // cost, one generic symbol of the two.
                 "with" if self.at_words(&["with", "mana", "cost"]) => {
                     self.pos += 3;
-                    let mut one = |p: &mut Self| -> R<u8> {
+                    let one = |p: &mut Self| -> R<u8> {
                         match p.next() {
                             Some(Tok::Sym(s)) => s.parse::<u8>().map_err(|_| ParseError {
                                 line: p.line(),

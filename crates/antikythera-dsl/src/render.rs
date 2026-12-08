@@ -19878,6 +19878,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     " and"
                 };
                 let _ = write!(text, "{join} {p}");
+            } else if let Some(a) = ability
+                && let Ability::Mechanic(crate::ast::Mechanic::Ward(cost)) = a.as_ref()
+            {
+                // "a 7/7 blue Giant creature with ward {3}" (Hall of Storm
+                // Giants): a keyword ability, bare.
+                let join = if keywords.is_empty() { " with" } else { " and" };
+                let _ = write!(text, "{join} ward {cost}");
             } else if let Some(a) = ability {
                 // "Sacrifice this artifact": the holder a noncreature
                 // artifact.
@@ -21658,7 +21665,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 body = head;
             }
+            // "Return target creature card from your graveyard to the
+            // battlefield. If {G} was spent to cast this spell, that
+            // creature enters with an additional +1/+1 counter on it."
+            // (Vigor Mortis): the same return, with more counters.
+            let enters_more = matches!(wording, InsteadWording::Trail)
+                && matches!(effects.as_slice(), [Sentence { effects: e, .. }]
+                    if matches!(e.as_slice(), [Effect::ReturnToBattlefield {
+                        what: Recipient::ThatTarget(_),
+                        counters: Some(_),
+                        additional: true,
+                        tapped: false,
+                        attached: None,
+                        if_creature: false,
+                        ..
+                    }]));
+            let entering = enters_more
+                .then(|| {
+                    let (noun, rest) = body
+                        .strip_prefix("return that ")
+                        .or_else(|| body.strip_prefix("put that "))?
+                        .split_once(' ')?;
+                    let what = [
+                        "to the battlefield with ",
+                        "to the battlefield under your control with ",
+                        "onto the battlefield under your control with ",
+                        "onto the battlefield with ",
+                    ]
+                    .iter()
+                    .find_map(|p| rest.strip_prefix(p))?;
+                    Some(format!("that {noun} enters with {what}"))
+                })
+                .flatten();
             let text = match wording {
+                _ if let Some(e) = &entering => format!("if {cond}, {e}"),
                 InsteadWording::Lead => format!("if {cond}, instead {body}"),
                 InsteadWording::LeadOnly => format!("if {cond}, instead only {body}"),
                 // "search your library for up to three basic Forest cards
@@ -35471,13 +35511,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         // CR 603.6a: Torpor Orb.
         Ability::TriggerAgain {
+            filter: f,
             entering: Some(e),
             battlefield,
             suppress: true,
             cause,
             ..
         } => format!(
-            "{} {}{}{} don't cause abilities to trigger.",
+            "{} {}{}{} don't cause abilities{} to trigger.",
             capitalize(&controller_first(e, filter_phrase(e, card, true))),
             match cause {
                 antikythera_core::card::TriggerCause::Dies => "dying",
@@ -35489,6 +35530,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 " or dying"
             } else {
                 ""
+            },
+            // "Permanents entering don't cause abilities of permanents
+            // your opponents control to trigger." (Elesh Norn, Mother of
+            // Machines): only those sources'.
+            match filter_phrase(f, card, true) {
+                p if p == "permanents" => String::new(),
+                p => format!(" of {p}"),
             },
         ),
         // 'Equipped creature has "If a creature dying causes a triggered
@@ -36313,6 +36361,43 @@ fn cast_only_bare(card: &Card) -> Option<String> {
 
 /// The card's full Oracle text.
 #[allow(clippy::too_many_lines)] // one block per kind of line, in Oracle order
+/// "Each creature you control has vigilance if it's white, hexproof if
+/// it's blue, lifelink if it's black, first strike if it's red, and
+/// trample if it's green." (Scion of Draco): five grants by color, one
+/// line each in the DSL (`static white creature you control: has
+/// vigilance`, ...), in WUBRG order, are one sentence.
+fn merge_color_grants(lines: &mut Vec<String>) {
+    const COLORS: [&str; 5] = ["White", "Blue", "Black", "Red", "Green"];
+    let Some(start) = lines
+        .iter()
+        .position(|l| l.starts_with("White creatures you control have "))
+    else {
+        return;
+    };
+    if lines.len() < start + 5 {
+        return;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    for (i, c) in COLORS.iter().enumerate() {
+        let Some(k) = lines[start + i]
+            .strip_prefix(&format!("{c} creatures you control have "))
+            .and_then(|r| r.strip_suffix('.'))
+        else {
+            return;
+        };
+        if k.contains(' ') && !matches!(k, "first strike" | "double strike") {
+            return;
+        }
+        parts.push(format!("{k} if it's {}", c.to_lowercase()));
+    }
+    let last = parts.pop().unwrap_or_default();
+    let merged = format!(
+        "Each creature you control has {}, and {last}.",
+        parts.join(", ")
+    );
+    lines.splice(start..start + 5, [merged]);
+}
+
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come
@@ -36908,6 +36993,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if card.keywords.contains(&Keyword::Fuse) {
         lines.push("Fuse".to_string());
     }
+    merge_color_grants(&mut lines);
     lines
         .iter()
         .map(|l| nest_quotes(l))
