@@ -258,6 +258,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "permanent returned to your hand from the battlefield this turn",
             "permanents returned to your hand from the battlefield this turn",
         ),
+        Tally::PutIntoHand => (
+            "permanent put into your hand from the battlefield this turn",
+            "permanents put into your hand from the battlefield this turn",
+        ),
     }
 }
 
@@ -305,6 +309,14 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         Tally::ReturnedToHand => {
             format!("{k} permanents were returned to your hand from the battlefield this turn")
+        }
+        // "if a permanent was put into your hand from the battlefield this
+        // turn" (Barrin, Tolarian Archmage).
+        Tally::PutIntoHand if n == 1 => {
+            "a permanent was put into your hand from the battlefield this turn".to_string()
+        }
+        Tally::PutIntoHand => {
+            format!("{k} permanents were put into your hand from the battlefield this turn")
         }
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
@@ -14619,6 +14631,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(Num::N(*n), "one"),
             if *n == 1 { "counter" } else { "counters" }
         )),
+        Effect::SuspendSelf(n) => Clause::imperative(format!(
+            "exile {} with {} time {} on it",
+            ctx.card.name,
+            count_words(Num::N(*n), "one"),
+            if *n == 1 { "counter" } else { "counters" }
+        )),
         Effect::ExileAllCardsFromAllGraveyards => {
             Clause::imperative("exile all cards from all graveyards".to_string())
         }
@@ -17197,6 +17215,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let late = matches!(
                 cond.wording,
                 crate::ast::ThisWayWording::IsLate
+                    | crate::ast::ThisWayWording::TheLate(_)
                     | crate::ast::ThisWayWording::YouAtLeast { late: true, .. }
             );
             let cond = this_way_text(cond, ctx.card);
@@ -19779,6 +19798,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 cond = format!("{} entered this turn", this_ref(ctx.card));
             }
             let body = sentences(inner, ctx);
+            // "sacrifice this creature unless it attacked this turn"
+            // (Instill Furor): the source just named.
+            if let Some(me) = cond.strip_suffix(" attacked this turn")
+                && me.starts_with("this ")
+                && body.contains(me)
+            {
+                cond = "it attacked this turn".to_string();
+            }
             Clause::imperative(format!(
                 "{} unless {cond}",
                 lowercase_first(body.trim_end_matches('.'))
@@ -20174,6 +20201,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }) == Filter::default()
                     && f.types.iter().all(|t| *t == CardType::Creature)
             });
+            // `that target 1 is thatare with toughness 1 or greater`:
+            // "Then if that creature's toughness is 1 or greater" (Gore
+            // Vassal); without `thatare`, "has toughness 6 or greater"
+            // (Dormant Grove).
+            let toughness_only = f.toughness.filter(|_| {
+                (Filter {
+                    toughness: None,
+                    types: Vec::new(),
+                    that_are: false,
+                    ..f.clone()
+                }) == Filter::default()
+                    && f.that_are
+                    && f.types.iter().all(|t| *t == CardType::Creature)
+            });
             // "If its mana value was 3 or less", "If it had mana value 3
             // or less" (CR 608.2h: as it last existed).
             let mana_value_only = f.mana_value.filter(|_| {
@@ -20325,6 +20366,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     } else {
                         format!("that {noun}'s power is {n}{}", cmp_words(cmp))
                     }
+                }
+                (TargetTense::ThatIs, _) if let Some((cmp, n)) = toughness_only => {
+                    format!("that {noun}'s toughness is {n}{}", cmp_words(cmp))
                 }
                 (TargetTense::Was, _) if *f == Filter::controlled_by_you() => {
                     format!("you controlled that {noun}")
@@ -20491,7 +20535,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let named_other = matches!(
                 cond,
                 InsteadCond::ThisWay(crate::ast::ThisWayCond {
-                    wording: crate::ast::ThisWayWording::The(_),
+                    wording: crate::ast::ThisWayWording::The(_) | crate::ast::ThisWayWording::TheLate(_),
                     ..
                 })
             );
@@ -22029,7 +22073,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
         ThisWayWording::YouNow => format!("you discard {what} this way"),
         ThisWayWording::ThatPlayerNow => format!("that player discards {what} this way"),
-        ThisWayWording::The(noun) => {
+        ThisWayWording::The(noun) | ThisWayWording::TheLate(noun) => {
             let pred = match (&c.filter, c.card) {
                 // "If the sacrificed creature was legendary".
                 (Some(f), false)
@@ -24108,9 +24152,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             from,
             or_cast,
         } => crate::format::plays_land_words(*whose, *from, *or_cast),
-        Trigger::PlayerDealtDamage { enchanted, combat } => {
-            crate::format::player_dealt_damage_words(*enchanted, *combat).to_string()
+        Trigger::PlayerDealtDamage { passive: true, .. } => {
+            "whenever combat damage is dealt to you".to_string()
         }
+        Trigger::PlayerDealtDamage {
+            enchanted, combat, ..
+        } => crate::format::player_dealt_damage_words(*enchanted, *combat).to_string(),
         Trigger::CastsNotOwned { whose: Who::Any } => {
             "whenever a player casts a spell they don't own".to_string()
         }
@@ -28895,6 +28942,17 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     kind.name(),
                     filter_phrase(f, card, true)
                 ),
+                // "a non-Skeleton creature died under your control this
+                // turn" (Cult Conscript).
+                CountExpr::DiedThisTurn(f)
+                    if *n == 1 && f.who == Some(antikythera_core::card::Who::You) =>
+                {
+                    let g = Filter {
+                        who: None,
+                        ..f.clone()
+                    };
+                    format!("{} died under your control this turn", filter_a(&g, card))
+                }
                 // "a non-Zombie creature died this turn" (Undead Sprinter).
                 CountExpr::DiedThisTurn(f) if *n == 1 => {
                     format!("{} died this turn", filter_a(f, card))
@@ -29375,18 +29433,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::YouControlEach(filters) => {
             // "If you control creatures named Mine Worker and Tower Worker"
             // (Power Plant Worker).
-            let named: Option<Vec<String>> = filters
-                .iter()
-                .map(|f| {
-                    let mut f = f.clone();
-                    f.who = None;
-                    filter_phrase(&f, card, false)
-                        .strip_prefix("creature named ")
-                        .map(str::to_string)
-                })
-                .collect();
-            if let Some(names) = named {
-                return format!("you control creatures named {}", names.join(" and "));
+            // "if you control artifacts named Crown of Empires and Throne
+            // of Empires" (Scepter of Empires).
+            for noun in ["creature", "artifact"] {
+                let named: Option<Vec<String>> = filters
+                    .iter()
+                    .map(|f| {
+                        let mut f = f.clone();
+                        f.who = None;
+                        filter_phrase(&f, card, false)
+                            .strip_prefix(&format!("{noun} named "))
+                            .map(str::to_string)
+                    })
+                    .collect();
+                if let Some(names) = named {
+                    return format!("you control {noun}s named {}", names.join(" and "));
+                }
             }
             let all: Vec<String> = filters
                 .iter()
@@ -29549,6 +29611,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             match wording {
                 0 => format!("that creature entered from {z} or you cast it from {z}"),
                 1 => format!("they entered or were cast from {z}"),
+                // "if it entered from your graveyard or you cast it from
+                // your graveyard" (Prized Amalgam, Archfiend's Vessel).
+                3 => {
+                    "it entered from your graveyard or you cast it from your graveyard".to_string()
+                }
                 _ => format!("one or more of them entered from {z} or was cast from {z}"),
             }
         }
@@ -29716,6 +29783,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             let hand = if *your { "your hand" } else { "hand" };
             match (n, at_most) {
                 (0, true) => format!("you have no cards in {hand}"),
+                // "if you have a card in hand" (Imaginary Pet).
+                (1, false) if !*your => "you have a card in hand".to_string(),
                 (n, true) => format!(
                     "you have {} or fewer cards in {hand}",
                     count_words(Num::N(*n), "one")
@@ -29867,6 +29936,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 if have { "you have" } else { "there are" },
                 or_more(*at_least)
             )
+        }
+        StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
+            "you didn't attack with a creature this turn".to_string()
         }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
@@ -30343,6 +30415,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             )
         }
         StaticCond::MoreCardsInHand => "you have more cards in hand than each opponent".to_string(),
+        StaticCond::FewerCreaturesThanEach => {
+            "you control fewer creatures than each opponent".to_string()
+        }
         StaticCond::OpponentPoison(1) => "an opponent is poisoned".to_string(),
         StaticCond::OpponentPoison(n) => {
             format!("an opponent has {} poison counters", or_more(*n))
@@ -30680,6 +30755,18 @@ fn conditional_static(
         return format!("During your turn, {}", lowercase_first(&rest));
     }
     let mut cond = static_cond_text(c, card);
+    // "As long as this creature is enchanted or equipped, it can attack
+    // as though it didn't have defender." (Novice Knight): two states of
+    // the source, one "is".
+    let this = capitalize(&this_ref(card));
+    if first
+        && matches!(c, StaticCond::Or(..))
+        && let Some((a, b)) = cond.split_once(" or ")
+        && let (Some(a), Some(b)) = (a.strip_prefix("it's "), b.strip_prefix("it's "))
+        && let Some(rest) = body.strip_prefix(&format!("{this} "))
+    {
+        return format!("As long as {} is {a} or {b}, it {rest}", this_ref(card));
+    }
     // "as long as an instant card and a sorcery card are in your
     // graveyard" (Bloodfire Enforcers), where an "if" says "there is an
     // instant card and a sorcery card in your graveyard" (Flow State).
@@ -31661,7 +31748,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // "Whenever this creature deals combat damage to a
                     // player, if it has fewer than four +1/+1 counters on
                     // it" (Ayara's Oathsworn): named by the trigger.
-                    if ctx.source_mentioned && matches!(c, StaticCond::SourceCountersBound { .. }) {
+                    // "Whenever Risona deals combat damage to a player, if
+                    // it doesn't have an indestructible counter on it".
+                    if ctx.source_mentioned
+                        && matches!(
+                            c,
+                            StaticCond::SourceCountersBound { .. }
+                                | StaticCond::SourceLacksCounter(_)
+                        )
+                    {
                         cond = cond.replacen(&this_ref(card), "it", 1);
                     }
                     out.push_str(&cond);
@@ -31696,6 +31791,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         // Steam-Kin): "it" only once the trigger named it.
                         || (ctx.source_mentioned
                             && matches!(c, StaticCond::SourceCountersBound { .. }))
+                        // "When this creature enters, if it entered from
+                        // your graveyard or you cast it from your graveyard,
+                        // exile it." (Archfiend's Vessel): the source is
+                        // what entered.
+                        || (ctx.source_mentioned
+                            && matches!(c, StaticCond::CameFrom { wording: 3, .. })
+                            && matches!(ctx.current, Some(Ability::Triggered { trigger, .. })
+                                if matches!(trigger, Trigger::Enters(TriggerObj::This))
+                                    || matches!(trigger, Trigger::When(t)
+                                        if matches!(**t, Trigger::Enters(TriggerObj::This)))))
                         || matches!(
                             c,
                             StaticCond::SourceCounters { .. }
@@ -31833,8 +31938,31 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 _ => false,
                             })
                     })
+                && !body.contains(" gets an additional ")
             {
                 body = body.replacen(" gets ", " gets an additional ", 1);
+            }
+            // "Creatures you control also get +1/+0 and have trample as
+            // long as you control six or more creatures." (Jetmir, Nexus
+            // of Revels): a group pumped again under another condition of
+            // the same kind, the condition last.
+            if let Some(c) = condition
+                && !*cond_first
+                && !*cond_if
+                && body.starts_with("Creatures ")
+                && mods.iter().any(|x| matches!(x, Mod::ModifyPt { .. }))
+                && card
+                    .abilities
+                    .iter()
+                    .take_while(|b| !std::ptr::eq(*b, a))
+                    .any(|b| {
+                        matches!(b, Ability::Static { filter: f, mods: m, condition: Some(e), .. }
+                            if f == filter
+                                && std::mem::discriminant(e) == std::mem::discriminant(c)
+                                && m.iter().any(|x| matches!(x, Mod::ModifyPt { .. })))
+                    })
+            {
+                body = body.replacen(" get ", " also get ", 1);
             }
             match condition {
                 None => body,
@@ -31875,6 +32003,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         return format!(
                             "{} unless you have an enduring story.",
                             body.strip_suffix('.').unwrap_or(&body)
+                        );
+                    }
+                    // "This creature attacks each combat if able unless you
+                    // control a creature named Advocate of the Beast."
+                    // (Marauding Maulhorn): no such creature, by name.
+                    if let StaticCond::YouControlNone(f) = c
+                        && f.named_card.is_some()
+                    {
+                        let mut g = f.clone();
+                        g.who = None;
+                        return format!(
+                            "{} unless you control {}.",
+                            body.strip_suffix('.').unwrap_or(&body),
+                            with_article(&filter_phrase(&g, card, false))
                         );
                     }
                     // "This creature has first strike during your turn."
@@ -34766,13 +34908,58 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             // "... Elenda gets +1/+1 and has menace. Elenda gets an
             // additional +5/+5 as long as ...": a bonus on top of the
             // static ability before it.
-            Ability::Static { mods, .. } => {
-                i > 0
-                    && matches!(
-                        mods.first(),
-                        Some(crate::ast::Mod::ModifyPtAdditional { .. })
-                    )
-                    && matches!(card.abilities[i - 1], Ability::Static { .. })
+            // "Equipped creature gets +1/+1. As long as it's legendary, it
+            // gets an additional +2/+2. As long as it's red, it has
+            // trample." (Tenza, Godo's Maul): a conditional static ability
+            // after such a bonus, of the same Equipment's or Aura's
+            // creature, joins it too.
+            Ability::Static {
+                mods,
+                filter,
+                condition,
+                ..
+            } => {
+                let additional = |m: &[crate::ast::Mod]| {
+                    matches!(m.first(), Some(crate::ast::Mod::ModifyPtAdditional { .. }))
+                };
+                let after_additional = condition.is_some()
+                    && filter.enchanted
+                    && i > 1
+                    && matches!(&card.abilities[i - 1],
+                        Ability::Static { mods: m, filter: f, condition: Some(_), .. }
+                            if f == filter && additional(m))
+                    && matches!(card.abilities[i - 2], Ability::Static { .. });
+                let mut joined = i > 0
+                    && (additional(mods) || after_additional)
+                    && matches!(card.abilities[i - 1], Ability::Static { .. });
+                // "Creatures you control of the chosen type get +1/+1. As
+                // long as you have the city's blessing, they also have
+                // vigilance." (Radiant Destiny): the same group again,
+                // under a condition printed first.
+                if !joined
+                    && condition.is_some()
+                    && i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::Static { filter: f, condition: None, .. } if f == filter)
+                    && let Some(last) = lines.last()
+                    && let Some((subject, _)) = last.split_once(" get ")
+                    && !subject.contains('.')
+                {
+                    let group = format!(", {} have ", lowercase_first(subject));
+                    if text.starts_with("As long as ") && text.contains(&group) {
+                        text = text.replacen(&group, ", they also have ", 1);
+                        joined = true;
+                    }
+                }
+                // "As long as it's legendary" after the creature was named.
+                if joined && condition.is_some() && filter.enchanted {
+                    for noun in ["equipped creature", "enchanted creature"] {
+                        if let Some(rest) = text.strip_prefix(&format!("As long as {noun} is ")) {
+                            text = format!("As long as it's {rest}");
+                        }
+                    }
+                }
+                joined
             }
             // "This creature enters with ... counters on it. If X is 2 or
             // less, it enters tapped."

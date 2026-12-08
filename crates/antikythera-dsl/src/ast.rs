@@ -3963,12 +3963,16 @@ pub enum Tally {
     /// "a permanent was returned to your hand from the battlefield this
     /// turn" (permanents you own).
     ReturnedToHand,
+    /// "a permanent was put into your hand from the battlefield this turn"
+    /// (Barrin, Tolarian Archmage): `ReturnedToHand` in other words.
+    PutIntoHand,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 15] = [
+    pub const ALL: [Tally; 16] = [
         Tally::Dilemmas,
         Tally::ReturnedToHand,
+        Tally::PutIntoHand,
         Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
@@ -4031,6 +4035,7 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::PutIntoHand => &["permanents", "put", "into", "your", "hand", "this", "turn"],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -4075,7 +4080,7 @@ impl Tally {
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
-            Tally::ReturnedToHand => TurnCount::of(E::ReturnedToHand, W::You),
+            Tally::ReturnedToHand | Tally::PutIntoHand => TurnCount::of(E::ReturnedToHand, W::You),
         }
     }
 
@@ -4714,6 +4719,11 @@ pub enum StaticCond {
     },
     /// `more cards in hand than each opponent`.
     MoreCardsInHand,
+    /// `you control fewer creatures than each opponent`: "you control
+    /// fewer creatures than each opponent" (Even the Odds). With the
+    /// engine's one opponent, `opponent controls more creatures` in other
+    /// words.
+    FewerCreaturesThanEach,
     /// `opponent poisoned` ("an opponent is poisoned"), `opponent poison 3
     /// or more` ("an opponent has three or more poison counters").
     OpponentPoison(u32),
@@ -5980,6 +5990,10 @@ pub enum Trigger {
     PlayerDealtDamage {
         enchanted: bool,
         combat: bool,
+        /// Wording only: `whenever combat damage is dealt to you`,
+        /// "Whenever combat damage is dealt to you" (Risona, Asari
+        /// Commander).
+        passive: bool,
     },
     /// `whenever one or more creature you control deal combat damage to a
     /// player`, `... one or more Ally you control ...` (once per player,
@@ -7119,6 +7133,9 @@ pub enum Effect {
     /// Opportunist; CR 702.62): the triggering spell, if still on the
     /// stack, is exiled suspended with that many time counters.
     SuspendSpell(u32),
+    /// `exile this suspended 3`: "Exile Festering March with three time
+    /// counters on it." (CR 702.62a): the resolving spell, suspended.
+    SuspendSelf(u32),
     /// `exile all cards from all graveyards`: "Exile all cards from all
     /// graveyards" (Lantern of the Lost): the same effect, worded so.
     ExileAllCardsFromAllGraveyards,
@@ -9857,6 +9874,10 @@ pub enum ThisWayWording {
     DrewAtLeast(u8),
     /// "If the sacrificed creature was a Human": the noun.
     The(String),
+    /// `the sacrificed creature was red late`: `The` printed after the
+    /// sentence it governs, "Lyzolda deals 2 damage to any target if the
+    /// sacrificed creature was red." (Lyzolda, the Blood Witch).
+    TheLate(String),
     /// `the exiled card is mana value 1 or less`: "If the card's mana
     /// value is 1 or less" (Soul Search): the noun; the filter is the
     /// mana value alone.

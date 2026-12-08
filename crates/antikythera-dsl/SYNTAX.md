@@ -7232,3 +7232,27 @@ Forms that change only how Oracle words what an existing form does:
 | `triggered whenever you draw a card if not your turn: ...` | "Whenever you draw a card during an opponent's turn, ..." (The Watcher in the Water). |
 | `emblem "..." { triggered at end of combat on your turn if first combat phase: ... }` | "At the end of the first combat phase on your turn, ..." (Zariel, Archduke of Avernus). |
 | `untap up to 2 target creature and up to 2 target land` | "Untap up to two target creatures and up to two target lands." (Nissa, Genesis Mage): runs of the same "up to one" target, two or more each, print as one phrase each. |
+
+### Wording forms added in the twenty-seventh wave (wording-12)
+
+| DSL | Meaning |
+|---|---|
+| `if hand 1 or more` | "if you have a card in hand" (Imaginary Pet; other counts print "one or more cards in hand"). |
+| `then if that target 1 is thatare with toughness 1 or greater, ...` | "Then if that creature's toughness is 1 or greater, ..." (Gore Vassal); without `thatare`, "if that creature has toughness 6 or greater" (Dormant Grove). |
+| `if 1 permanents put into your hand this turn` | "if a permanent was put into your hand from the battlefield this turn" (Barrin, Tolarian Archmage): `permanents returned to your hand this turn` in other words. |
+| `if you control artifact named "Crown of Empires" and artifact named "Throne of Empires"` | "if you control artifacts named Crown of Empires and Throne of Empires" (Scepter of Empires): each filter a named artifact (or creature). |
+| `exile this suspended 3` | "Exile Festering March with three time counters on it." (CR 702.62a): the resolving spell is exiled with that many time counters and is suspended. Only a resolving spell; elsewhere it does nothing. |
+| `triggered ... if didn't attack this turn: ...` | "if you didn't attack with a creature this turn" (Curious Obsession): `attacked this turn` negated. |
+| `triggered ... if it entered from your graveyard or you cast it from your graveyard: ...` | "if it entered from your graveyard or you cast it from your graveyard" (Prized Amalgam, Archfiend's Vessel): as `that creature entered from graveyard or you cast it from graveyard`, and the object's owner must be the ability's controller (a card in a graveyard is in its owner's). |
+| `if count 1 non-Skeleton creature you control died this turn` | "if a non-Skeleton creature died under your control this turn" (Cult Conscript): a died-this-turn count of yours. |
+| `static equipped creature: +1/+1` then `static as long as attached is legendary, equipped creature: additional +2/+2` then `static as long as attached is red, equipped creature: has trample` | "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. As long as it's red, it has trample." (Tenza, Godo's Maul): a conditional static ability of the same creature after an `additional` bonus joins its paragraph. |
+| `triggered whenever this deals combat damage to a player if this doesn't have indestructible counter: ...` | "if it doesn't have an indestructible counter on it" once the trigger named the source (Risona, Asari Commander). |
+| `triggered whenever combat damage is dealt to you: ...` | "Whenever combat damage is dealt to you, ..." (Risona): `whenever you're dealt combat damage` in other words. |
+| `if the sacrificed creature was red late, deal 2 damage to any target` | "Lyzolda deals 2 damage to any target if the sacrificed creature was red." (Lyzolda, the Blood Witch): the "this way" check about a cost's object printed after the sentence it governs. |
+| `static this: has attacks each combat if able if you control no creature named "Advocate of the Beast"` | "This creature attacks each combat if able unless you control a creature named Advocate of the Beast." (Marauding Maulhorn): a named-permanent absence after `if` prints "unless". |
+| `triggered when you don't control legendary Vampire: ...` | "When you don't control a legendary Vampire, ..." (a state trigger, CR 603.8). A state trigger granted by another permanent's effect is not checked (Olivia, Crimson Bride is not in the corpus). |
+| `cast only if you control fewer creatures than each opponent` | "Cast this spell only if you control fewer creatures than each opponent." (Even the Odds): with one opponent, `opponent controls more creatures`. |
+| `static creature you control: +1/+0, has trample as long as you control 6 creature` after `static creature you control: +1/+0, has vigilance as long as you control 3 creature` | "Creatures you control also get +1/+0 and have trample as long as you control six or more creatures." (Jetmir, Nexus of Revels): a group pumped again under a condition of the same kind. |
+| `static as long as city's blessing, creature you control of chosen type: has vigilance` after `static creature you control of chosen type: +1/+1` | "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance." (Radiant Destiny): one paragraph. |
+| `static enchanted: has ability { triggered at beginning of your end step: sacrifice this unless this is that attacked this turn }` | "... sacrifice this creature unless it attacked this turn." (Instill Furor). |
+| `static as long as either enchanted else equipped, this: has can attack as though it didn't have defender` | "As long as this creature is enchanted or equipped, it can attack as though it didn't have defender." (Novice Knight). |

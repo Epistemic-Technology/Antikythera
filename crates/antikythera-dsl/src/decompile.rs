@@ -1609,6 +1609,7 @@ impl Decompiler<'_> {
             CoreEffect::ExileLinked { what, until: true } => Effect::ExileUntil { what: r(*what) },
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
             CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
+            CoreEffect::SuspendSelf(n) => Effect::SuspendSelf(*n),
             CoreEffect::ExileGraveyard { who, filter } => Effect::ExileGraveyard {
                 who: r(*who),
                 filter: filter.as_ref().map(|f| self.filter(f)),
@@ -3557,6 +3558,7 @@ impl Decompiler<'_> {
             TriggerSpec::PlayerDealtDamage { enchanted, combat } => Trigger::PlayerDealtDamage {
                 enchanted: *enchanted,
                 combat: *combat,
+                passive: false,
             },
             TriggerSpec::CreaturesDealDamage(f) => Trigger::CreaturesDealDamage(self.filter(f)),
             TriggerSpec::CreaturesDealCombatDamage(f) => {
