@@ -13582,7 +13582,12 @@ impl GameState {
                 self.plot(spell);
             } else if obj.alt == AltCast::Hand
                 && (def.keywords.contains(Keyword::Rebound)
-                    || obj.marks & crate::state::OBJ_REBOUND != 0)
+                    || obj.marks & crate::state::OBJ_REBOUND != 0
+                    // "Instant and sorcery spells you control have
+                    // rebound." (Cast Through Time).
+                    || (self.pool.stack_grants
+                        && self.cost_change_sources > 0
+                        && self.stack_spell_keywords(spell).contains(Keyword::Rebound)))
             {
                 self.rebound(spell);
             } else if def.keywords.contains(Keyword::Paradigm) {

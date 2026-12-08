@@ -7731,6 +7731,19 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }
+    if f.status.has_cycling {
+        words.push(if f.cycling_ability {
+            "with cycling ability".to_string()
+        } else {
+            "with cycling".to_string()
+        });
+    }
+    if f.status.has_awaken {
+        words.push("with awaken".to_string());
+    }
+    if f.status.has_disturb && !f.status.has_flashback {
+        words.push("with disturb".to_string());
+    }
     if f.status.has_activated {
         words.push("with activated abilities".to_string());
     }
@@ -10008,6 +10021,7 @@ fn modification(m: &Mod) -> String {
         ),
         Mod::AddKeywords(ks) => format!("has {}", keywords(ks)),
         Mod::LosesKeywords(ks) => format!("loses {}", keywords(ks)),
+        Mod::CantHaveKeywords(ks) => format!("cant have {}", keywords(ks)),
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
@@ -11269,6 +11283,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                             format!("{}cycling", sub.to_lowercase())
                         } else if f.supertypes.contains(&Supertype::Basic) {
                             "basic landcycling".to_string()
+                        } else if f
+                            .types
+                            .contains(&antikythera_core::card::CardType::Artifact)
+                        {
+                            "artifact landcycling".to_string()
                         } else {
                             "landcycling".to_string()
                         }
@@ -12095,6 +12114,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),
+                crate::ast::Mechanic::SpliceInstantSorcery(c) => {
+                    format!("splice onto instant or sorcery {c}")
+                }
                 crate::ast::Mechanic::SpliceCost(c) => format!("splice {}", cost_text(c)),
                 crate::ast::Mechanic::Embalm(c) => format!("embalm {c}"),
                 crate::ast::Mechanic::Encore(c) => format!("encore {c}"),

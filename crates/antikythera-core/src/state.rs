@@ -5929,6 +5929,12 @@ impl GameState {
                 || def.kicker_cost.is_some()
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
+            && (!q.has_awaken || def.awaken.is_some())
+            // CR 702.29: cycling or typecycling, as printed.
+            && (!q.has_cycling
+                || def.abilities.iter().any(
+                    |a| matches!(a, crate::card::AbilityDef::Activated(x) if x.cycling),
+                ))
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
@@ -6007,7 +6013,9 @@ impl GameState {
             || q.has_flashback
             || q.has_kicker
             || q.has_modular
-            || q.has_disturb)
+            || q.has_disturb
+            || q.has_awaken
+            || q.has_cycling)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
         {
             return false;

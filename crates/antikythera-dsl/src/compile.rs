@@ -1130,6 +1130,12 @@ impl Compiler<'_> {
                         ..antikythera_core::card::Cost::default()
                     });
                 }
+                Ability::Mechanic(Mechanic::SpliceInstantSorcery(cost)) => {
+                    b = b.splice_instant_sorcery(antikythera_core::card::Cost {
+                        mana: cost.clone(),
+                        ..antikythera_core::card::Cost::default()
+                    });
+                }
                 Ability::Mechanic(Mechanic::SpliceCost(cost)) => {
                     if cost.tap
                         || cost.discard > 0
@@ -2069,6 +2075,7 @@ impl Compiler<'_> {
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
                             | Mechanic::SpliceCost(_)
+                            | Mechanic::SpliceInstantSorcery(_)
                             | Mechanic::Bargain
                             | Mechanic::Conspire
                             | Mechanic::Compleated
@@ -9276,6 +9283,9 @@ impl Compiler<'_> {
             Mod::LosesKeywords(k) => {
                 Modification::RemoveKeywords(KeywordSet::of(k.iter().copied()))
             }
+            Mod::CantHaveKeywords(k) => {
+                Modification::CantHaveKeywords(KeywordSet::of(k.iter().copied()))
+            }
             Mod::RemoveAllAbilities => Modification::RemoveAllAbilities,
             // The card is marked as goading too (`Builder::goads`).
             Mod::Goaded => Modification::AddKeywords(
@@ -10497,6 +10507,7 @@ impl Compiler<'_> {
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
                 | Mechanic::SpliceCost(_)
+        | Mechanic::SpliceInstantSorcery(_)
                 | Mechanic::Bargain
                 | Mechanic::Conspire
                 | Mechanic::Compleated
@@ -12313,6 +12324,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)
         | Mechanic::SpliceCost(_)
+        | Mechanic::SpliceInstantSorcery(_)
         | Mechanic::Embalm(_)
         | Mechanic::Encore(_)
         | Mechanic::Craft(..)

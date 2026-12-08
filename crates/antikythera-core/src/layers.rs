@@ -763,9 +763,15 @@ fn filter_reads_pt(f: &ObjFilter) -> bool {
         || f.or.as_deref().is_some_and(filter_reads_pt)
 }
 
-/// Whether a condition looks at power or toughness.
+/// Whether a condition looks at power or toughness, or at the source's
+/// keywords: final only after a later layer than its own.
 fn condition_reads_pt(cond: &StaticCondition) -> bool {
     match cond {
+        // "This creature has indestructible as long as it has defender."
+        // (Manor Gargoyle): its keywords are final only after layer 6.
+        StaticCondition::SourceIs(f) if !f.keywords.is_empty() || !f.not_keywords.is_empty() => {
+            true
+        }
         StaticCondition::SourceIs(f)
         | StaticCondition::AttachedIs(f)
         | StaticCondition::YouControlNone(f)
@@ -1471,6 +1477,13 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 grant_timestamp(live, ability, *id, obj.timestamp)
             } else if sa.parts.iter().all(Modification::is_cda) {
                 0
+            } else if sa
+                .parts
+                .iter()
+                .any(|p| matches!(p, Modification::CantHaveKeywords(_)))
+            {
+                // "can't have or gain": after every other ability effect.
+                Timestamp::MAX
             } else {
                 obj.timestamp
             };
@@ -1876,6 +1889,9 @@ fn per_count(
                         let o = &state.objects[**id];
                         let c = state.base_characteristics(o);
                         f.matches(**id, o.owner, &c, None, Some(you))
+                            // "for each card with cycling in your
+                            // graveyard": qualities of the card.
+                            && GameState::card_quals_ok(&f.status, state.pool.get(o.def))
                     })
                 })
                 .count()
@@ -1906,6 +1922,9 @@ fn per_count(
                         let o = &state.objects[**id];
                         let c = state.base_characteristics(o);
                         f.matches(**id, o.owner, &c, None, Some(you))
+                            // "for each card with cycling in your
+                            // graveyard": qualities of the card.
+                            && GameState::card_quals_ok(&f.status, state.pool.get(o.def))
                     })
                 })
                 .count()
@@ -2464,7 +2483,9 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
                 c.keywords = c.keywords.with(crate::card::Keyword::LandwalkFilter);
             }
         }
-        Modification::RemoveKeywords(k) => c.keywords = c.keywords.difference(*k),
+        Modification::RemoveKeywords(k) | Modification::CantHaveKeywords(k) => {
+            c.keywords = c.keywords.difference(*k);
+        }
         Modification::RemoveAllAbilities => {
             c.keywords = crate::card::KeywordSet::NONE;
             c.abilities.clear();

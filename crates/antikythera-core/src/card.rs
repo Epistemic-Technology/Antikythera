@@ -1712,6 +1712,13 @@ pub struct StatusQuals {
     /// card.
     #[serde(default)]
     pub has_disturb: bool,
+    /// "a card with cycling", "with a cycling ability" (CR 702.29;
+    /// typecycling too): judged on the card.
+    #[serde(default)]
+    pub has_cycling: bool,
+    /// "a card with awaken" (CR 702.113): judged on the card.
+    #[serde(default)]
+    pub has_awaken: bool,
     /// "that's attacking alone" (CR 506.5): the only attacking creature.
     #[serde(default)]
     pub attacking_alone: bool,
@@ -1838,6 +1845,8 @@ impl StatusQuals {
             || self.has_kicker
             || self.has_modular
             || self.has_disturb
+            || self.has_cycling
+            || self.has_awaken
             || self.attacking_alone
             || self.attacking_you
             || self.attacking_opponent
@@ -2433,6 +2442,12 @@ pub enum Modification {
     AddActivatedOf(Box<CountExpr>),
     /// "loses flying" (layer 6).
     RemoveKeywords(KeywordSet),
+    /// "can't have or gain flying" (layer 6; the Archetypes): the
+    /// keywords are removed, and no effect can give them back. A static
+    /// ability with this part applies after every other layer-6 effect,
+    /// whatever their timestamps, so a later grant ("gains flying until
+    /// end of turn") doesn't restore them.
+    CantHaveKeywords(KeywordSet),
     /// "loses all abilities" (layer 6).
     RemoveAllAbilities,
     /// "is every creature type", "gains all creature types" (layer 4):
@@ -2541,6 +2556,7 @@ impl Modification {
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
             | Modification::RemoveKeywords(_)
+            | Modification::CantHaveKeywords(_)
             | Modification::RemoveAllAbilities => Layer::L6Ability,
             Modification::CdaPt { granted: false, .. } => Layer::L7aCda,
             Modification::SetPt { .. } | Modification::CdaPt { granted: true, .. } => {
@@ -13928,6 +13944,10 @@ pub struct CardDef {
     /// graveyard ("Splice onto Arcane—Sacrifice two Mountains.").
     #[serde(default)]
     pub splice: Option<Box<Cost>>,
+    /// "Splice onto instant or sorcery" (CR 702.47a): `splice` is spliced
+    /// onto an instant or sorcery spell rather than an Arcane one.
+    #[serde(default)]
+    pub splice_instant_sorcery: bool,
     /// "You may sacrifice a Mountain rather than pay this spell's mana
     /// cost." (CR 118.9): an alternative cost the card itself offers.
     pub alt_cost: Option<Box<AltCost>>,
@@ -16319,6 +16339,7 @@ impl CardPool {
                 Keyword::Deathtouch,
                 Keyword::Wither,
                 Keyword::SplitSecond,
+                Keyword::Rebound,
             ]))))
         });
         // CR 702.103b: the Aura a bestowed spell is, registered first so
@@ -17136,6 +17157,7 @@ impl Builder {
             optional_cost: None,
             ripple: 0,
             splice: None,
+            splice_instant_sorcery: false,
             alt_cost: None,
             additional_or: None,
             flash_if: None,
@@ -17683,6 +17705,14 @@ impl Builder {
     #[must_use]
     pub fn splice(mut self, cost: Cost) -> Self {
         self.0.splice = Some(Box::new(cost));
+        self
+    }
+
+    /// Splice onto instant or sorcery (CR 702.47a).
+    #[must_use]
+    pub fn splice_instant_sorcery(mut self, cost: Cost) -> Self {
+        self.0.splice = Some(Box::new(cost));
+        self.0.splice_instant_sorcery = true;
         self
     }
 

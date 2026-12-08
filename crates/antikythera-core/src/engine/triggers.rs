@@ -2810,8 +2810,10 @@ impl GameState {
             (TriggerSpec::Discards { whose, filter }, Event::Discard { player, card }) => {
                 let o = self.objects.get(*card)?;
                 let c = self.base_characteristics(o);
+                // "a card with disturb" (`status_ok`: qualities of the card).
                 (whose_ok(*whose, *player)
-                    && filter.matches(*card, *player, &c, Some(w.source), Some(w.controller)))
+                    && filter.matches(*card, *player, &c, Some(w.source), Some(w.controller))
+                    && self.status_ok(filter, *card))
                 .then_some((Some(*card), Some(*player)))
             }
             // CR 603.2c: once for the cards leaving the controller's

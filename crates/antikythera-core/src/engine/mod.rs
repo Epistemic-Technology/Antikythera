@@ -3289,9 +3289,17 @@ impl GameState {
     fn splice_candidates(&self, spell: ObjId) -> Vec<ObjId> {
         let o = &self.objects[spell];
         let p = o.controller;
-        if !self
-            .characteristics(spell)
-            .is_some_and(|c| c.has_subtype(crate::card::Subtype::ARCANE))
+        let Some(c) = self.characteristics(spell) else {
+            return Vec::new();
+        };
+        let arcane = c.has_subtype(crate::card::Subtype::ARCANE);
+        let instant_sorcery = c.types.contains(crate::card::CardType::Instant)
+            || c.types.contains(crate::card::CardType::Sorcery);
+        if (!arcane && !instant_sorcery)
+            || !self.player(p).hand.iter().any(|id| {
+                let def = self.pool.get(self.objects[*id].def);
+                def.splice.is_some() && (arcane || def.splice_instant_sorcery)
+            })
         {
             return Vec::new();
         }
@@ -3306,6 +3314,15 @@ impl GameState {
                 let Some(cost) = &def.splice else {
                     return false;
                 };
+                // CR 702.47a: "Splice onto Arcane" or "onto instant or
+                // sorcery".
+                if !(if def.splice_instant_sorcery {
+                    instant_sorcery
+                } else {
+                    arcane
+                }) {
+                    return false;
+                }
                 if done.is_some_and(|s| s.cards.iter().any(|(c, _)| c == id)) {
                     return false;
                 }
