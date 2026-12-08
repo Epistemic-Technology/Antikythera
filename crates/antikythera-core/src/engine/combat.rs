@@ -203,9 +203,9 @@ impl GameState {
     }
 
     /// The taxes of every `AbilityDef::CombatTax` on the battlefield whose
-    /// condition holds: `creatures(scope, its controller, what its source
-    /// is attached to, or itself for `TaxScope::This`)` creatures each, at
-    /// its rate.
+    /// condition holds: `creatures(scope, its controller, about)`
+    /// creatures each, at its rate, `about` being what its source is
+    /// attached to, or the source itself for `TaxScope::This`.
     fn combat_tax(&self, creatures: impl Fn(TaxScope, PlayerId, Option<ObjId>) -> usize) -> u32 {
         let mut total = 0u32;
         for src in self.battlefield.iter().copied() {

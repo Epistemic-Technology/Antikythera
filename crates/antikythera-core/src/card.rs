@@ -8839,7 +8839,9 @@ pub enum Effect {
     /// 509.1, 506.3): the tokens the resolution just created block the
     /// attacking creature `what` (never declared as blockers, so no
     /// "blocks" trigger); it becomes blocked.
-    CreatedBlock { what: Recipient },
+    CreatedBlock {
+        what: Recipient,
+    },
     /// "for each opponent, create a tapped token that's a copy of ...
     /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
     /// the effect before it created enter attacking the opponent (the game

@@ -2227,9 +2227,10 @@ impl GameState {
                 }
                 let damaged = match (to, target) {
                     (crate::card::DamageVictim::You, Target::Player(p)) => *p == w.controller,
-                    (crate::card::DamageVictim::Opponent, Target::Player(p)) => {
-                        *p != w.controller
-                    }
+                    (
+                        crate::card::DamageVictim::Opponent | crate::card::DamageVictim::AnotherPlayer,
+                        Target::Player(p),
+                    ) => *p != w.controller,
                     (crate::card::DamageVictim::This, Target::Object(o)) => *o == w.source,
                     (crate::card::DamageVictim::YouOrYours, Target::Player(p)) => {
                         *p == w.controller
@@ -2239,9 +2240,6 @@ impl GameState {
                     }
                     (crate::card::DamageVictim::EnchantedPlayer, Target::Player(p)) => {
                         self.attached_player_of(w.source) == Some(*p)
-                    }
-                    (crate::card::DamageVictim::AnotherPlayer, Target::Player(p)) => {
-                        *p != w.controller
                     }
                     (crate::card::DamageVictim::Any, _) => true,
                     _ => false,

@@ -27832,16 +27832,16 @@ impl P {
             }
             // "Whenever two or more creatures you control attack a
             // player" (Horn of the Mark).
-            if n > 1 && self.eat_words(&["or", "more"]) {
-                if let Ok(f) = self.filter()
-                    && self.eat_words(&["attack", "a", "player"])
-                {
-                    return Ok(Trigger::OneOrMoreAttack(
-                        f,
-                        true,
-                        u8::try_from(n).unwrap_or(u8::MAX),
-                    ));
-                }
+            if n > 1
+                && self.eat_words(&["or", "more"])
+                && let Ok(f) = self.filter()
+                && self.eat_words(&["attack", "a", "player"])
+            {
+                return Ok(Trigger::OneOrMoreAttack(
+                    f,
+                    true,
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
             }
             self.pos = at;
         }
