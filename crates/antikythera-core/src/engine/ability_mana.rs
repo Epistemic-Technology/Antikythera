@@ -183,6 +183,8 @@ pub(super) struct AbilityMana {
     /// Exile a card from your graveyard: Add one mana of any color."):
     /// the oldest that match, as when it is activated by hand.
     exile: bool,
+    /// "{T}, Mill a card: Add {C}." (Millikin): cards milled as a cost.
+    mill: u32,
     /// How many times it may be activated now.
     times: u8,
     /// The kinds each mana it adds may be.
@@ -210,6 +212,7 @@ pub(super) struct Activation {
     pub put: Option<(CounterKind, u32)>,
     pub rest: bool,
     pub exile: bool,
+    pub mill: u32,
     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
     /// abilities' included.
     pub mana: SmallVec<[Mana; 4]>,
@@ -313,6 +316,7 @@ impl GameState {
                 put: None,
                 rest: false,
                 exile: false,
+                mill: 0,
                 times: 1,
                 out: made,
                 tie,
@@ -660,6 +664,10 @@ impl GameState {
             // CR 701.61a: foraging exiles cards or sacrifices a Food, which
             // paying for a spell doesn't do on the way.
             || cost.forage
+            // "Mill a card" (CR 118.3): enough cards to mill. Sacrificing
+            // several permanents isn't planned.
+            || self.player(p).library.len() < cost.mill as usize
+            || cost.sac_also.is_some()
             // Likewise blighting, collecting evidence, beholding, and
             // revealing: costs with a choice the planner doesn't make.
             || cost.blight > 0
@@ -706,7 +714,7 @@ impl GameState {
         };
         let sac = cost.sacrifice.is_some();
         let counters = cost.remove_counters.is_some() || cost.put_counters.is_some();
-        let times = if cost.tap || sac || ab.once_ever || counters || once {
+        let times = if cost.tap || sac || ab.once_ever || counters || once || cost.mill > 0 {
             1
         } else {
             used.min(MAX_TIMES)
@@ -736,7 +744,7 @@ impl GameState {
             + 3 * req.total()
             + 2 * cost.life
             + u32::from(!cost.tap && !sac && req.total() == 0)
-            + 2 * u32::from(rest || counters || cost.exile_cards.is_some());
+            + 2 * u32::from(rest || counters || cost.exile_cards.is_some() || cost.mill > 0);
         Some(AbilityMana {
             id,
             ability: a,
@@ -750,6 +758,7 @@ impl GameState {
             put: cost.put_counters,
             rest,
             exile: cost.exile_cards.is_some(),
+            mill: cost.mill,
             times,
             out,
             tie,
@@ -1428,6 +1437,7 @@ fn matching(
             put: a.put,
             rest: a.rest,
             exile: a.exile,
+            mill: a.mill,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
         })
         .collect();

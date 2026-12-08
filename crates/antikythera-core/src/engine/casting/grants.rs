@@ -909,7 +909,9 @@ impl GameState {
                     crate::card::SpendWays::of_ability(ab),
                 ),
             )
-            && self.targets_available(p, &ab.targets, Some(id)))
+            && self.targets_available(p, &ab.targets, Some(id))
+            // "Mill four cards", "Sacrifice a Swamp and a Forest".
+            && self.other_costs_payable(p, &ab.cost, id))
         {
             return;
         }

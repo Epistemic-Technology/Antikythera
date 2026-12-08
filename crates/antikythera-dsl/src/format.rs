@@ -1451,6 +1451,7 @@ impl Fmt {
             Effect::DiscoverAgain => "discover again".to_string(),
             Effect::MoveSourceCounters { .. }
             | Effect::CumulativeUpkeep(_)
+            | Effect::CumulativeUpkeepCost(_)
             | Effect::Soulbond { .. } => {
                 unreachable!("only in expansions")
             }
@@ -5887,6 +5888,7 @@ impl Fmt {
                 mana,
                 life,
                 waterbend,
+                energy,
                 effect,
                 ..
             } => {
@@ -5898,7 +5900,9 @@ impl Fmt {
                 } else {
                     format!("{} pays", self.recipient(*payer, t))
                 };
-                let amount = if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
+                let amount = if *energy > 0 {
+                    format!("{energy} energy")
+                } else if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
                     format!("{mana} or {life} life")
                 } else if *waterbend {
                     format!("waterbend {}", pay_amount(mana, *life))
@@ -9578,6 +9582,8 @@ fn cost_text(c: &Cost) -> String {
         CostItem::Evidence,
         CostItem::Forage,
         CostItem::Process,
+        CostItem::Mill,
+        CostItem::SacAlso,
     ];
     let order: &[CostItem] = if c.order.is_empty() {
         &default_order
@@ -9586,7 +9592,40 @@ fn cost_text(c: &Cost) -> String {
     };
     let mut parts = Vec::new();
     for item in order {
+        // `sacrifice Swamp plus Forest`.
+        if *item == CostItem::Sacrifice && !c.sac_also.is_empty() && !c.sac_also_part {
+            let mut one = c.clone();
+            one.sac_also.clear();
+            one.order = vec![CostItem::Sacrifice];
+            let mut s = cost_text(&one);
+            for f in &c.sac_also {
+                s.push_str(" plus ");
+                s.push_str(&filter(f));
+            }
+            parts.push(s);
+            continue;
+        }
         match item {
+            CostItem::Mill => {
+                if c.mill > 0 {
+                    parts.push(format!(
+                        "mill {} card{}",
+                        c.mill,
+                        if c.mill == 1 { "" } else { "s" }
+                    ));
+                }
+            }
+            CostItem::SacAlso => {
+                if c.sac_also_part {
+                    for f in &c.sac_also {
+                        if *f == Filter::this() {
+                            parts.push("sacrifice this".to_string());
+                        } else {
+                            parts.push(format!("sacrifice {}", filter(f)));
+                        }
+                    }
+                }
+            }
             CostItem::Mana => {
                 let mana = c.mana.to_string();
                 if c.waterbend {
@@ -12083,6 +12122,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::WardAlts(alts) => format!("ward {}", ward_alts(alts)),
                 crate::ast::Mechanic::EchoCost(c) => format!("echo {}", cost_text(c)),
                 crate::ast::Mechanic::MorphCost(c) => format!("morph {}", cost_text(c)),
+                crate::ast::Mechanic::CumulativeUpkeepCost(c) => {
+                    format!("cumulative upkeep {}", cost_text(c))
+                }
                 crate::ast::Mechanic::BuybackCost(c) => format!("buyback {}", cost_text(c)),
                 crate::ast::Mechanic::Echo(c) => format!("echo {c}"),
                 crate::ast::Mechanic::Unearth(c) => format!("unearth {c}"),

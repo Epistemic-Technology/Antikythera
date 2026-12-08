@@ -1542,12 +1542,19 @@ impl Compiler<'_> {
             // the way an additional cost does, so not alongside one.
             // "Flashback—{1}{U/R}{U/R}, Discard a card." (Twinned Vision):
             // the card discarded is chosen as a graveyard cast's is.
-            if fb.tap || fb.discard_self || fb.discard > 1 || fb.discard_x || fb.discard_random {
+            // "Flashback—{R}{R}, Discard X cards." (Conflagrate): X is the
+            // spell's, announced as it is cast (CR 601.2b).
+            if fb.tap
+                || fb.discard_self
+                || fb.discard > 1
+                || (fb.discard_x && (fb.discard_filter.is_some() || fb.sacrifice.is_some()))
+                || fb.discard_random
+            {
                 return self.err(
                     "a flashback cost may only be mana, life, a discarded card, and a chosen permanent",
                 );
             }
-            if fb.discard > 0
+            if (fb.discard > 0 || fb.discard_x)
                 && (fb.sacrifice.is_some()
                     || card.additional.is_some()
                     || card.additional_or.is_some())
@@ -4243,12 +4250,28 @@ impl Compiler<'_> {
             loyalty_x: c.loyalty_x,
             loyalty_ability: c.loyalty.is_some() || c.loyalty_x,
             tap: c.tap,
+            // "Sacrifice a Swamp and a Forest": every filter of the one part
+            // in `sac_also`, none in `sacrifice`.
             sacrifice: match &c.sacrifice {
                 None => None,
+                Some(SacCost::Filter(_)) if !c.sac_also.is_empty() && !c.sac_also_part => None,
                 Some(SacCost::This) => Some(CoreSacCost::This),
                 Some(SacCost::Granter) => Some(CoreSacCost::Granter),
                 Some(SacCost::Filter(f)) => Some(CoreSacCost::Filter(self.filter(f))),
             },
+            mill: c.mill,
+            sac_also: (!c.sac_also.is_empty()).then(|| {
+                let first = match &c.sacrifice {
+                    Some(SacCost::Filter(f)) if !c.sac_also_part => Some(self.filter(f)),
+                    _ => None,
+                };
+                Box::new(
+                    first
+                        .into_iter()
+                        .chain(c.sac_also.iter().map(|f| self.filter(f)))
+                        .collect(),
+                )
+            }),
             count: c.count,
             exile_cards: c
                 .exile_cards
@@ -7171,6 +7194,30 @@ impl Compiler<'_> {
                     effects,
                 });
             }
+            // "unless you pay {E}" (CR 107.14): a cost of any kind.
+            Effect::UnlessPays {
+                payer,
+                mana,
+                energy,
+                effect,
+                ..
+            } if *energy > 0 => {
+                let mut effects = Vec::new();
+                self.effect(effect, &mut effects)?;
+                out.push(CoreEffect::UnlessPaysCost {
+                    payer: r(*payer),
+                    alts: vec![antikythera_core::card::UnlessCost {
+                        cost: CoreCost {
+                            mana: mana.clone(),
+                            energy: *energy,
+                            ..CoreCost::default()
+                        },
+                        life_count: None,
+                        poison: 0,
+                    }],
+                    effects,
+                });
+            }
             Effect::UnlessPays {
                 payer,
                 mana,
@@ -7180,6 +7227,7 @@ impl Compiler<'_> {
                 discard_random,
                 both,
                 effect,
+                ..
             } => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
@@ -7686,6 +7734,10 @@ impl Compiler<'_> {
                 out.push(CoreEffect::MoveSourceCounters { to: r(*to) });
             }
             Effect::CumulativeUpkeep(c) => out.push(CoreEffect::CumulativeUpkeep(c.clone())),
+            Effect::CumulativeUpkeepCost(c) => {
+                let c = self.cost(c);
+                out.push(CoreEffect::CumulativeUpkeepCost(Box::new(c)));
+            }
             Effect::Connive { what } => out.push(CoreEffect::Connive { what: r(*what) }),
             Effect::BecomeSaddledTarget { what } => {
                 out.push(CoreEffect::BecomeSaddledTarget { what: r(*what) });
@@ -11015,7 +11067,15 @@ impl Compiler<'_> {
                             discard_random: cost.discard_random,
                             order: cost.order.clone(),
                             ..Default::default()
-                        } =>
+                        }
+                        // "Echo—Sacrifice two lands." (Skizzik Surger).
+                        && *cost
+                            != crate::ast::Cost {
+                                sacrifice: cost.sacrifice.clone(),
+                                count: cost.count,
+                                order: cost.order.clone(),
+                                ..Default::default()
+                            } =>
                 {
                     return self.err(
                         "an echo cost may be only mana (or waterbend), life, and discarded cards",
@@ -12013,6 +12073,17 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             targets: Vec::new(),
             effects: one(E::CumulativeUpkeep(cost.clone())),
         },
+        Mechanic::CumulativeUpkeepCost(cost) => Ability::Triggered {
+            limit: antikythera_core::card::TurnLimit::None,
+            from_graveyard: false,
+            trigger: Trigger::BeginningOfStep {
+                step: antikythera_core::turn::Step::Upkeep,
+                whose: Who::You,
+            },
+            condition: None,
+            targets: Vec::new(),
+            effects: one(E::CumulativeUpkeepCost(Box::new(cost.clone()))),
+        },
         Mechanic::Soulshift(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -12086,6 +12157,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 waterbend: cost.waterbend,
                 discard_random: cost.discard_random,
                 both: true,
+                energy: 0,
                 effect: Box::new(E::Counter {
                     to: Recipient::TriggeringObject,
                     dest: crate::ast::CounteredTo::Graveyard,
@@ -12137,17 +12209,35 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             effects: vec![Sentence {
                 effects: vec![
                     E::ClearEcho,
-                    E::UnlessPays {
-                        payer: Recipient::You,
-                        mana: cost.mana.clone(),
-                        life: cost.life,
-                        discard: cost.discard,
-                        waterbend: cost.waterbend,
-                        discard_random: cost.discard_random,
-                        both: true,
-                        effect: Box::new(E::Sacrifice {
-                            what: Recipient::Source,
-                        }),
+                    // "Echo—Sacrifice two lands." (Skizzik Surger): a cost
+                    // of any kind.
+                    if cost.sacrifice.is_some() {
+                        E::UnlessPaysCost {
+                            payer: Recipient::You,
+                            alts: vec![crate::ast::WardAlt {
+                                cost: cost.clone(),
+                                life: None,
+                                poison: 0,
+                                you: false,
+                            }],
+                            effect: Box::new(E::Sacrifice {
+                                what: Recipient::Source,
+                            }),
+                        }
+                    } else {
+                        E::UnlessPays {
+                            payer: Recipient::You,
+                            mana: cost.mana.clone(),
+                            life: cost.life,
+                            discard: cost.discard,
+                            waterbend: cost.waterbend,
+                            discard_random: cost.discard_random,
+                            both: true,
+                            energy: 0,
+                            effect: Box::new(E::Sacrifice {
+                                what: Recipient::Source,
+                            }),
+                        }
                     },
                 ],
                 label: None,

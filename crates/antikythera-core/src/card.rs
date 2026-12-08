@@ -8276,6 +8276,12 @@ pub enum Effect {
     /// sacrifice it unless its controller pays the cost once per age
     /// counter.
     CumulativeUpkeep(ManaCost),
+    /// "Cumulative upkeep—Sacrifice a creature.", "Cumulative upkeep—
+    /// Discard a card." (CR 702.24a): an age counter on the source, then
+    /// sacrifice it unless its controller pays this cost once per age
+    /// counter (its life, discarded cards and chosen permanents
+    /// multiplied, as `Effect::UnlessPaysCost` pays them).
+    CumulativeUpkeepCost(Box<Cost>),
     /// Manifest (CR 701.34): the top card of the controller's library
     /// onto the battlefield face down as a 2/2 creature.
     Manifest,
@@ -8857,6 +8863,7 @@ impl Effect {
                 | Effect::Discover(_)
                 | Effect::Exploit
                 | Effect::CumulativeUpkeep(_)
+                | Effect::CumulativeUpkeepCost(_)
                 | Effect::Soulbond { .. }
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
@@ -12211,6 +12218,19 @@ pub struct Cost {
     /// since the turn began (CR 302.6).
     #[serde(default)]
     pub untap: bool,
+    /// "Mill a card", "Mill four cards" (CR 701.17a, 118.3): the payer
+    /// mills that many; payable only with that many cards in their
+    /// library.
+    #[serde(default)]
+    pub mill: u32,
+    /// "Sacrifice a green creature, a white creature, and a blue
+    /// creature", "Sacrifice this land and a creature you control" (CR
+    /// 118.3, 602.2b): permanents sacrificed besides `sacrifice`, a
+    /// different one the payer controls for each filter (never the source
+    /// when `sacrifice` is `This`), chosen as the cost is paid
+    /// (`GameState::sac_also_picks`).
+    #[serde(default)]
+    pub sac_also: Option<Box<Vec<ObjFilter>>>,
 }
 
 /// One alternative of `Effect::UnlessPaysCost`: a cost paid by a player
@@ -12397,6 +12417,8 @@ impl Cost {
             remove_all: false,
             different_names: false,
             untap: false,
+            mill: 0,
+            sac_also: None,
         }
     }
 
@@ -12423,6 +12445,8 @@ impl Cost {
             || self.craft.is_some()
             // "Exile any number of black cards ...": each asked.
             || self.exile_pips.is_some()
+            // "Sacrifice a Swamp and a Forest": each asked.
+            || self.sac_also.is_some()
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

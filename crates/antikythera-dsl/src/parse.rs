@@ -4461,6 +4461,27 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Vanishing(n)))
             }
+            "cumulative"
+                if self.word_at(1).as_deref() == Some("upkeep")
+                    && !matches!(self.peek_at(2), Some(Tok::Sym(_))) =>
+            {
+                self.pos += 2;
+                let c = self.cost()?;
+                if c.mana != ManaCost::default()
+                    || c.tap
+                    || c.untap
+                    || !matches!(c.sacrifice, None | Some(SacCost::Filter(_)))
+                    || c.chosen != antikythera_core::card::ChosenCost::Sacrifice
+                    || c.discard_x
+                    || c.life_x
+                {
+                    return self.fail(
+                        "cumulative upkeep's other cost takes life, energy, discarded cards, or sacrificed permanents",
+                    );
+                }
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::CumulativeUpkeepCost(c)))
+            }
             "cumulative" if self.word_at(1).as_deref() == Some("upkeep") => {
                 self.pos += 2;
                 let c = self.mana_cost()?;
@@ -9599,6 +9620,7 @@ impl P {
                 waterbend: false,
                 discard_random,
                 both: false,
+                energy: 0,
                 effect: Box::new(e),
             });
         }
@@ -9617,6 +9639,23 @@ impl P {
             self.expect_word("pays")?;
             r
         };
+        // `unless you pay 2 energy`: "unless you pay {E}{E}" (CR 107.14).
+        if matches!(self.peek(), Some(Tok::Num(_))) && self.word_at(1).as_deref() == Some("energy")
+        {
+            let energy = self.number()?;
+            self.pos += 1;
+            return Ok(Effect::UnlessPays {
+                payer,
+                mana: ManaCost::default(),
+                life: 0,
+                discard: 0,
+                waterbend: false,
+                discard_random: false,
+                both: false,
+                energy,
+                effect: Box::new(e),
+            });
+        }
         let waterbend = self.eat_word("waterbend");
         let (mana, mut life) = self.pay_amount()?;
         // "unless that player pays {1} or 1 life": either.
@@ -9633,6 +9672,7 @@ impl P {
             waterbend,
             discard_random: false,
             both: false,
+            energy: 0,
             effect: Box::new(e),
         })
     }
@@ -27994,6 +28034,30 @@ impl P {
                         cost.sacrifice = Some(SacCost::Filter(self.filter()?));
                         cost.order.push(CostItem::Sacrifice);
                     }
+                    // `tap 2 untapped creature you control, sacrifice this`:
+                    // a second permanent part (`Cost::sac_also_part`).
+                    "sacrifice"
+                        if cost.sacrifice.is_some()
+                            && cost.chosen != antikythera_core::card::ChosenCost::Sacrifice
+                            && cost.sac_also.is_empty() =>
+                    {
+                        self.pos += 1;
+                        let f = if self.eat_word("this") {
+                            Filter::this()
+                        } else {
+                            self.filter()?
+                        };
+                        cost.sac_also.push(f);
+                        cost.sac_also_part = true;
+                        cost.order.push(CostItem::SacAlso);
+                    }
+                    // `mill 1 card`, `mill 4 cards` (CR 701.17a).
+                    "mill" if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
+                        self.pos += 1;
+                        cost.mill = self.count()?;
+                        self.cards_word()?;
+                        cost.order.push(CostItem::Mill);
+                    }
                     "sacrifice" => {
                         self.pos += 1;
                         if self.eat_word("this") {
@@ -28011,6 +28075,16 @@ impl P {
                                 cost.different_names = self.eat_words(&["differently", "named"]);
                             }
                             cost.sacrifice = Some(SacCost::Filter(self.filter()?));
+                        }
+                        // `sacrifice Swamp plus Forest`: "Sacrifice a Swamp
+                        // and a Forest", one part.
+                        while self.eat_word("plus") {
+                            cost.sac_also.push(self.filter()?);
+                        }
+                        if !cost.sac_also.is_empty()
+                            && (cost.count > 1 || matches!(cost.sacrifice, Some(SacCost::Granter)))
+                        {
+                            return self.fail("`plus` follows `sacrifice this` or one filter");
                         }
                         cost.order.push(CostItem::Sacrifice);
                     }

@@ -6275,6 +6275,8 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
         CostItem::Evidence,
         CostItem::Forage,
         CostItem::Process,
+        CostItem::Mill,
+        CostItem::SacAlso,
     ];
     let order: &[CostItem] = if cost.order.is_empty() {
         &default_order
@@ -6283,7 +6285,41 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
     };
     let mut parts = Vec::new();
     for item in order {
+        // "Sacrifice a Swamp and a Forest", "Sacrifice this land and a
+        // creature you control": the other permanents joined to the one
+        // part.
+        if *item == CostItem::Sacrifice && !cost.sac_also.is_empty() && !cost.sac_also_part {
+            let mut one = cost.clone();
+            one.sac_also.clear();
+            one.order = vec![CostItem::Sacrifice];
+            let mut items: Vec<String> = vec![cost_text(&one, ctx)];
+            items.extend(cost.sac_also.iter().map(|f| filter_a(f, ctx.card)));
+            parts.push(list(&items));
+            continue;
+        }
         match item {
+            CostItem::Mill => {
+                if cost.mill > 0 {
+                    parts.push(format!(
+                        "Mill {} card{}",
+                        count_words(Num::N(cost.mill), "a"),
+                        if cost.mill == 1 { "" } else { "s" }
+                    ));
+                }
+            }
+            // "Tap two untapped creatures you control, Sacrifice this land".
+            CostItem::SacAlso => {
+                if cost.sac_also_part {
+                    for f in &cost.sac_also {
+                        let what = if *f == Filter::this() {
+                            ctx.source()
+                        } else {
+                            filter_a(f, ctx.card)
+                        };
+                        parts.push(format!("Sacrifice {what}"));
+                    }
+                }
+            }
             CostItem::Mana => {
                 let mana = cost.mana.to_string();
                 if cost.waterbend {
@@ -10853,6 +10889,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::MoveSourceCounters { to } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("put its +1/+1 counters on {o}"))
+        }
+        Effect::CumulativeUpkeepCost(c) => {
+            let what = cost_text(c, ctx);
+            Clause::imperative(format!(
+                "put an age counter on this permanent, then sacrifice it unless you {what} for each age counter on it"
+            ))
         }
         Effect::CumulativeUpkeep(c) => Clause::imperative(format!(
             "put an age counter on this permanent, then sacrifice it unless you pay {c} for each age counter on it"
@@ -19849,6 +19891,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             discard,
             waterbend,
             discard_random,
+            energy: energy_n,
             effect,
             ..
         } => {
@@ -19871,7 +19914,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let _ = write!(c.tail, " unless {who} {what}{random}");
                 return c;
             }
-            let amount = if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
+            let amount = if *energy_n > 0 {
+                energy(*energy_n)
+            } else if *life > 0 && *mana != antikythera_core::mana::ManaCost::default() {
                 format!("{mana} or {life} life")
             } else if *life > 0 {
                 format!("{life} life")
@@ -33140,6 +33185,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::EchoCost(c) => {
                 format!(
                     "Echo\u{2014}{}.",
+                    cost_text(c, &mut Ctx::new(card, lookup, &[]))
+                )
+            }
+            crate::ast::Mechanic::CumulativeUpkeepCost(c) => {
+                format!(
+                    "Cumulative upkeep\u{2014}{}.",
                     cost_text(c, &mut Ctx::new(card, lookup, &[]))
                 )
             }

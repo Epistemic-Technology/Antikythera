@@ -579,6 +579,33 @@ creature its caster controls. An ability whose effect is `put this card
 from hand onto battlefield` ("Put this card from your hand onto the
 battlefield.", Urban Retreat) is activated from the hand; the card is put
 onto the battlefield if it is still there.
+`mill 1 card`, `mill 4 cards` ("Mill a card", "Mill four cards", CR
+701.17a): the payer mills that many, payable only with that many cards in
+their library; a mana ability with it ("{T}, Mill a card: Add {C}.",
+Millikin) is planned with the others. `sacrifice green creature plus white
+creature plus blue creature` ("Sacrifice a green creature, a white
+creature, and a blue creature", Dragon's Herald), `sacrifice Swamp plus
+Forest` ("Sacrifice a Swamp and a Forest"), `sacrifice this plus creature
+you control` ("Sacrifice this land and a creature you control"): one part
+taking a different permanent the payer controls for each filter (the source
+too, unless the part sacrifices it by name), offered only when every filter
+can have its own; the payer chooses one for each filter in order (`choose
+"Llanowar Elves"` in scenarios), among those that leave the rest payable.
+After a part that taps or returns permanents, `sacrifice this` is a part of
+its own (`tap 2 untapped creature you control, sacrifice this`: "Tap two
+untapped creatures you control, Sacrifice this land", Grove of the
+Guardian). `flashback {R}{R}, discard X cards` ("Flashback—{R}{R}, Discard
+X cards.", Conflagrate): X is the spell's, announced as it is cast, at most
+the other cards in hand. `echo sacrifice 2 land` ("Echo—Sacrifice two
+lands.", Skizzik Surger): the echo cost may sacrifice permanents (`accept`
+pays, the payer choosing each). `cumulative upkeep sacrifice creature`,
+`cumulative upkeep discard 1 card` ("Cumulative upkeep—Sacrifice a
+creature.", "Cumulative upkeep—Discard a card.", CR 702.24a): the life,
+energy, discarded cards, or sacrificed permanents once for each age
+counter, offered only when payable in full (`accept`/`decline`), else the
+permanent is sacrificed. `<clause> unless you pay 2 energy` ("sacrifice
+this creature unless you pay {E}{E}", CR 107.14) is payable only with that
+much energy.
 
 ### Triggers
 
