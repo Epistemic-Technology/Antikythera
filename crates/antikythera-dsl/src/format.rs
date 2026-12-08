@@ -3202,6 +3202,7 @@ impl Fmt {
             }
             Effect::ExileAllGraveyards => "exile all graveyards".to_string(),
             Effect::SuspendSpell(n) => format!("exile that spell suspended {n}"),
+            Effect::SuspendSelf(n) => format!("exile this suspended {n}"),
             Effect::ExileAllCardsFromAllGraveyards => {
                 "exile all cards from all graveyards".to_string()
             }
@@ -6439,6 +6440,10 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             "the {verb} {noun} {} {what}",
             if c.negated { "wasn't" } else { "was" }
         ),
+        ThisWayWording::TheLate(noun) => format!(
+            "the {verb} {noun} {} {what} late",
+            if c.negated { "wasn't" } else { "was" }
+        ),
     }
 }
 
@@ -9432,9 +9437,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             from,
             or_cast,
         } => plays_land_words(*whose, *from, *or_cast),
-        Trigger::PlayerDealtDamage { enchanted, combat } => {
-            player_dealt_damage_words(*enchanted, *combat).to_string()
+        Trigger::PlayerDealtDamage { passive: true, .. } => {
+            "whenever combat damage is dealt to you".to_string()
         }
+        Trigger::PlayerDealtDamage {
+            enchanted, combat, ..
+        } => player_dealt_damage_words(*enchanted, *combat).to_string(),
         Trigger::CastsNotOwned { whose: Who::Any } => {
             "whenever a player casts a spell they don't own".to_string()
         }
@@ -10647,6 +10655,9 @@ fn static_cond(c: &StaticCond) -> String {
             match wording {
                 0 => format!("that creature entered from {z} or you cast it from {z}"),
                 1 => format!("they entered or were cast from {z}"),
+                3 => {
+                    "it entered from your graveyard or you cast it from your graveyard".to_string()
+                }
                 _ => format!("one or more of them entered from {z} or was cast from {z}"),
             }
         }
@@ -10747,6 +10758,9 @@ fn static_cond(c: &StaticCond) -> String {
             }
         }
         StaticCond::Or(a, b) => format!("either {} else {}", static_cond(a), static_cond(b)),
+        StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
+            "didn't attack this turn".to_string()
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::FlashPay(n) => format!("pay {{{n}}} more"),
@@ -10923,6 +10937,9 @@ fn static_cond(c: &StaticCond) -> String {
             format!("{} card to your graveyard this turn", names.join(" or "))
         }
         StaticCond::MoreCardsInHand => "more cards in hand than each opponent".to_string(),
+        StaticCond::FewerCreaturesThanEach => {
+            "you control fewer creatures than each opponent".to_string()
+        }
         StaticCond::OwnCardInExile => "you own card in exile".to_string(),
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),

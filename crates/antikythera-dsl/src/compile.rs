@@ -3684,6 +3684,10 @@ impl Compiler<'_> {
                 false,
             ),
             StaticCond::MoreCardsInHand => StaticCondition::MoreCardsInHand,
+            // One opponent (two-player games).
+            StaticCond::FewerCreaturesThanEach => {
+                StaticCondition::OpponentHasMore(antikythera_core::card::MoreWhat::Creatures)
+            }
             StaticCond::OpponentPoison(n) => StaticCondition::OpponentPoison(*n),
             StaticCond::OwnCardInExile => StaticCondition::OwnCardInExile,
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
@@ -5442,6 +5446,7 @@ impl Compiler<'_> {
                 until: true,
             }),
             Effect::SuspendSpell(n) => out.push(CoreEffect::SuspendSpell(*n)),
+            Effect::SuspendSelf(n) => out.push(CoreEffect::SuspendSelf(*n)),
             Effect::ExileAllGraveyards | Effect::ExileAllCardsFromAllGraveyards => {
                 out.push(CoreEffect::ExileAllGraveyards);
             }
@@ -8927,7 +8932,9 @@ impl Compiler<'_> {
             Trigger::UntapsDuringUntapStep => {
                 TriggerSpec::Batch(Box::new(TriggerSpec::UntapsDuringUntapStep))
             }
-            Trigger::PlayerDealtDamage { enchanted, combat } => TriggerSpec::PlayerDealtDamage {
+            Trigger::PlayerDealtDamage {
+                enchanted, combat, ..
+            } => TriggerSpec::PlayerDealtDamage {
                 enchanted: *enchanted,
                 combat: *combat,
             },

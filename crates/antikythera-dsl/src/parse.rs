@@ -6947,6 +6947,19 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // "you control fewer creatures than each opponent" (Even the
+        // Odds).
+        if self.eat_words(&[
+            "you",
+            "control",
+            "fewer",
+            "creatures",
+            "than",
+            "each",
+            "opponent",
+        ]) {
+            return Ok(StaticCond::FewerCreaturesThanEach);
+        }
         // `you have 7 cards in your graveyard`: "you have seven or more
         // cards in your graveyard".
         if self.at_words(&["you", "have"])
@@ -7132,6 +7145,27 @@ impl P {
         // one or more of them entered from exile or was cast from exile".
         if self.eat_words(&["none", "of", "them", "cast", "with", "mana"]) {
             return Ok(StaticCond::NoneCastWithMana);
+        }
+        // "if it entered from your graveyard or you cast it from your
+        // graveyard" (Prized Amalgam): the owner's own graveyard.
+        if self.eat_words(&[
+            "it",
+            "entered",
+            "from",
+            "your",
+            "graveyard",
+            "or",
+            "you",
+            "cast",
+            "it",
+            "from",
+            "your",
+            "graveyard",
+        ]) {
+            return Ok(StaticCond::CameFrom {
+                zone: antikythera_core::state::Zone::Graveyard,
+                wording: 3,
+            });
         }
         if let Some(wording) = if self.eat_words(&["that", "creature", "entered", "from"]) {
             Some(0)
@@ -7719,6 +7753,11 @@ impl P {
         }
         if self.eat_words(&["attacked", "this", "turn"]) {
             return Ok(StaticCond::AttackedThisTurn);
+        }
+        // "if you didn't attack with a creature this turn" (Curious
+        // Obsession).
+        if self.eat_words(&["didn't", "attack", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::AttackedThisTurn)));
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("unlocked")
@@ -10589,12 +10628,19 @@ impl P {
                 false
             };
             let (filter, card) = self.this_way_what()?;
+            // `the sacrificed creature was red late`: printed after the
+            // sentence it governs (Lyzolda, the Blood Witch).
+            let wording = if self.eat_word("late") {
+                ThisWayWording::TheLate(noun)
+            } else {
+                ThisWayWording::The(noun)
+            };
             return Ok(ThisWayCond {
                 verb,
                 filter,
                 card,
                 negated,
-                wording: ThisWayWording::The(noun),
+                wording,
             });
         }
         // `two cards that share card type were milled this way` (The Tale
@@ -17654,6 +17700,12 @@ impl P {
                 if self.in_trigger && self.eat_words(&["that", "spell", "suspended"]) {
                     let n = self.number()?;
                     return Ok(Effect::SuspendSpell(n));
+                }
+                // `exile this suspended 3` (Festering March): the
+                // resolving spell.
+                if self.eat_words(&["this", "suspended"]) {
+                    let n = self.number()?;
+                    return Ok(Effect::SuspendSelf(n));
                 }
                 if self.eat_words(&["all", "cards", "from", "all", "graveyards"]) {
                     return Ok(Effect::ExileAllCardsFromAllGraveyards);
@@ -26087,8 +26139,11 @@ impl P {
         // enchantment" (Nine Lives).
         // "When this artifact has twenty or more charge counters on it"
         // (Darksteel Reactor).
+        // "When you don't control a legendary Vampire" (Olivia, Crimson
+        // Bride).
         if !whenever
             && (self.at_words(&["you", "control"])
+                || self.at_words(&["you", "don't", "control"])
                 || self.at_words(&["there", "are"])
                 || self.at_words(&["this", "has"]))
         {
@@ -26527,6 +26582,7 @@ impl P {
             return Ok(Trigger::PlayerDealtDamage {
                 enchanted: true,
                 combat,
+                passive: false,
             });
         }
         if self.eat_words(&["you're", "dealt"]) {
@@ -26535,6 +26591,14 @@ impl P {
             return Ok(Trigger::PlayerDealtDamage {
                 enchanted: false,
                 combat,
+                passive: false,
+            });
+        }
+        if self.eat_words(&["combat", "damage", "is", "dealt", "to", "you"]) {
+            return Ok(Trigger::PlayerDealtDamage {
+                enchanted: false,
+                combat: true,
+                passive: true,
             });
         }
         // CR 701.19: "an opponent searches their library".

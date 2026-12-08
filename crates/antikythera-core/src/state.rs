@@ -7687,12 +7687,13 @@ impl GameState {
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| o.cast.cast_from().is_some()),
-            C::CameFrom { zone, .. } => self
+            C::CameFrom { zone, wording } => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))
                 .is_some_and(|o| {
-                    o.cast.cast_from() == Some(*zone) || o.cast.entered_from() == Some(*zone)
+                    (o.cast.cast_from() == Some(*zone) || o.cast.entered_from() == Some(*zone))
+                        && (*wording != 3 || o.owner == you)
                 }),
             C::NotCastFrom(zone) => self
                 .objects

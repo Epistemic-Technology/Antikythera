@@ -4622,7 +4622,10 @@ pub enum StaticCondition {
     /// the battlefield from `zone` or cast from it (CR 400.7: remembered
     /// by the permanent, `CastInfo::entered_from`). The number is wording
     /// only; in a batched trigger each object is judged as it enters, so
-    /// one that qualifies is enough.
+    /// one that qualifies is enough. Wording 3, "if it entered from your
+    /// graveyard or you cast it from your graveyard" (Prized Amalgam),
+    /// also asks that the object's owner be you: a card in a graveyard is
+    /// in its owner's (CR 404.2).
     CameFrom {
         zone: crate::state::Zone,
         wording: u8,
@@ -6602,6 +6605,10 @@ pub enum Effect {
     /// Opportunist; CR 702.62): the triggering spell, if still on the
     /// stack, is exiled suspended with that many time counters.
     SuspendSpell(u32),
+    /// "Exile Festering March with three time counters on it." (CR
+    /// 702.62a): the resolving spell itself, a card with suspend, is
+    /// exiled with that many time counters, and so is suspended.
+    SuspendSelf(u32),
     /// Exile every card in the recipient players' graveyards ("Exile target
     /// player's graveyard", "Exile each opponent's graveyard"); with a
     /// filter, those matching it ("Exile all creature cards from target

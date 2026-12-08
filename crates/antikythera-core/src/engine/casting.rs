@@ -18517,6 +18517,24 @@ impl GameState {
                     self.suspended_count += 1;
                 }
             }
+            Effect::SuspendSelf(n) => {
+                // CR 702.62a: the spell, exiled with time counters by its
+                // own effect, is suspended.
+                let spell = ctx.source;
+                if !self
+                    .objects
+                    .get(spell)
+                    .is_some_and(|o| o.zone == Zone::Stack && o.kind == ObjKind::Card)
+                {
+                    return;
+                }
+                let new = self.move_object(spell, Zone::Exile, true);
+                if let Some(o) = self.objects.get_mut(new) {
+                    o.alt = AltCast::Suspended;
+                    o.add_counters(CounterKind::Time, *n);
+                    self.suspended_count += 1;
+                }
+            }
             Effect::ExileAllGraveyards => {
                 let cards: Vec<ObjId> = self
                     .players
