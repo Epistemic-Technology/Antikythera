@@ -19496,7 +19496,11 @@ impl GameState {
                     }
                 }
             }
-            Effect::ExileFromGraveyardOrHand { who, filter } => {
+            Effect::ExileFromGraveyardOrHand {
+                who,
+                filter,
+                hand_only,
+            } => {
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -19510,6 +19514,11 @@ impl GameState {
                         .chain(ps.hand.iter())
                         .filter(|id| {
                             let o = &self.objects[**id];
+                            // "or a card from their graveyard" (Agonizing
+                            // Remorse): any card there.
+                            if *hand_only && o.zone == Zone::Graveyard {
+                                return true;
+                            }
                             let c = self.base_characteristics(o);
                             filter.matches(**id, p, &c, Some(ctx.source), Some(ctx.controller))
                                 && self.status_ok(filter, **id)
@@ -21679,6 +21688,11 @@ impl GameState {
                                     || (o.zone == Zone::Stack
                                         && o.ability.is_none()
                                         && matches!(what, Recipient::Target(_)))
+                                    // "Look at the top card of your library.
+                                    // You may exile that card." (Puresight
+                                    // Merrow): the card looked at.
+                                    || (o.zone == Zone::Library
+                                        && matches!(what, Recipient::CreatedObject))
                             }) =>
                         {
                             Some(id)

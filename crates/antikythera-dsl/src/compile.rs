@@ -5590,10 +5590,16 @@ impl Compiler<'_> {
                     count: antikythera_core::card::Num::N(1),
                     up_to: false,
                 });
-                out.push(CoreEffect::Attach {
-                    what: r(*what),
-                    to: r(*to),
-                });
+                // "Search your library for an Equipment card, put it onto
+                // the battlefield, attach it to a creature you control"
+                // (Stonehewer Giant): the choice becomes the resolution's
+                // object, so "that card" is the card put onto the
+                // battlefield this way.
+                let what = match r(*what) {
+                    CoreRecipient::CreatedObject => CoreRecipient::PutOntoBattlefieldThisWay,
+                    w => w,
+                };
+                out.push(CoreEffect::Attach { what, to: r(*to) });
             }
             Effect::Attach { what, to } => out.push(CoreEffect::Attach {
                 what: r(*what),
@@ -6163,10 +6169,15 @@ impl Compiler<'_> {
                     discard: *discard,
                 });
             }
-            Effect::ExileFromGraveyardOrHand { who, filter } => {
+            Effect::ExileFromGraveyardOrHand {
+                who,
+                filter,
+                hand_only,
+            } => {
                 out.push(CoreEffect::ExileFromGraveyardOrHand {
                     who: r(*who),
                     filter: self.filter(filter),
+                    hand_only: *hand_only,
                 });
             }
             Effect::DiscardChosen {
@@ -6263,8 +6274,14 @@ impl Compiler<'_> {
                             .iter()
                             .map(|(f, n)| (self.filter(f), n.as_deref().map(Box::from)))
                             .collect(),
-                        hand: m.zones != crate::ast::SearchZones::Library,
-                        all: m.zones == crate::ast::SearchZones::HandAnd,
+                        hand: !matches!(
+                            m.zones,
+                            crate::ast::SearchZones::Library | crate::ast::SearchZones::LibraryAnd
+                        ),
+                        all: matches!(
+                            m.zones,
+                            crate::ast::SearchZones::HandAnd | crate::ast::SearchZones::LibraryAnd
+                        ),
                         different_names: m.different_names,
                         split: m.split.as_ref().map(|(f, to)| (self.filter(f), *to)),
                         pick: m
@@ -7849,7 +7866,10 @@ impl Compiler<'_> {
                 use antikythera_core::card::CardSet;
                 out.push(CoreEffect::PutCard {
                     what: match what {
-                        CardWords::It | CardWords::ThatCard => CardSet::It,
+                        CardWords::It
+                        | CardWords::ThatCard
+                        | CardWords::TheNonland
+                        | CardWords::TheCreature => CardSet::It,
                         CardWords::AllRevealed
                         | CardWords::Those
                         | CardWords::TheRevealed

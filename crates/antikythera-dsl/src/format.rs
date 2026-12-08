@@ -1984,6 +1984,8 @@ impl Fmt {
                     CardWords::TheRevealed => "the revealed",
                     CardWords::TheRest => "the rest",
                     CardWords::OtherRevealed => "all other revealed",
+                    CardWords::TheNonland => "the nonland card",
+                    CardWords::TheCreature => "the creature card",
                     CardWords::ExiledUnlessCast => {
                         return "put exiled card into hand unless cast".to_string();
                     }
@@ -2018,6 +2020,9 @@ impl Fmt {
                 let mut d = d.to_string();
                 if *attacking {
                     d.push_str(" and attacking");
+                }
+                if *their && matches!(to, CardDest::Battlefield { .. }) {
+                    d.push_str(" under your control");
                 }
                 if *random {
                     d.push_str(" random");
@@ -2313,6 +2318,9 @@ impl Fmt {
                 }
                 if let Some(a) = alt {
                     s.push_str(" instead");
+                    if let Some(l) = &a.label {
+                        let _ = write!(s, " label {l:?}");
+                    }
                     match a.wording {
                         crate::ast::InsteadWording::Lead => s.push_str(" lead"),
                         crate::ast::InsteadWording::After => s.push_str(" after"),
@@ -4051,15 +4059,24 @@ impl Fmt {
                 cards(*draw),
                 num(*discard)
             ),
-            Effect::ExileFromGraveyardOrHand { who, filter: f } => {
+            Effect::ExileFromGraveyardOrHand {
+                who,
+                filter: f,
+                hand_only,
+            } => {
                 let what = if *f == Filter::default() {
                     "card".to_string()
                 } else {
                     format!("{} card", filter(f))
                 };
                 format!(
-                    "{} reveals hand exiling {what} from graveyard or hand",
-                    self.recipient(*who, t)
+                    "{} reveals hand exiling {what} from {}",
+                    self.recipient(*who, t),
+                    if *hand_only {
+                        "hand or graveyard"
+                    } else {
+                        "graveyard or hand"
+                    }
                 )
             }
             // A revealed count (`reveals count ..., cards exiling card`,
@@ -4073,6 +4090,7 @@ impl Fmt {
                 and_choose,
                 look,
                 may,
+                words,
                 ..
             } => {
                 let what = match f {
@@ -4080,6 +4098,11 @@ impl Fmt {
                     Some(f) => format!("{} card", filter(f)),
                 };
                 let until = if *until { " until this leaves" } else { "" };
+                let until = if *words == crate::ast::HandWords::TheyExile {
+                    " they exile"
+                } else {
+                    until
+                };
                 if *look {
                     let may = if *may { "may " } else { "" };
                     let they = if *joined { " they exile" } else { "" };
@@ -4136,8 +4159,14 @@ impl Fmt {
                 look,
                 and_choose,
                 top,
+                words,
                 ..
             } => {
+                let joined = if *words == crate::ast::HandWords::Joined {
+                    " joined"
+                } else {
+                    ""
+                };
                 let lead = if *look {
                     format!("look at hand of {}", self.recipient(*who, t))
                 } else {
@@ -4150,8 +4179,8 @@ impl Fmt {
                     _ => "discarding",
                 };
                 match f {
-                    None => format!("{lead} {verb} {may}card"),
-                    Some(f) => format!("{lead} {verb} {may}{} card", filter(f)),
+                    None => format!("{lead} {verb} {may}card{joined}"),
+                    Some(f) => format!("{lead} {verb} {may}{} card{joined}", filter(f)),
                 }
             }
             Effect::Transform { what } => format!("transform {}", self.recipient(*what, t)),
@@ -4298,6 +4327,7 @@ impl Fmt {
                     }
                     crate::ast::SearchZones::HandAnd => t.push_str("graveyard, hand, and library "),
                     crate::ast::SearchZones::HandLibrary => t.push_str("hand or library "),
+                    crate::ast::SearchZones::LibraryAnd => t.push_str("library and graveyard "),
                     crate::ast::SearchZones::Library if *graveyard => {
                         t.push_str("library or graveyard ");
                     }
@@ -5270,10 +5300,14 @@ impl Fmt {
                     ChooseAct::Bounce => format!("return {n} {f} to hand chosen"),
                     ChooseAct::Discard if unfiltered => format!("discard {n} {cs} chosen"),
                     ChooseAct::Discard => format!("discard {n} {f} {cs} chosen"),
-                    ChooseAct::RevealFromHand if unfiltered => {
-                        format!("reveal {n} {cs} in hand chosen")
-                    }
-                    ChooseAct::RevealFromHand => format!("reveal {n} {f} {cs} in hand chosen"),
+                    ChooseAct::RevealFromHand if unfiltered => format!(
+                        "reveal {n} {cs} {} hand chosen",
+                        if *among_them { "from" } else { "in" }
+                    ),
+                    ChooseAct::RevealFromHand => format!(
+                        "reveal {n} {f} {cs} {} hand chosen",
+                        if *among_them { "from" } else { "in" }
+                    ),
                     // "put a card from your hand": no filter, no word for it.
                     ChooseAct::HandToBottom if unfiltered => {
                         format!("put {n} {cs} from hand on bottom of library chosen")
@@ -5466,9 +5500,14 @@ impl Fmt {
                     ChooseAct::ThisWayHandToBattlefield => format!(
                         "put {n} {f} {cs} returned this way onto battlefield instead of hand chosen"
                     ),
-                    ChooseAct::ExiledThisWayToBattlefield => {
-                        format!("put {n} {f} {cs} exiled this way onto battlefield chosen")
-                    }
+                    ChooseAct::ExiledThisWayToBattlefield => format!(
+                        "put {n} {f} {cs} exiled this way onto battlefield{} chosen",
+                        if *among_them {
+                            " under your control"
+                        } else {
+                            ""
+                        }
+                    ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },

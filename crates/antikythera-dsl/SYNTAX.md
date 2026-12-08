@@ -1371,7 +1371,9 @@ it was dealt: `activated {2}{R}, {T}, if 4 noncombat damage by red sources
 this turn, sorcery: transform this`, Temple of Power). After an exile, `you may put 1 creature card exiled this way
 onto battlefield chosen` is "You may put a creature card exiled this way
 onto the battlefield." (a card the resolution exiled, still in exile,
-under your control; `that card` after it is the permanent, `delayed that
+under your control; `... onto battlefield under your control chosen`
+prints "put a creature card from among them onto the battlefield under
+your control", Lord of the Void; `that card` after it is the permanent, `delayed that
 card: return it to your hand at beginning of the next end step` "Return
 it to your hand at the beginning of the next end step": `to your hand`
 prints "your hand" for a card you own, wording only). About the source (negated with `not` after `this`): `this plus
@@ -3918,9 +3920,19 @@ Terra),
 `remove 1 +1/+1 counter from <what>`, `remove 1 counter from <what>` ("remove a counter from target permanent": a counter of a kind the controller chooses), `remove up to 3 counters from <what>` ("remove up to three counters from target permanent": one at a time, each of a kind the controller chooses, or stop; scenarios `choose "1"` the first kind on it, `choose done`; unscripted, all three), `remove any number counters from <what>` ("Remove any number of counters from target creature you control.", Rhys, the Evermore: the same, until the controller stops or none are left), `remove all counters from <what>`, `remove all -1/-1 counters from this` ("remove all -1/-1 counters from it": every counter of that kind, the others staying; Witherscale Wurm, Ammit Eternal),
 `keyword counters haste, flying, first strike from target 1` ("If that creature has haste and Super-Adaptoid doesn't, put a haste counter on Super-Adaptoid. Do the same for flying and first strike.": each kind in turn, one on the source if the target has that keyword and the source doesn't; after `choose another target creature`), `attach 1 Equipment attached to this to target 1 chosen` ("attach an Equipment that was attached to Zack Fair to that creature": an Equipment attached to the source, or unattached from it this turn by CR 704.5n after the source left; with a sacrifice cost, `put its counters on target 1` before it prints "Put Zack Fair's counters on that creature", the counters it had as it last existed),
 `return <what> to hand`, `return <what> to battlefield [with 1 +1/+1 counter]`,
-`regenerate <what>`, `exile <what> [and <what>]` (a permanent or a graveyard card),
+`regenerate <what>`, `exile <what> [and <what>]` (a permanent or a graveyard card;
+`look at top card; you may exile that created card`: "Look at the top
+card of your library. You may exile that card.", the card looked at,
+Puresight Merrow), `put this onto battlefield transformed` in an ability
+activated from the graveyard ("Put this card from your graveyard onto the
+battlefield transformed.", Startled Awake), `put up to 4 target card
+from your graveyard on bottom of library` ("... on the bottom of your
+library in any order", Bow of Nylea), `shuffle then scry 1` ("Shuffle,
+then scry 1."),
 `put all card exiled with this into hand` ("Put all cards exiled with
-this creature into their owners' hands.", from exile, CR 607.2a; `put
+this creature into their owners' hands.", from exile, CR 607.2a; `... onto
+battlefield` in a dies trigger: "put all cards exiled with it onto the
+battlefield", Underworld Sentinel; `put
 each card exiled with it into hand`: "put each card exiled with it into
 its owner's hand", Fear of Abduction), `play 1 card exiled with this this
 turn` ("until end of turn, you may play a card exiled with Raphael": one
@@ -4043,7 +4055,12 @@ of creature cards in your graveyard. You choose one of them.", Klaw,
 Sonic Subjugator; scenarios: the
 revealing player's `choose "Card"` lines, then your `discard "Card"`),
 `<who> reveals hand discarding
-nonland card` (Duress: you choose the card; `<who> reveals hand and
+nonland card` (Duress: you choose the card; `... nonland card joined`:
+"target player reveals their hand, you choose a nonland card from it,
+then that player discards that card", River's Grasp; with `may` and an
+`if you do` sentence after it, "You may choose a nonland card from it. If
+you do, that player discards that card, then draws a card.", Revealing
+Eye; `<who> reveals hand and
 discarding of that color card` after `choose color`: "Target player
 reveals their hand and you choose a card of that color from it. That
 player discards that card.", the color chosen as it resolves; `look at
@@ -4375,7 +4392,10 @@ by a permanent whose card refers to "exiled with it", the card is
 linked to it, CR 607.2a), `<who> reveals hand
 exiling nonland card from graveyard or hand` ("Target opponent reveals
 their hand. You choose a nonland card from that player's graveyard or
-hand and exile it."), `transform
+hand and exile it."; `from hand or graveyard`: "You choose a nonland card
+from it or a card from their graveyard. Exile that card.", Agonizing
+Remorse: the filter judges the hand only, any graveyard card may be
+chosen), `transform
 this`,
 `add {B}{B}` / `add any` ("Add {B}{B}.", "Add one mana of any color."; an
 activated ability that only adds mana is a mana ability and resolves at
@@ -4566,7 +4586,19 @@ to hand that card then`: "Search your library for a card and put that
 card into your hand. If this spell was cast from a graveyard, instead
 search your library for two cards and put those cards into your hand.
 Then shuffle."; with `reveal`, "..., reveal it, and put it into your
-hand."), and `put instead` closing a trailing `instead` search that only
+hand."; `search up to 2 basic land card reveal to battlefield tapped and
+hand that card unshuffled; shuffle then scry 1`: "Search your library for
+up to two basic land cards, reveal those cards, and put one onto the
+battlefield tapped and the other into your hand. Shuffle, then scry 1.",
+Peregrination; `search Equipment card to battlefield unshuffled, then
+attach that card to chosen creature you control, then shuffle`: "Search
+your library for an Equipment card, put it onto the battlefield, attach
+it to a creature you control, then shuffle.", Stonehewer Giant, the
+creature chosen as it resolves; a search's filter prints "a creature card
+with power or toughness 6 or greater" (Rootless Yew), "up to two creature
+and/or planeswalker cards" (Samut, the Tested), "any number of cards that
+have mana value 9" (Grozoth), "up to two land cards that each have a
+basic land type" (Slimefoot's Survey)), and `put instead` closing a trailing `instead` search that only
 changes where the card goes (`search Vehicle card reveal to hand
 unshuffled; if cast from graveyard, search Vehicle card reveal to
 battlefield put instead then`: "... If this spell was cast from a
@@ -4629,8 +4661,9 @@ exiled; the engine finds every such card, CR 701.19b; `exile any number
 same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
-each card exiled from their hand this way.", The End; of a card the
-resolution chose rather than a target, `exile 1 card from an opponent's
+each card exiled from their hand this way.", The End; `same name as
+that target 1` prints "as that card", the exiled target (Deicide); of a
+card the resolution chose rather than a target, `exile 1 card from an opponent's
 graveyard chosen; then exile any number same name as that exiled card
 from its controller zones then draws for each from hand` prints "exile a
 card from an opponent's graveyard. Then search its owner's graveyard,
@@ -4865,7 +4898,34 @@ cards of your library, then put one of them into your hand and the rest
 into your graveyard"; `dig 3 take card may top rest graveyard`: "You may
 put one of those cards back on top of your library. Put the rest into
 your graveyard.", the card kept stays on top (with `reword`, "You may put
-one of those cards on top of your library."); `revealing that card`
+one of those cards on top of your library."; with `short`, "Put up to one
+of them on top of your library and the rest on the bottom of your library
+in a random order." (Slimefoot's Survey), `reword short` "... and the rest
+on the bottom in a random order." (Nael, Avizoa Aeronaut); `take creature
+or land card may revealing top`: "You may reveal a creature or land card
+from among them and put it on top of your library." (Silhana Wayfinder));
+`you may dig 5 take basic land card may revealing top rest bottom`: "you
+may look at the top five cards of your library. If you do, reveal up to
+one basic land card from among them, then put that card on top of your
+library and the rest on the bottom in any order." (Fertile Thicket; `take
+any Ally card revealing top`: "reveal any number of Ally cards from among
+them, then put those cards on top of your library in any order and the
+rest on the bottom in any order", Munda; `take card top`: "If you do, put
+one of those cards on top of your library and the rest on the bottom of
+your library in any order.", Cream of the Crop); `take card may exile`
+without a filter: "You may exile one of those cards." (Nahiri's
+Warcrafting); `take with same name as permanent card may onto
+battlefield`: "You may put one of those cards onto the battlefield if it
+has the same name as a permanent." (Mitotic Manipulation: anyone's
+permanent); `dig 4 then take card ... reword`: "You look at the top four
+cards of your library, then put one of those cards into your hand ..."
+(Witness the Future, after another player's clause); `instead label
+"Spell mastery" take 2 if <condition>` prints the change as a paragraph
+of its own, "Spell mastery — If ..., put up to two creature cards from
+among the revealed cards into your hand instead of one." (Gather the
+Pack; with `onto battlefield`, "Ferocious — If ..., you may put two
+creature cards onto the battlefield instead of one.", See the Unwritten);
+`revealing that card`
 prints "put that card into your hand" ("put them" for several), `short`
 "Put one into your hand and the other ..."; `onto battlefield
 [tapped]` after `may`: onto the battlefield under your control instead of
@@ -5737,7 +5797,8 @@ do` then sees:
   not doing it
 - `discard 1 creature card chosen` ("discard a creature card")
 - `reveal any number green card in hand chosen` ("reveal any number of
-  green cards in your hand", CR 701.20a): the cards stay in the hand,
+  green cards in your hand", CR 701.20a; `from hand` prints "from your
+  hand", Sacellum Godspeaker): the cards stay in the hand,
   known to every player; `count where revealed this way` ("the number of
   cards revealed this way") and `count each revealed this way` ("for each
   card revealed this way") count them, also any the resolution has
@@ -6136,7 +6197,13 @@ You choose a nonland card from it and exile that card."; `exiling
 nonland card split`: "You choose a nonland card from it. Exile that
 card."; `exiling may nonland card split`: "You may choose a nonland card
 from it. If you do, exile that card." (Severance Priest; the controller
-may choose none); `... split until this leaves`: "Exile that card until this
+may choose none); `exiling card split they exile`: "You choose a card
+from it. That player exiles that card." (Ghastlord of Fugue; with `may`,
+"You may choose a nonland card from it. If you do, that player exiles
+that card.", Specter's Shriek); a mana value in the filter prints after
+"from it" (`exiling with mana value 3 or greater card`: "You choose a
+card from it with mana value 3 or greater and exile that card.",
+Transgress the Mind); `... split until this leaves`: "Exile that card until this
 creature leaves the battlefield.", CR 610.3: linked to the creature, it
 returns to its owner's hand when the creature leaves, and nothing is
 exiled if the creature has already left; `reveals hand and exiling
@@ -6200,7 +6267,7 @@ durations are impulse's; `may play that card
 remains`: "You may play that card for as long as it remains exiled.") lets
 the controller play or cast the resolution's card from exile, also after
 `exile target ... card from your graveyard` and `that player exiles 1 card
-from hand` (the card they chose; Fiend of the Shadows); after `exile top 1 card` (of your library), `if it is land card, ...` and `otherwise, ...` read the exiled card (Bruse Tarl: "Exile the top card of your library. If it's a land card, create a 2/2 white Ox creature token. Otherwise, you may cast it until the end of your next turn.", `... otherwise, may cast it next turn`). `may cast target Zombie creature card from
+from hand` (the card they chose; Fiend of the Shadows); after `exile top 1 card` (of your library, or `of target player`: Scrib Nibblers), `if it is land card, ...` and `otherwise, ...` read the exiled card (Bruse Tarl: "Exile the top card of your library. If it's a land card, create a 2/2 white Ox creature token. Otherwise, you may cast it until the end of your next turn.", `... otherwise, may cast it next turn`). `may cast target Zombie creature card from
 your graveyard this turn` ("You may cast target Zombie creature card from
 your graveyard this turn.", Zul Ashur; `may play target ...` for "play")
 gives the same permission for the targeted cards where they are, in a
@@ -6267,7 +6334,10 @@ hand`, `put that card into hand`, `put it into graveyard` (`put that card
 into graveyard of that player`: "into that player's graveyard", after
 looking at another player's library; `into graveyard of their`: "into
 their graveyard", Draugr Thought-Thief), `put it onto
-battlefield [tapped]` (under your control, CR 110.2a), `put it on bottom of
+battlefield [tapped]` (under your control, CR 110.2a; `... onto battlefield
+under your control` prints so, Druidic Satchel), `put the nonland card
+...` / `put the creature card ...` ("the nonland card", the card revealed
+until, Explosive Revelation), `put it on bottom of
 library`, and for every revealed card still in the library `put all
 revealed into hand` ("put all cards revealed this way into your hand"),
 `put all other revealed into graveyard` ("all other cards revealed this

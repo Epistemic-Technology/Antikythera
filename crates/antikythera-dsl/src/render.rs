@@ -5417,7 +5417,15 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         && mv.is_empty()
         && let Some((cmp, n)) = g.power.take()
     {
-        mv = format!(" with power {n}{}", cmp_words(cmp));
+        // "creature card with power or toughness 6 or greater" (Rootless
+        // Yew).
+        if g.status.pt_either {
+            g.toughness = None;
+            g.status.pt_either = false;
+            mv = format!(" with power or toughness {n}{}", cmp_words(cmp));
+        } else {
+            mv = format!(" with power {n}{}", cmp_words(cmp));
+        }
     }
     // "creature card with toughness 2 or less" (Recruiter of the Guard).
     if g.or.is_none()
@@ -11359,6 +11367,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 CardWords::TheRevealed => "the revealed cards",
                 CardWords::TheRest => "the rest",
                 CardWords::OtherRevealed => "all other cards revealed this way",
+                CardWords::TheNonland => "the nonland card",
+                CardWords::TheCreature => "the creature card",
                 CardWords::ExiledUnlessCast => {
                     return Clause::imperative(
                         "put the exiled card into your hand if it wasn't cast this way".to_string(),
@@ -11387,8 +11397,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Some(player) if *player != Recipient::You => "their",
                 _ => "your",
             };
-            let many = !matches!(what, CardWords::It | CardWords::ThatCard);
+            let many = !matches!(
+                what,
+                CardWords::It | CardWords::ThatCard | CardWords::TheNonland | CardWords::TheCreature
+            );
             let dest = match to {
+                // "onto the battlefield under your control" (Druidic
+                // Satchel).
+                CardDest::Battlefield { tapped } if *their => format!(
+                    "onto the battlefield{} under your control",
+                    if *tapped { " tapped" } else { "" }
+                ),
                 CardDest::Hand => format!("into {whose} hand"),
                 CardDest::Graveyard if *that_player => "into that player's graveyard".to_string(),
                 CardDest::Graveyard if *their => "into their graveyard".to_string(),
@@ -11883,9 +11902,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ));
             }
             if *exile {
-                let f = filter.clone().unwrap_or_default();
-                let w = card_filter_a(&f, ctx.card);
                 let may = if *optional { "You may exile" } else { "Exile" };
+                // "You may exile one of those cards." (Nahiri's
+                // Warcrafting).
+                let Some(f) = filter else {
+                    return Clause::imperative(format!(
+                        "{head}. {may} one of those cards. Put {}",
+                        rest("the rest")
+                    ));
+                };
+                let w = card_filter_a(f, ctx.card);
                 return Clause::imperative(format!(
                     "{head}. {may} {w} from among them. Put {}",
                     rest("the rest")
@@ -12031,6 +12057,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .clone()
                     .unwrap_or_else(|| "one of those cards".to_string());
                 let may = if *optional { "You may put" } else { "Put" };
+                // "You may reveal a creature or land card from among them and
+                // put it on top of your library." (Silhana Wayfinder).
+                if *revealing && *optional && filter.is_some() && *take == 1 && !*then {
+                    return Clause::imperative(format!(
+                        "{head}. You may reveal {w} from among them and put it on top of your library. Put {}",
+                        rest("the rest")
+                    ));
+                }
+                // `short`: "Put up to one of them on top of your library and
+                // the rest on the bottom of your library in a random order."
+                // (Slimefoot's Survey); `short reword`: "... and the rest on
+                // the bottom in a random order." (Nael, Avizoa Aeronaut).
+                if *short && *optional && filter.is_none() && *take == 1 && !*then {
+                    let rest = if *reword {
+                        rest("the rest").replace(" on the bottom of your library", " on the bottom")
+                    } else {
+                        rest("the rest")
+                    };
+                    return Clause::imperative(format!(
+                        "{head}. Put up to one of them on top of your library and {rest}"
+                    ));
+                }
                 // `reword`: "on top of your library" (Voda Sea Scavenger).
                 let back = if *reword { "" } else { "back " };
                 // "look at the top four cards of your library, then put up
@@ -12074,6 +12122,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         .replacen(" card", " cards", 1);
                     return Clause::imperative(format!(
                         "{head}. Put all {plural} revealed this way {field} and {}",
+                        rest("the rest")
+                    ));
+                }
+                // "You may put one of those cards onto the battlefield if it
+                // has the same name as a permanent." (Mitotic Manipulation).
+                if *optional
+                    && *take == 1
+                    && !*shuffle
+                    && !*then
+                    && let Some(w) = what.as_deref()
+                    && let Some(kind) = w.strip_prefix("a card with the same name as ")
+                {
+                    let kind = kind.replace("a noninstant, nonsorcery permanent", "a permanent");
+                    return Clause::imperative(format!(
+                        "{head}. You may put one of those cards {field} if it has the same name as {kind}. Put {}",
                         rest("the rest")
                     ));
                 }
@@ -12264,6 +12327,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if let Some(c) = b.get_mut(0..1) {
                     c.make_ascii_lowercase();
                 }
+                // `then ... reword` after another player's clause: "You look
+                // at the top four cards of your library, then put one of
+                // those cards into your hand ..." (Witness the Future).
+                let head = if *reword && filter.is_none() {
+                    format!("you {head}")
+                } else {
+                    head
+                };
                 return Clause::imperative(dig_shuffle_fix(format!("{head}, then {b}")));
             }
             Clause::imperative(dig_shuffle_fix(format!("{head}. {body}")))
@@ -13689,6 +13760,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // graveyard onto the battlefield under your control tapped
                 // and attacking".
                 format!("put {o} onto the battlefield under your control{tapped}")
+            } else if from_graveyard && *put {
+                // "Put this card from your graveyard onto the battlefield
+                // transformed." (Startled Awake).
+                format!("put this card from your graveyard onto the battlefield{tapped}")
             } else if from_graveyard {
                 format!("return this card from your graveyard to the battlefield{tapped}")
             } else if let Recipient::TargetAnd(t, _) = what
@@ -13713,6 +13788,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "<source> and <target>".
                 let t = o.rsplit_once(" and ").map_or(o.as_str(), |(_, t)| t);
                 format!("return this card and {t} to the battlefield{tapped}")
+            } else if *put
+                && !*under_you
+                && o.starts_with("all ")
+                && o.contains(" exiled with ")
+                && matches!(ctx.trigger, Some(Trigger::Dies(TriggerObj::This)))
+            {
+                // "When this creature dies, put all cards exiled with it
+                // onto the battlefield." (Underworld Sentinel).
+                let o = o.replacen(
+                    &format!(" exiled with {}", this_ref(ctx.card)),
+                    " exiled with it",
+                    1,
+                );
+                format!("put {o} onto the battlefield{tapped}")
             } else if others || (*put && *under_you) {
                 format!("put {o} onto the battlefield{tapped} under your control")
             } else if *put && yours {
@@ -14133,6 +14222,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.target_mentioned[*i] = true;
                     format!("that {}", target_noun(&ctx.targets[*i]))
                 }
+                // `same name as that target 1`: "that card", the exiled
+                // target (Deicide: "If the exiled card is a God card, ...").
+                Recipient::ThatTarget(i) if *i < ctx.targets.len() => {
+                    ctx.target_mentioned[*i] = true;
+                    "that card".to_string()
+                }
                 other => ctx.obj(*other),
             };
             let how = if *any { "any number of" } else { "all" };
@@ -14145,7 +14240,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // owner's graveyard, hand, and library for any number of cards
             // with that name" (Deadly Cover-Up): the card the resolution
             // chose, not a target.
-            if !matches!(what, Recipient::Target(_)) {
+            if !matches!(what, Recipient::Target(_) | Recipient::ThatTarget(_)) {
                 return Clause::imperative(format!(
                     "search its owner's graveyard, hand, and library for {how} cards with that name and exile them. {then}"
                 ));
@@ -15455,6 +15550,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("put {o} into {whose} library {} from the top", ordinal(*n))
                     }
                     P::Shuffle => format!("shuffle {o} into {whose} library"),
+                    // "Put up to four target cards from your graveyard on
+                    // the bottom of your library in any order." (Bow of
+                    // Nylea).
+                    _ if any_order || matches!(what, Recipient::Targets(_, n) if *n > 1) => {
+                        format!("put {o} on the bottom of {whose} library in any order")
+                    }
                     _ => format!("put {o} on the bottom of {whose} library"),
                 });
             }
@@ -16033,13 +16134,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             plural(*draw, "card"),
             count_words(*discard, "one")
         )),
-        Effect::ExileFromGraveyardOrHand { who, filter } => {
+        Effect::ExileFromGraveyardOrHand {
+            who,
+            filter,
+            hand_only,
+        } => {
             let what = if *filter == Filter::default() {
                 "a card".to_string()
             } else {
                 with_article(&format!("{} card", card_filter_phrase(filter, ctx.card)))
             };
             let s = ctx.subj(*who);
+            // "You choose a nonland card from it or a card from their
+            // graveyard. Exile that card." (Agonizing Remorse).
+            if *hand_only {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand. You choose {what} from it or a card from their graveyard. Exile that card",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             Clause::with_subject(
                 *who,
                 s,
@@ -16058,6 +16175,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             look,
             may,
             reveal: None,
+            words,
             ..
         } => {
             let what = match filter {
@@ -16101,19 +16219,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ),
                 );
             }
+            // "You choose a card from it with mana value 3 or greater and
+            // exile that card." (Transgress the Mind).
+            let (what, after) = chosen_mv_after(what);
+            // "That player exiles that card." (Ghastlord of Fugue; "If you
+            // do, that player exiles that card.", Specter's Shriek).
+            let they = *words == crate::ast::HandWords::TheyExile;
             let exile = if *joined {
                 format!(" and exile that card{until}")
             } else if *may {
                 // "You may choose a nonland card from it. If you do, exile
                 // that card." (Severance Priest).
+                let then = if they {
+                    "that player exiles"
+                } else {
+                    "exile"
+                };
                 return Clause::with_subject(
                     *who,
                     s,
                     format!(
-                        "{} their hand. You may choose {what} from it. If you do, exile that card{until}",
+                        "{} their hand. You may choose {what} from it{after}. If you do, {then} that card{until}",
                         ctx.verb(*who, "reveals", "reveal")
                     ),
                 );
+            } else if they {
+                ". That player exiles that card".to_string()
             } else {
                 format!(". Exile that card{until}")
             };
@@ -16121,7 +16252,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 *who,
                 s,
                 format!(
-                    "{} their hand. You choose {what} from it{exile}",
+                    "{} their hand. You choose {what} from it{after}{exile}",
                     ctx.verb(*who, "reveals", "reveal")
                 ),
             )
@@ -16196,6 +16327,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             look,
             and_choose,
             top,
+            words,
             ..
         } => {
             let what = match filter {
@@ -16214,17 +16346,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // less." (Inquisition of Kozilek): the qualifier after "it".
             // "a nonland card with mana value X or less from it" (Venarian
             // Glimmer) keeps an X before "from it".
-            let (what, after) = match what.split_once(" with mana value ") {
-                Some((w, mv)) if mv.starts_with("X ") => match mv.strip_suffix(" card") {
-                    Some(mv) => (format!("{w} card with mana value {mv}"), String::new()),
-                    None => (what.clone(), String::new()),
-                },
-                Some((w, mv)) => match mv.strip_suffix(" card") {
-                    Some(mv) => (format!("{w} card"), format!(" with mana value {mv}")),
-                    None => (w.to_string(), format!(" with mana value {mv}")),
-                },
-                None => (what, String::new()),
-            };
+            let (what, after) = chosen_mv_after(what);
             let choose = match (*look, *may) {
                 // "Look at target player's hand and choose a card from it."
                 (true, false) => format!(" and choose {what} from it{after}."),
@@ -16254,6 +16376,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     s,
                     format!(
                         "{} their hand and you choose {what} from it{after}. That player discards that card",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
+            // "target player reveals their hand, you choose a nonland card
+            // from it, then that player discards that card" (River's Grasp).
+            if *words == crate::ast::HandWords::Joined && !*may {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand, you choose {what} from it{after}, then that player discards that card",
                         ctx.verb(*who, "reveals", "reveal")
                     ),
                 );
@@ -16577,7 +16711,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     if one { "its" } else { "their" }
                 ),
                 ChooseAct::Discard => format!("discard {}", cards()),
-                ChooseAct::RevealFromHand => format!("reveal {} in your hand", cards()),
+                ChooseAct::RevealFromHand => format!(
+                    "reveal {} {} your hand",
+                    cards(),
+                    if *among_them { "from" } else { "in" }
+                ),
                 ChooseAct::HandToBottom => format!(
                     "put {} from your hand on the bottom of your library",
                     cards()
@@ -16837,6 +16975,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "put a creature card exiled this way onto the
                 // battlefield" (Anzrag's Rampage).
+                // "put a creature card from among them onto the battlefield
+                // under your control" (Lord of the Void).
+                ChooseAct::ExiledThisWayToBattlefield if *among_them => format!(
+                    "put {} from among them onto the battlefield under your control",
+                    cards()
+                ),
                 ChooseAct::ExiledThisWayToBattlefield => {
                     format!("put {} exiled this way onto the battlefield", cards())
                 }
@@ -17128,6 +17272,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(format!(
                     "{verb} {library} for {what} and put {pron} {place}. Then shuffle"
                 ));
+            }
+            // "each opponent may search their library for a creature card
+            // and put it onto the battlefield. Then each player who searched
+            // their library this way shuffles." (Boldwyr Heavyweights): an
+            // opponent who declines doesn't search, so doesn't shuffle.
+            if *old
+                && *may
+                && !*reveal
+                && one
+                && *who == Some(Recipient::EachOpponent)
+                && let antikythera_core::card::SearchTo::Battlefield { tapped } = to
+            {
+                let s = ctx.subj(Recipient::EachOpponent);
+                return Clause::with_subject(
+                    Recipient::EachOpponent,
+                    s,
+                    format!(
+                        "may search their library for {what} and put {pron} onto the battlefield{}. Then each player who searched their library this way shuffles",
+                        if *tapped { " tapped" } else { "" }
+                    ),
+                );
             }
             let mut text = format!("{verb} {library} for {what}, ");
             // "Target player searches ..., puts it onto the battlefield
@@ -20217,6 +20382,62 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 return search_more_text(&e, ctx);
             }
+            // "you may look at the top five cards of your library. If you
+            // do, reveal up to one basic land card from among them, then
+            // put that card on top of your library and the rest on the
+            // bottom in any order." (Fertile Thicket; Munda, Ambush Leader;
+            // Cream of the Crop).
+            if let [one] = inner.as_slice()
+                && let [
+                    Effect::Dig {
+                        count,
+                        filter,
+                        optional,
+                        take,
+                        top: true,
+                        revealing,
+                        then: false,
+                        shuffle: false,
+                        rest_graveyard: false,
+                        random: false,
+                        reveal_top: false,
+                        alt: None,
+                        ..
+                    },
+                ] = one.effects.as_slice()
+            {
+                let tail = match filter {
+                    None if *take == 1 && !*optional && !*revealing => Some(
+                        "put one of those cards on top of your library and the rest on the bottom of your library in any order"
+                            .to_string(),
+                    ),
+                    Some(f) if *revealing && *optional && *take == 1 => Some(format!(
+                        "reveal up to one {} from among them, then put that card on top of your library and the rest on the bottom in any order",
+                        cards_phrase(f, ctx.card, false)
+                    )),
+                    Some(f) if *revealing && *take == crate::ast::ANY_NUMBER => Some(format!(
+                        "reveal any number of {} from among them, then put those cards on top of your library in any order and the rest on the bottom in any order",
+                        cards_phrase(f, ctx.card, true)
+                    )),
+                    _ => None,
+                };
+                // ", where X is that creature's power" (Cream of the Crop).
+                let x = match count {
+                    Num::Count(i) => ctx
+                        .card
+                        .counts
+                        .get(usize::from(*i))
+                        .filter(|c| c.style == crate::ast::CountStyle::Where)
+                        .map(|c| format!(", where X is {}", count_phrase_in(&c.expr, ctx, false))),
+                    _ => Some(String::new()),
+                };
+                if let (Some(tail), Some(x)) = (tail, x) {
+                    return Clause::imperative(format!(
+                        "you may look at the top {} cards of your library{x}. If you do, {tail}",
+                        count_words(*count, "one")
+                    ));
+                }
+            }
             let body = sentences(inner, ctx);
             // "You may discard a card. When you do, ...".
             ctx.discarded_one = false;
@@ -20689,6 +20910,35 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
         return Clause::imperative(format!("{base}. {sentence}"));
     }
     let k = a.take.unwrap_or(*take);
+    // "Spell mastery — If there are two or more instant and/or sorcery
+    // cards in your graveyard, put up to two creature cards from among the
+    // revealed cards into your hand instead of one." (Gather the Pack);
+    // "Ferocious — If you control a creature with power 4 or greater, you
+    // may put two creature cards onto the battlefield instead of one." (See
+    // the Unwritten): a paragraph of its own.
+    if let Some(label) = &a.label
+        && let Some(f) = filter
+        && *take == 1
+        && k > 1
+        && k != crate::ast::ANY_NUMBER
+        && also.is_none()
+        && a.count.is_none()
+        && !a.all
+    {
+        let n = count_words(Num::N(k), "one");
+        let kind = cards_phrase(f, ctx.card, true);
+        let body = match onto {
+            Some(t) => format!(
+                "you may put {n} {kind} onto the battlefield{} instead of one",
+                if *t { " tapped" } else { "" }
+            ),
+            None => format!(
+                "put {}{n} {kind} from among the revealed cards into your hand instead of one",
+                if *optional { "up to " } else { "" }
+            ),
+        };
+        return Clause::imperative(format!("{base}.\n{label} — If {cond}, {body}"));
+    }
     // The cards taken instead: "two of those cards", "each of those cards",
     // "two creature and/or land cards", "any number of creature cards".
     let what = filter.as_ref().map(|f| {
@@ -21505,6 +21755,26 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
             "return this card to its owner's hand and up to one {kind} card milled this way to the battlefield under your control"
         );
     }
+    // "Search your library for an Equipment card, put it onto the
+    // battlefield, attach it to a creature you control, then shuffle."
+    // (Stonehewer Giant): an unshuffled search, the attach, and the
+    // shuffle as one series.
+    if s.effects.len() == 3
+        && matches!(
+            s.effects.as_slice(),
+            [
+                Effect::Search { .. },
+                Effect::Attach { .. },
+                Effect::Shuffle { .. }
+            ]
+        )
+        && let Some((head, rest)) =
+            text.split_once(" and put it onto the battlefield, then attach it to ")
+        && head.starts_with("search your library for ")
+        && let Some(to) = rest.strip_suffix(", then shuffle")
+    {
+        return format!("{head}, put it onto the battlefield, attach it to {to}, then shuffle");
+    }
     text
 }
 
@@ -22210,6 +22480,31 @@ fn mind_meld_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> Option<S
     ))
 }
 
+/// "You choose a nonland card from it with mana value 3 or less."
+/// (Inquisition of Kozilek): a chosen card's mana value printed after
+/// "from it" (returned second); "a nonland card with mana value X or less
+/// from it" (Venarian Glimmer) keeps an X before. A filter of only a mana
+/// value is "a card" (Appetite for Brains).
+fn chosen_mv_after(what: String) -> (String, String) {
+    match what.split_once(" with mana value ") {
+        Some((w, mv)) if mv.starts_with("X ") => match mv.strip_suffix(" card") {
+            Some(mv) => (
+                format!("{} card with mana value {mv}", w.trim_end()),
+                String::new(),
+            ),
+            None => (what.clone(), String::new()),
+        },
+        Some((w, mv)) => match mv.strip_suffix(" card") {
+            Some(mv) => (
+                format!("{} card", w.trim_end()),
+                format!(" with mana value {mv}"),
+            ),
+            None => (w.to_string(), format!(" with mana value {mv}")),
+        },
+        None => (what, String::new()),
+    }
+}
+
 #[allow(clippy::too_many_lines)] // one joining pass per pair of sentences
 fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
     let mut out = String::new();
@@ -22230,11 +22525,14 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
         // you do, that player discards that card, then draws a card."
         // (Oildeep Gearhulk): the discard and the "if you do" draw after
         // it are one sentence.
+        // "Target opponent reveals their hand. You may choose a nonland card
+        // from it. If you do, that player discards that card, then draws a
+        // card." (Revealing Eye) likewise.
         if let [
             Effect::DiscardChosen {
-                look: true,
                 may: true,
                 top: false,
+                reveal: None,
                 ..
             },
         ] = s.effects.as_slice()
@@ -28324,6 +28622,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OpponentLifeAtMost(n) => format!("an opponent has {n} or less life"),
         StaticCond::UnspentMana(n) => format!("you have {} or more unspent mana", number_word(*n)),
         StaticCond::MoreLifeThanOpponent => "you have more life than an opponent".to_string(),
+        // "if there are five basic land types among lands you control"
+        // (Nael, Avizoa Aeronaut): all of them, no "or more".
+        StaticCond::BasicLandTypes(5) => {
+            "there are five basic land types among lands you control".to_string()
+        }
         StaticCond::BasicLandTypes(n) => format!(
             "there are {} basic land types among lands you control",
             or_more(*n)
@@ -33720,11 +34023,13 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         SearchZones::HandOr { comma: false } => "your graveyard, hand and/or library",
         SearchZones::HandAnd => "your graveyard, hand, and library",
         SearchZones::HandLibrary => "your hand and/or library",
+        SearchZones::LibraryAnd => "your library and graveyard",
     };
     // "If you search your library this way, shuffle.": the library may go
     // unsearched.
-    let maybe_library =
-        (*graveyard && m.zones != SearchZones::HandAnd) || m.zones == SearchZones::HandLibrary;
+    let maybe_library = (*graveyard
+        && !matches!(m.zones, SearchZones::HandAnd | SearchZones::LibraryAnd))
+        || m.zones == SearchZones::HandLibrary;
     let card_a = |f: &Filter, n: &Option<String>, ctx: &Ctx| match n {
         Some(n) => format!("a card named {}", n.replace('|', " or ")),
         None if f == &Filter::default() => "a card".to_string(),
@@ -33740,7 +34045,12 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
     } else {
         let mut all = vec![card_a(filter, name, ctx)];
         all.extend(m.slots.iter().map(|(f, n)| card_a(f, n, ctx)));
-        if name.is_some() || m.slots.iter().any(|(_, n)| n.is_some()) || m.and_or {
+        // "a card named Forest, a card named Brambleweft Behemoth, and a
+        // card named Nissa, Genesis Mage" in "your library and graveyard"
+        // (Nissa's Encouragement): each found.
+        if (name.is_some() || m.slots.iter().any(|(_, n)| n.is_some()) || m.and_or)
+            && !(m.zones == SearchZones::LibraryAnd && !m.and_or)
+        {
             all.join(" and/or ")
         } else if all.len() == 2 {
             all.join(" and ")
@@ -33845,7 +34155,15 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "... and put it onto the battlefield with X additional +1/+1
         // counters on it." (Vision Quest).
         let with = search_counters_text(Some(m), !plural);
-        if *reveal {
+        if *to == SearchTo::BattlefieldAndHand && *reveal {
+            // "Search your library for up to two basic land cards, reveal
+            // those cards, and put one onto the battlefield tapped and the
+            // other into your hand." (Peregrination: "Shuffle, then scry
+            // 1." after it).
+            format!(
+                "{head}, reveal those cards, and put one onto the battlefield tapped and the other into your hand"
+            )
+        } else if *reveal {
             format!("{head}, reveal {pron}, and put {it} {}{with}", place(*to))
         } else {
             format!("{head} and put {it} {}{with}", place(*to))
@@ -33938,7 +34256,9 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
             SearchWording::OfThem | SearchWording::Rest => "(unsupported)".to_string(),
             // "Reveal those cards, put them into your hand, then shuffle."
             _ if m.wording == SearchWording::Sentence
-                || (!m.slots.is_empty() && name.is_none() && !m.and_or) =>
+                || (!m.slots.is_empty()
+                    && (name.is_none() || m.zones == SearchZones::LibraryAnd)
+                    && !m.and_or) =>
             {
                 if *reveal {
                     format!(
@@ -33965,6 +34285,12 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{head}, reveal {pron}, put {pron} {}, then shuffle",
                         place(*to)
                     )
+                } else if *old {
+                    // `... to battlefield then`: "search your graveyard,
+                    // hand, and library for a card named The Animus and put
+                    // it onto the battlefield, then shuffle" (Shaun &
+                    // Rebecca, Agents).
+                    format!("{head} and put {pron} {}, then shuffle", place(*to))
                 } else {
                     format!("{head}, put {pron} {}, then shuffle", place(*to))
                 }
@@ -34055,6 +34381,19 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
                 cards_phrase(alt, ctx.card, true)
             )
         }
+    } else if any
+        && let Some((cmp, n)) = filter.mana_value
+        && !filter.status.mana_value_x
+        && (Filter {
+            mana_value: None,
+            ..filter.clone()
+        }) == Filter::default()
+    {
+        // "any number of cards that have mana value 9" (Grozoth).
+        format!(
+            "any number of cards that have mana value {n}{}",
+            cmp_words(cmp)
+        )
     } else if any {
         format!("any number of {}", cards_phrase(filter, ctx.card, true))
     } else if filter.same.is_some() {
@@ -34091,6 +34430,17 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
         with_article(&cards_phrase(filter, ctx.card, false))
     } else if one {
         with_article(&format!("{} card", filter_phrase(filter, ctx.card, false)))
+    } else if filter.or.is_none() && filter.basic_land_type && filter.mana_value.is_none() {
+        // "up to two land cards that each have a basic land type"
+        // (Slimefoot's Survey).
+        let mut f = filter.clone();
+        f.basic_land_type = false;
+        format!(
+            "{}{} {} that each have a basic land type",
+            if *up_to { lead } else { "" },
+            count_words(*count, "a"),
+            cards_phrase(&f, ctx.card, true)
+        )
     } else if filter.or.is_none() && filter.mana_value.is_some() {
         // "up to two creature cards with mana value 1 or less": the
         // mana value after the noun.
@@ -34101,11 +34451,18 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
             cards_phrase(filter, ctx.card, true)
         )
     } else {
+        // "up to two creature and/or planeswalker cards" (Samut, the
+        // Tested): several cards of either type.
+        let p = filter_phrase(filter, ctx.card, false);
+        let p = if p.contains(" or ") && !p.contains(" or toughness") {
+            p.replacen(" or ", " and/or ", 1)
+        } else {
+            p
+        };
         format!(
-            "{}{} {} cards",
+            "{}{} {p} cards",
             if *up_to { lead } else { "" },
             count_words(*count, "a"),
-            filter_phrase(filter, ctx.card, false)
         )
     };
     match more.as_deref() {

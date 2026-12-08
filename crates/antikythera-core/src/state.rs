@@ -5841,9 +5841,12 @@ impl GameState {
         }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
+        // "if it has the same name as a permanent" (Mitotic Manipulation):
+        // anyone's permanent when the filter names no controller.
+        let anyone = g.who.is_none();
         self.battlefield.iter().any(|&x| {
             x != id
-                && self.objects[x].controller == o.controller
+                && (anyone || self.objects[x].controller == o.controller)
                 && self.characteristics(x).is_some_and(|cx| {
                     cx.def == c.def
                         && g.matches(x, o.controller, &cx, None, Some(o.controller))

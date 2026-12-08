@@ -1336,6 +1336,7 @@ impl Decompiler<'_> {
                             onto: if onto == bo { None } else { *onto },
                             end: false,
                             rest: false,
+                            label: None,
                         }));
                     }
                     out.push(Sentence::new(vec![d]));
@@ -2016,12 +2017,15 @@ impl Decompiler<'_> {
                 draw: *draw,
                 discard: *discard,
             },
-            CoreEffect::ExileFromGraveyardOrHand { who, filter } => {
-                Effect::ExileFromGraveyardOrHand {
-                    who: r(*who),
-                    filter: self.filter(filter),
-                }
-            }
+            CoreEffect::ExileFromGraveyardOrHand {
+                who,
+                filter,
+                hand_only,
+            } => Effect::ExileFromGraveyardOrHand {
+                who: r(*who),
+                filter: self.filter(filter),
+                hand_only: *hand_only,
+            },
             CoreEffect::DiscardChosen {
                 who,
                 filter,
@@ -2040,6 +2044,7 @@ impl Decompiler<'_> {
                 until: *until,
                 and_choose: false,
                 top: *top,
+                words: crate::ast::HandWords::Plain,
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
