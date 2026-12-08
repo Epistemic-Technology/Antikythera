@@ -164,6 +164,16 @@ scenario "morph return: no Bird, no turning face up" {
   assert battlefield A contains "face-down creature"
 }
 
+scenario "morph return: a face-down creature made a Bird returns itself" {
+  battlefield A: 4 "Island", "Plains"
+  hand A: "Raven Guild Initiate", "Shields of Velis Vel"
+  turn 1 A: cast "Raven Guild Initiate" face_down
+  turn 1 begin_combat A: cast "Shields of Velis Vel" targeting player A
+  turn 1 postcombat_main A: unmorph "Raven Guild Initiate"
+  run_to turn 1 end
+  assert hand A contains "Raven Guild Initiate"
+}
+
 scenario "buyback sacrifice: a land, and the spell returns to hand" {
   battlefield A: "Plains", "Forest"
   hand A: "Reaping the Rewards"

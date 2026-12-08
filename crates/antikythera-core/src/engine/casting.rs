@@ -4733,6 +4733,16 @@ impl GameState {
             (pick, None)
         };
         self.pay_other_costs(p, cost, id, sac, discard);
+        // The permanent may have paid for itself: a face-down creature
+        // that an effect makes a Bird, returned for "Morph—Return a Bird
+        // you control to its owner's hand." Nothing is left to turn up.
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield)
+        {
+            return;
+        }
         self.turn_face_up(id, true);
         self.log_event(crate::card::TurnEvent::TurnedFaceUp, p, 1);
     }
