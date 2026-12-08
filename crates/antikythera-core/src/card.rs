@@ -8239,6 +8239,10 @@ pub enum Effect {
     /// matching `filter` is put into its owner's hand, together.
     GraveyardToHand {
         filter: ObjFilter,
+        /// "Each player returns all creature cards from their graveyard to
+        /// their hand." (Empty the Catacombs): every player's graveyard,
+        /// not only the controller's.
+        each_player: bool,
     },
     /// Cloak (CR 701.58a): the top card of `of`'s library is put onto the
     /// battlefield face down under the controller's control as a 2/2
@@ -8288,6 +8292,10 @@ pub enum Effect {
     GiveControl {
         of: Recipient,
         to: Recipient,
+        /// "Each player gains control of all nontoken permanents they own."
+        /// (Brooding Saurian): each object goes to its owner instead, if
+        /// that owner is among the players `to` names.
+        to_owners: bool,
     },
     /// "Exchange life totals with target opponent" (CR 701.12c): the
     /// controller and the first player `with` names each gain or lose the
@@ -17183,9 +17191,20 @@ impl CardPool {
                     if matches!(self.condition(i), StaticCondition::TriggerIs(f) if f.status.underpaid)))
         });
         flags.set(DefFlags::UNDERPAID_WATCH, underpaid);
+        // "Other creatures you control enter with an additional +1/+1
+        // counter on them for each mana from a Treasure spent to cast them."
+        // (Kalain, Reclusive Painter): other spells' Treasure mana.
+        let others_treasure = def
+            .counts
+            .iter()
+            .any(|c| matches!(c, CountExpr::SpentTreasure))
+            && def
+                .abilities
+                .iter()
+                .any(|a| matches!(a, AbilityDef::Replacement(..)));
         flags.set(
             DefFlags::SPENT_WATCH,
-            reads_that || mana_from || self.watches_spent(&def.abilities),
+            reads_that || mana_from || others_treasure || self.watches_spent(&def.abilities),
         );
         // "Enchanted creature ... can only attack alone" (Errantry): a
         // granted attack restriction counts its source in

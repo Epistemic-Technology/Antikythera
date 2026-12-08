@@ -1317,9 +1317,16 @@ impl GameState {
                 .map_or(0, |(c, d)| {
                     c.times_kicked(self.pool.get(d).kicker2.is_some()) as usize
                 }),
+            // Another creature entering under a replacement of the source
+            // ("Other creatures you control enter with an additional +1/+1
+            // counter on them for each mana from a Treasure spent to cast
+            // them.", Kalain): the entering creature's spell.
             CountExpr::SpentTreasure => {
-                self.spent_on(ctx.source)
-                    .count(crate::card::SpentKind::Treasure) as usize
+                let of = match (ctx.counts, ctx.trigger_obj) {
+                    (Some(_), Some(t)) => t,
+                    _ => ctx.source,
+                };
+                self.spent_on(of).count(crate::card::SpentKind::Treasure) as usize
             }
             CountExpr::SpentCave => usize::from(self.spent_on(ctx.source).cave),
             CountExpr::SpentSnow => usize::from(self.spent_on(ctx.source).snow),
@@ -23887,12 +23894,17 @@ impl GameState {
                     }
                 }
             }
-            Effect::GiveControl { of, to } => {
+            Effect::GiveControl { of, to, to_owners } => {
                 ctx.did = false;
-                let Some(p) = self.recipients(ctx, *to).into_iter().find_map(|t| match t {
-                    Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                    _ => None,
-                }) else {
+                let players: Vec<PlayerId> = self
+                    .recipients(ctx, *to)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                    .collect();
+                let Some(&first) = players.first() else {
                     return;
                 };
                 let mut given = false;
@@ -23900,6 +23912,17 @@ impl GameState {
                 for t in self.recipients(ctx, *of) {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
+                    };
+                    // CR 613.1b: "each player gains control of all
+                    // permanents they own": each to its owner.
+                    let p = if *to_owners {
+                        let owner = self.objects[id].owner;
+                        if !players.contains(&owner) {
+                            continue;
+                        }
+                        owner
+                    } else {
+                        first
                     };
                     if self.objects[id].controller == p {
                         continue;
@@ -24446,15 +24469,24 @@ impl GameState {
                 // CR 702.189b: a firebending ability resolved.
                 self.note_bend(ctx.controller, crate::card::KeywordAction::Firebend);
             }
-            Effect::GraveyardToHand { filter } => {
+            Effect::GraveyardToHand {
+                filter,
+                each_player,
+            } => {
                 // "Return all instant and sorcery cards from your graveyard
                 // to your hand.": the matching cards, as one event.
                 let filter = &*self.chosen_filter(filter, ctx);
-                let cards: Vec<ObjId> = self
-                    .player(ctx.controller)
-                    .graveyard
+                // "Each player returns all creature cards from their
+                // graveyard to their hand.": every graveyard, starting with
+                // the controller's (a card goes to its owner's hand).
+                let players: SmallVec<[PlayerId; 4]> = if *each_player {
+                    self.players_in_game().collect()
+                } else {
+                    smallvec::smallvec![ctx.controller]
+                };
+                let cards: Vec<ObjId> = players
                     .iter()
-                    .copied()
+                    .flat_map(|p| self.player(*p).graveyard.iter().copied())
                     .filter(|id| {
                         let o = &self.objects[*id];
                         let c = self.base_characteristics(o);

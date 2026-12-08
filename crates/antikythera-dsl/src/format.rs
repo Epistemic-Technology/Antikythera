@@ -720,12 +720,15 @@ impl Fmt {
                 )
             }
             Recipient::OneExiledWith(i, it) => {
-                let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                let mut f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
+                // `1 card you own exiled with this` (Endless Horizons).
+                let own = std::mem::take(&mut f.status.you_own);
                 let noun = if f == Filter::default() {
                     "card".to_string()
                 } else {
                     format!("{} card", filter(&f))
                 };
+                let noun = if own { format!("{noun} you own") } else { noun };
                 match it {
                     crate::ast::ExiledWord::This => format!("1 {noun} exiled with this"),
                     crate::ast::ExiledWord::It => format!("1 {noun} exiled with it"),
@@ -3128,10 +3131,16 @@ impl Fmt {
                 "you gain control of {} indefinitely",
                 self.recipient(*of, t)
             ),
-            Effect::GiveControl { of, to, untap } => format!(
-                "{} gains control of {}{}",
+            Effect::GiveControl {
+                of,
+                to,
+                untap,
+                they_own,
+            } => format!(
+                "{} gains control of {}{}{}",
                 self.recipient(*to, t),
                 self.recipient(*of, t),
+                if *they_own { " they own" } else { "" },
                 if *untap { " and untaps it" } else { "" }
             ),
             Effect::GraveyardToBattlefield {
@@ -3188,12 +3197,19 @@ impl Fmt {
             ),
             // `return all card ...`: any card (an empty filter would
             // print "permanent").
-            Effect::GraveyardToHand { filter: f } if *f == Filter::default() => {
+            Effect::GraveyardToHand {
+                filter: f,
+                each_player: true,
+            } => format!(
+                "each player returns all {} card from their graveyard to hand",
+                filter(f)
+            ),
+            Effect::GraveyardToHand { filter: f, .. } if *f == Filter::default() => {
                 "return all card from your graveyard to hand".to_string()
             }
             // `return all creature card from your graveyard put there from
             // battlefield this turn to hand` (the condition after the zone).
-            Effect::GraveyardToHand { filter: f } if f.status.put_there_this_turn => {
+            Effect::GraveyardToHand { filter: f, .. } if f.status.put_there_this_turn => {
                 format!("return all {} to hand", put_there_group(f, filter))
             }
             Effect::GraveyardToBattlefield {
@@ -3207,7 +3223,7 @@ impl Fmt {
                 put_there_group(f, filter),
                 if *tapped { " tapped" } else { "" }
             ),
-            Effect::GraveyardToHand { filter: f } => {
+            Effect::GraveyardToHand { filter: f, .. } => {
                 format!("return all {} card from your graveyard to hand", filter(f))
             }
             Effect::GraveyardToBattlefield {

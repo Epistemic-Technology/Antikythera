@@ -5476,8 +5476,12 @@ impl Compiler<'_> {
                     each_player_not_this_way: *each_player,
                 });
             }
-            Effect::GraveyardToHand { filter } => out.push(CoreEffect::GraveyardToHand {
+            Effect::GraveyardToHand {
+                filter,
+                each_player,
+            } => out.push(CoreEffect::GraveyardToHand {
                 filter: self.filter(filter),
+                each_player: *each_player,
             }),
             Effect::CloakTop => out.push(CoreEffect::CloakTop {
                 of: CoreRecipient::You,
@@ -5561,10 +5565,16 @@ impl Compiler<'_> {
             Effect::ExchangeLife { with } => {
                 out.push(CoreEffect::ExchangeLife { with: r(*with) });
             }
-            Effect::GiveControl { of, to, untap } => {
+            Effect::GiveControl {
+                of,
+                to,
+                untap,
+                they_own,
+            } => {
                 out.push(CoreEffect::GiveControl {
                     of: r(*of),
                     to: r(*to),
+                    to_owners: *they_own,
                 });
                 if *untap {
                     out.push(CoreEffect::Untap { to: r(*of) });

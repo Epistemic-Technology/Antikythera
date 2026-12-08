@@ -9101,6 +9101,10 @@ pub enum Effect {
         /// gains control of this artifact and untaps it" (Contested Game
         /// Ball): the permanent is untapped after.
         untap: bool,
+        /// `each player gains control of all nontoken permanent they own`:
+        /// "Each player gains control of all nontoken permanents they own."
+        /// (Brooding Saurian; CR 613.1b): each permanent goes to its owner.
+        they_own: bool,
     },
     /// `exchange life totals with target opponent` (CR 701.12c); a
     /// following `if you do,` prints "If you lost life this way, ...".
@@ -9176,6 +9180,11 @@ pub enum Effect {
     /// hand."
     GraveyardToHand {
         filter: Filter,
+        /// `each player returns all creature card from their graveyard to
+        /// hand`: "Each player returns all creature cards from their
+        /// graveyard to their hand." (Empty the Catacombs): every
+        /// player's graveyard, each card to its owner's hand.
+        each_player: bool,
     },
     /// `recruit` (CR 701.70a): "Recruit." `you recruit` prints "you
     /// recruit" (after a trigger naming another player).

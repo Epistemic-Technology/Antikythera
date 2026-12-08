@@ -70,6 +70,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         group_named: false,
         counted_group: None,
         those_targets: None,
+        controller_named: None,
         delayed_attackers: false,
         or_spell: false,
         subject: None,
@@ -1016,6 +1017,10 @@ struct P {
     /// those targets ("Untap those creatures. They gain haste until end
     /// of turn.", Molten Primordial).
     those_targets: Option<(usize, usize)>,
+    /// The target whose controller `controller of that target N` last
+    /// named in this ability: `that player` after it is that controller
+    /// (Sarkhan the Mad).
+    controller_named: Option<usize>,
     /// Inside a delayed trigger on players being attacked: `those
     /// creatures` there are the attackers, not an earlier group.
     delayed_attackers: bool,
@@ -3162,6 +3167,7 @@ impl P {
     #[allow(clippy::too_many_lines)]
     fn ability(&mut self) -> R<Ability> {
         self.targets.clear();
+        self.controller_named = None;
         self.kicked_targets = None;
         self.kicked_instead = None;
         self.votes.clear();
@@ -12080,6 +12086,14 @@ impl P {
                     each_player: true,
                 });
             }
+            // `each player returns all creature card from their graveyard
+            // to hand` (Empty the Catacombs).
+            if self.eat_words(&["card", "from", "their", "graveyard", "to", "hand"]) {
+                return Ok(Effect::GraveyardToHand {
+                    filter,
+                    each_player: true,
+                });
+            }
             self.pos = at;
         }
         // "When you win the flip, ..." / "When you lose the flip, ..."
@@ -13147,11 +13161,16 @@ impl P {
                     // "Target opponent gains control of target permanent
                     // you control.": another player, indefinitely.
                     if subject != Recipient::You {
+                        // "Each player gains control of all permanents they
+                        // own." (The Fall of Lord Konda).
+                        let they_own =
+                            subject == Recipient::EachPlayer && self.eat_words(&["they", "own"]);
                         let untap = self.eat_words(&["and", "untaps", "it"]);
                         return Ok(Effect::GiveControl {
                             of,
                             to: subject,
                             untap,
+                            they_own,
                         });
                     }
                     // "You gain control of those creatures." (Riches): for
@@ -13161,6 +13180,7 @@ impl P {
                             of,
                             to: subject,
                             untap: false,
+                            they_own: false,
                         });
                     }
                     // "Until end of turn, you gain control of target
@@ -17985,7 +18005,10 @@ impl P {
                     filter.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
                     self.expect_words(&["this", "turn", "to"])?;
                     if !each && self.eat_word("hand") {
-                        return Ok(Effect::GraveyardToHand { filter });
+                        return Ok(Effect::GraveyardToHand {
+                            filter,
+                            each_player: false,
+                        });
                     }
                     self.expect_word("battlefield")?;
                 } else {
@@ -17993,7 +18016,10 @@ impl P {
                     // from your graveyard to your hand." (Wisdom of Ages).
                     if !each && self.eat_words(&["card", "from", "your", "graveyard", "to", "hand"])
                     {
-                        return Ok(Effect::GraveyardToHand { filter });
+                        return Ok(Effect::GraveyardToHand {
+                            filter,
+                            each_player: false,
+                        });
                     }
                     self.expect_words(&["card", "from", "your", "graveyard", "to", "battlefield"])?;
                 }
@@ -22534,6 +22560,7 @@ impl P {
             group_named: self.group_named,
             counted_group: self.counted_group.clone(),
             those_targets: self.those_targets,
+            controller_named: self.controller_named,
             delayed_attackers: self.delayed_attackers,
             or_spell: false,
             subject: None,
@@ -22902,7 +22929,7 @@ impl P {
         }
         let at = self.pos;
         self.pos += 1;
-        let f = if self.at_word("card") {
+        let mut f = if self.at_word("card") {
             Filter::default()
         } else if let Ok(f) = self.filter() {
             f
@@ -22910,9 +22937,15 @@ impl P {
             self.pos = at;
             return Ok(None);
         };
-        let word = if self.eat_words(&["card", "used", "to", "craft"]) {
+        // `1 card you own exiled with this`: "a card you own exiled with
+        // this enchantment" (Endless Horizons).
+        let you_own = self.eat_words(&["card", "you", "own", "exiled", "with"]);
+        if you_own {
+            f.status.you_own = true;
+        }
+        let word = if !you_own && self.eat_words(&["card", "used", "to", "craft"]) {
             crate::ast::ExiledWord::Craft
-        } else if !self.eat_words(&["card", "exiled", "with"]) {
+        } else if !you_own && !self.eat_words(&["card", "exiled", "with"]) {
             self.pos = at;
             return Ok(None);
         } else if self.eat_word("it") {
@@ -23104,6 +23137,9 @@ impl P {
                 } else {
                     Recipient::TriggeringController { that: true }
                 });
+            }
+            if !the {
+                self.controller_named = Some(n - 1);
             }
             return Ok(if the {
                 Recipient::TheControllerOf(n - 1)
@@ -23697,6 +23733,16 @@ impl P {
             self.pos += 2;
             return Ok(Recipient::ThatTarget(self.targets.len() - 1));
         }
+        // "Target creature's controller sacrifices it, then that player
+        // creates a 5/5 red Dragon creature token with flying." (Sarkhan
+        // the Mad): the controller the clause before named.
+        if self.at_words(&["that", "player"])
+            && !self.in_trigger
+            && let Some(i) = self.controller_named
+        {
+            self.pos += 2;
+            return Ok(Recipient::ThatController(i));
+        }
         // "Destroy target artifact ... an opponent controls. That player may
         // search ..." (Boseiju, Who Endures): the opponent who controls the
         // last target, outside a trigger (where "that player" is the
@@ -24090,6 +24136,7 @@ impl P {
                         group_named: false,
                         counted_group: None,
                         those_targets: None,
+                        controller_named: None,
                         delayed_attackers: false,
                         or_spell: false,
                         subject: None,
