@@ -241,11 +241,26 @@ pub fn add_card(
     // A second `except` block (`except alt`, Ember Island Production): a
     // definition holding it, named `<card> (except alt)`, whose
     // exceptions `with exceptions alt` applies.
-    if let Some(x) = &card.except_alt {
+    // An Aura's or Equipment's `except` block, for a copy made by the
+    // ability it grants (Splinter Twin: "..., except it has haste."): a
+    // definition `<card> (except)` the same way, since the ability's
+    // source is the permanent it is attached to.
+    let granted_except = card.except.as_ref().filter(|_| {
+        card.subtypes
+            .iter()
+            .any(|s| s == "Aura" || s == "Equipment")
+    });
+    for (x, key) in [
+        (card.except_alt.as_ref(), "except alt"),
+        (granted_except, "except"),
+    ] {
+        let Some(x) = x else {
+            continue;
+        };
         let mut t = card.clone();
         t.kind = Kind::Token;
         t.display_name = Some(card.name.clone());
-        t.name = format!("{} (except alt)", card.name);
+        t.name = format!("{} ({key})", card.name);
         t.oracle_id = None;
         t.abilities.clear();
         t.faces.clear();
@@ -1579,6 +1594,7 @@ impl Compiler<'_> {
                     max_speed: g.max_speed,
                     alt_mana: g.mana.is_some(),
                     counter: g.counter,
+                    exile: g.exile,
                 },
             );
         }
@@ -5667,6 +5683,9 @@ impl Compiler<'_> {
                         return self.err("`with exceptions alt` needs an `except alt` block");
                     };
                     Some(x)
+                } else if *except && self.granting {
+                    // Splinter Twin: the granting card's exceptions.
+                    self.pool.lookup(&format!("{} (except)", self.card.name))
                 } else {
                     None
                 };
@@ -5754,7 +5773,10 @@ impl Compiler<'_> {
                 dest: *dest,
             }),
             Effect::ChangeTarget { what } => out.push(CoreEffect::ChangeTarget { what: r(*what) }),
-            Effect::NewTargets { what } => out.push(CoreEffect::NewTargets { what: r(*what) }),
+            Effect::NewTargets { what, how } => out.push(CoreEffect::NewTargets {
+                what: r(*what),
+                how: *how,
+            }),
             Effect::CounterUnlessPays {
                 to,
                 mana,
@@ -7871,7 +7893,9 @@ impl Compiler<'_> {
                         | CardWords::ExiledIfNotCast
                         | CardWords::ExiledOtherwise
                         | CardWords::ExiledIfNotCastThisWay => CardSet::ItUnlessCast,
-                        CardWords::RestOfExiled => CardSet::RestOfExiled,
+                        CardWords::RestOfExiled | CardWords::NotCastThisWay => {
+                            CardSet::RestOfExiled
+                        }
                     },
                     to: *to,
                     random: *random,

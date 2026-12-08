@@ -6055,9 +6055,15 @@ pub enum Effect {
     },
     /// "You may choose new targets for that spell" (CR 115.7d): the
     /// effect's controller may change any of the recipient spell's or
-    /// ability's targets to others legal for it.
+    /// ability's targets to others legal for it. `how` 1 is "you may
+    /// change any targets of" (CR 115.7c, each target kept or changed to
+    /// another legal one: the same choices); 2 is "you may change the
+    /// targets of" (CR 115.7a: unless every target is changed to another
+    /// legal target, none is).
     NewTargets {
         what: Recipient,
+        #[serde(default)]
+        how: u8,
     },
     /// "Counter target spell unless its controller pays {N}" (CR 701.5?):
     /// the controller may pay; if they do not, it is countered. An {X} in
@@ -12136,6 +12142,11 @@ pub struct GraveyardCast {
     /// permission enters with one.
     #[serde(default)]
     pub counter: bool,
+    /// "If you cast this card this way and it would be put into your
+    /// graveyard, exile it instead." (Glimpse the Cosmos): exiled as it
+    /// leaves the stack, as with flashback (CR 702.34a's wording aside).
+    #[serde(default)]
+    pub exile: bool,
 }
 
 /// "You may pay {1} and return a basic land you control to its owner's hand
@@ -17958,7 +17969,7 @@ impl Builder {
     #[must_use]
     pub fn graveyard_cast(mut self, cost: Cost, how: GraveyardCast) -> Self {
         self.0.flashback = Some(Box::new(cost));
-        self.0.retrace = true;
+        self.0.retrace = !how.exile;
         self.0.graveyard_cast = Some(Box::new(how));
         self
     }

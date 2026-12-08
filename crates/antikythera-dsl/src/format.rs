@@ -197,6 +197,9 @@ fn format_inner(card: &Card) -> String {
     }
     if let Some(g) = &card.graveyard_cast {
         let mut line = "  cast from graveyard".to_string();
+        if g.lead {
+            line.push_str(" first");
+        }
         if g.max_speed {
             line.push_str(" at max speed");
         } else if let Some(c) = &g.cond {
@@ -214,6 +217,9 @@ fn format_inner(card: &Card) -> String {
         }
         if g.counter {
             line.push_str(" enters with counter");
+        }
+        if g.exile {
+            line.push_str(" exile instead");
         }
         let _ = writeln!(out, "{line}");
     }
@@ -245,6 +251,15 @@ fn format_inner(card: &Card) -> String {
         }
         if x.token_noun {
             out.push_str("    noun token\n");
+        }
+        if x.pt_apart {
+            out.push_str("    pt apart\n");
+        }
+        if x.keywords_with {
+            out.push_str("    keywords with\n");
+        }
+        if x.if_legendary {
+            out.push_str("    if legendary\n");
         }
         if x.not_legendary && x.its_not {
             out.push_str("    its not legendary\n");
@@ -1663,6 +1678,7 @@ impl Fmt {
                 those,
                 the_exiled,
                 lesser,
+                among,
                 free,
                 play,
                 until,
@@ -1686,6 +1702,8 @@ impl Fmt {
                     "exiled cards"
                 } else if *lesser {
                     "own and lesser cards exiled this way"
+                } else if *among {
+                    "spells from among them"
                 } else {
                     "cards exiled this way"
                 },
@@ -1724,7 +1742,12 @@ impl Fmt {
                 }
                 .to_string();
                 match words {
-                    AmongWords::It => s.push_str("it"),
+                    AmongWords::It => {
+                        s.push_str("it");
+                        if let Some(f) = f {
+                            let _ = write!(s, " that is {} spell", filter(f));
+                        }
+                    }
                     AmongWords::ThatCard => s.push_str("that card"),
                     AmongWords::ExiledCard if *cost == AmongCost::Free => {
                         s.push_str("just exiled card");
@@ -2017,6 +2040,10 @@ impl Fmt {
                     CardWords::RestOfExiled => {
                         return "put rest of exiled cards into hand".to_string();
                     }
+                    CardWords::NotCastThisWay => {
+                        return "put exiled cards not cast this way on bottom of library random"
+                            .to_string();
+                    }
                 };
                 let d = match to {
                     CardDest::Hand => "into hand",
@@ -2058,6 +2085,7 @@ impl Fmt {
                 it,
                 choose,
                 choose_one,
+                choose_then,
                 from,
                 possessive,
                 this_way,
@@ -2112,6 +2140,9 @@ impl Fmt {
                 }
                 if *choose_one {
                     s.push_str(" one");
+                }
+                if *choose_then {
+                    s.push_str(" then");
                 }
                 if *this_way {
                     s.push_str(" this way");
@@ -3482,12 +3513,19 @@ impl Fmt {
                 if *times != Num::N(1) {
                     let _ = write!(s, " times {}", num(*times));
                 }
-                if *and_may {
+                if *and_may && *targets_at == crate::ast::NewTargetsAt::AndOne {
+                    s.push_str(" and new target");
+                } else if *and_may {
                     s.push_str(" and new targets");
                 } else if *new_targets {
+                    if *targets_at == crate::ast::NewTargetsAt::Additional {
+                        s.push_str(" additional");
+                    }
                     s.push_str(" new targets");
                     s.push_str(match targets_at {
-                        crate::ast::NewTargetsAt::Copy => "",
+                        crate::ast::NewTargetsAt::Copy
+                        | crate::ast::NewTargetsAt::AndOne
+                        | crate::ast::NewTargetsAt::Additional => "",
                         crate::ast::NewTargetsAt::IfYouDo => " if you do",
                         crate::ast::NewTargetsAt::Later => " later",
                     });
@@ -3555,7 +3593,12 @@ impl Fmt {
             Effect::ChangeTarget { what } => {
                 format!("change target of {}", self.recipient(*what, t))
             }
-            Effect::NewTargets { what } => {
+            Effect::NewTargets { what, how } if *how > 0 => format!(
+                "change {} targets of {}",
+                if *how == 1 { "any" } else { "the" },
+                self.recipient(*what, t)
+            ),
+            Effect::NewTargets { what, .. } => {
                 // A cast trigger's spell, as written (`that spell`).
                 if *what == Recipient::TriggeringObject {
                     "choose new targets for that spell".to_string()
@@ -6064,7 +6107,11 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
         s.push_str(" lands tapped");
     }
     if r.exile {
-        s.push_str(" exile instead");
+        s.push_str(match r.exile_words {
+            1 => " exile instead your",
+            2 => " exile instead this way",
+            _ => " exile instead",
+        });
     }
     if r.life {
         s.push_str(" pay life");

@@ -1693,7 +1693,11 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         s.push_str(". Each land played this way enters tapped");
     }
     if r.exile {
-        s.push_str(". If that spell would be put into a graveyard, exile it instead");
+        s.push_str(match r.exile_words {
+            1 => ". If that spell would be put into your graveyard, exile it instead",
+            2 => ". If a spell cast this way would be put into your graveyard, exile it instead",
+            _ => ". If that spell would be put into a graveyard, exile it instead",
+        });
     }
     if r.life {
         s.push_str(
@@ -3687,6 +3691,12 @@ impl<'a> Ctx<'a> {
             }
             Target::CreatureOfSubtype(sub) => format!("{sub} creatures"),
             Target::Filter(f) => filter_phrase(f, self.card, true),
+            // "any number of target instant and/or sorcery spells"
+            // (Display of Power).
+            Target::Spell(f) if f.and_or => format!(
+                "{} spells",
+                filter_phrase(f, self.card, false).replacen(" or ", " and/or ", 1)
+            ),
             Target::Spell(f) => format!("{} spells", filter_phrase(f, self.card, false)),
             Target::SpellOr(f) => format!("spells and/or {}", filter_phrase(f, self.card, true)),
             Target::OrSpell(f) => format!("{} and/or spells", filter_phrase(f, self.card, true)),
@@ -7082,6 +7092,8 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
                 "the token isn't legendary"
             } else if x.its_not {
                 "it's not legendary"
+            } else if x.if_legendary {
+                "it isn't legendary if the spell is legendary"
             } else {
                 "it isn't legendary"
             }
@@ -7110,8 +7122,9 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         words.extend(x.subtypes.iter().cloned());
         words.extend(x.types.iter().map(|t| type_noun(*t).to_string()));
         parts.push(format!("it's {}", with_article(&words.join(" "))));
-    } else if x.pt.is_some() && x.subtypes.is_empty() && x.types.is_empty() {
-        // "except it's 1/1".
+    } else if x.pt.is_some() && (x.pt_apart || x.subtypes.is_empty() && x.types.is_empty()) {
+        // "except it's 1/1"; "it's 1/1 and it's a Nightmare in addition
+        // to its other types" (`pt apart`).
         let (p, t) = x.pt.unwrap_or_default();
         parts.push(format!("it's {p}/{t}"));
     }
@@ -7123,15 +7136,20 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         if legendary_joined {
             words.push("legendary".to_string());
         }
-        if let Some((p, t)) = x.pt {
+        if let Some((p, t)) = x.pt.filter(|_| !x.pt_apart) {
             words.push(format!("{p}/{t}"));
         }
         words.extend(x.colors.iter().map(|c| color_name(*c).to_string()));
         words.extend(x.subtypes.iter().cloned());
         words.extend(x.types.iter().map(|t| type_noun(*t).to_string()));
+        // "a 1/1 white Spirit creature with flying in addition to its
+        // other types" (Kaya, Intangible Slayer).
+        if x.keywords_with && !x.keywords.is_empty() {
+            words.push(format!("with {}", keywords_list(&x.keywords)));
+        }
         let other = if x.creature_types {
             "creature types"
-        } else if x.colors.is_empty() {
+        } else if x.colors.is_empty() || x.keywords_with {
             "types"
         } else {
             "colors and types"
@@ -7181,11 +7199,36 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         card
     };
     let mut has = Vec::new();
-    if !x.keywords.is_empty() {
+    if !x.keywords.is_empty() && !x.keywords_with {
         has.push(keywords_list(&x.keywords));
     }
     for a in &x.abilities {
-        if current == Some(a) {
+        // "except it enters with X additional +1/+1 counters on it"
+        // (Altered Ego): its own enters-with replacement, applied as the
+        // copy enters (CR 614.1c), beside any the copied card has.
+        if let Ability::Replacement(Replacement {
+            event: Replaces::Enters,
+            outcome: Outcome::EnterWithCounters { kind, n },
+            cond: None,
+            ..
+        }) = a
+        {
+            let c = counters(*n, *kind);
+            let c = match c.split_once(' ') {
+                Some((k, rest)) if k == "a" || k == "an" => format!("an additional {rest}"),
+                Some((k, rest)) => format!("{k} additional {rest}"),
+                None => c,
+            };
+            parts.push(format!("it enters with {c} on it"));
+            continue;
+        }
+        // "except it has this ability" (Artisan of Forms: a labeled
+        // ability, current as its inner ability).
+        let inner = match a {
+            Ability::Labeled { ability, .. } => Some(&**ability),
+            _ => None,
+        };
+        if current == Some(a) || (inner.is_some() && current == inner) {
             has.push("this ability".to_string());
         } else {
             has.push(format!("\"{}\"", ability_text(about, a, &())));
@@ -7216,6 +7259,45 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         *second = format!("has {rest}");
     }
     list(&parts)
+}
+
+/// An exception said of several token copies: "except they're not
+/// legendary" (Jace, Cunning Castaway), "except they're 3/3 creatures in
+/// addition to their other types and they have vigilance and menace"
+/// (Rebuild the City).
+fn plural_except(x: &str) -> String {
+    let mut out = Vec::new();
+    for part in x.split(" and it") {
+        let part = if out.is_empty() {
+            part.to_string()
+        } else {
+            format!("it{part}")
+        };
+        let p = if let Some(rest) = part.strip_prefix("it's not ") {
+            format!("they're not {rest}")
+        } else if let Some(rest) = part.strip_prefix("it isn't ") {
+            format!("they aren't {rest}")
+        } else if let Some(rest) = part.strip_prefix("it has ") {
+            format!("they have {rest}")
+        } else if let Some(rest) = part.strip_prefix("it's ") {
+            let (noun, tail) = match rest.split_once(" in addition to its other ") {
+                Some((n, t)) => (n, Some(t)),
+                None => (rest, None),
+            };
+            let noun = noun
+                .strip_prefix("a ")
+                .or_else(|| noun.strip_prefix("an "))
+                .map_or_else(|| noun.to_string(), |n| format!("{n}s"));
+            match tail {
+                Some(t) => format!("they're {noun} in addition to their other {t}"),
+                None => format!("they're {noun}"),
+            }
+        } else {
+            part
+        };
+        out.push(p);
+    }
+    out.join(" and ")
 }
 
 /// `except_text` for a copy effect that makes the card itself a copy
@@ -9502,17 +9584,29 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     } = e
     {
         // Printed by the copy's own wording, or after the next sentence.
+    } else if let Effect::CopySpells {
+        and_may: true,
+        targets_at: crate::ast::NewTargetsAt::AndOne,
+        ..
+    } = e
+    {
+        // "you may copy this spell and may choose a new target for the
+        // copy" (Sevinne's Reclamation).
+        c.tail.push_str(" and may choose a new target for the copy");
     } else if let Effect::CopySpells { and_may: true, .. } = e {
         // "copy it and you may choose new targets for the copy".
         c.tail
             .push_str(" and you may choose new targets for the copy");
     } else if let Effect::CopySpells {
         times,
+        what,
         new_targets: true,
         ..
     } = e
     {
-        let what = if *times == Num::N(1) {
+        // "Copy any number of target instant and/or sorcery spells. You
+        // may choose new targets for the copies." (Display of Power).
+        let what = if *times == Num::N(1) && !ctx.is_many(*what) {
             "copy"
         } else {
             "copies"
@@ -10609,6 +10703,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             it,
             choose,
             choose_one,
+            choose_then,
             from,
             possessive,
             this_way,
@@ -10769,6 +10864,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // play that card."
             let head = if *choose_one {
                 format!("{head}. Choose one")
+            } else if *choose_then {
+                format!("{head}, then choose one of them")
             } else if *choose && equal {
                 format!("{head}, then choose a card exiled this way")
             } else if *choose {
@@ -11001,6 +11098,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             those,
             the_exiled,
             lesser,
+            among,
             free,
             play,
             until,
@@ -11054,6 +11152,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else if *lesser {
                 "the card you own exiled this way and each other card exiled this way with \
                  lesser mana value than it"
+            } else if *among {
+                "spells from among them"
             } else {
                 "cards exiled this way"
             };
@@ -11072,7 +11172,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ctx.source_name()
                 ),
                 // "You may play those cards this turn." (Quintorius Kand).
-                PlayUntil::ThisTurn if *play && *those => {
+                PlayUntil::ThisTurn if *play && *those && free.is_empty() => {
                     format!("you may {verb} {what}{free} this turn{tail}")
                 }
                 PlayUntil::ThisTurn => {
@@ -11166,6 +11266,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let x = match mv {
                         _ if *below => String::new(),
                         _ if named_x(*mv, ctx) => " with mana value X or less".to_string(),
+                        // "any number of spells with mana value 5 or less
+                        // from among them" (Hazoret's Undying Fury), "...
+                        // X or less ..." (Villainous Wealth).
+                        Some(Num::X) => " with mana value X or less".to_string(),
+                        Some(Num::N(n)) => format!(" with mana value {n} or less"),
                         // "any number of spells with mana value less than
                         // or equal to the number of Officers you control
                         // from among those cards" (Captain Benjamin Sisko).
@@ -11190,8 +11295,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let bound = match (mv, below) {
                 (None, _) => String::new(),
                 _ if words.many()
+                    && *words != AmongWords::AExiled
                     && !*below
-                    && (named_x(*mv, ctx) || matches!(mv, Some(Num::Count(_)))) =>
+                    && (named_x(*mv, ctx) || matches!(mv, Some(Num::Count(_) | Num::X | Num::N(_)))) =>
                 {
                     String::new()
                 }
@@ -11211,6 +11317,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         if *below { "" } else { "or equal to " }
                     )
                 }
+            };
+            // "... if it's an instant or sorcery spell" (Galvanoth).
+            let bound = match (words, filter) {
+                (AmongWords::It, Some(f)) => format!(
+                    "{bound} if it's {}",
+                    with_article(&format!("{} spell", card_filter_phrase(f, ctx.card).trim()))
+                ),
+                _ => bound,
             };
             Clause::imperative(format!("you may cast {what}{free}{bound}"))
         }
@@ -11599,6 +11713,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 CardWords::RestOfExiled => {
                     return Clause::imperative(
                         "put the rest of the exiled cards into your hand".to_string(),
+                    );
+                }
+                CardWords::NotCastThisWay => {
+                    return Clause::imperative(
+                        "put the exiled cards not cast this way on the bottom of your library in a random order"
+                            .to_string(),
                     );
                 }
             };
@@ -15272,6 +15392,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 o = it_obj(ctx.card).to_string();
             }
+            // "Whenever another nontoken artifact you control enters, ...
+            // create a token that's a copy of that artifact" (Mirrorworks);
+            // "Whenever enchanted creature attacks, you may create a token
+            // that's a copy of that creature" (Mirror Mockery).
+            if *of == Recipient::TriggeringObject {
+                let t = match ctx.trigger {
+                    Some(Trigger::When(inner)) => Some(&**inner),
+                    t => t,
+                };
+                if matches!(t, Some(Trigger::Enters(TriggerObj::Filter(f)))
+                    if f.types == [CardType::Artifact] && f.or.is_none())
+                {
+                    o = "that artifact".to_string();
+                } else if o == "it"
+                    && matches!(t, Some(Trigger::Attacks(TriggerObj::Filter(f)))
+                        if f.enchanted)
+                {
+                    o = "that creature".to_string();
+                }
+            }
             // "create a token that's a copy of", "create two tokens that are
             // copies of", "Create X tokens that are copies of"; "a tapped
             // [and attacking] token that's a copy of".
@@ -15317,6 +15457,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     if *creature { "it" } else { "that card" }
                 ),
                 (_, rest) => match rest {
+                    // "for each token you control that entered this turn,
+                    // create a token that's a copy of it" (Ocelot Pride).
+                    Some(rest) if rest.ends_with(" that entered this turn") => {
+                        format!("for each {rest}, create {copies} it")
+                    }
                     Some(rest) => {
                         format!("for each {rest}, create {copies} that {}", noun(rest))
                     }
@@ -15330,6 +15475,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // tokens aren't legendary" (The Notary Hobbits).
                 if *count != Num::N(1) {
                     x = x.replace("the token isn't", "the tokens aren't");
+                    x = plural_except(&x);
                 }
                 let _ = write!(text, ", except {x}");
             }
@@ -15458,6 +15604,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 r => ctx.obj(*r),
             };
             let mut text = format!("copy {o}");
+            // "copy that spell an additional time" (Howl of the Horde).
+            if *targets_at == crate::ast::NewTargetsAt::Additional {
+                text.push_str(" an additional time");
+            }
             match times {
                 Num::N(1) | Num::Count(_) => {}
                 Num::N(2) => text.push_str(" twice"),
@@ -15484,10 +15634,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(text);
             }
             if *except {
-                // "except the copy isn't legendary".
-                let x = x
+                // "except the copy isn't legendary"; "except it isn't
+                // legendary if the spell is legendary" (Double Major).
+                let x = if x.ends_with(" if the spell is legendary") {
+                    x
+                } else {
+                    x
                     .replace("it isn't", "the copy isn't")
-                    .replace("it's", "the copy is");
+                    .replace("it's", "the copy is")
+                };
                 let _ = write!(text, ", except {x}");
             }
             Clause::imperative(text)
@@ -15624,7 +15779,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*what);
             Clause::imperative(format!("change the target of {o}"))
         }
-        Effect::NewTargets { what } => {
+        Effect::NewTargets { what, how } if *how > 0 => {
+            let o = ctx.obj(*what);
+            let w = if *how == 1 { "any" } else { "the" };
+            Clause::imperative(format!("you may change {w} targets of {o}"))
+        }
+        Effect::NewTargets { what, .. } => {
             // A cast trigger's spell is "that spell" (Speedball's trigger
             // calls the creature "it").
             let o = if *what == Recipient::TriggeringObject {
@@ -19918,6 +20078,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::ThatWas, _) if *f == Filter::controlled_by_you() => {
                     "you controlled that permanent".to_string()
                 }
+                // "Exile target creature or enchantment. If it wasn't an
+                // Aura, ..." (Kaya, Intangible Slayer): a subtype alone, of
+                // an exiled permanent as it last existed.
+                (TargetTense::Was, None)
+                    if noun == "card"
+                        && f.types.is_empty()
+                        && f.subtypes.len() == 1
+                        && *f
+                            == (Filter {
+                                subtypes: f.subtypes.clone(),
+                                ..Filter::default()
+                            }) =>
+                {
+                    format!("it was {pred}")
+                }
                 // "If it was a creature card" (Carrion Locust): an exiled
                 // graveyard card, as it last existed.
                 (TargetTense::Was, None) if graveyard_card => {
@@ -20183,6 +20358,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         || body.ends_with(" instead. Then shuffle") =>
                 {
                     format!("if {cond}, {body}")
+                }
+                // "If this spell was cast from a graveyard, copy that spell
+                // twice instead. You may choose new targets for the
+                // copies." (Increasing Vengeance).
+                InsteadWording::Trail if body.contains(". You may choose new targets for the cop") => {
+                    let i = body
+                        .find(". You may choose new targets for the cop")
+                        .unwrap_or(body.len());
+                    let (head, rest) = body.split_at(i);
+                    format!("if {cond}, {head} instead{rest}")
                 }
                 InsteadWording::Trail => format!("if {cond}, {body} instead"),
                 // "You may put that card onto the battlefield instead of
@@ -21795,7 +21980,15 @@ fn card_grant_text(
         );
     }
     if let Granted::Cast(r) = grant {
-        let s = format!("you may {}.", grave_rider_text(filter, r, card));
+        let mut s = format!("you may {}.", grave_rider_text(filter, r, card));
+        // "You may cast instant and sorcery spells from your graveyard. If
+        // a spell cast this way would be put into your graveyard, exile it
+        // instead." (Jaya Ballard's emblem).
+        if r.exile && !s.contains(" exile it instead") {
+            s.push_str(
+                " If a spell cast this way would be put into your graveyard, exile it instead.",
+            );
+        }
         return match cond {
             None => capitalize(&s),
             Some(StaticCond::DuringYourTurn) => format!("During your turn, {s}"),
@@ -22615,6 +22808,7 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // and becomes an artifact creature if it's a Vehicle." (Alacrian
     // Armory): the two target checks with one duration are one sentence.
     const SADDLED_OR_CREWED: &str = "If it's a Mount, it becomes saddled until end of turn. If it's a Vehicle, it becomes an artifact creature until end of turn.";
+    const NEW_TARGETS_COPY: &str = ". You may choose new targets for the copy.";
     let out = sentences_inner(ss, ctx);
     if let Some(t) = target_in_life_amount(&out) {
         return t;
@@ -22624,6 +22818,40 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     }
     if let Some(t) = target_controller_sacrifices(&out) {
         return t;
+    }
+    // "Copy target instant or sorcery spell you control. If this spell
+    // was cast from a graveyard, copy that spell twice instead. You may
+    // choose new targets for the copies.": one new-targets sentence for
+    // both copies (each copy still offers new targets).
+    if let Some(i) = out.find(NEW_TARGETS_COPY)
+        && out[i + NEW_TARGETS_COPY.len()..].starts_with(" If ")
+        && out[i..].contains(" instead. You may choose new targets for the copies.")
+    {
+        return format!("{}.{}", &out[..i], &out[i + NEW_TARGETS_COPY.len()..]);
+    }
+    // "Copy target instant or sorcery spell, then return it to its
+    // owner's hand. You may choose new targets for the copy." (Narset's
+    // Reversal): the copy's new targets after the joined sentence.
+    const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
+    if let Some(i) = out.find(NEW_TARGETS_THEN)
+        && let Some(j) = out[i + NEW_TARGETS_THEN.len()..].find('.')
+    {
+        let k = i + NEW_TARGETS_THEN.len() + j;
+        return format!(
+            "{}, then {}. You may choose new targets for the copy{}",
+            &out[..i],
+            &out[i + NEW_TARGETS_THEN.len()..k],
+            &out[k..]
+        );
+    }
+    // "Shuffle your library, then exile the top four cards." (Hazoret's
+    // Undying Fury): the library just named.
+    const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
+    if let Some(rest) = out.strip_prefix(SHUFFLE_EXILE)
+        && let Some((n, tail)) = rest.split_once(" cards of your library.")
+        && !n.contains(' ')
+    {
+        return format!("{SHUFFLE_EXILE}{n} cards.{tail}");
     }
     if out.contains(SADDLED_OR_CREWED) {
         return out.replacen(
@@ -29288,6 +29516,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         StaticCond::CastFrom(z) => match z {
+            // "If this spell was cast from your hand, add ten mana of any
+            // one color." (Apex of Power).
+            antikythera_core::state::Zone::Hand if is_instant_or_sorcery(card) => {
+                "this spell was cast from your hand".to_string()
+            }
             antikythera_core::state::Zone::Hand => "you cast it from your hand".to_string(),
             z => format!(
                 "{} was cast from {}",
@@ -33320,8 +33553,24 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     if g.max_speed {
         s.push_str("Max speed \u{2014} ");
     }
-    s.push_str("You may cast this card from your graveyard");
-    if let Some(c) = &g.cond {
+    // "As long as you control a Giant, you may cast this card from your
+    // graveyard by paying {U} ..." (Glimpse the Cosmos).
+    if g.lead
+        && let Some(c) = &g.cond
+    {
+        let _ = write!(
+            s,
+            "{}, you may cast this card from your graveyard",
+            capitalize(&format!(
+                "{} {}",
+                if g.as_long_as { "as long as" } else { "if" },
+                static_cond_text(c, card)
+            ))
+        );
+    } else {
+        s.push_str("You may cast this card from your graveyard");
+    }
+    if let Some(c) = g.cond.as_ref().filter(|_| !g.lead) {
         let _ = write!(
             s,
             " {} {}",
@@ -33363,6 +33612,11 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     s.push('.');
     if g.counter {
         s.push_str(" If you do, this creature enters with a +1/+1 counter on it.");
+    }
+    if g.exile {
+        s.push_str(
+            " If you cast this card this way and it would be put into your graveyard, exile it instead.",
+        );
     }
     s
 }

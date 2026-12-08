@@ -1846,7 +1846,10 @@ impl P {
             }
             "cast" if self.at_words(&["cast", "from", "graveyard"]) => {
                 self.pos += 3;
-                let mut g = crate::ast::GraveyardCast::default();
+                let mut g = crate::ast::GraveyardCast {
+                    lead: self.eat_word("first"),
+                    ..Default::default()
+                };
                 if self.eat_words(&["at", "max", "speed"]) {
                     g.max_speed = true;
                 } else if self.eat_word("while") {
@@ -1861,6 +1864,7 @@ impl P {
                     g.extra = Some(self.cost()?);
                 }
                 g.counter = self.eat_words(&["enters", "with", "counter"]);
+                g.exile = self.eat_words(&["exile", "instead"]);
                 card.graveyard_cast = Some(g);
                 self.end_stmt()
             }
@@ -1913,13 +1917,15 @@ impl P {
                             }
                             self.end_stmt()?;
                         }
-                        Some("keyword" | "keywords") => {
+                        Some("keyword" | "keywords")
+                            if self.word_at(1).as_deref() != Some("with") =>
+                        {
                             self.pos += 1;
                             except.keywords.extend(self.keyword_list()?);
                             self.end_stmt()?;
                         }
                         // "it's a 1/1 ..." (CR 707.9b).
-                        Some("pt") => {
+                        Some("pt") if self.word_at(1).as_deref() != Some("apart") => {
                             self.pos += 1;
                             match self.next() {
                                 Some(Tok::Pt {
@@ -1960,6 +1966,21 @@ impl P {
                         Some("noun") if self.word_at(1).as_deref() == Some("token") => {
                             self.pos += 2;
                             except.token_noun = true;
+                            self.end_stmt()?;
+                        }
+                        Some("pt") if self.word_at(1).as_deref() == Some("apart") => {
+                            self.pos += 2;
+                            except.pt_apart = true;
+                            self.end_stmt()?;
+                        }
+                        Some("keywords") if self.word_at(1).as_deref() == Some("with") => {
+                            self.pos += 2;
+                            except.keywords_with = true;
+                            self.end_stmt()?;
+                        }
+                        Some("if") if self.word_at(1).as_deref() == Some("legendary") => {
+                            self.pos += 2;
+                            except.if_legendary = true;
                             self.end_stmt()?;
                         }
                         // "except his name is Absorbing Man".
@@ -8718,7 +8739,17 @@ impl P {
             AmongCost::Paid
         };
         let (words, count, filter) = if self.eat_word("it") {
-            (AmongWords::It, None, None)
+            // `cast free it that is instant or sorcery spell`: "You may
+            // cast it without paying its mana cost if it's an instant or
+            // sorcery spell." (Galvanoth).
+            let f = if self.eat_words(&["that", "is"]) {
+                let f = self.filter()?;
+                self.expect_word("spell")?;
+                Some(f)
+            } else {
+                None
+            };
+            (AmongWords::It, None, f)
         } else if self.eat_words(&["that", "card"]) {
             (AmongWords::ThatCard, None, None)
         } else if self.eat_words(&["exiled", "card"]) || self.eat_words(&["just", "exiled", "card"])
@@ -11176,6 +11207,7 @@ impl P {
             || self.at_words(&["may", "play", "those", "cards"])
             || self.at_words(&["may", "cast", "exiled", "cards"])
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
+            || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
         {
             self.pos += 1;
             return self.may_play(false);
@@ -11278,6 +11310,21 @@ impl P {
                 owner_hand,
                 your_hand: false,
                 put: true,
+            });
+        }
+        if self.eat_words(&[
+            "put", "exiled", "cards", "not", "cast", "this", "way", "on", "bottom", "of",
+            "library", "random",
+        ]) {
+            return Ok(Effect::PutCard {
+                what: crate::ast::CardWords::NotCastThisWay,
+                to: antikythera_core::card::CardDest::LibraryBottom,
+                who: None,
+                that_player: false,
+                their: false,
+                random: true,
+                rest: None,
+                attacking: false,
             });
         }
         // `put rest of exiled cards into hand`: "put the rest of the exiled
@@ -15954,16 +16001,19 @@ impl P {
             || self.at_words(&["those", "cards"])
             || self.at_words(&["exiled", "cards"])
             || self.at_words(&["own", "and", "lesser", "cards", "exiled", "this", "way"])
+            || self.at_words(&["spells", "from", "among", "them"])
         {
-            let those = self.eat_words(&["those", "cards"]);
+            let among = self.eat_words(&["spells", "from", "among", "them"]);
+            let those = !among && self.eat_words(&["those", "cards"]);
             // `exiled cards`: "the exiled cards" (Sanar, Innovative
             // First-Year).
-            let the_exiled = !those && self.eat_words(&["exiled", "cards"]);
+            let the_exiled = !those && !among && self.eat_words(&["exiled", "cards"]);
             // `own and lesser cards exiled this way`: "the card you own
             // exiled this way and each other card exiled this way with
             // lesser mana value than it" (Triple Triad).
-            let lesser = !those && !the_exiled && self.eat_words(&["own", "and", "lesser"]);
-            if !those && !the_exiled {
+            let lesser =
+                !those && !the_exiled && !among && self.eat_words(&["own", "and", "lesser"]);
+            if !those && !the_exiled && !among {
                 self.pos += 4;
             }
             let joined = self.eat_word("joined");
@@ -15979,6 +16029,7 @@ impl P {
                 those,
                 the_exiled,
                 lesser,
+                among,
                 free,
                 play: !cast,
                 until,
@@ -16110,6 +16161,13 @@ impl P {
         }
         rider.land_tapped = self.eat_words(&["lands", "tapped"]);
         rider.exile = self.eat_words(&["exile", "instead"]);
+        if rider.exile {
+            if self.eat_word("your") {
+                rider.exile_words = 1;
+            } else if self.eat_words(&["this", "way"]) {
+                rider.exile_words = 2;
+            }
+        }
         rider.life = self.eat_words(&["pay", "life"]);
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
     }
@@ -17729,6 +17787,7 @@ impl P {
                 let it = self.eat_word("it");
                 let choose = self.eat_word("choose");
                 let choose_one = choose && self.eat_word("one");
+                let choose_then = choose && !choose_one && self.eat_word("then");
                 let this_way = self.eat_words(&["this", "way"]);
                 let look_those = self.at_words(&["look", "those", "face", "down"]);
                 let look_first = look_those || self.at_words(&["look", "face", "down"]);
@@ -17772,6 +17831,7 @@ impl P {
                     it,
                     choose,
                     choose_one,
+                    choose_then,
                     from,
                     possessive,
                     this_way,
@@ -19092,9 +19152,15 @@ impl P {
                 if those.is_some() {
                     return self.unexpected("`may cast`");
                 }
-                let and_may = self.eat_words(&["and", "new", "targets"]);
+                let and_one = self.eat_words(&["and", "new", "target"]);
+                let additional = !and_one && self.eat_word("additional");
+                let and_may = and_one || self.eat_words(&["and", "new", "targets"]);
                 let new_targets = and_may || self.eat_words(&["new", "targets"]);
-                let targets_at = if !new_targets || and_may {
+                let targets_at = if and_one {
+                    crate::ast::NewTargetsAt::AndOne
+                } else if additional && new_targets {
+                    crate::ast::NewTargetsAt::Additional
+                } else if !new_targets || and_may {
                     crate::ast::NewTargetsAt::Copy
                 } else if self.eat_words(&["if", "you", "do"]) {
                     crate::ast::NewTargetsAt::IfYouDo
@@ -19119,7 +19185,19 @@ impl P {
             "choose" if self.at_words(&["new", "targets", "for"]) => {
                 self.pos += 3;
                 let what = self.recipient()?;
-                Ok(Effect::NewTargets { what })
+                Ok(Effect::NewTargets { what, how: 0 })
+            }
+            // "You may change any targets of target Arcane spell." (CR
+            // 115.7c); "You may change the targets of ..." (CR 115.7a).
+            "change" if self.at_words(&["any", "targets", "of"]) => {
+                self.pos += 3;
+                let what = self.recipient()?;
+                Ok(Effect::NewTargets { what, how: 1 })
+            }
+            "change" if self.at_words(&["the", "targets", "of"]) => {
+                self.pos += 3;
+                let what = self.recipient()?;
+                Ok(Effect::NewTargets { what, how: 2 })
             }
             "change" if self.at_words(&["target", "of"]) => {
                 self.pos += 2;
