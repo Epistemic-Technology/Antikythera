@@ -1551,6 +1551,18 @@ impl GameState {
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                     }
                 };
+                // "Whenever a permanent is returned to your hand" (Azorius
+                // Aethermage, `permanent you own`): owned by the trigger's
+                // controller (CR 108.3), whoever controlled it.
+                let ok = ok
+                    && match (spec, what) {
+                        (TriggerSpec::ReturnedToHand(_), TriggerObj::Filter(f))
+                            if f.status.you_own =>
+                        {
+                            l.object.owner == w.controller
+                        }
+                        _ => true,
+                    };
                 ok.then_some((Some(*old), Some(l.object.controller)))
             }
             (

@@ -3922,7 +3922,12 @@ Terra),
 `put all card exiled with this into hand` ("Put all cards exiled with
 this creature into their owners' hands.", from exile, CR 607.2a; `put
 each card exiled with it into hand`: "put each card exiled with it into
-its owner's hand", Fear of Abduction), `play 1 card exiled with this this
+its owner's hand", Fear of Abduction; `put all card exiled with it into
+owner's hand`: "put the cards exiled with it into their owner's hand",
+Oracle's singular owner, wording only), `return all card exiled with this
+to owner's hand` ("Return all cards exiled with this artifact to their
+owner's hand.", Bag of Holding; without `owner's`, "their owners'
+hands"), `play 1 card exiled with this this
 turn` ("until end of turn, you may play a card exiled with Raphael": one
 of the cards exiled with the source as it resolves, with the usual timing
 and land plays; playing one ends the permission for the rest), `choose
@@ -3972,12 +3977,21 @@ in Journey to Nowhere; a flickered permanent is a new object and links
 nothing), `return those cards to battlefield [under your control]` (after
 `exile up to 2 target creature you control then`: "return those cards to
 the battlefield under their owner's control", each target found as the
-card it became, CR 400.7),
+card it became, CR 400.7; `return exiled cards to battlefield` prints
+"return the exiled cards to the battlefield under their owner's control",
+Detention Sphere, and `... under owners' control` "under their owners'
+control", Realm Razer, Helvault: wording only; a delayed `return the
+exiled cards to battlefield` after exiling a target player's permanents
+prints "their owner's control", Sudden Disappearance, and after `any
+number of target creature you control` "Return those cards ... under
+their owner's control", Eerie Interlude),
 `exile all graveyards` (`exile all cards from all graveyards` prints
 "Exile all cards from all graveyards", the same effect, Lantern of the
 Lost), `exile graveyard of target player` ("Exile target
 player's graveyard"; `of each opponent`: "Exile each opponent's
-graveyard"; `exile all creature card from graveyard of target player`:
+graveyard"; `exile graveyards of all opponents`: "Exile all opponents'
+graveyards.", the same effect, Kaya's Guile, Phyrexian Scriptures;
+`exile all creature card from graveyard of target player`:
 "Exile all creature cards from target player's graveyard"), `put <what> on top of library` / `on bottom of
 library` / `into library 2 from top` ("Put target creature into its
 owner's library second from the top"; `4 from top` "fourth from the top",
@@ -3985,7 +3999,10 @@ Lost to Legend; fewer cards, the bottom, CR 401.7; a target `you own`:
 "Put target permanent you own on the bottom of your library.", Tel-Jilad
 Stylus; from a graveyard ability, `put this into library 3 from top`
 "Put this card from your graveyard into your library third from the
-top.", Bookwurm),
+top.", Bookwurm; `put all creature on bottom of library`: "Put all
+creatures on the bottom of their owners' libraries.", Terminus; `put 2
+target land on top of library`: "Put two target lands on top of their
+owners' libraries.", Plow Under, the targets as one recipient),
 `shuffle <what> into library` ("Shuffle enchanted creature into its
 owner's library"; `you may shuffle up to 1 target card from your
 graveyard into library`: "You may shuffle up to one target card from
@@ -6885,7 +6902,7 @@ Forms that change only how Oracle words what an existing form does:
 | `dig X reveal take nonland permanent with mana value X or less card may onto battlefield rest shuffle reword revealed` | "... You may put a nonland permanent card with mana value X or less from among them onto the battlefield. Then shuffle the rest into your library." (Genesis Hydra): `revealed` after `rest shuffle` names the rest in the shuffle. Wording only. |
 | `this spell costs {1} less count each permanent you control with oil counters` | "... for each permanent you control with oil counters on it." (Cinderslash Ravager): `with <kind> counters` is `with <kind> counter` printed with the plural; plural, `exile any number of target thatare creature with -1/-1 counter` prints "any number of target creatures that have -1/-1 counters on them" (Dust). Wording only. |
 | `destroy target thatare legendary artifact or creature or enchantment` | "Destroy target legendary permanent that's an artifact, creature, or enchantment." (Bounty Agent). Wording only. |
-| (wording from context) | No syntax: `any number of target creature each gain ability {...}` prints "any number of target creatures each gain \"...\"" (Launch the Fleet); two keywords and a quoted ability granted together print a list, "gains trample, wither, and \"When ...\"" (Tower Above); permanents granted an ability call themselves "this permanent" in it (Flame Fusillade); a legendary card that died names itself in a token count, "where X is Elenda's power"; a spell's added phases print "after this phase, followed by an additional main phase" (Overpowering Attack; a trigger's run on); "Activate only if you have exactly seven cards in hand" (Magus of the Library) and "Activate only if this creature doesn't have defender" (Surge Engine); `exile this and exile all cards from all graveyards` prints "Exile this artifact and all cards from all graveyards." (Silent Gravestone); a dig's take of `creature of chosen type card` prints "a creature card of the chosen type" (Icon of Ancestry). |
+| (wording from context) | No syntax: `any number of target creature each gain ability {...}` prints "any number of target creatures each gain \"...\"" (Launch the Fleet); two keywords and a quoted ability granted together print a list, "gains trample, wither, and \"When ...\"" (Tower Above); permanents granted an ability call themselves "this permanent" in it (Flame Fusillade); a legendary card that died names itself in a token count, "where X is Elenda's power"; a spell's added phases print "after this phase, followed by an additional main phase" (Overpowering Attack; a trigger's run on); "Activate only if you have exactly seven cards in hand" (Magus of the Library) and "Activate only if this creature doesn't have defender" (Surge Engine); `exile this and exile all cards from all graveyards` prints "Exile this artifact and all cards from all graveyards." (Silent Gravestone); a dig's take of `creature of chosen type card` prints "a creature card of the chosen type" (Icon of Ancestry); `enchant artifact creature` prints "enchanted artifact creature" (Domineer), and `enchanted land` on an Aura that enchants a basic land type "enchanted land" (Spreading Algae; `enchanted` alone, "enchanted Swamp"); `triggered whenever permanent you own is returned to hand` prints "Whenever a permanent is returned to your hand" (Azorius Aethermage), and `this or creature you own` "this creature or another creature is returned to your hand from the battlefield" (Stormfront Riders); `return 3 creature you control to hand chosen` prints "to their owner's hand" (Dust Elemental); a plural subject of `can't be targeted by opponents this turn` prints "can't be the targets of" (Veilstone Amulet); after the trigger named the source, `if not kicked` prints "if it wasn't kicked" (Sphinx of Lost Truths) and an intervening `if not kicked` names it, "it" after (Skizzik); `kicked with 5 +1/+1 counters` on a legendary card prints "If Grunn was kicked, ..."; an instant's `short_name` names it in `count each times kicked` ("for each time Spell Contortion was kicked"); a legendary card's trigger returning it from its graveyard prints its name ("return Akuta from your graveyard to the battlefield"); a dies trigger's token count `count where power` prints "this creature's power" (Nested Shambler), and a legendary card's `create count equal power` its name (Krenko, Tin Street Kingpin); a spell's `also if` damage and an `if that target 1 is ..., also deal` name the spell before "also" ("Kami's Flare also deals ...", "Rending Flame also deals ..."); a legendary card's where-count of `Equipment attached to this` names it ("where X is the number of Equipment attached to Shagrat"). In a trigger on the source's own event, after `put 1 ... card ... onto battlefield chosen` from a hand or graveyard, `that creature` is the card put ("That creature gains haste.", Swift Warkite). |
 | `create 1 "3/3 blue Fish creature with a Whale death trigger"` | A token whose ability creates a token whose ability creates a token: "create a 3/3 blue Fish creature token with "When this token dies, create a 6/6 blue Whale creature token with 'When this token dies, create a 9/9 blue Kraken creature token.'"" (Reef Worm). A quotation inside a quotation takes single quotes wherever it is printed (a token's or an emblem's ability, "You get an emblem with "Islands you control have '{T}: Draw a card.'"", Mu Yanling, Sky Dancer); tokens compile after the tokens they create, however deep. |
 | `if target 1 isnt creature, ...`, `if target 1 is not creature, ...` | "If it isn't a creature, ...", "If it's not a creature, ..." (the check `if target 1 is noncreature`; card types, or supertypes alone: `if that target 1 isnt legendary`, "if that creature isn't legendary"). Inside `if kicked, ...` such a check joins the kicker's condition: `then if kicked, if that target 1 isnt legendary, create token copy of that target 1 with exceptions` prints "Then if the gift was promised and that creature isn't legendary, create a token that's a copy of that creature, except it's 1/1." (Coiling Rebirth, with `except { pt 1/1 }`) |
 | `if the token isnt creature, that token becomes 2/2 Robot Villain creature in addition indefinitely` | After a token is created: "If the token isn't a creature, it becomes a 2/2 Robot Villain creature in addition to its other types." (Ultron, Artificial Malevolence): the token just created, as it is (`if the token is <filter>, ...` likewise) |

@@ -79,6 +79,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         chose_card: None,
         returned_controller: false,
         revealed: false,
+        put_one_chosen: false,
         exiled_chosen: false,
         card_filter: false,
         kicked_targets: None,
@@ -1040,6 +1041,11 @@ struct P {
     /// card`, `reveal until`): `it` / `that card` is that card in `if it
     /// is`, `put it ...`.
     revealed: bool,
+    /// One card put onto the battlefield from a hand (or graveyard) earlier
+    /// in the ability (`put 1 creature card ... onto battlefield chosen`):
+    /// in a trigger on this object's own event, `that creature` is that
+    /// card ("That creature gains haste.", Swift Warkite).
+    put_one_chosen: bool,
     /// A card exiled earlier in the ability by `exile 1 ... card from your
     /// graveyard chosen`: `mana value of it` is that card's ("Exile a
     /// permanent card from your graveyard. You gain life equal to its
@@ -3071,6 +3077,7 @@ impl P {
         self.votes.clear();
         self.subject = None;
         self.revealed = false;
+        self.put_one_chosen = false;
         self.exiled_chosen = false;
         self.in_trigger = false;
         self.it_source = false;
@@ -11232,7 +11239,12 @@ impl P {
         {
             self.pos += 1;
             let what = vec![self.recipient()?];
-            self.expect_words(&["into", "hand"])?;
+            // `put all card exiled with this into owner's hand`: "put the
+            // cards exiled with it into their owner's hand" (Toluz).
+            let owner_hand = self.eat_words(&["into", "owner's", "hand"]);
+            if !owner_hand {
+                self.expect_words(&["into", "hand"])?;
+            }
             // "Put the exiled card into your hand if it wasn't cast this
             // way." (Beseech the Mirror).
             let exiled = what == [Recipient::ExiledCard];
@@ -11263,7 +11275,7 @@ impl P {
             }
             return Ok(Effect::ReturnToHand {
                 what,
-                owner_hand: false,
+                owner_hand,
                 your_hand: false,
                 put: true,
             });
@@ -15400,6 +15412,9 @@ impl P {
         ) {
             self.group_named = true;
         }
+        if matches!(act, ChooseAct::HandToBattlefield { .. }) && count == Num::N(1) {
+            self.put_one_chosen = true;
+        }
         Ok(Effect::ChooseAct {
             act,
             count,
@@ -15684,7 +15699,8 @@ impl P {
         };
         let front_up = !transformed && self.eat_words(&["front", "face", "up"]);
         self.eat_words(&["under", "its", "owner's", "control"]);
-        let under_you = self.eat_words(&["under", "your", "control"]);
+        let owners = self.eat_words(&["under", "owners'", "control"]);
+        let under_you = !owners && self.eat_words(&["under", "your", "control"]);
         let under_opponent =
             !under_you && self.eat_words(&["under", "an", "opponent's", "control"]);
         // "onto the battlefield under your control tapped and attacking".
@@ -15786,6 +15802,7 @@ impl P {
             if_creature_late,
             if_creature_way,
             transformed,
+            owners,
             front_up,
             first,
             enters_attacking,
@@ -16718,8 +16735,11 @@ impl P {
                     attacking,
                 })
             }
+            // `put 2 target land on top of library`: "Put two target lands
+            // on top of their owners' libraries." (Plow Under).
             "put"
-                if !matches!(self.peek(), Some(Tok::Num(_)))
+                if (!matches!(self.peek(), Some(Tok::Num(_)))
+                    || self.word_at(1).as_deref() == Some("target"))
                     && !self.at_words(&["that", "much"])
                     && !self.word_at(0).is_some_and(|w| {
                         NUMBER_WORDS.contains(&w.as_str())
@@ -16731,7 +16751,22 @@ impl P {
                                 ))
                     }) =>
             {
-                let what = self.recipient()?;
+                let what = if matches!(self.peek(), Some(Tok::Num(_))) {
+                    let all = self.recipients()?;
+                    match all.as_slice() {
+                        [Recipient::Target(a), ..]
+                            if all
+                                .iter()
+                                .enumerate()
+                                .all(|(k, r)| *r == Recipient::Target(a + k)) =>
+                        {
+                            Recipient::Targets(*a, all.len())
+                        }
+                        _ => return self.fail("`put N target ...`: N targets"),
+                    }
+                } else {
+                    self.recipient()?
+                };
                 if self.eat_words(&["into", "graveyard"]) {
                     return Ok(Effect::PutInGraveyard(what, false));
                 }
@@ -17312,6 +17347,9 @@ impl P {
                 }
                 if self.eat_words(&["all", "cards", "from", "all", "graveyards"]) {
                     return Ok(Effect::ExileAllCardsFromAllGraveyards);
+                }
+                if self.eat_words(&["graveyards", "of", "all", "opponents"]) {
+                    return Ok(Effect::ExileOpponentsGraveyards);
                 }
                 // `exile library face down`, `exile hand face down`, `exile
                 // 1 card from hand face down` (CR 406.3).
@@ -21316,6 +21354,7 @@ impl P {
     fn recipient_follows_and(&self) -> bool {
         let mut probe = P {
             toks: self.toks.clone(),
+            put_one_chosen: false,
             pos: self.pos + 1,
             targets: self.targets.clone(),
             groups: self.groups.clone(),
@@ -22451,6 +22490,15 @@ impl P {
         // creature" doesn't name, and there is no target for it to be.
         if self.self_trigger
             && !self.in_delayed
+            && self.put_one_chosen
+            && self.at_words(&["that", "creature"])
+            && self.last_object_target().is_none()
+        {
+            self.pos += 2;
+            return Ok(Recipient::CreatedThat);
+        }
+        if self.self_trigger
+            && !self.in_delayed
             && self.at_words(&["that", "creature"])
             && self.last_object_target().is_none()
         {
@@ -22858,6 +22906,7 @@ impl P {
                 let keyword_after = matches!(next.as_deref(), Some("with" | "without")) && {
                     let mut probe = P {
                         toks: self.toks[self.pos + ws.len() + 1..].to_vec(),
+                        put_one_chosen: false,
                         pos: 0,
                         targets: Vec::new(),
                         groups: Vec::new(),
