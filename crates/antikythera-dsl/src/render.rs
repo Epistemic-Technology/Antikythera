@@ -7144,10 +7144,10 @@ fn nums_of(e: &Effect) -> Vec<Num> {
             to: antikythera_core::card::LifeTo::Amount(amount),
             ..
         }
-        | Effect::LoseLife { amount, .. } => vec![*amount],
+        | Effect::LoseLife { amount, .. }
         // "have base power and toughness X/X, where X is the number of
         // cards in your hand" (Jolrael, Mwonvuli Recluse).
-        Effect::SetBasePtVar { n, .. } => vec![*n],
+        | Effect::SetBasePtVar { n: amount, .. } => vec![*amount],
         Effect::DrawCards { count, .. }
         | Effect::Mill { count, .. }
         | Effect::Discard { count, .. }

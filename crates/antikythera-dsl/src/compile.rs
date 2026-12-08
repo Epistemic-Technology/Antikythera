@@ -3801,14 +3801,13 @@ impl Compiler<'_> {
             A::TargetManaValue { n, .. } => C::TargetManaValue(target_index(self.tmap, *n)),
             A::CardManaValue(_) => C::CardManaValue,
             A::ExiledCardManaValue | A::CraftCardManaValue => C::ExiledCardManaValue,
-            A::ExiledCardStat(s) => C::ExiledStat(*s),
             A::CardYouExiledStat(s) => C::MovedStat {
                 verb: antikythera_core::card::ThisWay::Exiled,
                 stat: *s,
                 greatest: false,
                 total: false,
             },
-            A::CraftTotal(s) => C::ExiledStat(*s),
+            A::CraftTotal(s) | A::ExiledCardStat(s) => C::ExiledStat(*s),
             A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
@@ -3949,7 +3948,10 @@ impl Compiler<'_> {
             A::AtLeast(n, inner) => C::AtLeast(*n, Box::new(self.count_expr(inner))),
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
-            A::TriggerAmount | A::TriggerAmountTo { .. } | A::TriggerDiscarded => C::TriggerAmount,
+            A::TriggerAmount
+            | A::TriggerAmountTo { .. }
+            | A::LifeYouGained
+            | A::TriggerDiscarded => C::TriggerAmount,
             A::CreaturesLeftThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureLeft, TurnWho::You))
             }
@@ -3979,7 +3981,6 @@ impl Compiler<'_> {
             A::PowerOverBase => C::PowerOverBase,
             A::ChosenPowerDifference => C::ChosenPowerDifference,
             A::CoinsHeads | A::FlipsWon => C::CoinsHeads,
-            A::LifeYouGained => C::TriggerAmount,
             A::X | A::RemovedThisWay(_) => C::X,
         }
     }
