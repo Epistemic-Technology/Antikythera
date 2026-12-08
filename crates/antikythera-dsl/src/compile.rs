@@ -49,6 +49,29 @@ pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     Ok(pool)
 }
 
+/// Every card of `cards` that fails to compile, with its error: each card
+/// is compiled in turn as `compile_all` would, going on past a failure
+/// (the gate counts each as a failure, not only the first).
+pub fn compile_errors(cards: &[Card]) -> Vec<CompileError> {
+    let mut pool = CardPool::new();
+    let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
+    let mut out = Vec::new();
+    for c in cards {
+        if let Err(e) = add_card(&mut pool, c, &by_name) {
+            out.push(e);
+        }
+    }
+    if out.is_empty()
+        && let Some(n) = pool.unfilled_reservation()
+    {
+        out.push(CompileError {
+            card: n.to_string(),
+            message: "named by another card but never defined".to_string(),
+        });
+    }
+    out
+}
+
 /// Mobilize's triggered ability, its count and its tokens' attacking
 /// filled in by `expand_mechanic`.
 /// Keyword abilities whose expansion is written in the DSL (CR 702): `N`
@@ -4657,6 +4680,22 @@ impl Compiler<'_> {
                 let Some((start, before)) = prev.take() else {
                     return self.err("an `instead` sentence needs a sentence before it");
                 };
+                // `delayed this: <effects> when next ...; if kicked, ...
+                // instead`: the `instead` would replace creating the delayed
+                // trigger, not its effects. Written inside it (`delayed
+                // this: <effects>; if kicked, ... instead when next ...`) it
+                // means what it prints.
+                if matches!(before.effects.last(), Some(Effect::Delayed { .. }))
+                    && !effects.iter().any(|s| {
+                        s.effects
+                            .iter()
+                            .any(|e| matches!(e, Effect::Delayed { .. }))
+                    })
+                {
+                    return self.err(
+                        "an `instead` after a delayed trigger: put it inside the delayed trigger, before `when`",
+                    );
+                }
                 let base = out.split_off(start);
                 // A kicked spell's own targets replace the others (CR
                 // 601.2c): numbered from 0 among the kicked spell's.
@@ -6921,6 +6960,17 @@ impl Compiler<'_> {
             Effect::KeepRedManaThisTurn => out.push(CoreEffect::KeepRedManaThisTurn),
             Effect::KeepMana(inner) => {
                 let effects = self.sentences(inner)?;
+                // The kept pool is the unrestricted one: mana that may be
+                // spent only on some things (`... not to cast nonartifact
+                // spells`, Karn, Legacy Reforged) would be lost.
+                if effects.iter().any(|e| {
+                    matches!(
+                        e,
+                        CoreEffect::SpendOnly { .. } | CoreEffect::SpendRider { .. }
+                    )
+                }) {
+                    return self.err("`keep mana` keeps only mana without a spending restriction");
+                }
                 out.push(CoreEffect::KeepMana(effects));
             }
             Effect::SpendRider {
@@ -8535,6 +8585,22 @@ impl Compiler<'_> {
             }),
             Effect::GrantAbility { ability, to } => {
                 let def = self.granted_ability(ability)?;
+                // A player has only protection ("You gain protection from
+                // everything") and "spells you cast have flash" of the
+                // abilities granted to it (`Effect::GrantAbility` in the
+                // engine); any other would gate and do nothing.
+                if matches!(to, Recipient::You | Recipient::EachOpponent)
+                    && !matches!(def, AbilityDef::Protection(_))
+                    && !matches!(&def, AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| g.keywords
+                        == antikythera_core::card::KeywordSet::of([
+                            antikythera_core::card::Keyword::Flash,
+                        ])))
+                {
+                    return self.err(
+                        "a player gains only protection or \"spells you cast have flash\"; other abilities granted to a player do nothing",
+                    );
+                }
                 let id = self.pool.register_ability(def);
                 out.push(CoreEffect::GrantAbility {
                     ability: id,
@@ -9642,7 +9708,16 @@ impl Compiler<'_> {
     /// what the ones before it did (Terminal Velocity's third clause lost
     /// its recipient).
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
-        self.nested(|c| c.ability(a))
+        let def = self.nested(|c| c.ability(a))?;
+        // State triggers are looked for only on permanents whose own card
+        // has one (`check_state_triggers`): granted, one would never fire.
+        if let AbilityDef::Triggered(t) = &def
+            && matches!(t.trigger, antikythera_core::card::TriggerSpec::State(_))
+        {
+            return self
+                .err("a granted state trigger (\"when ...\" a condition holds) never fires");
+        }
+        Ok(def)
     }
 
     /// Something compiled inside an ability (a granted ability, a backup

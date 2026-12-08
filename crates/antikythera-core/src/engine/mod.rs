@@ -1897,6 +1897,20 @@ impl GameState {
                             .map(Choice::Target)
                             .collect();
                         self.retain_that_player(spell, &specs, spec, &mut options);
+                        // Still judged with the ability's X ("tap target
+                        // creature with power X or less", Entrancing Lyre):
+                        // none fits, and the activation is undone.
+                        if is_ability
+                            && !self.x_values.is_empty()
+                            && let Some(x) = self.x_chosen(spell)
+                        {
+                            options.retain(|c| match c {
+                                Choice::Target(t) => {
+                                    self.is_legal_target_x(caster, spec, *t, source, Some(x))
+                                }
+                                _ => true,
+                            });
+                        }
                     }
                     if options.is_empty() {
                         // Moving the card to the stack changed what is

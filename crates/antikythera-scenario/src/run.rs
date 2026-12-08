@@ -1592,7 +1592,7 @@ impl Runner {
                 a.illegal && matches!(&a.action, Action::Cast { splice, .. } if !splice.is_empty());
             let illegal = a.illegal && !splice_refusal;
             let refused = match (illegal, found, &targets) {
-                (true, Some(idx), Some(ts)) if !ts.is_empty() => {
+                (true, Some(idx), Some(ts)) if !ts.is_empty() || costs.0.is_some() => {
                     // A scripted `paying_life N` not offered counts as
                     // refused (CR 601.2b).
                     self.pending_life = match &a.action {
@@ -2803,9 +2803,16 @@ impl Runner {
                     },
                     None => 0,
                 },
-                DecisionKind::ChooseX { .. } => {
-                    x.and_then(|x| index_of(&d, &Choice::X(x))).unwrap_or(0)
-                }
+                // A scripted X the engine doesn't offer (above what the
+                // mana or the cost's other parts allow, CR 601.2b) counts
+                // as refused.
+                DecisionKind::ChooseX { .. } => match x {
+                    Some(x) => match index_of(&d, &Choice::X(x)) {
+                        Some(i) => i,
+                        None => return Ok(true),
+                    },
+                    None => 0,
+                },
                 DecisionKind::PhyrexianLife { .. } => match self.pending_life {
                     Some(n) => match index_of(&d, &Choice::X(n)) {
                         Some(i) => i,

@@ -1436,6 +1436,10 @@ impl GameState {
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
+                            // "Whenever another creature you own dies"
+                            // (Athreos, God of Passage): owned by the
+                            // trigger's controller (CR 108.3).
+                            && (!f.status.you_own || l.object.owner == w.controller)
                     }
                 };
                 ok.then_some((Some(*old), Some(l.object.controller)))
@@ -1557,11 +1561,10 @@ impl GameState {
                 // "Whenever a permanent is returned to your hand" (Azorius
                 // Aethermage, `permanent you own`): owned by the trigger's
                 // controller (CR 108.3), whoever controlled it.
+                // Likewise for any leaving (CR 108.3).
                 let ok = ok
-                    && match (spec, what) {
-                        (TriggerSpec::ReturnedToHand(_), TriggerObj::Filter(f))
-                            if f.status.you_own =>
-                        {
+                    && match what {
+                        TriggerObj::Filter(f) if f.status.you_own => {
                             l.object.owner == w.controller
                         }
                         _ => true,
