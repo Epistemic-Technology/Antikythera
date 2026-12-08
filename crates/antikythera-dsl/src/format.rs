@@ -3453,6 +3453,7 @@ impl Fmt {
                 it_has,
                 attached,
                 sized,
+                blocking,
             } => {
                 let mut s = match who {
                     None => String::from("create"),
@@ -3481,6 +3482,9 @@ impl Fmt {
                 }
                 if let Some(n) = sized {
                     let _ = write!(s, " sized {}", num(*n));
+                }
+                if let Some(b) = blocking {
+                    let _ = write!(s, " blocking {}", self.recipient(*b, t));
                 }
                 s
             }
@@ -9225,8 +9229,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             this: false,
             min: 1,
         } => "whenever you attack".to_string(),
-        Trigger::OneOrMoreAttack(f, player) => format!(
-            "whenever one or more {} attack{}",
+        Trigger::OneOrMoreAttack(f, player, min) => format!(
+            "whenever {} or more {} attack{}",
+            if *min > 1 {
+                min.to_string()
+            } else {
+                "one".to_string()
+            },
             filter(f),
             if *player { " a player" } else { "" }
         ),
@@ -12219,6 +12228,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 crate::ast::BlockRule::BlocksAdditional(n) => {
                     format!("can block an additional {n} creatures each combat")
+                }
+                crate::ast::BlockRule::BlocksAsReach(f) => {
+                    format!("can block {} as though had reach", filter(f))
                 }
             };
             let _ = writeln!(out, "{indent}{text}");

@@ -6120,9 +6120,13 @@ impl P {
                         let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
                         self.expect_words(&["creatures", "each", "combat"])?;
                         BlockRule::BlocksAdditional(n)
-                    } else {
-                        self.expect_word("only")?;
+                    } else if self.eat_word("only") {
                         BlockRule::BlocksOnly(self.filter()?)
+                    } else {
+                        // `can block Dragon as though had reach`.
+                        let f = self.filter()?;
+                        self.expect_words(&["as", "though", "had", "reach"])?;
+                        BlockRule::BlocksAsReach(f)
                     }
                 } else if self.eat_word("block") {
                     if self.at_word("this") && self.peek_at(1) == Some(&Tok::Colon) {
@@ -15337,6 +15341,7 @@ impl P {
                         it_has,
                         attached,
                         sized,
+                        blocking,
                         ..
                     } => Ok(Effect::CreateToken {
                         token,
@@ -15347,6 +15352,7 @@ impl P {
                         it_has,
                         attached,
                         sized,
+                        blocking,
                     }),
                     // "Target player creates a token that's a copy of
                     // target creature you control" (Echocasting Symposium).
@@ -20162,6 +20168,12 @@ impl P {
                 } else {
                     None
                 };
+                // `blocking that creature` (Brimaz).
+                let blocking = if self.eat_word("blocking") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
                 Ok(Effect::CreateToken {
                     token,
                     count,
@@ -20171,6 +20183,7 @@ impl P {
                     it_has,
                     attached,
                     sized,
+                    blocking,
                 })
             }
             "attach" => {
@@ -27807,6 +27820,19 @@ impl P {
                     u8::try_from(n).unwrap_or(u8::MAX),
                 ));
             }
+            // "Whenever two or more creatures you control attack a
+            // player" (Horn of the Mark).
+            if n > 1 && self.eat_words(&["or", "more"]) {
+                if let Ok(f) = self.filter()
+                    && self.eat_words(&["attack", "a", "player"])
+                {
+                    return Ok(Trigger::OneOrMoreAttack(
+                        f,
+                        true,
+                        u8::try_from(n).unwrap_or(u8::MAX),
+                    ));
+                }
+            }
             self.pos = at;
         }
         // "Whenever one or more suspected creatures you control attack".
@@ -27817,7 +27843,7 @@ impl P {
                 && self.eat_word("attack")
             {
                 let player = self.eat_words(&["a", "player"]);
-                return Ok(Trigger::OneOrMoreAttack(f, player));
+                return Ok(Trigger::OneOrMoreAttack(f, player, 1));
             }
             self.pos = before;
         }

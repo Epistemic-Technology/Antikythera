@@ -3612,6 +3612,9 @@ pub enum BlockRule {
     BlocksLandwalk,
     /// "can block an additional seven creatures each combat" (CR 509.1a).
     BlocksAdditional(u8),
+    /// "can block Dragons as though it had reach" (Dragon Hunter, CR
+    /// 702.17b): flying doesn't stop it blocking a matching attacker.
+    BlocksAsReach(ObjFilter),
 }
 
 /// A duration other than "until end of turn" for the continuous effects
@@ -8832,6 +8835,11 @@ pub enum Effect {
     /// tokens", CR 508.4: never declared as attackers), what the source
     /// is attacking, or else an opponent.
     CreatedAttack,
+    /// "create a ... token that's blocking that creature" (Brimaz, CR
+    /// 509.1, 506.3): the tokens the resolution just created block the
+    /// attacking creature `what` (never declared as blockers, so no
+    /// "blocks" trigger); it becomes blocked.
+    CreatedBlock { what: Recipient },
     /// "for each opponent, create a tapped token that's a copy of ...
     /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
     /// the effect before it created enter attacking the opponent (the game

@@ -449,7 +449,19 @@ impl GameState {
             }
         }
         // CR 702.9b: flying is blocked only by flying or reach.
-        !a.has(Keyword::Flying) || b.has(Keyword::Flying) || b.has(Keyword::Reach)
+        !a.has(Keyword::Flying)
+            || b.has(Keyword::Flying)
+            || b.has(Keyword::Reach)
+            || self.has_block_rule(&b, |r| {
+                matches!(r, BlockRule::BlocksAsReach(f)
+                    if f.matches(
+                        attacker,
+                        self.objects[attacker].controller,
+                        &a,
+                        Some(blocker),
+                        Some(self.objects[blocker].controller),
+                    ) && self.status_ok(f, attacker))
+            })
     }
 
     /// The attacker's and the blocker's `BlockRule`s (other than "more than

@@ -16280,6 +16280,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             it_has,
             attached,
             sized,
+            blocking,
         } => {
             // "Create a Food token. If ..., create two Food tokens instead."
             // (Witch's Oven): a named token is named again.
@@ -16397,6 +16398,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if ctx.per_opponent {
                     what.push_str(" that player or a planeswalker they control");
                 }
+            }
+            // "create a 1/1 white Cat Soldier creature token with
+            // vigilance that's blocking that creature" (Brimaz).
+            if let Some(b) = blocking {
+                let _ = write!(
+                    what,
+                    " {} blocking {}",
+                    if *count == Num::N(1) {
+                        "that's"
+                    } else {
+                        "that are"
+                    },
+                    ctx.obj(*b)
+                );
             }
             // "Create a Wicked Role token attached to up to one target
             // creature you control", "... attached to it".
@@ -26077,8 +26092,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             this: false,
             min: 1,
         } => "whenever you attack".to_string(),
-        Trigger::OneOrMoreAttack(f, player) => format!(
-            "whenever one or more {} attack{}",
+        Trigger::OneOrMoreAttack(f, player, min) => format!(
+            "whenever {} or more {} attack{}",
+            number_word(u32::from((*min).max(1))),
             controller_first(f, filter_phrase(f, ctx.card, true)),
             if *player { " a player" } else { "" }
         ),
@@ -30518,6 +30534,7 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
         BlockRule::BlocksLandwalk => format!(
             "can block creatures with landwalk abilities as though they didn't have those abilities{turn}"
         ),
+        BlockRule::BlocksAsReach(f) => format!("can block {}{turn} as though it had reach", pl(f)),
         BlockRule::BlocksAdditional(n) => format!(
             "can block an additional {} creatures {}",
             count_words(Num::N(u32::from(*n)), "one"),

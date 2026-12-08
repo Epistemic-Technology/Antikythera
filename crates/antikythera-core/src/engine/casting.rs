@@ -25634,6 +25634,46 @@ impl GameState {
                     }
                 }
             }
+            Effect::CreatedBlock { what } => {
+                let attackers: Vec<ObjId> = self
+                    .recipients(ctx, *what)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id) => Some(id),
+                        Target::Player(_) => None,
+                    })
+                    .collect();
+                let tokens: Vec<ObjId> = ctx
+                    .created_tokens
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        self.objects
+                            .get(*id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.is_creature_on_battlefield(*id)
+                    })
+                    .collect();
+                let mut changed = false;
+                if let Some(c) = self.combat.as_mut() {
+                    for a in attackers {
+                        if let Some(at) = c.attackers.iter_mut().find(|x| x.id == a) {
+                            for t in &tokens {
+                                if !at.blockers.contains(t) {
+                                    at.blockers.push(*t);
+                                }
+                            }
+                            if !tokens.is_empty() {
+                                at.blocked = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+                if changed {
+                    self.combat_bump();
+                }
+            }
             Effect::CreatedAttack | Effect::EnteredAttack | Effect::CreatedAttackOpponent => {
                 let defender = self
                     .combat
