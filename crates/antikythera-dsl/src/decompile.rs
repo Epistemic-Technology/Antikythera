@@ -4353,6 +4353,12 @@ impl Decompiler<'_> {
                 floor: c.floor,
                 off_turn: c.off_turn,
                 less_colors: c.less_colors,
+                target: c.target.as_ref().map(|t| crate::ast::CostTarget {
+                    this: t.this,
+                    you: t.you,
+                    filter: t.filter.as_ref().map(|f| self.filter(f)),
+                    each: t.each,
+                }),
             },
             AbilityDef::SacForMana(m) => Ability::SacMana(*m),
             AbilityDef::RestrictedMana { mana, restriction } => Ability::RestrictedMana {

@@ -10165,6 +10165,7 @@ impl Compiler<'_> {
                 floor,
                 off_turn,
                 less_colors,
+                target,
             } => {
                 // "The first kicked spell you cast each turn costs {1}
                 // less" (Vine Gecko): whether the spell is kicked isn't
@@ -10205,6 +10206,14 @@ impl Compiler<'_> {
                     floor: *floor,
                     off_turn: *off_turn,
                     less_colors: *less_colors,
+                    target: target.as_ref().map(|t| {
+                        Box::new(antikythera_core::card::CostTarget {
+                            this: t.this,
+                            you: t.you,
+                            filter: t.filter.as_ref().map(|f| self.filter(f)),
+                            each: t.each,
+                        })
+                    }),
                 })
             }
             Ability::SpellsHave {
@@ -10244,6 +10253,7 @@ impl Compiler<'_> {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                target: None,
             }),
             Ability::SpellsAlt {
                 filter,
@@ -10266,6 +10276,7 @@ impl Compiler<'_> {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                target: None,
             }),
             Ability::Protection(f) => {
                 let f = self.filter(f);

@@ -2766,6 +2766,10 @@ pub enum Ability {
         /// `spells you cast cost {W}{U}{B}{R}{G} less`: one mana of each of
         /// these colors less too (`CostChange::less_colors`).
         less_colors: antikythera_core::mana::ColorSet,
+        /// `spells your opponents cast that target this cost {2} more`,
+        /// `spells you cast cost {1} less for each target`: by the spell's
+        /// targets (`CostChange::target`).
+        target: Option<CostTarget>,
     },
     /// `spells instant or sorcery you cast have storm`, `spells you cast
     /// have delve`, `spells instant or sorcery you cast from hand have
@@ -10128,4 +10132,16 @@ pub fn or_cost_second(cost: &Cost, other: &Cost) -> Option<Cost> {
     out.life += other.life;
     out.order.extend(other.order.iter().copied());
     Some(out)
+}
+
+/// The targets a cost change looks for (`Ability::CostChange::target`):
+/// `that target this`, `that target you or <filter>`, `that target
+/// <filter>`, `for each target [<filter>]` (none of `this`, `you`,
+/// `filter`: any target).
+#[derive(Clone, Eq, PartialEq, Debug, Default)]
+pub struct CostTarget {
+    pub this: bool,
+    pub you: bool,
+    pub filter: Option<Filter>,
+    pub each: bool,
 }

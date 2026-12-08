@@ -6125,6 +6125,7 @@ impl P {
             || self.at_word("your")
             || self.at_word("cost")
             || self.at_word("can't")
+            || self.at_words(&["that", "target"])
         {
             Filter::default()
         } else {
@@ -6143,8 +6144,10 @@ impl P {
         if whose == Who::Opponents
             && cond.is_none()
             && filter == Filter::default()
-            && self.eat_words(&["that", "target", "this", "cost"])
+            && self.at_words(&["that", "target", "this", "cost"])
+            && !matches!(self.peek_at(4), Some(Tok::Sym(_)))
         {
+            self.pos += 4;
             let n = self.number()?;
             self.expect_words(&["life", "more"])?;
             self.end_stmt()?;
@@ -6238,8 +6241,26 @@ impl P {
                 floor: 0,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                target: None,
             });
         }
+        // `spells your opponents cast that target this cost {2} more`,
+        // `... that target creature or planeswalker you control ...`,
+        // `... that target you or permanent you control ...`.
+        let mut target = if self.eat_words(&["that", "target"]) {
+            let mut t = crate::ast::CostTarget::default();
+            if self.eat_word("this") {
+                t.this = true;
+            } else {
+                if self.eat_words(&["you", "or"]) {
+                    t.you = true;
+                }
+                t.filter = Some(self.filter()?);
+            }
+            Some(t)
+        } else {
+            None
+        };
         self.expect_word("cost")?;
         // `spells cost at least 3` (Trinisphere).
         if self.eat_words(&["at", "least"]) {
@@ -6257,6 +6278,7 @@ impl P {
                 floor,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                target: None,
             });
         }
         let cost = self.mana_cost()?;
@@ -6305,6 +6327,23 @@ impl P {
         } else {
             generic
         };
+        // `cost {1} less for each target [creature]`: "... for each target",
+        // "... for each creature it targets".
+        if target.is_none() && per.is_none() && self.eat_words(&["for", "each", "target"]) {
+            let filter = if matches!(self.peek(), Some(Tok::Word(_))) {
+                Some(self.filter()?)
+            } else {
+                None
+            };
+            target = Some(crate::ast::CostTarget {
+                filter,
+                each: true,
+                ..Default::default()
+            });
+        }
+        if target.is_some() && (colored || first || cond.is_some()) {
+            return self.fail("a cost change by targets takes no colors, `first` or condition");
+        }
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
@@ -6321,6 +6360,7 @@ impl P {
             floor: 0,
             off_turn,
             less_colors,
+            target,
         })
     }
 

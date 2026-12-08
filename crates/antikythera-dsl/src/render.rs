@@ -32424,7 +32424,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             floor,
             off_turn,
             less_colors,
+            target,
         } => {
+            // "Spells your opponents cast that target this creature cost {2}
+            // more to cast.", "Spells you cast cost {1} less to cast for
+            // each target.", "Each instant and sorcery spell you cast costs
+            // {1} less to cast for each creature it targets."
+            if let Some(t) = target {
+                return cost_target_text(filter, *whose, *generic, t, card);
+            }
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
             // reduce generic costs.)" (Aang, Master of Elements).
             if !less_colors.is_colorless() && !*first {
@@ -36480,4 +36488,53 @@ fn x_plus(n: u8) -> String {
     } else {
         format!(" plus {n}")
     }
+}
+
+/// A cost change by the spell's targets (`Ability::CostChange::target`).
+fn cost_target_text(
+    filter: &Filter,
+    whose: Who,
+    generic: i32,
+    t: &crate::ast::CostTarget,
+    card: &Card,
+) -> String {
+    let whose = match whose {
+        Who::You => " you cast",
+        Who::Opponents => " your opponents cast",
+        Who::Any => "",
+    };
+    let more = if generic > 0 { "more" } else { "less" };
+    let n = generic.unsigned_abs();
+    if t.each {
+        let subject = if *filter == Filter::default() {
+            "Spells".to_string()
+        } else {
+            cost_spells_subject(filter, card)
+        };
+        return match &t.filter {
+            // "Each instant and sorcery spell you cast costs {1} less to
+            // cast for each creature it targets." (Battlefield Thaumaturge)
+            Some(g) => format!(
+                "Each {}{whose} costs {{{n}}} {more} to cast for each {} it targets.",
+                lowercase_first(&subject).replacen("spells", "spell", 1),
+                filter_phrase(g, card, false)
+            ),
+            None => format!("{subject}{whose} cost {{{n}}} {more} to cast for each target."),
+        };
+    }
+    let subject = if *filter == Filter::default() {
+        "Spells".to_string()
+    } else {
+        cost_spells_subject(filter, card)
+    };
+    let what = if t.this {
+        this_ref(card)
+    } else {
+        let g = t
+            .filter
+            .as_ref()
+            .map_or_else(String::new, |g| filter_a(g, card));
+        if t.you { format!("you or {g}") } else { g }
+    };
+    format!("{subject}{whose} that target {what} cost {{{n}}} {more} to cast.")
 }

@@ -11836,6 +11836,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             floor,
             off_turn,
             less_colors,
+            target,
         } => {
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "static during turns other than yours, ",
@@ -11888,9 +11889,32 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let flash = if *flash { " and flash" } else { "" };
             let from = spell_from(*from);
             let amount = colored_amount(generic.unsigned_abs(), *less_colors);
+            // `that target this`, `for each target creature`.
+            let (that, each) = match target {
+                Some(t) if t.each => (
+                    String::new(),
+                    match &t.filter {
+                        Some(g) => format!(" for each target {}", filter(g)),
+                        None => " for each target".to_string(),
+                    },
+                ),
+                Some(t) => (
+                    if t.this {
+                        " that target this".to_string()
+                    } else {
+                        format!(
+                            " that target {}{}",
+                            if t.you { "you or " } else { "" },
+                            t.filter.as_ref().map_or_else(String::new, filter)
+                        )
+                    },
+                    String::new(),
+                ),
+                None => (String::new(), String::new()),
+            };
             let _ = writeln!(
                 out,
-                "{indent}{head}spells{first}{subject}{whose}{from} cost {amount} {more}{per}{flash}{}",
+                "{indent}{head}spells{first}{subject}{whose}{from}{that} cost {amount} {more}{per}{each}{flash}{}",
                 if *off_turn {
                     " except controller turn"
                 } else {

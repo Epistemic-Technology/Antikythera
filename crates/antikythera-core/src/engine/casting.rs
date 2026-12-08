@@ -5521,6 +5521,15 @@ impl GameState {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && self.cost_change_applies(cc, p, def, id, *src)
                 {
+                    // "Spells your opponents cast that target this creature
+                    // cost {2} more to cast.": by the spell's targets.
+                    if let Some(ct) = &cc.target {
+                        let times = self.cost_target_times(ct, cc.generic, p, def, id, *src);
+                        d += cc
+                            .generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
+                        continue;
+                    }
                     d += match cc.per {
                         None => cc.generic,
                         Some(per) => {
@@ -5541,6 +5550,131 @@ impl GameState {
                         d -= i32::try_from(n).unwrap_or(i32::MAX);
                     }
                 }
+            }
+        }
+        d
+    }
+
+    /// Whether `t` is a target the cost change `ct` of `src` looks for.
+    fn cost_target_fits(&self, ct: &crate::card::CostTarget, t: Target, src: ObjId) -> bool {
+        let Some(s) = self.objects.get(src) else {
+            return false;
+        };
+        if t.is_none() {
+            return false;
+        }
+        if !ct.this && !ct.you && ct.filter.is_none() {
+            return true;
+        }
+        match t {
+            Target::Player(q) => ct.you && q == s.controller,
+            Target::Object(id) => {
+                (ct.this && id == src && s.zone == Zone::Battlefield)
+                    || ct.filter.as_ref().is_some_and(|f| {
+                        self.objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.target_fits(f, t, s.controller, src)
+                    })
+            }
+        }
+    }
+
+    /// How many times the cost change `ct` of `src` (`generic` more or,
+    /// below zero, less) applies to `def`, the card or spell `id` (CR
+    /// 601.2f): a spell on the stack by its targets, each object or player
+    /// once; a card offered by the targets it could have: a reduction if
+    /// one could fit, an increase if one must.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn cost_target_times(
+        &self,
+        ct: &crate::card::CostTarget,
+        generic: i32,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> u32 {
+        let Some(o) = self.objects.get(id) else {
+            return 0;
+        };
+        let n = if o.zone == Zone::Stack {
+            let ts = &o.targets;
+            ts.iter()
+                .enumerate()
+                .filter(|(i, t)| !ts[..*i].contains(t) && self.cost_target_fits(ct, **t, src))
+                .count()
+        } else {
+            let specs = def.cast_targets();
+            specs
+                .iter()
+                .filter(|s| {
+                    let legal = self.legal_targets(p, **s, Some(id));
+                    if generic < 0 {
+                        legal.iter().any(|t| self.cost_target_fits(ct, *t, src))
+                    } else {
+                        !matches!(s, crate::card::TargetSpec::UpTo(_))
+                            && !legal.is_empty()
+                            && legal.iter().all(|t| self.cost_target_fits(ct, *t, src))
+                    }
+                })
+                .count()
+        };
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        if ct.each { n } else { n.min(1) }
+    }
+
+    /// How much generic mana choosing `t` as `spell`'s next target adds
+    /// to (below zero, takes off) its cost by the cost changes that look
+    /// at targets (`CostChange::target`), the specs in `later` still to
+    /// be chosen: a reduction a later target could still give counts.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn target_cost_change_delta(
+        &self,
+        spell: ObjId,
+        t: Target,
+        later: &[TargetSpec],
+    ) -> i32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let p = o.controller;
+        let mut d = 0i32;
+        for src in self.cost_changers() {
+            for a in &self.pool.get(self.objects[src].def).ability_ids {
+                let AbilityDef::CostChange(cc) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let Some(ct) = &cc.target else { continue };
+                if !self.cost_change_applies(cc, p, def, spell, src) {
+                    continue;
+                }
+                let ts = &o.targets;
+                let have = ts
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, x)| !ts[..*i].contains(x) && self.cost_target_fits(ct, **x, src))
+                    .count();
+                let mut more = usize::from(!ts.contains(&t) && self.cost_target_fits(ct, t, src));
+                if !ct.each {
+                    more = usize::from(have == 0 && more > 0);
+                }
+                // A reduction a later target could still bring.
+                if cc.generic < 0
+                    && (ct.each || have + more == 0)
+                    && later.iter().any(|s| {
+                        self.legal_targets(p, *s, Some(spell))
+                            .iter()
+                            .any(|x| self.cost_target_fits(ct, *x, src))
+                    })
+                {
+                    more += 1;
+                }
+                d = d.saturating_add(
+                    cc.generic
+                        .saturating_mul(i32::try_from(more).unwrap_or(i32::MAX)),
+                );
             }
         }
         d
@@ -10300,23 +10434,31 @@ impl GameState {
     pub(super) fn target_payable(&self, spell: ObjId, t: Target, later: &[TargetSpec]) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(tc) = &def.target_cost else {
+        let statics = self.pool.target_cost_changes && self.cost_change_sources > 0;
+        if def.target_cost.is_none() && !statics {
             return true;
-        };
-        let fits = |t: &Target| self.target_fits(&tc.1, *t, o.controller, spell);
+        }
         // `spell_requirements` counts the targets chosen so far.
         let mut req = self.spell_requirements(spell, self.x_of(spell));
-        if !o.targets.iter().any(fits)
-            && (fits(&t)
-                || (tc.0 < 0
-                    && later.iter().any(|s| {
-                        self.legal_targets(o.controller, *s, Some(spell))
-                            .iter()
-                            .any(fits)
-                    })))
-        {
-            adjust_generic(&mut req, tc.0);
-            ways::reduce_colors(&mut req, def.target_cost_colors);
+        if let Some(tc) = &def.target_cost {
+            let fits = |t: &Target| self.target_fits(&tc.1, *t, o.controller, spell);
+            if !o.targets.iter().any(fits)
+                && (fits(&t)
+                    || (tc.0 < 0
+                        && later.iter().any(|s| {
+                            self.legal_targets(o.controller, *s, Some(spell))
+                                .iter()
+                                .any(fits)
+                        })))
+            {
+                adjust_generic(&mut req, tc.0);
+                ways::reduce_colors(&mut req, def.target_cost_colors);
+            }
+        }
+        // "Spells your opponents cast that target this creature cost {2}
+        // more to cast." of permanents in play.
+        if statics {
+            adjust_generic(&mut req, self.target_cost_change_delta(spell, t, later));
         }
         let sources = self.spell_sources(spell);
         let ps = self.player(o.controller);

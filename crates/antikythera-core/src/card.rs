@@ -12938,6 +12938,30 @@ pub struct CostChange {
     /// the cost has none of that color.
     #[serde(default)]
     pub less_colors: crate::mana::ColorSet,
+    /// "Spells your opponents cast that target this creature cost {2}
+    /// more to cast.", "Spells you cast cost {1} less to cast for each
+    /// target.": only a spell with such a target (CR 601.2f: the cost is
+    /// determined after the targets are chosen).
+    #[serde(default)]
+    pub target: Option<Box<CostTarget>>,
+}
+
+/// The targets a `CostChange` looks for (`CostChange::target`). With none
+/// of `this`, `you` and `filter`, any target counts ("for each target").
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct CostTarget {
+    /// The source itself ("that target this creature").
+    pub this: bool,
+    /// The source's controller ("that target you or a permanent you
+    /// control").
+    pub you: bool,
+    /// A permanent matching this, judged for the source's controller
+    /// ("that target a creature or planeswalker you control").
+    pub filter: Option<ObjFilter>,
+    /// "for each target", "for each creature it targets": the change once
+    /// for each such target (each object or player once); otherwise once
+    /// however many there are.
+    pub each: bool,
 }
 
 /// Where the spells a `CostChange` applies to are cast from.
@@ -15409,6 +15433,9 @@ pub struct CardPool {
     /// Whether some card makes spells that target it cost life
     /// (`AbilityDef::TargetedLife`).
     pub targeted_life: bool,
+    /// Whether some card changes the cost of spells by their targets
+    /// (`CostChange::target`).
+    pub target_cost_changes: bool,
     /// Whether some card gives spells on the stack a keyword that acts
     /// there ("Instant and sorcery spells you control have lifelink",
     /// "... split second"; `SpellGrant::keywords`).
@@ -15538,6 +15565,7 @@ impl CardPool {
             alt_grants: false,
             plot_discounts: false,
             targeted_life: false,
+            target_cost_changes: false,
             stack_grants: false,
             powerup_again: false,
             exhaust_again: false,
@@ -16441,6 +16469,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::TargetedLife(_)));
+        self.target_cost_changes |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::CostChange(cc) if cc.target.is_some()));
         self.plot_discounts |= def
             .abilities
             .iter()
