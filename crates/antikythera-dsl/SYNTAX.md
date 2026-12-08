@@ -7471,3 +7471,26 @@ Forms that change only how Oracle words what an existing form does:
 | `static enchanted: has flying, has lifelink, has protection from Vampire, +1/+1 count where ...` | "Enchanted creature has flying, lifelink, and protection from Vampires, and it gets +X/+X, where X is ..." (Katilda's Rising Dawn). |
 | `put target face-up exiled card into graveyard`, `return target exiled card with flashback you own from exile to hand` | "Put target face-up exiled card into its owner's graveyard." (Pull from Eternity), "Return target card with flashback you own from exile to your hand." (Rootcoil Creeper): wording only, an exiled-card target is always face up. |
 | `triggered at beginning of your combat if you control 3 thatare creature with toughness greater than power: transform this` | "..., if you control three or more creatures that each have toughness greater than their power, transform this creature." (Catapult Fodder). |
+
+### Conditions added in the twenty-seventh wave (feature-08)
+
+| DSL | Meaning |
+|---|---|
+| `opponent had 2 land enter this turn`, `opponent had artifact enter this turn`, `opponent had green creature enter this turn` | "an opponent had two or more lands enter the battlefield under their control this turn" (Lavaball Trap), "... had an artifact enter ..." (Baloth Cage Trap), "... a green creature ..." (Permafrost Trap): any one opponent's permanents entered this turn that match, judged as they are now or as they last existed. |
+| `opponent cast blue spell this turn`, `opponent cast red instant or sorcery spell this turn`, `opponent cast blue or black spell this turn` | "an opponent cast a blue spell this turn" (Ricochet Trap), "... a red instant or sorcery spell ..." (Refraction Trap), "... a blue and/or black spell ..." (Sandstalker Moloch: two colors print "and/or"): any one opponent's spells cast this turn, as they were on the stack. `opponent cast spell this turn` stays "an opponent has cast a spell this turn". |
+| `opponent gained life this turn`, `opponent drew 3 cards this turn`, `opponent had 3 cards put into graveyard this turn` | "an opponent gained life this turn" (Needlebite Trap), "an opponent drew three or more cards this turn" (Runeflare Trap), "an opponent had three or more cards put into their graveyard from anywhere this turn" (Ravenous Trap; tokens are no cards). |
+| `didn't lose life this turn` | "you didn't lose life this turn" (Luminarch Ascension). |
+| `fewer than 6 creature cards in your graveyard` | "there are fewer than six creature cards in your graveyard" (Shadowborn Demon). |
+| `you have 200 cards in your library` | "you have 200 or more cards in your library" (Battle of Wits; in digits past twenty). |
+| `graveyard has 20 cards`, `10 cards in single graveyard` | "a graveyard has twenty or more cards in it" (Visions of Beyond), "there are ten or more cards in a single graveyard" (Swimmer in Nightmares): any one player's graveyard. |
+| `each player life 10 or less` | "each player has 10 or less life" (Cryptolith Fragment). |
+| `opponent owns card in exile` | "an opponent owns a card in exile" (Warden of the Beyond; in a static ability, judged again as cards enter or leave exile). |
+| `you have less life than opponent`, `you control fewer creatures than opponent`, `you have fewer cards in hand than opponent` | "you have less life than an opponent", "you control fewer creatures than an opponent" (Timely Reinforcements): `opponent has more life` and kin in other words. |
+| `full party` | "you have a full party" (CR 700.8: one each of Cleric, Rogue, Warrior, and Wizard among your creatures). Read where it is judged (a trigger condition, an effect's `if`); a static ability can't read the party, so it is a compile error there. |
+| `you control ring-bearer`, `you don't control ring-bearer`, `this is your ring-bearer`, `this isn't your ring-bearer` | "you control a Ring-bearer", "you don't control a Ring-bearer" (Dúnedain Rangers), "Frodo Baggins is your Ring-bearer" (CR 701.54a: the chosen creature while it stays on the battlefield under your control). |
+| `4 damage dealt to it this turn` | "4 or more damage was dealt to it this turn" (the Zuberas: in a dies trigger, the damage the source had marked as it last existed). |
+| `played land this turn` | "you played a land this turn" (River of Tears; CR 305.1). |
+| `on battlefield exactly 1 attacking creature` | "exactly one creature is attacking" (Pitfall Trap): at least that many and no more; without `attacking`, "there is exactly one ... on the battlefield". |
+| `flip coin; if you lose the flip, <sentence>` | "Flip a coin. If you lose the flip, ..." (Goblin Kaboomist, Volatile Rig; CR 705.2): the sentence happens only if the controller loses. |
+| `this was with power 3 or greater` | "its power was 3 or greater" (Deathknell Berserker's dies trigger): `this is` in the past tense, judged the same way (the source as it last existed, CR 603.10a). |
+| `opponent searched library this turn` | "an opponent searched their library this turn" (Archive Trap; CR 701.23: each search of a library, counted for the library's owner). |

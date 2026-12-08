@@ -3358,6 +3358,26 @@ impl Compiler<'_> {
             StaticCond::OpponentCastThisTurn => {
                 StaticCondition::happened(TurnEvent::Cast, TurnWho::Opponent)
             }
+            // Any one opponent's events (`GameState::turn_count_holds`).
+            StaticCond::OpponentDid { what, filter, n } => {
+                use crate::ast::OppDid;
+                let kind = match what {
+                    OppDid::HadEnter => TurnEvent::Entered,
+                    OppDid::Cast => TurnEvent::Cast,
+                    OppDid::GainedLife => TurnEvent::LifeGained,
+                    OppDid::Drew => TurnEvent::Drew,
+                    OppDid::CardsToGraveyard => TurnEvent::CardToGraveyard,
+                    OppDid::Searched => TurnEvent::Searched,
+                };
+                StaticCondition::Happened {
+                    count: TurnCount {
+                        filter: filter.as_ref().map(|f| Box::new(self.filter(f))),
+                        ..TurnCount::of(kind, TurnWho::Opponent)
+                    },
+                    cmp: antikythera_core::card::Cmp::AtLeast,
+                    n: *n,
+                }
+            }
             StaticCond::PermanentLeftThisTurn { .. } => {
                 StaticCondition::happened(TurnEvent::PermanentLeft, TurnWho::You)
             }
@@ -3455,6 +3475,50 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
+            StaticCond::RingBearer { this, not } => {
+                let c = StaticCondition::RingBearer { source: *this };
+                if *not {
+                    StaticCondition::Not(Box::new(c))
+                } else {
+                    c
+                }
+            }
+            StaticCond::DamageDealtToItAtLeast(n) => StaticCondition::CountAtLeast(
+                Box::new(antikythera_core::card::CountExpr::SourceDamage),
+                *n,
+            ),
+            StaticCond::OnBattlefieldExactly { filter, n } => {
+                let f = self.filter(filter);
+                StaticCondition::And(
+                    Box::new(StaticCondition::OnBattlefield {
+                        filter: f.clone(),
+                        at_least: *n,
+                    }),
+                    Box::new(StaticCondition::Not(Box::new(
+                        StaticCondition::OnBattlefield {
+                            filter: f,
+                            at_least: n + 1,
+                        },
+                    ))),
+                )
+            }
+            StaticCond::Was(f) => self.static_cond(&StaticCond::Is(f.clone())),
+            StaticCond::PlayedLandThisTurn => StaticCondition::PlayedLandThisTurn,
+            StaticCond::FullParty => StaticCondition::CountAtLeast(
+                Box::new(self.count_expr(&crate::ast::CountExpr::Party)),
+                4,
+            ),
+            StaticCond::YouHaveLess(w) => StaticCondition::OpponentHasMore(*w),
+            StaticCond::YourLibraryAtLeast(n) => StaticCondition::YourLibraryAtLeast(*n),
+            StaticCond::AnyGraveyardAtLeast { n, .. } => StaticCondition::AnyGraveyardAtLeast(*n),
+            StaticCond::EachPlayerLifeAtMost(n) => StaticCondition::EachPlayerLifeAtMost(*n),
+            StaticCond::OpponentOwnsCardInExile => StaticCondition::OpponentOwnsCardInExile,
+            StaticCond::GraveyardFewerThan { filter, n } => {
+                StaticCondition::Not(Box::new(StaticCondition::GraveyardCards {
+                    filter: self.filter(filter),
+                    at_least: *n,
+                }))
+            }
             // `FlashBehold` only as `flash if` (compiled there); elsewhere
             // as `FlashPay`.
             StaticCond::FlashPay(_) | StaticCond::FlashBehold => {
@@ -6186,6 +6250,14 @@ impl Compiler<'_> {
                 }
             }
             // What winning the flip just before does.
+            // What losing the flip just before does.
+            Effect::IfLostFlip(inner) => {
+                let then = self.sentences(inner)?;
+                match out.last_mut() {
+                    Some(CoreEffect::FlipCoin { lost, .. }) if lost.is_empty() => *lost = then,
+                    _ => return self.err("`if you lose the flip` needs a `flip coin` before it"),
+                }
+            }
             Effect::IfWonFlip(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {

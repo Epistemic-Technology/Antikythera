@@ -16261,7 +16261,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             c
         }
-        Effect::IfWonFlip(inner) => {
+        Effect::IfWonFlip(inner) | Effect::IfLostFlip(inner) => {
+            let head = if matches!(e, Effect::IfWonFlip(_)) {
+                "if you win the flip"
+            } else {
+                "if you lose the flip"
+            };
             // A spell names itself again: "If you win the flip, return
             // Molten Birth to its owner's hand."
             if is_spell(ctx.card) {
@@ -16273,10 +16278,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 lowercase_first(&body)
             };
-            Clause::imperative(format!(
-                "if you win the flip, {}",
-                body.trim_end_matches('.')
-            ))
+            Clause::imperative(format!("{head}, {}", body.trim_end_matches('.')))
         }
         Effect::RollDie { sides, rows } => {
             // "Roll a d20." then a paragraph per row of the results table
@@ -30997,6 +30999,110 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::OpponentLostLifeThisTurn => "an opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "an opponent has cast a spell this turn".to_string(),
+        StaticCond::FullParty => "you have a full party".to_string(),
+        // "If exactly one creature is attacking" (Pitfall Trap).
+        StaticCond::OnBattlefieldExactly { filter, n } if filter.attacking => {
+            let f = Filter {
+                attacking: false,
+                ..filter.clone()
+            };
+            format!(
+                "exactly {} {} {} attacking",
+                number_word(*n),
+                filter_phrase(&f, card, *n != 1),
+                if *n == 1 { "is" } else { "are" }
+            )
+        }
+        StaticCond::OnBattlefieldExactly { filter, n } => format!(
+            "there {} exactly {} {} on the battlefield",
+            if *n == 1 { "is" } else { "are" },
+            number_word(*n),
+            filter_phrase(filter, card, *n != 1)
+        ),
+        StaticCond::Was(f) => {
+            let now = static_cond_text(&StaticCond::Is(f.clone()), card);
+            if let Some(rest) = now.strip_prefix("it's ") {
+                format!("it was {rest}")
+            } else {
+                now.replacen(" is ", " was ", 1)
+            }
+        }
+        StaticCond::PlayedLandThisTurn => "you played a land this turn".to_string(),
+        // Damage in digits (CR 120).
+        StaticCond::DamageDealtToItAtLeast(n) => {
+            format!("{n} or more damage was dealt to it this turn")
+        }
+        StaticCond::RingBearer { this: false, not } => format!(
+            "you {}control a Ring-bearer",
+            if *not { "don't " } else { "" }
+        ),
+        StaticCond::RingBearer { this: true, not } => format!(
+            "{} {} your Ring-bearer",
+            this_ref(card),
+            if *not { "isn't" } else { "is" }
+        ),
+        StaticCond::YouHaveLess(w) => match w {
+            antikythera_core::card::MoreWhat::Life => "you have less life than an opponent",
+            antikythera_core::card::MoreWhat::Creatures => {
+                "you control fewer creatures than an opponent"
+            }
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                "you have fewer cards in hand than an opponent"
+            }
+        }
+        .to_string(),
+        StaticCond::YourLibraryAtLeast(n) => {
+            format!("you have {} or more cards in your library", number_word(*n))
+        }
+        StaticCond::AnyGraveyardAtLeast { n, single: false } => {
+            format!("a graveyard has {} or more cards in it", number_word(*n))
+        }
+        StaticCond::AnyGraveyardAtLeast { n, single: true } => format!(
+            "there are {} or more cards in a single graveyard",
+            number_word(*n)
+        ),
+        StaticCond::EachPlayerLifeAtMost(n) => format!("each player has {n} or less life"),
+        StaticCond::OpponentOwnsCardInExile => "an opponent owns a card in exile".to_string(),
+        StaticCond::GraveyardFewerThan { filter: f, n } => format!(
+            "there are fewer than {} {} cards in your graveyard",
+            number_word(*n),
+            card_filter_phrase(f, card)
+        ),
+        StaticCond::OpponentDid { what, filter: f, n } => {
+            use crate::ast::OppDid;
+            match (what, f) {
+                (OppDid::HadEnter, Some(f)) => format!(
+                    "an opponent had {} enter the battlefield under their control this turn",
+                    if *n == 1 {
+                        filter_a(f, card)
+                    } else {
+                        format!("{} {}", or_more(*n), filter_phrase(f, card, true))
+                    }
+                ),
+                // "an opponent cast a blue and/or black spell this turn"
+                // (Sandstalker Moloch): two colors, either.
+                (OppDid::Cast, Some(f)) => {
+                    let mut p = card_filter_phrase(f, card);
+                    if f.colors.as_ref().is_some_and(|c| c.len() > 1) && f.or.is_none() {
+                        p = p.replace(" or ", " and/or ");
+                    }
+                    format!(
+                        "an opponent cast {} this turn",
+                        with_article(&spell_noun(&p))
+                    )
+                }
+                (OppDid::GainedLife, _) => "an opponent gained life this turn".to_string(),
+                (OppDid::Searched, _) => "an opponent searched their library this turn".to_string(),
+                (OppDid::Drew, _) => {
+                    format!("an opponent drew {} cards this turn", or_more(*n))
+                }
+                (OppDid::CardsToGraveyard, _) => format!(
+                    "an opponent had {} cards put into their graveyard from anywhere this turn",
+                    or_more(*n)
+                ),
+                (OppDid::HadEnter | OppDid::Cast, None) => unreachable!("with a filter"),
+            }
+        }
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
             "a permanent left the battlefield under your control this turn".to_string()
         }
@@ -31525,6 +31631,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "you didn't attack with a creature this turn".to_string()
+        }
+        StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
+            "you didn't lose life this turn".to_string()
         }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
@@ -32410,7 +32519,11 @@ fn conditional_static(
                 Some(p) => format!("{} {p}", its_is(card)),
                 None => format!("{} {pred}", it_subj(card)),
             }
-        } else if matches!(c, StaticCond::SourceHistory { .. }) && body.starts_with(&this) {
+        } else if matches!(
+            c,
+            StaticCond::SourceHistory { .. } | StaticCond::RingBearer { this: true, .. }
+        ) && body.starts_with(&this)
+        {
             // "As long as you've put one or more +1/+1 counters on Beast
             // this turn, he has flying."
             format!("{} {}", it_subj(card), &body[this.len()..])

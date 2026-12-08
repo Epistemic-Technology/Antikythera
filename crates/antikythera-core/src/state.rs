@@ -7770,6 +7770,17 @@ impl GameState {
                 .players_in_game()
                 .any(|p| p != you && self.player(p).poison >= *n),
             C::OwnCardInExile => !self.player(you).exile.is_empty(),
+            C::OpponentOwnsCardInExile => self
+                .players_in_game()
+                .any(|p| p != you && !self.player(p).exile.is_empty()),
+            C::PlayedLandThisTurn => self.player(you).lands_played_this_turn > 0,
+            C::RingBearer { source: false } => self.ring_bearer(you).is_some(),
+            C::RingBearer { source: true } => self.ring_bearer(you) == Some(source),
+            C::YourLibraryAtLeast(n) => self.player(you).library.len() >= *n as usize,
+            C::AnyGraveyardAtLeast(n) => self
+                .players_in_game()
+                .any(|p| self.player(p).graveyard.len() >= *n as usize),
+            C::EachPlayerLifeAtMost(n) => self.players_in_game().all(|p| self.player(p).life <= *n),
             C::OwnInExile(filter) => self.player(you).exile.iter().any(|id| {
                 let o = &self.objects[*id];
                 let c = self.base_characteristics(o);

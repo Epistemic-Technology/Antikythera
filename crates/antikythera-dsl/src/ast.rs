@@ -4274,6 +4274,25 @@ impl Tally {
     }
 }
 
+/// What an opponent did this turn (`StaticCond::OpponentDid`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum OppDid {
+    /// "an opponent had two or more lands enter the battlefield under
+    /// their control this turn" (with a filter).
+    HadEnter,
+    /// "an opponent cast a blue spell this turn" (with a filter).
+    Cast,
+    /// "an opponent gained life this turn".
+    GainedLife,
+    /// "an opponent drew three or more cards this turn".
+    Drew,
+    /// "an opponent had three or more cards put into their graveyard from
+    /// anywhere this turn".
+    CardsToGraveyard,
+    /// "an opponent searched their library this turn".
+    Searched,
+}
+
 /// What a conditional static ability checks.
 #[derive(Clone, Eq, PartialEq, Debug)]
 #[allow(clippy::large_enum_variant)] // a syntax tree, not a hot structure
@@ -4611,6 +4630,70 @@ pub enum StaticCond {
     /// `opponent cast spell this turn`: "an opponent has cast a spell this
     /// turn" (Captain Mar-Vell, Space-Born).
     OpponentCastThisTurn,
+    /// Something any one opponent did, or had happen, this turn (CR
+    /// 611.3a; the Trap cards' alternative-cost conditions): `opponent had
+    /// 2 land enter this turn`, `opponent had green creature enter this
+    /// turn`, `opponent cast blue spell this turn`, `opponent gained life
+    /// this turn`, `opponent drew 3 cards this turn`, `opponent had 3
+    /// cards put into graveyard this turn`.
+    /// `you control ring-bearer` ("you control a Ring-bearer"; `not` for
+    /// "you don't control a Ring-bearer"), `this is your ring-bearer`
+    /// ("Frodo Baggins is your Ring-bearer"; `not`: "isn't").
+    RingBearer {
+        this: bool,
+        not: bool,
+    },
+    /// `4 damage dealt to it this turn`: "4 or more damage was dealt to it
+    /// this turn" (the Zuberas' dies triggers: the damage marked on the
+    /// source, as it last existed on the battlefield).
+    DamageDealtToItAtLeast(u32),
+    /// `on battlefield exactly 1 attacking creature`: "exactly one
+    /// creature is attacking" (Pitfall Trap): at least that many and no
+    /// more.
+    OnBattlefieldExactly {
+        filter: Filter,
+        n: u32,
+    },
+    /// `this was with power 3 or greater`: `Is` in the past tense, for a
+    /// leaves-the-battlefield trigger ("When this creature dies, if its
+    /// power was 3 or greater", Deathknell Berserker): the source as it
+    /// last existed (CR 603.10a).
+    Was(Filter),
+    /// `played land this turn`: "you played a land this turn".
+    PlayedLandThisTurn,
+    /// `full party`: "you have a full party" (CR 700.8: four creatures in
+    /// your party). Judged where it is read; not in a static ability.
+    FullParty,
+    /// `you have less life than opponent`, `you control fewer creatures
+    /// than opponent`, `you have fewer cards in hand than opponent`:
+    /// `OpponentHasMore` worded from your side ("you have less life than
+    /// an opponent", Timely Reinforcements).
+    YouHaveLess(antikythera_core::card::MoreWhat),
+    /// `you have 200 cards in your library`: "you have 200 or more cards
+    /// in your library" (Battle of Wits; in digits past twenty).
+    YourLibraryAtLeast(u32),
+    /// `graveyard has 20 cards`: "a graveyard has twenty or more cards in
+    /// it"; `10 cards in single graveyard`: "there are ten or more cards
+    /// in a single graveyard" (`single`). Any one player's.
+    AnyGraveyardAtLeast {
+        n: u32,
+        single: bool,
+    },
+    /// `each player life 10 or less`: "each player has 10 or less life".
+    EachPlayerLifeAtMost(i32),
+    /// `opponent owns card in exile`: "an opponent owns a card in exile".
+    OpponentOwnsCardInExile,
+    /// `fewer than 6 creature cards in your graveyard`: "there are fewer
+    /// than six creature cards in your graveyard" (Shadowborn Demon).
+    GraveyardFewerThan {
+        filter: Filter,
+        n: u32,
+    },
+    OpponentDid {
+        what: OppDid,
+        filter: Option<Filter>,
+        n: u32,
+    },
     /// `permanent left this turn` (revolt): "a permanent left the
     /// battlefield under your control this turn"; `permanent you
     /// controlled left this turn`: "a permanent you controlled left the
@@ -7938,6 +8021,9 @@ pub enum Effect {
     FlipCoins(u8),
     /// `if you win the flip, <sentence>`, after `flip coin`.
     IfWonFlip(Vec<Sentence>),
+    /// `if you lose the flip, <sentence>`, after `flip coin` (Goblin
+    /// Kaboomist).
+    IfLostFlip(Vec<Sentence>),
     /// `when you win the flip, <sentences>`, `when you lose the flip,
     /// <sentences>` after `flip coin` (Breeches, the Blastmaker): a
     /// reflexive trigger (CR 603.12) on the flip's result, with targets of

@@ -16865,6 +16865,8 @@ impl GameState {
         (graveyard, name, more): (bool, Option<&str>, Option<&crate::card::SearchMore>),
     ) {
         let to = &to;
+        // "If an opponent searched their library this turn" (CR 701.23).
+        self.log_event(crate::card::TurnEvent::Searched, p, 1);
         // Judged per card against the triggering object (`search_rel_ok`);
         // `chosen_filter` drops it.
         let rel = filter.same;

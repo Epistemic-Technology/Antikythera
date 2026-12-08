@@ -7196,6 +7196,118 @@ impl P {
             self.pos += 4;
             return Ok(StaticCond::YouHaveCardsInGraveyard(n));
         }
+        if self.eat_words(&["you", "control", "ring-bearer"]) {
+            return Ok(StaticCond::RingBearer {
+                this: false,
+                not: false,
+            });
+        }
+        if self.eat_words(&["you", "don't", "control", "ring-bearer"]) {
+            return Ok(StaticCond::RingBearer {
+                this: false,
+                not: true,
+            });
+        }
+        if self.eat_words(&["this", "is", "your", "ring-bearer"]) {
+            return Ok(StaticCond::RingBearer {
+                this: true,
+                not: false,
+            });
+        }
+        if self.eat_words(&["this", "isn't", "your", "ring-bearer"]) {
+            return Ok(StaticCond::RingBearer {
+                this: true,
+                not: true,
+            });
+        }
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && (1..7)
+                .map(|k| self.word_at(k))
+                .eq(["damage", "dealt", "to", "it", "this", "turn"].map(|w| Some(w.to_string())))
+        {
+            let n = self.number()?;
+            self.pos += 6;
+            return Ok(StaticCond::DamageDealtToItAtLeast(n));
+        }
+        if self.eat_words(&["played", "land", "this", "turn"]) {
+            return Ok(StaticCond::PlayedLandThisTurn);
+        }
+        if self.eat_words(&["full", "party"]) {
+            return Ok(StaticCond::FullParty);
+        }
+        // `you have less life than opponent` (`YouHaveLess`).
+        {
+            use antikythera_core::card::MoreWhat;
+            let forms: [(&[&str], MoreWhat); 3] = [
+                (
+                    &["you", "have", "less", "life", "than", "opponent"],
+                    MoreWhat::Life,
+                ),
+                (
+                    &["you", "control", "fewer", "creatures", "than", "opponent"],
+                    MoreWhat::Creatures,
+                ),
+                (
+                    &[
+                        "you", "have", "fewer", "cards", "in", "hand", "than", "opponent",
+                    ],
+                    MoreWhat::CardsInHand,
+                ),
+            ];
+            for (ws, w) in forms {
+                if self.eat_words(ws) {
+                    return Ok(StaticCond::YouHaveLess(w));
+                }
+            }
+        }
+        // `you have 200 cards in your library`.
+        if self.at_words(&["you", "have"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7)
+                .map(|k| self.word_at(k))
+                .eq(["cards", "in", "your", "library"].map(|w| Some(w.to_string())))
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.pos += 4;
+            return Ok(StaticCond::YourLibraryAtLeast(n));
+        }
+        // `graveyard has 20 cards`, `10 cards in single graveyard`.
+        if self.at_words(&["graveyard", "has"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = self.number()?;
+            self.expect_word("cards")?;
+            return Ok(StaticCond::AnyGraveyardAtLeast { n, single: false });
+        }
+        if matches!(self.peek(), Some(Tok::Num(_)))
+            && (1..5)
+                .map(|k| self.word_at(k))
+                .eq(["cards", "in", "single", "graveyard"].map(|w| Some(w.to_string())))
+        {
+            let n = self.number()?;
+            self.pos += 4;
+            return Ok(StaticCond::AnyGraveyardAtLeast { n, single: true });
+        }
+        if self.eat_words(&["each", "player", "life"]) {
+            let n = i32::try_from(self.number()?).unwrap_or(0);
+            self.expect_words(&["or", "less"])?;
+            return Ok(StaticCond::EachPlayerLifeAtMost(n));
+        }
+        if self.eat_words(&["opponent", "owns", "card", "in", "exile"]) {
+            return Ok(StaticCond::OpponentOwnsCardInExile);
+        }
+        // `fewer than 6 creature cards in your graveyard`.
+        if self.at_words(&["fewer", "than"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            let at = self.pos;
+            self.pos += 2;
+            let n = self.number()?;
+            if let Ok(filter) = self.filter()
+                && self.graveyard_cards_tail().is_ok()
+            {
+                return Ok(StaticCond::GraveyardFewerThan { filter, n });
+            }
+            self.pos = at;
+        }
         if self.eat_words(&["early", "turn"]) {
             return Ok(StaticCond::EarlyTurn);
         }
@@ -7526,12 +7638,81 @@ impl P {
                 opponent: false,
             });
         }
-        if self.eat_words(&["opponent", "had"]) {
+        if self.at_words(&["opponent", "had"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7)
+                .map(|k| self.word_at(k))
+                .eq(["creatures", "enter", "this", "turn"].map(|w| Some(w.to_string())))
+        {
+            self.pos += 2;
             let n = self.number()?;
             self.expect_words(&["creatures", "enter", "this", "turn"])?;
             return Ok(StaticCond::CreaturesEnteredThisTurn {
                 n: u8::try_from(n).unwrap_or(u8::MAX),
                 opponent: true,
+            });
+        }
+        // `opponent had 3 cards put into graveyard this turn`, `opponent
+        // had 2 land enter this turn`, `opponent had artifact enter this
+        // turn` (`OpponentDid`).
+        if self.eat_words(&["opponent", "had"]) {
+            use crate::ast::OppDid;
+            let n = if matches!(self.peek(), Some(Tok::Num(_))) {
+                self.number()?
+            } else {
+                1
+            };
+            if self.eat_words(&["cards", "put", "into", "graveyard", "this", "turn"]) {
+                return Ok(StaticCond::OpponentDid {
+                    what: OppDid::CardsToGraveyard,
+                    filter: None,
+                    n,
+                });
+            }
+            let filter = self.filter()?;
+            self.expect_words(&["enter", "this", "turn"])?;
+            return Ok(StaticCond::OpponentDid {
+                what: OppDid::HadEnter,
+                filter: Some(filter),
+                n,
+            });
+        }
+        if self.eat_words(&["opponent", "searched", "library", "this", "turn"]) {
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::Searched,
+                filter: None,
+                n: 1,
+            });
+        }
+        if self.eat_words(&["opponent", "gained", "life", "this", "turn"]) {
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::GainedLife,
+                filter: None,
+                n: 1,
+            });
+        }
+        if self.at_words(&["opponent", "drew"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = self.number()?;
+            self.expect_words(&["cards", "this", "turn"])?;
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::Drew,
+                filter: None,
+                n,
+            });
+        }
+        // `opponent cast blue spell this turn` (not `opponent cast spell
+        // this turn`, "has cast a spell").
+        if self.at_words(&["opponent", "cast"])
+            && !self.at_words(&["opponent", "cast", "spell", "this", "turn"])
+        {
+            self.pos += 2;
+            let filter = self.filter()?;
+            self.expect_words(&["spell", "this", "turn"])?;
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::Cast,
+                filter: Some(filter),
+                n: 1,
             });
         }
         if self.eat_words(&["scried", "or", "surveilled", "this", "turn"]) {
@@ -7652,6 +7833,9 @@ impl P {
         }
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
+        }
+        if self.eat_words(&["this", "was"]) {
+            return Ok(StaticCond::Was(self.filter()?));
         }
         // `this permanent is Aura`: "If this permanent is an Aura".
         if self.at_word("this")
@@ -7982,6 +8166,12 @@ impl P {
         // Obsession).
         if self.eat_words(&["didn't", "attack", "this", "turn"]) {
             return Ok(StaticCond::Not(Box::new(StaticCond::AttackedThisTurn)));
+        }
+        // "if you didn't lose life this turn" (Luminarch Ascension).
+        if self.eat_words(&["didn't", "lose", "life", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::LostLifeThisTurn {
+                gained: false,
+            })));
         }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("unlocked")
@@ -8421,6 +8611,11 @@ impl P {
                 filter,
                 at_least: 1,
             });
+        }
+        if self.eat_words(&["on", "battlefield", "exactly"]) {
+            let n = self.number()?;
+            let filter = self.filter()?;
+            return Ok(StaticCond::OnBattlefieldExactly { filter, n });
         }
         if self.eat_words(&["on", "battlefield"]) {
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
@@ -12214,6 +12409,17 @@ impl P {
             self.pos += 2;
             let s = self.sentence()?;
             return Ok(Effect::Otherwise(vec![s]));
+        }
+        // "If you lose the flip, ..." after "flip a coin" (CR 705.2).
+        if self.at_words(&["if", "you", "lose", "the", "flip"]) {
+            self.pos += 5;
+            if self.peek() == Some(&Tok::Comma) {
+                self.pos += 1;
+            }
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfLostFlip(vec![s]));
         }
         // "If you win the flip, ..." after "flip a coin" (CR 705.2).
         if self.at_words(&["if", "you", "win", "the", "flip"]) {
