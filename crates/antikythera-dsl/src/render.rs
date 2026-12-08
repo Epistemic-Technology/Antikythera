@@ -29365,6 +29365,7 @@ fn about_source(c: &StaticCond) -> bool {
 /// An activated ability's restrictions as one sentence, in the order
 /// written: "Activate only if you control an enchantment and only as a
 /// sorcery." (CR 602.5).
+#[allow(clippy::too_many_lines)] // one branch per restriction
 fn restrictions_text(cost: &Cost, card: &Card) -> String {
     let mut items: Vec<String> = Vec::new();
     let default = [Restrict::Sorcery, Restrict::Once];
@@ -31079,7 +31080,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if f.or.is_none()
                 && let Some((cmp, n)) = f.power.take()
             {
-                mv.push_str(&format!(" with power {n}{}", cmp_words(cmp)));
+                let _ = write!(mv, " with power {n}{}", cmp_words(cmp));
             }
             // "Permanent spells you cast that have an Adventure cost {1}
             // less to cast." (Beluna Grandsquall, CR 715.2a).

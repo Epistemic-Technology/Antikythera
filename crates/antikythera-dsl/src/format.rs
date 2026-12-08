@@ -11600,10 +11600,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let head = match cond {
                 Some(StaticCond::NotYourTurn) => "static during turns other than yours, ",
                 Some(StaticCond::DuringYourTurn) => "static during your turn, ",
-                Some(c) if matches!(c, StaticCond::SpellNumber(_)) || *floor > 0 => {
-                    &format!("static as long as {}, ", static_cond(c))
-                }
-                _ => "",
+                // `static as long as this is tapped, spells creature you
+                // cast cost {2} less` (Centaur Omenreader).
+                Some(c) => &format!("static as long as {}, ", static_cond(c)),
+                None => "",
             };
             if *floor > 0 {
                 let _ = writeln!(out, "{indent}{head}spells cost at least {floor}");
