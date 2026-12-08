@@ -23200,6 +23200,13 @@ impl P {
             self.pos += 2;
             f.same = Some(SameRef::NamedThis);
         }
+        // "target legendary permanent card not named Staff of Eden, Vault's
+        // Key from a graveyard".
+        if !named && f.same.is_none() && self.at_words(&["card", "not", "named", "this", "from"]) {
+            self.pos += 3;
+            f.same = Some(SameRef::NotNamedThis);
+            named = true;
+        }
         // "another target creature card with lesser mana value from your
         // graveyard" (than the triggering object, Jackdaw Savior).
         if !named
@@ -23273,6 +23280,26 @@ impl P {
                 Some(k) if self.at_word("from") => {
                     f.keywords.push(k);
                     kw_after = true;
+                }
+                _ => self.pos = at,
+            }
+        }
+        // "target Dragon creature card or Ugin planeswalker card from your
+        // graveyard" (Haven of the Spirit Dragon): each side its own
+        // "card".
+        if !named
+            && !mv_after
+            && !kw_after
+            && f.or.is_none()
+            && f != Filter::default()
+            && self.at_words(&["card", "or"])
+        {
+            let at = self.pos;
+            self.pos += 2;
+            match self.filter() {
+                Ok(alt) if self.at_words(&["card", "from"]) => {
+                    f.or = Some(Box::new(alt));
+                    f.alt_card = true;
                 }
                 _ => self.pos = at,
             }

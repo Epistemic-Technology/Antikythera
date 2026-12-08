@@ -4460,6 +4460,16 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     {
         let mut b = base.clone();
         b.alt_article = false;
+        // "Red creatures and white creatures you control" (Rise of the
+        // Hobgoblins): sides that differ in color alone name the
+        // controller once.
+        if b.subtypes.is_empty()
+            && alt.subtypes.is_empty()
+            && b.colors.is_some()
+            && alt.colors.is_some()
+        {
+            b.who = None;
+        }
         return format!(
             "{} and {}",
             filter_phrase_one(&b, card, true),
@@ -21774,6 +21784,15 @@ fn status_only(f: &Filter) -> Option<&'static str> {
 }
 
 fn target_predicate(f: &Filter, card: &Card) -> String {
+    // "if it was historic" (Curator's Ward): an adjective (CR 700.6).
+    if f.subtypes == [crate::ast::HISTORIC]
+        && (Filter {
+            subtypes: Vec::new(),
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return "historic".to_string();
+    }
     // "If that creature is attacking" (Sweep Away).
     if f.types.iter().all(|t| *t == CardType::Creature)
         && (f.attacking || f.blocking)
@@ -26866,6 +26885,11 @@ fn cda_count_text(c: &crate::ast::CountExpr, card: &Card) -> String {
         CountExpr::Permanents(f) if f.that_are && creature_types_only(f).is_some() => {
             count_phrase(c, card, false)
         }
+        // "the number of permanents you control that are Spirits and/or
+        // enchantments" (Katilda, Dawnhart Martyr).
+        CountExpr::Permanents(f) if f.that_are && f.who == Some(Who::You) && f.or.is_some() => {
+            count_phrase(c, card, false)
+        }
         CountExpr::Permanents(f) => format!(
             "the number of {}{}",
             filter_phrase(f, card, true),
@@ -27909,7 +27933,34 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         && parts[1].ends_with(".\"")
         && parts[2].ends_with(" in addition to its other types")
         && (parts[2].starts_with("is a ") || parts[2].starts_with("is an "));
-    let mut body = if split {
+    // "Enchanted creature has flying, lifelink, and protection from
+    // Vampires, and it gets +X/+X, where X is ..." (Katilda's Rising
+    // Dawn): keywords first, then a pump with a where-X, "it" taking the
+    // verb again.
+    let has_then_where = !plural_form
+        && parts.len() >= 3
+        && parts
+            .last()
+            .is_some_and(|p| p.starts_with("gets ") && p.contains(", where X is "))
+        && parts[..parts.len() - 1]
+            .iter()
+            .all(|p| p.starts_with("has ") && !p.contains('"'));
+    let mut body = if has_then_where {
+        let items: Vec<String> = parts[..parts.len() - 1]
+            .iter()
+            .flat_map(|p| {
+                p["has ".len()..]
+                    .split(" and ")
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        format!(
+            "{subject} has {}, and it {}",
+            list(&items),
+            parts.last().expect("checked")
+        )
+    } else if split {
         format!("{subject} {}. It {}", parts[0], parts[1..].join(" and "))
     } else if type_after_list {
         format!(
