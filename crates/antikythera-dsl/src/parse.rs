@@ -9799,6 +9799,8 @@ impl P {
             || self.at_words(&["those", "revealed"])
             || self.at_words(&["the", "revealed"])
             || self.at_words(&["the", "rest", "on"])
+            || self.at_words(&["the", "nonland", "card"])
+            || self.at_words(&["the", "creature", "card"])
     }
 
     /// `put it into hand` (after `put`): the cards revealed before and
@@ -9818,6 +9820,10 @@ impl P {
             CardWords::Those
         } else if self.eat_words(&["the", "rest"]) {
             CardWords::TheRest
+        } else if self.eat_words(&["the", "nonland", "card"]) {
+            CardWords::TheNonland
+        } else if self.eat_words(&["the", "creature", "card"]) {
+            CardWords::TheCreature
         } else {
             self.expect_words(&["the", "revealed"])?;
             CardWords::TheRevealed
@@ -9834,6 +9840,8 @@ impl P {
         } else if self.eat_words(&["onto", "battlefield"]) {
             let tapped = self.eat_word("tapped");
             attacking = tapped && self.eat_words(&["and", "attacking"]);
+            // "onto the battlefield under your control" (Druidic Satchel).
+            their = self.eat_words(&["under", "your", "control"]);
             CardDest::Battlefield { tapped }
         } else {
             self.expect_words(&["on", "bottom", "of", "library"])?;
@@ -11305,6 +11313,12 @@ impl P {
         {
             self.pos += 1;
             let what = vec![self.recipient()?];
+            // `put all card exiled with this onto battlefield`: "put all
+            // cards exiled with it onto the battlefield" (Underworld
+            // Sentinel).
+            if self.eat_word("onto") {
+                return self.battlefield_tail(what[0], true);
+            }
             // `put all card exiled with this into owner's hand`: "put the
             // cards exiled with it into their owner's hand" (Toluz).
             let owner_hand = self.eat_words(&["into", "owner's", "hand"]);
@@ -13121,6 +13135,13 @@ impl P {
                         if may && joined {
                             return self.unexpected("`split` after `exiling may`");
                         }
+                        // `split they exile`: "That player exiles that
+                        // card." (Ghastlord of Fugue).
+                        let words = if !joined && !until && self.eat_words(&["they", "exile"]) {
+                            crate::ast::HandWords::TheyExile
+                        } else {
+                            crate::ast::HandWords::Plain
+                        };
                         return Ok(Effect::DiscardChosen {
                             reveal: None,
                             who: subject,
@@ -13131,15 +13152,22 @@ impl P {
                             until,
                             and_choose,
                             top: false,
+                            words,
                         });
                     }
                     if and_choose || may {
                         return self.unexpected("`split` or `until this leaves`");
                     }
-                    self.expect_words(&["from", "graveyard", "or", "hand"])?;
+                    // `from hand or graveyard`: "a nonland card from it or a
+                    // card from their graveyard" (Agonizing Remorse).
+                    let hand_only = self.eat_words(&["from", "hand", "or", "graveyard"]);
+                    if !hand_only {
+                        self.expect_words(&["from", "graveyard", "or", "hand"])?;
+                    }
                     return Ok(Effect::ExileFromGraveyardOrHand {
                         who: subject,
                         filter,
+                        hand_only,
                     });
                 }
                 Ok(Effect::RevealHand { who: subject })
@@ -14992,9 +15020,15 @@ impl P {
             "discard" => (ChooseAct::Discard, card_filter(self)?),
             // `reveal any number green card in hand chosen`: "Reveal any
             // number of green cards in your hand".
+            // `reveal any number ... card from hand chosen`: "... from your
+            // hand" (Sacellum Godspeaker; wording only).
             "reveal" => {
                 let f = card_filter(self)?;
-                self.expect_words(&["in", "hand"])?;
+                if self.eat_words(&["from", "hand"]) {
+                    among_them = true;
+                } else {
+                    self.expect_words(&["in", "hand"])?;
+                }
                 (ChooseAct::RevealFromHand, f)
             }
             // `attach 1 Equipment you control to target 1 chosen`.
@@ -15319,6 +15353,10 @@ impl P {
             {
                 let f = card_filter(self)?;
                 self.pos += 5;
+                // `... onto battlefield under your control`: "put a
+                // creature card from among them onto the battlefield under
+                // your control" (Lord of the Void; wording only).
+                among_them = self.eat_words(&["under", "your", "control"]);
                 (ChooseAct::ExiledThisWayToBattlefield, f)
             }
             // `put 1 face up exiled card they own into their graveyard
@@ -15617,6 +15655,13 @@ impl P {
             self.expect_word("card")?;
             Some(f)
         };
+        // `joined`: "..., you choose a nonland card from it, then that
+        // player discards that card." (River's Grasp).
+        let words = if !look && !and_choose && !top && self.eat_word("joined") {
+            crate::ast::HandWords::Joined
+        } else {
+            crate::ast::HandWords::Plain
+        };
         Ok(Effect::DiscardChosen {
             who,
             filter,
@@ -15627,6 +15672,7 @@ impl P {
             until: false,
             and_choose,
             top,
+            words,
         })
     }
 
@@ -16882,11 +16928,14 @@ impl P {
                     have: true,
                 })
             }
-            "shuffle" if !matches!(self.peek(), Some(Tok::Word(_))) => Ok(Effect::Shuffle {
-                who: Recipient::You,
-                library: false,
-                have: false,
-            }),
+            // `shuffle then scry 1`: "Shuffle, then scry 1." (Peregrination).
+            "shuffle" if !matches!(self.peek(), Some(Tok::Word(_))) || self.at_word("then") => {
+                Ok(Effect::Shuffle {
+                    who: Recipient::You,
+                    library: false,
+                    have: false,
+                })
+            }
             // `shuffle library then mill 4 cards`: "Shuffle your library,
             // then mill four cards."
             "shuffle"
@@ -17555,7 +17604,11 @@ impl P {
                     // "Exile the top card of your library. If it's a land
                     // card, ..." (Bruse Tarl): the exiled card is the
                     // resolution's card.
-                    if count == antikythera_core::card::Num::N(1) && who.is_none() {
+                    // "Exile the top card of target player's library. If
+                    // it's a land card, ..." (Scrib Nibblers): one player.
+                    if count == antikythera_core::card::Num::N(1)
+                        && matches!(who, None | Some(Recipient::Target(_)))
+                    {
                         self.revealed = true;
                     }
                     return Ok(Effect::ExileTop {
@@ -18066,6 +18119,13 @@ impl P {
                 let among = all && self.eat_word("among");
                 let alt = if self.eat_word("instead") {
                     use crate::ast::InsteadWording;
+                    // `instead label "Spell mastery" ...`: its own
+                    // paragraph (Gather the Pack).
+                    let label = if self.eat_word("label") {
+                        Some(self.string()?)
+                    } else {
+                        None
+                    };
                     let wording = if self.eat_word("lead") {
                         InsteadWording::Lead
                     } else if self.eat_word("after") {
@@ -18110,6 +18170,7 @@ impl P {
                         onto,
                         end,
                         rest,
+                        label,
                     }))
                 } else {
                     None
@@ -18308,6 +18369,7 @@ impl P {
                         until,
                         and_choose: false,
                         top: false,
+                        words: crate::ast::HandWords::Plain,
                     });
                 }
                 Ok(Effect::LookAtHand { who })
@@ -18786,6 +18848,11 @@ impl P {
                 // (Last Light of Durin's Day).
                 if self.eat_words(&["hand", "or", "library"]) {
                     more.zones = crate::ast::SearchZones::HandLibrary;
+                }
+                // `search library and graveyard ...`: "your library and
+                // graveyard", both searched (Verdant Crescendo).
+                if self.eat_words(&["library", "and", "graveyard"]) {
+                    more.zones = crate::ast::SearchZones::LibraryAnd;
                 }
                 let graveyard = !matches!(
                     more.zones,

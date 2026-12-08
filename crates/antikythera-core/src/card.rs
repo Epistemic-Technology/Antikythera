@@ -6204,6 +6204,11 @@ pub enum Effect {
     ExileFromGraveyardOrHand {
         who: Recipient,
         filter: ObjFilter,
+        /// "You choose a nonland card from it or a card from their
+        /// graveyard." (Agonizing Remorse): `filter` judges the hand's
+        /// cards only; any graveyard card may be chosen.
+        #[serde(default)]
+        hand_only: bool,
     },
     /// "Target creature loses flying until end of turn".
     Strip {

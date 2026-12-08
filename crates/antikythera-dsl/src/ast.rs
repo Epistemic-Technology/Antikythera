@@ -165,6 +165,19 @@ pub enum TargetTense {
     TheFullIs,
 }
 
+/// How `Effect::DiscardChosen` words what happens to the chosen card
+/// (wording only).
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+pub enum HandWords {
+    #[default]
+    Plain,
+    /// `exiling ... split they exile`: "That player exiles that card."
+    TheyExile,
+    /// `discarding ... joined`: "..., you choose ... from it, then that
+    /// player discards that card." (one sentence).
+    Joined,
+}
+
 /// How `Effect::IfYouDont` words what didn't happen.
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
 pub enum DontWords {
@@ -207,6 +220,12 @@ pub enum CardWords {
     TheRest,
     /// `all other revealed`: "all other cards revealed this way".
     OtherRevealed,
+    /// `the nonland card`: "the nonland card" (Explosive Revelation), the
+    /// card revealed until; as `that card`.
+    TheNonland,
+    /// `the creature card`: "the creature card" (Telemin Performance), as
+    /// `that card`.
+    TheCreature,
     /// `put exiled card into hand unless cast`: "Put the exiled card into
     /// your hand if it wasn't cast this way."
     ExiledUnlessCast,
@@ -2093,6 +2112,9 @@ pub enum SearchZones {
     /// `hand or library`: "your hand and/or library" (no graveyard); the
     /// library is shuffled if it was searched.
     HandLibrary,
+    /// `library and graveyard`: "your library and graveyard ..., then
+    /// shuffle" (Verdant Crescendo): both searched, the library always.
+    LibraryAnd,
 }
 
 /// How a search's destination prints (wording only).
@@ -5020,6 +5042,13 @@ pub struct DigAlt {
     pub onto: Option<bool>,
     pub end: bool,
     pub rest: bool,
+    /// `instead label "Spell mastery" ...`: a paragraph of its own with
+    /// that ability word, "Spell mastery — If ..., put up to two creature
+    /// cards from among the revealed cards into your hand instead of
+    /// one." (Gather the Pack; "Ferocious — If ..., you may put two
+    /// creature cards onto the battlefield instead of one.", See the
+    /// Unwritten). Wording only.
+    pub label: Option<String>,
 }
 
 /// A dig's `field ...` after `revealing`: the card revealed may go onto
@@ -7732,6 +7761,10 @@ pub enum Effect {
     ExileFromGraveyardOrHand {
         who: Recipient,
         filter: Filter,
+        /// `... nonland card from hand or graveyard`: "You choose a nonland
+        /// card from it or a card from their graveyard. Exile that card."
+        /// (Agonizing Remorse): the filter is the hand's only.
+        hand_only: bool,
     },
     /// `target opponent reveals hand discarding nonland card`: "Target
     /// opponent reveals their hand. You choose a nonland card from it.
@@ -7767,6 +7800,14 @@ pub enum Effect {
         /// on top of that player's library." (Painful Memories) instead of
         /// a discard.
         top: bool,
+        /// Wording only: `reveals hand exiling card split they exile` ("You
+        /// choose a card from it. That player exiles that card.", Ghastlord
+        /// of Fugue; with `may`, "You may choose ... from it. If you do,
+        /// that player exiles that card.", Specter's Shriek); `reveals hand
+        /// discarding nonland card joined` ("... reveals their hand, you
+        /// choose a nonland card from it, then that player discards that
+        /// card.", River's Grasp).
+        words: HandWords,
     },
     /// `transform this`: "transform this creature" (CR 701.27).
     Transform {
@@ -9261,7 +9302,9 @@ pub enum Effect {
         /// graveyard" (the card's owner's, where it goes anyway).
         that_player: bool,
         /// `into graveyard of their`: "into their graveyard" (Draugr
-        /// Thought-Thief), the same; wording only.
+        /// Thought-Thief), the same; wording only. With `onto battlefield
+        /// under your control`: "onto the battlefield under your control"
+        /// (Druidic Satchel; where it goes anyway, CR 110.2a).
         their: bool,
         /// `on bottom of library random`: "in a random order".
         random: bool,
