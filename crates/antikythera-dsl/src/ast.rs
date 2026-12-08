@@ -39,6 +39,11 @@ pub struct Rider {
     /// `exile instead`: ". If that spell would be put into a graveyard,
     /// exile it instead".
     pub exile: bool,
+    /// `exile instead your`: "... into your graveyard ..." (Vohar,
+    /// Vodalian Desecrator); `exile instead this way`: "If a spell cast
+    /// this way would be put into your graveyard, exile it instead."
+    /// (Radiant Scrollwielder). Wording only: 0, 1, 2.
+    pub exile_words: u8,
     /// `pay life`: ". If you cast a spell this way, pay life equal to its
     /// mana value rather than pay its mana cost".
     pub life: bool,
@@ -243,6 +248,10 @@ pub enum CardWords {
     /// cards into your hand" (Portent of Calamity): the cards the
     /// resolution exiled, still there, but those chosen to be cast.
     RestOfExiled,
+    /// `put exiled cards not cast this way on bottom of library random`:
+    /// "Put the exiled cards not cast this way on the bottom of your
+    /// library in a random order." (Collected Conjuring): the same cards.
+    NotCastThisWay,
 }
 
 /// How `Effect::CastFree`'s "exile it instead" is worded (wording only).
@@ -553,7 +562,9 @@ impl Card {
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
-            except: None,
+            // A granted ability's copy keeps the card's exceptions
+            // (Splinter Twin: "..., except it has haste.").
+            except: self.except.clone(),
             except_alt: None,
             mismatch: None,
             line: self.line,
@@ -1290,6 +1301,18 @@ pub struct Except {
     /// `noun token`: "sacrifice this token" in a legendary card's copy of
     /// another creature (Grub, Notorious Auntie). Wording only.
     pub token_noun: bool,
+    /// `pt apart`: "it's 1/1 and it's a Nightmare in addition to its
+    /// other types" (Nightmare Shepherd), not "it's a 1/1 Nightmare".
+    /// Wording only.
+    pub pt_apart: bool,
+    /// `keywords with`: "it's a 1/1 white Spirit creature with flying in
+    /// addition to its other types" (Kaya, Intangible Slayer): the
+    /// keywords inside the noun, and "its other types" after colors.
+    /// Wording only.
+    pub keywords_with: bool,
+    /// `if legendary`: "except it isn't legendary if the spell is
+    /// legendary" (Double Major; the same exception). Wording only.
+    pub if_legendary: bool,
 }
 
 /// What takes an activated ability's cost down (`reduced {1} each Town you
@@ -1340,8 +1363,9 @@ pub struct AltCost {
 /// <mana>] [with <cost>]`: "[Max speed — ]You may cast this card from your
 /// graveyard [as long as <cond> | if <cond>] [by paying <mana> rather than
 /// paying its mana cost | by <cost> in addition to paying its other
-/// costs]." (CR 601.3): not exiled as it leaves the stack.
+/// costs]." (CR 601.3): not exiled as it leaves the stack (but with `exile instead`).
 #[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // one per printed part
 pub struct GraveyardCast {
     pub cond: Option<StaticCond>,
     /// `while`: printed "as long as".
@@ -1355,6 +1379,12 @@ pub struct GraveyardCast {
     /// `enters with counter` last: "If you do, this creature enters with a
     /// +1/+1 counter on it." (Undead Sprinter).
     pub counter: bool,
+    /// `exile instead` last: "If you cast this card this way and it would
+    /// be put into your graveyard, exile it instead." (Glimpse the Cosmos).
+    pub exile: bool,
+    /// `first` after `graveyard`: the condition leads ("As long as you
+    /// control a Giant, you may cast this card ..."). Wording only.
+    pub lead: bool,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -6403,6 +6433,13 @@ pub enum NewTargetsAt {
     /// it. If you do, those spells gain wither. You may choose new targets
     /// for the copy.", Spinerock Tyrant).
     Later,
+    /// `and new target`: "you may copy this spell and may choose a new
+    /// target for the copy" (Sevinne's Reclamation; wording only).
+    AndOne,
+    /// `additional new targets`: "copy that spell an additional time. You
+    /// may choose new targets for the copy." (Howl of the Horde: one
+    /// copy, after another effect's; wording only).
+    Additional,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
@@ -7463,9 +7500,12 @@ pub enum Effect {
         what: Recipient,
     },
     /// `choose new targets for that spell`: "you may choose new targets for
-    /// that spell" (CR 115.7d).
+    /// that spell" (CR 115.7d). `how` 1: `change any targets of X`, "you
+    /// may change any targets of X" (CR 115.7c); 2: `change the targets of
+    /// X`, "you may change the targets of X" (CR 115.7a).
     NewTargets {
         what: Recipient,
+        how: u8,
     },
     /// `counter target spell unless its controller pays {X} [count ...]
     /// [to exile]`: an {X} is `x` (the spell's X when no count is given).
@@ -9114,6 +9154,10 @@ pub enum Effect {
         /// way and each other card exiled this way with lesser mana value
         /// than it without paying their mana costs." (Triple Triad).
         lesser: bool,
+        /// `may cast spells from among them this turn`: "Until end of
+        /// turn, you may cast spells from among them." (Apex of Power;
+        /// the cards exiled this way, wording only).
+        among: bool,
         free: bool,
         play: bool,
         until: antikythera_core::card::PlayUntil,
@@ -9344,6 +9388,9 @@ pub enum Effect {
         /// `choose one`: "Choose one." for "Choose one of them." (Chandra,
         /// Flameshaper; wording only).
         choose_one: bool,
+        /// `choose then`: "Exile the top two cards of your library, then
+        /// choose one of them." (Magmatic Channeler; wording only).
+        choose_then: bool,
         /// `of target opponent`: "Target opponent exiles the top card of
         /// their library. You may play that card this turn."
         from: Option<Recipient>,

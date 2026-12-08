@@ -13954,7 +13954,9 @@ impl GameState {
     /// has). New targets become targeted anew (CR 115.7).
     #[cold]
     #[inline(never)]
-    fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId) {
+    /// With `all` (CR 115.7a, "change the targets"), unless every target is
+    /// changed to another legal one, none is.
+    fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId, all: bool) {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
         };
@@ -13964,7 +13966,9 @@ impl GameState {
             _ => obj,
         };
         let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let before = all.then(|| self.objects[obj].targets.clone());
         let mut changed = false;
+        let mut kept = false;
         for i in 0..self.objects[obj].targets.len() {
             let Some(spec) = crate::card::spec_for(&specs, i) else {
                 break;
@@ -13985,6 +13989,10 @@ impl GameState {
                     .map(Choice::Target),
             );
             if options.len() < 2 {
+                kept = true;
+                if all {
+                    break;
+                }
                 continue;
             }
             let k = self.choose_mid(
@@ -14000,7 +14008,19 @@ impl GameState {
             {
                 self.objects[obj].targets[i] = *t;
                 changed = true;
+            } else {
+                kept = true;
+                if all {
+                    break;
+                }
             }
+        }
+        // CR 115.7a: unless every target was changed, none is.
+        if let Some(before) = before
+            && kept
+        {
+            self.objects[obj].targets = before;
+            changed = false;
         }
         if changed {
             self.cbump();
@@ -17790,10 +17810,10 @@ impl GameState {
                     }
                 }
             }
-            Effect::NewTargets { what } => {
+            Effect::NewTargets { what, how } => {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
-                        self.choose_new_targets(id, ctx.controller);
+                        self.choose_new_targets(id, ctx.controller, *how == 2);
                     }
                 }
             }
@@ -25897,6 +25917,14 @@ impl GameState {
                         self.cbump();
                     }
                     new
+                }
+                // "Put the exiled cards not cast this way on the bottom of
+                // your library in a random order." (Collected Conjuring).
+                CardDest::LibraryBottom if what == CardSet::RestOfExiled => {
+                    if from == Zone::Library {
+                        continue;
+                    }
+                    self.move_object(id, Zone::Library, false)
                 }
                 CardDest::LibraryBottom => {
                     if from != Zone::Library {

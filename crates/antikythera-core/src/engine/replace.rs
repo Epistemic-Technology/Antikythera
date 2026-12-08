@@ -602,8 +602,12 @@ impl GameState {
         } = ev
             && let Some(o) = self.objects.get(*obj)
         {
-            let def = self.pool.get(o.def);
-            if def.modifies_entering() {
+            // A copy exception's "enters with" too (Altered Ego: "except
+            // it enters with X additional +1/+1 counters on it").
+            if self
+                .flags_of(o)
+                .has(crate::card::DefFlags::MODIFIES_ENTERING_FLAG)
+            {
                 let c = crate::layers::compute_entering(self, *obj, *controller);
                 for ability in c.abilities.iter().copied() {
                     let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
