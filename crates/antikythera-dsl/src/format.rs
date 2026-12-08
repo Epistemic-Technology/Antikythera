@@ -7374,8 +7374,17 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
     {
         mv = format!(" {}", stat_bound_words(b));
     }
+    // `target named "Rekindling Phoenix" card from your graveyard`.
+    let only_name = g.named_card.clone().filter(|_| {
+        Filter {
+            named_card: None,
+            ..g.clone()
+        } == Filter::default()
+    });
     if g == Filter::default() {
         format!("target card{named}{mv} {from} {whose}")
+    } else if let Some(n) = only_name {
+        format!("target named {n:?} card{named}{mv} {from} {whose}")
     } else if let Some(c) = g.chosen
         && (Filter {
             chosen: None,
@@ -7431,7 +7440,13 @@ pub fn filter(f: &Filter) -> String {
             and_or: false,
             ..f.clone()
         };
-        return format!("andor {}", filter(&g));
+        // `all andor thatare green or white creature` (Glistening
+        // Deluge): `all` stays first.
+        let inner = filter(&g);
+        return match inner.strip_prefix("all ") {
+            Some(rest) => format!("all andor {rest}"),
+            None => format!("andor {inner}"),
+        };
     }
     if f.that_are {
         // `each other thatare Wolf creature or ...` (Immerwolf): `each`
@@ -7447,9 +7462,10 @@ pub fn filter(f: &Filter) -> String {
         if f.each {
             return format!("each thatare {inner}");
         }
-        return match inner.strip_prefix("each ") {
-            Some(rest) => format!("each thatare {rest}"),
-            None => format!("thatare {inner}"),
+        return match (inner.strip_prefix("each "), inner.strip_prefix("all ")) {
+            (Some(rest), _) => format!("each thatare {rest}"),
+            (_, Some(rest)) => format!("all thatare {rest}"),
+            _ => format!("thatare {inner}"),
         };
     }
     // `thatare orlist ...` (after `each thatare`, Sporecrown Thallid).
