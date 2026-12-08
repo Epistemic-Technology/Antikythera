@@ -1649,7 +1649,9 @@ impl GameState {
                 }
             }
             // "Skip that draw instead." (Living Conundrum, CR 614.10).
-            (Replacement::Prevent, Proposed::GainLife { .. })
+            // "Creatures your opponents control can't have +1/+1 counters
+            // put on them." (Blightbeetle).
+            (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
             | (Replacement::SkipDraw, Proposed::Draw { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
@@ -1803,13 +1805,8 @@ impl GameState {
                     amount: amount.saturating_add(1),
                 })
             }
-            // "Creatures your opponents control can't have +1/+1 counters
-            // put on them." (Blightbeetle); "that many -1/-1 counters minus
-            // one are put on it instead" (Vizier of Remedies).
-            (Replacement::Prevent, Proposed::AddCounters { .. }) => {
-                self.emit(Event::Replaced { by: c.def });
-                Outcome::Nothing
-            }
+            // "that many -1/-1 counters minus one are put on it instead"
+            // (Vizier of Remedies).
             (Replacement::MinusOne, Proposed::AddCounters { obj, kind, n }) => {
                 self.emit(Event::Replaced { by: c.def });
                 if n <= 1 {

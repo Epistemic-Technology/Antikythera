@@ -9486,7 +9486,10 @@ fn cost_text(c: &Cost) -> String {
                 if let (Some((k, n)), Some(f)) = (c.remove_counters, &c.remove_among) {
                     if c.remove_one_or_more {
                         let what = counter(k, Num::X);
-                        parts.push(format!("remove one or more {what} from among {}", filter(f)));
+                        parts.push(format!(
+                            "remove one or more {what} from among {}",
+                            filter(f)
+                        ));
                     } else if c.remove_x {
                         let what = counter(k, Num::X);
                         parts.push(format!("remove X {what} from among {}", filter(f)));

@@ -6373,7 +6373,11 @@ activated {2}, once: reveal top card; if it is land card, this gets +1/+0 and ga
 and `move 1 +1/+1 counter from this onto target creature` ("Move a +1/+1
 counter from this artifact onto target creature") take the counters off
 the first permanent and put them on the second (CR 122.5); nothing moves
-if the second is gone. `add or remove counter of each kind on target permanent` ("for each kind
+if the second is gone. `random counter kind on this from flying, first strike, +1/+1` ("choose a
+kind of counter at random that this creature doesn't have on it from
+among flying, first strike, and +1/+1. Put a counter of that kind on this
+creature.", Crystalline Giant: one of the kinds it has none of, at
+random; nothing if it has them all). `add or remove counter of each kind on target permanent` ("for each kind
 of counter on target permanent, put another counter of that kind on it or
 remove one from it", Quarry Hauler: for each kind on it as it resolves,
 its controller chooses; scenarios `choose "1"` adds, `choose "2"`

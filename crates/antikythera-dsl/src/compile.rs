@@ -3153,11 +3153,13 @@ impl Compiler<'_> {
             StaticCond::LifeAtMostHalfStarting => StaticCondition::LifeAtMostHalfStarting,
             StaticCond::OpponentPoisonAtLeast(n) => StaticCondition::OpponentPoisonAtLeast(*n),
             StaticCond::SourceCounters { kind, n, at_least }
-            | StaticCond::SourceCountersNamed { kind, n, at_least } => StaticCondition::SourceCounters {
-                kind: *kind,
-                n: *n,
-                at_least: *at_least,
-            },
+            | StaticCond::SourceCountersNamed { kind, n, at_least } => {
+                StaticCondition::SourceCounters {
+                    kind: *kind,
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
             StaticCond::SourceCountersFewerThan { kind, n } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: n - 1,

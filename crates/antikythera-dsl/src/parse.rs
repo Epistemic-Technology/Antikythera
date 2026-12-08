@@ -11143,9 +11143,7 @@ impl P {
         }
         // `add or remove counter of each kind on target permanent` (Quarry
         // Hauler).
-        if self.eat_words(&[
-            "add", "or", "remove", "counter", "of", "each", "kind", "on",
-        ]) {
+        if self.eat_words(&["add", "or", "remove", "counter", "of", "each", "kind", "on"]) {
             let to = self.recipient()?;
             return Ok(Effect::AddOrRemoveEachKind { to });
         }

@@ -6304,7 +6304,14 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             }
             CostItem::RemoveCounters => {
                 if let Some((k, n)) = cost.remove_counters {
-                    let what = counters(if cost.remove_x { Num::X } else { Num::N(n) }, k);
+                    let what = counters(
+                        if cost.remove_x || cost.remove_all {
+                            Num::X
+                        } else {
+                            Num::N(n)
+                        },
+                        k,
+                    );
                     let src = ctx.source();
                     if cost.remove_all {
                         // "Remove all charge counters from this artifact".
@@ -28052,11 +28059,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             kind,
             n: 0,
             at_least: false,
-        } => format!(
-            "{} has no {} counters on it",
-            this_ref(card),
-            kind.name()
-        ),
+        } => format!("{} has no {} counters on it", this_ref(card), kind.name()),
         StaticCond::SourceCountersNamed { kind, n, at_least } => static_cond_text(
             &StaticCond::SourceCounters {
                 kind: *kind,

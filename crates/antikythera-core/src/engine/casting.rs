@@ -17524,7 +17524,10 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t) {
                         let before = self.objects[id].counters(CounterKind::Any);
                         self.remove_counters(id, *kind, self.eval_num(*count, ctx));
-                        let after = self.objects.get(id).map_or(0, |o| o.counters(CounterKind::Any));
+                        let after = self
+                            .objects
+                            .get(id)
+                            .map_or(0, |o| o.counters(CounterKind::Any));
                         total += before.saturating_sub(after);
                         removed |= after < before;
                     } else if let Some(id) = self.suspended_target(t) {
@@ -17665,7 +17668,11 @@ impl GameState {
                         .map(|(k, _)| *k)
                         .collect();
                     for k in kinds {
-                        if self.objects.get(id).is_none_or(|o| o.zone != Zone::Battlefield) {
+                        if self
+                            .objects
+                            .get(id)
+                            .is_none_or(|o| o.zone != Zone::Battlefield)
+                        {
                             break;
                         }
                         let label = crate::decision::counter_label(k);
@@ -25321,6 +25328,7 @@ impl GameState {
     }
 
     /// `Effect::MoveCounters` (CR 122.5).
+    #[allow(clippy::too_many_lines)] // all, X, any number, one kind at a time
     fn move_counters(
         &mut self,
         ctx: &EffectCtx,
