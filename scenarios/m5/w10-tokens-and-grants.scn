@@ -184,3 +184,17 @@ scenario "Gideon Blackblade is a 4/4 creature on your turn and takes no damage" 
   run_to turn 2 precombat_main
   assert is not "Gideon Blackblade" creature
 }
+
+scenario "Adeline makes an attacking Human for the opponent and counts creatures" {
+  battlefield A: "Adeline, Resplendent Cathar", "Grizzly Bears"
+  run_to turn 1 precombat_main
+  assert power "Adeline, Resplendent Cathar" 2
+  run_to turn 1 declare_attackers
+  turn 1 A: attack "Adeline, Resplendent Cathar"
+  run_to turn 1 declare_blockers
+  assert battlefield A contains "Human"
+  assert tapped "Human"
+  assert power "Adeline, Resplendent Cathar" 3
+  run_to turn 1 end
+  assert life B 16
+}

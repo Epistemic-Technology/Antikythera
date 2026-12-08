@@ -2160,6 +2160,10 @@ struct Ctx<'a> {
     /// each opponent"): a following "each opponent discards" is "Those
     /// players each discard" (Skull Rend).
     opponents_object: bool,
+    /// The sentence is done "for each opponent": a token created tapped
+    /// and attacking attacks "that player or a planeswalker they control"
+    /// (Adeline, Resplendent Cathar).
+    per_opponent: bool,
     /// An activated ability's cost named the source ("Put a stun counter
     /// on Jessica Jones"): a "where X is" count in an effect that doesn't
     /// name it again names it ("where X is Jessica Jones's power").
@@ -2248,6 +2252,7 @@ impl<'a> Ctx<'a> {
             x_defined: Vec::new(),
             x_pending: Vec::new(),
             opponents_object: false,
+            per_opponent: false,
             cost_named: false,
             milled_into: None,
             equal_damage: None,
@@ -15145,6 +15150,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "that are"
                     }
                 );
+                // "for each opponent, create a 1/1 white Human creature
+                // token that's tapped and attacking that player or a
+                // planeswalker they control" (Adeline, Resplendent
+                // Cathar).
+                if ctx.per_opponent {
+                    what.push_str(" that player or a planeswalker they control");
+                }
             }
             // "Create a Wicked Role token attached to up to one target
             // creature you control", "... attached to it".
@@ -22382,6 +22394,8 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     ctx.groups_mentioned
         .retain(|r| !matches!(r, Recipient::Group(_)));
     let eot = std::mem::replace(&mut ctx.eot_first, s.eot_first);
+    let outer_per_opponent =
+        std::mem::replace(&mut ctx.per_opponent, s.per_opponent && !s.per_player);
     let lasting = s.lasting.map(|l| lasting_text(l, ctx));
     let outer_lasting = std::mem::replace(&mut ctx.lasting, lasting.clone());
     let mut clauses: Vec<Clause> = s
@@ -22433,6 +22447,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         clauses[1].text = rest.to_string();
     }
     ctx.eot_first = eot;
+    ctx.per_opponent = outer_per_opponent;
     ctx.lasting = outer_lasting;
     // Two pumps of different recipients each keep their duration
     // ("target creature an opponent controls gets -2/-2 until end of turn
