@@ -3789,6 +3789,10 @@ impl Compiler<'_> {
                 other: *other,
                 ..TurnCount::of(TurnEvent::Cast, TurnWho::You)
             }),
+            A::AnySpellsCastThisTurn { other } => C::Happened(TurnCount {
+                other: *other,
+                ..TurnCount::of(TurnEvent::Cast, TurnWho::Anyone)
+            }),
             A::OtherInstantSorceryCast { before } => C::OtherInstantSorceryCast { before: *before },
             A::SourceToughness => C::SourceToughness,
             A::TargetManaValue { n, .. } if self.tmap.delayed_about == Some(*n) => {
@@ -3867,7 +3871,7 @@ impl Compiler<'_> {
                 greatest: false,
                 total: true,
             },
-            A::TargetHand(n) | A::TargetHandDeclared { n, .. } => {
+            A::TargetHand(n) | A::TargetHandTheir(n) | A::TargetHandDeclared { n, .. } => {
                 C::TargetHand(target_index(self.tmap, *n))
             }
             A::GreatestToughness(f) => C::GreatestToughness(self.filter(f)),

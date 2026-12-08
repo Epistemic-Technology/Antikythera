@@ -292,3 +292,40 @@ scenario "Graveyard Trespasser: no drain for a land card" {
   assert exile B contains "Forest"
   assert life B 20
 }
+scenario "Monstrous Onslaught: X is the greatest power among your creatures" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 5 "Forest"
+  battlefield B: "Raging Goblin", "Llanowar Elves"
+  hand A: "Monstrous Onslaught"
+  turn 1 A: cast "Monstrous Onslaught" targeting "Raging Goblin", "Llanowar Elves" dividing 1, 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard B contains "Llanowar Elves"
+}
+scenario "Lukka -4: X is the greatest power among creatures you control" {
+  battlefield A: "Lukka, Bound to Ruin", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Lukka, Bound to Ruin" ability 3 targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Lukka, Bound to Ruin" loyalty 1
+}
+scenario "Storm Entity counts every player's spells cast this turn" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Storm Entity", "Lightning Bolt"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A in response to "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Storm Entity"
+  run_to turn 1 postcombat_main
+  assert counters "Storm Entity" +1/+1 2
+}
+scenario "Inscription of Insight: an X/X Illusion for the cards in that player's hand" {
+  battlefield A: 4 "Island"
+  hand A: "Inscription of Insight", "Forest", "Forest"
+  turn 1 A: cast "Inscription of Insight" mode 4 targeting player A
+  run_to turn 1 postcombat_main
+  assert power "Illusion" 2
+}

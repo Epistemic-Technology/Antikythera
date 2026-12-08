@@ -20188,6 +20188,14 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per count
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
+        // `their hand of target 1`: "the number of cards in their hand".
+        if self.eat_words(&["their", "hand", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetHandTheir(n - 1));
+        }
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(CountExpr::BatchPower);
         }
@@ -20891,6 +20899,9 @@ impl P {
         if self.eat_words(&["spells", "cast", "this", "turn", "but", "first"]) {
             return Ok(CountExpr::SpellsCastButFirst);
         }
+        if self.eat_words(&["spells", "cast", "this", "turn", "by", "anyone"]) {
+            return Ok(CountExpr::AnySpellsCastThisTurn { other: false });
+        }
         if self.eat_words(&["spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: false });
         }
@@ -20931,6 +20942,9 @@ impl P {
                 filter: Some(self.filter()?),
                 graveyard: false,
             });
+        }
+        if self.eat_words(&["other", "spells", "cast", "this", "turn", "by", "anyone"]) {
+            return Ok(CountExpr::AnySpellsCastThisTurn { other: true });
         }
         if self.eat_words(&["other", "spells", "cast", "this", "turn"]) {
             return Ok(CountExpr::SpellsCastThisTurn { other: true });

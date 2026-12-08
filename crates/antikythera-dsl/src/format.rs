@@ -6436,6 +6436,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsDrawnThisTurn => "drawn this turn".to_string(),
         CountExpr::SpellsCastThisTurn { other: false } => "spells cast this turn".to_string(),
         CountExpr::SpellsCastThisTurn { other: true } => "other spells cast this turn".to_string(),
+        CountExpr::AnySpellsCastThisTurn { other } => format!(
+            "{}spells cast this turn by anyone",
+            if *other { "other " } else { "" }
+        ),
         CountExpr::OtherInstantSorceryCast { before: false } => {
             "other instant and sorcery spells cast this turn".to_string()
         }
@@ -6575,6 +6579,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             crate::ast::this_way_word(*verb)
         ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
+        CountExpr::TargetHandTheir(n) => format!("their hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),

@@ -7669,6 +7669,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("other instant and sorcery spells you've cast {b}this turn"),
             )
         }
+        CountExpr::AnySpellsCastThisTurn { other } => {
+            let o = if *other { "other " } else { "" };
+            (
+                format!("{o}spell cast this turn"),
+                format!("{o}spells cast this turn"),
+            )
+        }
         CountExpr::SpellsCastThisTurn { other } => {
             let o = if *other { "other " } else { "" };
             (
@@ -7981,6 +7988,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 crate::ast::this_way_word(*verb)
             );
         }
+        CountExpr::TargetHandTheir(_) => (
+            "card in their hand".to_string(),
+            "cards in their hand".to_string(),
+        ),
         CountExpr::TargetHand(_) => (
             "card in that player's hand".to_string(),
             "cards in that player's hand".to_string(),
@@ -9021,6 +9032,20 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // it" (Wildgrowth Archaic): the spell is "it" by now.
                 if matches!(e, Effect::SpellEntersWith { .. }) {
                     where_x = where_x.replace("to cast that spell", "to cast it");
+                }
+                // "where X is the greatest power among creatures you
+                // control as you cast this spell" (Monstrous Onslaught):
+                // a divided amount is fixed as it's announced (CR 601.2d).
+                if matches!(e, Effect::DealDamageDivided { .. })
+                    && matches!(count.expr, crate::ast::CountExpr::GreatestPower(_))
+                {
+                    match ctx.current {
+                        Some(Ability::Spell { .. }) => where_x.push_str(" as you cast this spell"),
+                        Some(Ability::Activated { .. }) => {
+                            where_x.push_str(" as you activate this ability");
+                        }
+                        _ => {}
+                    }
                 }
                 // "reveal the top X cards of your library, where X is the
                 // number of basic land types among lands you control. An

@@ -691,6 +691,11 @@ pub enum CountExpr {
     SpellsCastThisTurn {
         other: bool,
     },
+    /// `other spells cast this turn by anyone`: "for each other spell
+    /// cast this turn" (Storm Entity), every player's spells.
+    AnySpellsCastThisTurn {
+        other: bool,
+    },
     /// `other instant and sorcery spells cast this turn` ("other instant
     /// and sorcery spell you've cast this turn"); `other instant and
     /// sorcery spells cast before it this turn` ("... you've cast before
@@ -848,6 +853,9 @@ pub enum CountExpr {
     },
     /// `hand of target 1`: "the number of cards in that player's hand".
     TargetHand(usize),
+    /// `their hand of target 1`: the same, printed "the number of cards
+    /// in their hand" (Inscription of Insight); wording only.
+    TargetHandTheir(usize),
     /// `greatest toughness other creature you control`: "the greatest
     /// toughness among other creatures you control".
     GreatestToughness(Filter),

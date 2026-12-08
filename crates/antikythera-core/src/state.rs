@@ -3446,9 +3446,17 @@ impl GameState {
                     .fold(crate::card::TypeSet::EMPTY, |a, t| a.union(*t));
                 u32::from(had.intersects(c.types))
             }
-            TurnWho::Anyone => self.turn_log.tally[c.kind as usize]
-                .iter()
-                .fold(0u32, |a, n| a.saturating_add(*n)),
+            TurnWho::Anyone => {
+                let n = self.turn_log.tally[c.kind as usize]
+                    .iter()
+                    .fold(0u32, |a, n| a.saturating_add(*n));
+                // "for each other spell cast this turn" (Storm Entity): not
+                // the source's own cast.
+                let own = c.other
+                    && c.kind == crate::card::TurnEvent::Cast
+                    && self.own_cast(you, source, |_, _| true);
+                n.saturating_sub(u32::from(own))
+            }
             TurnWho::Opponents => self
                 .players_in_game()
                 .filter(|p| *p != you)
