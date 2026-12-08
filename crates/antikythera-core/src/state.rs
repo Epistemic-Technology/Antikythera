@@ -5705,8 +5705,13 @@ impl GameState {
             };
             // Neither side has state to judge ("a Swamp or a Mountain"):
             // the sides' characteristics, without a copy of the filter.
+            // A side relative to the source ("Syr Carah or an instant or
+            // sorcery spell you control": `this`) has no source here; the
+            // caller has matched the characteristics with it.
             if !f.needs_state_own() && !alt.needs_state() {
-                return f.matches(id, o.controller, &c, None, None);
+                return f.relation != crate::card::Relation::Any
+                    || alt.relation != crate::card::Relation::Any
+                    || f.matches(id, o.controller, &c, None, None);
             }
             let mut base = f.clone();
             base.or = None;

@@ -1451,6 +1451,7 @@ impl P {
             flash_if: None,
             flash_if_may: false,
             flash_if_named: false,
+            flash_if_long: false,
             flash_label: None,
             cast_only_label: None,
             flash_cleanup: false,
@@ -1812,8 +1813,12 @@ impl P {
             // `flash first if <condition>`: "If there are three or more
             // Lesson cards in your graveyard, you may cast this spell as
             // though it had flash." (Serpent of the Pass; wording only).
-            "flash" if self.at_words(&["flash", "first", "if"]) => {
-                self.pos += 3;
+            "flash"
+                if self.at_words(&["flash", "first", "if"])
+                    || self.at_words(&["flash", "first", "as", "long", "as"]) =>
+            {
+                card.flash_if_long = self.word_at(2).as_deref() == Some("as");
+                self.pos += if card.flash_if_long { 5 } else { 3 };
                 card.flash_if = Some(self.static_cond()?);
                 card.flash_if_may = true;
                 card.flash_if_named = true;
@@ -2752,8 +2757,15 @@ impl P {
                 (crate::ast::Filter::default(), SpendPlural::Or)
             } else {
                 let f = self.filter()?;
-                self.expect_word("spell")?;
-                (f, SpendPlural::One)
+                // `not to cast nonartifact spells`: "This mana can't be
+                // spent to cast nonartifact spells." (Karn, Legacy
+                // Reforged; wording only).
+                if self.eat_word("spells") {
+                    (f, SpendPlural::Or)
+                } else {
+                    self.expect_word("spell")?;
+                    (f, SpendPlural::One)
+                }
             };
             let ways = self.spend_qualifiers();
             return Ok(crate::ast::ManaRestriction {
@@ -3917,15 +3929,18 @@ impl P {
                     || self.at_words(&["more", "as", "long", "as"]);
                 let first = self.at_words(&["less", "first", "if"])
                     || self.at_words(&["more", "first", "if"]);
+                let also = self.at_words(&["less", "also", "if"])
+                    || self.at_words(&["more", "also", "if"]);
                 if self.at_words(&["less", "if"])
                     || self.at_words(&["more", "if"])
                     || as_long_as
                     || first
+                    || also
                 {
                     let less = self.at_word("less");
                     self.pos += if as_long_as {
                         4
-                    } else if first {
+                    } else if first || also {
                         3
                     } else {
                         2
@@ -3939,6 +3954,7 @@ impl P {
                         cond,
                         as_long_as,
                         first,
+                        also,
                     });
                 }
                 self.expect_word("less")?;
@@ -6116,6 +6132,9 @@ impl P {
             && (self.eat_words(&["you", "control", "can't", "be", "countered"])
                 || (mine && self.eat_words(&["can't", "be", "countered"])))
         {
+            // `joined`: after a cost change of the same spells, "... cost
+            // {1} less to cast and can't be countered." (Thryx).
+            let joined = self.eat_word("joined");
             self.end_stmt()?;
             let mut filter = filter;
             filter.who = None;
@@ -6131,7 +6150,7 @@ impl P {
                 control: false,
                 conspire: false,
                 casualty: 0,
-                joined: false,
+                joined,
             });
         }
         if cond.is_none()

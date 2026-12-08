@@ -230,6 +230,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         flash_if: def.flash_if.map(|c| d.static_cond(pool.condition(c))),
         flash_if_may: false,
         flash_if_named: false,
+        flash_if_long: false,
         flash_label: None,
         cast_only_label: None,
         flash_cleanup: def.flash_cleanup,

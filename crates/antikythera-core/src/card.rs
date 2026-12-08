@@ -2335,6 +2335,14 @@ impl ObjFilter {
         self.or.is_some() || self.needs_state_own()
     }
 
+    /// Whether this side or any alternative judges state at all: unlike
+    /// `needs_state`, an alternative alone doesn't count ("a red or
+    /// artifact source you control" matches a red spell on the stack,
+    /// Mechanized Warfare).
+    pub fn needs_state_any(&self) -> bool {
+        self.needs_state_own() || self.or.as_ref().is_some_and(|a| a.needs_state_any())
+    }
+
     /// `needs_state` of this side alone, its alternative (`or`) aside.
     pub const fn needs_state_own(&self) -> bool {
         self.tapped.is_some()
