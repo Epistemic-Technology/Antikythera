@@ -196,10 +196,10 @@ fn faces_status(card: &Card, s: &ScryCard, lookup: &dyn Lookup) -> (Status, Stri
 
 /// Run the gate over `cards` against the snapshot in `data`. A card named
 /// in `compile_errors` (card name to message) fails whatever it renders.
-pub fn run(
+pub fn run<S: std::hash::BuildHasher>(
     data: &DataDir,
     cards: &[Card],
-    compile_errors: &HashMap<&str, &str>,
+    compile_errors: &HashMap<&str, &str, S>,
 ) -> Result<Vec<Row>> {
     let ids: Vec<&str> = cards
         .iter()
