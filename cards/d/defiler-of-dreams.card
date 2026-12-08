@@ -4,6 +4,6 @@ card "Defiler of Dreams" {
   type Creature — Phyrexian Sphinx
   pt 4/3
   keywords flying
-  spells blue permanent you cast pay life for {U}
-  triggered whenever you cast blue permanent spell: draw 1 card
+  spells noninstant nonsorcery blue permanent you cast pay life for {U}
+  triggered whenever you cast noninstant nonsorcery blue permanent spell: draw 1 card
 }

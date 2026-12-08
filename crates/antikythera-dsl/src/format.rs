@@ -12044,7 +12044,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 out,
                 "{indent}this spell costs {} {} {} {}",
                 less_mana(delta.unsigned_abs(), colors),
-                if *delta < 0 { "less" } else { "more" },
+                if *delta < 0 || !colors.is_empty() {
+                    "less"
+                } else {
+                    "more"
+                },
                 if *as_long_as {
                     "as long as"
                 } else if *first {

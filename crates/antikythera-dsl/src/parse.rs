@@ -24085,21 +24085,6 @@ impl P {
                     f.not_types = vec![CardType::Instant, CardType::Sorcery];
                     self.pos += 1;
                 }
-                // "a white permanent spell", "white permanent spells you
-                // cast" (the Defilers): not an instant or sorcery (CR
-                // 110.4a), as a permanent card.
-                "permanent"
-                    if (matches!(self.word_at(1).as_deref(), Some("spell" | "spells"))
-                        || (self.word_at(1).as_deref() == Some("you")
-                            && self.word_at(2).as_deref() == Some("cast")))
-                        && f.types.is_empty()
-                        && f.any_types.is_empty()
-                        && f.not_types.is_empty()
-                        && f.colors.as_ref().is_some_and(|c| c.len() == 1) =>
-                {
-                    f.not_types = vec![CardType::Instant, CardType::Sorcery];
-                    self.pos += 1;
-                }
                 // A dig's "noncreature, nonland permanent card".
                 "permanent"
                     if self.card_filter

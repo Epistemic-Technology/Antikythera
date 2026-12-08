@@ -4,6 +4,6 @@ card "Defiler of Vigor" {
   type Creature — Phyrexian Wurm
   pt 6/6
   keywords trample
-  spells green permanent you cast pay life for {G}
-  triggered whenever you cast green permanent spell: put 1 +1/+1 counter on each creature you control
+  spells noninstant nonsorcery green permanent you cast pay life for {G}
+  triggered whenever you cast noninstant nonsorcery green permanent spell: put 1 +1/+1 counter on each creature you control
 }

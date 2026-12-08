@@ -12898,6 +12898,7 @@ pub enum MorphKind {
 /// A static ability changing the generic part of spells' costs (CR
 /// 601.2f): `generic` below zero is "cost {N} less", above is "more".
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent qualities of the change
 pub struct CostChange {
     /// What the spell must be, judged on its characteristics.
     pub spells: ObjFilter,

@@ -525,6 +525,20 @@ impl GameState {
         self.alt_base_cost(b)
     }
 
+    /// How much less generic mana `p`'s dash costs are by the permanents
+    /// they control ("Dash costs you pay cost {2} less", Warbringer).
+    fn dash_less(&self, p: PlayerId) -> i32 {
+        let less: u32 = self
+            .permanents_of(p)
+            .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+            .map(|a| match self.pool.ability(*a) {
+                AbilityDef::DashLess(n) => *n,
+                _ => 0,
+            })
+            .sum();
+        i32::try_from(less).unwrap_or(i32::MAX)
+    }
+
     /// `base_cost` of a way that isn't the plain mana cost.
     #[inline(never)]
     fn alt_base_cost(&self, b: &CostBasis) -> ManaRequirement {
@@ -588,15 +602,7 @@ impl GameState {
                 let mut req = reqs(def.dash.as_ref().expect("checked"));
                 // "Dash costs you pay cost {2} less" (Warbringer).
                 if self.pool.dash_discounts {
-                    let less: u32 = self
-                        .permanents_of(b.p)
-                        .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
-                        .map(|a| match self.pool.ability(*a) {
-                            AbilityDef::DashLess(n) => *n,
-                            _ => 0,
-                        })
-                        .sum();
-                    super::adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
+                    super::adjust_generic(&mut req, -self.dash_less(b.p));
                 }
                 req
             }

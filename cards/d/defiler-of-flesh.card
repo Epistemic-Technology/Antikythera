@@ -4,6 +4,6 @@ card "Defiler of Flesh" {
   type Creature — Phyrexian Horror
   pt 4/4
   keywords menace
-  spells black permanent you cast pay life for {B}
-  triggered whenever you cast black permanent spell: target creature you control gets +1/+1 and gains menace until end of turn
+  spells noninstant nonsorcery black permanent you cast pay life for {B}
+  triggered whenever you cast noninstant nonsorcery black permanent spell: target creature you control gets +1/+1 and gains menace until end of turn
 }

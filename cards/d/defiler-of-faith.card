@@ -4,6 +4,6 @@ card "Defiler of Faith" {
   type Creature — Phyrexian Human
   pt 5/5
   keywords vigilance
-  spells white permanent you cast pay life for {W}
-  triggered whenever you cast white permanent spell: create 1 "1/1 white Soldier creature"
+  spells noninstant nonsorcery white permanent you cast pay life for {W}
+  triggered whenever you cast noninstant nonsorcery white permanent spell: create 1 "1/1 white Soldier creature"
 }

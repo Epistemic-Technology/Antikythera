@@ -32509,8 +32509,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // more to cast.", "Spells you cast cost {1} less to cast for
             // each target.", "Each instant and sorcery spell you cast costs
             // {1} less to cast for each creature it targets."
-            if let Some(t) = target {
-                return cost_target_text(filter, *whose, *generic, t, card);
+            if let Some(tgt) = target {
+                return cost_target_text(filter, *whose, *generic, tgt, card);
             }
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
             // reduce generic costs.)" (Aang, Master of Elements).
