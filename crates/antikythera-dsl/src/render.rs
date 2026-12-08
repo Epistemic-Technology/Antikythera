@@ -34858,8 +34858,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // of the counters vanishing gives it (CR 702.63a).
             if *first && *cond == StaticCond::Kicked && more.is_none() && !has_gift(card) {
                 let extra = *kind == CounterKind::Time
-                    && card.abilities.iter().any(|a| {
-                        matches!(a, Ability::Mechanic(crate::ast::Mechanic::Vanishing(v)) if *v > 0)
+                    && card.abilities.iter().any(|ab| {
+                        matches!(ab, Ability::Mechanic(crate::ast::Mechanic::Vanishing(time)) if *time > 0)
                     });
                 let what = if extra {
                     match counters(Num::N(*n), *kind).split_once(' ') {
@@ -36359,8 +36359,6 @@ fn cast_only_bare(card: &Card) -> Option<String> {
     Some(format!("Cast this spell only {when}."))
 }
 
-/// The card's full Oracle text.
-#[allow(clippy::too_many_lines)] // one block per kind of line, in Oracle order
 /// "Each creature you control has vigilance if it's white, hexproof if
 /// it's blue, lifelink if it's black, first strike if it's red, and
 /// trample if it's green." (Scion of Draco): five grants by color, one
@@ -36398,6 +36396,8 @@ fn merge_color_grants(lines: &mut Vec<String>) {
     lines.splice(start..start + 5, [merged]);
 }
 
+/// The card's full Oracle text.
+#[allow(clippy::too_many_lines)] // one block per kind of line, in Oracle order
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come
