@@ -5449,6 +5449,13 @@ impl Fmt {
                         "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
                     ),
                     ChooseAct::GraveyardToBattlefield {
+                        tapped: false,
+                        counter: None,
+                        total_mv: None,
+                    } if *this_way => {
+                        format!("put {n} {f} {cs} from your graveyard onto battlefield chosen")
+                    }
+                    ChooseAct::GraveyardToBattlefield {
                         tapped,
                         counter: c,
                         total_mv,

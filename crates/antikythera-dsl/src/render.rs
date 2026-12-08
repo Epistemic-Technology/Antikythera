@@ -4902,6 +4902,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(antikythera_core::card::ThatPlayer::Target(_)) => {
             s.push_str(" target player controls")
         }
+        // "creatures controlled by that player or by that planeswalker's
+        // controller can't block this turn" (Concussive Bolt): the plural.
+        Some(antikythera_core::card::ThatPlayer::TargetOrController {
+            planeswalker: true, ..
+        }) if plural_form => {
+            s.push_str(" controlled by that player or by that planeswalker's controller");
+        }
         Some(antikythera_core::card::ThatPlayer::TargetOrController {
             planeswalker: true, ..
         }) => s.push_str(" that player or that planeswalker's controller controls"),
@@ -12971,6 +12978,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::SwitchPt { to } => {
             let o = ctx.obj(*to);
+            // "Switch the power and toughness of each of up to two target
+            // creatures until end of turn." (Invert // Invent).
+            if o.starts_with("up to ") {
+                return Clause::imperative(format!(
+                    "switch the power and toughness of each of {o}"
+                ))
+                .until_eot();
+            }
             Clause::imperative(format!("switch {} power and toughness", possessive(&o))).until_eot()
         }
         Effect::PutFromHand {
@@ -16923,6 +16938,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "put {} from a graveyard onto the battlefield under your control",
                     cards()
                 ),
+                // "You may put an Elf or Tyvar card from your graveyard onto
+                // the battlefield." (Harald Unites the Elves).
+                ChooseAct::GraveyardToBattlefield {
+                    tapped: false,
+                    counter: None,
+                    total_mv: None,
+                } if *this_way => {
+                    format!("put {} from your graveyard onto the battlefield", cards())
+                }
                 ChooseAct::GraveyardToBattlefield {
                     tapped,
                     counter,

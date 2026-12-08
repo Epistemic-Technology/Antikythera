@@ -15282,6 +15282,30 @@ impl P {
                 ])?;
                 (ChooseAct::ThisWayHandToBattlefield, f)
             }
+            // `put 1 Elf or Tyvar card from your graveyard onto battlefield
+            // chosen`: `return ... to battlefield` worded "put ... onto the
+            // battlefield" (Harald Unites the Elves).
+            "put"
+                if {
+                    let at = self.pos;
+                    let d = card_filter(self).is_ok()
+                        && self.at_words(&["from", "your", "graveyard", "onto", "battlefield"]);
+                    self.pos = at;
+                    d
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.expect_words(&["from", "your", "graveyard", "onto", "battlefield"])?;
+                this_way = true;
+                (
+                    ChooseAct::GraveyardToBattlefield {
+                        tapped: false,
+                        counter: None,
+                        total_mv: None,
+                    },
+                    f,
+                )
+            }
             // `put up to 1 land card discarded this way onto battlefield
             // tapped chosen`.
             "put"

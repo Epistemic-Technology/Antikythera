@@ -9507,7 +9507,9 @@ pub enum Effect {
         among_those: bool,
         /// `MilledToHand` only: `from among milled this way cards`, "from
         /// among the cards milled this way". With `Choose`: `choose
-        /// exactly 2 ...`, "choose exactly two ..." (wording only).
+        /// exactly 2 ...`, "choose exactly two ..." (wording only). With
+        /// `GraveyardToBattlefield`: written `put ... from your graveyard
+        /// onto battlefield`, "put ... onto the battlefield" (wording only).
         this_way: bool,
         /// `MilledToHand` only: written `return ... from among them to
         /// hand`, "return ... from among them to your hand". With

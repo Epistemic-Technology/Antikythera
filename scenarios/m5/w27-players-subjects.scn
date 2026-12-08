@@ -334,3 +334,69 @@ scenario "Arashin Sovereign: declined, it stays in the graveyard" {
   run_to turn 1 begin_combat
   assert graveyard A contains "Arashin Sovereign"
 }
+
+scenario "Concussive Bolt with metalcraft: that player's creatures can't block" {
+  battlefield A: 5 "Mountain", 3 "Darksteel Relic", "Hill Giant"
+  hand A: "Concussive Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Concussive Bolt" targeting player B
+  turn 1 A: attack "Hill Giant"
+  illegal turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "Concussive Bolt without metalcraft: blocking allowed" {
+  battlefield A: 5 "Mountain", 2 "Darksteel Relic", "Hill Giant"
+  hand A: "Concussive Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Concussive Bolt" targeting player B
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Invert: switch the power and toughness of each of up to two target creatures" {
+  battlefield A: "Island"
+  hand A: "Invert // Invent"
+  battlefield B: "Goblin Piker", "Ornithopter"
+  turn 1 A: cast "Invert" targeting "Goblin Piker", "Ornithopter"
+  run_to turn 1 begin_combat
+  assert power "Goblin Piker" 1
+  assert toughness "Goblin Piker" 2
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Invent: an instant card and a sorcery card into your hand" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  hand A: "Invert // Invent"
+  library A: "Plains", "Lightning Bolt", "Sleep", "Plains"
+  turn 1 A: cast "Invent"
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: choose "Sleep"
+  run_to turn 1 begin_combat
+  assert hand A contains "Lightning Bolt"
+  assert hand A contains "Sleep"
+}
+
+scenario "Harald Unites the Elves I: mill three, you may put an Elf card from your graveyard onto the battlefield" {
+  battlefield A: "Swamp", 3 "Forest"
+  hand A: "Harald Unites the Elves"
+  library A: "Plains", "Llanowar Elves", "Plains", "Plains"
+  turn 1 A: cast "Harald Unites the Elves"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard A lacks "Llanowar Elves"
+}
+
+scenario "Harald Unites the Elves I: declined, the Elf stays in the graveyard" {
+  battlefield A: "Swamp", 3 "Forest"
+  hand A: "Harald Unites the Elves"
+  library A: "Plains", "Llanowar Elves", "Plains", "Plains"
+  turn 1 A: cast "Harald Unites the Elves"
+  turn 1 A: decline "Harald Unites the Elves"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Llanowar Elves"
+}
