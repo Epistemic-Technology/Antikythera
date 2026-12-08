@@ -3995,6 +3995,9 @@ impl Fmt {
             Effect::Vote(words) => format!("vote {}", words.join(" or ")),
             Effect::VoteReturn(f) => format!("vote return {} card", filter(f)),
             Effect::IfWonFlip(inner) => format!("if you win the flip, {}", self.line(inner, t)),
+            Effect::IfLostFlip(inner) => {
+                format!("if you lose the flip, {}", self.line(inner, t))
+            }
             Effect::WhenFlip { won, reflexive } => {
                 let body = self.effect(reflexive, t);
                 let body = body.strip_prefix("when you do").unwrap_or(&body);
@@ -10972,6 +10975,91 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::LibraryAtMost(n) => format!("library {n} or less"),
         StaticCond::OpponentLostLifeThisTurn => "opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "opponent cast spell this turn".to_string(),
+        StaticCond::FullParty => "full party".to_string(),
+        StaticCond::OnBattlefieldExactly { filter: f, n } => {
+            format!("on battlefield exactly {n} {}", filter(f))
+        }
+        StaticCond::Was(f) => format!("this was {}", filter(f)),
+        StaticCond::OpponentHasMoreBy { what, by } => match what {
+            antikythera_core::card::MoreWhat::Creatures => {
+                format!("opponent controls {by} more creatures")
+            }
+            antikythera_core::card::MoreWhat::Life => format!("opponent has {by} more life"),
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                format!("opponent has {by} more cards in hand")
+            }
+        },
+        StaticCond::MoreThanEach(w) => match w {
+            antikythera_core::card::MoreWhat::Creatures => {
+                "you control more creatures than each other player"
+            }
+            antikythera_core::card::MoreWhat::Life => "you have more life than each other player",
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                "you have more cards in hand than each other player"
+            }
+        }
+        .to_string(),
+        StaticCond::OnlyInGraveyard(f) => {
+            format!("this is only {} card in your graveyard", filter(f))
+        }
+        StaticCond::EnchantedOrEquipped => "enchanted or equipped".to_string(),
+        StaticCond::YouDefending => "you're defending player".to_string(),
+        StaticCond::TargetControllerPoison { n, at_least: 1 } => {
+            format!("controller of target {} poisoned", n + 1)
+        }
+        StaticCond::TargetControllerPoison { n, at_least } => {
+            format!("controller of target {} poison {at_least} or more", n + 1)
+        }
+        StaticCond::PlayedLandThisTurn => "played land this turn".to_string(),
+        StaticCond::DamageDealtToItAtLeast(n) => format!("{n} damage dealt to it this turn"),
+        StaticCond::RingBearer { this, not } => match (this, not) {
+            (false, false) => "you control ring-bearer",
+            (false, true) => "you don't control ring-bearer",
+            (true, false) => "this is your ring-bearer",
+            (true, true) => "this isn't your ring-bearer",
+        }
+        .to_string(),
+        StaticCond::YouHaveLess(w) => match w {
+            antikythera_core::card::MoreWhat::Life => "you have less life than opponent",
+            antikythera_core::card::MoreWhat::Creatures => {
+                "you control fewer creatures than opponent"
+            }
+            antikythera_core::card::MoreWhat::CardsInHand => {
+                "you have fewer cards in hand than opponent"
+            }
+        }
+        .to_string(),
+        StaticCond::YourLibraryAtLeast(n) => format!("you have {n} cards in your library"),
+        StaticCond::AnyGraveyardAtLeast { n, single: false } => format!("graveyard has {n} cards"),
+        StaticCond::AnyGraveyardAtLeast { n, single: true } => {
+            format!("{n} cards in single graveyard")
+        }
+        StaticCond::EachPlayerLifeAtMost(n) => format!("each player life {n} or less"),
+        StaticCond::OpponentOwnsCardInExile => "opponent owns card in exile".to_string(),
+        StaticCond::GraveyardFewerThan { filter: f, n } => {
+            format!("fewer than {n} {} cards in your graveyard", filter(f))
+        }
+        StaticCond::OpponentDid { what, filter: f, n } => {
+            use crate::ast::OppDid;
+            let num = if *n == 1 {
+                String::new()
+            } else {
+                format!("{n} ")
+            };
+            match (what, f) {
+                (OppDid::HadEnter, Some(f)) => {
+                    format!("opponent had {num}{} enter this turn", filter(f))
+                }
+                (OppDid::Cast, Some(f)) => format!("opponent cast {} spell this turn", filter(f)),
+                (OppDid::GainedLife, _) => "opponent gained life this turn".to_string(),
+                (OppDid::Searched, _) => "opponent searched library this turn".to_string(),
+                (OppDid::Drew, _) => format!("opponent drew {n} cards this turn"),
+                (OppDid::CardsToGraveyard, _) => {
+                    format!("opponent had {num}cards put into graveyard this turn")
+                }
+                (OppDid::HadEnter | OppDid::Cast, None) => unreachable!("with a filter"),
+            }
+        }
         StaticCond::PermanentLeftThisTurn { controlled: false } => {
             "permanent left this turn".to_string()
         }
@@ -11195,6 +11283,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Or(a, b) => format!("either {} else {}", static_cond(a), static_cond(b)),
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "didn't attack this turn".to_string()
+        }
+        StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
+            "didn't lose life this turn".to_string()
         }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),

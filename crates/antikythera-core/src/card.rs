@@ -4124,11 +4124,14 @@ pub enum TurnEvent {
     /// owner ("if a permanent was returned to your hand from the
     /// battlefield this turn", Miles O'Brien, Transporter Ops).
     ReturnedToHand,
+    /// Times the player searched their library (CR 701.23; "if an
+    /// opponent searched their library this turn", Archive Trap).
+    Searched,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 56;
+    pub const COUNT: usize = 57;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -4192,6 +4195,7 @@ impl TurnEvent {
             | TurnEvent::Cast
             | TurnEvent::CastFromHand
             | TurnEvent::ReturnedToHand
+            | TurnEvent::Searched
             | TurnEvent::CreatureExiled => false,
         }
     }
@@ -4496,6 +4500,50 @@ pub enum StaticCondition {
     /// "a library has twenty or fewer cards in it" (Shelldock Isle): any
     /// player's.
     LibraryAtMost(u32),
+    /// "if you have 200 or more cards in your library" (Battle of Wits).
+    YourLibraryAtLeast(u32),
+    /// "if a graveyard has twenty or more cards in it" (Visions of
+    /// Beyond), "as long as there are ten or more cards in a single
+    /// graveyard": any one player's.
+    AnyGraveyardAtLeast(u32),
+    /// "if each player has 10 or less life" (Cryptolith Fragment).
+    EachPlayerLifeAtMost(i32),
+    /// "as long as an opponent owns a card in exile" (Warden of the
+    /// Beyond).
+    OpponentOwnsCardInExile,
+    /// "if you control a Ring-bearer" (`source` false, CR 701.54a), "as
+    /// long as Frodo Baggins is your Ring-bearer" (`source`).
+    RingBearer {
+        source: bool,
+    },
+    /// "if you played a land this turn" (River of Tears; CR 305.1).
+    PlayedLandThisTurn,
+    /// "if an opponent has at least four more cards in hand than you"
+    /// (Teachings of the Archaics), "controls at least four more
+    /// creatures" (Avatar of Might): any one opponent's count is at least
+    /// `by` more than yours. Judged where it is read, not by a static
+    /// ability's layers.
+    OpponentHasMoreBy {
+        what: MoreWhat,
+        by: u8,
+    },
+    /// "if you control more creatures than each other player" (Advice
+    /// from the Fae): yours is greater than every other player's. Judged
+    /// where it is read, not by a static ability's layers.
+    MoreThanEach(MoreWhat),
+    /// "if its controller has three or more poison counters" (Bring the
+    /// Ending), "if its controller is poisoned" (Corrupted Resolve): the
+    /// controller of the resolving effect's `n`th target (as it last
+    /// existed once it has left) has at least `at_least` poison counters.
+    /// Only while an effect resolves.
+    TargetControllerPoison {
+        n: u8,
+        at_least: u32,
+    },
+    /// "if you're the defending player" (Kazuul, Tyrant of the Cliffs; CR
+    /// 506.2): the triggering attacker attacks you, or a planeswalker you
+    /// control or a battle you protect. Only with a triggering attacker.
+    YouDefending,
     /// "If this ability has been activated four or more times this turn"
     /// (Initiates of the Ebon Hand): the source's counted abilities
     /// (`ActivatedAbility::counted`) activated at least N times this turn
@@ -4846,6 +4894,7 @@ impl StaticCondition {
             | StaticCondition::LifeAtMostHalfStarting
             | StaticCondition::MoreLifeThanOpponent
             | StaticCondition::AnyPlayerLifeAtMost(_)
+            | StaticCondition::EachPlayerLifeAtMost(_)
             | StaticCondition::OpponentPoison(_) => true,
             StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
                 a.reads_life() || b.reads_life()
@@ -4862,6 +4911,7 @@ impl StaticCondition {
     pub fn reads_exile(&self) -> bool {
         match self {
             StaticCondition::OwnCardInExile
+            | StaticCondition::OpponentOwnsCardInExile
             | StaticCondition::OwnInExile(_)
             | StaticCondition::ExiledWith(_)
             | StaticCondition::TypesExiledWith(_)
@@ -4883,7 +4933,9 @@ impl StaticCondition {
     #[must_use]
     pub fn reads_library(&self) -> bool {
         match self {
-            StaticCondition::LibraryAtMost(_) | StaticCondition::LibraryEmpty => true,
+            StaticCondition::LibraryAtMost(_)
+            | StaticCondition::YourLibraryAtLeast(_)
+            | StaticCondition::LibraryEmpty => true,
             StaticCondition::And(a, b) | StaticCondition::Or(a, b) => {
                 a.reads_library() || b.reads_library()
             }

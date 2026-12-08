@@ -3380,6 +3380,26 @@ impl Compiler<'_> {
             StaticCond::OpponentCastThisTurn => {
                 StaticCondition::happened(TurnEvent::Cast, TurnWho::Opponent)
             }
+            // Any one opponent's events (`GameState::turn_count_holds`).
+            StaticCond::OpponentDid { what, filter, n } => {
+                use crate::ast::OppDid;
+                let kind = match what {
+                    OppDid::HadEnter => TurnEvent::Entered,
+                    OppDid::Cast => TurnEvent::Cast,
+                    OppDid::GainedLife => TurnEvent::LifeGained,
+                    OppDid::Drew => TurnEvent::Drew,
+                    OppDid::CardsToGraveyard => TurnEvent::CardToGraveyard,
+                    OppDid::Searched => TurnEvent::Searched,
+                };
+                StaticCondition::Happened {
+                    count: TurnCount {
+                        filter: filter.as_ref().map(|f| Box::new(self.filter(f))),
+                        ..TurnCount::of(kind, TurnWho::Opponent)
+                    },
+                    cmp: antikythera_core::card::Cmp::AtLeast,
+                    n: *n,
+                }
+            }
             StaticCond::PermanentLeftThisTurn { .. } => {
                 StaticCondition::happened(TurnEvent::PermanentLeft, TurnWho::You)
             }
@@ -3477,6 +3497,77 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
+            StaticCond::RingBearer { this, not } => {
+                let c = StaticCondition::RingBearer { source: *this };
+                if *not {
+                    StaticCondition::Not(Box::new(c))
+                } else {
+                    c
+                }
+            }
+            StaticCond::DamageDealtToItAtLeast(n) => StaticCondition::CountAtLeast(
+                Box::new(antikythera_core::card::CountExpr::SourceDamage),
+                *n,
+            ),
+            StaticCond::OnBattlefieldExactly { filter, n } => {
+                let f = self.filter(filter);
+                StaticCondition::And(
+                    Box::new(StaticCondition::OnBattlefield {
+                        filter: f.clone(),
+                        at_least: *n,
+                    }),
+                    Box::new(StaticCondition::Not(Box::new(
+                        StaticCondition::OnBattlefield {
+                            filter: f,
+                            at_least: n + 1,
+                        },
+                    ))),
+                )
+            }
+            StaticCond::Was(f) => self.static_cond(&StaticCond::Is(f.clone())),
+            StaticCond::OpponentHasMoreBy { what, by } => StaticCondition::OpponentHasMoreBy {
+                what: *what,
+                by: *by,
+            },
+            StaticCond::MoreThanEach(w) => StaticCondition::MoreThanEach(*w),
+            StaticCond::OnlyInGraveyard(f) => {
+                let f = self.filter(f);
+                StaticCondition::And(
+                    Box::new(StaticCondition::SourceIs(f.clone())),
+                    Box::new(StaticCondition::Not(Box::new(
+                        StaticCondition::GraveyardCards {
+                            filter: f,
+                            at_least: 2,
+                        },
+                    ))),
+                )
+            }
+            StaticCond::TargetControllerPoison { n, at_least } => {
+                StaticCondition::TargetControllerPoison {
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
+            StaticCond::YouDefending => StaticCondition::YouDefending,
+            StaticCond::EnchantedOrEquipped => StaticCondition::Or(
+                Box::new(StaticCondition::SourceEnchanted),
+                Box::new(StaticCondition::SourceEquipped),
+            ),
+            StaticCond::PlayedLandThisTurn => StaticCondition::PlayedLandThisTurn,
+            StaticCond::FullParty => StaticCondition::CountAtLeast(
+                Box::new(self.count_expr(&crate::ast::CountExpr::Party)),
+                4,
+            ),
+            StaticCond::YourLibraryAtLeast(n) => StaticCondition::YourLibraryAtLeast(*n),
+            StaticCond::AnyGraveyardAtLeast { n, .. } => StaticCondition::AnyGraveyardAtLeast(*n),
+            StaticCond::EachPlayerLifeAtMost(n) => StaticCondition::EachPlayerLifeAtMost(*n),
+            StaticCond::OpponentOwnsCardInExile => StaticCondition::OpponentOwnsCardInExile,
+            StaticCond::GraveyardFewerThan { filter, n } => {
+                StaticCondition::Not(Box::new(StaticCondition::GraveyardCards {
+                    filter: self.filter(filter),
+                    at_least: *n,
+                }))
+            }
             // `FlashBehold` only as `flash if` (compiled there); elsewhere
             // as `FlashPay`.
             StaticCond::FlashPay(_) | StaticCond::FlashBehold => {
@@ -3495,7 +3586,10 @@ impl Compiler<'_> {
             }
             StaticCond::CreaturesDied { n, who } => at_least(TurnEvent::Died, *who, *n),
             StaticCond::OpponentMoreLands => StaticCondition::OpponentMoreLands,
-            StaticCond::OpponentHasMore(w) => StaticCondition::OpponentHasMore(*w),
+            // `YouHaveLess` is the same condition worded from your side.
+            StaticCond::OpponentHasMore(w) | StaticCond::YouHaveLess(w) => {
+                StaticCondition::OpponentHasMore(*w)
+            }
             StaticCond::PlayerHand { who, n, at_most } => StaticCondition::PlayerHand {
                 who: *who,
                 n: *n,
@@ -6265,6 +6359,14 @@ impl Compiler<'_> {
                 }
             }
             // What winning the flip just before does.
+            // What losing the flip just before does.
+            Effect::IfLostFlip(inner) => {
+                let then = self.sentences(inner)?;
+                match out.last_mut() {
+                    Some(CoreEffect::FlipCoin { lost, .. }) if lost.is_empty() => *lost = then,
+                    _ => return self.err("`if you lose the flip` needs a `flip coin` before it"),
+                }
+            }
             Effect::IfWonFlip(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {
@@ -11825,8 +11927,14 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         ),
         StaticCondition::ThatLostLife => Some("a static ability has no targeted player"),
         StaticCondition::WonClash => Some("a static ability has no clash"),
-        StaticCondition::YouControlGreaterMv { .. } => Some("a static ability has no targets"),
-        StaticCondition::DefenderMostLife => Some("a static ability has no attacker"),
+        StaticCondition::YouControlGreaterMv { .. }
+        | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
+        StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
+            "a comparison with each player's count is judged where it is read, not by a static ability",
+        ),
+        StaticCondition::DefenderMostLife | StaticCondition::YouDefending => {
+            Some("a static ability has no attacker")
+        }
         StaticCondition::ThatLife { .. } => Some(
             "\"that player's life\" has no player in a static ability: write `your life` or `opponent life`",
         ),

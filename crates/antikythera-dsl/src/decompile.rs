@@ -148,6 +148,11 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::CombatAttacked, ..) => unreachable!("only a filtered count"),
         (TurnEvent::ExhaustActivated, ..) => unreachable!("only Elvish Refueler's permission"),
         (TurnEvent::Entered, ..) => unreachable!("only with a filter"),
+        (TurnEvent::Searched, ..) => StaticCond::OpponentDid {
+            what: crate::ast::OppDid::Searched,
+            filter: None,
+            n,
+        },
         (TurnEvent::Cast, _, Cmp::Exactly, n) => StaticCond::SpellNumber(n + 1),
         (TurnEvent::Cast, TurnWho::Opponent, Cmp::AtLeast, 1) => StaticCond::OpponentCastThisTurn,
         (TurnEvent::Cast, ..) => StaticCond::NoSpellsCastThisTurn { from_hand: false },
@@ -1218,6 +1223,30 @@ impl Decompiler<'_> {
             StaticCondition::MoreCardsInHand => StaticCond::MoreCardsInHand,
             StaticCondition::OpponentPoison(n) => StaticCond::OpponentPoison(*n),
             StaticCondition::OwnCardInExile => StaticCond::OwnCardInExile,
+            StaticCondition::OpponentOwnsCardInExile => StaticCond::OpponentOwnsCardInExile,
+            StaticCondition::PlayedLandThisTurn => StaticCond::PlayedLandThisTurn,
+            StaticCondition::OpponentHasMoreBy { what, by } => StaticCond::OpponentHasMoreBy {
+                what: *what,
+                by: *by,
+            },
+            StaticCondition::MoreThanEach(w) => StaticCond::MoreThanEach(*w),
+            StaticCondition::YouDefending => StaticCond::YouDefending,
+            StaticCondition::TargetControllerPoison { n, at_least } => {
+                StaticCond::TargetControllerPoison {
+                    n: *n,
+                    at_least: *at_least,
+                }
+            }
+            StaticCondition::RingBearer { source } => StaticCond::RingBearer {
+                this: *source,
+                not: false,
+            },
+            StaticCondition::YourLibraryAtLeast(n) => StaticCond::YourLibraryAtLeast(*n),
+            StaticCondition::AnyGraveyardAtLeast(n) => StaticCond::AnyGraveyardAtLeast {
+                n: *n,
+                single: false,
+            },
+            StaticCondition::EachPlayerLifeAtMost(n) => StaticCond::EachPlayerLifeAtMost(*n),
             StaticCondition::OwnInExile(f) => StaticCond::OwnInExile(self.filter(f)),
             StaticCondition::ExiledWith(n) => StaticCond::ExiledWith(*n),
             StaticCondition::TypesExiledWith(n) => StaticCond::TypesExiledWith(*n),

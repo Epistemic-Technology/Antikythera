@@ -3870,6 +3870,20 @@ impl GameState {
         })
     }
 
+    /// "if its controller has three or more poison counters": the
+    /// controller of the `n`th target, as it is or last existed.
+    fn target_controller_poison(&self, ctx: &EffectCtx, n: u8, at_least: u32) -> bool {
+        match ctx.targets.get(usize::from(n)) {
+            Some(Target::Object(id)) => self
+                .objects
+                .get(*id)
+                .map(|o| o.controller)
+                .or_else(|| self.lki.get(id).map(|l| l.object.controller))
+                .is_some_and(|p| self.player(p).poison >= at_least),
+            _ => false,
+        }
+    }
+
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();
         // CR 701.38: "If death gets more votes", the tally of this
@@ -3891,6 +3905,9 @@ impl GameState {
             },
             crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
                 self.you_control_greater_mv(ctx, &filter, target)
+            }
+            crate::card::StaticCondition::TargetControllerPoison { n, at_least } => {
+                self.target_controller_poison(ctx, n, at_least)
             }
             // "If they lost life this turn": the targeted player.
             crate::card::StaticCondition::WonClash => ctx.trigger_amount > 0,
@@ -3933,6 +3950,12 @@ impl GameState {
             EffectCond::Static(i) => match self.pool.condition(*i) {
                 crate::card::StaticCondition::YouControlGreaterMv { filter, target } => {
                     self.you_control_greater_mv(ctx, filter, *target)
+                }
+                // "if its controller has three or more poison counters":
+                // the target's controller, as it last existed once it has
+                // left the battlefield or the stack.
+                crate::card::StaticCondition::TargetControllerPoison { n, at_least } => {
+                    self.target_controller_poison(ctx, *n, *at_least)
                 }
                 // "If X is 10 or more, instead ...": the
                 // resolution's X (CR 107.3).
@@ -17039,6 +17062,8 @@ impl GameState {
         (graveyard, name, more): (bool, Option<&str>, Option<&crate::card::SearchMore>),
     ) {
         let to = &to;
+        // "If an opponent searched their library this turn" (CR 701.23).
+        self.log_event(crate::card::TurnEvent::Searched, p, 1);
         // Judged per card against the triggering object (`search_rel_ok`);
         // `chosen_filter` drops it.
         let rel = filter.same;
