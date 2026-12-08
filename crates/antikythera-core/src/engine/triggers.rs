@@ -2176,6 +2176,18 @@ impl GameState {
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
             }
+            (
+                TriggerSpec::OpponentDealtAtLeast { this, n },
+                Event::Damage {
+                    source,
+                    target: Target::Player(p),
+                    amount,
+                    ..
+                },
+            ) if amount >= n => {
+                (*p != w.controller && (!*this || *source == w.source))
+                    .then_some((Some(*source), Some(*p)))
+            }
             // The source as it last existed, if it has left (CR 603.10a).
             (
                 TriggerSpec::DealsDamageAtLeast(what, n),
@@ -2215,9 +2227,10 @@ impl GameState {
                 }
                 let damaged = match (to, target) {
                     (crate::card::DamageVictim::You, Target::Player(p)) => *p == w.controller,
-                    (crate::card::DamageVictim::Opponent, Target::Player(p)) => {
-                        *p != w.controller
-                    }
+                    (
+                        crate::card::DamageVictim::Opponent | crate::card::DamageVictim::AnotherPlayer,
+                        Target::Player(p),
+                    ) => *p != w.controller,
                     (crate::card::DamageVictim::This, Target::Object(o)) => *o == w.source,
                     (crate::card::DamageVictim::YouOrYours, Target::Player(p)) => {
                         *p == w.controller
@@ -2225,6 +2238,10 @@ impl GameState {
                     (crate::card::DamageVictim::YouOrYours, Target::Object(o)) => {
                         self.objects.get(*o).is_some_and(|o| o.controller == w.controller)
                     }
+                    (crate::card::DamageVictim::EnchantedPlayer, Target::Player(p)) => {
+                        self.attached_player_of(w.source) == Some(*p)
+                    }
+                    (crate::card::DamageVictim::Any, _) => true,
                     _ => false,
                 };
                 if !damaged {
@@ -2249,7 +2266,12 @@ impl GameState {
                     .then_some(l.object.controller)?
                 };
                 let player = match (to, target) {
-                    (crate::card::DamageVictim::Opponent, Target::Player(p)) => *p,
+                    (
+                        crate::card::DamageVictim::Opponent
+                        | crate::card::DamageVictim::AnotherPlayer
+                        | crate::card::DamageVictim::EnchantedPlayer,
+                        Target::Player(p),
+                    ) => *p,
                     _ => controller,
                 };
                 Some((Some(*source), Some(player)))
@@ -2308,6 +2330,12 @@ impl GameState {
                         let obj = self.objects.get(*o)?;
                         let creature = self.characteristics(*o).is_some_and(|c| c.is_creature());
                         (creature || *to == crate::card::DamageTo::Any)
+                            .then_some((Some(*o), Some(obj.controller)))
+                    }
+                    (crate::card::DamageTo::Planeswalker, Target::Object(o)) => {
+                        let obj = self.objects.get(*o)?;
+                        self.characteristics(*o)
+                            .is_some_and(|c| c.is_planeswalker())
                             .then_some((Some(*o), Some(obj.controller)))
                     }
                     _ => None,

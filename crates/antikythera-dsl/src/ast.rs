@@ -4148,6 +4148,9 @@ pub enum BlockRule {
     BlocksLandwalk,
     /// `can block an additional 7 creatures each combat`.
     BlocksAdditional(u8),
+    /// `can block Dragon as though had reach`: "can block Dragons as
+    /// though it had reach" (Dragon Hunter).
+    BlocksAsReach(Filter),
 }
 
 /// How a graveyard-card condition is worded.
@@ -6052,8 +6055,11 @@ pub enum Trigger {
     /// `whenever one or more suspected creature you control attack`: the
     /// older wording of `whenever you attack with one or more ...`;
     /// `... attack a player` (`true`: "Whenever one or more Merfolk you
-    /// control attack a player", Attuma).
-    OneOrMoreAttack(Filter, bool),
+    /// control attack a player", Attuma); the number is the least that
+    /// attack (`whenever 2 or more creature you control attack a player`:
+    /// "Whenever two or more creatures you control attack a player",
+    /// Horn of the Mark; 1 is "one or more").
+    OneOrMoreAttack(Filter, bool, u8),
     /// `whenever this attacks and isn't blocked`.
     AttacksUnblocked(TriggerObj),
     /// `whenever this attacks for the first time each turn`.
@@ -6270,6 +6276,13 @@ pub enum Trigger {
     /// `whenever this deals 4 or more damage`: one damage event of at
     /// least that much.
     DealsDamageAtLeast(TriggerObj, u32),
+    /// `whenever this deals 6 or more damage to an opponent` (`this`),
+    /// `whenever an opponent is dealt 3 or more damage by a single source`
+    /// (`TriggerSpec::OpponentDealtAtLeast`).
+    OpponentDealtAtLeast {
+        this: bool,
+        n: u32,
+    },
     /// `when that creature dies under your control this turn` (a delayed
     /// trigger about an object).
     DiesUnderYourControl,
@@ -7505,12 +7518,14 @@ pub enum Effect {
     /// `remove all hatchling counters from this worded all of them`:
     /// `RemoveCounters` of every counter of that kind, worded after a
     /// condition that counted them: `all of them` "remove all of them"
-    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror).
+    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror),
+    /// `them all` "remove them all" (Strixhaven Stadium, `them_all`).
     /// Wording only.
     RemoveAllWorded {
         kind: CounterKind,
         to: Recipient,
         all: bool,
+        them_all: bool,
     },
     /// `keyword counters haste, flying from target 1`: "If that creature
     /// has haste and Super-Adaptoid doesn't, put a haste counter on
@@ -7929,6 +7944,9 @@ pub enum Effect {
         /// X/X green Elemental creature token, where X is ..."); its
         /// definition's power and toughness print as "X/X".
         sized: Option<Num>,
+        /// `blocking that creature`: "a ... token that's blocking that
+        /// creature" (Brimaz, `CreatedBlock`).
+        blocking: Option<Recipient>,
     },
     /// `create token copy of <what>`, `create 2 token copies of this`
     /// ("create two tokens that are copies of it"), `create x token copies

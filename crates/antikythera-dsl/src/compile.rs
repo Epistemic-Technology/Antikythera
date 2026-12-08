@@ -2877,6 +2877,7 @@ impl Compiler<'_> {
             it_has: false,
             attached: None,
             sized: None,
+            blocking: None,
         };
         let e = match kind {
             GiftKind::Card => E::DrawCards {
@@ -5940,6 +5941,7 @@ impl Compiler<'_> {
                 who,
                 attached,
                 sized,
+                blocking,
                 ..
             } => {
                 let Some(token_ref) = self.pool.lookup(token) else {
@@ -5967,6 +5969,10 @@ impl Compiler<'_> {
                 // CR 508.4: "that's tapped and attacking".
                 if *attacking {
                     out.push(CoreEffect::CreatedAttack);
+                }
+                // "that's blocking that creature".
+                if let Some(b) = blocking {
+                    out.push(CoreEffect::CreatedBlock { what: r(*b) });
                 }
             }
             Effect::CreateTokenCopy {
@@ -9026,10 +9032,10 @@ impl Compiler<'_> {
             }
             Trigger::AttacksAlone(o) => TriggerSpec::AttacksAlone(self.trigger_obj(o)),
             Trigger::AttacksPlayerAlone(o) => TriggerSpec::AttacksPlayerAlone(self.trigger_obj(o)),
-            Trigger::OneOrMoreAttack(f, player) => TriggerSpec::AttacksWithFilter {
+            Trigger::OneOrMoreAttack(f, player, min) => TriggerSpec::AttacksWithFilter {
                 filter: self.filter(f),
                 player: *player,
-                min: 0,
+                min: if *min > 1 { *min } else { 0 },
             },
             Trigger::CreaturesYouControlAttack => TriggerSpec::AttacksWith {
                 this: false,
@@ -9181,6 +9187,9 @@ impl Compiler<'_> {
             Trigger::DealtDamage(o) => TriggerSpec::DealtDamage(self.trigger_obj(o)),
             Trigger::DealtDamageAtLeast(o, n) => {
                 TriggerSpec::DealtDamageAtLeast(self.trigger_obj(o), *n)
+            }
+            Trigger::OpponentDealtAtLeast { this, n } => {
+                TriggerSpec::OpponentDealtAtLeast { this: *this, n: *n }
             }
             Trigger::DealsDamageAtLeast(o, n) => {
                 TriggerSpec::DealsDamageAtLeast(self.trigger_obj(o), *n)
@@ -10617,6 +10626,9 @@ impl Compiler<'_> {
                 crate::ast::BlockRule::BlocksLandwalk => antikythera_core::card::BlockRule::BlocksLandwalk,
                 crate::ast::BlockRule::BlocksAdditional(n) => {
                     antikythera_core::card::BlockRule::BlocksAdditional(*n)
+                }
+                crate::ast::BlockRule::BlocksAsReach(f) => {
+                    antikythera_core::card::BlockRule::BlocksAsReach(self.filter(f))
                 }
             }),
             Ability::EntersAsCopy(f, way) => AbilityDef::EntersAsCopy(self.filter(f), *way),
@@ -12134,6 +12146,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 it_has: false,
                 attached: None,
                 sized: None,
+                blocking: None,
             }),
         },
         // CR 702.134a: "Whenever this creature attacks, put a +1/+1
@@ -12180,6 +12193,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         it_has: false,
                         attached: None,
                         sized: None,
+                        blocking: None,
                     },
                     E::Attach {
                         what: Recipient::Source,
@@ -12510,6 +12524,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         it_has: false,
                         attached: None,
                         sized: None,
+                        blocking: None,
                     },
                     E::Attach {
                         what: Recipient::Source,

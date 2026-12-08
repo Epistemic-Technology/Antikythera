@@ -411,6 +411,12 @@ pub enum Keyword {
     /// to pay a beam me up cost (`CardDef::beam_me_up`). A restriction
     /// kept with the keywords.
     CantBeBeamedUp,
+    /// "You may have this creature assign its combat damage as though it
+    /// weren't blocked." (Thorn Elemental, CR 510.1c-d): blocked, its
+    /// controller may assign all its combat damage to the player,
+    /// planeswalker or battle it's attacking instead of dividing it among
+    /// its blockers.
+    AssignsAsUnblocked,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -706,7 +712,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 85] = [
+    pub const ALL: [Keyword; 86] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -792,6 +798,7 @@ impl Keyword {
         Keyword::CantBeSuspected,
         Keyword::CantBeAttacked,
         Keyword::CantBeBeamedUp,
+        Keyword::AssignsAsUnblocked,
     ];
 
     /// The keyword as Oracle prints it.
@@ -881,6 +888,7 @@ impl Keyword {
             Keyword::CantBeSuspected => "can't become suspected",
             Keyword::CantBeAttacked => "can't be attacked",
             Keyword::CantBeBeamedUp => "can't be beamed up",
+            Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
             }
@@ -3636,6 +3644,9 @@ pub enum BlockRule {
     BlocksLandwalk,
     /// "can block an additional seven creatures each combat" (CR 509.1a).
     BlocksAdditional(u8),
+    /// "can block Dragons as though it had reach" (Dragon Hunter, CR
+    /// 702.17b): flying doesn't stop it blocking a matching attacker.
+    BlocksAsReach(ObjFilter),
 }
 
 /// A duration other than "until end of turn" for the continuous effects
@@ -5363,6 +5374,10 @@ pub enum TaxScope {
     /// block unless their controller pays {1} for each of those
     /// creatures", Archangel of Tithes): each blocker's controller pays.
     Blocking,
+    /// The creature with the ability itself, attacking and/or blocking
+    /// ("This creature can't attack or block unless you pay {2}.", Qal
+    /// Sisma Behemoth): its controller pays.
+    This { attack: bool, block: bool },
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
@@ -8912,6 +8927,13 @@ pub enum Effect {
     /// tokens", CR 508.4: never declared as attackers), what the source
     /// is attacking, or else an opponent.
     CreatedAttack,
+    /// "create a ... token that's blocking that creature" (Brimaz, CR
+    /// 509.1, 506.3): the tokens the resolution just created block the
+    /// attacking creature `what` (never declared as blockers, so no
+    /// "blocks" trigger); it becomes blocked.
+    CreatedBlock {
+        what: Recipient,
+    },
     /// "for each opponent, create a tapped token that's a copy of ...
     /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
     /// the effect before it created enter attacking the opponent (the game
@@ -11208,6 +11230,12 @@ pub enum TriggerSpec {
     /// recipient, a permanent or a player, is the triggering object or
     /// player.
     DealsDamageAtLeast(TriggerObj, u32),
+    /// "Whenever this creature deals 6 or more damage to an opponent"
+    /// (`this`, Deus of Calamity), "Whenever an opponent is dealt 3 or more
+    /// damage by a single source" (Pain Magnification): one damage event
+    /// of at least `n` to an opponent of the controller (from the source
+    /// itself with `this`); that opponent is the triggering player.
+    OpponentDealtAtLeast { this: bool, n: u32 },
     /// "When it dies under your control this turn" (a delayed trigger,
     /// CR 603.7c): the object it is about dies while its controller, as it
     /// last existed, is the delayed trigger's controller.
@@ -11642,6 +11670,14 @@ pub enum DamageVictim {
     This,
     /// "an opponent", "another player".
     Opponent,
+    /// "enchanted player" (Curse of Stalked Prey): the player the source,
+    /// a Curse, is attached to.
+    EnchantedPlayer,
+    /// "another player" (Night Dealings): any player but the controller.
+    AnotherPlayer,
+    /// No recipient named ("Whenever a noncreature source you control
+    /// deals damage", Tamanoa): any player or permanent.
+    Any,
 }
 
 /// What a `TriggerSpec::Acts` trigger watches.
@@ -11928,6 +11964,9 @@ pub enum DamageTo {
     /// target opponent. Whenever a creature you control deals combat
     /// damage to that player this turn, ..."), that player only.
     ThatPlayer,
+    /// "to a planeswalker" (Zagras, Thief of Heartbeats): the planeswalker
+    /// is the triggering object ("that planeswalker").
+    Planeswalker,
 }
 
 impl TriggerSpec {
@@ -12057,6 +12096,7 @@ impl TriggerSpec {
             | TriggerSpec::DealtDamage(_)
             | TriggerSpec::DealtDamageAtLeast(..)
             | TriggerSpec::DealsDamageAtLeast(..)
+            | TriggerSpec::OpponentDealtAtLeast { .. }
             | TriggerSpec::DealtCombatDamage(_)
             | TriggerSpec::DealsDamage { .. }
             | TriggerSpec::DealsDamageTo { .. }

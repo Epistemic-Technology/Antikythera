@@ -687,6 +687,14 @@ fn keyword_line(card: &Card, k: Keyword) -> String {
             this_ref(card)
         );
     }
+    if k == Keyword::AssignsAsUnblocked {
+        let this = this_ref(card);
+        return if this == "this creature" {
+            UNBLOCKED_LINE.to_string()
+        } else {
+            format!("You may have {this} assign its combat damage as though it weren't blocked.")
+        };
+    }
     if k == Keyword::Lure {
         let what = this_ref(card);
         return format!("{}.", capitalize(&lure_sentence(&what, false)));
@@ -2892,7 +2900,14 @@ impl<'a> Ctx<'a> {
             // Blightfang).
             Recipient::TriggeringObject
                 if matches!(self.trigger, Some(Trigger::DealsDamageTo { filter, .. })
-                    if filter.types == [CardType::Planeswalker] && filter.or.is_none()) =>
+                    if filter.types == [CardType::Planeswalker] && filter.or.is_none())
+                    || matches!(
+                        self.trigger,
+                        Some(Trigger::DealsDamage {
+                            to: antikythera_core::card::DamageTo::Planeswalker,
+                            ..
+                        })
+                    ) =>
             {
                 "that planeswalker".to_string()
             }
@@ -2981,6 +2996,15 @@ impl<'a> Ctx<'a> {
             Recipient::TriggeringController { that: true } => {
                 let noun = if self.trigger_is_enchanted() {
                     enchanted_noun(self.card)
+                } else if let Some(Trigger::SourceDealsDamage {
+                    from,
+                    source: false,
+                    ..
+                }) = self.trigger
+                    && from.types.as_slice() == [antikythera_core::card::CardType::Creature]
+                {
+                    // "that creature's controller" (Contested War Zone).
+                    "creature"
                 } else if matches!(self.trigger, Some(Trigger::SourceDealsDamage { .. })) {
                     // "that source's controller" (Phyrexian Obliterator).
                     "source"
@@ -7288,10 +7312,22 @@ fn keywords_list(ks: &[Keyword]) -> String {
     list(&merge_protections(
         ks.iter()
             .filter(|k| !is_restriction(**k))
-            .map(|k| keyword_name(*k).to_string())
+            .map(|k| {
+                if *k == Keyword::AssignsAsUnblocked {
+                    format!("\"{UNBLOCKED_LINE}\"")
+                } else {
+                    keyword_name(*k).to_string()
+                }
+            })
             .collect(),
     ))
 }
+
+/// The rule `Keyword::AssignsAsUnblocked` stands for, as Oracle prints it
+/// on the creature and quotes it in a grant ("Creatures you control with
+/// trample have \"You may have ...\"", Proud Wildbonder).
+const UNBLOCKED_LINE: &str =
+    "You may have this creature assign its combat damage as though it weren't blocked.";
 
 /// "protection from green and from blue": consecutive protections in a
 /// list share one "protection".
@@ -15006,9 +15042,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(s)
         }
-        Effect::RemoveAllWorded { all, .. } => Clause::imperative(
+        Effect::RemoveAllWorded { all, them_all, .. } => Clause::imperative(
             if *all {
                 "remove all of them"
+            } else if *them_all {
+                "remove them all"
             } else {
                 "remove them"
             }
@@ -16211,6 +16249,30 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(*to);
                 return Clause::imperative(lure_sentence(&o, true));
             }
+            // "You may have creatures you control assign their combat
+            // damage this turn as though they weren't blocked." (Predatory
+            // Focus): a spell's grant, the rule printed with the turn
+            // inside; a permanent's quotes the rule (Garruk, Savage
+            // Herald).
+            if keywords.as_slice() == [Keyword::AssignsAsUnblocked]
+                && ctx.card.types.iter().any(|t| {
+                    matches!(
+                        t,
+                        antikythera_core::card::CardType::Instant
+                            | antikythera_core::card::CardType::Sorcery
+                    )
+                })
+            {
+                let o = ctx.subj(*to);
+                let (its, it) = if ctx.verb(*to, "s", "") == "s" {
+                    ("its", "it")
+                } else {
+                    ("their", "they")
+                };
+                return Clause::imperative(format!(
+                    "you may have {o} assign {its} combat damage this turn as though {it} weren't blocked"
+                ));
+            }
             let s = ctx.subj(*to);
             // "Target creature attacks or blocks this turn if able."
             // (Hustle): on its controller's turn it attacks, on another's
@@ -16473,6 +16535,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             it_has,
             attached,
             sized,
+            blocking,
         } => {
             // "Create a Food token. If ..., create two Food tokens instead."
             // (Witch's Oven): a named token is named again.
@@ -16590,6 +16653,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if ctx.per_opponent {
                     what.push_str(" that player or a planeswalker they control");
                 }
+            }
+            // "create a 1/1 white Cat Soldier creature token with
+            // vigilance that's blocking that creature" (Brimaz).
+            if let Some(b) = blocking {
+                let _ = write!(
+                    what,
+                    " {} blocking {}",
+                    if *count == Num::N(1) {
+                        "that's"
+                    } else {
+                        "that are"
+                    },
+                    ctx.obj(*b)
+                );
             }
             // "Create a Wicked Role token attached to up to one target
             // creature you control", "... attached to it".
@@ -26059,14 +26136,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             } else {
                 trigger_subject(&TriggerObj::Filter(from.clone()), ctx)
             };
+            let to = if *one_of {
+                "one of your opponents".to_string()
+            } else {
+                crate::format::damage_victim_words(*to, &this)
+            };
             format!(
-                "whenever {subject} deals {}damage to {}",
+                "whenever {subject} deals {}damage{}{to}",
                 if *combat { "combat " } else { "" },
-                if *one_of {
-                    "one of your opponents".to_string()
-                } else {
-                    crate::format::damage_victim_words(*to, &this)
-                }
+                if to.is_empty() { "" } else { " to " }
             )
         }
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(
@@ -26415,8 +26493,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             this: false,
             min: 1,
         } => "whenever you attack".to_string(),
-        Trigger::OneOrMoreAttack(f, player) => format!(
-            "whenever one or more {} attack{}",
+        Trigger::OneOrMoreAttack(f, player, min) => format!(
+            "whenever {} or more {} attack{}",
+            number_word(u32::from((*min).max(1))),
             controller_first(f, filter_phrase(f, ctx.card, true)),
             if *player { " a player" } else { "" }
         ),
@@ -26857,6 +26936,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(o, ctx)
             )
         }
+        Trigger::OpponentDealtAtLeast { this: true, n } => {
+            format!(
+                "whenever {} deals {n} or more damage to an opponent",
+                trigger_subject(&TriggerObj::This, ctx)
+            )
+        }
+        Trigger::OpponentDealtAtLeast { this: false, n } => {
+            format!("whenever an opponent is dealt {n} or more damage by a single source")
+        }
         Trigger::DiesUnderYourControl => crate::format::this_turn_trigger(t).to_string(),
         Trigger::DealtCombatDamage(o) => {
             format!(
@@ -26883,6 +26971,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 antikythera_core::card::DamageTo::Player => " to a player",
                 antikythera_core::card::DamageTo::Opponent => " to an opponent",
                 antikythera_core::card::DamageTo::ThatPlayer => " to that player",
+                antikythera_core::card::DamageTo::Planeswalker => " to a planeswalker",
             }
         ),
         // "Whenever you cast your first Human creature spell each turn"
@@ -30902,6 +30991,7 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
         BlockRule::BlocksLandwalk => format!(
             "can block creatures with landwalk abilities as though they didn't have those abilities{turn}"
         ),
+        BlockRule::BlocksAsReach(f) => format!("can block {}{turn} as though it had reach", pl(f)),
         BlockRule::BlocksAdditional(n) => format!(
             "can block an additional {} creatures {}",
             count_words(Num::N(u32::from(*n)), "one"),
@@ -34426,7 +34516,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         && card.pronoun.is_some()
                         && matches!(c, StaticCond::Is(_))
                         && cond == "it entered this turn";
-                    if entered_named {
+                    // "Whenever a creature deals combat damage to you, if
+                    // Hixus entered this turn, ..." (Hixus, Prison Warden):
+                    // "it" would be the creature.
+                    if entered_named || (!ctx.source_mentioned && cond == "it entered this turn") {
                         cond = format!("{} entered this turn", this_ref(card));
                     }
                     // "Whenever this creature deals combat damage to a
@@ -36554,6 +36647,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 TaxScope::Blocking => format!(
                     "creatures can't block unless their controller pays {amount} for each of those creatures{where_x}."
                 ),
+                TaxScope::This { attack, block } => {
+                    let what = match (attack, block) {
+                        (true, true) => "attack or block",
+                        (true, false) => "attack",
+                        _ => "block",
+                    };
+                    format!(
+                        "{} can't {what} unless you pay {amount}{where_x}.",
+                        this_ref(card)
+                    )
+                }
             };
             match cond {
                 Some(c) => format!("As long as {}, {text}", static_cond_text(c, card)),

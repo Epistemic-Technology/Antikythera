@@ -1525,6 +1525,15 @@ impl Decompiler<'_> {
                 *attacking = true;
                 continue;
             }
+            // "create a ... token that's blocking that creature".
+            if let CoreEffect::CreatedBlock { what } = e
+                && let Some(Effect::CreateToken { blocking, .. }) = out
+                    .last_mut()
+                    .and_then(|s: &mut Sentence| s.effects.last_mut())
+            {
+                *blocking = Some(Self::recipient(*what));
+                continue;
+            }
             // "for each opponent, create a tapped token that's a copy of
             // ... attacking that opponent".
             if matches!(e, CoreEffect::CreatedAttackOpponent)
@@ -1843,6 +1852,7 @@ impl Decompiler<'_> {
                 it_has: false,
                 attached: attached.map(r),
                 sized: None,
+                blocking: None,
             },
             CoreEffect::CreateTokenCopy {
                 of,
@@ -2709,6 +2719,7 @@ impl Decompiler<'_> {
             | CoreEffect::Exploit
             | CoreEffect::EnterAttacking
             | CoreEffect::CreatedAttack
+            | CoreEffect::CreatedBlock { .. }
             | CoreEffect::CreatedAttackOpponent
             | CoreEffect::TokenPtX(_)
             | CoreEffect::EnteredAttack
@@ -3605,6 +3616,9 @@ impl Decompiler<'_> {
             TriggerSpec::DealtDamage(o) => Trigger::DealtDamage(self.trigger_obj(o)),
             TriggerSpec::DealtDamageAtLeast(o, n) => {
                 Trigger::DealtDamageAtLeast(self.trigger_obj(o), *n)
+            }
+            TriggerSpec::OpponentDealtAtLeast { this, n } => {
+                Trigger::OpponentDealtAtLeast { this: *this, n: *n }
             }
             TriggerSpec::DealsDamageAtLeast(o, n) => {
                 Trigger::DealsDamageAtLeast(self.trigger_obj(o), *n)
@@ -4533,6 +4547,9 @@ impl Decompiler<'_> {
                 }
                 antikythera_core::card::BlockRule::BlocksAdditional(n) => {
                     crate::ast::BlockRule::BlocksAdditional(*n)
+                }
+                antikythera_core::card::BlockRule::BlocksAsReach(f) => {
+                    crate::ast::BlockRule::BlocksAsReach(self.filter(f))
                 }
             }),
             AbilityDef::Enchant(t) => Ability::Enchant(self.target(*t)),

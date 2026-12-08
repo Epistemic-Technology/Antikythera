@@ -2924,11 +2924,17 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
-            Effect::RemoveAllWorded { kind, to, all } => format!(
-                "remove all {} from {} worded {}them",
+            Effect::RemoveAllWorded {
+                kind,
+                to,
+                all,
+                them_all,
+            } => format!(
+                "remove all {} from {} worded {}them{}",
                 counter(*kind, Num::N(2)),
                 self.recipient(*to, t),
-                if *all { "all of " } else { "" }
+                if *all { "all of " } else { "" },
+                if *them_all { " all" } else { "" }
             ),
             Effect::RemoveCounters { kind, count, to } => format!(
                 "remove {} {} from {}",
@@ -3484,6 +3490,7 @@ impl Fmt {
                 it_has,
                 attached,
                 sized,
+                blocking,
             } => {
                 let mut s = match who {
                     None => String::from("create"),
@@ -3512,6 +3519,9 @@ impl Fmt {
                 }
                 if let Some(n) = sized {
                     let _ = write!(s, " sized {}", num(*n));
+                }
+                if let Some(b) = blocking {
+                    let _ = write!(s, " blocking {}", self.recipient(*b, t));
                 }
                 s
             }
@@ -8877,7 +8887,13 @@ pub fn source_words(from: &Filter, this: &str) -> String {
     } else {
         String::new()
     };
-    format!("a source{who}{other}")
+    // "a noncreature source you control" (Tamanoa).
+    let non = if from.not_types.as_slice() == [antikythera_core::card::CardType::Creature] {
+        "noncreature "
+    } else {
+        ""
+    };
+    format!("a {non}source{who}{other}")
 }
 
 /// The damaged player or permanent of a `SourceDealsDamage` trigger.
@@ -8888,6 +8904,9 @@ pub fn damage_victim_words(to: antikythera_core::card::DamageVictim, this: &str)
         V::YouOrYours => "you or a permanent you control".to_string(),
         V::This => this.to_string(),
         V::Opponent => "an opponent".to_string(),
+        V::EnchantedPlayer => "enchanted player".to_string(),
+        V::AnotherPlayer => "another player".to_string(),
+        V::Any => String::new(),
     }
 }
 
@@ -9292,8 +9311,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             this: false,
             min: 1,
         } => "whenever you attack".to_string(),
-        Trigger::OneOrMoreAttack(f, player) => format!(
-            "whenever one or more {} attack{}",
+        Trigger::OneOrMoreAttack(f, player, min) => format!(
+            "whenever {} or more {} attack{}",
+            if *min > 1 {
+                min.to_string()
+            } else {
+                "one".to_string()
+            },
             filter(f),
             if *player { " a player" } else { "" }
         ),
@@ -9573,6 +9597,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DealsDamageAtLeast(o, n) => {
             format!("whenever {} deals {n} or more damage", trigger_obj(o))
         }
+        Trigger::OpponentDealtAtLeast { this: true, n } => {
+            format!("whenever this deals {n} or more damage to an opponent")
+        }
+        Trigger::OpponentDealtAtLeast { this: false, n } => {
+            format!("whenever an opponent is dealt {n} or more damage by a single source")
+        }
         Trigger::DiesUnderYourControl => this_turn_trigger(t).to_string(),
         Trigger::DealtCombatDamage(o) => {
             format!("whenever {} is dealt combat damage", trigger_obj(o))
@@ -9594,6 +9624,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 antikythera_core::card::DamageTo::Player => " to player",
                 antikythera_core::card::DamageTo::Opponent => " to opponent",
                 antikythera_core::card::DamageTo::ThatPlayer => " to that player",
+                antikythera_core::card::DamageTo::Planeswalker => " to planeswalker",
             }
         ),
         // `whenever you cast your first Human creature spell each turn`.
@@ -9870,14 +9901,15 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             } else {
                 trigger_obj(&TriggerObj::Filter(from.clone()))
             };
+            let to = if *one_of {
+                "one of your opponents".to_string()
+            } else {
+                damage_victim_words(*to, "this")
+            };
             format!(
-                "whenever {subject} deals {}damage to {}",
+                "whenever {subject} deals {}damage{}{to}",
                 if *combat { "combat " } else { "" },
-                if *one_of {
-                    "one of your opponents".to_string()
-                } else {
-                    damage_victim_words(*to, "this")
-                }
+                if to.is_empty() { "" } else { " to " }
             )
         }
         Trigger::YouOrYoursTargeted { whose, and_or } => format!(
@@ -12382,6 +12414,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::BlockRule::BlocksAdditional(n) => {
                     format!("can block an additional {n} creatures each combat")
                 }
+                crate::ast::BlockRule::BlocksAsReach(f) => {
+                    format!("can block {} as though had reach", filter(f))
+                }
             };
             let _ = writeln!(out, "{indent}{text}");
         }
@@ -13314,6 +13349,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 TaxScope::Enchanted { .. } => ("enchanted block", ""),
                 TaxScope::EnchantedBlocked => ("enchanted blocked", ""),
                 TaxScope::Blocking => ("blocking", ""),
+                TaxScope::This {
+                    attack: true,
+                    block: true,
+                } => ("this attack or block", ""),
+                TaxScope::This { attack: true, .. } => ("this attack", ""),
+                TaxScope::This { .. } => ("this block", ""),
             };
             let amount = match per {
                 Some(n) => format!("{{X}} {}", num(*n)),

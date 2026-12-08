@@ -287,6 +287,12 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
         ],
         Keyword::UntapsDuringOthers,
     ),
+    (
+        &[
+            "may", "assign", "combat", "damage", "as", "though", "it", "weren't", "blocked",
+        ],
+        Keyword::AssignsAsUnblocked,
+    ),
 ];
 
 /// Target specifications by their text, longest first. `,` stands for a
@@ -4382,6 +4388,16 @@ impl P {
                     }
                 } else if self.eat_word("blocking") {
                     antikythera_core::card::TaxScope::Blocking
+                } else if self.eat_word("this") {
+                    // `tax this attack or block {2}` (Qal Sisma Behemoth).
+                    let attack = self.eat_word("attack");
+                    let block = if attack {
+                        self.eat_words(&["or", "block"])
+                    } else {
+                        self.expect_word("block")?;
+                        true
+                    };
+                    antikythera_core::card::TaxScope::This { attack, block }
                 } else {
                     self.expect_word("enchanted")?;
                     if self.eat_word("blocked") {
@@ -6151,9 +6167,13 @@ impl P {
                         let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
                         self.expect_words(&["creatures", "each", "combat"])?;
                         BlockRule::BlocksAdditional(n)
-                    } else {
-                        self.expect_word("only")?;
+                    } else if self.eat_word("only") {
                         BlockRule::BlocksOnly(self.filter()?)
+                    } else {
+                        // `can block Dragon as though had reach`.
+                        let f = self.filter()?;
+                        self.expect_words(&["as", "though", "had", "reach"])?;
+                        BlockRule::BlocksAsReach(f)
                     }
                 } else if self.eat_word("block") {
                     if self.at_word("this") && self.peek_at(1) == Some(&Tok::Colon) {
@@ -15715,6 +15735,7 @@ impl P {
                         it_has,
                         attached,
                         sized,
+                        blocking,
                         ..
                     } => Ok(Effect::CreateToken {
                         token,
@@ -15725,6 +15746,7 @@ impl P {
                         it_has,
                         attached,
                         sized,
+                        blocking,
                     }),
                     // "Target player creates a token that's a copy of
                     // target creature you control" (Echocasting Symposium).
@@ -18310,7 +18332,13 @@ impl P {
                 if count == Num::N(antikythera_core::card::REMOVE_ALL) && self.eat_word("worded") {
                     let all = self.eat_words(&["all", "of"]);
                     self.expect_word("them")?;
-                    return Ok(Effect::RemoveAllWorded { kind, to, all });
+                    let them_all = !all && self.eat_word("all");
+                    return Ok(Effect::RemoveAllWorded {
+                        kind,
+                        to,
+                        all,
+                        them_all,
+                    });
                 }
                 Ok(Effect::RemoveCounters { kind, count, to })
             }
@@ -20560,6 +20588,12 @@ impl P {
                 } else {
                     None
                 };
+                // `blocking that creature` (Brimaz).
+                let blocking = if self.eat_word("blocking") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
                 Ok(Effect::CreateToken {
                     token,
                     count,
@@ -20569,6 +20603,7 @@ impl P {
                     it_has,
                     attached,
                     sized,
+                    blocking,
                 })
             }
             "attach" => {
@@ -28081,11 +28116,17 @@ impl P {
         // deals [combat] damage to ...".
         if (self.at_word("source") && !self.at_words(&["source", "would"]))
             || (self.at_words(&["a", "source"]) && !self.at_words(&["a", "source", "would"]))
+            || self.at_words(&["a", "noncreature", "source"])
+            || self.at_words(&["noncreature", "source"])
         {
             let at = self.pos;
             self.eat_word("a");
-            self.pos += 1;
             let mut from = Filter::default();
+            // "a noncreature source you control" (Tamanoa).
+            if self.eat_word("noncreature") {
+                from.not_types = vec![antikythera_core::card::CardType::Creature];
+            }
+            self.pos += 1;
             if self.eat_words(&["you", "control"]) {
                 from.who = Some(Who::You);
             } else if self.eat_words(&["an", "opponent", "controls"]) {
@@ -28107,6 +28148,16 @@ impl P {
                 });
             }
             self.pos = at;
+        }
+        // "an opponent is dealt 3 or more damage by a single source"
+        // (Pain Magnification).
+        if self.at_words(&["an", "opponent", "is", "dealt"])
+            && matches!(self.peek_at(4), Some(Tok::Num(_)))
+        {
+            self.pos += 4;
+            let n = self.number()?;
+            self.expect_words(&["or", "more", "damage", "by", "a", "single", "source"])?;
+            return Ok(Trigger::OpponentDealtAtLeast { this: false, n });
         }
         if self.eat_words(&["an", "opponent", "is", "dealt", "noncombat", "damage"]) {
             return Ok(Trigger::NoncombatDamageToOpponent {
@@ -28270,6 +28321,19 @@ impl P {
                     u8::try_from(n).unwrap_or(u8::MAX),
                 ));
             }
+            // "Whenever two or more creatures you control attack a
+            // player" (Horn of the Mark).
+            if n > 1
+                && self.eat_words(&["or", "more"])
+                && let Ok(f) = self.filter()
+                && self.eat_words(&["attack", "a", "player"])
+            {
+                return Ok(Trigger::OneOrMoreAttack(
+                    f,
+                    true,
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
+            }
             self.pos = at;
         }
         // "Whenever one or more suspected creatures you control attack".
@@ -28280,7 +28344,7 @@ impl P {
                 && self.eat_word("attack")
             {
                 let player = self.eat_words(&["a", "player"]);
-                return Ok(Trigger::OneOrMoreAttack(f, player));
+                return Ok(Trigger::OneOrMoreAttack(f, player, 1));
             }
             self.pos = before;
         }
@@ -28936,6 +29000,10 @@ impl P {
     /// permanent you control]`, `to this`, `to an opponent`.
     fn damage_victim(&mut self) -> R<antikythera_core::card::DamageVictim> {
         use antikythera_core::card::DamageVictim as V;
+        // No recipient: "deals damage" to anything (Tamanoa).
+        if !self.at_word("to") && matches!(self.peek(), Some(Tok::Colon) | None) {
+            return Ok(V::Any);
+        }
         self.expect_word("to")?;
         if self.eat_word("you") {
             if self.eat_words(&["or", "a", "permanent", "you", "control"]) {
@@ -28949,7 +29017,13 @@ impl P {
         if self.eat_words(&["an", "opponent"]) {
             return Ok(V::Opponent);
         }
-        self.unexpected("`you`, `this`, or `an opponent`")
+        if self.eat_words(&["enchanted", "player"]) {
+            return Ok(V::EnchantedPlayer);
+        }
+        if self.eat_words(&["another", "player"]) {
+            return Ok(V::AnotherPlayer);
+        }
+        self.unexpected("`you`, `this`, `an opponent`, `enchanted player`, or `another player`")
     }
 
     /// The event after a trigger's subject: `enters`, `dies`, `attacks`, ...
@@ -29185,6 +29259,11 @@ impl P {
             {
                 let n = self.number()?;
                 self.expect_words(&["or", "more", "damage"])?;
+                // "deals 6 or more damage to an opponent" (Deus of
+                // Calamity).
+                if obj == TriggerObj::This && self.eat_words(&["to", "an", "opponent"]) {
+                    return Ok(Trigger::OpponentDealtAtLeast { this: true, n });
+                }
                 Ok(Trigger::DealsDamageAtLeast(obj, n))
             }
             "deals" => {
@@ -29216,7 +29295,8 @@ impl P {
                 self.expect_word("damage")?;
                 // "Whenever a creature deals damage to you".
                 if let TriggerObj::Filter(f) = &obj
-                    && self.at_words(&["to", "you"])
+                    && (self.at_words(&["to", "you"])
+                        || self.at_words(&["to", "enchanted", "player"]))
                 {
                     let to = self.damage_victim()?;
                     return Ok(Trigger::SourceDealsDamage {
@@ -29263,6 +29343,7 @@ impl P {
                     }
                     match self.word()?.as_str() {
                         "creature" => antikythera_core::card::DamageTo::Creature,
+                        "planeswalker" if combat => antikythera_core::card::DamageTo::Planeswalker,
                         "player" => antikythera_core::card::DamageTo::Player,
                         "opponent" => antikythera_core::card::DamageTo::Opponent,
                         w => return self.fail(format!("unknown damage recipient `{w}`")),
