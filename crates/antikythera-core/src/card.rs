@@ -3079,6 +3079,29 @@ pub enum CountExpr {
     /// on the battlefield that shares at least one creature type with
     /// it", Coat of Arms; CR 205.3m, 702.73a), as `ItsColors`.
     SharesTypeWithIt(ObjFilter),
+    /// The cards in the hand of the opponent with the most cards in hand
+    /// (Adamaro, First to Desire); 0 with no opponent.
+    OpponentMostCards,
+    /// The highest life total among your opponents (Malignus); 0 if it is
+    /// negative.
+    HighestOpponentLife,
+    /// The greatest number of battlefield permanents matching the filter
+    /// that one player controls ("the greatest number of creatures a
+    /// player controls", Investigator's Journal). Resolving effects only.
+    MostControlled(ObjFilter),
+    /// The mana symbols of these colors in the mana costs of the cards in
+    /// your graveyard (chroma, Umbra Stalker; CR 107.4, a hybrid symbol
+    /// counting once).
+    GraveyardSymbols(ColorSet),
+    /// Different mana costs among the cards in your graveyard matching the
+    /// filter ("for each different mana cost among nonland cards in your
+    /// graveyard", Embodiment of Agonies: {2}{B} and {1}{B}{B} differ).
+    /// Resolving effects only.
+    DifferentManaCosts(Option<ObjFilter>),
+    /// The battlefield permanents matching the filter attached to the
+    /// player the source enchants ("the number of Curses attached to
+    /// them", Curse of Thirst; CR 303.4). Resolving effects only.
+    AttachedToEnchantedPlayer(ObjFilter),
 }
 
 /// `Effect::RemoveCounters::count` for "remove all -1/-1 counters from
@@ -3128,7 +3151,9 @@ impl CountExpr {
     /// static that reads it must be re-read as hands change.
     pub fn reads_hand(&self) -> bool {
         match self {
-            CountExpr::CardsInHand | CountExpr::CardsInOpponentsHands => true,
+            CountExpr::CardsInHand
+            | CountExpr::CardsInOpponentsHands
+            | CountExpr::OpponentMostCards => true,
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
             | CountExpr::AtLeast(_, inner) => inner.reads_hand(),
@@ -3141,7 +3166,7 @@ impl CountExpr {
     /// must be recomputed as life totals change (`DefFlags::LIFE_CDA`).
     pub fn reads_life(&self) -> bool {
         match self {
-            CountExpr::Life | CountExpr::HighestLife => true,
+            CountExpr::Life | CountExpr::HighestLife | CountExpr::HighestOpponentLife => true,
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
             | CountExpr::AtLeast(_, inner) => inner.reads_life(),
@@ -3287,6 +3312,9 @@ impl CountExpr {
             | CountExpr::ItsManaValue
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
+            | CountExpr::OpponentMostCards
+            | CountExpr::HighestOpponentLife
+            | CountExpr::GraveyardSymbols(_)
             | CountExpr::Const(_)
             | CountExpr::HighestLife
             | CountExpr::CardsInOpponentsHands
@@ -3362,6 +3390,9 @@ impl CountExpr {
             | CountExpr::CounteredThisWay
             | CountExpr::Players { .. }
             | CountExpr::CardsInLibrary
+            | CountExpr::MostControlled(_)
+            | CountExpr::DifferentManaCosts(_)
+            | CountExpr::AttachedToEnchantedPlayer(_)
             | CountExpr::ThoseStillExiled => false,
         }
     }

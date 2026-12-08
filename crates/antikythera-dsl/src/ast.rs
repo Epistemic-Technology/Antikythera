@@ -1264,6 +1264,37 @@ pub enum CountExpr {
     /// `all hands`: "the total number of cards in all players' hands"
     /// (your hand plus your opponents').
     AllHands,
+    /// `looked at while scrying`: "for each card looked at while scrying
+    /// this way", a scry trigger's amount (CR 701.22a).
+    ScryLooked,
+    /// `power of target creature you control` (declares the target): "the
+    /// power of target creature you control" (Soul's Majesty).
+    TargetPowerDeclared { n: usize, target: Target },
+    /// `attached to them Curse`: "the number of Curses attached to them"
+    /// (the player the source enchants).
+    AttachedToThem(Filter),
+    /// `opponent most cards`: "the number of cards in the hand of the
+    /// opponent with the most cards in hand".
+    OpponentMostCards,
+    /// `highest opponent life`: "the highest life total among your
+    /// opponents".
+    HighestOpponentLife,
+    /// `most controlled creature`: "the greatest number of creatures a
+    /// player controls".
+    MostControlled(Filter),
+    /// `black mana symbols in graveyard`: "the number of black mana
+    /// symbols in the mana costs of cards in your graveyard" (chroma).
+    GraveyardSymbols(antikythera_core::mana::Color),
+    /// `different mana costs among graveyard nonland`: "for each different
+    /// mana cost among nonland cards in your graveyard".
+    DifferentManaCosts(Option<Filter>),
+    /// `discarded by target opponent this turn` (declares the target):
+    /// "the number of cards target opponent discarded this turn".
+    DiscardedByTarget(usize),
+    /// `their graveyard of target 1 creature`: `graveyard of target 1
+    /// creature` worded "creature cards in their graveyard" (Liliana,
+    /// Death Mage).
+    TheirGraveyardOf { n: usize, filter: Option<Filter> },
     /// `opponents hands`: "cards in your opponents' hands".
     CardsInOpponentsHands,
     /// `card types in opponents graveyards`: "card types among cards in

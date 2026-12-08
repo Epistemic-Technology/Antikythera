@@ -1782,6 +1782,9 @@ fn per_count(
         CountExpr::LastChosen
         | CountExpr::ThoseStillExiled
         | CountExpr::Players { .. }
+        | CountExpr::MostControlled(_)
+        | CountExpr::DifferentManaCosts(_)
+        | CountExpr::AttachedToEnchantedPlayer(_)
         | CountExpr::CardsInLibrary => return 0,
         CountExpr::ExiledStat(_) | CountExpr::ExiledColors => {
             return source.map_or(0, |s| {
@@ -2120,6 +2123,27 @@ fn per_count(
         }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
         CountExpr::CardsInHand => state.player(you).hand.len(),
+        CountExpr::OpponentMostCards => state
+            .players_in_game()
+            .filter(|p| *p != you)
+            .map(|p| state.player(p).hand.len())
+            .max()
+            .unwrap_or(0),
+        CountExpr::HighestOpponentLife => {
+            return state
+                .players_in_game()
+                .filter(|p| *p != you)
+                .map(|p| state.player(p).life)
+                .max()
+                .unwrap_or(0)
+                .max(0);
+        }
+        CountExpr::GraveyardSymbols(colors) => state
+            .player(you)
+            .graveyard
+            .iter()
+            .map(|id| state.mana_cost_of(&state.objects[*id]).devotion(*colors) as usize)
+            .sum(),
         CountExpr::OpponentsPoison => state
             .players_in_game()
             .filter(|p| *p != you)

@@ -3772,6 +3772,27 @@ impl Compiler<'_> {
             A::Const { n, .. } => C::Const(*n),
             A::HighestLife | A::HighestLifeAll => C::HighestLife,
             A::AllHands => C::Sum(Box::new(C::CardsInHand), Box::new(C::CardsInOpponentsHands)),
+            A::ScryLooked => C::TriggerAmount,
+            A::TargetPowerDeclared { n, .. } => C::TargetStat {
+                n: target_index(self.tmap, *n),
+                toughness: false,
+            },
+            A::OpponentMostCards => C::OpponentMostCards,
+            A::AttachedToThem(f) => C::AttachedToEnchantedPlayer(self.filter(f)),
+            A::HighestOpponentLife => C::HighestOpponentLife,
+            A::MostControlled(f) => C::MostControlled(self.filter(f)),
+            A::GraveyardSymbols(c) => C::GraveyardSymbols(ColorSet::of([*c])),
+            A::DifferentManaCosts(f) => C::DifferentManaCosts(f.as_ref().map(|f| self.filter(f))),
+            A::DiscardedByTarget(n) => C::HappenedTo {
+                count: TurnCount::of(TurnEvent::Discarded, TurnWho::You),
+                target: Some(target_index(self.tmap, *n)),
+            },
+            A::TheirGraveyardOf { n, filter } => C::TargetPlayerCards {
+                n: target_index(self.tmap, *n),
+                graveyard: true,
+                controller: false,
+                filter: filter.as_ref().map(|f| self.filter(f)),
+            },
             A::CardsInOpponentsHands => C::CardsInOpponentsHands,
             A::CardTypesInOpponentsGraveyards => C::CardTypesInOpponentsGraveyards,
             A::TargetPlayerCards {

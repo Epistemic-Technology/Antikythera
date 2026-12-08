@@ -6526,6 +6526,30 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HighestLife => "highest life".to_string(),
         CountExpr::HighestLifeAll => "highest life all".to_string(),
         CountExpr::AllHands => "all hands".to_string(),
+        CountExpr::ScryLooked => "looked at while scrying".to_string(),
+        CountExpr::TargetPowerDeclared { target, .. } => match target {
+            Target::Spec(s) => format!("power of {}", target_phrase(*s)),
+            Target::Filter(f) => format!("power of target {}", filter(f)),
+            _ => "power of target creature".to_string(),
+        },
+        CountExpr::OpponentMostCards => "opponent most cards".to_string(),
+        CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
+        CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
+        CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
+        CountExpr::GraveyardSymbols(c) => {
+            format!("{} mana symbols in graveyard", crate::render::color_name(*c))
+        }
+        CountExpr::DifferentManaCosts(None) => "different mana costs among graveyard".to_string(),
+        CountExpr::DifferentManaCosts(Some(f)) => {
+            format!("different mana costs among graveyard {}", card_filter(f))
+        }
+        CountExpr::DiscardedByTarget(_) => "discarded by target opponent this turn".to_string(),
+        CountExpr::TheirGraveyardOf { n, filter: None } => {
+            format!("their graveyard of target {}", n + 1)
+        }
+        CountExpr::TheirGraveyardOf { n, filter: Some(f) } => {
+            format!("their graveyard of target {} {}", n + 1, card_filter(f))
+        }
         CountExpr::RemovedThisWay(k) => format!("{} removed this way", counter(*k, Num::X)),
         CountExpr::CardsInOpponentsHands => "opponents hands".to_string(),
         CountExpr::CardTypesInOpponentsGraveyards => {

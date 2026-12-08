@@ -67,6 +67,9 @@ impl GameState {
             Event::LifeChange { delta, .. } => delta.unsigned_abs(),
             // "discover again for the same value".
             Event::Discovered { value, .. } => *value,
+            // "for each card looked at while scrying this way" (CR
+            // 701.22a).
+            Event::Scried { looked, .. } => *looked,
             // "If eight or more mana was spent to cast that spell, ... that
             // much damage": the mana spent to cast it (CR 601.2h), recorded
             // only while something watches it.

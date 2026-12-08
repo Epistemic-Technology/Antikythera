@@ -1346,6 +1346,79 @@ impl GameState {
             CountExpr::Domain => self.basic_land_types(you),
             CountExpr::CardsInHand => self.player(you).hand.len(),
             CountExpr::CardsInLibrary => self.player(you).library.len(),
+            CountExpr::OpponentMostCards => self
+                .players_in_game()
+                .filter(|p| *p != you)
+                .map(|p| self.player(p).hand.len())
+                .max()
+                .unwrap_or(0),
+            CountExpr::HighestOpponentLife => {
+                return self
+                    .players_in_game()
+                    .filter(|p| *p != you)
+                    .map(|p| self.player(p).life)
+                    .max()
+                    .map_or(0, |l| u32::try_from(l.max(0)).unwrap_or(0));
+            }
+            CountExpr::MostControlled(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                self.players_in_game()
+                    .map(|p| {
+                        self.battlefield
+                            .iter()
+                            .filter(|id| {
+                                let o = &self.objects[**id];
+                                o.controller == p
+                                    && self.characteristics(**id).is_some_and(|c| {
+                                        f.matches(**id, p, &c, Some(ctx.source), Some(you))
+                                    })
+                                    && self.status_ok(f, **id)
+                            })
+                            .count()
+                    })
+                    .max()
+                    .unwrap_or(0)
+            }
+            CountExpr::AttachedToEnchantedPlayer(f) => {
+                let Some(p) = self.attached_player_of(ctx.source) else {
+                    return 0;
+                };
+                let f = &*self.chosen_filter(f, ctx);
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        o.attached_player() == Some(p)
+                            && self.characteristics(**id).is_some_and(|c| {
+                                f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
+                            })
+                    })
+                    .count()
+            }
+            CountExpr::GraveyardSymbols(colors) => self
+                .player(you)
+                .graveyard
+                .iter()
+                .map(|id| self.mana_cost_of(&self.objects[*id]).devotion(*colors) as usize)
+                .sum(),
+            CountExpr::DifferentManaCosts(filter) => {
+                let f = filter.as_ref().map(|f| self.chosen_filter(f, ctx));
+                let f = f.as_deref();
+                let mut seen: Vec<&crate::mana::ManaCost> = Vec::new();
+                for id in &self.player(you).graveyard {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    if f.is_none_or(|f| {
+                        f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
+                    }) {
+                        let cost = self.mana_cost_of(o);
+                        if !seen.contains(&cost) {
+                            seen.push(cost);
+                        }
+                    }
+                }
+                seen.len()
+            }
             // CR 102.2: your opponents are the other players still in the
             // game.
             CountExpr::Players { opponents } => self

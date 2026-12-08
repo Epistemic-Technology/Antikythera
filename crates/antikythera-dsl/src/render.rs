@@ -8120,6 +8120,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} milled this way", cards_phrase(f, card, false)),
             format!("{} milled this way", cards_phrase(f, card, true)),
         ),
+        // "For each nonland card discarded this way" (Seasoned
+        // Pyromancer): a discarded card is a card, not a permanent.
+        CountExpr::ThisWay {
+            verb: antikythera_core::card::ThisWay::Discarded,
+            filter: Some(f),
+        } if f.types.is_empty() && f.not_types == [CardType::Land] => (
+            format!("{} discarded this way", cards_phrase(f, card, false)),
+            format!("{} discarded this way", cards_phrase(f, card, true)),
+        ),
         // "For each creature card exiled this way" (Midnight Ritual).
         CountExpr::CardsExiledThisWay(f) => (
             format!("{} exiled this way", cards_phrase(f, card, false)),
@@ -8757,6 +8766,65 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "cards in your opponents' hands".to_string(),
         ),
         CountExpr::HighestLife => return "the highest life total among players".to_string(),
+        CountExpr::TargetPowerDeclared { target, .. } => {
+            let noun = match target {
+                Target::Filter(f) => filter_phrase(f, card, false),
+                Target::Spec(TargetSpec::CreatureYouControl) => "creature you control".to_string(),
+                _ => "creature".to_string(),
+            };
+            return format!("the power of target {noun}");
+        }
+        CountExpr::ScryLooked => (
+            "card looked at while scrying this way".to_string(),
+            "cards looked at while scrying this way".to_string(),
+        ),
+        CountExpr::AttachedToThem(f) => (
+            format!("{} attached to them", filter_phrase(f, card, false)),
+            format!("{} attached to them", filter_phrase(f, card, true)),
+        ),
+        CountExpr::OpponentMostCards => {
+            return "the number of cards in the hand of the opponent with the most cards in hand"
+                .to_string();
+        }
+        CountExpr::HighestOpponentLife => {
+            return "the highest life total among your opponents".to_string();
+        }
+        CountExpr::MostControlled(f) => {
+            return format!(
+                "the greatest number of {} a player controls",
+                filter_phrase(f, card, true)
+            );
+        }
+        CountExpr::GraveyardSymbols(c) => (
+            format!(
+                "{} mana symbol in the mana costs of cards in your graveyard",
+                color_name(*c)
+            ),
+            format!(
+                "{} mana symbols in the mana costs of cards in your graveyard",
+                color_name(*c)
+            ),
+        ),
+        CountExpr::DifferentManaCosts(f) => {
+            let what = f
+                .as_ref()
+                .map_or_else(|| "cards".to_string(), |f| cards_phrase(f, card, true));
+            (
+                format!("different mana cost among {what} in your graveyard"),
+                format!("different mana costs among {what} in your graveyard"),
+            )
+        }
+        CountExpr::DiscardedByTarget(_) => (
+            "card target opponent discarded this turn".to_string(),
+            "cards target opponent discarded this turn".to_string(),
+        ),
+        CountExpr::TheirGraveyardOf { filter, .. } => {
+            let f = filter.clone().unwrap_or_default();
+            (
+                format!("{} in their graveyard", cards_phrase(&f, card, false)),
+                format!("{} in their graveyard", cards_phrase(&f, card, true)),
+            )
+        }
         CountExpr::AllHands => {
             return "the total number of cards in all players' hands".to_string();
         }

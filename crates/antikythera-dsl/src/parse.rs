@@ -21101,6 +21101,17 @@ impl P {
         }
         // `their hand`, `their library`, `their life`: the acting
         // player's.
+        if self.at_words(&["their", "graveyard", "of", "target"])
+            && matches!(self.peek_at(4), Some(Tok::Num(_)))
+        {
+            self.pos += 4;
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            let filter = Some(self.filter()?);
+            return Ok(CountExpr::TheirGraveyardOf { n: n - 1, filter });
+        }
         if self.eat_words(&["that", "players", "hand"]) {
             return Ok(CountExpr::ThatPlayers(
                 antikythera_core::card::PlayerCount::Hand,
@@ -21306,6 +21317,55 @@ impl P {
         }
         if self.eat_words(&["greatest", "toughness"]) {
             return Ok(CountExpr::GreatestToughness(self.filter()?));
+        }
+        // `power of target creature you control`: declares the target.
+        if self.at_words(&["power", "of", "target"]) && !matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let target = self.target_spec()?;
+            if !matches!(
+                target,
+                Target::Filter(_)
+                    | Target::Spec(TargetSpec::Creature | TargetSpec::CreatureYouControl)
+            ) {
+                return self.fail("`power of target`: a creature target");
+            }
+            self.targets.push(target.clone());
+            return Ok(CountExpr::TargetPowerDeclared {
+                n: self.targets.len() - 1,
+                target,
+            });
+        }
+        if self.eat_words(&["looked", "at", "while", "scrying"]) {
+            return Ok(CountExpr::ScryLooked);
+        }
+        if self.eat_words(&["attached", "to", "them"]) {
+            return Ok(CountExpr::AttachedToThem(self.filter()?));
+        }
+        if self.eat_words(&["opponent", "most", "cards"]) {
+            return Ok(CountExpr::OpponentMostCards);
+        }
+        if self.eat_words(&["highest", "opponent", "life"]) {
+            return Ok(CountExpr::HighestOpponentLife);
+        }
+        if self.eat_words(&["most", "controlled"]) {
+            return Ok(CountExpr::MostControlled(self.filter()?));
+        }
+        if self.word_at(1).as_deref() == Some("mana")
+            && self.word_at(2).as_deref() == Some("symbols")
+            && self.word_at(3).as_deref() == Some("in")
+            && self.word_at(4).as_deref() == Some("graveyard")
+            && let Some(c) = self.word_at(0).as_deref().and_then(color)
+        {
+            self.pos += 5;
+            return Ok(CountExpr::GraveyardSymbols(c));
+        }
+        if self.eat_words(&["different", "mana", "costs", "among", "graveyard"]) {
+            return Ok(CountExpr::DifferentManaCosts(Some(self.filter()?)));
+        }
+        if self.eat_words(&["discarded", "by", "target", "opponent", "this", "turn"]) {
+            self.targets.push(Target::Spec(TargetSpec::Opponent));
+            return Ok(CountExpr::DiscardedByTarget(self.targets.len() - 1));
         }
         if self.eat_words(&["all", "hands"]) {
             return Ok(CountExpr::AllHands);

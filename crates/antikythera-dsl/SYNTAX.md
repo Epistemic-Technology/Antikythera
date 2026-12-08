@@ -7388,3 +7388,13 @@ Forms that change only how Oracle words what an existing form does:
 | `each player loses third up life` | "each player loses a third of their life, rounded up". |
 | `create 1 "0/1 red Elemental creature with trample and haste" sized x` | "Create an X/1 red Elemental creature token ...": a sized token whose definition is 0/N keeps its toughness N (CR 111.3). |
 | `static equipped creature: +1/+0 count where artifact you control, +0/+1` | "Equipped creature gets +X/+1, where X is the number of artifacts you control." |
+| `count equal opponent most cards`, `highest opponent life` | "the number of cards in the hand of the opponent with the most cards in hand", "the highest life total among your opponents" (re-read in a static as hands and life totals change). |
+| `count equal most controlled creature` | "the greatest number of creatures a player controls". Resolving effects only. |
+| `count where black mana symbols in graveyard` | "the number of black mana symbols in the mana costs of cards in your graveyard" (chroma). |
+| `count each different mana costs among graveyard nonland` | "for each different mana cost among nonland cards in your graveyard" ({2}{B} and {1}{B}{B} differ). Resolving effects only. |
+| `count equal discarded by target opponent this turn` | "the number of cards target opponent discarded this turn": declares the target. |
+| `count each 2 their graveyard of target 1 creature` | "2 ... for each creature card in their graveyard": `graveyard of target 1` worded "their". |
+| `count each looked at while scrying` | "for each card looked at while scrying this way": in a `whenever you scry` trigger, the cards the scry looked at (CR 701.22a; the trigger's amount). |
+| `count equal power of target creature you control` | "the power of target creature you control": declares the target (a creature, or a filtered one). |
+| `count foreach nonland discarded this way` | "For each nonland card discarded this way, ...". |
+| `count equal attached to them Curse` | "the number of Curses attached to them": on an Aura with `enchant player`, the permanents matching the filter attached to the enchanted player. Resolving effects only. |
