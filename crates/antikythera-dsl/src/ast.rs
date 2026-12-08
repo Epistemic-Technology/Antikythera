@@ -1729,6 +1729,29 @@ pub struct Filter {
     /// a Kraken or Leviathan" after the noun (Summon: Leviathan) rather
     /// than "non-Kraken, non-Leviathan". Wording only.
     pub isnt_subtypes: bool,
+    /// `except for Giant or Wizard or land` after the noun: `not_subtypes`,
+    /// `not_types` and `nontoken` printed "except for Giants, Wizards, and
+    /// lands" (Cyclone Summoner, Scourglass) rather than as negations
+    /// before the noun; with `other_than_list`, `other than Werewolf or
+    /// Wolf` printed "other than Werewolves and Wolves" (Moonmist).
+    /// Wording only.
+    pub except_for: bool,
+    pub other_than_list: bool,
+    /// `of chosen color early`: the choice printed right after the noun
+    /// and its controller, before "with"/"without" qualities ("Creatures
+    /// of the chosen color without flying", Teferi's Moat). Wording only.
+    pub chosen_early: bool,
+    /// `your opponents control early`: the controller printed right after
+    /// the noun, before "with" qualities, in a group ("detain each nonland
+    /// permanent your opponents control with mana value 4 or less",
+    /// Lavinia of the Tenth). Wording only.
+    pub control_early: bool,
+    /// `target face-up exiled card`: "target face-up exiled card" (Pull
+    /// from Eternity); a target card in exile is always face up
+    /// (`Target::ExileCard`), so wording only. On such a target, `in_zone`
+    /// (`target exiled card with flashback you own from exile`) prints
+    /// "target card with flashback you own from exile" (Rootcoil Creeper).
+    pub face_up: bool,
     /// `creature or Vehicle`: an alternative filter.
     pub or: Option<Box<Filter>>,
     /// `Knight or a Soldier`: the alternative written with its own article,

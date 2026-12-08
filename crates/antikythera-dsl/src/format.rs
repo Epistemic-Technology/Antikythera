@@ -3679,6 +3679,22 @@ impl Fmt {
                     };
                     s.push_str(&filter(&g));
                     s.push_str(" of their choice other than enchanted");
+                } else if *choice_first && let Some((cmp, n)) = f.mana_value {
+                    // `1 creature of their choice with mana value 3 or less`.
+                    let g = Filter {
+                        mana_value: None,
+                        ..f.clone()
+                    };
+                    s.push_str(&filter(&g));
+                    let _ = write!(s, " of their choice with mana value {n}{}", cmp_suffix(cmp));
+                } else if *choice_first && f.chosen == Some(crate::ast::OfChosen::ThatType) {
+                    // `1 permanent of their choice of that type`.
+                    let g = Filter {
+                        chosen: None,
+                        ..f.clone()
+                    };
+                    s.push_str(&filter(&g));
+                    s.push_str(" of their choice of that type");
                 } else {
                     s.push_str(&filter(f));
                 }
@@ -6964,6 +6980,8 @@ fn take_shared_mana_value(g: &mut Filter) -> Option<String> {
 /// own`.
 pub fn exile_target(f: &Filter, who: Who, linked: bool) -> String {
     let mut g = f.clone();
+    let face_up = std::mem::take(&mut g.face_up);
+    let from_exile = std::mem::take(&mut g.in_zone);
     let mut tail = String::new();
     if let Some((cmp, n)) = g.mana_value.take() {
         let n = if g.status.mana_value_x {
@@ -6990,10 +7008,14 @@ pub fn exile_target(f: &Filter, who: Who, linked: bool) -> String {
     } else {
         format!("{} card", filter(&g))
     };
+    if from_exile {
+        tail.push_str(" from exile");
+    }
+    let face = if face_up { "face-up " } else { "" };
     if linked {
         format!("target {noun}{tail} exiled with this")
     } else {
-        format!("target exiled {noun}{tail}")
+        format!("target {face}exiled {noun}{tail}")
     }
 }
 
@@ -7335,7 +7357,12 @@ fn filter_one(f: &Filter) -> String {
         let names: Vec<String> = colors.iter().map(|c| color_name(*c).to_string()).collect();
         words.push(names.join(" or "));
     }
-    for s in &f.not_supertypes {
+    // `that isnt legendary` (written after the noun, below).
+    for s in f
+        .not_supertypes
+        .iter()
+        .filter(|s| !(f.isnt_subtypes && **s == Supertype::Legendary))
+    {
         words.push(
             match s {
                 Supertype::Basic => "nonbasic",
@@ -7346,7 +7373,7 @@ fn filter_one(f: &Filter) -> String {
             .to_string(),
         );
     }
-    let not_subtypes: Vec<String> = if f.isnt_subtypes {
+    let not_subtypes: Vec<String> = if f.isnt_subtypes || f.except_for {
         Vec::new()
     } else {
         f.not_subtypes.iter().map(|s| format!("non-{s}")).collect()
@@ -7354,7 +7381,7 @@ fn filter_one(f: &Filter) -> String {
     if f.subtype_neg_first {
         words.extend(not_subtypes.iter().cloned());
     }
-    for t in &f.not_types {
+    for t in f.not_types.iter().filter(|_| !f.except_for) {
         words.push(format!("non{}", format!("{t:?}").to_lowercase()));
     }
     if !f.subtype_neg_first {
@@ -7363,7 +7390,7 @@ fn filter_one(f: &Filter) -> String {
     for c in &f.not_colors {
         words.push(format!("non{}", color_name(*c)));
     }
-    if f.status.token == Some(false) {
+    if f.status.token == Some(false) && !f.except_for {
         words.push("nontoken".to_string());
     }
     if f.status.not_own {
@@ -7636,6 +7663,9 @@ fn filter_one(f: &Filter) -> String {
     if f.control_late && f.who.is_some() {
         words.push("late".to_string());
     }
+    if f.control_early && f.your_opponents {
+        words.push("early".to_string());
+    }
     match f.that_player {
         Some(antikythera_core::card::ThatPlayer::TargetOrController {
             n,
@@ -7720,6 +7750,22 @@ fn filter_one(f: &Filter) -> String {
     if f.isnt_subtypes && !f.not_subtypes.is_empty() {
         words.push(format!("that isnt {}", f.not_subtypes.join(" or ")));
     }
+    if f.isnt_subtypes && f.not_supertypes.contains(&Supertype::Legendary) {
+        words.push("that isnt legendary".to_string());
+    }
+    if f.except_for {
+        let mut names = f.not_subtypes.clone();
+        names.extend(f.not_types.iter().map(|t| format!("{t:?}").to_lowercase()));
+        if f.status.token == Some(false) {
+            names.push("token".to_string());
+        }
+        let head = if f.other_than_list {
+            "other than"
+        } else {
+            "except for"
+        };
+        words.push(format!("{head} {}", names.join(" or ")));
+    }
     if f.status.dealt_damage {
         words.push("that dealt damage this turn".to_string());
     }
@@ -7792,6 +7838,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("not".to_string());
         }
         words.push(of_chosen(c).to_string());
+        if f.chosen_early {
+            words.push("early".to_string());
+        }
     }
     if f.per_player {
         words.push("that player controls".to_string());
