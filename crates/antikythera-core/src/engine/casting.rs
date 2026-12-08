@@ -25586,7 +25586,7 @@ impl GameState {
                 };
                 let k = kinds[i.min(kinds.len() - 1)];
                 self.remove_counters(id, k, 1);
-                for d in &dest {
+                for d in dest {
                     self.add_counters(*d, k, 1);
                 }
             }
