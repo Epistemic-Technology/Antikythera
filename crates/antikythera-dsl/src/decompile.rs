@@ -1112,6 +1112,7 @@ impl Decompiler<'_> {
                     TurnEvent::Entered if *n != 1 => StaticCond::EnteredAtLeast {
                         filter: self.filter(f),
                         n: *n,
+                        had: false,
                     },
                     TurnEvent::Entered => StaticCond::EnteredWith {
                         filter: self.filter(f),

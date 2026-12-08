@@ -3283,7 +3283,7 @@ impl Compiler<'_> {
             StaticCond::EnteredWith { filter, .. } => {
                 listed(TurnEvent::Entered, self.filter(filter), 1, false)
             }
-            StaticCond::EnteredAtLeast { filter, n } => {
+            StaticCond::EnteredAtLeast { filter, n, .. } => {
                 listed(TurnEvent::Entered, self.filter(filter), *n, false)
             }
             StaticCond::AttackedBattleThisTurn => StaticCondition::SourceAttackedBattle,
@@ -4656,6 +4656,7 @@ impl Compiler<'_> {
                 crate::ast::ThisWayWording::You
                     | crate::ast::ThisWayWording::YouNow
                     | crate::ast::ThisWayWording::Returned
+                    | crate::ast::ThisWayWording::ReturnedNow
                     | crate::ast::ThisWayWording::Drew
                     | crate::ast::ThisWayWording::DrewAtLeast(_)
                     | crate::ast::ThisWayWording::YouAtLeast { .. }
@@ -4665,7 +4666,11 @@ impl Compiler<'_> {
                 | crate::ast::ThisWayWording::DrewAtLeast(n) => n,
                 _ => 0,
             },
-            shared_type: c.wording == crate::ast::ThisWayWording::TwoShareType,
+            shared_type: matches!(
+                c.wording,
+                crate::ast::ThisWayWording::TwoShareType
+                    | crate::ast::ThisWayWording::TwoShareTypeAre
+            ),
         }
     }
 

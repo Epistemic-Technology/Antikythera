@@ -5852,6 +5852,12 @@ impl GameState {
     fn has_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
         def.keywords.contains(Keyword::Flash)
             || def.flash_cleanup
+            // "You may cast spells this turn as though they had flash."
+            || (!self.player_grants.is_empty()
+                && self
+                    .player_grants
+                    .iter()
+                    .any(|g| g.player == p && g.keywords.contains(Keyword::Flash)))
             || ((def.flash_if.is_some() || self.cost_change_sources > 0)
                 && self.flash_conditional(p, def, id))
     }
@@ -15239,6 +15245,22 @@ impl GameState {
                 } else {
                     &[]
                 };
+                // "exile up to one other target creature until this
+                // Vehicle leaves the battlefield. If a creature is put into
+                // exile this way, return each other card exiled with this
+                // Vehicle ..." (Mysterious Limousine): with nothing chosen,
+                // other than the cards this resolution exiled.
+                let exiled_now: SmallVec<[ObjId; 2]> = if other && chosen.is_empty() {
+                    self.this_way.as_ref().map_or_else(SmallVec::new, |l| {
+                        l.moved[l.paid.min(l.moved.len())..]
+                            .iter()
+                            .filter(|m| m.to == Zone::Exile)
+                            .map(|m| m.new)
+                            .collect()
+                    })
+                } else {
+                    SmallVec::new()
+                };
                 let any;
                 let filter = if other {
                     any = crate::card::ObjFilter {
@@ -15255,6 +15277,7 @@ impl GameState {
                             let o = &self.objects[*id];
                             let c = self.base_characteristics(o);
                             !chosen.iter().any(|(_, ch)| ch == id)
+                                && !exiled_now.contains(id)
                                 && filter.matches(*id, o.owner, &c, None, Some(you))
                         })
                         .map(Target::Object),
@@ -18852,6 +18875,21 @@ impl GameState {
                     if let Target::Player(p) = t {
                         if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
                             self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
+                        }
+                        // "You may cast spells this turn as though they had
+                        // flash." (Alchemist's Refuge, CR 702.8): every
+                        // spell the player casts, for the duration.
+                        if let AbilityDef::CostChange(cc) = self.pool.ability(*ability)
+                            && cc.generic == 0
+                            && cc.spells == crate::card::ObjFilter::default()
+                            && cc.from == crate::card::SpellFrom::default()
+                            && cc.cond.is_none()
+                            && cc
+                                .grant
+                                .as_ref()
+                                .is_some_and(|g| g.keywords == KeywordSet::of([Keyword::Flash]))
+                        {
+                            self.grant_player(ctx, p, KeywordSet::of([Keyword::Flash]), None);
                         }
                         continue;
                     }

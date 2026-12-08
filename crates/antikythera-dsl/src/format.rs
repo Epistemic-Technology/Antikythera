@@ -1896,8 +1896,13 @@ impl Fmt {
                 },
                 self.line(then, t)
             ),
-            Effect::IfYouDontPut { to, then, it } => format!(
-                "if you dont put it {}{}, {}",
+            Effect::IfYouDontPut {
+                to,
+                then,
+                it,
+                this_way,
+            } => format!(
+                "if you dont put it {}{}{}, {}",
                 if *it { "itself " } else { "" },
                 match to {
                     antikythera_core::card::CardDest::Hand => "into hand",
@@ -1905,6 +1910,7 @@ impl Fmt {
                     antikythera_core::card::CardDest::Battlefield { .. } => "onto battlefield",
                     antikythera_core::card::CardDest::LibraryBottom => "on bottom of library",
                 },
+                if *this_way { " this way" } else { "" },
                 self.line(then, t)
             ),
             Effect::DrawReveal => "draw 1 card and reveal it".to_string(),
@@ -5837,6 +5843,19 @@ impl Fmt {
                     "when creature dealt damage this way dies this turn".to_string()
                 } else if *dies_word == crate::ast::DiesWord::The {
                     "when the permanent dies this turn".to_string()
+                } else if *it && matches!(trigger, Trigger::Next(_)) {
+                    // `when you cast your next instant or sorcery spell
+                    // this turn` (Twinferno).
+                    let t = trigger_text(trigger, true).replacen(
+                        "when next you cast ",
+                        "when you cast your next ",
+                        1,
+                    );
+                    if *this_turn {
+                        format!("{t} this turn")
+                    } else {
+                        t
+                    }
                 } else if *it && about_that_creature(trigger) {
                     this_turn_trigger(trigger).replacen("that creature", "it", 1)
                 } else if *it {
@@ -6046,6 +6065,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::CanBeSpent => format!(" {kind}"),
             SpendWording::CanBeSpentIt => format!(" {kind} it"),
             SpendWording::AsThough => format!(" spend {kind}"),
+            SpendWording::AsThoughBare => format!(" spend {kind} bare"),
             SpendWording::ThisWay => format!(" spend {kind} this way"),
             SpendWording::Bare => format!(" {kind} bare"),
             SpendWording::ThoseSpells => format!(" {kind} those spells"),
@@ -6249,6 +6269,9 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::TwoShareType => {
             format!("two cards that share card type were {verb} this way")
         }
+        ThisWayWording::TwoShareTypeAre => {
+            format!("two cards that share card type are {verb} this way")
+        }
         ThisWayWording::BecomeAttached => format!("{what} attached this way"),
         _ if c.verb == antikythera_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
@@ -6257,6 +6280,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::AtLeastOne => format!("at least one {what} was {verb} this way"),
         ThisWayWording::AtLeastOneIs => format!("at least one {what} is {verb} this way"),
         ThisWayWording::Is => format!("{what} is {verb} this way"),
+        ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
         ThisWayWording::IsLate => format!("{what} is {verb} this way late"),
         ThisWayWording::YouAtLeast { n, late } => format!(
             "you {verb} {n} or more cards this way{}",
@@ -6281,6 +6305,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         }
         ThisWayWording::You => format!("you {verb} {what} this way"),
         ThisWayWording::Returned => format!("you returned {what} to hand this way"),
+        ThisWayWording::ReturnedNow => format!("you return {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
         ThisWayWording::DrewAtLeast(n) => format!("you drew {n} or more cards this way"),
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
@@ -8537,6 +8562,7 @@ pub fn spell_ordinal(nth: antikythera_core::card::SpellOrdinal, whose: Who) -> S
         SpellOrdinal::First => format!("{who} {their} first spell each turn"),
         SpellOrdinal::Second => format!("{who} {their} second spell each turn"),
         SpellOrdinal::Third => format!("{who} {their} third spell each turn"),
+        SpellOrdinal::ThirdInATurn => format!("{who} {their} third spell in a turn"),
         SpellOrdinal::NotFirst => {
             format!("{who} a spell other than {their} first spell each turn")
         }
@@ -10318,8 +10344,19 @@ fn static_cond(c: &StaticCond) -> String {
         } => {
             format!("had {} enter this turn", filter(f))
         }
-        StaticCond::EnteredAtLeast { filter: f, n } => {
+        StaticCond::EnteredAtLeast {
+            filter: f,
+            n,
+            had: false,
+        } => {
             format!("entered {n} {} this turn", filter(f))
+        }
+        StaticCond::EnteredAtLeast {
+            filter: f,
+            n,
+            had: true,
+        } => {
+            format!("had {n} {} enter this turn", filter(f))
         }
         StaticCond::AttackedBattleThisTurn => "attacked a battle this turn".to_string(),
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
@@ -11312,6 +11349,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         }
                         antikythera_core::card::ObjEvent::CountersPut => {
                             " if first time counters this turn"
+                        }
+                        antikythera_core::card::ObjEvent::PlusOneCountersPut => {
+                            " if first time +1/+1 counters this turn"
                         }
                         antikythera_core::card::ObjEvent::ChargeCountersPut => {
                             " if first time charge counters this turn"
