@@ -88,6 +88,9 @@ pub enum SpendWording {
     /// `any type a spell this way`: ". Mana of any type can be spent to
     /// cast a spell this way."
     ASpellThisWay,
+    /// `any type if this way`: ". If you cast a spell this way, mana of
+    /// any type can be spent to cast it." (Bloodsoaked Insight).
+    IfThisWay,
 }
 
 /// How `Effect::IfTarget` words its check.
@@ -2766,10 +2769,24 @@ pub enum Ability {
         /// `spells you cast cost {W}{U}{B}{R}{G} less`: one mana of each of
         /// these colors less too (`CostChange::less_colors`).
         less_colors: antikythera_core::mana::ColorSet,
+        /// `... cost {B}{R} less only colored`: "This effect reduces only the
+        /// amount of colored mana you pay." (`CostChange::less_colored_only`).
+        colored_only: bool,
         /// `spells your opponents cast that target this cost {2} more`,
         /// `spells you cast cost {1} less for each target`: by the spell's
         /// targets (`CostChange::target`).
         target: Option<CostTarget>,
+    },
+    /// `spells white permanent you cast pay life for {W}`: "As an
+    /// additional cost to cast white permanent spells, you may pay 2 life.
+    /// Those spells cost {W} less to cast if you paid life this way. This
+    /// effect reduces only the amount of white mana you pay." (Defiler of
+    /// Faith); `pay life for each {B}` (`all`): "For each {B} in a cost,
+    /// you may pay 2 life rather than pay that mana." (K'rrik).
+    PayLifeFor {
+        filter: Filter,
+        color: antikythera_core::mana::Color,
+        all: bool,
     },
     /// `spells instant or sorcery you cast have storm`, `spells you cast
     /// have delve`, `spells instant or sorcery you cast from hand have

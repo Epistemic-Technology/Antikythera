@@ -12943,12 +12943,29 @@ pub struct CostChange {
     /// the cost has none of that color.
     #[serde(default)]
     pub less_colors: crate::mana::ColorSet,
+    /// With `less_colors`: "This effect reduces only the amount of colored
+    /// mana you pay." (Morophon, the Boundless): no generic mana where the
+    /// cost has none of a color.
+    #[serde(default)]
+    pub less_colored_only: bool,
     /// "Spells your opponents cast that target this creature cost {2}
     /// more to cast.", "Spells you cast cost {1} less to cast for each
     /// target.": only a spell with such a target (CR 601.2f: the cost is
     /// determined after the targets are chosen).
     #[serde(default)]
     pub target: Option<Box<CostTarget>>,
+    /// "As an additional cost to cast white permanent spells, you may pay
+    /// 2 life. Those spells cost {W} less to cast if you paid life this
+    /// way." (Defiler of Faith): one mana symbol of each of these colors
+    /// in a matching spell's cost may be paid with 2 life instead, as a
+    /// Phyrexian symbol is (CR 107.4f, 601.2b); with `pay_life_all`, every
+    /// such symbol, in the costs of the controller's activated abilities
+    /// too ("For each {B} in a cost, you may pay 2 life rather than pay
+    /// that mana.", K'rrik, Son of Yawgmoth).
+    #[serde(default)]
+    pub pay_life: crate::mana::ColorSet,
+    #[serde(default)]
+    pub pay_life_all: bool,
 }
 
 /// The targets a `CostChange` looks for (`CostChange::target`). With none
@@ -15449,6 +15466,9 @@ pub struct CardPool {
     /// Whether some card changes the cost of spells by their targets
     /// (`CostChange::target`).
     pub target_cost_changes: bool,
+    /// Whether some card lets mana in costs be paid with life
+    /// (`CostChange::pay_life`).
+    pub life_for_mana: bool,
     /// Whether some card gives spells on the stack a keyword that acts
     /// there ("Instant and sorcery spells you control have lifelink",
     /// "... split second"; `SpellGrant::keywords`).
@@ -15580,6 +15600,7 @@ impl CardPool {
             dash_discounts: false,
             targeted_life: false,
             target_cost_changes: false,
+            life_for_mana: false,
             stack_grants: false,
             powerup_again: false,
             exhaust_again: false,
@@ -16487,6 +16508,10 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CostChange(cc) if cc.target.is_some()));
+        self.life_for_mana |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::CostChange(cc) if !cc.pay_life.is_colorless()));
         self.plot_discounts |= def
             .abilities
             .iter()

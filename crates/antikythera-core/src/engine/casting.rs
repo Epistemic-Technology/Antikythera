@@ -5680,17 +5680,78 @@ impl GameState {
         d
     }
 
+    /// Makes the colored symbols the cost changers in play let `p` pay
+    /// with life (`CostChange::pay_life`) Phyrexian in `req`, the cost of
+    /// `def` cast as `id` (CR 107.4f: each paid with {C} or 2 life).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn changer_pay_life(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+        req: &mut ManaRequirement,
+    ) {
+        for src in changers {
+            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && !cc.pay_life.is_colorless()
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    Self::make_phyrexian(req, cc.pay_life, cc.pay_life_all);
+                }
+            }
+        }
+    }
+
+    /// One symbol (`all`: every symbol) of each color of `colors` in
+    /// `req` made Phyrexian.
+    fn make_phyrexian(req: &mut ManaRequirement, colors: crate::mana::ColorSet, all: bool) {
+        for c in colors.iter() {
+            let i = c as usize;
+            let n = if all {
+                req.colored[i]
+            } else {
+                req.colored[i].min(1)
+            };
+            let n8 = u8::try_from(n).unwrap_or(u8::MAX);
+            req.colored[i] -= u32::from(n8);
+            req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
+        }
+    }
+
+    /// "For each {B} in a cost, you may pay 2 life rather than pay that
+    /// mana." (K'rrik, Son of Yawgmoth): the colored symbols of an
+    /// activated ability's cost that `p`, its activator, may pay with
+    /// life by the permanents they control.
+    #[cold]
+    #[inline(never)]
+    fn activation_pay_life(&self, p: PlayerId, req: &mut ManaRequirement) {
+        for id in self.permanents_of(p) {
+            for a in &self.pool.get(self.objects[id].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.pay_life_all
+                {
+                    Self::make_phyrexian(req, cc.pay_life, true);
+                }
+            }
+        }
+    }
+
     /// The colored mana the cost changers in play take off `def`'s cost
     /// (`CostChange::less_colors`), by color: one of each of a changer's
-    /// colors for each applying changer (that many times with a count).
+    /// colors for each applying changer (that many times with a count);
+    /// those that reduce only colored mana apart.
     pub(super) fn changer_less_colors(
         &self,
         p: PlayerId,
         def: &crate::card::CardDef,
         id: ObjId,
         changers: &[ObjId],
-    ) -> [u32; 5] {
+    ) -> ([u32; 5], [u32; 5]) {
         let mut out = [0u32; 5];
+        let mut only = [0u32; 5];
         for src in changers {
             let o = &self.objects[*src];
             for a in &self.pool.get(o.def).ability_ids {
@@ -5704,13 +5765,18 @@ impl GameState {
                     let times = cc
                         .per
                         .map_or(1, |per| self.eval_num_of(per, *src, o.controller));
+                    let to = if cc.less_colored_only {
+                        &mut only
+                    } else {
+                        &mut out
+                    };
                     for c in cc.less_colors.iter() {
-                        out[c as usize] = out[c as usize].saturating_add(times);
+                        to[c as usize] = to[c as usize].saturating_add(times);
                     }
                 }
             }
         }
-        out
+        (out, only)
     }
 
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
@@ -8365,6 +8431,9 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             self.static_activation_cost(source, ab, p, false, &mut req);
+        }
+        if self.pool.life_for_mana && self.cost_change_sources > 0 {
+            self.activation_pay_life(p, &mut req);
         }
         // CR 609.4b: "You may spend mana as though it were mana of any
         // color." (after the cost is determined).

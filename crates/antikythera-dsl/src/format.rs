@@ -6193,6 +6193,7 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             SpendWording::ThoseSpells => format!(" {kind} those spells"),
             SpendWording::SpellsThisWay => format!(" {kind} spells this way"),
             SpendWording::ASpellThisWay => format!(" {kind} a spell this way"),
+            SpendWording::IfThisWay => format!(" {kind} if this way"),
         };
         s.push_str(&spend);
     }
@@ -11841,6 +11842,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             floor,
             off_turn,
             less_colors,
+            colored_only,
             target,
         } => {
             let head = match cond {
@@ -11891,7 +11893,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let more = if *generic > 0 { "more" } else { "less" };
             let first = if *first { " first" } else { "" };
             let per = per.map_or_else(String::new, |n| format!(" {}", num(n)));
-            let flash = if *flash { " and flash" } else { "" };
+            let flash = if *colored_only {
+                " only colored"
+            } else if *flash {
+                " and flash"
+            } else {
+                ""
+            };
             let from = spell_from(*from);
             let amount = colored_amount(generic.unsigned_abs(), *less_colors);
             // `that target this`, `for each target creature`.
@@ -12729,6 +12737,23 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::OpeningHand => {
             let _ = writeln!(out, "{indent}opening hand");
+        }
+        Ability::PayLifeFor {
+            filter: f,
+            color,
+            all,
+        } => {
+            let sym = format!("{{{}}}", color.letter());
+            if *all {
+                let _ = writeln!(out, "{indent}pay life for each {sym}");
+            } else {
+                let subject = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!(" {}", filter(f))
+                };
+                let _ = writeln!(out, "{indent}spells{subject} you cast pay life for {sym}");
+            }
         }
         Ability::DashLess(n) => {
             let _ = writeln!(out, "{indent}dash costs {{{n}}} less");

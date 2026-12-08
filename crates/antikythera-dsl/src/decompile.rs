@@ -4339,6 +4339,11 @@ impl Decompiler<'_> {
                     joined: false,
                 }
             }
+            AbilityDef::CostChange(c) if !c.pay_life.is_colorless() => Ability::PayLifeFor {
+                filter: self.filter(&c.spells),
+                color: c.pay_life.iter().next().expect("a color"),
+                all: c.pay_life_all,
+            },
             AbilityDef::CostChange(c) => Ability::CostChange {
                 filter: self.filter(&c.spells),
                 whose: c.whose,
@@ -4354,6 +4359,7 @@ impl Decompiler<'_> {
                 floor: c.floor,
                 off_turn: c.off_turn,
                 less_colors: c.less_colors,
+                colored_only: c.less_colored_only,
                 target: c.target.as_ref().map(|t| crate::ast::CostTarget {
                     this: t.this,
                     you: t.you,

@@ -308,11 +308,16 @@ impl GameState {
             // "Spells you cast cost {W}{U}{B}{R}{G} less to cast." (Aang,
             // Master of Elements): a static's colored part likewise.
             if !changers.is_empty() {
-                let less = self.changer_less_colors(b.p, def, b.id, changers);
+                let (less, only) = self.changer_less_colors(b.p, def, b.id, changers);
                 for (c, n) in less.into_iter().enumerate() {
                     let off = n.min(req.colored[c]);
                     req.colored[c] -= off;
                     req.generic = req.generic.saturating_sub(n - off);
+                }
+                // "This effect reduces only the amount of colored mana you
+                // pay." (Morophon, the Boundless).
+                for (c, n) in only.into_iter().enumerate() {
+                    req.colored[c] -= n.min(req.colored[c]);
                 }
             }
         }
@@ -330,6 +335,12 @@ impl GameState {
                 adjust_generic(&mut req, tc.0);
                 reduce_colors(&mut req, def.target_cost_colors);
             }
+        }
+        // "As an additional cost to cast white permanent spells, you may
+        // pay 2 life. Those spells cost {W} less ..." (Defiler of Faith):
+        // that symbol may be paid with life, as a Phyrexian one.
+        if self.pool.life_for_mana && !changers.is_empty() {
+            self.changer_pay_life(b.p, def, b.id, changers, &mut req);
         }
         // CR 702.180a: reduced by the tapped creature's power.
         if b.less > 0 {

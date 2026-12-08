@@ -1730,6 +1730,9 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
         (Some(k), SpendWording::ASpellThisWay) => {
             format!(". Mana of {k} can be spent to cast a spell this way")
         }
+        (Some(k), SpendWording::IfThisWay) => {
+            format!(". If you cast a spell this way, mana of {k} can be spent to cast it")
+        }
     };
     s.push_str(&spend);
     if r.more > 0 {
@@ -32499,6 +32502,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             floor,
             off_turn,
             less_colors,
+            colored_only,
             target,
         } => {
             // "Spells your opponents cast that target this creature cost {2}
@@ -32517,6 +32521,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     Who::Opponents => " your opponents cast",
                     Who::Any => "",
                 };
+                // "Minotaur spells you cast cost {B}{R} less to cast. This
+                // effect reduces only the amount of colored mana you pay."
+                // (Ragemonger); "Spells of the chosen type you cast ..."
+                // (Morophon, the Boundless).
+                if *colored_only {
+                    let subject = match filter.chosen {
+                        Some(c)
+                            if (Filter {
+                                chosen: None,
+                                ..filter.clone()
+                            }) == Filter::default() =>
+                        {
+                            format!("Spells{}{whose}", of_chosen(c))
+                        }
+                        _ => format!("{}{whose}", cost_spells_subject(filter, card)),
+                    };
+                    return format!(
+                        "{subject} cost {amount} less to cast. This effect reduces only the amount of colored mana you pay."
+                    );
+                }
                 return format!(
                     "{}{whose}{} cost {amount} less to cast. (This can reduce generic costs.)",
                     cost_spells_subject(filter, card),
@@ -34158,6 +34182,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // name (the card in a hand), its pronoun.
         // "Plotting cards from your hand costs {2} less." (CR 702.170a).
         Ability::PlotLess(n) => format!("Plotting cards from your hand costs {{{n}}} less."),
+        // "For each {B} in a cost, you may pay 2 life rather than pay that
+        // mana." (K'rrik, Son of Yawgmoth).
+        Ability::PayLifeFor {
+            color, all: true, ..
+        } => format!(
+            "For each {{{}}} in a cost, you may pay 2 life rather than pay that mana.",
+            color.letter()
+        ),
+        // "As an additional cost to cast white permanent spells, you may
+        // pay 2 life. Those spells cost {W} less to cast if you paid life
+        // this way. This effect reduces only the amount of white mana you
+        // pay." (Defiler of Faith).
+        Ability::PayLifeFor { filter, color, .. } => format!(
+            "As an additional cost to cast {}, you may pay 2 life. Those spells cost {{{}}} less to cast if you paid life this way. This effect reduces only the amount of {} mana you pay.",
+            lowercase_first(&cost_spells_subject(filter, card)),
+            color.letter(),
+            color_name(*color)
+        ),
         Ability::DashLess(n) => format!(
             "Dash costs you pay cost {{{n}}} less (as long as {} is on the battlefield).",
             this_ref(card)

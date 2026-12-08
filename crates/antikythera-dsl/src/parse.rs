@@ -3204,6 +3204,17 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::OpeningHand)
             }
+            // `pay life for each {B}` (K'rrik, Son of Yawgmoth).
+            "pay" if self.at_words(&["pay", "life", "for", "each"]) => {
+                self.pos += 4;
+                let color = self.one_color_symbol()?;
+                self.end_stmt()?;
+                Ok(Ability::PayLifeFor {
+                    filter: Filter::default(),
+                    color,
+                    all: true,
+                })
+            }
             // `dash costs {2} less` (Warbringer; CR 702.109a).
             "dash" if self.at_words(&["dash", "costs"]) => {
                 self.pos += 2;
@@ -6227,6 +6238,17 @@ impl P {
         } else {
             antikythera_core::card::SpellFrom::Anywhere
         };
+        // `spells white permanent you cast pay life for {W}` (Defiler of
+        // Faith).
+        if whose == Who::You && cond.is_none() && self.eat_words(&["pay", "life", "for"]) {
+            let color = self.one_color_symbol()?;
+            self.end_stmt()?;
+            return Ok(Ability::PayLifeFor {
+                filter,
+                color,
+                all: false,
+            });
+        }
         if whose == Who::You && cond.is_none() && self.eat_word("have") {
             return self.spells_have(filter, from, false);
         }
@@ -6255,6 +6277,7 @@ impl P {
                 floor: 0,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                colored_only: false,
                 target: None,
             });
         }
@@ -6292,6 +6315,7 @@ impl P {
                 floor,
                 off_turn: false,
                 less_colors: antikythera_core::mana::ColorSet::default(),
+                colored_only: false,
                 target: None,
             });
         }
@@ -6358,6 +6382,8 @@ impl P {
         if target.is_some() && (colored || first || cond.is_some()) {
             return self.fail("a cost change by targets takes no colors, `first` or condition");
         }
+        // `only colored` (Morophon): no generic mana off.
+        let colored_only = colored && self.eat_words(&["only", "colored"]);
         let flash = first && self.eat_words(&["and", "flash"]);
         // `except controller turn` (Defense Grid).
         let off_turn = self.eat_words(&["except", "controller", "turn"]);
@@ -6374,8 +6400,18 @@ impl P {
             floor: 0,
             off_turn,
             less_colors,
+            colored_only,
             target,
         })
+    }
+
+    /// One colored mana symbol (`{W}`).
+    fn one_color_symbol(&mut self) -> R<antikythera_core::mana::Color> {
+        let cost = self.mana_cost()?;
+        match cost.symbols() {
+            [antikythera_core::mana::ManaSymbol::Colored(c)] => Ok(*c),
+            _ => self.fail("expected one colored mana symbol"),
+        }
     }
 
     /// `from hand`, `from graveyard`, `from exile`, `from other than hand`
@@ -16402,6 +16438,8 @@ impl P {
                 rider.wording = SpendWording::SpellsThisWay;
             } else if self.eat_words(&["a", "spell", "this", "way"]) {
                 rider.wording = SpendWording::ASpellThisWay;
+            } else if self.eat_words(&["if", "this", "way"]) {
+                rider.wording = SpendWording::IfThisWay;
             }
         }
         if self.eat_word("costs") {
@@ -24043,6 +24081,21 @@ impl P {
                                 // "a non-Saga permanent card" (The World
                                 // Spell).
                                 && (!f.subtypes.is_empty() || !f.not_subtypes.is_empty()))) =>
+                {
+                    f.not_types = vec![CardType::Instant, CardType::Sorcery];
+                    self.pos += 1;
+                }
+                // "a white permanent spell", "white permanent spells you
+                // cast" (the Defilers): not an instant or sorcery (CR
+                // 110.4a), as a permanent card.
+                "permanent"
+                    if (matches!(self.word_at(1).as_deref(), Some("spell" | "spells"))
+                        || (self.word_at(1).as_deref() == Some("you")
+                            && self.word_at(2).as_deref() == Some("cast")))
+                        && f.types.is_empty()
+                        && f.any_types.is_empty()
+                        && f.not_types.is_empty()
+                        && f.colors.as_ref().is_some_and(|c| c.len() == 1) =>
                 {
                     f.not_types = vec![CardType::Instant, CardType::Sorcery];
                     self.pos += 1;
