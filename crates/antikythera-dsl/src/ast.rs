@@ -883,7 +883,8 @@ pub enum CountExpr {
         filter: Filter,
         at_least_one: bool,
     },
-    /// `life opponents lost this turn`: "the total life lost by your
+    /// `total life opponents lost this turn` (`life opponents lost this
+    /// turn` is `Tally::OpponentsLifeLost`): "the total life lost by your
     /// opponents this turn"; `life all players lost this turn`: "the
     /// total life lost by all players this turn".
     LifeLostBy {

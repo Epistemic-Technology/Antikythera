@@ -21227,7 +21227,7 @@ impl P {
         if let Some(c) = self.stat_of() {
             return Ok(c);
         }
-        if self.eat_words(&["life", "opponents", "lost", "this", "turn"]) {
+        if self.eat_words(&["total", "life", "opponents", "lost", "this", "turn"]) {
             return Ok(CountExpr::LifeLostBy { all: false });
         }
         if self.eat_words(&["life", "all", "players", "lost", "this", "turn"]) {

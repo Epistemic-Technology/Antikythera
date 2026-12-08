@@ -4,5 +4,5 @@ card "Cryptborn Horror" {
   type Creature — Horror
   pt 0/0
   keywords trample
-  enters with count where life opponents lost this turn +1/+1 counters
+  enters with count where total life opponents lost this turn +1/+1 counters
 }

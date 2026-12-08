@@ -6828,7 +6828,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             if *at_least_one { "at least one " } else { "" },
             filter(f)
         ),
-        CountExpr::LifeLostBy { all: false } => "life opponents lost this turn".to_string(),
+        CountExpr::LifeLostBy { all: false } => "total life opponents lost this turn".to_string(),
         CountExpr::LifeLostBy { all: true } => "life all players lost this turn".to_string(),
         CountExpr::DamageToOpponentsThisTurn => "damage to opponents this turn".to_string(),
         CountExpr::DamageToTarget { declared: true, .. } => {
