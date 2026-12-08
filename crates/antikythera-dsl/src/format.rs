@@ -8510,8 +8510,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::TurnedFaceUp(TriggerObj::This)
             | Trigger::Exploits
             | Trigger::Acts {
-                action:
-                    antikythera_core::card::KeywordAction::Monstrous
+                action: antikythera_core::card::KeywordAction::Monstrous
                     | antikythera_core::card::KeywordAction::RenownedThis,
                 ..
             }
@@ -8668,15 +8667,14 @@ pub fn acts_words(
         A::Clash => "whenever you clash".to_string(),
         A::ClashWon => "whenever you clash and win".to_string(),
         A::Shuffle => match whose {
-            Who::Any => "whenever a spell or ability causes a player to shuffle their library"
-                .to_string(),
+            Who::Any => {
+                "whenever a spell or ability causes a player to shuffle their library".to_string()
+            }
             _ => "whenever an opponent shuffles their library".to_string(),
         },
         A::RingTempts if oracle => "whenever the Ring tempts you".to_string(),
         A::RingTempts => "whenever the ring tempts you".to_string(),
-        A::RingBearer if oracle => {
-            "whenever you choose a creature as your Ring-bearer".to_string()
-        }
+        A::RingBearer if oracle => "whenever you choose a creature as your Ring-bearer".to_string(),
         A::RingBearer => "whenever you choose a creature as your ringbearer".to_string(),
         A::Renowned => "whenever a creature you control becomes renowned".to_string(),
         A::RenownedThis => "when this becomes renowned".to_string(),
@@ -8722,7 +8720,11 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
             let list = match names.as_slice() {
                 [a] => (*a).to_string(),
                 [a, b] => format!("{a} or {b}"),
-                _ => format!("{}, or {}", names[..names.len() - 1].join(", "), names[names.len() - 1]),
+                _ => format!(
+                    "{}, or {}",
+                    names[..names.len() - 1].join(", "),
+                    names[names.len() - 1]
+                ),
             };
             let tail = if mask & c::NONMANA_WORDING_BATTLEFIELD != 0 {
                 " on the battlefield, if it isn't a mana ability"

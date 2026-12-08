@@ -34381,9 +34381,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::DeckAnyNumber => {
             format!("A deck can have any number of cards named {}.", card.name)
         }
-        Ability::DeckUpTo(n) => format!(
+        Ability::DeckUpTo(most) => format!(
             "A deck can have up to {} cards named {}.",
-            number_word(*n),
+            number_word(*most),
             card.name
         ),
         Ability::Companion(text) => format!("Companion \u{2014} {text}"),

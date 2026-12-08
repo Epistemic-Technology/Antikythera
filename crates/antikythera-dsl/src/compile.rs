@@ -9508,12 +9508,9 @@ impl Compiler<'_> {
             _ => None,
         };
         if effects.is_some_and(|es| {
-            es.iter().flat_map(|s| s.effects.iter()).any(|e| {
-                matches!(
-                    e,
-                    crate::ast::Effect::IfCondition(StaticCond::WonClash, ..)
-                )
-            })
+            es.iter()
+                .flat_map(|s| s.effects.iter())
+                .any(|e| matches!(e, crate::ast::Effect::IfCondition(StaticCond::WonClash, ..)))
         }) {
             return self.err("`if you won` follows only `whenever you clash`");
         }

@@ -3096,6 +3096,7 @@ impl GameState {
                 && (!*your_turn || self.active_player == w.controller))
                 .then_some((None, Some(*player))),
             // CR 701.25c: surveil 0 is no surveil (and emits no event).
+            // CR 309.7: "Whenever you complete a dungeon".
             (
                 TriggerSpec::Acts {
                     action: crate::card::KeywordAction::Surveil,
@@ -3106,6 +3107,13 @@ impl GameState {
                     surveil: true,
                     ..
                 },
+            )
+            | (
+                TriggerSpec::Acts {
+                    action: crate::card::KeywordAction::CompletesDungeon,
+                    whose,
+                },
+                Event::CompletedDungeon { player, .. },
             ) => whose_ok(*whose, *player).then_some((None, Some(*player))),
             (
                 TriggerSpec::Acts { action, whose },
@@ -3154,14 +3162,6 @@ impl GameState {
                     obj, controller, ..
                 },
             ) => whose_ok(*whose, *controller).then_some((Some(*obj), Some(*controller))),
-            // CR 309.7: "Whenever you complete a dungeon".
-            (
-                TriggerSpec::Acts {
-                    action: crate::card::KeywordAction::CompletesDungeon,
-                    whose,
-                },
-                Event::CompletedDungeon { player, .. },
-            ) => whose_ok(*whose, *player).then_some((None, Some(*player))),
             (TriggerSpec::ScriesOrSurveils, Event::Scried { player, .. }) => {
                 (*player == w.controller).then_some((None, Some(*player)))
             }
@@ -3181,14 +3181,8 @@ impl GameState {
                     vehicle,
                     saddle: false,
                 },
-            ) => {
-                let p = match what {
-                    TriggerObj::This => (*crew == w.source).then_some(w.controller)?,
-                    TriggerObj::Filter(f) => matches_now(f, *crew)?,
-                };
-                Some((Some(*vehicle), Some(p)))
-            }
-            (TriggerSpec::CrewsOrSaddles(what), Event::Crewed { crew, vehicle, .. }) => {
+            )
+            | (TriggerSpec::CrewsOrSaddles(what), Event::Crewed { crew, vehicle, .. }) => {
                 let p = match what {
                     TriggerObj::This => (*crew == w.source).then_some(w.controller)?,
                     TriggerObj::Filter(f) => matches_now(f, *crew)?,

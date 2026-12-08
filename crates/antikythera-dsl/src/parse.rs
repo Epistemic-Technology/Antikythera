@@ -25843,13 +25843,13 @@ impl P {
     /// ability` (and the `on the battlefield, if it isn't a mana ability`
     /// and `, if it isn't a mana ability` wordings): the
     /// `ActivationKind::NonManaOf` mask, or `None` (nothing eaten).
-    fn nonmana_of(&mut self) -> R<Option<u8>> {
+    fn nonmana_of(&mut self) -> Option<u8> {
         use antikythera_core::card as c;
         let at = self.pos;
         if !(self.eat_words(&["an", "ability", "of", "an"])
             || self.eat_words(&["an", "ability", "of", "a"]))
         {
-            return Ok(None);
+            return None;
         }
         let mut mask = 0u8;
         loop {
@@ -25889,10 +25889,10 @@ impl P {
             None
         };
         match tail {
-            Some(w) if mask != 0 => Ok(Some(mask | w)),
+            Some(w) if mask != 0 => Some(mask | w),
             _ => {
                 self.pos = at;
-                Ok(None)
+                None
             }
         }
     }
@@ -26271,7 +26271,11 @@ impl P {
                     A::Shuffle,
                     Who::Any,
                 ),
-                (&["the", "ring", "tempts", "you"][..], A::RingTempts, Who::You),
+                (
+                    &["the", "ring", "tempts", "you"][..],
+                    A::RingTempts,
+                    Who::You,
+                ),
                 (
                     &["you", "choose", "a", "creature", "as", "your", "ringbearer"][..],
                     A::RingBearer,
@@ -26282,8 +26286,16 @@ impl P {
                     A::Renowned,
                     Who::You,
                 ),
-                (&["you", "complete", "a", "dungeon"][..], A::CompletesDungeon, Who::You),
-                (&["you", "create", "a", "token"][..], A::CreateToken, Who::You),
+                (
+                    &["you", "complete", "a", "dungeon"][..],
+                    A::CompletesDungeon,
+                    Who::You,
+                ),
+                (
+                    &["you", "create", "a", "token"][..],
+                    A::CreateToken,
+                    Who::You,
+                ),
                 (&["you", "pay", "life"][..], A::PayLife, Who::You),
                 (
                     &["a", "creature", "you", "control", "fights"][..],
@@ -26419,8 +26431,20 @@ impl P {
         // "Whenever an ability of equipped creature is activated, if it
         // isn't a mana ability" (Illusionist's Bracers).
         if self.eat_words(&[
-            "an", "ability", "of", "equipped", "creature", "is", "activated", ",", "if", "it",
-            "isn't", "a", "mana", "ability",
+            "an",
+            "ability",
+            "of",
+            "equipped",
+            "creature",
+            "is",
+            "activated",
+            ",",
+            "if",
+            "it",
+            "isn't",
+            "a",
+            "mana",
+            "ability",
         ]) {
             return Ok(Trigger::Activates {
                 whose: Who::Any,
@@ -26463,7 +26487,7 @@ impl P {
                 }
                 self.pos = at;
             }
-            let kind = if let Some(mask) = self.nonmana_of()? {
+            let kind = if let Some(mask) = self.nonmana_of() {
                 ActivationKind::NonManaOf(mask)
             } else if self.eat_words(&["a", "boast", "ability"]) {
                 ActivationKind::Boast
