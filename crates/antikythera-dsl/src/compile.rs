@@ -7098,17 +7098,8 @@ impl Compiler<'_> {
             Effect::KeepRedManaThisTurn => out.push(CoreEffect::KeepRedManaThisTurn),
             Effect::KeepMana(inner) => {
                 let effects = self.sentences(inner)?;
-                // The kept pool is the unrestricted one: mana that may be
-                // spent only on some things (`... not to cast nonartifact
-                // spells`, Karn, Legacy Reforged) would be lost.
-                if effects.iter().any(|e| {
-                    matches!(
-                        e,
-                        CoreEffect::SpendOnly { .. } | CoreEffect::SpendRider { .. }
-                    )
-                }) {
-                    return self.err("`keep mana` keeps only mana without a spending restriction");
-                }
+                // Restricted mana added inside is kept too
+                // (`RestrictedMana::turn`; Karn, Legacy Reforged).
                 out.push(CoreEffect::KeepMana(effects));
             }
             Effect::SpendRider {
@@ -9912,16 +9903,9 @@ impl Compiler<'_> {
     /// what the ones before it did (Terminal Velocity's third clause lost
     /// its recipient).
     fn granted_ability(&mut self, a: &Ability) -> Result<AbilityDef, CompileError> {
-        let def = self.nested(|c| c.ability(a))?;
-        // State triggers are looked for only on permanents whose own card
-        // has one (`check_state_triggers`): granted, one would never fire.
-        if let AbilityDef::Triggered(t) = &def
-            && matches!(t.trigger, antikythera_core::card::TriggerSpec::State(_))
-        {
-            return self
-                .err("a granted state trigger (\"when ...\" a condition holds) never fires");
-        }
-        Ok(def)
+        // A granted state trigger is checked from the time it is granted
+        // (`GameState::granted_state_triggers`; Olivia, Crimson Bride).
+        self.nested(|c| c.ability(a))
     }
 
     /// Something compiled inside an ability (a granted ability, a backup
