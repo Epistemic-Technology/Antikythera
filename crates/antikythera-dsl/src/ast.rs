@@ -576,6 +576,9 @@ pub enum CardWord {
     TheCard,
     /// "its".
     Its,
+    /// `mana value of that card short`: "its", where `its` alone isn't
+    /// the card (no reveal before it).
+    ItsShort,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -794,6 +797,9 @@ pub enum CountExpr {
         that: bool,
         spell: bool,
     },
+    /// `mana value of the spell`: "the spell's mana value", the triggering
+    /// spell's as `TriggerStat` with `spell` (Dovescape).
+    TheSpellStat(antikythera_core::card::Stat),
     /// `power of attached`: what the source enchants or equips, "its
     /// power".
     AttachedStat(antikythera_core::card::Stat),
@@ -804,6 +810,10 @@ pub enum CountExpr {
     /// printed noun; `mana value of its discarded card` prints "its mana
     /// value" (The Ancient One, after "When you discard a card this way").
     MovedStat {
+        /// After an effect's reveal (`reveal top card`), the revealed card
+        /// is that one, not a cost's (`CountExpr::CardStat` once compiled;
+        /// set by the parser, wording unchanged).
+        effect: bool,
         verb: antikythera_core::card::ThisWay,
         stat: antikythera_core::card::Stat,
         noun: String,
@@ -5154,6 +5164,11 @@ pub enum ThenWording {
     /// `prevent and { ... }`: joined to the prevention, "prevent that
     /// damage and put that many +1/+1 counters on him" (Anti-Venom).
     Joined,
+    /// `exile that card and { ... }`: joined, the dying card named "that
+    /// card" ("If a nontoken creature an opponent controls would die,
+    /// instead exile that card and create a 2/2 black Zombie creature
+    /// token.", Kalitas, Traitor of Ghet).
+    JoinedCard,
     /// `for each { ... }` after a created prevention: "For each 1 damage
     /// prevented this way, put a +1/+1 counter on that creature." (Test of
     /// Faith).
@@ -5356,6 +5371,9 @@ pub enum Affects {
     /// `creature dealt damage this way`: "a creature dealt damage this
     /// way", each permanent the resolution dealt damage to (CR 608.2c).
     DamagedThisWay,
+    /// `permanent dealt damage this way`: "a permanent dealt damage this
+    /// way" (Underworld Fires, Spikefield Hazard), the same permanents.
+    PermanentDamagedThisWay,
     /// `that player and permanent that player controls`: "that player or
     /// a permanent that player controls", the triggering player locked in
     /// as the effect is created (Lightning, Army of One).
@@ -6681,6 +6699,35 @@ pub enum Recipient {
     Those(Those),
 }
 
+/// How a delayed "dies this turn" trigger about a target names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DiesWord {
+    /// `when that creature dies this turn`: "When that creature dies this
+    /// turn".
+    #[default]
+    That,
+    /// `when creature dealt damage this way dies this turn`: "When a
+    /// creature dealt damage this way dies this turn" (Skeletonize), the
+    /// target dealt damage.
+    DamagedThisWay,
+    /// `when the permanent dies this turn`: "When the permanent you don't
+    /// control dies this turn" (Devouring Tendrils), the target by its
+    /// noun and controller.
+    The,
+}
+
+/// How "can't be regenerated" names what was destroyed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RegenNoun {
+    /// "It can't be regenerated."
+    #[default]
+    Pronoun,
+    /// "That creature can't be regenerated."
+    That,
+    /// "The creature can't be regenerated."
+    The,
+}
+
 #[derive(Clone, Eq, PartialEq, Debug)]
 #[allow(clippy::large_enum_variant)]
 pub enum Effect {
@@ -6718,6 +6765,11 @@ pub enum Effect {
         /// `without regeneration this way`: "Destroy target creature. A
         /// creature destroyed this way can't be regenerated." (Damn).
         this_way: bool,
+        /// `without regeneration that`: "That creature can't be
+        /// regenerated." (Nekrataal); `without regeneration the`: "The
+        /// creature can't be regenerated." (Mephitic Ooze). The same rule
+        /// as the pronoun.
+        named: RegenNoun,
     },
     GainLife {
         amount: Num,
@@ -8275,6 +8327,9 @@ pub enum Effect {
         /// `when it dies this turn`: the same, printed "When it dies this
         /// turn" (wording only).
         it: bool,
+        /// How a `when that creature dies this turn` names the target it
+        /// is about (wording only).
+        dies_word: DiesWord,
         /// `delayed target 1: { when ..., <effects> }; <more>`: a
         /// trigger-first body closed by braces, so the sentences after it
         /// are the spell's, not the delayed trigger's (wording only: both
@@ -9658,6 +9713,11 @@ pub enum ThisWayWording {
     /// `it put is Equipment`: "If it's an Equipment" (The Invincible Iron
     /// Man), the same check printed with "it".
     ItIs,
+    /// `that artifact is graveyarded this way`: "If that artifact is put
+    /// into a graveyard this way" (Tuktuk Scrapper, after "destroy target
+    /// artifact"): any card the resolution moved so, the target being
+    /// the only one; the noun as written.
+    ThatIs(String),
     /// `creature an opponent controls is excess damaged this way`: "If
     /// the creature the opponent controls is dealt excess damage this
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the

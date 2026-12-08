@@ -3834,8 +3834,13 @@ impl Compiler<'_> {
                 ..TurnCount::of(TurnEvent::Died, TurnWho::Anyone)
             }),
             A::GreatestPowerInGraveyard(f) => C::GreatestPowerInGraveyard(self.filter(f)),
-            A::TriggerStat { stat, .. } | A::DiedStat(stat) => C::TriggerStat(*stat),
+            A::TriggerStat { stat, .. } | A::DiedStat(stat) | A::TheSpellStat(stat) => {
+                C::TriggerStat(*stat)
+            }
             A::AttachedStat(stat) => C::AttachedStat(*stat),
+            A::MovedStat {
+                effect: true, stat, ..
+            } => C::CardStat(*stat),
             A::MovedStat { verb, stat, .. } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
@@ -8946,13 +8951,16 @@ impl Compiler<'_> {
                 CoreAffects::OtherThanTarget(self.filter(f), target_index(self.tmap, *i))
             }
             Affects::Chosen(f) => CoreAffects::Chosen(self.filter(f)),
-            Affects::DamagedThisWay => CoreAffects::DamagedThisWay,
+            Affects::DamagedThisWay | Affects::PermanentDamagedThisWay => {
+                CoreAffects::DamagedThisWay
+            }
             Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
             Affects::ThatPlayerAnd => CoreAffects::TriggerPlayerAnd,
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per replaced event
     fn replacement(&mut self, r: &Replacement) -> Result<ReplacementAbility, CompileError> {
         let replaces = match &r.event {
             Replaces::Damage {
@@ -9050,7 +9058,10 @@ impl Compiler<'_> {
             replacement,
             then: self.sentences(&r.then)?,
             condition: None,
-            joined: r.wording == crate::ast::ThenWording::Joined,
+            joined: matches!(
+                r.wording,
+                crate::ast::ThenWording::Joined | crate::ast::ThenWording::JoinedCard
+            ),
         })
     }
 
@@ -12071,6 +12082,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                         trigger_first: false,
                         this_turn: false,
                         it: false,
+                        dies_word: crate::ast::DiesWord::That,
                         closed: false,
                         own_targets: None,
                     },
