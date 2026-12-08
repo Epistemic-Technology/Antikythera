@@ -28051,6 +28051,40 @@ impl P {
                         cost.sac_also_part = true;
                         cost.order.push(CostItem::SacAlso);
                     }
+                    // `exile top 10 cards of library`.
+                    "exile"
+                        if self.word_at(1).as_deref() == Some("top")
+                            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+                            && matches!(self.word_at(3).as_deref(), Some("card" | "cards"))
+                            && self.word_at(4).as_deref() == Some("of")
+                            && self.word_at(5).as_deref() == Some("library") =>
+                    {
+                        self.pos += 2;
+                        cost.exile_top = self.count()?;
+                        self.pos += 3;
+                        cost.order.push(CostItem::ExileTop);
+                    }
+                    // `put 1 card from hand on top of library`.
+                    "put"
+                        if self.at_words(&[
+                            "put", "1", "card", "from", "hand", "on", "top", "of", "library",
+                        ]) || (matches!(self.peek_at(1), Some(Tok::Num(1)))
+                            && self.word_at(2).as_deref() == Some("card")
+                            && self.word_at(3).as_deref() == Some("from")
+                            && self.word_at(4).as_deref() == Some("hand")) =>
+                    {
+                        self.pos += 2;
+                        self.expect_words(&["card", "from", "hand", "on", "top", "of", "library"])?;
+                        cost.discard = 1;
+                        cost.hand_to_top = true;
+                        cost.order.push(CostItem::HandToTop);
+                    }
+                    // `put this on bottom of library`.
+                    "put" if self.at_words(&["put", "this", "on", "bottom", "of", "library"]) => {
+                        self.pos += 6;
+                        cost.bottom_this = true;
+                        cost.order.push(CostItem::BottomThis);
+                    }
                     // `mill 1 card`, `mill 4 cards` (CR 701.17a).
                     "mill" if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
                         self.pos += 1;

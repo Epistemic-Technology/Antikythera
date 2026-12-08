@@ -6298,6 +6298,21 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
             continue;
         }
         match item {
+            CostItem::ExileTop => parts.push(format!(
+                "Exile the top {} of your library",
+                if cost.exile_top == 1 {
+                    "card".to_string()
+                } else {
+                    format!("{} cards", count_words(Num::N(cost.exile_top), "a"))
+                }
+            )),
+            CostItem::HandToTop => {
+                parts.push("Put a card from your hand on top of your library".to_string());
+            }
+            CostItem::BottomThis => parts.push(format!(
+                "Put {} on the bottom of its owner's library",
+                ctx.source()
+            )),
             CostItem::Mill => {
                 if cost.mill > 0 {
                     parts.push(format!(

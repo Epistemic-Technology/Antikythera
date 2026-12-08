@@ -12231,6 +12231,19 @@ pub struct Cost {
     /// (`GameState::sac_also_picks`).
     #[serde(default)]
     pub sac_also: Option<Box<Vec<ObjFilter>>>,
+    /// "Exile the top ten cards of your library" (Arc-Slogger, CR 118.3):
+    /// payable only with that many cards in the library.
+    #[serde(default)]
+    pub exile_top: u32,
+    /// "Put a card from your hand on top of your library" (Leashling): the
+    /// `discard` cards go on top of the payer's library instead.
+    #[serde(default)]
+    pub hand_to_top: bool,
+    /// "Put this creature on the bottom of its owner's library"
+    /// (Timestream Navigator): the source, from the battlefield (CR
+    /// 401.1).
+    #[serde(default)]
+    pub bottom_this: bool,
 }
 
 /// One alternative of `Effect::UnlessPaysCost`: a cost paid by a player
@@ -12419,6 +12432,9 @@ impl Cost {
             untap: false,
             mill: 0,
             sac_also: None,
+            exile_top: 0,
+            hand_to_top: false,
+            bottom_this: false,
         }
     }
 

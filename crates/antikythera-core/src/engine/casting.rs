@@ -10165,7 +10165,10 @@ impl GameState {
                 self.move_object(s, Zone::Hand, false);
             }
         }
-        if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
+        if ab.cost.bottom_this && self.objects[sa.source].zone == Zone::Battlefield {
+            // "Put this creature on the bottom of its owner's library".
+            self.move_object(sa.source, Zone::Library, false);
+        } else if ab.cost.bottom_self && self.objects[sa.source].zone == Zone::Graveyard {
             // "Put this card from your graveyard on the bottom of your
             // library" (CR 401.1: the bottom).
             self.move_object(sa.source, Zone::Library, false);
@@ -11517,6 +11520,13 @@ impl GameState {
         if cost.mill > 0 {
             self.mill(p, cost.mill);
         }
+        // "Exile the top ten cards of your library".
+        for _ in 0..cost.exile_top {
+            let Some(top) = self.player(p).library.last().copied() else {
+                break;
+            };
+            self.move_object(top, Zone::Exile, true);
+        }
         // "Sacrifice a green creature, a white creature, and a blue
         // creature": the payer chooses one for each filter in turn among
         // those that leave the rest payable, then they are sacrificed
@@ -11746,7 +11756,12 @@ impl GameState {
         } else if cost.discard > 0
             && let Some(c) = discard
         {
-            self.discard_or_exile(p, c, cost.discard_exile);
+            if cost.hand_to_top {
+                // "Put a card from your hand on top of your library".
+                self.move_object(c, Zone::Library, true);
+            } else {
+                self.discard_or_exile(p, c, cost.discard_exile);
+            }
             // "Discard two cards": the card chosen with the action, then
             // the player's choice of each of the rest (CR 601.2h), asked
             // as the cost is paid; nothing is asked when every card that

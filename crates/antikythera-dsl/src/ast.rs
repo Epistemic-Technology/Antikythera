@@ -1586,6 +1586,15 @@ pub struct Cost {
     /// Sacrifice this land").
     pub sac_also: Vec<Filter>,
     pub sac_also_part: bool,
+    /// `exile top 10 cards of library`: "Exile the top ten cards of your
+    /// library".
+    pub exile_top: u32,
+    /// `put 1 card from hand on top of library` (with `discard` 1): "Put a
+    /// card from your hand on top of your library".
+    pub hand_to_top: bool,
+    /// `put this on bottom of library`: "Put this creature on the bottom
+    /// of its owner's library".
+    pub bottom_this: bool,
 }
 
 /// `behold Kithkin`: "behold a Kithkin" (CR 701.69a); `and exile`: "and
@@ -1715,6 +1724,12 @@ pub enum CostItem {
     RevealChosen,
     /// `mill 1 card`.
     Mill,
+    /// `exile top 10 cards of library`.
+    ExileTop,
+    /// `put 1 card from hand on top of library`.
+    HandToTop,
+    /// `put this on bottom of library`.
+    BottomThis,
     /// `sacrifice this` after a permanent part of another kind
     /// (`Cost::sac_also_part`).
     SacAlso,

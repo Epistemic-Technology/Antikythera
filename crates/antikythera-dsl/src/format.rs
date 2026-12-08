@@ -9606,6 +9606,13 @@ fn cost_text(c: &Cost) -> String {
             continue;
         }
         match item {
+            CostItem::ExileTop => parts.push(format!(
+                "exile top {} card{} of library",
+                c.exile_top,
+                if c.exile_top == 1 { "" } else { "s" }
+            )),
+            CostItem::HandToTop => parts.push("put 1 card from hand on top of library".to_string()),
+            CostItem::BottomThis => parts.push("put this on bottom of library".to_string()),
             CostItem::Mill => {
                 if c.mill > 0 {
                     parts.push(format!(

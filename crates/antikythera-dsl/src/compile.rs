@@ -4268,6 +4268,9 @@ impl Compiler<'_> {
                 Some(SacCost::Filter(f)) => Some(CoreSacCost::Filter(self.filter(f))),
             },
             mill: c.mill,
+            exile_top: c.exile_top,
+            hand_to_top: c.hand_to_top,
+            bottom_this: c.bottom_this,
             sac_also: (!c.sac_also.is_empty()).then(|| {
                 let first = match &c.sacrifice {
                     Some(SacCost::Filter(f)) if !c.sac_also_part => Some(self.filter(f)),

@@ -6614,6 +6614,7 @@ impl GameState {
             && (!c.forage || self.forage_payable(p, except))
             // "Mill a card" (CR 118.3): that many cards to mill.
             && (c.mill == 0 || self.player(p).library.len() >= c.mill as usize)
+            && (c.exile_top == 0 || self.player(p).library.len() >= c.exile_top as usize)
             && c.sac_also
                 .as_deref()
                 .is_none_or(|fs| self.sac_also_picks(p, fs, c, except).is_some())

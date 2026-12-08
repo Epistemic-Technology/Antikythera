@@ -610,7 +610,13 @@ much energy. `activated {3}, {T} or {U}, {T}: ...` ("{3}, {T} or {U},
 abilities with the same effects (`ability 2` in scenarios is the second
 cost). `morph return 2 Island you control` ("Morph—Return two Islands you
 control to their owner's hand.", Fathom Seer): the first chosen as it is
-turned face up, the rest as the cost is paid.
+turned face up, the rest as the cost is paid. `exile top 10 cards of
+library` ("Exile the top ten cards of your library", Arc-Slogger): payable
+only with that many cards there. `put 1 card from hand on top of library`
+("Put a card from your hand on top of your library", Leashling): the card
+is chosen like a discarded one (`discarding "Hill Giant"` in scenarios).
+`put this on bottom of library` ("Put this creature on the bottom of its
+owner's library", Timestream Navigator): the source, from the battlefield.
 
 ### Triggers
 
