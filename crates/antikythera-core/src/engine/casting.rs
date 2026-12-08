@@ -1308,24 +1308,33 @@ impl GameState {
             CountExpr::TimesKicked => self
                 .objects
                 .get(ctx.source)
-                .map(|o| o.cast)
-                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.cast))
-                .map_or(0, |c| c.kicks() as usize),
+                .map(|o| (o.cast, o.def))
+                .or_else(|| {
+                    self.lki
+                        .get(&ctx.source)
+                        .map(|l| (l.object.cast, l.object.def))
+                })
+                .map_or(0, |(c, d)| {
+                    c.times_kicked(self.pool.get(d).kicker2.is_some()) as usize
+                }),
             CountExpr::SpentTreasure => {
                 self.spent_on(ctx.source)
                     .count(crate::card::SpentKind::Treasure) as usize
             }
             CountExpr::SpentCave => usize::from(self.spent_on(ctx.source).cave),
+            CountExpr::SpentSnow => usize::from(self.spent_on(ctx.source).snow),
             CountExpr::SpentTotal => self
                 .spent_on(ctx.source)
                 .count(crate::card::SpentKind::Total) as usize,
             CountExpr::ThatSpellKicks => ctx.trigger_obj.map_or(0, |t| {
                 self.objects
                     .get(t)
-                    .map(|o| o.cast)
-                    .or_else(|| self.lki.get(&t).map(|l| l.object.cast))
+                    .map(|o| (o.cast, o.def))
+                    .or_else(|| self.lki.get(&t).map(|l| (l.object.cast, l.object.def)))
                     // A single kicker sets only `kicked` (CR 702.33d).
-                    .map_or(0, |c| c.kicks().max(u32::from(c.kicked())) as usize)
+                    .map_or(0, |(c, d)| {
+                        c.times_kicked(self.pool.get(d).kicker2.is_some()) as usize
+                    })
             }),
             CountExpr::ThatSpellSpent => ctx.trigger_obj.map_or(0, |t| {
                 self.spent_on(t).count(crate::card::SpentKind::Total) as usize
@@ -6818,7 +6827,8 @@ impl GameState {
         let Some(k) = &def.kicker else {
             return false;
         };
-        if o.cast.flashback() {
+        // Two kickers are chosen together (`kicker2_options`).
+        if o.cast.flashback() || def.kicker2.is_some() {
             return false;
         }
         // "Kicker—Sacrifice two lands.": enough to sacrifice (or return),
@@ -7088,6 +7098,36 @@ impl GameState {
         }
         self.emit(Event::Transformed { obj: id });
         true
+    }
+
+    /// "Kicker {R} and/or {W}" (CR 702.33f): which of `spell`'s two
+    /// kickers its caster could pay on top of its cost, as kick counts (0
+    /// neither, 1 the first, 2 the second, 3 both); empty for a spell
+    /// without two kickers.
+    pub(super) fn kicker2_options(&self, spell: ObjId) -> Vec<u32> {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
+            return Vec::new();
+        };
+        if o.cast.flashback() {
+            return Vec::new();
+        }
+        let base = self.spell_requirements(spell, 0);
+        let mut out = vec![0];
+        for mask in 1..=3u32 {
+            let mut req = base.clone();
+            if mask & 1 != 0 {
+                req.add(&k1.requirements(0));
+            }
+            if mask & 2 != 0 {
+                req.add(&k2.requirements(0));
+            }
+            if self.kicked_payable(o.controller, spell, &req) {
+                out.push(mask);
+            }
+        }
+        out
     }
 
     /// How many times `spell`'s caster could pay its multikicker cost on
@@ -12011,6 +12051,13 @@ impl GameState {
             .is_some_and(|c| c.has_subtype(crate::card::Subtype::CAVE))
     }
 
+    /// Whether `id` is a snow permanent (CR 205.4g), for "{S} spent".
+    #[cold]
+    fn is_snow(&self, id: ObjId) -> bool {
+        self.characteristics(id)
+            .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow))
+    }
+
     /// Whether `id` is a Treasure (CR 111.10a), for "mana from a Treasure".
     #[cold]
     fn is_treasure(&self, id: ObjId) -> bool {
@@ -12048,6 +12095,17 @@ impl GameState {
                 .iter()
                 .copied()
                 .filter(|(id, _)| self.is_cave(*id))
+                .collect();
+            sources.retain(|e| !first.contains(e));
+            first.extend_from_slice(&sources);
+            sources = first;
+        }
+        if want.snow {
+            // Snow permanents first, so generic mana is paid with them.
+            let mut first: Sources = sources
+                .iter()
+                .copied()
+                .filter(|(id, _)| self.is_snow(*id))
                 .collect();
             sources.retain(|e| !first.contains(e));
             first.extend_from_slice(&sources);
@@ -12117,6 +12175,12 @@ impl GameState {
             && let Some(s) = &mut self.spending
         {
             s.cave = s.cave.saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
+        }
+        // CR 107.4h: mana a snow permanent made.
+        if self.is_snow(id)
+            && let Some(s) = &mut self.spending
+        {
+            s.snow = s.snow.saturating_add(u8::try_from(n).unwrap_or(u8::MAX));
         }
     }
 
@@ -23398,6 +23462,9 @@ impl GameState {
                     && o.zone == Zone::Battlefield
                 {
                     o.marks |= crate::state::OBJ_RENOWNED;
+                    // "As long as this creature is renowned" (Goblin Glory
+                    // Chaser).
+                    self.cbump();
                 }
             }
             Effect::BecomePrepared { what, on } => {

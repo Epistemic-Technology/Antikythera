@@ -2688,6 +2688,9 @@ pub enum CountExpr {
     /// The mana from Caves spent to cast the source ("for each mana from a
     /// Cave spent to cast it", Bat Colony).
     SpentCave,
+    /// "the amount of {S} spent to cast this spell" (CR 107.4h, 601.2h):
+    /// the mana snow permanents made while the source was paid for.
+    SpentSnow,
     /// "the amount of mana spent to cast it" (CR 601.2h): all the mana
     /// paid to cast the source, X included.
     SpentTotal,
@@ -3281,6 +3284,7 @@ impl CountExpr {
             | CountExpr::EnergyPaid
             | CountExpr::SpentTreasure
             | CountExpr::SpentCave
+            | CountExpr::SpentSnow
             | CountExpr::SpentTotal
             | CountExpr::ThatSpellSpent
             | CountExpr::ThatSpellKicks
@@ -4241,6 +4245,9 @@ pub enum StaticCondition {
     SourceEquipped,
     /// "as long as this creature is monstrous" (CR 701.37b).
     SourceMonstrous,
+    /// "as long as this creature is renowned", "if it's renowned" (CR
+    /// 702.112b).
+    SourceRenowned,
     /// "this creature is suspected" (`true`) or "it's not suspected" (CR
     /// 701.60).
     SourceSuspected(bool),
@@ -4526,6 +4533,16 @@ pub enum StaticCondition {
     /// it must hold for every object of the batch (`detect_triggers`
     /// drops the batch's trigger once one fails).
     NoManaSpent,
+    /// "Whenever a player casts a spell, if no mana was spent to cast it"
+    /// (Vexing Bauble), "if no colored mana was spent to cast it" (Void
+    /// Mirror, `colored`): the triggering spell had no (colored) mana
+    /// spent on it (CR 601.2h). `that` is wording only ("to cast that
+    /// spell"). While a card with it is in the game, every cast records
+    /// what was spent.
+    ThatNoneSpent {
+        colored: bool,
+        that: bool,
+    },
     /// "If X is 10 or more", "if X is 2 or less" (`at_least` false): X of
     /// the resolving spell or ability (CR 107.3), as its other X effects
     /// read it; elsewhere (a permanent's "enters tapped" replacement), X
@@ -4537,6 +4554,10 @@ pub enum StaticCondition {
     /// "If the gift wasn't promised" (CR 702.174; a promised gift is the
     /// kicker flag): the source wasn't kicked.
     NotKicked,
+    /// Two kickers (CR 702.33f, `CardDef::kicker2`): "if it was kicked
+    /// with its {R} kicker" (0 the first, 1 the second), "if it was kicked
+    /// twice" (2, both).
+    KickedWith(u8),
     /// "Whenever you cast a spell, if that spell was kicked" (CR
     /// 702.33d): the spell that triggered the ability was kicked.
     ThatKicked,
@@ -4557,6 +4578,15 @@ pub enum StaticCondition {
     /// "if its prowl cost was paid", "if this spell's prowl cost was paid"
     /// (CR 702.76a).
     ProwlPaid,
+    /// "if its surge cost was paid", "If this spell's madness cost was
+    /// paid", "If the {1}{B} cost was paid", "If this spell was foretold"
+    /// (CR 118.9, 702.35, 702.117, 702.137, 702.143, 702.173): the
+    /// source was cast for that cost (kept by the permanent). `this` is
+    /// wording only: "this creature's spectacle cost".
+    AltPaid {
+        kind: PaidCost,
+        this: bool,
+    },
     /// "If death gets more votes" (CR 701.38): the resolution's vote gave
     /// its `index`th choice more votes than any other; with `ties`, "or
     /// the vote is tied", at least as many. Judged only by an
@@ -4757,6 +4787,25 @@ impl StaticCondition {
     }
 }
 
+/// The cost a `StaticCondition::AltPaid` asks about. The first five are
+/// the card's alternative cost (`CardDef::alt_cost`, CR 118.9), named
+/// as its keyword or its mana; the others their own ways of casting.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum PaidCost {
+    Surge,
+    Spectacle,
+    Freerunning,
+    /// "If the {1}{B} cost was paid" (the Masteries).
+    Mana,
+    /// "If the alternative cost was paid".
+    Alternative,
+    Madness,
+    /// "If this spell was foretold" (cast for its foretell cost).
+    Foretold,
+    /// "if it escaped" (CR 702.138c).
+    Escaped,
+}
+
 /// What a "mana spent to cast" condition or count looks at (CR 601.2h).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum SpentKind {
@@ -4767,6 +4816,15 @@ pub enum SpentKind {
     Treasure,
     /// Any mana.
     Total,
+    /// Mana a snow permanent made ("If {S} was spent to cast this
+    /// spell", CR 107.4h): its mana ability was activated while the spell
+    /// was being paid for.
+    Snow,
+    /// Colorless mana ("if {C} was spent to cast it", CR 106.1b).
+    Colorless,
+    /// Mana of any one color: the most of one color spent ("if at least
+    /// three mana of the same color was spent", adamant on an artifact).
+    SameColor,
 }
 
 /// What a definition's own text asks about the mana spent to cast it
@@ -4785,6 +4843,9 @@ pub struct SpentUse {
     pub converge: bool,
     /// "For each mana from a Cave spent": Caves first.
     pub cave: bool,
+    /// "If {S} was spent", "the amount of {S} spent": snow permanents
+    /// first.
+    pub snow: bool,
     /// Anything is read, so the cast records what was spent.
     pub record: bool,
 }
@@ -13790,6 +13851,12 @@ pub struct CardDef {
     /// Kicker (CR 702.33): an optional additional mana cost chosen as the
     /// spell is cast.
     pub kicker: Option<Box<ManaCost>>,
+    /// The second of two kicker costs ("Kicker {R} and/or {W}", CR
+    /// 702.33f): either, both or neither may be paid. The cast's kick
+    /// count (`CastInfo::kicks`) then holds which were paid: 1 the first,
+    /// 2 the second, 3 both (`CastInfo::times_kicked`).
+    #[serde(default)]
+    pub kicker2: Option<Box<ManaCost>>,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -16103,6 +16170,7 @@ impl CardPool {
             matches!(
                 self.condition(i),
                 StaticCondition::ManaSpent { that: true, .. }
+                    | StaticCondition::ThatNoneSpent { .. }
             )
         };
         abilities.iter().any(|a| {
@@ -16152,7 +16220,8 @@ impl CardPool {
                         *w = (*w).max(at_least);
                     }
                     SpentKind::Treasure => out.treasure = out.treasure.max(1),
-                    SpentKind::Total => {}
+                    SpentKind::Snow => out.snow = true,
+                    SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
                 }
             }
         };
@@ -16217,6 +16286,10 @@ impl CardPool {
                 CountExpr::SpentCave => {
                     out.record = true;
                     out.cave = true;
+                }
+                CountExpr::SpentSnow => {
+                    out.record = true;
+                    out.snow = true;
                 }
                 CountExpr::SpentTotal => out.record = true,
                 _ => {}
@@ -17224,6 +17297,7 @@ impl Builder {
             except_flags: DefFlags::default(),
             additional: Cost::default(),
             kicker: None,
+            kicker2: None,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -17445,6 +17519,12 @@ impl Builder {
     #[must_use]
     pub fn kicker(mut self, cost: ManaCost) -> Self {
         self.0.kicker = Some(Box::new(cost));
+        self
+    }
+
+    /// "Kicker {R} and/or {W}": the second kicker (CR 702.33f).
+    pub fn kicker2(mut self, cost: ManaCost) -> Self {
+        self.0.kicker2 = Some(Box::new(cost));
         self
     }
 

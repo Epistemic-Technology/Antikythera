@@ -1464,6 +1464,7 @@ impl P {
             cast_only: None,
             cast_only_cant: false,
             kicker: None,
+            kicker2: None,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -1743,6 +1744,10 @@ impl P {
                     card.kicker_cost = Some(self.cost()?);
                 } else {
                     card.kicker = Some(k);
+                    // "Kicker {R} and/or {W}" (CR 702.33f).
+                    if self.eat_word("and") {
+                        card.kicker2 = Some(self.mana_cost()?);
+                    }
                 }
                 self.end_stmt()
             }
@@ -6863,6 +6868,23 @@ impl P {
         }
         if matches!(self.peek(), Some(Tok::Sym(_))) {
             let cost = self.mana_cost()?;
+            // `spent {S}` ("{S} was spent to cast this spell", CR 107.4h),
+            // `spent {C}` ("{C} was spent to cast it").
+            for (sym, kind) in [
+                (antikythera_core::mana::ManaSymbol::Snow, SpentKind::Snow),
+                (
+                    antikythera_core::mana::ManaSymbol::Colorless,
+                    SpentKind::Colorless,
+                ),
+            ] {
+                if !cost.symbols().is_empty() && cost.symbols().iter().all(|s| *s == sym) {
+                    return Ok(StaticCond::ManaSpent {
+                        kind,
+                        at_least: u8::try_from(cost.symbols().len()).unwrap_or(u8::MAX),
+                        that: false,
+                    });
+                }
+            }
             let colors = cost.colors();
             let mut it = colors.iter();
             let (Some(c), None) = (it.next(), it.next()) else {
@@ -6887,6 +6909,14 @@ impl P {
         if self.eat_word("mana") {
             return Ok(StaticCond::ManaSpent {
                 kind: SpentKind::Total,
+                at_least: n,
+                that: false,
+            });
+        }
+        // `spent 3 same`: "at least three mana of the same color".
+        if self.eat_word("same") {
+            return Ok(StaticCond::ManaSpent {
+                kind: SpentKind::SameColor,
                 at_least: n,
                 that: false,
             });
@@ -7781,6 +7811,30 @@ impl P {
         if self.eat_word("beheld") {
             return Ok(StaticCond::Beheld);
         }
+        // `no mana spent it`, `no colored mana spent that spell`: the
+        // triggering spell's (Vexing Bauble, Void Mirror).
+        for colored in [false, true] {
+            let head: &[&str] = if colored {
+                &["no", "colored", "mana", "spent"]
+            } else {
+                &["no", "mana", "spent"]
+            };
+            let n = head.len();
+            let that = if self.at_words(head) && self.word_at(n).as_deref() == Some("it") {
+                Some(false)
+            } else if self.at_words(head)
+                && self.word_at(n).as_deref() == Some("that")
+                && self.word_at(n + 1).as_deref() == Some("spell")
+            {
+                Some(true)
+            } else {
+                None
+            };
+            if let Some(that) = that {
+                self.pos += n + if that { 2 } else { 1 };
+                return Ok(StaticCond::ThatNoneSpent { colored, that });
+            }
+        }
         if self.eat_words(&["no", "mana", "spent"]) {
             return Ok(StaticCond::NoManaSpent);
         }
@@ -7807,6 +7861,13 @@ impl P {
         }
         if self.eat_words(&["that", "spell", "kicked"]) {
             return Ok(StaticCond::ThatKicked);
+        }
+        // Two kickers (CR 702.33f): `kicked first` ("if it was kicked
+        // with its {R} kicker"), `kicked second`, `kicked twice`.
+        for (i, w) in ["first", "second", "twice"].iter().enumerate() {
+            if self.eat_words(&["kicked", w]) {
+                return Ok(StaticCond::KickedWith(u8::try_from(i).unwrap_or(0)));
+            }
         }
         if self.at_word("kicked") && self.word_at(1).as_deref() != Some("with") {
             self.pos += 1;
@@ -7850,6 +7911,47 @@ impl P {
         }
         if self.eat_words(&["prowl", "paid"]) {
             return Ok(StaticCond::ProwlPaid);
+        }
+        {
+            use antikythera_core::card::PaidCost;
+            let this = self.at_word("this")
+                && matches!(
+                    self.word_at(1).as_deref(),
+                    Some("surge" | "spectacle" | "freerunning" | "madness")
+                )
+                && self.word_at(2).as_deref() == Some("paid");
+            if this {
+                self.pos += 1;
+            }
+            for (w, kind) in [
+                ("surge", PaidCost::Surge),
+                ("spectacle", PaidCost::Spectacle),
+                ("freerunning", PaidCost::Freerunning),
+                ("madness", PaidCost::Madness),
+                ("alternative", PaidCost::Alternative),
+            ] {
+                if self.eat_words(&[w, "paid"]) {
+                    return Ok(StaticCond::AltPaid { kind, this });
+                }
+            }
+            if self.eat_words(&["alt", "cost", "paid"]) {
+                return Ok(StaticCond::AltPaid {
+                    kind: PaidCost::Mana,
+                    this: false,
+                });
+            }
+            if self.eat_word("foretold") {
+                return Ok(StaticCond::AltPaid {
+                    kind: PaidCost::Foretold,
+                    this: false,
+                });
+            }
+            if self.eat_word("escaped") {
+                return Ok(StaticCond::AltPaid {
+                    kind: PaidCost::Escaped,
+                    this: false,
+                });
+            }
         }
         // CR 701.38: `more votes for death [or tied]`.
         if self.eat_words(&["more", "votes", "for"]) {
@@ -8127,6 +8229,9 @@ impl P {
         }
         if self.eat_word("monstrous") {
             return Ok(StaticCond::Monstrous);
+        }
+        if self.eat_word("renowned") {
+            return Ok(StaticCond::Renowned);
         }
         if self.eat_word("suspected") {
             return Ok(StaticCond::Suspected(true));
@@ -9786,6 +9891,7 @@ impl P {
             return true;
         }
         self.at_words(&["an", "opponent", "gains", "control"])
+            || self.at_words(&["an", "opponent", "draws"])
             || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
@@ -21483,6 +21589,9 @@ impl P {
         if self.eat_words(&["cave", "spent"]) {
             return Ok(CountExpr::SpentCave);
         }
+        if self.eat_words(&["snow", "spent"]) {
+            return Ok(CountExpr::SpentSnow);
+        }
         if self.eat_word("andor") {
             return Ok(CountExpr::AndOr(Box::new(self.count_expr()?)));
         }
@@ -23021,7 +23130,11 @@ impl P {
             return Ok(Recipient::ThatOpponent(self.targets.len() - 1));
         }
         // "An opponent gains control of this artifact."
-        if self.at_words(&["an", "opponent", "gains", "control"]) {
+        // "If the {1}{B} cost was paid, an opponent draws a card."
+        // (Baleful Mastery).
+        if self.at_words(&["an", "opponent", "gains", "control"])
+            || self.at_words(&["an", "opponent", "draws"])
+        {
             self.pos += 2;
             return Ok(Recipient::AnOpponent);
         }
@@ -27830,7 +27943,13 @@ impl P {
         if self.eat_words(&["no", "creatures", "are", "on", "the", "battlefield"]) {
             return Ok(Condition::NoCreatures);
         }
-        if self.eat_word("kicked") {
+        if self.at_word("kicked")
+            && !matches!(
+                self.word_at(1).as_deref(),
+                Some("first" | "second" | "twice")
+            )
+        {
+            self.pos += 1;
             return Ok(Condition::Kicked);
         }
         if self.eat_words(&["echo", "due"]) {

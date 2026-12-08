@@ -8215,6 +8215,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             }
             return format!("the amount of mana spent to cast {it}");
         }
+        // "where X is the amount of {S} spent to cast this spell" (Graven
+        // Lore), "Add {C} for each {S} spent to cast this spell" (Tundra
+        // Fumarole).
+        CountExpr::SpentSnow => {
+            if each {
+                return "for each {S} spent to cast this spell".to_string();
+            }
+            return "the amount of {S} spent to cast this spell".to_string();
+        }
         // "for each mana from a Cave spent to cast it" (Bat Colony).
         CountExpr::SpentCave => {
             let it = if is_instant_or_sorcery(card) {
@@ -30033,6 +30042,53 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::ProwlPaid if is_spell(card) => "this spell's prowl cost was paid".to_string(),
         StaticCond::ProwlPaid => "its prowl cost was paid".to_string(),
+        StaticCond::KickedWith(2) => "it was kicked twice".to_string(),
+        StaticCond::KickedWith(i) => {
+            let k = if *i == 0 {
+                card.kicker.as_ref()
+            } else {
+                card.kicker2.as_ref()
+            };
+            format!(
+                "it was kicked with its {} kicker",
+                k.map(ToString::to_string).unwrap_or_default()
+            )
+        }
+        StaticCond::ThatNoneSpent { colored, that } => format!(
+            "no {}mana was spent to cast {}",
+            if *colored { "colored " } else { "" },
+            if *that { "that spell" } else { "it" }
+        ),
+        StaticCond::AltPaid { kind, this } => {
+            use antikythera_core::card::PaidCost;
+            let word = match kind {
+                PaidCost::Surge => "surge",
+                PaidCost::Spectacle => "spectacle",
+                PaidCost::Freerunning => "freerunning",
+                PaidCost::Madness => "madness",
+                PaidCost::Mana => {
+                    let mana = card
+                        .alt_cost
+                        .as_ref()
+                        .map(|a| a.cost.mana.to_string())
+                        .unwrap_or_default();
+                    return format!("the {mana} cost was paid");
+                }
+                PaidCost::Alternative => return "the alternative cost was paid".to_string(),
+                PaidCost::Foretold if is_spell(card) => {
+                    return "this spell was foretold".to_string();
+                }
+                PaidCost::Foretold => return "it was foretold".to_string(),
+                PaidCost::Escaped => return "it escaped".to_string(),
+            };
+            if *this {
+                format!("{}'s {word} cost was paid", this_ref(card))
+            } else if is_spell(card) {
+                format!("this spell's {word} cost was paid")
+            } else {
+                format!("its {word} cost was paid")
+            }
+        }
         StaticCond::MayhemPaid if is_spell(card) => "this spell's mayhem cost was paid".to_string(),
         StaticCond::MayhemPaid => "its mayhem cost was paid".to_string(),
         StaticCond::SneakPaidThisTurn(p) => format!(
@@ -30081,6 +30137,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     color_name(*c)
                 ),
                 SpentKind::Treasure => "mana from a Treasure".to_string(),
+                SpentKind::Snow => "{S}".repeat(*at_least as usize),
+                SpentKind::Colorless => "{C}".repeat(*at_least as usize),
+                SpentKind::SameColor => format!(
+                    "at least {} mana of the same color",
+                    count_words(Num::N(u32::from(*at_least)), "one")
+                ),
                 SpentKind::Total => format!(
                     "at least {} mana",
                     count_words(Num::N(u32::from(*at_least)), "one")
@@ -30090,7 +30152,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 "{what} was spent to cast {}",
                 if *that {
                     "that spell"
-                } else if is_instant_or_sorcery(card) {
+                } else if is_instant_or_sorcery(card) || *kind == SpentKind::Snow {
+                    // "If {S} was spent to cast this spell, ..." (Berg
+                    // Strider, a creature).
                     "this spell"
                 } else {
                     "it"
@@ -30199,6 +30263,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         // "if he's equipped" (Whiplash).
         StaticCond::Equipped => format!("{}'s equipped", it_subj(card)),
         StaticCond::Monstrous => "it's monstrous".to_string(),
+        StaticCond::Renowned => "it's renowned".to_string(),
         StaticCond::Suspected(true) => "it's suspected".to_string(),
         StaticCond::Suspected(false) => "it's not suspected".to_string(),
         StaticCond::OpponentLifeAtMost(n) => format!("an opponent has {n} or less life"),
@@ -30884,6 +30949,7 @@ fn about_source(c: &StaticCond) -> bool {
             | StaticCond::Enchanted
             | StaticCond::Equipped
             | StaticCond::Monstrous
+            | StaticCond::Renowned
             | StaticCond::Suspected(_)
             | StaticCond::Is(_)
             | StaticCond::IsntToken
@@ -32068,7 +32134,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // "Whenever this creature deals combat damage to a
                     // player, if this creature is monstrous, ..." (Polis
                     // Crusher): Oracle never says "if it's monstrous".
-                    let first_name = (!ctx.source_mentioned && *c == StaticCond::Equipped
+                    let first_name = (!ctx.source_mentioned
+                        && matches!(c, StaticCond::Equipped | StaticCond::Renowned)
                         || *c == StaticCond::Monstrous)
                         && cond.starts_with("it's ");
                     if first_name {
@@ -32121,7 +32188,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         || attacked
                         || names_source
                         || (has_keyword && matches!(c, StaticCond::Is(_)))
-                        || first_name
+                        // "if this creature is renowned, this creature
+                        // deals 2 damage" (Scab-Clan Berserker).
+                        || first_name && *c != StaticCond::Renowned
                         || isnt_named
                         || matches!(c, StaticCond::And(_, b)
                             if matches!(**b, StaticCond::SourceLacksCounter(_)))
@@ -32145,6 +32214,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 // "if this creature wasn't kicked,
                                 // sacrifice it" (Skizzik).
                                 | StaticCond::NotKicked
+                                // "if it was kicked with its {R} kicker,
+                                // it deals 2 damage" (Thornscape
+                                // Battlemage), "if its surge cost was
+                                // paid, it deals 3 damage" (Tyrant of
+                                // Valakut).
+                                | StaticCond::KickedWith(_)
+                                | StaticCond::AltPaid { .. }
                                 | StaticCond::AttackedOrBlocked
                                 | StaticCond::SourceHistory { .. }
                         );
@@ -35040,7 +35116,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.extend(cast_only_text(card));
     }
     if let Some(k) = &card.kicker {
-        lines.push(format!("Kicker {k}"));
+        match &card.kicker2 {
+            // CR 702.33f.
+            Some(k2) => lines.push(format!("Kicker {k} and/or {k2}")),
+            None => lines.push(format!("Kicker {k}")),
+        }
     }
     // "Kicker—Sacrifice two lands." (CR 702.33a).
     if let Some(c) = &card.kicker_cost {

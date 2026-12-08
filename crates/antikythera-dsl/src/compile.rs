@@ -1524,6 +1524,9 @@ impl Compiler<'_> {
         if let Some(k) = &card.kicker {
             b = b.kicker(k.clone());
         }
+        if let Some(k) = &card.kicker2 {
+            b = b.kicker2(k.clone());
+        }
         if let Some(c) = &card.kicker_cost {
             if card.additional.is_some() || card.kicker.is_some() || c.tap {
                 return self.err(
@@ -3149,6 +3152,7 @@ impl Compiler<'_> {
             StaticCond::Enchanted => StaticCondition::SourceEnchanted,
             StaticCond::Equipped => StaticCondition::SourceEquipped,
             StaticCond::Monstrous => StaticCondition::SourceMonstrous,
+            StaticCond::Renowned => StaticCondition::SourceRenowned,
             StaticCond::Suspected(b) => StaticCondition::SourceSuspected(*b),
             StaticCond::OpponentLifeAtMost(n) => StaticCondition::OpponentLifeAtMost(*n),
             StaticCond::UnspentMana(n) => StaticCondition::UnspentMana(*n),
@@ -3347,6 +3351,15 @@ impl Compiler<'_> {
             StaticCond::SneakPaidThisTurn(p) => StaticCondition::SneakPaidThisTurn(*p),
             StaticCond::MayhemPaid => StaticCondition::MayhemPaid,
             StaticCond::ProwlPaid => StaticCondition::ProwlPaid,
+            StaticCond::KickedWith(i) => StaticCondition::KickedWith(*i),
+            StaticCond::ThatNoneSpent { colored, that } => StaticCondition::ThatNoneSpent {
+                colored: *colored,
+                that: *that,
+            },
+            StaticCond::AltPaid { kind, this } => StaticCondition::AltPaid {
+                kind: *kind,
+                this: *this,
+            },
             StaticCond::MoreVotes { index, ties, .. } => StaticCondition::MoreVotes {
                 index: *index,
                 ties: *ties,
@@ -3848,6 +3861,7 @@ impl Compiler<'_> {
             A::EnergyPaid => C::EnergyPaid,
             A::SpentTreasure => C::SpentTreasure,
             A::SpentCave => C::SpentCave,
+            A::SpentSnow => C::SpentSnow,
             A::CardsInOpponentsGraveyards(f) => {
                 C::CardsInOpponentsGraveyards(f.as_ref().map(|f| self.filter(f)))
             }

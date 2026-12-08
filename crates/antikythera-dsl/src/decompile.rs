@@ -247,6 +247,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .as_deref()
             .filter(|_| def.kicker_cost.is_none())
             .cloned(),
+        kicker2: def.kicker2.as_deref().cloned(),
         kicker_cost: def.kicker_cost.as_deref().map(|c| d.cost(c)),
         kicker_targets: def.kicker_targets,
         flashback: def
@@ -851,6 +852,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceEnchanted => StaticCond::Enchanted,
             StaticCondition::SourceEquipped => StaticCond::Equipped,
             StaticCondition::SourceMonstrous => StaticCond::Monstrous,
+            StaticCondition::SourceRenowned => StaticCond::Renowned,
             StaticCondition::SourceSuspected(b) => StaticCond::Suspected(*b),
             StaticCondition::OpponentLifeAtMost(n) => StaticCond::OpponentLifeAtMost(*n),
             StaticCondition::UnspentMana(n) => StaticCond::UnspentMana(*n),
@@ -983,6 +985,15 @@ impl Decompiler<'_> {
             StaticCondition::SneakPaidThisTurn(p) => StaticCond::SneakPaidThisTurn(*p),
             StaticCondition::MayhemPaid => StaticCond::MayhemPaid,
             StaticCondition::ProwlPaid => StaticCond::ProwlPaid,
+            StaticCondition::KickedWith(i) => StaticCond::KickedWith(*i),
+            StaticCondition::ThatNoneSpent { colored, that } => StaticCond::ThatNoneSpent {
+                colored: *colored,
+                that: *that,
+            },
+            StaticCondition::AltPaid { kind, this } => StaticCond::AltPaid {
+                kind: *kind,
+                this: *this,
+            },
             StaticCondition::MoreVotes { .. } => unreachable!("a vote's words are the card's"),
             StaticCondition::WebSlung(p) => StaticCond::WebSlung(*p),
             StaticCondition::OptionalCostPaid => StaticCond::EvidenceCollected,
