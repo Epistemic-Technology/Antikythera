@@ -6905,6 +6905,9 @@ impl GameState {
                     self.characteristics_or_lki(t)
                         .is_some_and(|ch| f.matches(t, c, &ch, Some(source), Some(you)))
                 })
+                // "if it has one or more oil counters on it": its state,
+                // while it's there.
+                && (f.status.counter.is_none() || self.status_ok(f, t))
             });
         }
         // "if it's attached to a creature you control" (the triggering

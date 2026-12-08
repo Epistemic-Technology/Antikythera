@@ -7872,6 +7872,7 @@ fn filter_one(f: &Filter) -> String {
             match r {
                 crate::ast::CombatRef::BlockingThis => "blocking this",
                 crate::ast::CombatRef::BlockingIt => "blocking it",
+                crate::ast::CombatRef::ThatsBlockingIt => "that's blocking it",
                 crate::ast::CombatRef::BlockedByThis => "blocked by this",
                 crate::ast::CombatRef::BlockedByIt => "blocked by it",
                 crate::ast::CombatRef::BlockingOrBlockedByThis => "blocking or blocked by this",
@@ -8489,7 +8490,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             }
             | Trigger::BecomesLevel(_)
             | Trigger::Dies(TriggerObj::This)
-            | Trigger::DiesOrExiled(TriggerObj::This)
+            | Trigger::DiesOrExiled(TriggerObj::This, _)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::LosesControl(TriggerObj::This)
             | Trigger::ChosenLeaves
@@ -8522,6 +8523,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::ThisToGraveyard
             | Trigger::ThisToGraveyardFrom { .. }
     ) || matches!(t, Trigger::Either(a, _) if natural_when(a))
+        || matches!(t, Trigger::EitherOr(a, _) if natural_when(a))
         || matches!(
             t,
             Trigger::Or {
@@ -8775,6 +8777,19 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, next).replacen("whenever", "when next", 1),
         Trigger::Batch(inner) => match &**inner {
+            Trigger::Discards { whose, filter: f } => format!(
+                "whenever {} one or more {} cards",
+                discards_words(*whose),
+                filter(f)
+            ),
+            Trigger::CountersPut {
+                obj: TriggerObj::Filter(f),
+                kind,
+            } => format!(
+                "whenever one or more {} counters put on one or more {}",
+                kind.name(),
+                filter(f)
+            ),
             Trigger::PutIntoGraveyard(f) => format!(
                 "whenever one or more {} card put into your graveyard from anywhere",
                 card_filter_words(f)
@@ -8837,6 +8852,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 obj,
                 kind: CounterKind::Any,
             } => format!("whenever counter put on {}", trigger_obj(obj)),
+            Trigger::CountersPut { obj, kind } => {
+                format!("whenever {} counter put on {}", kind.name(), trigger_obj(obj))
+            }
             t => unreachable!("no per-object form of {t:?}"),
         },
         Trigger::State(c) => format!("when {}", static_cond(c)),
@@ -8856,8 +8874,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::EachPlayersEndStep => "at beginning of each player's end step".to_string(),
         Trigger::EachPlayersCombat => "at beginning of each player's combat".to_string(),
-        Trigger::DiesOrExiled(o) => {
-            format!("whenever {} dies or is put into exile", trigger_obj(o))
+        Trigger::DiesOrExiled(o, from_bf) => {
+            format!(
+                "whenever {} dies or is put into exile{}",
+                trigger_obj(o),
+                if *from_bf { " from battlefield" } else { "" }
+            )
         }
         Trigger::EveryStep(step) => {
             let w = match step {
@@ -8962,9 +8984,27 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::BlockPair {
             obj,
             other,
+            other_first: true,
+            ..
+        } => {
+            let f = filter(other);
+            let a = if f.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                "an"
+            } else {
+                "a"
+            };
+            format!(
+                "whenever {a} {f} blocks or becomes blocked by {}",
+                trigger_obj(obj)
+            )
+        }
+        Trigger::BlockPair {
+            obj,
+            other,
             blocks,
             blocked,
             any,
+            ..
         } => block_pair_text(obj, other, *blocks, *blocked, *any),
         Trigger::AttacksOrBlocks(o) => format!("whenever {} attacks or blocks", trigger_obj(o)),
         Trigger::Leaves(o) => format!("whenever {} leaves the battlefield", trigger_obj(o)),
@@ -9307,6 +9347,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::CastThis { or_cycle: true } => "when you cast or cycle this".to_string(),
         Trigger::CastsNth { whose, nth } => format!("whenever {}", spell_ordinal(*nth, *whose)),
         Trigger::Either(a, b) => format!("{} and {}", trigger_text(a, next), trigger_text(b, next)),
+        Trigger::EitherOr(a, b) => format!("{} or {}", trigger_text(a, next), trigger_text(b, next)),
         Trigger::Or {
             first,
             second,
@@ -11421,6 +11462,20 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::OutstatsThat) => {
                     head.push_str(" if that creature power or toughness greater than this");
+                    None
+                }
+                Some(crate::ast::TrigCond::ItIs(i)) => {
+                    match i {
+                        crate::ast::ItIs::Filter(f) => {
+                            let _ = write!(head, " if it's {}", filter(f));
+                        }
+                        crate::ast::ItIs::Pt(p, t) => {
+                            let _ = write!(head, " if that creature is {p}/{t}");
+                        }
+                        crate::ast::ItIs::HasCounters(k) => {
+                            let _ = write!(head, " if it has one or more {} counters", k.name());
+                        }
+                    }
                     None
                 }
                 Some(crate::ast::TrigCond::InGraveyard) => {

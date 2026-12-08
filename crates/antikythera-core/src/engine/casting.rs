@@ -19337,10 +19337,17 @@ impl GameState {
                     };
                     // "Put target exiled card with warp on the bottom of its
                     // owner's library": a target card in exile.
+                    // "When God-Eternal Oketra dies or is put into exile from
+                    // the battlefield, you may put it into its owner's
+                    // library third from the top": the source, followed from
+                    // the battlefield into exile.
                     if !self.objects.get(id).is_some_and(|o| {
                         matches!(o.zone, Zone::Battlefield | Zone::Graveyard | Zone::Stack)
                             || (o.zone == Zone::Exile
-                                && matches!(what, crate::card::Recipient::Target(_)))
+                                && (matches!(what, crate::card::Recipient::Target(_))
+                                    || (*what == crate::card::Recipient::Source
+                                        && self.current_object_from_battlefield(ctx.source)
+                                            == Some(id))))
                     }) {
                         continue;
                     }

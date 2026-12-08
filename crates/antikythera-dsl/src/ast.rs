@@ -2217,6 +2217,9 @@ pub enum CombatRef {
     BlockingThis,
     /// `blocking it`: "blocking it" (the source, named before).
     BlockingIt,
+    /// `that's blocking it`: "that's blocking it" (Arc Spitter, Labyrinth
+    /// Raptor; the same as `blocking it`).
+    ThatsBlockingIt,
     /// `blocked by this`: "this creature is blocking".
     BlockedByThis,
     /// `blocked by it`: "it's blocking".
@@ -3363,6 +3366,12 @@ pub enum TrigCond {
     /// toughness is greater than this creature's toughness" (Sharp-Eyed
     /// Rookie).
     Outstats,
+    /// An intervening "if" on the triggering object as it is
+    /// (`StaticCondition::TriggerIs`): `if it's creature` ("if it's a
+    /// creature", Trail of Mystery), `if that creature is 1/1` (Sigil
+    /// Captain), `if it has one or more oil counters` ("if it has one or
+    /// more oil counters on it", Ichorplate Golem).
+    ItIs(ItIs),
     /// `if that creature power or toughness greater than this`: the same,
     /// printed "if that creature has greater power or toughness than this
     /// creature" (Evolving Adaptive; evolve's reminder wording).
@@ -3380,6 +3389,17 @@ pub enum TrigCond {
         /// is, an attacker (Writ of Passage); wording only.
         present: bool,
     },
+}
+
+/// What `TrigCond::ItIs` asks of the triggering object.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub enum ItIs {
+    /// `if it's <filter>`.
+    Filter(Box<Filter>),
+    /// `if that creature is 1/1`.
+    Pt(i16, i16),
+    /// `if it has one or more <kind> counters`.
+    HasCounters(CounterKind),
 }
 
 /// What `TrigCond::ItsStat` compares.
@@ -5554,8 +5574,10 @@ pub enum Trigger {
     Enters(TriggerObj),
     Dies(TriggerObj),
     /// `when enchanted dies or is put into exile`: leaves the battlefield
-    /// for a graveyard or exile.
-    DiesOrExiled(TriggerObj),
+    /// for a graveyard or exile. `when this dies or is put into exile from
+    /// battlefield` prints "... is put into exile from the battlefield"
+    /// (the God-Eternals; wording only, the bool).
+    DiesOrExiled(TriggerObj, bool),
     /// `at beginning of every upkeep`: "At the beginning of each upkeep"
     /// (each player's, worded without "player's", as werewolves are).
     EveryStep(Step),
@@ -5650,6 +5672,11 @@ pub enum Trigger {
         blocked: bool,
         /// `... by one or more Orc`: once, not once per pair.
         any: bool,
+        /// `whenever a creature with deathtouch blocks or becomes blocked
+        /// by this`: the other creature named first ("Whenever a creature
+        /// with deathtouch blocks or becomes blocked by this creature",
+        /// Mirror Shield); wording only.
+        other_first: bool,
     },
     /// `whenever this attacks or blocks`.
     AttacksOrBlocks(TriggerObj),
@@ -5931,6 +5958,12 @@ pub enum Trigger {
     /// `when this enters and whenever you cast ...`: one ability, two
     /// trigger events.
     Either(Box<Trigger>, Box<Trigger>),
+    /// `whenever you cast black spell or whenever Swamp you control
+    /// enters`: one ability, two trigger events, printed joined with "or"
+    /// ("Whenever you cast a black spell or a Swamp you control enters",
+    /// "Whenever an opponent sacrifices a nontoken permanent or discards a
+    /// permanent card"). Means the same as `Either`.
+    EitherOr(Box<Trigger>, Box<Trigger>),
     /// `when haunted dies`: "When the creature this card haunts dies"
     /// (CR 702.55b), a card with `haunt`; `when this enters or haunted
     /// dies`: "When this creature enters or the creature it haunts dies".
