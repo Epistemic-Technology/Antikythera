@@ -4166,7 +4166,12 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::AsTurnedFaceUp { enters, kind, n })
             }
-            "may" if self.word_at(1).as_deref() == Some("look") => {
+            // `may look exiled` is the arm below ("You may look at cards
+            // exiled with this creature.").
+            "may"
+                if self.word_at(1).as_deref() == Some("look")
+                    && self.word_at(2).as_deref() != Some("exiled") =>
+            {
                 self.pos += 2;
                 let top = self.eat_word("top");
                 let face_down = self.eat_word("face-down");
@@ -6757,6 +6762,11 @@ impl P {
                 self.mana_cost()?,
             ))));
         }
+        // `has landwalk nonbasic land` ("has nonbasic landwalk", CR
+        // 702.14a), as `format` writes a granted landwalk.
+        if self.eat_word("landwalk") {
+            return Ok(Some(Ability::Landwalk(self.filter()?)));
+        }
         if self.granted_protection_ahead() {
             self.pos += 2;
             let filter = if self.eat_word("everything") {
@@ -6840,6 +6850,7 @@ impl P {
             || self.at_word("provoke")
             || self.at_word("mentor")
             || (self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))))
+            || self.at_word("landwalk")
     }
 
     /// `protection from artifact` granted (CR 702.16): from a quality
@@ -18558,7 +18569,13 @@ impl P {
                 }
                 // `exile this suspended 3` (Festering March): the
                 // resolving spell.
-                if self.eat_words(&["this", "suspended"]) {
+                if self.at_words(&["this", "suspended"]) {
+                    // Only a resolving spell exiles itself this way; in
+                    // another ability it would do nothing.
+                    if !self.in_spell || self.in_trigger || self.in_activated {
+                        return self.fail("`exile this suspended N` is for an instant or sorcery's own spell ability");
+                    }
+                    self.pos += 2;
                     let n = self.number()?;
                     return Ok(Effect::SuspendSelf(n));
                 }
@@ -24585,6 +24602,9 @@ impl P {
                         | (Some("blocked" | "controlled"), Some("by"))
                         | (Some("blocking"), Some("this" | "it" | "or"))
                         | (Some("crewed" | "saddled"), Some("it"))
+                        // `target permanent of chosen color`, as `format`
+                        // writes it (Pentarch Paladin).
+                        | (Some("of"), Some("chosen" | "that"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
                         && !matches!(
@@ -26962,6 +26982,14 @@ impl P {
             self.pos += 1;
             // "this creature or another Ally you control".
             if self.eat_word("or") {
+                // `this or other legendary creature` printed "or another
+                // another" and didn't trigger for the source: the filter
+                // after `this or` is the others already.
+                if matches!(self.word_at(0).as_deref(), Some("other" | "another")) {
+                    return self.fail(
+                        "`this or other ...`: write `this or <filter>` (\"or another ...\" is implied)",
+                    );
+                }
                 return Ok(TriggerObj::ThisOr(self.filter()?));
             }
             return Ok(TriggerObj::This);
@@ -31912,6 +31940,58 @@ card "Lightning Bolt" {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn may_look_exiled_is_not_taken_by_may_look_top() {
+        let cards = parse(
+            r#"
+card "Test Broker" {
+  cost {2}{U}
+  type Creature — Human Rogue
+  pt 2/3
+  may look exiled
+}
+"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            cards[0].abilities[0],
+            Ability::PlayExiled { look: true, .. }
+        ));
+    }
+
+    #[test]
+    fn granted_landwalk_and_of_chosen_targets_parse() {
+        let cards = parse(
+            r#"
+card "Test Boots" {
+  cost {2}
+  type Artifact — Equipment
+  static equipped: has landwalk nonbasic land
+  activated {T}: destroy target permanent of chosen color
+}
+"#,
+        )
+        .unwrap();
+        assert_eq!(cards[0].abilities.len(), 2);
+    }
+
+    #[test]
+    fn this_or_other_in_a_trigger_is_refused() {
+        assert!(
+            parse(
+                r#"
+card "Test" {
+  cost {2}
+  type Creature — Elf
+  pt 2/2
+  triggered whenever this or other Elf you control enters: you gain 1 life
+}
+"#,
+            )
+            .is_err()
+        );
     }
 
     #[test]

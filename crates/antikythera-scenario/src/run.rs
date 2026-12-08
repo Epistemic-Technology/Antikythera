@@ -1592,7 +1592,7 @@ impl Runner {
                 a.illegal && matches!(&a.action, Action::Cast { splice, .. } if !splice.is_empty());
             let illegal = a.illegal && !splice_refusal;
             let refused = match (illegal, found, &targets) {
-                (true, Some(idx), Some(ts)) if !ts.is_empty() => {
+                (true, Some(idx), Some(ts)) if !ts.is_empty() || costs.0.is_some() => {
                     // A scripted `paying_life N` not offered counts as
                     // refused (CR 601.2b).
                     self.pending_life = match &a.action {
@@ -2772,8 +2772,8 @@ impl Runner {
     /// For an `illegal` line with targets: on a copy of the game, take the
     /// action and answer target choices as scripted; whether the engine
     /// refuses one of the scripted targets (other choices take the first
-    /// option, X the scripted one; a scripted replicate count not offered
-    /// counts as refused). A scripted target the engine never
+    /// option, X the scripted one; a scripted X or replicate count not
+    /// offered counts as refused). A scripted target the engine never
     /// asks for (a variable group with nothing legal to choose, CR
     /// 601.2c) counts as refused.
     fn scripted_target_refused(
@@ -2795,17 +2795,18 @@ impl Runner {
             };
             let pick = match d.kind {
                 // A replicate count the mana can't pay for counts as
-                // refused (CR 702.56a).
-                DecisionKind::Replicate { .. } | DecisionKind::Multikicker { .. } => match x {
+                // refused (CR 702.56a), and so does a scripted X the
+                // engine doesn't offer (above what the mana or the cost's
+                // other parts allow, CR 601.2b).
+                DecisionKind::Replicate { .. }
+                | DecisionKind::Multikicker { .. }
+                | DecisionKind::ChooseX { .. } => match x {
                     Some(x) => match index_of(&d, &Choice::X(x)) {
                         Some(i) => i,
                         None => return Ok(true),
                     },
                     None => 0,
                 },
-                DecisionKind::ChooseX { .. } => {
-                    x.and_then(|x| index_of(&d, &Choice::X(x))).unwrap_or(0)
-                }
                 DecisionKind::PhyrexianLife { .. } => match self.pending_life {
                     Some(n) => match index_of(&d, &Choice::X(n)) {
                         Some(i) => i,
