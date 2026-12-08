@@ -5212,7 +5212,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         let _ = write!(s, " with total power and toughness {n}{}", cmp_words(cmp));
     }
     if let Some((lo, hi)) = f.status.mana_value_range {
-        let _ = write!(s, " with mana value {lo} or {hi}");
+        if f.status.mana_cost_generic {
+            let _ = write!(s, " with mana cost {{{lo}}} or {{{hi}}}");
+        } else {
+            let _ = write!(s, " with mana value {lo} or {hi}");
+        }
     }
     if let Some(stat) = f.status.greatest {
         let _ = write!(s, " {}", greatest_phrase(f, stat));
@@ -5994,7 +5998,11 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         && mv.is_empty()
         && let Some((lo, hi)) = g.status.mana_value_range.take()
     {
-        mv = format!(" with mana value {lo} or {hi}");
+        mv = if std::mem::take(&mut g.status.mana_cost_generic) {
+            format!(" with mana cost {{{lo}}} or {{{hi}}}")
+        } else {
+            format!(" with mana value {lo} or {hi}")
+        };
     }
     // "target card of the chosen type" (Dawn-Blessed Pennant), "all
     // creature cards of the chosen type" (Bloodline Bidding): the card
@@ -20336,6 +20344,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     " and"
                 };
                 let _ = write!(text, "{join} {p}");
+            } else if let Some(a) = ability
+                && let Ability::Mechanic(crate::ast::Mechanic::Ward(cost)) = a.as_ref()
+            {
+                // "a 7/7 blue Giant creature with ward {3}" (Hall of Storm
+                // Giants): a keyword ability, bare.
+                let join = if keywords.is_empty() { " with" } else { " and" };
+                let _ = write!(text, "{join} ward {cost}");
             } else if let Some(a) = ability {
                 // "Sacrifice this artifact": the holder a noncreature
                 // artifact.
@@ -21713,6 +21728,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         format!("{who} is {pred}")
                     }
                 }
+                // "Counter target spell if it has the same mana value as
+                // the discarded card." (Hisoka, Minamo Sensei).
+                (TargetTense::Is, _)
+                    if let Some(b) = bound_only
+                        && let Some(what) = bound_words(b, ctx.card, " is")
+                            .strip_prefix("mana value is equal to the discarded ")
+                            .and_then(|r| r.strip_suffix("'s mana value")) =>
+                {
+                    format!("it has the same mana value as the discarded {what}")
+                }
                 (TargetTense::Is, _) if let Some(b) = bound_only => {
                     format!("its {}", bound_words(b, ctx.card, " is"))
                 }
@@ -21892,6 +21917,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Entrancer).
                 (TargetTense::ThatIs, _) if *f == Filter::controlled_by_you() => {
                     format!("you control that {noun}")
+                }
+                // "If it's equipped, you may destroy all Equipment attached
+                // to that creature." (Awaken the Sleeper): a creature
+                // target, so the noun isn't named again.
+                (TargetTense::Is, None)
+                    if noun == "creature"
+                        && *f
+                            == (Filter {
+                                types: vec![CardType::Creature],
+                                status: antikythera_core::card::StatusQuals {
+                                    equipped: true,
+                                    ..Default::default()
+                                },
+                                ..Filter::default()
+                            }) =>
+                {
+                    "it's equipped".to_string()
                 }
                 (TargetTense::Is, Some(k)) => format!("it has {k}"),
                 (TargetTense::ThatIs, Some(k)) => format!("that {noun} has {k}"),
@@ -22102,7 +22144,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 body = head;
             }
+            // "Return target creature card from your graveyard to the
+            // battlefield. If {G} was spent to cast this spell, that
+            // creature enters with an additional +1/+1 counter on it."
+            // (Vigor Mortis): the same return, with more counters.
+            let enters_more = matches!(wording, InsteadWording::Trail)
+                && matches!(effects.as_slice(), [Sentence { effects: e, .. }]
+                    if matches!(e.as_slice(), [Effect::ReturnToBattlefield {
+                        what: Recipient::ThatTarget(_),
+                        counters: Some(_),
+                        additional: true,
+                        tapped: false,
+                        attached: None,
+                        if_creature: false,
+                        ..
+                    }]));
+            let entering = enters_more
+                .then(|| {
+                    let (noun, rest) = body
+                        .strip_prefix("return that ")
+                        .or_else(|| body.strip_prefix("put that "))?
+                        .split_once(' ')?;
+                    let what = [
+                        "to the battlefield with ",
+                        "to the battlefield under your control with ",
+                        "onto the battlefield under your control with ",
+                        "onto the battlefield with ",
+                    ]
+                    .iter()
+                    .find_map(|p| rest.strip_prefix(p))?;
+                    Some(format!("that {noun} enters with {what}"))
+                })
+                .flatten();
             let text = match wording {
+                _ if let Some(e) = &entering => format!("if {cond}, {e}"),
                 InsteadWording::Lead => format!("if {cond}, instead {body}"),
                 InsteadWording::LeadOnly => format!("if {cond}, instead only {body}"),
                 // "search your library for up to three basic Forest cards
@@ -23573,6 +23648,24 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
                     }) == Filter::default() =>
                 {
                     format!("{:?}", f.color_count.expect("checked")).to_lowercase()
+                }
+                // "If the modified creature was sacrificed, draw a card."
+                // (Lethal Throwdown, after "sacrifice a creature or
+                // sacrifice a modified creature"): the same check.
+                (Some(f), false)
+                    if f.status.modified
+                        && (Filter {
+                            status: antikythera_core::card::StatusQuals::default(),
+                            ..f.clone()
+                        }) == Filter::default()
+                        && (antikythera_core::card::StatusQuals {
+                            modified: false,
+                            ..f.status
+                        }) == antikythera_core::card::StatusQuals::default()
+                        && !c.negated
+                        && card.additional_or.is_some() =>
+                {
+                    return format!("the modified {noun} was {verb}");
                 }
                 // "If the sacrificed creature was suspected" (Agency
                 // Coroner), "was tapped": a state alone.
@@ -29308,6 +29401,26 @@ pub(crate) fn also_subtypes(filter: &Filter, mods: &[Mod]) -> Option<Vec<String>
 
 #[allow(clippy::too_many_lines)] // one case per kind of static
 fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) -> String {
+    // "Each land gets +2/+2 as long as it's a creature." (Earth Surge):
+    // `each land creature`, the same lands.
+    if filter.each
+        && filter.types == [CardType::Land, CardType::Creature]
+        && (Filter {
+            types: Vec::new(),
+            each: false,
+            ..filter.clone()
+        }) == Filter::default()
+        && matches!(mods, [Mod::ModifyPt { .. }])
+    {
+        let g = Filter {
+            types: vec![CardType::Land],
+            ..filter.clone()
+        };
+        let t = static_text(&g, mods, card, lookup);
+        if let Some(body) = t.strip_suffix('.') {
+            return format!("{body} as long as it's a creature.");
+        }
+    }
     // "Creatures you control are the chosen type in addition to their
     // other types. The same is true for creature spells you control and
     // creature cards you own that aren't on the battlefield."
@@ -31066,7 +31179,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         greatest_all: true,
                         ..antikythera_core::card::StatusQuals::default()
                     })
-                && f.types == [antikythera_core::card::CardType::Creature]
+                // "the artifact with the greatest mana value" (Padeem,
+                // Consul of Innovation).
+                && matches!(
+                    f.types.as_slice(),
+                    [antikythera_core::card::CardType::Creature
+                        | antikythera_core::card::CardType::Artifact]
+                )
                 && (Filter {
                     status: antikythera_core::card::StatusQuals::default(),
                     types: Vec::new(),
@@ -31076,8 +31195,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             {
                 let stat = format!("{stat:?}").to_lowercase();
                 let stat = stat.replace("manavalue", "mana value");
+                let noun = type_noun(f.types[0]);
                 return format!(
-                    "you control the creature with the greatest {stat} or tied for the greatest {stat}"
+                    "you control the {noun} with the greatest {stat} or tied for the greatest {stat}"
                 );
             }
             let what = if *at_least == 1
@@ -33683,6 +33803,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     out.push_str(", if this card is in your graveyard");
                 }
+                // "At the beginning of your upkeep, if this creature is in
+                // your graveyard, ..." (Genesis).
+                Some(crate::ast::TrigCond::InGraveyardIfCreature) => {
+                    out.push_str(", if this creature is in your graveyard");
+                }
                 // "Whenever this creature attacks the player with the most
                 // life or tied for most life".
                 Some(crate::ast::TrigCond::DefenderMostLife) => {
@@ -35574,6 +35699,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if let Some((m, k)) = more {
                 let _ = write!(what, " and {}", counters(Num::N(*m), *k));
             }
+            // "If this creature was kicked, it enters with three
+            // additional time counters on it." (Ravaging Riftwurm): more
+            // of the counters vanishing gives it (CR 702.63a).
+            if *first && *cond == StaticCond::Kicked && more.is_none() && !has_gift(card) {
+                let extra = *kind == CounterKind::Time
+                    && card.abilities.iter().any(|ab| {
+                        matches!(ab, Ability::Mechanic(crate::ast::Mechanic::Vanishing(time)) if *time > 0)
+                    });
+                let what = if extra {
+                    match counters(Num::N(*n), *kind).split_once(' ') {
+                        Some((count, rest)) if *n > 1 => format!("{count} additional {rest}"),
+                        _ => format!("an additional {}", kind.name()) + " counter",
+                    }
+                } else {
+                    what
+                };
+                return format!("If {this} was kicked, it enters with {what} on it.");
+            }
             let mut cond = static_cond_text(cond, card);
             if *first {
                 // Adamant names the permanent spell: "spent to cast this
@@ -36241,13 +36384,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         // CR 603.6a: Torpor Orb.
         Ability::TriggerAgain {
+            filter: f,
             entering: Some(e),
             battlefield,
             suppress: true,
             cause,
             ..
         } => format!(
-            "{} {}{}{} don't cause abilities to trigger.",
+            "{} {}{}{} don't cause abilities{} to trigger.",
             capitalize(&controller_first(e, filter_phrase(e, card, true))),
             match cause {
                 antikythera_core::card::TriggerCause::Dies => "dying",
@@ -36259,6 +36403,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 " or dying"
             } else {
                 ""
+            },
+            // "Permanents entering don't cause abilities of permanents
+            // your opponents control to trigger." (Elesh Norn, Mother of
+            // Machines): only those sources'.
+            match filter_phrase(f, card, true) {
+                p if p == "permanents" => String::new(),
+                p => format!(" of {p}"),
             },
         ),
         // 'Equipped creature has "If a creature dying causes a triggered
@@ -37084,6 +37235,43 @@ fn cast_only_bare(card: &Card) -> Option<String> {
     Some(format!("Cast this spell only {when}."))
 }
 
+/// "Each creature you control has vigilance if it's white, hexproof if
+/// it's blue, lifelink if it's black, first strike if it's red, and
+/// trample if it's green." (Scion of Draco): five grants by color, one
+/// line each in the DSL (`static white creature you control: has
+/// vigilance`, ...), in WUBRG order, are one sentence.
+fn merge_color_grants(lines: &mut Vec<String>) {
+    const COLORS: [&str; 5] = ["White", "Blue", "Black", "Red", "Green"];
+    let Some(start) = lines
+        .iter()
+        .position(|l| l.starts_with("White creatures you control have "))
+    else {
+        return;
+    };
+    if lines.len() < start + 5 {
+        return;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    for (i, c) in COLORS.iter().enumerate() {
+        let Some(k) = lines[start + i]
+            .strip_prefix(&format!("{c} creatures you control have "))
+            .and_then(|r| r.strip_suffix('.'))
+        else {
+            return;
+        };
+        if k.contains(' ') && !matches!(k, "first strike" | "double strike") {
+            return;
+        }
+        parts.push(format!("{k} if it's {}", c.to_lowercase()));
+    }
+    let last = parts.pop().unwrap_or_default();
+    let merged = format!(
+        "Each creature you control has {}, and {last}.",
+        parts.join(", ")
+    );
+    lines.splice(start..start + 5, [merged]);
+}
+
 /// The card's full Oracle text.
 #[allow(clippy::too_many_lines)] // one block per kind of line, in Oracle order
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
@@ -37693,6 +37881,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if card.keywords.contains(&Keyword::Fuse) {
         lines.push("Fuse".to_string());
     }
+    merge_color_grants(&mut lines);
     lines
         .iter()
         .map(|l| nest_quotes(l))

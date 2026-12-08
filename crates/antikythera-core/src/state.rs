@@ -1815,6 +1815,10 @@ pub struct Moved {
     /// was a Vehicle": the destroyed creature was not sacrificed).
     pub sacrificed: bool,
     pub destroyed: bool,
+    /// It was modified (CR 700.9) as it was sacrificed: "If the modified
+    /// creature was sacrificed" (Lethal Throwdown). Its Equipment and
+    /// Auras come off before the spell resolves, so it is noted then.
+    pub modified: bool,
 }
 
 /// What a resolution did "this way" (CR 608.2c).
@@ -2950,6 +2954,13 @@ pub struct GameState {
     /// counts in `player_static_sources`): `player_statics_of` looks past
     /// printed abilities only while there are any.
     pub granted_player_statics: u32,
+    /// State-triggered abilities an effect has granted to a permanent
+    /// ("It gains \"When you don't control a legendary Vampire, exile
+    /// this creature.\"", Olivia, Crimson Bride), counted for good as
+    /// each is granted (each also counts in `state_trigger_sources`):
+    /// `check_state_triggers` looks past printed abilities only while
+    /// there are any (CR 603.8).
+    pub granted_state_triggers: u32,
     /// Battlefield permanents with a permission to play exiled cards by a
     /// counter on them (`DefFlags::COUNTER_PLAY`): offers walk the exile
     /// zones for such cards only while there are any.
@@ -5809,6 +5820,9 @@ impl GameState {
         if let Some((lo, hi)) = f.status.mana_value_range {
             let mv = self.mana_value(o);
             if mv != u32::from(lo) && mv != u32::from(hi) {
+                return false;
+            }
+            if !crate::card::generic_cost_fits(f, &self.pool.get(o.def).mana_cost) {
                 return false;
             }
         }

@@ -5669,6 +5669,8 @@ impl P {
                     Some(crate::ast::TrigCond::InGraveyard)
                 } else if self.eat_words(&["if", "in", "graveyard"]) {
                     Some(crate::ast::TrigCond::InGraveyardIf)
+                } else if self.eat_words(&["if", "this", "creature", "in", "graveyard"]) {
+                    Some(crate::ast::TrigCond::InGraveyardIfCreature)
                 } else if let Some(c) = first_time(self, false) {
                     Some(c)
                 } else if self.at_words(&["during", "your", "turn", "if", "first", "time"]) {
@@ -19662,7 +19664,12 @@ impl P {
                 }
                 // "a creature card with mana value 6 or greater": the mana
                 // value after the noun.
-                if filter.mana_value.is_none() && self.at_words(&["with", "mana", "value"]) {
+                // "an artifact card with mana cost {0} or {1}" (Urza's Saga).
+                if filter.mana_value.is_none() && self.at_words(&["with", "mana", "cost"]) {
+                    let g = self.filter()?;
+                    filter.status.mana_value_range = g.status.mana_value_range;
+                    filter.status.mana_cost_generic = g.status.mana_cost_generic;
+                } else if filter.mana_value.is_none() && self.at_words(&["with", "mana", "value"]) {
                     let g = self.filter()?;
                     filter.mana_value = g.mana_value;
                     filter.status.mana_value_x = g.status.mana_value_x;
@@ -25657,6 +25664,25 @@ impl P {
                 "with" if self.at_words(&["with", "different", "powers"]) => {
                     f.status.different_powers = true;
                     self.pos += 3;
+                }
+                // "with mana cost {0} or {1}" (Urza's Saga): the printed
+                // cost, one generic symbol of the two.
+                "with" if self.at_words(&["with", "mana", "cost"]) => {
+                    self.pos += 3;
+                    let one = |p: &mut Self| -> R<u8> {
+                        match p.next() {
+                            Some(Tok::Sym(s)) => s.parse::<u8>().map_err(|_| ParseError {
+                                line: p.line(),
+                                message: format!("expected a generic mana symbol, found {{{s}}}"),
+                            }),
+                            _ => p.fail("expected a generic mana symbol"),
+                        }
+                    };
+                    let lo = one(self)?;
+                    self.expect_word("or")?;
+                    let hi = one(self)?;
+                    f.status.mana_value_range = Some((lo, hi));
+                    f.status.mana_cost_generic = true;
                 }
                 // "with power greater than its base power" (Kutzil,
                 // Malamet Exemplar).

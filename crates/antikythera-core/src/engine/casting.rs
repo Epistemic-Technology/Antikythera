@@ -3815,6 +3815,9 @@ impl GameState {
                     // "If the sacrificed creature was suspected" (Agency
                     // Coroner): as it last existed (CR 701.60).
                     && one.status.suspected.is_none_or(|s| l.object.suspected() == s)
+                    // "If the modified creature was sacrificed" (Lethal
+                    // Throwdown): as it was sacrificed (CR 700.9).
+                    && (!one.status.modified || m.modified)
                     // "a card with mana value 4 or greater", which
                     // `matches` leaves to the caller: its card's mana cost.
                     && (one.status.mana_value_x
@@ -6684,6 +6687,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    modified: false,
                 });
             }
             if self.objects[id].zone == Zone::Hand {
@@ -6698,6 +6702,7 @@ impl GameState {
                         owner: p,
                         sacrificed: false,
                         destroyed: false,
+                        modified: false,
                     });
                 }
             }
@@ -12299,6 +12304,7 @@ impl GameState {
                 owner,
                 sacrificed: false,
                 destroyed: false,
+                modified: false,
             });
         }
     }
@@ -13733,6 +13739,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    modified: false,
                 });
             }
         }
@@ -16436,7 +16443,10 @@ impl GameState {
             if let Some(f) = filter {
                 let chars = st.card_characteristics(o);
                 // The mana value isn't a characteristic `matches` sees.
-                if !(mv_fits(f, mv) && f.matches(id, p, &chars, Some(source), Some(p))) {
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && f.matches(id, p, &chars, Some(source), Some(p)))
+                {
                     return false;
                 }
                 // "with dream counters on them".
@@ -16629,7 +16639,10 @@ impl GameState {
             }
             if let Some(f) = filter {
                 let chars = st.card_characteristics(o);
-                if !(mv_fits(f, mv) && f.matches(id, p, &chars, Some(source), Some(p))) {
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && f.matches(id, p, &chars, Some(source), Some(p)))
+                {
                     return false;
                 }
             }
@@ -17718,6 +17731,16 @@ impl GameState {
         }) {
             self.granted_player_statics += 1;
             self.player_static_sources += 1;
+        }
+        // A gained state trigger (CR 603.8) is checked from now on:
+        // counted for good, as above.
+        if parts.iter().any(|m| {
+            matches!(m, Modification::AddAbility(a)
+                if matches!(self.pool.ability(*a),
+                    AbilityDef::Triggered(t) if matches!(t.trigger, crate::card::TriggerSpec::State(_))))
+        }) {
+            self.granted_state_triggers += 1;
+            self.state_trigger_sources += 1;
         }
         let timestamp = self.tick();
         self.effects.push(ContinuousEffect {

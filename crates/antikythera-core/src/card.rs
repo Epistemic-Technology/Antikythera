@@ -1252,6 +1252,16 @@ pub enum Relation {
     This,
 }
 
+/// "with mana cost {0} or {1}" (`StatusQuals::mana_cost_generic`): `cost`
+/// is a single generic symbol of the range's.
+pub fn generic_cost_fits(f: &ObjFilter, cost: &crate::mana::ManaCost) -> bool {
+    !f.status.mana_cost_generic
+        || match (cost.symbols(), f.status.mana_value_range) {
+            ([crate::mana::ManaSymbol::Generic(g)], Some((lo, hi))) => *g == lo || *g == hi,
+            _ => false,
+        }
+}
+
 /// Which battlefield objects a static ability's effect applies to
 /// (CR 611.3: re-evaluated as the layers are applied).
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize, Default)]
@@ -1623,6 +1633,12 @@ pub struct StatusQuals {
     /// the two (judged with the mana value, `GameState::status_ok`).
     #[serde(default)]
     pub mana_value_range: Option<(u8, u8)>,
+    /// "an artifact card with mana cost {0} or {1}" (Urza's Saga): with
+    /// `mana_value_range`, the card's mana cost is exactly one of the two
+    /// generic costs; a card with no mana cost, or with {X} or a colored
+    /// symbol, doesn't match (CR 202.1).
+    #[serde(default)]
+    pub mana_cost_generic: bool,
     /// "a creature with the greatest power among creatures they control"
     /// (Consumed by Greed): no other permanent its controller controls
     /// that matches the rest of the filter has a greater power (mana
@@ -1825,6 +1841,7 @@ impl StatusQuals {
             || self.commander.is_some()
             || self.protector.is_some()
             || self.mana_value_range.is_some()
+            || self.mana_cost_generic
             || self.attached_sub.is_some()
             || self.greatest.is_some()
             || self.except_your_tokens

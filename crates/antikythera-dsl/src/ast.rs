@@ -3547,6 +3547,9 @@ pub enum TrigCond {
     /// return this card to your hand" (Auntie's Snitch). Wording only, as
     /// `InGraveyard`.
     InGraveyardIf,
+    /// `if this creature in graveyard`: the same, printed ", if this
+    /// creature is in your graveyard" (Genesis's older wording).
+    InGraveyardIfCreature,
     /// `if it had counter`, `if it had one or more counters`: the core
     /// `TriggerHadCounters` ("if it had counters on it") printed "if it had
     /// a counter on it" (Leader's Talent) or "if it had one or more
