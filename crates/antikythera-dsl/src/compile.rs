@@ -777,7 +777,12 @@ impl Compiler<'_> {
         if card
             .counts
             .iter()
-            .any(|c| matches!(c.expr, crate::ast::CountExpr::RemovedThisWay(_)))
+            .any(|c| {
+                matches!(
+                    c.expr,
+                    crate::ast::CountExpr::RemovedThisWay(_) | crate::ast::CountExpr::Removed(_)
+                )
+            })
             && !card.abilities.iter().any(
                 |a| matches!(a, Ability::Activated { cost, .. } if (cost.remove_x || cost.remove_all) && !cost.mana.has_x()),
             )
@@ -789,8 +794,30 @@ impl Compiler<'_> {
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
             && !format!("{:?}", card.abilities).contains("RemoveCounter(")
+            // Or "Remove up to X counters from target permanent" (Hex
+            // Parasite), X then the number removed.
+            && !format!("{:?}", card.abilities).contains("up_to_x: true")
         {
             return self.err("`counters removed this way` needs a `remove X ... counters` cost");
+        }
+        // "the number of counters on it" in an instant or sorcery would
+        // count the spell's own counters (none), not a target's ("Exile
+        // target creature. You gain life equal to the number of counters
+        // on it.", Flay Essence): refused rather than read as 0.
+        if card.types.iter().any(|t| {
+            matches!(
+                t,
+                antikythera_core::card::CardType::Instant
+                    | antikythera_core::card::CardType::Sorcery
+            )
+        }) && card.counts.iter().any(|c| {
+            matches!(
+                c.expr,
+                crate::ast::CountExpr::SourceAllCounters { it: true }
+            )
+        }) {
+            return self
+                .err("`counters on it` in an instant or sorcery counts the spell's own counters");
         }
         // A leveler's keywords after its first level symbol are that
         // level's (CR 711.2), not the card's.
@@ -3383,6 +3410,9 @@ impl Compiler<'_> {
             StaticCond::YouControlNone(filter) | StaticCond::YouDontControl(filter) => {
                 StaticCondition::YouControlNone(self.filter(filter).who(Who::You))
             }
+            StaticCond::OpponentsControlNone(filter) => {
+                StaticCondition::YouControlNone(self.filter(filter).who(Who::Opponents))
+            }
             StaticCond::YouControlAtMost { filter, n } => StaticCondition::YouControlAtMost {
                 filter: self.filter(filter).who(Who::You),
                 n: *n,
@@ -4319,7 +4349,7 @@ impl Compiler<'_> {
             A::PowerOverBase => C::PowerOverBase,
             A::ChosenPowerDifference => C::ChosenPowerDifference,
             A::CoinsHeads | A::FlipsWon => C::CoinsHeads,
-            A::X | A::RemovedThisWay(_) => C::X,
+            A::X | A::RemovedThisWay(_) | A::Removed(_) => C::X,
         }
     }
 
@@ -5539,6 +5569,12 @@ impl Compiler<'_> {
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
+            Effect::ChosenCounterKind { kinds, to } => {
+                out.push(CoreEffect::ChosenCounterKind {
+                    kinds: kinds.clone(),
+                    to: r(*to),
+                });
+            }
             Effect::RandomCounterKind { kinds, to } => {
                 out.push(CoreEffect::RandomCounterKind {
                     kinds: kinds.clone(),
@@ -5554,10 +5590,17 @@ impl Compiler<'_> {
             Effect::TriggerAgainWhileTapped { to } => {
                 out.push(CoreEffect::TriggerAgainWhileTapped { to: r(*to) });
             }
-            Effect::RemoveCounterChosen { to, up_to } => {
+            Effect::RemoveCounterChosen {
+                to,
+                up_to,
+                up_to_x,
+                kind,
+            } => {
                 out.push(CoreEffect::RemoveCounterChosen {
                     to: r(*to),
                     up_to: *up_to,
+                    up_to_x: *up_to_x,
+                    kind: *kind,
                 });
             }
             Effect::KeywordCountersFrom { from, kinds } => {
@@ -8296,6 +8339,7 @@ impl Compiler<'_> {
                 to,
                 kind,
                 count,
+                ..
             } => out.push(CoreEffect::MoveCounters {
                 from: r(*from),
                 to: r(*to),
@@ -8892,7 +8936,7 @@ impl Compiler<'_> {
                 to: r(*to),
                 all: *all,
             }),
-            Effect::SkipNext { who, what } => out.push(CoreEffect::SkipNext {
+            Effect::SkipNext { who, what, .. } => out.push(CoreEffect::SkipNext {
                 who: r(*who),
                 what: *what,
             }),
@@ -12678,6 +12722,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 to: Recipient::TriggeringIt,
                 kind: Some(antikythera_core::card::CounterKind::PlusOnePlusOne),
                 count: Some(1),
+                moved: false,
             }))),
         },
         // CR 702.63a: "At the beginning of your upkeep, if this permanent

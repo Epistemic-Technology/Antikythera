@@ -1693,8 +1693,19 @@ impl Fmt {
             Effect::MoveCounters {
                 from,
                 to,
+                moved: true,
+                ..
+            } => format!(
+                "move all counters from {} onto {}",
+                self.recipient(*from, t),
+                self.recipient(*to, t)
+            ),
+            Effect::MoveCounters {
+                from,
+                to,
                 kind,
                 count,
+                ..
             } => match (kind, count) {
                 (None, None) if *from == Recipient::SourceNamed => {
                     format!("put this creature counters on {}", self.recipient(*to, t))
@@ -1702,9 +1713,7 @@ impl Fmt {
                 (None, None) if matches!(from, Recipient::Source | Recipient::TriggeringIt) => {
                     format!("put its counters on {}", self.recipient(*to, t))
                 }
-                (None, None)
-                    if *from == Recipient::TriggeringObject && *to != Recipient::Source =>
-                {
+                (None, None) if *from == Recipient::TriggeringObject => {
                     format!("put those counters on {}", self.recipient(*to, t))
                 }
                 (Some(k), None) if *from == Recipient::Source => format!(
@@ -2656,7 +2665,12 @@ impl Fmt {
             Effect::CantBeRegenerated { to } => {
                 format!("{} can't be regenerated", self.recipient(*to, t))
             }
-            Effect::SkipNext { who, what } => {
+            Effect::SkipNext {
+                bare: true,
+                what: antikythera_core::card::SkipWhat::Turns(Num::N(1)),
+                ..
+            } => "skip next turn".to_string(),
+            Effect::SkipNext { who, what, .. } => {
                 let v = if *who == Recipient::You {
                     "skip"
                 } else {
@@ -2980,6 +2994,15 @@ impl Fmt {
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
             }
+            Effect::ChosenCounterKind { kinds, to } => format!(
+                "put choice {} counter on {}",
+                kinds
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                self.recipient(*to, t)
+            ),
             Effect::RandomCounterKind { kinds, to } => format!(
                 "random counter kind on {} from {}",
                 self.recipient(*to, t),
@@ -3001,13 +3024,28 @@ impl Fmt {
                     self.recipient(*to, t)
                 )
             }
-            Effect::RemoveCounterChosen { to, up_to: 0 } => {
+            Effect::RemoveCounterChosen {
+                to, up_to_x: true, ..
+            } => format!("remove up to X counters from {}", self.recipient(*to, t)),
+            Effect::RemoveCounterChosen {
+                to,
+                up_to,
+                kind: Some(k),
+                ..
+            } => format!(
+                "remove up to {up_to} {} from {}",
+                counter(*k, Num::N(2)),
+                self.recipient(*to, t)
+            ),
+            Effect::RemoveCounterChosen { to, up_to: 0, .. } => {
                 format!("remove 1 counter from {}", self.recipient(*to, t))
             }
-            Effect::RemoveCounterChosen { to, up_to: u8::MAX } => {
+            Effect::RemoveCounterChosen {
+                to, up_to: u8::MAX, ..
+            } => {
                 format!("remove any number counters from {}", self.recipient(*to, t))
             }
-            Effect::RemoveCounterChosen { to, up_to } => {
+            Effect::RemoveCounterChosen { to, up_to, .. } => {
                 format!(
                     "remove up to {up_to} counters from {}",
                     self.recipient(*to, t)
@@ -6799,6 +6837,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("their graveyard of target {} {}", n + 1, card_filter(f))
         }
         CountExpr::RemovedThisWay(k) => format!("{} removed this way", counter(*k, Num::X)),
+        CountExpr::Removed(k) => format!("{} removed", counter(*k, Num::X)),
         CountExpr::CardsInOpponentsHands => "opponents hands".to_string(),
         CountExpr::CardTypesInOpponentsGraveyards => {
             "card types in opponents graveyards".to_string()
@@ -11081,6 +11120,11 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::SourceCounters {
             kind: CounterKind::Any,
+            n: 1,
+            at_least: true,
+        } => "this has some counters".to_string(),
+        StaticCond::SourceCounters {
+            kind: CounterKind::Any,
             n,
             at_least: true,
         } => format!("this has {n} or more counters"),
@@ -11115,6 +11159,9 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("defending player controls {at_least} {}", filter(fl)),
         StaticCond::YouControlNone(fl) => format!("you control no {}", filter(fl)),
+        StaticCond::OpponentsControlNone(fl) => {
+            format!("your opponents control no {}", filter(fl))
+        }
         StaticCond::PlayerControlsNone(fl) => format!("a player controls no {}", filter(fl)),
         StaticCond::YouControlOneOrMore(fl) => format!("you control 1 or more {}", filter(fl)),
         StaticCond::YouControlAtMost { filter: fl, n } => {

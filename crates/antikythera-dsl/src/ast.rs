@@ -1309,6 +1309,9 @@ pub enum CountExpr {
     /// removed this way", the X of the ability's `remove one or more` or
     /// `remove any number` cost.
     RemovedThisWay(antikythera_core::card::CounterKind),
+    /// `counters removed`: the same, worded "for each counter removed"
+    /// (Blademane Baku).
+    Removed(antikythera_core::card::CounterKind),
     /// A number as one side of `minus`: `7` ("7"), `one` ("one").
     Const {
         n: u32,
@@ -4755,6 +4758,10 @@ pub enum StaticCond {
     },
     /// `you control no untapped land`.
     YouControlNone(Filter),
+    /// `your opponents control no permanent with bounty counter`: "your
+    /// opponents control no permanents with bounty counters on them"
+    /// (Chevill, Bane of Monsters).
+    OpponentsControlNone(Filter),
     /// `a player controls no creature`: "a player controls no creatures"
     /// (any player, you included; Sothera, the Supervoid).
     PlayerControlsNone(Filter),
@@ -7667,6 +7674,12 @@ pub enum Effect {
     RemoveCounterChosen {
         to: Recipient,
         up_to: u8,
+        /// `remove up to X counters from target permanent` (Hex
+        /// Parasite): the limit is X; X is then the number removed.
+        up_to_x: bool,
+        /// `remove up to 4 charge counters from target noncreature
+        /// artifact` (Gremlin Mine): that kind only.
+        kind: Option<CounterKind>,
     },
     /// `put another counter of chosen kind on target enchantment you
     /// control`: "Choose a counter on target enchantment you control. Put
@@ -7681,6 +7694,14 @@ pub enum Effect {
     /// "choose a kind of counter at random that this creature doesn't
     /// have on it from among flying, first strike, and +1/+1. Put a
     /// counter of that kind on this creature." (Crystalline Giant).
+    /// `put choice reach, vigilance, trample counter on them`: "For each
+    /// of them, put your choice of a reach counter, a vigilance counter,
+    /// or a trample counter on it." (Invoke the Ancients); on `it`, "Put
+    /// your choice of ... on it." (Vivien, Monsters' Advocate).
+    ChosenCounterKind {
+        kinds: Vec<CounterKind>,
+        to: Recipient,
+    },
     RandomCounterKind {
         kinds: Vec<CounterKind>,
         to: Recipient,
@@ -10005,6 +10026,10 @@ pub enum Effect {
         to: Recipient,
         kind: Option<CounterKind>,
         count: Option<u32>,
+        /// `move all counters from this onto ...` written so: "move all
+        /// counters from The Ozolith onto target creature" where `put its
+        /// counters on` prints "put its counters on" (wording only).
+        moved: bool,
     },
     /// `<who> shuffles` ("Then that player shuffles", CR 701.24); `<who>
     /// shuffles library` ("Target player shuffles their library").
@@ -10226,6 +10251,9 @@ pub enum Effect {
     SkipNext {
         who: Recipient,
         what: antikythera_core::card::SkipWhat,
+        /// `skip next turn` with no subject: "Skip your next turn."
+        /// (Magosi, the Waterveil); wording only.
+        bare: bool,
     },
     SkipNextUntap {
         to: Recipient,
