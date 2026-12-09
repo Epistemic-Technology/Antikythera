@@ -151,7 +151,23 @@ fn format_inner(card: &Card) -> String {
         let _ = writeln!(out, "  flash with cleanup sacrifice");
     }
     if card.opponent_discard_enters {
-        let _ = writeln!(out, "  discarded by opponent enters");
+        let _ = writeln!(
+            out,
+            "  discarded by opponent enters{}",
+            if card.opponent_discard_counters > 0 {
+                format!(
+                    " with {} +1/+1 counter{}",
+                    card.opponent_discard_counters,
+                    if card.opponent_discard_counters == 1 {
+                        ""
+                    } else {
+                        "s"
+                    }
+                )
+            } else {
+                String::new()
+            }
+        );
     }
     if let Some(n) = &card.short_name {
         let _ = writeln!(out, "  short_name {n:?}");
@@ -966,7 +982,12 @@ impl Fmt {
                     }
                     _ => {
                         if let Some(f) = from {
-                            let _ = write!(s, " from {}", self.affects(f, targets));
+                            let source = if *wording == DamageWording::FromSource {
+                                " source"
+                            } else {
+                                ""
+                            };
+                            let _ = write!(s, " from{source} {}", self.affects(f, targets));
                         }
                         if *to != Affects::Any || to_any_written {
                             let _ = write!(s, " to {}", self.affects(to, targets));
@@ -1000,6 +1021,9 @@ impl Fmt {
                 let kind = Self::damage_kind(r);
                 format!("{kind}{}", self.damage_event(r, targets, ""))
             }
+            Replaces::GainLifeByOwn => {
+                "a spell or ability causes its controller to gain life".to_string()
+            }
             Replaces::GainLife { whose } => match whose {
                 Who::You => "you gain life",
                 Who::Any => "a player gains life",
@@ -1022,7 +1046,8 @@ impl Fmt {
             } => {
                 let mut s = match whose {
                     Who::You => "you draw",
-                    _ => "a player draws",
+                    Who::Opponents => "an opponent draws",
+                    Who::Any => "a player draws",
                 }
                 .to_string();
                 if *library_empty {
@@ -1126,6 +1151,7 @@ impl Fmt {
             Replaces::Enters => "enters".to_string(),
             Replaces::OthersEnter { what, each: true } => format!("each {} enters", filter(what)),
             Replaces::OthersEnter { what, each: false } => format!("{} enter", filter(what)),
+            Replaces::EntersUncast(what) => format!("{} enter not cast", filter(what)),
         }
     }
 
@@ -6147,6 +6173,7 @@ impl Fmt {
                     crate::ast::ThenWording::Card => " that card",
                     crate::ast::ThenWording::ForEachFirst => " for each",
                     crate::ast::ThenWording::When => " when",
+                    crate::ast::ThenWording::IfPrevented => " if",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
             }
@@ -7255,6 +7282,13 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventNext(n) => format!("prevent next {}", num(*n)),
         Outcome::Double => "double".to_string(),
         Outcome::Triple => "triple".to_string(),
+        Outcome::TripleToThat => "triple to that".to_string(),
+        Outcome::HalfDown => "half rounded down".to_string(),
+        Outcome::PreventAllBut(n) => format!("prevent all but {n}"),
+        Outcome::LoseInstead => "lose life".to_string(),
+        Outcome::StealDraw => "skip and you draw".to_string(),
+        Outcome::DrawEffects { late: false } => "effects".to_string(),
+        Outcome::DrawEffects { late: true } => "effects late".to_string(),
         Outcome::WinFirstFlips => "first each turn win".to_string(),
         Outcome::CopiesOfAttached { creature } => format!(
             "first each turn may copies of attached{}",
@@ -8262,6 +8296,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.damaged_by_source {
         words.push("dealt damage by this this turn".to_string());
+    }
+    if f.status.damaged_by_attached {
+        words.push("dealt damage by enchanted this turn".to_string());
     }
     if f.status.controller_combat_damaged {
         words.push("whose controller was dealt combat damage by this this turn".to_string());
@@ -12352,6 +12389,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::Card => format!("{head} that card"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
                     crate::ast::ThenWording::When => format!("{head} when"),
+                    crate::ast::ThenWording::IfPrevented => format!("{head} if"),
                 };
                 let _ = writeln!(out, "{indent}{head} {{");
                 let _ = writeln!(out, "{indent}  {}", fmt.line(&rep.then, &[]));
@@ -13598,6 +13636,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 filter(f)
             );
         }
+        Ability::Unpreventable { from, combat } => {
+            let _ = writeln!(
+                out,
+                "{indent}{}damage from {} can't be prevented",
+                if *combat { "combat " } else { "" },
+                from.as_ref().map_or_else(|| "this".to_string(), filter)
+            );
+        }
         Ability::NoLegendRuleFor { filter: f } => {
             let _ = writeln!(out, "{indent}legend rule doesn't apply to {}", filter(f));
         }
@@ -13772,6 +13818,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::PlotFromTop => "may plot from top".to_string(),
                 K::KeepRedMana => "you don't lose unspent red mana".to_string(),
                 K::LostManaBecomesRed => "lost mana becomes red".to_string(),
+                K::LostManaBecomesColorless => "lost mana becomes colorless".to_string(),
+                K::DiceAdvantage => "dice advantage".to_string(),
                 K::PayLifeExiles => "paid life exiles from library".to_string(),
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
@@ -13856,6 +13904,24 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "{} can't draw more than one card each turn",
                     rule_players_word(*ps)
                 ),
+                K::SkipStep { players, step } => {
+                    let step = if *step == antikythera_core::turn::Step::Upkeep {
+                        "upkeep"
+                    } else {
+                        "draw"
+                    };
+                    let head = if *players == antikythera_core::card::RulePlayers::You {
+                        format!("skip your {step} step")
+                    } else {
+                        format!("players skip their {step} steps")
+                    };
+                    let tail = cond
+                        .as_ref()
+                        .map(|c| format!(" if {}", static_cond(c)))
+                        .unwrap_or_default();
+                    let _ = writeln!(out, "{indent}{head}{tail}");
+                    return;
+                }
                 K::CantGainLife(ps) => format!("{} can't gain life", rule_players_word(*ps)),
                 K::NoLegendRule { yours: false } => "legend rule doesn't apply".to_string(),
                 K::NoLegendRule { yours: true } => {
@@ -13869,6 +13935,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
+                K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,
                     during,

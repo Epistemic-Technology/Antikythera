@@ -4018,6 +4018,16 @@ impl GameState {
                 })
     }
 
+    /// Whether a static ability skips `p`'s `step` (CR 500.11): "Skip
+    /// your draw step.", "Players skip their upkeep steps."
+    pub fn step_skipped(&self, p: PlayerId, step: crate::turn::Step) -> bool {
+        self.player_static_sources > 0
+            && self.player_statics_of().any(|(who, kind, src)| {
+                matches!(kind, crate::card::PlayerStaticKind::SkipStep { players, step: s }
+                    if s == step && self.rule_players_include(players, who, src, p))
+            })
+    }
+
     /// Whether `p` may cast no more spells this turn: "Each player can't
     /// cast more than one spell each turn." once they have cast one, or
     /// "Your opponents can't cast spells during your turn." (CR 101.2).
@@ -5186,6 +5196,9 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If you would draw a card, instead look at the top three
+            // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
+            || (self.pool.draw_effects && replacers >= 1)
             // A card exiled "until this leaves the battlefield" comes back
             // with no spell or ability on the stack, at whatever event
             // removes its exiler (combat damage, a sacrifice): if a card
@@ -9229,14 +9242,14 @@ fn replaces_kind(r: &crate::card::Replaces) -> u16 {
     use crate::card::Replaces as R;
     match r {
         R::Damage { .. } | R::DamageToAndBy { .. } => 1,
-        R::GainLife { .. } => 1 << 1,
+        R::GainLife { .. } | R::GainLifeByOwn => 1 << 1,
         R::LoseLife { .. } => 1 << 2,
         R::Draw { .. } => 1 << 3,
         R::ToGraveyard { .. }
         | R::FilteredToGraveyard { .. }
         | R::ThisToGraveyard
         | R::Dies { .. } => 1 << 4,
-        R::OthersEnter { .. } => 1 << 5,
+        R::OthersEnter { .. } | R::EntersUncast { .. } => 1 << 5,
         R::PlusCounters { .. } | R::AnyCounters { .. } => 1 << 5 | 1 << 6,
         R::Destroy { .. } => 1 << 7,
         R::Enters => 0,

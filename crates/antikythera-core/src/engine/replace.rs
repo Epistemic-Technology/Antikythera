@@ -590,6 +590,38 @@ impl GameState {
                 }
             }
         }
+        // An emblem's replacement abilities (CR 114.4: "You get an emblem
+        // with 'If a source would deal damage to you ..., prevent all but
+        // 1 of that damage.'", Ajani Steadfast); counted in
+        // `replacement_sources` by `create_emblem`.
+        if self.replacement_sources > 0 && !self.emblems.is_empty() {
+            for id in &self.emblems {
+                let o = &self.objects[*id];
+                if !self.flags_of(o).has_replacements() {
+                    continue;
+                }
+                for ability in self.pool.get(o.def).ability_ids.iter().copied() {
+                    let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                        continue;
+                    };
+                    let key = Key::Ability {
+                        source: *id,
+                        ability,
+                    };
+                    if !applied.contains(&key)
+                        && self.applies(r, ev, *id, o.controller, Lock::default())
+                    {
+                        out.push(Candidate {
+                            key,
+                            def: o.def,
+                            source: *id,
+                            controller: o.controller,
+                            ability: r.clone(),
+                        });
+                    }
+                }
+            }
+        }
         // CR 614.1c: how the permanent itself enters, judged as it would
         // exist on the battlefield (CR 614.12): under Humility a Phantom
         // Tiger has no "enters with" ability, under Blood Moon a Guildgate
@@ -808,6 +840,9 @@ impl GameState {
                     && (self.affects(what, *target, source, controller, lock)
                         || self.source_is(what, *src, source, controller, lock))
             }
+            (Replaces::GainLifeByOwn, Proposed::GainLife { player, .. }) => {
+                self.effect_controller == Some(*player)
+            }
             (Replaces::GainLife { whose }, Proposed::GainLife { player, .. })
             | (Replaces::LoseLife { whose }, Proposed::LoseLife { player, .. }) => {
                 whose_ok(*whose, *player)
@@ -1000,6 +1035,33 @@ impl GameState {
                         false
                     })
             }
+            // "If a nontoken creature would enter and it wasn't cast"
+            // (Containment Priest): not a permanent spell resolving (CR
+            // 608.3); a copy of a spell (a token) wasn't cast either.
+            (
+                Replaces::EntersUncast { what },
+                Proposed::ZoneChange {
+                    obj,
+                    to: Zone::Battlefield,
+                    controller: ctl,
+                    ..
+                },
+            ) => self.objects.get(*obj).is_some_and(|o| {
+                o.zone != Zone::Battlefield
+                    && !(o.zone == Zone::Stack && o.kind == crate::state::ObjKind::Card)
+                    // "nontoken" (a status, not a characteristic).
+                    && what
+                        .status
+                        .token
+                        .is_none_or(|t| (o.kind == crate::state::ObjKind::Token) == t)
+                    && what.matches(
+                        *obj,
+                        *ctl,
+                        &self.entering_characteristics(*obj, *ctl),
+                        Some(source),
+                        Some(controller),
+                    )
+            }),
             (
                 Replaces::PlusCounters { on, you },
                 Proposed::ZoneChange {
@@ -1230,6 +1292,14 @@ impl GameState {
             // "a creature dealt damage by this creature this turn"
             // (Frostwielder): the source dealt it damage this turn.
             && (!f.status.damaged_by_source || self.damaged_by_this_turn.contains(&(source, id)))
+            // "a creature dealt damage by enchanted creature this turn"
+            // (Kumano's Blessing).
+            && (!f.status.damaged_by_attached
+                || self
+                    .objects
+                    .get(source)
+                    .and_then(|s| s.attached_to)
+                    .is_some_and(|a| self.damaged_by_this_turn.contains(&(a, id))))
     }
 
     /// `f` with "of the chosen color" filled in from what `source` chose as
@@ -1306,10 +1376,28 @@ impl GameState {
     /// prevented (CR 615.12): "Damage can't be prevented.", "Combat damage
     /// can't be prevented.", or a resolving spell's "the damage can't be
     /// prevented". Protection's prevention is stopped too (CR 702.16d).
-    pub(super) fn damage_unpreventable(&self, combat: bool) -> bool {
+    pub(super) fn damage_unpreventable(&self, combat: bool, source: ObjId) -> bool {
         self.this_way.as_ref().is_some_and(|l| l.unpreventable)
             || self.rule_in_force(RuleKind::DamageCantBePrevented)
             || (combat && self.rule_in_force(RuleKind::CombatDamageCantBePrevented))
+            || self.player_static_sources > 0 && self.source_unpreventable(combat, source)
+    }
+
+    /// "Damage that would be dealt by this creature can't be prevented."
+    /// (Excruciator), "Combat damage that would be dealt by creatures you
+    /// control can't be prevented." (Questing Beast).
+    #[cold]
+    #[inline(never)]
+    fn source_unpreventable(&self, combat: bool, source: ObjId) -> bool {
+        self.player_statics_of().any(|(who, kind, src)| match kind {
+            crate::card::PlayerStaticKind::Unpreventable { from, combat: c } if combat || !c => {
+                match from {
+                    None => src == source,
+                    Some(f) => self.source_matches(self.pool.filter(f), source, src, who),
+                }
+            }
+            _ => false,
+        })
     }
 
     /// Apply one effect to the event (CR 614.6, 615.6), then its additional
@@ -1317,7 +1405,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one arm per (replacement, event) pair
     fn apply_replacement(&mut self, c: &Candidate, ev: Proposed) -> Outcome {
         let unpreventable = match &ev {
-            Proposed::Damage { combat, .. } => self.damage_unpreventable(*combat),
+            Proposed::Damage { combat, source, .. } => self.damage_unpreventable(*combat, *source),
             _ => false,
         };
         // "Prevent that damage and each opponent mills that many cards":
@@ -1424,6 +1512,12 @@ impl GameState {
                         if !unpreventable =>
                     {
                         amount.min(n)
+                    }
+                    // "prevent X of that damage, where X is the number of
+                    // creatures you control" (Shield of the Avatar): the
+                    // source's count, as the damage would be dealt.
+                    (Key::Ability { .. }, Replacement::PreventNext(n)) if !unpreventable => {
+                        amount.min(self.eval_num_of(n, c.source, c.controller))
                     }
                     _ => 0,
                 };
@@ -1662,14 +1756,18 @@ impl GameState {
             }
             // "Skip that draw instead." (Living Conundrum, CR 614.10).
             // "Creatures your opponents control can't have +1/+1 counters
-            // put on them." (Blightbeetle).
+            // put on them." (Blightbeetle). "If you would draw a card,
+            // instead reveal ..." (Sages of the Anima): the effects, below.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
-            | (Replacement::SkipDraw, Proposed::Draw { .. }) => {
+            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
             (
-                Replacement::Double,
+                r @ (Replacement::Double
+                | Replacement::Triple
+                | Replacement::TripleToThat
+                | Replacement::HalfDown),
                 Proposed::Damage {
                     source,
                     target,
@@ -1678,11 +1776,67 @@ impl GameState {
                 },
             ) => {
                 self.emit(Event::Replaced { by: c.def });
+                let amount = match r {
+                    Replacement::Double => amount.saturating_mul(2),
+                    // CR 614.1a: "half that damage, rounded down" (Ghosts
+                    // of the Innocent); none of 1 is no event (CR 120.8).
+                    Replacement::HalfDown => amount / 2,
+                    _ => amount.saturating_mul(3),
+                };
                 Outcome::Event(Proposed::Damage {
                     source,
                     target,
-                    amount: amount.saturating_mul(2),
+                    amount,
                     combat,
+                })
+            }
+            // "prevent all but 1 of that damage" (Temple Altisaur, CR
+            // 615.1): a prevention, so it prevents nothing of damage that
+            // can't be prevented (CR 615.12).
+            (
+                Replacement::PreventAllBut(n),
+                Proposed::Damage {
+                    source,
+                    target,
+                    amount,
+                    combat,
+                },
+            ) => {
+                if amount > n && !unpreventable {
+                    self.emit(Event::Prevented {
+                        source,
+                        target,
+                        amount: amount - n,
+                        by: c.def,
+                    });
+                    Outcome::Event(Proposed::Damage {
+                        source,
+                        target,
+                        amount: n,
+                        combat,
+                    })
+                } else {
+                    Outcome::Event(Proposed::Damage {
+                        source,
+                        target,
+                        amount,
+                        combat,
+                    })
+                }
+            }
+            // "If an opponent would gain life, that player loses that much
+            // life instead." (Tainted Remedy).
+            (Replacement::LoseInstead, Proposed::GainLife { player, amount }) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::LoseLife { player, amount })
+            }
+            // "instead that player skips that draw and you draw a card"
+            // (Notion Thief): the controller's draw is a new event, which
+            // other effects may still replace (CR 616.2).
+            (Replacement::StealDraw, Proposed::Draw { .. }) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Event(Proposed::Draw {
+                    player: c.controller,
                 })
             }
             (

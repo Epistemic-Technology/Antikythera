@@ -1859,7 +1859,19 @@ impl GameState {
     /// (as a shuffle draws on it, so a game replays from its seed and a
     /// search resamples it with the hidden cards, `GameState::determinize`).
     pub(super) fn roll_die(&mut self, p: PlayerId, sides: u8) -> u8 {
-        let result = rand::Rng::random_range(&mut self.rng, 1..=sides.max(1));
+        let mut result = rand::Rng::random_range(&mut self.rng, 1..=sides.max(1));
+        // "instead roll that many dice plus one and ignore the lowest
+        // roll" (CR 706.6): one more die for each such ability, the
+        // highest kept.
+        if self.player_static_sources > 0 {
+            let extra = self
+                .player_statics()
+                .filter(|(who, k)| *who == p && *k == crate::card::PlayerStaticKind::DiceAdvantage)
+                .count();
+            for _ in 0..extra {
+                result = result.max(rand::Rng::random_range(&mut self.rng, 1..=sides.max(1)));
+            }
+        }
         self.emit(Event::RolledDie {
             player: p,
             sides,
@@ -2336,7 +2348,7 @@ impl GameState {
                     // (CR 702.16j).
                     || self.player_static_sources > 0
                         && controller.is_some_and(|q| self.protected_from_player(p, q)))
-                    && !self.damage_unpreventable(combat)
+                    && !self.damage_unpreventable(combat, source)
                 {
                     return;
                 }
@@ -2437,7 +2449,7 @@ impl GameState {
                             .is_none_or(|s| s.controller != o.controller),
                         &self.pool,
                     )
-                    && !self.damage_unpreventable(combat)
+                    && !self.damage_unpreventable(combat, source)
                 {
                     return;
                 }
@@ -2712,6 +2724,8 @@ impl GameState {
         self.trigger_grant_sources += u32::from(flags.grants_triggers());
         // A player-level static (`player_statics_of`, the card grants).
         self.player_static_sources += u32::from(flags.has_player_static());
+        // A replacement ability (Ajani Steadfast's emblem; `candidates`).
+        self.replacement_sources += u32::from(flags.has_replacements());
         self.cbump();
         self.emit(Event::EmblemCreated {
             obj: id,
@@ -2746,7 +2760,20 @@ impl GameState {
                 .and_then(|s| self.objects.get(*s))
                 .is_some_and(|o| o.controller != p)
         {
-            self.put_onto_battlefield(card, p);
+            // "with two +1/+1 counters on it" (Dodecapod).
+            let n = self.pool.get(def).opponent_discard_counters;
+            if n > 0 {
+                self.put_onto_battlefield_with(
+                    card,
+                    p,
+                    Enter {
+                        counters: Some((crate::card::CounterKind::PlusOnePlusOne, u32::from(n))),
+                        ..Enter::default()
+                    },
+                );
+            } else {
+                self.put_onto_battlefield(card, p);
+            }
             return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its

@@ -1483,6 +1483,11 @@ pub struct StatusQuals {
     /// dies triggers ("Whenever a creature dealt damage by this creature
     /// this turn dies", looking back, CR 603.10a).
     pub damaged_by_source: bool,
+    /// "dealt damage by enchanted creature this turn" (Kumano's
+    /// Blessing): the permanent the source is attached to dealt damage to
+    /// it this turn. Judged only by replacement effects.
+    #[serde(default)]
+    pub damaged_by_attached: bool,
     /// "with mana value X": `ObjFilter::mana_value`'s number is the X of
     /// the spell (CR 107.3, 601.2b: X is announced before targets are
     /// chosen), filled in by the engine where X is known; elsewhere the
@@ -1837,6 +1842,7 @@ impl StatusQuals {
             || self.blocked_this_turn
             || self.attacked_this_turn
             || self.damaged_by_source
+            || self.damaged_by_attached
             || self.mana_value_x
             || self.spent_colors
             || self.counter.is_some()
@@ -9814,6 +9820,21 @@ pub enum PlayerStaticKind {
     /// ends, the controller's mana stays in their pool as red mana, any
     /// restriction or rider kept (the card's ruling).
     LostManaBecomesRed,
+    /// "If you would lose unspent mana, that mana becomes colorless
+    /// instead." (Kruphix, God of Horizons; CR 500.4, 106.4): as
+    /// `LostManaBecomesRed`, the mana colorless.
+    LostManaBecomesColorless,
+    /// "If you would roll one or more dice, instead roll that many dice
+    /// plus one and ignore the lowest roll." (Barbarian Class, Pixie
+    /// Guide; CR 706.6, 614.1a): each such ability adds a die, the lowest
+    /// ignored.
+    DiceAdvantage,
+    /// "Damage that would be dealt by this creature can't be prevented."
+    /// (Excruciator; `from` `None`, the source itself), "Combat damage
+    /// that would be dealt by creatures you control can't be prevented."
+    /// (Questing Beast; `from` the pooled filter, judged for this source;
+    /// `combat`, combat damage only). CR 615.12.
+    Unpreventable { from: Option<u16>, combat: bool },
     /// "If you would pay life while your library has at least that many
     /// cards in it, exile that many cards from the top of your library
     /// instead." (Ashiok, Wicked Manipulator; CR 119.4, 614.1a): every
@@ -9913,6 +9934,14 @@ pub enum PlayerStaticKind {
     /// opponent can't ..." (CR 101.2, 121.1): a draw beyond the first in a
     /// turn doesn't happen.
     DrawLimit(RulePlayers),
+    /// "Skip your draw step.", "Players skip their upkeep steps." (CR
+    /// 500.11, 614.10): each of those players' steps of this kind
+    /// (`Upkeep` or `Draw`, of a turn's own beginning phase) doesn't
+    /// happen, so its triggers don't trigger and its draw isn't made.
+    SkipStep {
+        players: RulePlayers,
+        step: crate::turn::Step,
+    },
     /// "Your opponents can't gain life.", "Enchanted player can't gain
     /// life." (CR 119.7): life those players would gain isn't gained.
     CantGainLife(RulePlayers),
@@ -10550,6 +10579,10 @@ pub enum Replaces {
     GainLife {
         whose: Who,
     },
+    /// "If a spell or ability would cause its controller to gain life"
+    /// (Rain of Gore): a player would gain life by a spell or ability
+    /// they control (not by lifelink, CR 702.15b, a static ability).
+    GainLifeByOwn,
     /// A player would lose life (CR 119.3), damage included, but not life
     /// paid as a cost: "If an opponent would lose life during your turn,
     /// they lose twice that much life instead." (Bloodletter of
@@ -10658,6 +10691,13 @@ pub enum Replaces {
     OthersEnter {
         what: ObjFilter,
     },
+    /// A permanent matching the filter would enter and it wasn't cast
+    /// ("If a nontoken creature would enter and it wasn't cast, exile it
+    /// instead.", Containment Priest; CR 614.1c): it enters other than as
+    /// a resolving permanent spell, judged by its card as it would enter.
+    EntersUncast {
+        what: ObjFilter,
+    },
     /// One or more tokens (`creature`: creature tokens; `artifact`:
     /// artifact tokens) would be created under the controller's control
     /// (CR 111.1, 614.1a). `effect` prints the older "If an effect would
@@ -10761,8 +10801,33 @@ pub enum Replacement {
     /// instruction of the turn (`TurnEvent::CoinFlips`).
     WinFirstFlips,
     /// "three times that many of those tokens are created instead" (Ojer
-    /// Taq, CR 614.1a): token creation only.
+    /// Taq, CR 614.1a); for damage, "it deals triple that damage instead"
+    /// (City on Fire).
     Triple,
+    /// "it deals triple that damage to that permanent or player instead"
+    /// (Fiery Emancipation): `Triple` for damage, worded with the
+    /// recipient (rendering only).
+    TripleToThat,
+    /// "it deals half that damage, rounded down, to that permanent or
+    /// player instead" (Ghosts of the Innocent, CR 614.1a).
+    HalfDown,
+    /// "prevent all but 1 of that damage" (Temple Altisaur, CR 615.1):
+    /// a damage event of more than `n` becomes `n`.
+    PreventAllBut(u32),
+    /// "If an opponent would gain life, that player loses that much life
+    /// instead." (Tainted Remedy, CR 614.1a).
+    LoseInstead,
+    /// "instead that player skips that draw and you draw a card" (Notion
+    /// Thief, CR 614.1a, 614.10): the replacement's controller draws
+    /// instead.
+    StealDraw,
+    /// "If you would draw a card, instead reveal the top three cards of
+    /// your library. ..." (Sages of the Anima, CR 614.1a): the draw
+    /// doesn't happen and the ability's effects do instead. `late`
+    /// prints "instead" after the first sentence ("..., look at the top
+    /// three cards of your library instead.", Tomorrow, Azami's Familiar;
+    /// rendering only).
+    DrawEffects { late: bool },
     /// That many plus one counters; that much life plus 1.
     PlusOne,
     /// "that many -1/-1 counters minus one are put on it instead" (Vizier
@@ -10963,7 +11028,10 @@ impl ReplacementAbility {
     pub fn is_prevention(&self) -> bool {
         matches!(
             self.replacement,
-            Replacement::Prevent | Replacement::PreventNext(_) | Replacement::PreventNextTime
+            Replacement::Prevent
+                | Replacement::PreventNext(_)
+                | Replacement::PreventNextTime
+                | Replacement::PreventAllBut(_)
         ) && matches!(
             self.replaces,
             Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }
@@ -14669,6 +14737,10 @@ pub struct CardDef {
     /// made by a resolving spell or ability another player controls.
     #[serde(default)]
     pub opponent_discard_enters: bool,
+    /// "... put it onto the battlefield with two +1/+1 counters on it
+    /// instead ..." (Dodecapod): the +1/+1 counters it enters with.
+    #[serde(default)]
+    pub opponent_discard_counters: u8,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -15977,6 +16049,10 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card replaces a draw with effects that may ask
+    /// (`Replacement::DrawEffects`): a draw may then ask mid-event
+    /// (`GameState::may_need_mid_decision`).
+    pub draw_effects: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -16127,6 +16203,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            draw_effects: false,
             outside_play: false,
             spend_grants: false,
             cost_floors: false,
@@ -17036,6 +17113,9 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.draw_effects |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
+        });
         self.outside_play |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
         });
@@ -17923,6 +18003,7 @@ impl Builder {
             flash_if: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            opponent_discard_counters: 0,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -18155,6 +18236,14 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_enters(mut self) -> Self {
         self.0.opponent_discard_enters = true;
+        self
+    }
+
+    /// "... onto the battlefield with two +1/+1 counters on it instead
+    /// ..." (Dodecapod).
+    #[must_use]
+    pub fn opponent_discard_counters(mut self, n: u8) -> Self {
+        self.0.opponent_discard_counters = n;
         self
     }
 

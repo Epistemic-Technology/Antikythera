@@ -4242,10 +4242,16 @@ impl GameState {
     /// pools ("If you would lose unspent mana, that mana becomes red
     /// instead."), as bits by player index.
     fn lost_mana_red_players(&self) -> u64 {
+        self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesRed)
+    }
+
+    /// The players with a "that mana becomes ... instead" static of this
+    /// kind, as bits by player index.
+    fn lost_mana_players(&self, kind: crate::card::PlayerStaticKind) -> u64 {
         let mut out: u64 = 0;
         for i in 0..self.players.len().min(64) {
             let p = PlayerId(u8::try_from(i).unwrap_or(0));
-            if self.has_player_static(p, crate::card::PlayerStaticKind::LostManaBecomesRed) {
+            if self.has_player_static(p, kind) {
                 out |= 1 << i;
             }
         }
@@ -4280,6 +4286,14 @@ impl GameState {
         } else {
             0
         };
+        // "If you would lose unspent mana, that mana becomes colorless
+        // instead." (Kruphix, God of Horizons).
+        let to_colorless = if self.player_static_sources > 0 {
+            self.lost_mana_players(crate::card::PlayerStaticKind::LostManaBecomesColorless)
+                & !to_red
+        } else {
+            0
+        };
         for (i, p) in self.players.iter_mut().enumerate() {
             let red = crate::mana::Color::Red as usize;
             let all_red = i < 64 && keep_red & (1 << i) != 0;
@@ -4302,6 +4316,14 @@ impl GameState {
                 }
                 kept.colorless = p.turn_mana.colorless.min(p.mana_pool.colorless);
             }
+            if i < 64 && to_colorless & (1 << i) != 0 {
+                let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
+                p.mana_pool = crate::mana::ManaPool::default();
+                p.mana_pool.colorless = total;
+                p.turn_mana = crate::mana::ManaPool::default();
+                p.combat_mana = 0;
+                continue;
+            }
             if i < 64 && to_red & (1 << i) != 0 {
                 let total = p.mana_pool.colored.iter().sum::<u32>() + p.mana_pool.colorless;
                 p.mana_pool = crate::mana::ManaPool::default();
@@ -4319,7 +4341,7 @@ impl GameState {
                 p.mana_pool.colored[red] = red_left;
             }
         }
-        if to_red == 0 {
+        if to_red | to_colorless == 0 {
             // Restricted mana empties too (CR 500.4), but for what is kept
             // until end of turn.
             if cleanup {
@@ -4335,6 +4357,9 @@ impl GameState {
                 let keep = i < 64 && to_red & (1 << i) != 0;
                 if keep {
                     u.mana = crate::mana::Mana::Colored(crate::mana::Color::Red);
+                } else if i < 64 && to_colorless & (1 << i) != 0 {
+                    u.mana = crate::mana::Mana::Colorless;
+                    return true;
                 }
                 keep
             });
@@ -4370,6 +4395,19 @@ impl GameState {
             // CR 500.11: a skipped step or phase doesn't happen; the game
             // proceeds to the one after it.
             let ap = self.active_player.index();
+            // "Players skip their upkeep steps.", "Skip your draw step."
+            // (static abilities; the turn's own beginning phase only).
+            if added.is_none() && self.player_static_sources > 0 && !self.upkeep_phase {
+                if next == Step::Upkeep
+                    && self.step == Step::Untap
+                    && self.step_skipped(self.active_player, Step::Upkeep)
+                {
+                    next = Step::Draw;
+                }
+                if next == Step::Draw && self.step_skipped(self.active_player, Step::Draw) {
+                    next = Step::PrecombatMain;
+                }
+            }
             if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
                 self.players[ap].skip_draw -= 1;
                 next = Step::PrecombatMain;

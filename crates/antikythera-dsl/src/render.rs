@@ -5685,6 +5685,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.damaged_by_source {
         let _ = write!(s, " dealt damage by {} this turn", this_ref(card));
     }
+    // "a creature dealt damage by enchanted creature this turn" (Kumano's
+    // Blessing).
+    if f.status.damaged_by_attached {
+        s.push_str(" dealt damage by enchanted creature this turn");
+    }
     // "whose controller was dealt combat damage by this creature this turn".
     if f.status.controller_combat_damaged {
         let _ = write!(
@@ -28030,7 +28035,10 @@ fn prevent_all_text(r: &Replaces, ctx: &mut Ctx, this_turn: bool) -> String {
                     let by = damage_source(f, ctx);
                     format!("Prevent all {kind} that would be dealt{to}{turn} by {by}.")
                 }
-                (Some(f), DamageWording::Dealt | DamageWording::WouldBeDealt) => {
+                (
+                    Some(f),
+                    DamageWording::Dealt | DamageWording::WouldBeDealt | DamageWording::FromSource,
+                ) => {
                     let to = to_text(ctx);
                     let by = damage_source(f, ctx);
                     format!("Prevent all {kind} that would be dealt{to} by {by}{turn}.")
@@ -28065,9 +28073,24 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 combat: None,
                 ..
             },
-            Outcome::PreventNext(n),
+            outcome @ (Outcome::PreventNext(_) | Outcome::PreventAllBut(_)),
         ) if !this_turn && r.then.is_empty() => {
-            let n = digits(*n);
+            // "prevent all but 1 of that damage" (Temple Altisaur);
+            // "prevent X of that damage, where X is the number of
+            // creatures you control" (Shield of the Avatar).
+            let (n, where_x) = match outcome {
+                Outcome::PreventAllBut(but) => (format!("all but {but}"), String::new()),
+                Outcome::PreventNext(Num::Count(i)) => (
+                    "X".to_string(),
+                    ctx.card
+                        .counts
+                        .get(usize::from(*i))
+                        .map(|c| format!(", where X is {}", count_phrase(&c.expr, ctx.card, false)))
+                        .unwrap_or_default(),
+                ),
+                Outcome::PreventNext(n) => (digits(*n), String::new()),
+                _ => unreachable!("a prevention outcome"),
+            };
             // "If a spell would deal damage to a permanent or player,
             // prevent 1 damage that spell would deal to that permanent or
             // player." (Plated Pegasus): every instant and sorcery.
@@ -28107,7 +28130,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Affects::Objects(f) => filter_a(f, ctx.card),
                 other => affects_to(other, ctx),
             };
-            format!("If {by} would deal damage to {to}, prevent {n} of that damage.")
+            format!("If {by} would deal damage to {to}, prevent {n} of that damage{where_x}.")
         }
         (
             Replaces::Damage {
@@ -28361,9 +28384,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         (
             Replaces::Damage {
-                from, to, combat, ..
+                from,
+                to,
+                combat,
+                wording,
             },
-            outcome @ (Outcome::Double | Outcome::PlusN { .. } | Outcome::PlusCount(_)),
+            outcome @ (Outcome::Double
+            | Outcome::Triple
+            | Outcome::TripleToThat
+            | Outcome::HalfDown
+            | Outcome::PlusN { .. }
+            | Outcome::PlusCount(_)),
         ) => {
             let kind = match combat {
                 Some(true) => "combat damage",
@@ -28400,6 +28431,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!("that much damage plus {n}{that}")
                 }
                 Outcome::PlusCount(_) => "that much damage plus X".to_string(),
+                // "it deals triple that damage instead" (City on Fire),
+                // "... triple that damage to that permanent or player
+                // instead" (Fiery Emancipation).
+                Outcome::Triple => format!("triple that {kind}"),
+                Outcome::TripleToThat => format!("triple that {kind}{that}"),
+                // "it deals half that damage, rounded down, to that
+                // permanent or player instead" (Ghosts of the Innocent).
+                Outcome::HalfDown => format!("half that {kind}, rounded down,{that}"),
                 _ if !cond.is_empty() || matches!(to, Affects::ThatPlayerAnd) => {
                     "double that damage".to_string()
                 }
@@ -28489,6 +28528,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     let mut by = trigger_filter_a(&base, ctx.card);
                     if let Some(alt) = &f.or {
                         by = format!("{by} or {}", trigger_filter_a(alt, ctx.card));
+                    }
+                    // "If an instant or sorcery source you control ..."
+                    // (Pyromancer's Swath).
+                    if *wording == DamageWording::FromSource {
+                        by = by.replacen(" spell", " source", 1);
                     }
                     if matches!(to, Affects::Any) && matches!(outcome, Outcome::Double) {
                         format!("If {by} would deal {kind}{when}, it deals double that damage instead.")
@@ -28705,6 +28749,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 _ => format!("If {subj} would lose life{when}, something else happens instead."),
             }
         }
+        // "If a spell or ability would cause its controller to gain life,
+        // that player loses that much life instead." (Rain of Gore).
+        (Replaces::GainLifeByOwn, _) => "If a spell or ability would cause its controller to gain life, that player loses that much life instead.".to_string(),
         (Replaces::GainLife { whose }, outcome) => {
             let (subj, obj) = match whose {
                 Who::You => ("you", "you"),
@@ -28723,6 +28770,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     format!("If {subj}, {obj} gains that much life plus 1 instead.")
                         .replace("you gains", "you gain")
                 }
+                // "If an opponent would gain life, that player loses that
+                // much life instead." (Tainted Remedy).
+                Outcome::LoseInstead => format!("If {subj}, {obj} loses that much life instead.")
+                    .replace("you loses", "you lose"),
                 _ => format!("If {subj}, something else happens instead."),
             }
         }
@@ -28736,13 +28787,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         ) => {
             let subj = match whose {
                 Who::You => "you",
-                _ => "a player",
+                Who::Opponents => "an opponent",
+                Who::Any => "a player",
             };
             let cond = if *library_empty {
                 " while your library has no cards in it"
-            } else if *except_first {
+            } else if *except_first && *whose == Who::You {
                 // Bard, King of Dale.
                 " except the first one you draw in each of your draw steps"
+            } else if *except_first {
+                // Notion Thief.
+                " except the first one they draw in each of their draw steps"
             } else {
                 ""
             };
@@ -28756,8 +28811,42 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Outcome::DrawTwo => {
                     format!("If {subj} would draw a card{cond}, draw two cards instead.")
                 }
-                Outcome::SkipDraw => {
+                Outcome::SkipDraw if *whose == Who::You => {
                     format!("If {subj} would draw a card{cond}, skip that draw instead.")
+                }
+                // "If a player would draw a card, that player skips that
+                // draw instead." (Possessed Portal).
+                Outcome::SkipDraw => {
+                    format!("If {subj} would draw a card{cond}, that player skips that draw instead.")
+                }
+                // "..., instead that player skips that draw and you draw a
+                // card." (Notion Thief).
+                Outcome::StealDraw => format!(
+                    "If {subj} would draw a card{cond}, instead that player skips that draw and you draw a card."
+                ),
+                // "If you would draw a card, instead reveal the top three
+                // cards of your library. ..." (Sages of the Anima); "If you
+                // would draw a card, look at the top three cards of your
+                // library instead. ..." (Tomorrow, Azami's Familiar).
+                Outcome::DrawEffects { late } => {
+                    let then = sentences(&r.then, ctx);
+                    if *late {
+                        let (first, rest) = then.split_once(". ").unwrap_or((&then, ""));
+                        let first = first.strip_suffix('.').unwrap_or(first);
+                        let rest = if rest.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {rest}")
+                        };
+                        return format!(
+                            "If {subj} would draw a card{cond}, {} instead.{rest}",
+                            lowercase_first(first)
+                        );
+                    }
+                    return format!(
+                        "If {subj} would draw a card{cond}, instead {}",
+                        lowercase_first(&then)
+                    );
                 }
                 _ => format!("If {subj} would draw a card{cond}, something else happens instead."),
             }
@@ -29180,6 +29269,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             "{} enter untapped.",
             capitalize(&controller_first(what, filter_phrase(what, ctx.card, true)))
         ),
+        // "If a nontoken creature would enter and it wasn't cast, exile it
+        // instead." (Containment Priest); "Until end of turn, ..."
+        // (Mistcaller).
+        (Replaces::EntersUncast(what), _) => format!(
+            "{}f {} would enter and it wasn't cast, exile it instead.",
+            if this_turn { "Until end of turn, i" } else { "I" },
+            filter_a(what, ctx.card)
+        ),
         // Kira Nerys, Firebrand.
         (Replaces::OthersEnter { what, .. }, Outcome::EnterTappedAttacking) => format!(
             "If {} would enter{}, instead it enters tapped and attacking.",
@@ -29498,10 +29595,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // CR 603.12: "When damage is prevented this way, New Way Forward
         // deals that much damage to that source's controller and you draw
         // that many cards."
-        if r.wording == crate::ast::ThenWording::When {
+        if matches!(
+            r.wording,
+            crate::ast::ThenWording::When | crate::ast::ThenWording::IfPrevented
+        ) {
             // `controller of that source`: the prevented damage's source.
             let then = then.replace("that creature's controller", "that source's controller");
-            out.push_str("When damage is prevented this way, ");
+            out.push_str(if r.wording == crate::ast::ThenWording::When {
+                "When damage is prevented this way, "
+            } else {
+                "If damage is prevented this way, "
+            });
             if then.starts_with(short_name(ctx.card)) {
                 out.push_str(&then);
             } else {
@@ -37261,6 +37365,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         // "Creatures with flying can't attack you [or planeswalkers you
         // control]." (CR 508.1c).
         // 'The "legend rule" doesn't apply to Spiders you control.'
+        // "Damage that would be dealt by this creature can't be
+        // prevented." (Excruciator), "Combat damage that would be dealt by
+        // creatures you control can't be prevented." (Questing Beast).
+        Ability::Unpreventable { from, combat } => format!(
+            "{}amage that would be dealt by {} can't be prevented.",
+            if *combat { "Combat d" } else { "D" },
+            from.as_ref()
+                .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
+        ),
         Ability::NoLegendRuleFor { filter } => format!(
             "The \"legend rule\" doesn't apply to {}.",
             filter_phrase(filter, card, true)
@@ -37552,6 +37665,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::LostManaBecomesRed => {
                     "if you would lose unspent mana, that mana becomes red instead".to_string()
                 }
+                K::DiceAdvantage => "if you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll".to_string(),
+                K::LostManaBecomesColorless => {
+                    "if you would lose unspent mana, that mana becomes colorless instead".to_string()
+                }
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     antikythera_core::card::NameBan::Cast => "spells with the chosen name can't be cast",
@@ -37649,6 +37766,25 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "{} can't draw more than one card each turn",
                     rule_players_text(*ps, false)
                 ),
+                // "Skip your draw step.", "Players skip their upkeep
+                // steps.", "Skip your upkeep step if you have no cards in
+                // hand." (Gibbering Descent).
+                K::SkipStep { players, step } => {
+                    let step = if *step == antikythera_core::turn::Step::Upkeep {
+                        "upkeep"
+                    } else {
+                        "draw"
+                    };
+                    let head = if *players == antikythera_core::card::RulePlayers::You {
+                        format!("Skip your {step} step")
+                    } else {
+                        format!("Players skip their {step} steps")
+                    };
+                    return match cond {
+                        Some(c) => format!("{head} if {}.", static_cond_text(c, card)),
+                        None => format!("{head}."),
+                    };
+                }
                 K::CantGainLife(ps) => {
                     format!("{} can't gain life", rule_players_text(*ps, true))
                 }
@@ -37670,6 +37806,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
+                K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,
                     during,
@@ -38632,11 +38769,16 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         i += 1;
     }
     if card.opponent_discard_enters {
-        lines.push(
+        // "... with two +1/+1 counters on it ..." (Dodecapod).
+        let with = match card.opponent_discard_counters {
+            0 => String::new(),
+            1 => " with a +1/+1 counter on it".to_string(),
+            n => format!(" with {} +1/+1 counters on it", number_word(u32::from(n))),
+        };
+        lines.push(format!(
             "If a spell or ability an opponent controls causes you to discard this card, put it \
-             onto the battlefield instead of putting it into your graveyard."
-                .to_string(),
-        );
+             onto the battlefield{with} instead of putting it into your graveyard."
+        ));
     }
     if let Some(fb) = &card.flashback {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3

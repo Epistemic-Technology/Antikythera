@@ -1505,6 +1505,7 @@ impl P {
             cast_only_label: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
+            opponent_discard_counters: 0,
             pronoun: None,
             self_noun: None,
             short_name: None,
@@ -1869,6 +1870,14 @@ impl P {
             "discarded" if self.at_words(&["discarded", "by", "opponent", "enters"]) => {
                 self.pos += 4;
                 card.opponent_discard_enters = true;
+                if self.eat_word("with") {
+                    let n = self.number()?;
+                    if self.counter_kind()? != antikythera_core::card::CounterKind::PlusOnePlusOne {
+                        return self
+                            .fail("`discarded by opponent enters with` takes +1/+1 counters");
+                    }
+                    card.opponent_discard_counters = u8::try_from(n).unwrap_or(u8::MAX);
+                }
                 self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -3581,6 +3590,18 @@ impl P {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LostManaBecomesRed)
             }
+            // "If you would roll one or more dice, instead roll that many
+            // dice plus one and ignore the lowest roll."
+            "dice" if self.at_words(&["dice", "advantage"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::DiceAdvantage)
+            }
+            "lost" if self.at_words(&["lost", "mana", "becomes", "colorless"]) => {
+                self.pos += 4;
+                self.player_static(
+                    antikythera_core::card::PlayerStaticKind::LostManaBecomesColorless,
+                )
+            }
             "you" if self.at_words(&["you", "don't", "lose", "unspent", "red", "mana"]) => {
                 self.pos += 6;
                 self.player_static(antikythera_core::card::PlayerStaticKind::KeepRedMana)
@@ -3837,6 +3858,40 @@ impl P {
                 self.pos += 2;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CyclingFree)
             }
+            // "Skip your draw step.", "Players skip their upkeep steps."
+            // (CR 500.11).
+            "skip" | "players"
+                if self.at_words(&["skip", "your"])
+                    || self.at_words(&["players", "skip", "their"]) =>
+            {
+                let players = if self.eat_words(&["skip", "your"]) {
+                    antikythera_core::card::RulePlayers::You
+                } else {
+                    self.pos += 3;
+                    antikythera_core::card::RulePlayers::Each
+                };
+                let step = if self.eat_word("upkeep") {
+                    antikythera_core::turn::Step::Upkeep
+                } else {
+                    self.expect_word("draw")?;
+                    antikythera_core::turn::Step::Draw
+                };
+                if players == antikythera_core::card::RulePlayers::You {
+                    self.expect_word("step")?;
+                } else {
+                    self.expect_word("steps")?;
+                }
+                let cond = if self.eat_word("if") {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
+                self.end_stmt()?;
+                Ok(Ability::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::SkipStep { players, step },
+                    cond,
+                })
+            }
             // "Players can't draw cards [or gain life]." (CR 121.1).
             "players" if self.at_words(&["players", "can't", "draw", "cards"]) => {
                 self.pos += 4;
@@ -4012,6 +4067,25 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::Rule(
                     antikythera_core::card::RuleKind::GraveyardUntargetable,
                 ))
+            }
+            // `damage from this can't be prevented`: "Damage that would be
+            // dealt by this creature can't be prevented." (Excruciator);
+            // `combat damage from creature you control can't be
+            // prevented` (Questing Beast). CR 615.12.
+            "damage" | "combat"
+                if self.at_words(&["damage", "from"])
+                    || self.at_words(&["combat", "damage", "from"]) =>
+            {
+                let combat = self.eat_word("combat");
+                self.expect_words(&["damage", "from"])?;
+                let from = if self.eat_word("this") {
+                    None
+                } else {
+                    Some(self.filter()?)
+                };
+                self.expect_words(&["can't", "be", "prevented"])?;
+                self.end_stmt()?;
+                Ok(Ability::Unpreventable { from, combat })
             }
             "damage" if self.at_words(&["damage", "can't", "be", "prevented"]) => {
                 self.pos += 4;
@@ -26058,6 +26132,12 @@ impl P {
                     f.status.damaged_by_source = true;
                     self.pos += 6;
                 }
+                "dealt"
+                    if self.at_words(&["dealt", "damage", "by", "enchanted", "this", "turn"]) =>
+                {
+                    f.status.damaged_by_attached = true;
+                    self.pos += 6;
+                }
                 // "whose controller was dealt combat damage by this creature
                 // this turn" (Steel Hellkite).
                 "whose"
@@ -30904,6 +30984,9 @@ impl P {
         } else if self.at_word("when") && self.peek_at(1) == Some(&Tok::LBrace) {
             self.pos += 1;
             crate::ast::ThenWording::When
+        } else if self.at_word("if") && self.peek_at(1) == Some(&Tok::LBrace) {
+            self.pos += 1;
+            crate::ast::ThenWording::IfPrevented
         } else {
             crate::ast::ThenWording::Sentence
         }
@@ -31096,6 +31179,9 @@ impl P {
         {
             let at = self.pos;
             if let Ok(what) = self.filter() {
+                if self.eat_words(&["enter", "not", "cast"]) {
+                    return Ok(Replaces::EntersUncast(what));
+                }
                 if self.eat_word("enter") {
                     return Ok(Replaces::OthersEnter { what, each: false });
                 }
@@ -31129,6 +31215,20 @@ impl P {
         if self.at_words(&["you", "gain", "life"]) {
             self.pos += 3;
             return Ok(Replaces::GainLife { whose: Who::You });
+        }
+        if self.eat_words(&[
+            "a",
+            "spell",
+            "or",
+            "ability",
+            "causes",
+            "its",
+            "controller",
+            "to",
+            "gain",
+            "life",
+        ]) {
+            return Ok(Replaces::GainLifeByOwn);
         }
         if self.at_words(&["a", "player", "gains", "life"]) {
             self.pos += 4;
@@ -31171,9 +31271,14 @@ impl P {
                 return Ok(Replaces::DrawMany { whose });
             }
         }
-        if self.at_words(&["you", "draw"]) || self.at_words(&["a", "player", "draws"]) {
+        if self.at_words(&["you", "draw"])
+            || self.at_words(&["a", "player", "draws"])
+            || self.at_words(&["an", "opponent", "draws"])
+        {
             let whose = if self.at_word("you") {
                 Who::You
+            } else if self.at_word("an") {
+                Who::Opponents
             } else {
                 Who::Any
             };
@@ -31371,7 +31476,10 @@ impl P {
         }
         let mut to = Affects::Any;
         loop {
-            if from.is_none() && self.eat_word("from") {
+            if from.is_none() && self.eat_words(&["from", "source"]) {
+                from = Some(self.source()?);
+                wording = DamageWording::FromSource;
+            } else if from.is_none() && self.eat_word("from") {
                 from = Some(self.source()?);
             } else if self.eat_word("to") {
                 to = self.affects()?;
@@ -31425,8 +31533,18 @@ impl P {
             "prevent" => {
                 if self.eat_words(&["next", "time"]) {
                     Outcome::PreventNextTime
+                } else if self.eat_words(&["all", "but"]) {
+                    // "prevent all but 1 of that damage" (Temple Altisaur).
+                    Outcome::PreventAllBut(self.number()?)
                 } else if self.eat_word("next") || self.eat_words(&["the", "next"]) {
-                    Outcome::PreventNext(Num::N(self.number()?))
+                    // `prevent next count where creature you control`:
+                    // "prevent X of that damage, where X is ..." (Shield
+                    // of the Avatar), counted as the damage would be dealt.
+                    if self.at_word("count") {
+                        Outcome::PreventNext(self.num()?)
+                    } else {
+                        Outcome::PreventNext(Num::N(self.number()?))
+                    }
                 } else {
                     self.eat_word("it");
                     self.eat_words(&["that", "damage"]);
@@ -31434,7 +31552,21 @@ impl P {
                 }
             }
             "double" => Outcome::Double,
+            // `triple to that`: "it deals triple that damage to that
+            // permanent or player instead" (Fiery Emancipation).
+            "triple" if self.eat_words(&["to", "that"]) => Outcome::TripleToThat,
             "triple" => Outcome::Triple,
+            // "it deals half that damage, rounded down, ... instead"
+            // (Ghosts of the Innocent).
+            "half" => {
+                self.expect_words(&["rounded", "down"])?;
+                Outcome::HalfDown
+            }
+            // "that player loses that much life instead" (Tainted Remedy).
+            "lose" => {
+                self.eat_word("life");
+                Outcome::LoseInstead
+            }
             // `minus one`: "that many -1/-1 counters minus one are put on
             // it instead" (Vizier of Remedies).
             "minus" => {
@@ -31516,6 +31648,16 @@ impl P {
                 self.eat_words(&["the", "game"]);
                 Outcome::WinGame
             }
+            // `skip and you draw`: "instead that player skips that draw
+            // and you draw a card" (Notion Thief).
+            "skip" if self.eat_words(&["and", "you", "draw"]) => Outcome::StealDraw,
+            // `effects { ... }`: "If you would draw a card, instead <the
+            // effects>" (Sages of the Anima); `effects late { ... }`:
+            // "..., <the first effect> instead. <the rest>" (Tomorrow,
+            // Azami's Familiar).
+            "effects" => Outcome::DrawEffects {
+                late: self.eat_word("late"),
+            },
             "skip" => {
                 self.eat_words(&["that", "draw"]);
                 Outcome::SkipDraw
