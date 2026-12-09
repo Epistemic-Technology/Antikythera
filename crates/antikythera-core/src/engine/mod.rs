@@ -4071,7 +4071,8 @@ impl GameState {
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
-        self.player_rules.clear();
+        // "for the rest of the game" (Stigma Lasher) stays.
+        self.player_rules.retain(|r| r.kind.for_game());
         self.untargetable.clear();
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);

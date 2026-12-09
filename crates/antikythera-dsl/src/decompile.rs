@@ -1912,8 +1912,9 @@ impl Decompiler<'_> {
                 who: who.map_or(Recipient::Source, r),
                 until: *until,
             },
-            CoreEffect::CreateEmblem { emblem } => Effect::CreateEmblem {
+            CoreEffect::CreateEmblem { emblem, who } => Effect::CreateEmblem {
                 emblem: self.pool.get(*emblem).name.clone(),
+                who: who.map(r),
             },
             CoreEffect::Counter { to, dest } => Effect::Counter {
                 to: r(*to),
@@ -2811,6 +2812,15 @@ impl Decompiler<'_> {
                 what: std::iter::once(*a).chain(*b).map(r).collect(),
             },
             CoreEffect::ExchangeLife { with } => Effect::ExchangeLife { with: r(*with) },
+            CoreEffect::ExchangeLifePt {
+                who,
+                with,
+                toughness,
+            } => Effect::ExchangeLifePt {
+                who: r(*who),
+                with: r(*with),
+                toughness: *toughness,
+            },
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,

@@ -1829,6 +1829,10 @@ pub struct Moved {
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // independent records
 pub struct ThisWayLog {
+    /// The resolving spell's or ability's controller ("Spells and
+    /// abilities your opponents control can't cause you to sacrifice
+    /// permanents.").
+    pub controller: Option<PlayerId>,
     pub moved: Vec<Moved>,
     /// How many of `moved`, first, the stack object's costs paid (seeded
     /// by `begin_this_way`) rather than its resolution.
@@ -3947,7 +3951,9 @@ impl GameState {
     /// player can't gain life."
     pub fn cant_gain_life(&self, p: PlayerId) -> bool {
         self.rule_in_force(RuleKind::NoLifeGain)
-            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantGainLife)
+            || !self.player_rules.is_empty()
+                && (self.player_rule(p, PlayerRuleKind::CantGainLife)
+                    || self.player_rule(p, PlayerRuleKind::CantGainLifeForGame))
             || self.player_static_sources > 0
                 && self.player_statics_of().any(|(who, kind, src)| {
                     matches!(kind, crate::card::PlayerStaticKind::CantGainLife(ps)
@@ -4554,11 +4560,58 @@ impl GameState {
 
     /// Whether `p` can't lose the game, and their opponents can't win it
     /// ("You can't lose the game and your opponents can't win the game.").
+    /// "Your opponents can't lose the game." (Abyssal Persecutor) of
+    /// another player counts too, and "You can't lose the game this turn"
+    /// (Angel's Grace).
     pub fn cant_lose(&self, p: PlayerId) -> bool {
         self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(who, kind)| who == p && kind == crate::card::PlayerStaticKind::CantLose)
+            && self.player_statics().any(|(who, kind)| {
+                who == p && kind == crate::card::PlayerStaticKind::CantLose
+                    || who != p && kind == crate::card::PlayerStaticKind::CantWin
+            })
+            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantLose)
+    }
+
+    /// The least life damage may leave `p` at ("damage that would reduce
+    /// your life total to less than 1 reduces it to 1 instead", CR
+    /// 614.1a): the highest floor in force, if any.
+    pub fn life_floor(&self, p: PlayerId) -> Option<i32> {
+        let rule = (!self.player_rules.is_empty()
+            && self.player_rule(p, PlayerRuleKind::LifeFloorOne))
+        .then_some(1);
+        let stat = (self.player_static_sources > 0)
+            .then(|| {
+                self.player_statics()
+                    .filter_map(|(who, kind)| match kind {
+                        crate::card::PlayerStaticKind::LifeFloor { n, .. } if who == p => {
+                            Some(i32::from(n))
+                        }
+                        _ => None,
+                    })
+                    .max()
+            })
+            .flatten();
+        rule.max(stat)
+    }
+
+    /// Whether `p`'s life total can't change ("Your life total can't
+    /// change.", CR 119.7-119.8): no life gained or lost, none paid but 0.
+    pub fn life_cant_change(&self, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.has_player_static(p, crate::card::PlayerStaticKind::LifeCantChange)
+            || !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::LifeCantChange)
+    }
+
+    /// The most life `p` can pay (CR 119.4): their life total, or none
+    /// above 0 while it can't change (CR 119.8: "You can't pay any amount
+    /// of life except 0.").
+    pub fn payable_life(&self, p: PlayerId) -> i32 {
+        let life = self.player(p).life;
+        if self.life_cant_change(p) {
+            life.min(0)
+        } else {
+            life
+        }
     }
 
     /// The chosen-name bans in force ("Spells with the chosen name can't

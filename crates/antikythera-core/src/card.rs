@@ -6422,9 +6422,13 @@ pub enum Effect {
         face: ExileFace,
     },
     /// The controller gets an emblem (CR 114) with this definition's
-    /// abilities, in the command zone.
+    /// abilities, in the command zone; with `who`, each player it names
+    /// does ("Target opponent gets an emblem with ...", Garruk, Apex
+    /// Predator: that player owns and controls it, CR 114.2).
     CreateEmblem {
         emblem: CardRef,
+        #[serde(default)]
+        who: Option<Recipient>,
     },
     /// Counter a spell or ability (CR 701.5): a spell goes to its owner's
     /// graveyard, or where `dest` says ("If that spell is countered this
@@ -8404,6 +8408,18 @@ pub enum Effect {
     ExchangeLife {
         with: Recipient,
     },
+    /// "Exchange your life total with Evra's power.", "Exchange target
+    /// opponent's life total with this creature's toughness." (CR
+    /// 701.12d): the first player `who` names gains or loses the life
+    /// needed to reach the first permanent `with` names's power (or
+    /// `toughness`), and that permanent's base power (toughness) becomes
+    /// the player's former life total for good (layer 7b). Neither happens
+    /// if the life total can't change (CR 701.12b).
+    ExchangeLifePt {
+        who: Recipient,
+        with: Recipient,
+        toughness: bool,
+    },
     /// "Two target players exchange life totals." (CR 701.12c): the first
     /// two players `who` names each gain or lose the life needed to reach
     /// the other's former total.
@@ -9769,6 +9785,37 @@ pub enum PlayerStaticKind {
     /// "You can't lose the game and your opponents can't win the game."
     /// (CR 104.3a-b, 104.2b; Platinum Angel).
     CantLose,
+    /// "You can't win the game and your opponents can't lose the game."
+    /// (CR 104.3a-b, 104.2b; Abyssal Persecutor): the controller's
+    /// opponents don't lose (`GameState::cant_lose`), so the controller
+    /// can't win either.
+    CantWin,
+    /// "Damage that would reduce your life total to less than 1 reduces
+    /// it to 1 instead." (Worship, Fortune Thief; CR 614.1a, 120.3a):
+    /// damage dealt to the controller is still dealt in full, but the life
+    /// it makes them lose leaves them at `n` at least (none once they are
+    /// below `n` already). `if_cond`: the condition is printed "If ..."
+    /// first rather than "As long as ..." (wording only).
+    LifeFloor { n: u8, if_cond: bool },
+    /// "As long as you have 0 or less life, all damage is dealt to you as
+    /// though its source had infect." (Phyrexian Unlife; CR 702.90b):
+    /// damage dealt to the controller gives poison counters instead of
+    /// life loss.
+    DamageAsInfect,
+    /// "Spells and abilities your opponents control can't cause you to
+    /// sacrifice permanents." (Sigarda, Host of Herons; CR 701.21): a
+    /// sacrifice by the controller during the resolution of a spell or
+    /// ability an opponent controls doesn't happen.
+    NoOpponentSacrifice,
+    /// "If you would lose the game, instead exile this creature and your
+    /// life total becomes equal to your starting life total." (Exquisite
+    /// Archangel; CR 614.1a, 104.3): the controller's loss, for any
+    /// reason, is replaced (`GameState::lose_instead`).
+    ExileInsteadOfLosing,
+    /// "Your life total can't change." (Platinum Emperion; CR 119.7,
+    /// 119.8): the controller gains and loses no life, and can't pay life
+    /// other than 0.
+    LifeCantChange,
     /// "You don't lose the game for having 0 or less life." (CR 704.5a,
     /// Lich's Tomb): only that state-based action stops applying to the
     /// controller; the others still do.
@@ -10361,6 +10408,28 @@ pub enum PlayerRuleKind {
     NoLegendRule,
     /// "Players can't cast spells this turn." (CR 101.2; Bilbo's Gambit).
     CantCastSpells,
+    /// "that player can't gain life for the rest of the game" (Stigma
+    /// Lasher; CR 119.7): not ended by the turn's end.
+    CantGainLifeForGame,
+    /// "Until end of turn, damage that would reduce your life total to
+    /// less than 1 reduces it to 1 instead." (Angel's Grace; as
+    /// `PlayerStaticKind::LifeFloor` with 1).
+    LifeFloorOne,
+    /// "You can't lose the game this turn and your opponents can't win the
+    /// game this turn." (Angel's Grace; as `PlayerStaticKind::CantLose`).
+    CantLose,
+    /// "Until end of turn, your life total can't change" (Flare of
+    /// Fortitude; as `PlayerStaticKind::LifeCantChange`).
+    LifeCantChange,
+}
+
+impl PlayerRuleKind {
+    /// Whether the effect lasts for the rest of the game rather than until
+    /// the turn's end.
+    #[must_use]
+    pub fn for_game(self) -> bool {
+        matches!(self, PlayerRuleKind::CantGainLifeForGame)
+    }
 }
 
 /// Who or what a replacement or prevention effect's event may affect.
