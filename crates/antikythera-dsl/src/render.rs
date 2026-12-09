@@ -28438,6 +28438,30 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Outcome::StealDraw => format!(
                     "If {subj} would draw a card{cond}, instead that player skips that draw and you draw a card."
                 ),
+                // "If you would draw a card, instead reveal the top three
+                // cards of your library. ..." (Sages of the Anima); "If you
+                // would draw a card, look at the top three cards of your
+                // library instead. ..." (Tomorrow, Azami's Familiar).
+                Outcome::DrawEffects { late } => {
+                    let then = sentences(&r.then, ctx);
+                    if *late {
+                        let (first, rest) = then.split_once(". ").unwrap_or((&then, ""));
+                        let first = first.strip_suffix('.').unwrap_or(first);
+                        let rest = if rest.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {rest}")
+                        };
+                        return format!(
+                            "If {subj} would draw a card{cond}, {} instead.{rest}",
+                            lowercase_first(first)
+                        );
+                    }
+                    return format!(
+                        "If {subj} would draw a card{cond}, instead {}",
+                        lowercase_first(&then)
+                    );
+                }
                 _ => format!("If {subj} would draw a card{cond}, something else happens instead."),
             }
         }
@@ -36768,10 +36792,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::Unpreventable { from, combat } => format!(
             "{}amage that would be dealt by {} can't be prevented.",
             if *combat { "Combat d" } else { "D" },
-            from.as_ref().map_or_else(
-                || this_ref(card),
-                |f| filter_phrase(f, card, true)
-            )
+            from.as_ref()
+                .map_or_else(|| this_ref(card), |f| filter_phrase(f, card, true))
         ),
         Ability::NoLegendRuleFor { filter } => format!(
             "The \"legend rule\" doesn't apply to {}.",

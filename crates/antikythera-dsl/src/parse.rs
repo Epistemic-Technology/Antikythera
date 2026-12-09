@@ -1866,7 +1866,8 @@ impl P {
                 if self.eat_word("with") {
                     let n = self.number()?;
                     if self.counter_kind()? != antikythera_core::card::CounterKind::PlusOnePlusOne {
-                        return self.fail("`discarded by opponent enters with` takes +1/+1 counters");
+                        return self
+                            .fail("`discarded by opponent enters with` takes +1/+1 counters");
                     }
                     card.opponent_discard_counters = u8::try_from(n).unwrap_or(u8::MAX);
                 }
@@ -25454,7 +25455,9 @@ impl P {
                     f.status.damaged_by_source = true;
                     self.pos += 6;
                 }
-                "dealt" if self.at_words(&["dealt", "damage", "by", "enchanted", "this", "turn"]) => {
+                "dealt"
+                    if self.at_words(&["dealt", "damage", "by", "enchanted", "this", "turn"]) =>
+                {
                     f.status.damaged_by_attached = true;
                     self.pos += 6;
                 }
@@ -30901,6 +30904,13 @@ impl P {
             // `skip and you draw`: "instead that player skips that draw
             // and you draw a card" (Notion Thief).
             "skip" if self.eat_words(&["and", "you", "draw"]) => Outcome::StealDraw,
+            // `effects { ... }`: "If you would draw a card, instead <the
+            // effects>" (Sages of the Anima); `effects late { ... }`:
+            // "..., <the first effect> instead. <the rest>" (Tomorrow,
+            // Azami's Familiar).
+            "effects" => Outcome::DrawEffects {
+                late: self.eat_word("late"),
+            },
             "skip" => {
                 self.eat_words(&["that", "draw"]);
                 Outcome::SkipDraw

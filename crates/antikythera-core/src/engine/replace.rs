@@ -1405,9 +1405,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)] // one arm per (replacement, event) pair
     fn apply_replacement(&mut self, c: &Candidate, ev: Proposed) -> Outcome {
         let unpreventable = match &ev {
-            Proposed::Damage { combat, source, .. } => {
-                self.damage_unpreventable(*combat, *source)
-            }
+            Proposed::Damage { combat, source, .. } => self.damage_unpreventable(*combat, *source),
             _ => false,
         };
         // "Prevent that damage and each opponent mills that many cards":
@@ -1834,6 +1832,13 @@ impl GameState {
             // "instead that player skips that draw and you draw a card"
             // (Notion Thief): the controller's draw is a new event, which
             // other effects may still replace (CR 616.2).
+            // "If you would draw a card, instead reveal the top three
+            // cards ..." (Sages of the Anima): the draw doesn't happen;
+            // the effects (`then`, below) do.
+            (Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
+                self.emit(Event::Replaced { by: c.def });
+                Outcome::Nothing
+            }
             (Replacement::StealDraw, Proposed::Draw { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Event(Proposed::Draw {

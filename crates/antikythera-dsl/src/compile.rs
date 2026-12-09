@@ -9463,9 +9463,13 @@ impl Compiler<'_> {
                     CoreReplaces::GainLife { .. } | CoreReplaces::GainLifeByOwn
                 ),
                 _ if matches!(replaces, CoreReplaces::GainLifeByOwn) => false,
-                O::StealDraw => matches!(replaces, CoreReplaces::Draw { .. }),
-                O::Instead(_) => !matches!(replaces, CoreReplaces::EntersUncast { .. })
-                    || replacement == O::Instead(antikythera_core::state::Zone::Exile),
+                O::StealDraw | O::DrawEffects { .. } => {
+                    matches!(replaces, CoreReplaces::Draw { .. })
+                }
+                O::Instead(_) => {
+                    !matches!(replaces, CoreReplaces::EntersUncast { .. })
+                        || replacement == O::Instead(antikythera_core::state::Zone::Exile)
+                }
                 _ if matches!(replaces, CoreReplaces::EntersUncast { .. }) => false,
                 O::Triple => matches!(
                     replaces,

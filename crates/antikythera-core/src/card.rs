@@ -10664,6 +10664,13 @@ pub enum Replacement {
     /// Thief, CR 614.1a, 614.10): the replacement's controller draws
     /// instead.
     StealDraw,
+    /// "If you would draw a card, instead reveal the top three cards of
+    /// your library. ..." (Sages of the Anima, CR 614.1a): the draw
+    /// doesn't happen and the ability's effects do instead. `late`
+    /// prints "instead" after the first sentence ("..., look at the top
+    /// three cards of your library instead.", Tomorrow, Azami's Familiar;
+    /// rendering only).
+    DrawEffects { late: bool },
     /// That many plus one counters; that much life plus 1.
     PlusOne,
     /// "that many -1/-1 counters minus one are put on it instead" (Vizier
@@ -15860,6 +15867,10 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card replaces a draw with effects that may ask
+    /// (`Replacement::DrawEffects`): a draw may then ask mid-event
+    /// (`GameState::may_need_mid_decision`).
+    pub draw_effects: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -16010,6 +16021,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            draw_effects: false,
             outside_play: false,
             spend_grants: false,
             cost_floors: false,
@@ -16919,6 +16931,9 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::CardGrant(_)));
+        self.draw_effects |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
+        });
         self.outside_play |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
         });

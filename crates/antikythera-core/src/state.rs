@@ -5057,6 +5057,9 @@ impl GameState {
                             crate::card::AbilityDef::Activated(ab) if ab.cost.picks_many())
                     }))
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
+            // "If you would draw a card, instead look at the top three
+            // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
+            || (self.pool.draw_effects && replacers >= 1)
             // A card exiled "until this leaves the battlefield" comes back
             // with no spell or ability on the stack, at whatever event
             // removes its exiler (combat damage, a sacrifice): if a card

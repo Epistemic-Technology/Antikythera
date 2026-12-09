@@ -1020,7 +1020,9 @@ impl Fmt {
                 let kind = Self::damage_kind(r);
                 format!("{kind}{}", self.damage_event(r, targets, ""))
             }
-            Replaces::GainLifeByOwn => "a spell or ability causes its controller to gain life".to_string(),
+            Replaces::GainLifeByOwn => {
+                "a spell or ability causes its controller to gain life".to_string()
+            }
             Replaces::GainLife { whose } => match whose {
                 Who::You => "you gain life",
                 Who::Any => "a player gains life",
@@ -7202,6 +7204,8 @@ fn outcome(o: &Outcome) -> String {
         Outcome::PreventAllBut(n) => format!("prevent all but {n}"),
         Outcome::LoseInstead => "lose life".to_string(),
         Outcome::StealDraw => "skip and you draw".to_string(),
+        Outcome::DrawEffects { late: false } => "effects".to_string(),
+        Outcome::DrawEffects { late: true } => "effects late".to_string(),
         Outcome::WinFirstFlips => "first each turn win".to_string(),
         Outcome::CopiesOfAttached { creature } => format!(
             "first each turn may copies of attached{}",
