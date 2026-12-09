@@ -475,6 +475,7 @@ impl Decompiler<'_> {
             entered_long: false,
             put_there_anywhere: false,
             each: false,
+            enters_under: false,
             status: f.status,
             counter_many: false,
             counter_some: false,
@@ -1097,6 +1098,11 @@ impl Decompiler<'_> {
                 StaticCondition::Saddled => StaticCond::NotSaddled,
                 _ => StaticCond::Not(Box::new(self.static_cond(a))),
             },
+            StaticCondition::SharedCreatureType(n) => StaticCond::SharedCreatureType(*n),
+            StaticCondition::ThatPlayer(c) => StaticCond::ThatPlayer {
+                cond: Box::new(self.static_cond(c)),
+                they: false,
+            },
             StaticCondition::Or(a, b)
                 if **a == StaticCondition::happened(TurnEvent::Scried, TurnWho::You)
                     && **b == StaticCondition::happened(TurnEvent::Surveilled, TurnWho::You) =>
@@ -1401,6 +1407,14 @@ impl Decompiler<'_> {
                     antikythera_core::card::EffectCond::Static(i) => {
                         crate::ast::InsteadCond::Static(self.static_cond(self.pool.condition(*i)))
                     }
+                    antikythera_core::card::EffectCond::Target { n, filter }
+                        if *n == antikythera_core::card::IF_TRIGGER_OBJ =>
+                    {
+                        crate::ast::InsteadCond::It {
+                            filter: self.filter(filter),
+                            check: crate::ast::TargetCheck::default(),
+                        }
+                    }
                     antikythera_core::card::EffectCond::Target { n, filter } => {
                         crate::ast::InsteadCond::Target {
                             n: usize::from(*n),
@@ -1451,6 +1465,7 @@ impl Decompiler<'_> {
                             end: false,
                             rest: false,
                             label: None,
+                            otherwise: false,
                         }));
                     }
                     out.push(Sentence::new(vec![d]));
@@ -4837,6 +4852,7 @@ impl Decompiler<'_> {
                 condition: s.condition.as_ref().map(|c| self.static_cond(c)),
                 cond_first: false,
                 cond_if: false,
+                instead: false,
                 otherwise: Vec::new(),
             },
             AbilityDef::EntersAsCopy(f, way) => Ability::EntersAsCopy(self.filter(f), *way),

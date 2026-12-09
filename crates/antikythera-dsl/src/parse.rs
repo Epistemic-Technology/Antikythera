@@ -1131,6 +1131,26 @@ impl P {
         (!player).then_some(n)
     }
 
+    /// Whether target `n` is never "that land" (`target creature an
+    /// opponent controls`, a card in a graveyard).
+    fn target_never_land(&self, n: usize) -> bool {
+        use antikythera_core::card::TargetSpec as S;
+        match self.targets[n].base() {
+            Target::Filter(f) => {
+                !f.types.is_empty()
+                    && !f.types.contains(&CardType::Land)
+                    && f.or.is_none()
+                    && !f.subtypes.iter().any(|s| s.as_str() == "Land")
+            }
+            Target::Spec(s) => matches!(s, S::Creature | S::CreatureOrPlaneswalker),
+            // A card in a graveyard or in exile is "that card".
+            Target::CreatureOfSubtype(_)
+            | Target::GraveyardCard { .. }
+            | Target::ExileCard { .. } => true,
+            _ => false,
+        }
+    }
+
     fn another_target(&self, spec: Target) -> R<Target> {
         match other_target(spec) {
             Some(t) => Ok(t),
@@ -6660,6 +6680,35 @@ impl P {
                     condition = Some(self.static_cond()?);
                     cond_if = true;
                 }
+                // `+1/+0 instead +3/+1 as long as <cond>`: "Equipped creature
+                // gets +1/+0. It gets +3/+1 instead as long as ..."
+                // (Mind Carver; CR 611.3a).
+                if condition.is_none() && self.eat_word("instead") {
+                    let mut alt = Vec::new();
+                    loop {
+                        alt.push(self.modification()?);
+                        if self.peek() == Some(&Tok::Comma) {
+                            self.pos += 1;
+                            continue;
+                        }
+                        if self.eat_word("and") {
+                            continue;
+                        }
+                        break;
+                    }
+                    self.expect_words(&["as", "long", "as"])?;
+                    let condition = Some(self.static_cond()?);
+                    self.end_stmt()?;
+                    return Ok(Ability::Static {
+                        filter,
+                        mods: alt,
+                        condition,
+                        cond_first: false,
+                        cond_if: false,
+                        otherwise: mods,
+                        instead: true,
+                    });
+                }
                 // "Otherwise, it gets -2/-2." (CR 611.3a).
                 let mut otherwise = Vec::new();
                 if condition.is_some() && self.eat_word("otherwise") {
@@ -6683,6 +6732,7 @@ impl P {
                     cond_first,
                     cond_if,
                     otherwise,
+                    instead: false,
                 })
             }
             _ => self.unexpected("a statement"),
@@ -7621,6 +7671,30 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // `for them you control 2 basic land`, `for that player didn't cast
+        // creature spell this turn`: a condition of yours judged for that
+        // player.
+        if self.at_words(&["for", "them"]) || self.at_words(&["for", "that", "player"]) {
+            let they = self.word_at(1).as_deref() == Some("them");
+            self.pos += if they { 2 } else { 3 };
+            let cond = if self.eat_word("didn't") {
+                if !self.at_word("cast") {
+                    return self.fail("expected `didn't cast <filter> spell this turn`");
+                }
+                StaticCond::Not(Box::new(self.static_cond_one()?))
+            } else {
+                self.static_cond_one()?
+            };
+            if !crate::ast::that_player_cond(&cond) {
+                return self.fail(
+                    "`for them` takes `you control ...`, `hand exactly N your` (or two joined by `either ... else`), `didn't cast <filter> spell this turn`, or `had another <filter> enter this turn`",
+                );
+            }
+            return Ok(StaticCond::ThatPlayer {
+                cond: Box::new(cond),
+                they,
+            });
+        }
         // "If you won" after "Whenever you clash" (CR 701.23).
         if self.at_words(&["you", "won"]) && matches!(self.peek_at(2), Some(Tok::Comma)) {
             self.pos += 2;
@@ -7780,6 +7854,19 @@ impl P {
         if self.eat_words(&["played", "land", "this", "turn"]) {
             return Ok(StaticCond::PlayedLandThisTurn);
         }
+        // `you control 3 creatures that share creature type`.
+        if self.at_words(&["you", "control"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7)
+                .map(|k| self.word_at(k))
+                .eq(["creatures", "that", "share", "creature"].map(|w| Some(w.to_string())))
+            && self.word_at(7).as_deref() == Some("type")
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.pos += 5;
+            return Ok(StaticCond::SharedCreatureType(n));
+        }
         if self.eat_words(&["full", "party"]) {
             return Ok(StaticCond::FullParty);
         }
@@ -7896,7 +7983,16 @@ impl P {
             use antikythera_core::card::SourceHistory as H;
             let not = self.word_at(1).as_deref() == Some("not");
             let k = 1 + usize::from(not);
-            let forms: [(&[&str], H); 6] = [
+            let forms: [(&[&str], H); 9] = [
+                (&["attacked", "this", "turn"], H::AttackedThisTurn),
+                (
+                    &["dealt", "damage", "to", "opponent", "this", "turn"],
+                    H::DamagedOpponentThisTurn,
+                ),
+                (
+                    &["attacked", "or", "blocked", "this", "turn"],
+                    H::AttackedOrBlockedThisTurn,
+                ),
                 (
                     &["plus", "counters", "put", "this", "turn"],
                     H::CountersPut { plus: true },
@@ -9465,6 +9561,8 @@ impl P {
                     || color(&w).is_some()
                     // Descend: "four or more permanent cards".
                     || w == "permanent"
+                    // "four or more historic cards" (Havi, the All-Father).
+                    || w == "historic"
         }) || matches!(self.peek(), Some(Tok::Word(w)) if w.chars().next().is_some_and(char::is_uppercase))
         {
             let filter = self.filter()?;
@@ -11591,7 +11689,7 @@ impl P {
         }
         let (words, noun) = match self.word_at(1).as_deref() {
             Some("it") => (2, None),
-            Some("that") => {
+            Some("that" | "the") => {
                 let w = self.word_at(2)?;
                 (3, Some(*NOUNS.iter().find(|n| **n == w)?))
             }
@@ -11600,11 +11698,27 @@ impl P {
         // After a target, "it" is that target; "that spell" in a cast
         // trigger is still the spell ("earthbend 1. If that spell is a
         // Lesson, ...", Toph, Hardheaded Teacher).
-        if self.last_object_target().is_some() && noun != Some("spell") {
+        // "Tap target creature an opponent controls. If that land is an
+        // Island, ..." (Guardian of Tazeem): a land noun after a target
+        // that can't be a land is still the triggering land.
+        if let Some(t) = self.last_object_target()
+            && noun != Some("spell")
+            && !(noun == Some("land") && self.target_never_land(t))
+        {
             return None;
         }
         let verb = self.word_at(words)?;
-        matches!(verb.as_str(), "is" | "isnt" | "was" | "wasnt").then_some((words + 1, noun, verb))
+        // `if the creature had with power 4 or greater`: "the" only with
+        // `had`, `had` only with a noun.
+        let the = self.word_at(1).as_deref() == Some("the");
+        if the != (verb == "had") || (verb == "had" && noun.is_none()) {
+            return None;
+        }
+        matches!(verb.as_str(), "is" | "isnt" | "was" | "wasnt" | "had").then_some((
+            words + 1,
+            noun,
+            verb,
+        ))
     }
 
     /// `if it is Spider` ("If it's a Spider"), `if that land is Mountain`
@@ -11617,11 +11731,27 @@ impl P {
         self.pos += words;
         let negated = matches!(verb.as_str(), "isnt" | "wasnt");
         let was = matches!(verb.as_str(), "was" | "wasnt");
+        let had = verb == "had";
         let filter = self.filter()?;
         Self::no_host_check(&filter).or_else(|m| self.fail(m))?;
+        // `if the creature had with power 4 or greater`: power, toughness
+        // or mana value only, as the object last existed.
+        if had
+            && (filter.power.is_none() && filter.toughness.is_none() && filter.mana_value.is_none()
+                || Filter {
+                    power: None,
+                    toughness: None,
+                    mana_value: None,
+                    ..filter.clone()
+                } != Filter::default())
+        {
+            return self
+                .fail("`had` takes `with power`, `with toughness` or `with mana value` only");
+        }
         // `if it is Saga spell` (wording only).
         let spell = self.eat_word("spell");
-        let tense = match (was, noun.is_some()) {
+        let tense = match (was || had, noun.is_some()) {
+            _ if had => crate::ast::TargetTense::ThatHad,
             (false, false) => crate::ast::TargetTense::Is,
             (false, true) => crate::ast::TargetTense::ThatIs,
             (true, false) => crate::ast::TargetTense::Was,
@@ -11633,6 +11763,7 @@ impl P {
                 tense,
                 negated,
                 noun,
+                the: had,
                 spell,
                 ..crate::ast::TargetCheck::default()
             },
@@ -13135,8 +13266,37 @@ impl P {
         if self.it_check_ahead().is_some() {
             let (filter, check) = self.it_check()?;
             self.expect(&Tok::Comma)?;
+            // "Tap target creature an opponent controls. If that land is an
+            // Island, that creature doesn't untap ..." (Guardian of
+            // Tazeem): after the triggering land is named past a target,
+            // "that creature" is the target, never the land.
+            let no_obj = self.no_trigger_obj;
+            if check.noun == Some("land") && self.last_object_target().is_some() {
+                self.no_trigger_obj = true;
+            }
+            // `if that land is Mountain, deal 2 damage instead` (Akoum
+            // Hellkite; CR 608.2c).
+            if !check.negated && !check.spell {
+                let cond = InsteadCond::It {
+                    filter: filter.clone(),
+                    check,
+                };
+                let body = self.instead_body(cond);
+                self.no_trigger_obj = no_obj;
+                return match body? {
+                    Ok(e) => Ok(e),
+                    Err(s) => Ok(Effect::IfTarget(
+                        crate::ast::IT_TRIGGER,
+                        filter,
+                        vec![s],
+                        check,
+                    )),
+                };
+            }
             let saved = self.subject.take();
-            let s = self.sentence()?;
+            let s = self.sentence();
+            self.no_trigger_obj = no_obj;
+            let s = s?;
             self.subject = saved;
             return Ok(Effect::IfTarget(
                 crate::ast::IT_TRIGGER,
@@ -19952,6 +20112,9 @@ impl P {
                     } else {
                         InsteadWording::Trail
                     };
+                    // Not `otherwise onto battlefield` (below).
+                    let otherwise =
+                        self.word_at(1).as_deref() != Some("onto") && self.eat_word("otherwise");
                     let end = self.eat_word("end");
                     let rest = self.eat_word("rest");
                     let count = if self.eat_word("count") {
@@ -19990,6 +20153,7 @@ impl P {
                         end,
                         rest,
                         label,
+                        otherwise,
                     }))
                 } else {
                     None
@@ -30005,6 +30169,17 @@ impl P {
     fn trigger_verb(&mut self, obj: TriggerObj, whenever: bool) -> R<Trigger> {
         let w = self.word()?;
         match w.as_str() {
+            // `whenever land enters under opponent's control`.
+            "enters" if self.at_words(&["under", "opponent's", "control"]) => match obj {
+                TriggerObj::Filter(mut f) if f.who.is_none() => {
+                    self.pos += 3;
+                    f.who = Some(Who::Opponents);
+                    f.enters_under = true;
+                    Ok(Trigger::Enters(TriggerObj::Filter(f)))
+                }
+                _ => self
+                    .fail("`enters under opponent's control` takes a filter without a controller"),
+            },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;

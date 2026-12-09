@@ -2470,6 +2470,9 @@ impl Fmt {
                         crate::ast::InsteadWording::After => s.push_str(" after"),
                         _ => {}
                     }
+                    if a.otherwise {
+                        s.push_str(" otherwise");
+                    }
                     if a.end {
                         s.push_str(" end");
                     }
@@ -5381,9 +5384,10 @@ impl Fmt {
             }
             Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
                 use crate::ast::TargetTense;
-                let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
+                let subject = it_subject(check);
                 let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
                 let verb = match (was, check.negated) {
+                    _ if check.tense == TargetTense::ThatHad => "had",
                     (true, false) => "was",
                     (true, true) => "wasnt",
                     (false, false) => "is",
@@ -5990,6 +5994,7 @@ impl Fmt {
                         filter(f)
                     ),
                     crate::ast::InsteadCond::ThisWay(c) => this_way_cond(c),
+                    crate::ast::InsteadCond::It { filter: f, check } => it_cond_text(f, check),
                 };
                 let body = self.line(effects, t);
                 let text = match wording {
@@ -6430,6 +6435,29 @@ fn instead_cond_text(c: &crate::ast::InsteadCond) -> String {
             filter(f)
         ),
         crate::ast::InsteadCond::ThisWay(c) => this_way_cond(c),
+        crate::ast::InsteadCond::It { filter: f, check } => it_cond_text(f, check),
+    }
+}
+
+/// `that land is Mountain`, `it was Goblin or Orc`: an `instead` check of
+/// the triggering object.
+fn it_cond_text(f: &Filter, check: &crate::ast::TargetCheck) -> String {
+    use crate::ast::TargetTense;
+    let verb = match check.tense {
+        TargetTense::Was | TargetTense::ThatWas => "was",
+        TargetTense::ThatHad => "had",
+        _ => "is",
+    };
+    format!("{} {verb} {}", it_subject(check), filter(f))
+}
+
+/// `it`, `that land`, `the creature`: the triggering object as a check
+/// names it.
+fn it_subject(check: &crate::ast::TargetCheck) -> String {
+    match check.noun {
+        None => "it".to_string(),
+        Some(w) if check.the => format!("the {w}"),
+        Some(w) => format!("that {w}"),
     }
 }
 
@@ -9478,6 +9506,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             t => unreachable!("no per-object form of {t:?}"),
         },
         Trigger::State(c) => format!("when {}", static_cond(c)),
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_under => {
+            let g = Filter {
+                who: None,
+                enters_under: false,
+                ..f.clone()
+            };
+            format!("whenever {} enters under opponent's control", filter(&g))
+        }
         Trigger::Enters(o) => format!("whenever {} enters", trigger_obj(o)),
         Trigger::Dies(o) => format!("whenever {} dies", trigger_obj(o)),
         Trigger::PutInGraveyard {
@@ -11271,6 +11307,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OpponentLostLifeThisTurn => "opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "opponent cast spell this turn".to_string(),
         StaticCond::FullParty => "full party".to_string(),
+        StaticCond::SharedCreatureType(n) => {
+            format!("you control {n} creatures that share creature type")
+        }
         StaticCond::OnBattlefieldExactly { filter: f, n } => {
             format!("on battlefield exactly {n} {}", filter(f))
         }
@@ -11585,6 +11624,14 @@ fn static_cond(c: &StaticCond) -> String {
         }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
+        StaticCond::ThatPlayer { cond, they } => format!(
+            "for {} {}",
+            if *they { "them" } else { "that player" },
+            match &**cond {
+                StaticCond::Not(a) => format!("didn't {}", static_cond(a)),
+                c => static_cond(c),
+            }
+        ),
         StaticCond::FlashPay(n) => format!("pay {{{n}}} more"),
         StaticCond::FlashBehold => "behold cost".to_string(),
         StaticCond::OrIf(a, b) => format!("{} or if {}", static_cond(a), static_cond(b)),
@@ -11675,6 +11722,13 @@ fn static_cond(c: &StaticCond) -> String {
                 H::DealtDamage { combat: false } => format!("this {not}dealt damage"),
                 H::EnteredThisTurn => format!("this {not}entered this turn"),
                 H::AttackedThisCombat => format!("this {not}attacked this combat"),
+                H::DamagedOpponentThisTurn => {
+                    format!("this {not}dealt damage to opponent this turn")
+                }
+                H::AttackedOrBlockedThisTurn => {
+                    format!("this {not}attacked or blocked this turn")
+                }
+                H::AttackedThisTurn => format!("this {not}attacked this turn"),
             }
         }
         StaticCond::EarlyTurn => "early turn".to_string(),
@@ -12543,6 +12597,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             cond_first,
             cond_if,
             otherwise,
+            instead,
         } => {
             let list = |mods: &[Mod]| {
                 mods.iter()
@@ -12556,6 +12611,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     .collect::<Vec<_>>()
                     .join(", ")
             };
+            if *instead && let Some(c) = condition {
+                let _ = writeln!(
+                    out,
+                    "{indent}static {}: {} instead {} as long as {}",
+                    static_subject(fl),
+                    list(otherwise),
+                    list(mods),
+                    static_cond(c)
+                );
+                return;
+            }
             let mut mods = list(mods);
             // "Otherwise, it gets -2/-2.": after the condition, whichever
             // way it is written.

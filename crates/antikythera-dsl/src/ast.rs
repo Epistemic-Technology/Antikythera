@@ -122,6 +122,10 @@ pub struct TargetCheck {
     /// `if that land is Mountain` about the triggering object
     /// (`IT_TRIGGER`): the noun printed after "that".
     pub noun: Option<&'static str>,
+    /// `if the creature had with power 4 or greater` about the triggering
+    /// object: "the" before the noun in place of "that" ("If the creature
+    /// had power 4 or greater, ...", Anax). Wording only.
+    pub the: bool,
     /// `if it was Soldier` after a target: "If it was a Soldier" (Zephyr
     /// Sentinel) for `if target 1 was`'s "If that creature was". Wording
     /// only; the check is `Was` on the last object target.
@@ -2003,6 +2007,10 @@ pub struct Filter {
     /// a time, "Each creature you control with a +1/+1 counter on it has
     /// trample".
     pub each: bool,
+    /// `whenever land enters under opponent's control`: "Whenever a land
+    /// enters under an opponent's control" (Tunnel Ignus), the filter's
+    /// `who` printed after the verb. Wording only.
+    pub enters_under: bool,
     /// "artifact or enchantment": at least one of these types (written
     /// with `or`).
     pub any_types: Vec<CardType>,
@@ -2957,6 +2965,12 @@ pub enum Ability {
         /// -2/-2." (CR 611.3a), what applies to the same objects while the
         /// condition doesn't hold. Empty without a condition.
         otherwise: Vec<Mod>,
+        /// `static equipped: +1/+0 instead +3/+1 as long as <cond>`:
+        /// "Equipped creature gets +1/+0. It gets +3/+1 instead as long as
+        /// ..." (Mind Carver): `otherwise` printed first, `mods` after it
+        /// with "instead" (CR 611.3a). The same two abilities as
+        /// `otherwise`; wording only.
+        instead: bool,
     },
     /// `enters as copy of creature`: "You may have ~ enter as a copy of
     /// any creature on the battlefield"; `enters tapped as copy of land`
@@ -4932,6 +4946,10 @@ pub enum StaticCond {
     /// `full party`: "you have a full party" (CR 700.8: four creatures in
     /// your party). Judged where it is read; not in a static ability.
     FullParty,
+    /// `you control 3 creatures that share creature type`: "you control
+    /// three or more creatures that share a creature type" (Littjara
+    /// Kinseekers).
+    SharedCreatureType(u32),
     /// `you have less life than opponent`, `you control fewer creatures
     /// than opponent`, `you have fewer cards in hand than opponent`:
     /// `OpponentHasMore` worded from your side ("you have less life than
@@ -5041,6 +5059,16 @@ pub enum StaticCond {
     /// `otherwise` (`static enchanted: +2/+2 as long as attached is Vampire
     /// otherwise -2/-2`).
     Not(Box<StaticCond>),
+    /// `for them you control 2 basic land` ("they control two or more
+    /// basic lands", Furnace Punisher), `for that player didn't cast
+    /// creature spell this turn` ("that player didn't cast a creature
+    /// spell this turn", Predatory Advantage): the condition judged for
+    /// the player the ability triggered for (or the targeted player) in
+    /// place of you. `they` prints "they"; otherwise "that player".
+    ThatPlayer {
+        cond: Box<StaticCond>,
+        they: bool,
+    },
     /// `flash if pay {2} more`: "You may cast this spell as though it had
     /// flash if you pay {2} more to cast it." (flash, and the cost, while
     /// a sorcery couldn't be cast).
@@ -5613,6 +5641,15 @@ pub enum InsteadCond {
     /// `the sacrificed creature was legendary`: "If the sacrificed
     /// creature was legendary, draw three cards instead."
     ThisWay(ThisWayCond),
+    /// `if that land is Mountain, deal 2 damage instead` ("If that land
+    /// is a Mountain, this creature deals 2 damage instead.", Akoum
+    /// Hellkite): the triggering object (`IT_TRIGGER`), as it is or as it
+    /// last existed (CR 608.2h). The check's `noun` and `tense` are the
+    /// wording; `negated` is not allowed.
+    It {
+        filter: Filter,
+        check: TargetCheck,
+    },
 }
 
 /// What a dig's `instead ... if <cond>` changes (CR 608.2c: the later text
@@ -5624,6 +5661,7 @@ pub enum InsteadCond {
 /// the revealed cards into your hand."). `end` prints the sentence after
 /// the one about the rest, `rest` repeats "and the rest ..." in it.
 #[derive(Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct DigAlt {
     pub cond: InsteadCond,
     /// `Lead`, `Trail`, or `After` (written `lead`, nothing, `after`).
@@ -5642,6 +5680,10 @@ pub struct DigAlt {
     /// creature cards onto the battlefield instead of one.", See the
     /// Unwritten). Wording only.
     pub label: Option<String>,
+    /// `instead otherwise take 2 if <cond>`: "If ..., put two of those
+    /// cards into your hand. Otherwise, put one of them into your hand.
+    /// Then put the rest ..." (Advice from the Fae). Wording only.
+    pub otherwise: bool,
 }
 
 /// A dig's `field ...` after `revealing`: the card revealed may go onto
@@ -10606,6 +10648,35 @@ pub fn this_way_word(v: antikythera_core::card::ThisWay) -> &'static str {
         ThisWay::Drawn => "drawn",
         ThisWay::PutOnTop => "topped",
         ThisWay::Attached => "attached",
+    }
+}
+
+/// Whether `StaticCond::ThatPlayer` can hold `c`: a condition whose
+/// wording starts "you control", "you have exactly", "you didn't cast" or
+/// "you had another", so that it prints for "they" or "that player".
+pub fn that_player_cond(c: &StaticCond) -> bool {
+    match c {
+        StaticCond::YouControl { .. } | StaticCond::HandExactly(_) => true,
+        StaticCond::Or(a, b) => {
+            matches!(
+                (&**a, &**b),
+                (StaticCond::HandExactly(_), StaticCond::HandExactly(_))
+            )
+        }
+        StaticCond::Not(a) => matches!(
+            &**a,
+            StaticCond::CastThisTurn {
+                at_least: 1,
+                other: false,
+                ..
+            }
+        ),
+        // "that player had another land enter the battlefield under their
+        // control this turn" (Tunnel Ignus).
+        StaticCond::EnteredWith { filter, had: true } => {
+            filter.relation == antikythera_core::card::Relation::Other
+        }
+        _ => false,
     }
 }
 

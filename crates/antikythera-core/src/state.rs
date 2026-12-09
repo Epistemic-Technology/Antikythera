@@ -7363,6 +7363,9 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            // "unless they control two or more basic lands": the
+            // condition as that player's.
+            C::ThatPlayer(c) => that.is_some_and(|p| self.condition_for(c, p, source, trigger_obj)),
             C::ThatLife { n, cmp } => that.is_some_and(|p| cmp.holds(self.player(p).life, *n)),
             C::PlayerMoreHand(who) => self.hand_player_any(*who, you, source, that, |p| {
                 self.player(p).hand.len() > self.player(you).hand.len()
@@ -7961,6 +7964,7 @@ impl GameState {
             C::OpponentNoncombatLastTurn => self
                 .players_in_game()
                 .any(|p| p != you && self.noncombat_last_turn & (1 << p.index().min(7)) != 0),
+            C::SharedCreatureType(n) => self.shared_creature_type(you) >= *n as usize,
             C::LostLifeLastTurn(who) => self.players_in_game().any(|p| {
                 (if *who == crate::card::TurnWho::You {
                     p == you
@@ -8149,6 +8153,38 @@ impl GameState {
         }
     }
 
+    /// The most creatures `p` controls that share one creature type (CR
+    /// 205.3m): those with every creature type (changeling, CR 702.73a)
+    /// count for each type.
+    #[cold]
+    #[inline(never)]
+    pub fn shared_creature_type(&self, p: PlayerId) -> usize {
+        let mut every = 0;
+        let mut counts: Vec<(crate::card::Subtype, usize)> = Vec::new();
+        for id in self.permanents_of(p) {
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            if !c.is_creature() {
+                continue;
+            }
+            if c.has(Keyword::Changeling)
+                || c.subtypes
+                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
+            {
+                every += 1;
+                continue;
+            }
+            for s in c.subtypes.iter().filter(|s| s.is_creature_type()) {
+                match counts.iter_mut().find(|(t, _)| t == s) {
+                    Some((_, k)) => *k += 1,
+                    None => counts.push((*s, 1)),
+                }
+            }
+        }
+        every + counts.iter().map(|(_, k)| *k).max().unwrap_or(0)
+    }
+
     /// What `source` did or had done to it (`SourceHistory`), for `you`.
     pub fn source_history(
         &self,
@@ -8177,6 +8213,15 @@ impl GameState {
                 c.attacker(source).is_some()
                     || (c.left.contains(&source) && self.attackers_this_turn.contains(&source))
             }),
+            H::DamagedOpponentThisTurn => self
+                .damaged_players_this_turn
+                .iter()
+                .any(|&(o, p)| o == source && p != you),
+            H::AttackedThisTurn => self.attackers_this_turn.contains(&source),
+            H::AttackedOrBlockedThisTurn => {
+                self.attackers_this_turn.contains(&source)
+                    || self.blockers_this_turn.contains(&source)
+            }
         }
     }
 

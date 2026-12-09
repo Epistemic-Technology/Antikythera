@@ -4305,6 +4305,16 @@ pub enum SourceHistory {
     /// "if Tolsimir attacked this combat": declared as an attacker in the
     /// current combat.
     AttackedThisCombat,
+    /// "if this creature dealt damage to an opponent this turn" (Dunerider
+    /// Outlaw): to a player other than you (`GameState::
+    /// damaged_players_this_turn`).
+    DamagedOpponentThisTurn,
+    /// "if this creature attacked or blocked this turn" (Inferno Hellion):
+    /// declared as an attacker or a blocker this turn.
+    AttackedOrBlockedThisTurn,
+    /// "if this creature didn't attack this turn" (Homicidal Brute, with
+    /// `Not`): declared as an attacker this turn.
+    AttackedThisTurn,
 }
 
 /// "Events of kind K by player P this turn": what a `StaticCondition::
@@ -4650,6 +4660,17 @@ pub enum StaticCondition {
     /// The other doesn't hold: a conditional static ability's "Otherwise,
     /// it gets -2/-2." (CR 611.3a).
     Not(Box<StaticCondition>),
+    /// The condition judged for "that player" in place of you: the player
+    /// the ability triggered for, else the targeted player ("unless they
+    /// control two or more basic lands", Furnace Punisher; "if that player
+    /// didn't cast a creature spell this turn", Predatory Advantage).
+    /// Judged where it is read; without such a player it doesn't hold.
+    ThatPlayer(Box<StaticCondition>),
+    /// "you control three or more creatures that share a creature type"
+    /// (Littjara Kinseekers; CR 205.3m, a changeling has every creature
+    /// type): some creature type at least `n` of your creatures have.
+    /// Judged where it is read.
+    SharedCreatureType(u32),
     /// You could cast a sorcery now (CR 307.1: your main phase, the stack
     /// empty but for the source): "You may cast this spell as though it had
     /// flash if you pay {2} more to cast it" is flash and {2} more while

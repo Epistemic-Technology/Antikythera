@@ -14917,6 +14917,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else if *f == Filter::this() {
                     // "Put this card from your hand onto the battlefield."
                     "this card".to_string()
+                } else if f.alt_article
+                    && let Some(alt) = &f.or
+                {
+                    // "a red creature card or an artifact creature card"
+                    // (Purphoros, Bronze-Blooded): each with its article.
+                    let mut main = f.clone();
+                    main.or = None;
+                    main.alt_article = false;
+                    format!(
+                        "{} or {}",
+                        with_article(&cards_phrase(&main, ctx.card, false)),
+                        with_article(&cards_phrase(alt, ctx.card, false))
+                    )
                 } else {
                     // "a creature card with mana value 3 or less".
                     with_article(&cards_phrase(f, ctx.card, false))
@@ -22250,7 +22263,6 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
-            use crate::ast::TargetTense;
             let body = sentences(inner, ctx);
             let body = if starts_with_name(&body, ctx.card) {
                 body
@@ -22258,18 +22270,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 lowercase_first(&body)
             };
             let body = body.trim_end_matches('.');
-            let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
-            let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
-            let verb = match (was, check.negated, check.noun.is_some()) {
-                (true, false, _) => " was",
-                (true, true, _) => " wasn't",
-                (false, false, true) => " is",
-                (false, false, false) => "'s",
-                (false, true, _) => " isn't",
-            };
-            let pred = status_only(f).map_or_else(|| target_predicate(f, ctx.card), str::to_string);
-            let spell = if check.spell { " spell" } else { "" };
-            let cond = format!("{subject}{verb} {pred}{spell}");
+            let cond = it_check_text(f, check, ctx.card);
             if check.after {
                 return Clause::imperative(format!("{body} if {cond}"));
             }
@@ -22511,6 +22512,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 (TargetTense::Had, _) if let Some((cmp, n)) = mana_value_only => {
                     format!("it had mana value {n}{}", cmp_words(cmp))
+                }
+                // "Exile target creature if it has mana value 3 or less."
+                // (Anoint with Affliction).
+                (TargetTense::Is, _)
+                    if f.that_are
+                        && (Filter {
+                            mana_value: None,
+                            that_are: false,
+                            ..f.clone()
+                        }) == Filter::default()
+                        && let Some((cmp, n)) = f.mana_value =>
+                {
+                    format!("it has mana value {n}{}", cmp_words(cmp))
                 }
                 // "Counter target spell if its mana value is 2 or less."
                 // (Prohibit).
@@ -22771,7 +22785,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 InsteadCond::ThisWay(crate::ast::ThisWayCond {
                     wording: crate::ast::ThisWayWording::The(_) | crate::ast::ThisWayWording::TheLate(_),
                     ..
-                })
+                }) | InsteadCond::It { .. }
             );
             // "It deals 5 damage instead if that target is white and/or
             // blue." (Lithomantic Barrage): a creature-or-planeswalker
@@ -22805,6 +22819,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 InsteadCond::Static(c) => static_cond_text(c, ctx.card),
                 InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
+                InsteadCond::It { filter, check } => it_check_text(filter, check, ctx.card),
                 InsteadCond::Target { n, that, filter } => {
                     ctx.target_mentioned[*n] = true;
                     // "If that creature is another Hero".
@@ -22870,9 +22885,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
                 _ => None,
             };
-            let body = match twice_bite {
-                Some(noun) => format!("the {noun} deals twice that much damage"),
-                None => sentences(effects, ctx),
+            let body = if let Some(noun) = twice_bite {
+                format!("the {noun} deals twice that much damage")
+            } else {
+                // The sentence before doesn't happen if this one does: a
+                // creature target it exiled is still a creature ("Exile
+                // that creature instead if ...", Anoint with Affliction).
+                let nouns = ctx.target_noun.clone();
+                let exiled = ctx.exiled_creatures;
+                for (i, noun) in ctx.target_noun.iter_mut().enumerate() {
+                    if i < 64 && exiled & (1 << i) != 0 && noun == "card" {
+                        *noun = "creature".to_string();
+                    }
+                }
+                let body = sentences(effects, ctx);
+                ctx.target_noun = nouns;
+                body
             };
             ctx.those_tokens = None;
             let body = if body.starts_with(&ctx.card.name) {
@@ -24090,7 +24118,58 @@ fn instead_cond_phrase(cond: &crate::ast::InsteadCond, ctx: &Ctx) -> String {
         InsteadCond::Static(c) => static_cond_text(c, ctx.card),
         InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
         InsteadCond::Target { filter, .. } => format!("it's {}", filter_a(filter, ctx.card)),
+        InsteadCond::It { filter, check } => it_check_text(filter, check, ctx.card),
     }
+}
+
+/// "that land is a Mountain", "it's a Spider", "that creature was a Goblin
+/// or Orc": a check of the triggering object (`IT_TRIGGER`).
+fn it_check_text(f: &Filter, check: &crate::ast::TargetCheck, card: &Card) -> String {
+    use crate::ast::TargetTense;
+    let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
+    let subject = match check.noun {
+        None => "it".to_string(),
+        Some(w) if check.the => format!("the {w}"),
+        Some(w) => format!("that {w}"),
+    };
+    // "If the creature had power 4 or greater" (Anax): as it last
+    // existed.
+    if check.tense == TargetTense::ThatHad {
+        let mut parts = Vec::new();
+        if let Some((c, n)) = f.power {
+            parts.push(format!("power {n}{}", cmp_words(c)));
+        }
+        if let Some((c, n)) = f.toughness {
+            parts.push(format!("toughness {n}{}", cmp_words(c)));
+        }
+        if let Some((c, n)) = f.mana_value {
+            parts.push(format!("mana value {n}{}", cmp_words(c)));
+        }
+        return format!("{subject} had {}", parts.join(" and "));
+    }
+    // "draw a card if its power is 3 or greater" (Tribute to the World
+    // Tree): the triggering object's power alone.
+    if check.tense == TargetTense::Is
+        && check.noun.is_none()
+        && !check.negated
+        && let Some((c, n)) = f.power
+        && (Filter {
+            power: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("its power is {n}{}", cmp_words(c));
+    }
+    let verb = match (was, check.negated, check.noun.is_some()) {
+        (true, false, _) => " was",
+        (true, true, _) => " wasn't",
+        (false, false, true) => " is",
+        (false, false, false) => "'s",
+        (false, true, _) => " isn't",
+    };
+    let pred = status_only(f).map_or_else(|| target_predicate(f, card), str::to_string);
+    let spell = if check.spell { " spell" } else { "" };
+    format!("{subject}{verb} {pred}{spell}")
 }
 
 /// A dig with a later sentence changing it (CR 608.2c): the dig as printed
@@ -24170,6 +24249,21 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
         return Clause::imperative(format!("{base}. {sentence}"));
     }
     let k = a.take.unwrap_or(*take);
+    // "If you control more creatures than each other player, put two of
+    // those cards into your hand. Otherwise, put one of them into your
+    // hand. Then put the rest on the bottom of your library in any
+    // order." (Advice from the Fae).
+    if a.otherwise
+        && filter.is_none()
+        && *take == 1
+        && let Some((head, tail)) =
+            base.split_once(". Put one of them into your hand and the rest ")
+    {
+        return Clause::imperative(format!(
+            "{head}. If {cond}, put {} of those cards into your hand. Otherwise, put one of them into your hand. Then put the rest {tail}",
+            count_words(Num::N(k), "one")
+        ));
+    }
     // "Spell mastery — If there are two or more instant and/or sorcery
     // cards in your graveyard, put up to two creature cards from among the
     // revealed cards into your hand instead of one." (Gather the Pack);
@@ -27022,6 +27116,19 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {} dies", trigger_subject(o, ctx))
         }
         Trigger::Enters(TriggerObj::This) => format!("when {} enters", this(ctx)),
+        // "Whenever a land enters under an opponent's control" (Tunnel
+        // Ignus).
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_under => {
+            let g = Filter {
+                who: None,
+                enters_under: false,
+                ..f.clone()
+            };
+            format!(
+                "whenever {} enters under an opponent's control",
+                trigger_filter_a(&g, ctx.card)
+            )
+        }
         Trigger::Enters(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
             format!("whenever {} enters", trigger_subject(o, ctx))
         }
@@ -32026,6 +32133,61 @@ fn works_from_graveyard(a: Option<&Ability>) -> bool {
     }
 }
 
+/// A number of cards in hand, "zero" for none ("you have exactly zero or
+/// seven cards in hand", The Biblioplex).
+fn hand_word(n: u32) -> String {
+    if n == 0 {
+        "zero".to_string()
+    } else {
+        number_word(n)
+    }
+}
+
+/// A condition of yours worded for "they" or "that player"
+/// (`StaticCond::ThatPlayer`): "they control two or more basic lands",
+/// "that player didn't cast a creature spell this turn", "that player had
+/// another land enter the battlefield under their control this turn".
+fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
+    let subj = if they { "they" } else { "that player" };
+    let (have, control) = if they {
+        ("have", "control")
+    } else {
+        ("has", "controls")
+    };
+    match c {
+        // "unless they have exactly three or exactly four cards in hand"
+        // (Skullcage).
+        StaticCond::Or(a, b)
+            if let (StaticCond::HandExactly(x), StaticCond::HandExactly(y)) = (&**a, &**b) =>
+        {
+            format!(
+                "{subj} {have} exactly {} or exactly {} cards in hand",
+                hand_word(*x),
+                hand_word(*y)
+            )
+        }
+        StaticCond::HandExactly(n) => {
+            format!("{subj} {have} exactly {} cards in hand", number_word(*n))
+        }
+        StaticCond::Not(a) => {
+            let t = static_cond_text(a, card);
+            let rest = t.strip_prefix("you've cast ").unwrap_or(&t);
+            format!("{subj} didn't cast {rest}")
+        }
+        _ => {
+            let t =
+                static_cond_text(c, card).replace(" under your control", " under their control");
+            if let Some(r) = t.strip_prefix("you control ") {
+                format!("{subj} {control} {r}")
+            } else if let Some(r) = t.strip_prefix("you had ") {
+                format!("{subj} had {r}")
+            } else {
+                format!("{subj}: {t}")
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per condition
 fn static_cond_text(c: &StaticCond, card: &Card) -> String {
     let or_more = |n: u32| format!("{} or more", count_words(Num::N(n), "one"));
@@ -32038,6 +32200,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             use crate::ast::CountExpr;
             let phrase = count_phrase(e, card, false);
             match &**e {
+                // "its controller has seven or more cards in their
+                // graveyard" (So Tiny): the enchanted creature's.
+                CountExpr::HostGraveyard(None) => {
+                    format!(
+                        "its controller has {} cards in their graveyard",
+                        or_more(*n)
+                    )
+                }
                 CountExpr::ColorsAmong(_) | CountExpr::ColorsAmongPermanents if *n == 5 => {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
                     format!("there are five {many}")
@@ -32651,6 +32821,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OpponentLostLifeThisTurn => "an opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "an opponent has cast a spell this turn".to_string(),
         StaticCond::FullParty => "you have a full party".to_string(),
+        StaticCond::SharedCreatureType(n) => format!(
+            "you control {} creatures that share a creature type",
+            or_more(*n)
+        ),
         // "If exactly one creature is attacking" (Pitfall Trap).
         StaticCond::OnBattlefieldExactly { filter, n } if filter.attacking => {
             let f = Filter {
@@ -33341,11 +33515,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 .map_or_else(String::new, |b| filter_a(&b.filter, card));
             format!("you behold {what} as an additional cost to cast it")
         }
+        // "you have exactly zero or seven cards in hand" (The Biblioplex).
+        StaticCond::Or(a, b)
+            if let (StaticCond::HandExactly(x), StaticCond::HandExactly(y)) = (&**a, &**b) =>
+        {
+            format!(
+                "you have exactly {} or {} cards in hand",
+                hand_word(*x),
+                hand_word(*y)
+            )
+        }
         StaticCond::Or(a, b) => format!(
             "{} or {}",
             static_cond_text(a, card),
             static_cond_text(b, card)
         ),
+        StaticCond::ThatPlayer { cond, they } => that_player_text(cond, *they, card),
         StaticCond::OrIf(a, b) => format!(
             "{} or if {}",
             static_cond_text(a, card),
@@ -33702,6 +33887,20 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     format!("{this} didn't enter the battlefield this turn")
                 }
                 (H::AttackedThisCombat, false) => format!("{this} attacked this combat"),
+                (H::DamagedOpponentThisTurn, false) => {
+                    format!("{this} dealt damage to an opponent this turn")
+                }
+                (H::DamagedOpponentThisTurn, true) => {
+                    format!("{this} didn't deal damage to an opponent this turn")
+                }
+                (H::AttackedOrBlockedThisTurn, false) => {
+                    format!("{this} attacked or blocked this turn")
+                }
+                (H::AttackedOrBlockedThisTurn, true) => {
+                    format!("{this} didn't attack or block this turn")
+                }
+                (H::AttackedThisTurn, false) => format!("{this} attacked this turn"),
+                (H::AttackedThisTurn, true) => format!("{this} didn't attack this turn"),
                 (H::AttackedThisCombat, true) => format!("{this} didn't attack this combat"),
             }
         }
@@ -35468,7 +35667,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 | StaticCond::KickedWith(_)
                                 | StaticCond::AltPaid { .. }
                                 | StaticCond::AttackedOrBlocked
-                                | StaticCond::SourceHistory { .. }
+                        )
+                        || matches!(
+                            c,
+                            StaticCond::SourceHistory { what, .. }
+                                if *what != antikythera_core::card::SourceHistory::AttackedThisTurn
                         );
                     ctx.attached_mentioned = matches!(c, StaticCond::AttachedIs(_));
                     ctx.attached_by_cond = ctx.attached_mentioned;
@@ -35560,6 +35763,35 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let mut ctx = Ctx::new(card, lookup, no_targets);
             ctx.current = Some(a);
             replacement_text(r, &mut ctx, false)
+        }
+        // "Equipped creature gets +1/+0. It gets +3/+1 instead as long as
+        // an opponent has eight or more cards in their graveyard." (Mind
+        // Carver): the unconditional part first, the upgrade after it.
+        Ability::Static {
+            filter,
+            mods,
+            condition: Some(cond),
+            otherwise,
+            instead: true,
+            ..
+        } => {
+            let base = static_text(filter, otherwise, card, lookup);
+            let alt = static_text(filter, mods, card, lookup);
+            let subjects = [
+                "Equipped creature ".to_string(),
+                format!("Enchanted {} ", enchanted_noun(card)),
+                format!("{} ", capitalize(&this_ref(card))),
+            ];
+            let alt = subjects
+                .iter()
+                .find_map(|s| alt.strip_prefix(s.as_str()))
+                .map_or_else(|| lowercase_first(&alt), |rest| format!("It {rest}"));
+            format!(
+                "{}. {} instead as long as {}.",
+                base.trim_end_matches('.'),
+                alt.trim_end_matches('.'),
+                static_cond_text(cond, card)
+            )
         }
         // "Otherwise, it gets -2/-2." (CR 611.3a): the same objects, the
         // subject named again as "it".

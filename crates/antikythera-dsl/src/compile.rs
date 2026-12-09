@@ -1813,6 +1813,7 @@ impl Compiler<'_> {
                     }),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?;
                 b = b.ability(creature);
@@ -1866,6 +1867,7 @@ impl Compiler<'_> {
                         condition: None,
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     };
                     let st = self.ability(&st)?;
@@ -2051,6 +2053,7 @@ impl Compiler<'_> {
                     condition: Some(cond.clone()),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 };
                 b = b.ability(self.ability(&set)?);
@@ -2066,6 +2069,7 @@ impl Compiler<'_> {
                         condition: Some(cond.clone()),
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     })?
                 } else {
@@ -2085,6 +2089,7 @@ impl Compiler<'_> {
                             condition: Some(cond.clone()),
                             cond_first: false,
                             cond_if: false,
+                            instead: false,
                             otherwise: Vec::new(),
                         })?
                     }
@@ -2249,6 +2254,7 @@ impl Compiler<'_> {
                     condition: Some(StaticCond::Not(Box::new(c.clone()))),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?);
             }
@@ -2270,6 +2276,7 @@ impl Compiler<'_> {
                         condition: condition.clone(),
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     })?);
                 }
@@ -3592,6 +3599,23 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
+            StaticCond::ThatPlayer { cond, .. } => {
+                let inner = match &**cond {
+                    // "if that player had another land enter the
+                    // battlefield under their control this turn" (Tunnel
+                    // Ignus, on that land entering): two or more, the
+                    // triggering land one of them.
+                    StaticCond::EnteredWith { filter, .. } => {
+                        let f = Filter {
+                            relation: antikythera_core::card::Relation::Any,
+                            ..filter.clone()
+                        };
+                        listed(TurnEvent::Entered, self.filter(&f), 2, false)
+                    }
+                    c => self.static_cond(c),
+                };
+                StaticCondition::ThatPlayer(Box::new(inner))
+            }
             StaticCond::RingBearer { this, not } => {
                 let c = StaticCondition::RingBearer { source: *this };
                 if *not {
@@ -3649,6 +3673,7 @@ impl Compiler<'_> {
                 Box::new(StaticCondition::SourceEquipped),
             ),
             StaticCond::PlayedLandThisTurn => StaticCondition::PlayedLandThisTurn,
+            StaticCond::SharedCreatureType(n) => StaticCondition::SharedCreatureType(*n),
             StaticCond::FullParty => StaticCondition::CountAtLeast(
                 Box::new(self.count_expr(&crate::ast::CountExpr::Party)),
                 4,
@@ -3799,7 +3824,11 @@ impl Compiler<'_> {
                 match what {
                     H::CountersPut { .. } => self.pool.note_history(CardPool::HISTORY_COUNTERS),
                     H::DealtDamage { .. } => self.pool.note_history(CardPool::HISTORY_DAMAGE),
-                    H::EnteredThisTurn | H::AttackedThisCombat => {}
+                    H::EnteredThisTurn
+                    | H::AttackedThisCombat
+                    | H::DamagedOpponentThisTurn
+                    | H::AttackedOrBlockedThisTurn
+                    | H::AttackedThisTurn => {}
                 }
                 let c = StaticCondition::SourceHistory(*what);
                 if *not {
@@ -4835,6 +4864,12 @@ impl Compiler<'_> {
                 filter: Box::new(self.filter(filter)),
             },
             InsteadCond::ThisWay(c) => EffectCond::ThisWay(self.this_way_cond(c)),
+            // "If that land is a Mountain, ... instead": the triggering
+            // object (CR 608.2h).
+            InsteadCond::It { filter, .. } => EffectCond::Target {
+                n: antikythera_core::card::IF_TRIGGER_OBJ,
+                filter: Box::new(self.filter(filter)),
+            },
         }
     }
 
@@ -12000,6 +12035,7 @@ impl Compiler<'_> {
                     condition: None,
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?
             }
@@ -12069,6 +12105,7 @@ impl Compiler<'_> {
                     }),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 });
             }
@@ -12263,6 +12300,17 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::NotTheirTurn => {
             Some("\"it's not their turn\" has no \"they\" in a static ability")
         }
+        StaticCondition::ThatPlayer(_) => Some("\"that player\" has no player in a static ability"),
+        StaticCondition::SharedCreatureType(_) => Some(
+            "\"creatures that share a creature type\" is judged where it is read, not by a static ability",
+        ),
+        StaticCondition::SourceHistory(
+            antikythera_core::card::SourceHistory::DamagedOpponentThisTurn
+            | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn
+            | antikythera_core::card::SourceHistory::AttackedThisTurn,
+        ) => Some(
+            "this turn's attacks, blocks and damage are judged where they are read, not by a static ability",
+        ),
         StaticCondition::Attacking { .. } => Some(
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
