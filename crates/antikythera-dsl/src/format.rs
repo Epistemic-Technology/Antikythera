@@ -7090,6 +7090,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
         CountExpr::TargetHandTheir(n) => format!("their hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
+        CountExpr::GreatestPowerOrToughness(f) => {
+            format!("greatest power andor toughness {}", filter(f))
+        }
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
         CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
@@ -7193,6 +7196,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsCreatureTypes(n) => format!("its creature types max {n}"),
         CountExpr::Prime(c) => format!("prime {}", count_expr_text(c)),
         CountExpr::CardTypesCastThisTurn => "card types among spells cast this turn".to_string(),
+        CountExpr::CardTypesOfThe(verb) => format!(
+            "card types of the {} card",
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::CardTypesThisWay(verb) => format!(
             "card types among {} this way",
             crate::ast::this_way_word(*verb)
@@ -11512,6 +11519,7 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("opponent controls {at_least} {}", filter(fl)),
         StaticCond::Is(fl) => format!("this is {}", filter(fl)),
+        StaticCond::IsNamed(fl) => format!("this named is {}", filter(fl)),
         StaticCond::IsNoun(n, fl) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],

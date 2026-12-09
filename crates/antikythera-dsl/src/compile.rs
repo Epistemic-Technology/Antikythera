@@ -3711,7 +3711,7 @@ impl Compiler<'_> {
                     at_least: *at_least,
                 }
             }
-            StaticCond::Is(filter) | StaticCond::IsNoun(_, filter) => {
+            StaticCond::Is(filter) | StaticCond::IsNoun(_, filter) | StaticCond::IsNamed(filter) => {
                 StaticCondition::SourceIs(self.filter(filter))
             }
             StaticCond::Isnt(f) => StaticCondition::SourceIs(self.filter(&Filter {
@@ -4192,6 +4192,7 @@ impl Compiler<'_> {
                 C::TargetHand(target_index(self.tmap, *n))
             }
             A::GreatestToughness(f) => C::GreatestToughness(self.filter(f)),
+            A::GreatestPowerOrToughness(f) => C::GreatestPowerOrToughness(self.filter(f)),
             A::Sum(a, b) => C::Sum(Box::new(self.count_expr(a)), Box::new(self.count_expr(b))),
             A::LifeLostThisTurn => C::Happened(TurnCount::of(TurnEvent::LifeLost, TurnWho::You)),
             A::DamageThisWay { excess, .. } => C::DamageThisWay { excess: *excess },
@@ -4289,7 +4290,7 @@ impl Compiler<'_> {
             A::ItsCreatureTypes(n) => C::ItsCreatureTypes(*n),
             A::Prime(c) => C::Prime(Box::new(self.count_expr(c))),
             A::CardTypesCastThisTurn => C::CardTypesCastThisTurn,
-            A::CardTypesThisWay(verb) => C::CardTypesThisWay(*verb),
+            A::CardTypesThisWay(verb) | A::CardTypesOfThe(verb) => C::CardTypesThisWay(*verb),
             A::PermanentTypesInGraveyard => C::PermanentTypesInGraveyard,
             A::GraveyardsWithAtLeast(n) => C::GraveyardsWithAtLeast(*n),
             A::CountersAmong(kind, f) => C::CountersAmong(*kind, self.filter(f)),

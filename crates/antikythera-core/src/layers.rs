@@ -2254,6 +2254,7 @@ fn per_count(
         | CountExpr::MovedStat { .. }
         | CountExpr::TargetHand(_)
         | CountExpr::GreatestToughness(_)
+        | CountExpr::GreatestPowerOrToughness(_)
         | CountExpr::TargetLibrary(_)
         | CountExpr::ThatSpellColors
         | CountExpr::SourceDamage

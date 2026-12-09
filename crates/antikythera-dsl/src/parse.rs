@@ -8318,6 +8318,9 @@ impl P {
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
         }
+        if self.eat_words(&["this", "named", "is"]) {
+            return Ok(StaticCond::IsNamed(self.filter()?));
+        }
         if self.eat_words(&["this", "was"]) {
             return Ok(StaticCond::Was(self.filter()?));
         }
@@ -22295,6 +22298,14 @@ impl P {
         if self.eat_words(&["creature", "types", "among"]) {
             return Ok(CountExpr::CreatureTypesAmong(self.filter()?));
         }
+        // `card types of the discarded card`.
+        if self.at_words(&["card", "types", "of", "the"])
+            && self.word_at(5).as_deref() == Some("card")
+            && let Some(verb) = self.word_at(4).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 6;
+            return Ok(CountExpr::CardTypesOfThe(verb));
+        }
         if self.eat_words(&["card", "types", "among"]) {
             if self.eat_words(&["spells", "cast", "this", "turn"]) {
                 return Ok(CountExpr::CardTypesCastThisTurn);
@@ -22666,6 +22677,9 @@ impl P {
         }
         if self.eat_words(&["greatest", "toughness"]) {
             return Ok(CountExpr::GreatestToughness(self.filter()?));
+        }
+        if self.eat_words(&["greatest", "power", "andor", "toughness"]) {
+            return Ok(CountExpr::GreatestPowerOrToughness(self.filter()?));
         }
         // `power of target creature you control`: declares the target.
         if self.at_words(&["power", "of", "target"])

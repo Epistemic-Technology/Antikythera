@@ -2195,6 +2195,22 @@ impl GameState {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
                 _ => 0,
             },
+            CountExpr::GreatestPowerOrToughness(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let best = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| c.power().max(c.toughness()))
+                    })
+                    .max()
+                    .unwrap_or(0);
+                return u32::try_from(best.max(0)).unwrap_or(0);
+            }
             CountExpr::GreatestToughness(f) => {
                 let f = &*self.chosen_filter(f, ctx);
                 let best = self

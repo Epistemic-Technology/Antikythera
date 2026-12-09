@@ -993,6 +993,10 @@ pub enum CountExpr {
     /// `greatest toughness other creature you control`: "the greatest
     /// toughness among other creatures you control".
     GreatestToughness(Filter),
+    /// `greatest power andor toughness other creature you control`: "the
+    /// greatest power and/or toughness among other creatures you control"
+    /// (Freelance Muscle).
+    GreatestPowerOrToughness(Filter),
     /// `<expr> plus <expr>`: "the number of creatures on the battlefield
     /// plus the number of artifacts on the battlefield".
     Sum(Box<CountExpr>, Box<CountExpr>),
@@ -1205,6 +1209,9 @@ pub enum CountExpr {
     /// `card types among discarded this way`: "for each card type among
     /// cards discarded this way".
     CardTypesThisWay(antikythera_core::card::ThisWay),
+    /// `card types of the discarded card`: the same count, printed "card
+    /// types the discarded card has" (Mount Velus Manticore: one card).
+    CardTypesOfThe(antikythera_core::card::ThisWay),
     /// `permanent types in your graveyard`: "permanent types among cards in
     /// your graveyard".
     PermanentTypesInGraveyard,
@@ -5035,6 +5042,10 @@ pub enum StaticCond {
     /// source named by that noun (an index into `parse::SELF_NOUNS`), "If
     /// this permanent is an Aura" (Erebos's Emissary). Wording only.
     IsNoun(u8, Filter),
+    /// `this named is with power 4 or greater`: `Is` with the source
+    /// named, "Jor Kadeen's power is 4 or greater" (after "it" names it
+    /// in the sentence before). Wording only.
+    IsNamed(Filter),
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,

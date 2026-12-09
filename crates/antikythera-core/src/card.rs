@@ -2824,6 +2824,11 @@ pub enum CountExpr {
     /// The greatest toughness among battlefield permanents matching the
     /// filter; 0 with none.
     GreatestToughness(ObjFilter),
+    /// The greatest power or toughness, whichever is greater, among
+    /// battlefield permanents matching the filter ("the greatest power
+    /// and/or toughness among other creatures you control", Freelance
+    /// Muscle); 0 with none. Resolving effects only.
+    GreatestPowerOrToughness(ObjFilter),
     /// One count plus another ("the number of creatures on the battlefield
     /// plus the number of artifacts on the battlefield").
     Sum(Box<CountExpr>, Box<CountExpr>),
@@ -3446,6 +3451,7 @@ impl CountExpr {
             | CountExpr::MovedStat { .. }
             | CountExpr::TargetHand(_)
             | CountExpr::GreatestToughness(_)
+            | CountExpr::GreatestPowerOrToughness(_)
             | CountExpr::TargetLibrary(_)
             | CountExpr::ThatSpellColors
             | CountExpr::SourceDamage

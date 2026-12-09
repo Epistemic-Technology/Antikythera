@@ -9005,6 +9005,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card in that player's hand".to_string(),
             "cards in that player's hand".to_string(),
         ),
+        CountExpr::GreatestPowerOrToughness(f) => {
+            return format!(
+                "the greatest power and/or toughness among {}",
+                filter_phrase(f, card, true)
+            );
+        }
         CountExpr::GreatestToughness(f) => {
             return format!(
                 "the greatest toughness among {}",
@@ -9525,6 +9531,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card type among spells you've cast this turn".to_string(),
             "card types among spells you've cast this turn".to_string(),
         ),
+        // "the number of card types the discarded card has".
+        CountExpr::CardTypesOfThe(verb) => {
+            let verb = crate::ast::this_way_word(*verb);
+            (
+                format!("card type the {verb} card has"),
+                format!("card types the {verb} card has"),
+            )
+        }
         CountExpr::CardTypesThisWay(verb) => {
             let verb = crate::ast::this_way_word(*verb);
             (
@@ -33153,6 +33167,18 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Is(f) => format!("it's {}", is_predicate(f, card)),
         // "If this permanent is an Aura" (Erebos's Emissary).
+        // "Then if Jor Kadeen's power is 4 or greater".
+        StaticCond::IsNamed(f)
+            if f.power.is_some()
+                && (Filter {
+                    power: None,
+                    ..f.clone()
+                }) == Filter::default() =>
+        {
+            let (cmp, n) = f.power.expect("checked");
+            format!("{}'s power is {n}{}", this_ref(card), cmp_words(cmp))
+        }
+        StaticCond::IsNamed(f) => format!("{} is {}", this_ref(card), is_predicate(f, card)),
         StaticCond::IsNoun(n, f) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],

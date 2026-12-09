@@ -286,3 +286,50 @@ scenario "Arcbound Wanderer: a +1/+1 counter for each color spent" {
   run_to turn 1 postcombat_main
   assert counters "Arcbound Wanderer" +1/+1 3
 }
+
+scenario "Jor Kadeen: +X/+X for equipped creatures, then a card at power 4 or greater" {
+  battlefield A: "Jor Kadeen, First Goldwarden", "Grizzly Bears", "Bonesplitter" on "Jor Kadeen, First Goldwarden", "Short Sword" on "Grizzly Bears"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jor Kadeen, First Goldwarden"
+  run_to turn 1 postcombat_main
+  assert power "Jor Kadeen, First Goldwarden" 6
+  assert hand A count 1
+}
+
+scenario "Jor Kadeen: no equipped creatures, power 2, no card" {
+  battlefield A: "Jor Kadeen, First Goldwarden"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Jor Kadeen, First Goldwarden"
+  run_to turn 1 postcombat_main
+  assert power "Jor Kadeen, First Goldwarden" 2
+  assert hand A count 0
+}
+
+scenario "Mount Velus Manticore: X damage, X the discarded card's card types" {
+  battlefield A: "Mount Velus Manticore"
+  hand A: "Dryad Arbor"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: trigger "Mount Velus Manticore" targeting player B
+  run_to turn 1 declare_attackers
+  assert life B 18
+  assert graveyard A contains "Dryad Arbor"
+}
+
+scenario "Freelance Muscle: +X/+X, the greatest power or toughness among other creatures" {
+  battlefield A: "Freelance Muscle", "Wall of Stone", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Freelance Muscle"
+  run_to turn 1 postcombat_main
+  assert power "Freelance Muscle" 12
+  assert toughness "Freelance Muscle" 12
+}
+
+scenario "Freelance Muscle: no other creatures, no bonus" {
+  battlefield A: "Freelance Muscle"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Freelance Muscle"
+  run_to turn 1 postcombat_main
+  assert power "Freelance Muscle" 4
+}
