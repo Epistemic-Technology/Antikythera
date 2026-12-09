@@ -1456,6 +1456,7 @@ impl Decompiler<'_> {
                             end: false,
                             rest: false,
                             label: None,
+                            otherwise: false,
                         }));
                     }
                     out.push(Sentence::new(vec![d]));

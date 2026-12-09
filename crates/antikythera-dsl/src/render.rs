@@ -22192,6 +22192,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::Had, _) if let Some((cmp, n)) = mana_value_only => {
                     format!("it had mana value {n}{}", cmp_words(cmp))
                 }
+                // "Exile target creature if it has mana value 3 or less."
+                // (Anoint with Affliction).
+                (TargetTense::Is, _)
+                    if f.that_are
+                        && (Filter {
+                            mana_value: None,
+                            that_are: false,
+                            ..f.clone()
+                        }) == Filter::default()
+                        && let Some((cmp, n)) = f.mana_value =>
+                {
+                    format!("it has mana value {n}{}", cmp_words(cmp))
+                }
                 // "Counter target spell if its mana value is 2 or less."
                 // (Prohibit).
                 (TargetTense::Is, _) if let Some((cmp, n)) = mana_value_only => {
@@ -22553,7 +22566,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let body = match twice_bite {
                 Some(noun) => format!("the {noun} deals twice that much damage"),
-                None => sentences(effects, ctx),
+                None => {
+                    // The sentence before doesn't happen if this one does:
+                    // a creature target it exiled is still a creature
+                    // ("Exile that creature instead if ...", Anoint with
+                    // Affliction).
+                    let nouns = ctx.target_noun.clone();
+                    let exiled = ctx.exiled_creatures;
+                    for (i, n) in ctx.target_noun.iter_mut().enumerate() {
+                        if i < 64 && exiled & (1 << i) != 0 && n == "card" {
+                            *n = "creature".to_string();
+                        }
+                    }
+                    let body = sentences(effects, ctx);
+                    ctx.target_noun = nouns;
+                    body
+                }
             };
             ctx.those_tokens = None;
             let body = if body.starts_with(&ctx.card.name) {
@@ -23889,6 +23917,20 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
         return Clause::imperative(format!("{base}. {sentence}"));
     }
     let k = a.take.unwrap_or(*take);
+    // "If you control more creatures than each other player, put two of
+    // those cards into your hand. Otherwise, put one of them into your
+    // hand. Then put the rest on the bottom of your library in any
+    // order." (Advice from the Fae).
+    if a.otherwise
+        && filter.is_none()
+        && *take == 1
+        && let Some((head, tail)) = base.split_once(". Put one of them into your hand and the rest ")
+    {
+        return Clause::imperative(format!(
+            "{head}. If {cond}, put {} of those cards into your hand. Otherwise, put one of them into your hand. Then put the rest {tail}",
+            count_words(Num::N(k), "one")
+        ));
+    }
     // "Spell mastery — If there are two or more instant and/or sorcery
     // cards in your graveyard, put up to two creature cards from among the
     // revealed cards into your hand instead of one." (Gather the Pack);
@@ -33458,6 +33500,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 (H::AttackedOrBlockedThisTurn, true) => {
                     format!("{this} didn't attack or block this turn")
                 }
+                (H::AttackedThisTurn, false) => format!("{this} attacked this turn"),
+                (H::AttackedThisTurn, true) => format!("{this} didn't attack this turn"),
                 (H::AttackedThisCombat, true) => format!("{this} didn't attack this combat"),
             }
         }
@@ -35224,7 +35268,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 | StaticCond::KickedWith(_)
                                 | StaticCond::AltPaid { .. }
                                 | StaticCond::AttackedOrBlocked
-                                | StaticCond::SourceHistory { .. }
+                        )
+                        || matches!(
+                            c,
+                            StaticCond::SourceHistory { what, .. }
+                                if *what != antikythera_core::card::SourceHistory::AttackedThisTurn
                         );
                     ctx.attached_mentioned = matches!(c, StaticCond::AttachedIs(_));
                     ctx.attached_by_cond = ctx.attached_mentioned;

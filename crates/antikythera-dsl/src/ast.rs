@@ -5602,6 +5602,10 @@ pub struct DigAlt {
     /// creature cards onto the battlefield instead of one.", See the
     /// Unwritten). Wording only.
     pub label: Option<String>,
+    /// `instead otherwise take 2 if <cond>`: "If ..., put two of those
+    /// cards into your hand. Otherwise, put one of them into your hand.
+    /// Then put the rest ..." (Advice from the Fae). Wording only.
+    pub otherwise: bool,
 }
 
 /// A dig's `field ...` after `revealing`: the card revealed may go onto

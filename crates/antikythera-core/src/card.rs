@@ -4282,6 +4282,9 @@ pub enum SourceHistory {
     /// "if this creature attacked or blocked this turn" (Inferno Hellion):
     /// declared as an attacker or a blocker this turn.
     AttackedOrBlockedThisTurn,
+    /// "if this creature didn't attack this turn" (Homicidal Brute, with
+    /// `Not`): declared as an attacker this turn.
+    AttackedThisTurn,
 }
 
 /// "Events of kind K by player P this turn": what a `StaticCondition::

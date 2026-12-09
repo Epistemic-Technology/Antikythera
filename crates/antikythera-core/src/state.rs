@@ -8167,6 +8167,7 @@ impl GameState {
                 .damaged_players_this_turn
                 .iter()
                 .any(|&(o, p)| o == source && p != you),
+            H::AttackedThisTurn => self.attackers_this_turn.contains(&source),
             H::AttackedOrBlockedThisTurn => {
                 self.attackers_this_turn.contains(&source) || self.blockers_this_turn.contains(&source)
             }

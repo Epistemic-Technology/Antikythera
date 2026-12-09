@@ -7885,7 +7885,8 @@ impl P {
             use antikythera_core::card::SourceHistory as H;
             let not = self.word_at(1).as_deref() == Some("not");
             let k = 1 + usize::from(not);
-            let forms: [(&[&str], H); 8] = [
+            let forms: [(&[&str], H); 9] = [
+                (&["attacked", "this", "turn"], H::AttackedThisTurn),
                 (
                     &["dealt", "damage", "to", "opponent", "this", "turn"],
                     H::DamagedOpponentThisTurn,
@@ -19788,6 +19789,9 @@ impl P {
                     } else {
                         InsteadWording::Trail
                     };
+                    // Not `otherwise onto battlefield` (below).
+                    let otherwise = self.word_at(1).as_deref() != Some("onto")
+                        && self.eat_word("otherwise");
                     let end = self.eat_word("end");
                     let rest = self.eat_word("rest");
                     let count = if self.eat_word("count") {
@@ -19826,6 +19830,7 @@ impl P {
                         end,
                         rest,
                         label,
+                        otherwise,
                     }))
                 } else {
                     None

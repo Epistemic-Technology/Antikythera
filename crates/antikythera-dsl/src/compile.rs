@@ -3781,7 +3781,8 @@ impl Compiler<'_> {
                     H::EnteredThisTurn
                     | H::AttackedThisCombat
                     | H::DamagedOpponentThisTurn
-                    | H::AttackedOrBlockedThisTurn => {}
+                    | H::AttackedOrBlockedThisTurn
+                    | H::AttackedThisTurn => {}
                 }
                 let c = StaticCondition::SourceHistory(*what);
                 if *not {
@@ -12191,7 +12192,8 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::ThatPlayer(_) => Some("\"that player\" has no player in a static ability"),
         StaticCondition::SourceHistory(
             antikythera_core::card::SourceHistory::DamagedOpponentThisTurn
-            | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn,
+            | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn
+            | antikythera_core::card::SourceHistory::AttackedThisTurn,
         ) => Some("this turn's attacks, blocks and damage are judged where they are read, not by a static ability"),
         StaticCondition::Attacking { .. } => Some(
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",

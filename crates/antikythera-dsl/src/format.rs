@@ -2459,6 +2459,9 @@ impl Fmt {
                         crate::ast::InsteadWording::After => s.push_str(" after"),
                         _ => {}
                     }
+                    if a.otherwise {
+                        s.push_str(" otherwise");
+                    }
                     if a.end {
                         s.push_str(" end");
                     }
@@ -11615,6 +11618,7 @@ fn static_cond(c: &StaticCond) -> String {
                 H::AttackedOrBlockedThisTurn => {
                     format!("this {not}attacked or blocked this turn")
                 }
+                H::AttackedThisTurn => format!("this {not}attacked this turn"),
             }
         }
         StaticCond::EarlyTurn => "early turn".to_string(),
