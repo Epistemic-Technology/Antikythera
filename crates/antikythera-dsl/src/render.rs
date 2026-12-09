@@ -23828,6 +23828,19 @@ fn it_check_text(f: &Filter, check: &crate::ast::TargetCheck, card: &Card) -> St
         }
         return format!("{subject} had {}", parts.join(" and "));
     }
+    // "draw a card if its power is 3 or greater" (Tribute to the World
+    // Tree): the triggering object's power alone.
+    if check.tense == TargetTense::Is
+        && check.noun.is_none()
+        && !check.negated
+        && let Some((c, n)) = f.power
+        && (Filter {
+            power: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return format!("its power is {n}{}", cmp_words(c));
+    }
     let verb = match (was, check.negated, check.noun.is_some()) {
         (true, false, _) => " was",
         (true, true, _) => " wasn't",

@@ -108,3 +108,47 @@ scenario "Advice from the Fae: otherwise one card" {
   assert hand A count 1
   assert library A count 5
 }
+
+scenario "Tribute to the World Tree: a creature with power 3 or greater draws a card" {
+  battlefield A: "Tribute to the World Tree", 4 "Mountain"
+  hand A: "Hill Giant"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Tribute to the World Tree: a smaller creature gets two counters" {
+  battlefield A: "Tribute to the World Tree", 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Havi: indestructible with four historic cards in the graveyard" {
+  battlefield A: "Havi, the All-Father"
+  battlefield B: "Swamp", "Swamp"
+  graveyard A: "Ornithopter", "Darksteel Relic", "Isamaru, Hound of Konda", "Memnite"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Havi, the All-Father"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Havi, the All-Father"
+}
+
+scenario "Havi: three historic cards are not enough" {
+  battlefield A: "Havi, the All-Father"
+  battlefield B: "Swamp", "Swamp"
+  graveyard A: "Ornithopter", "Darksteel Relic", "Grizzly Bears", "Isamaru, Hound of Konda"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Doom Blade" targeting "Havi, the All-Father"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Havi, the All-Father"
+}

@@ -9456,6 +9456,8 @@ impl P {
                     || color(&w).is_some()
                     // Descend: "four or more permanent cards".
                     || w == "permanent"
+                    // "four or more historic cards" (Havi, the All-Father).
+                    || w == "historic"
         }) || matches!(self.peek(), Some(Tok::Word(w)) if w.chars().next().is_some_and(char::is_uppercase))
         {
             let filter = self.filter()?;
