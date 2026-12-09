@@ -19689,11 +19689,17 @@ impl P {
                 // "an instant or sorcery card with the same name as a card
                 // in your graveyard" (Frostpyre Arcanist): of the whole
                 // filter, alternatives included.
+                // `card with same name as target 1`: the target's name
+                // (as `with same name as target 1 card` is).
                 if filter.name_like.is_none()
                     && filter.same.is_none()
                     && self.eat_words(&["with", "same", "name", "as"])
                 {
-                    filter.name_like = Some(Box::new(self.name_like_filter()?));
+                    if self.eat_word("target") {
+                        filter.same = Some(SameRef::SameNameAs(self.declared_target()?));
+                    } else {
+                        filter.name_like = Some(Box::new(self.name_like_filter()?));
+                    }
                 }
                 // "a creature card with mana value 6 or greater": the mana
                 // value after the noun.
