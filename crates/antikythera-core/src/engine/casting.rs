@@ -16677,19 +16677,37 @@ impl GameState {
         };
         let cap = mv.map(|n| self.eval_num(n, ctx));
         let source = ctx.source;
-        let moved: Vec<(ObjId, ObjId)> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
-            log.moved
-                .iter()
-                .filter(|m| !exiled || m.is(crate::card::ThisWay::Exiled))
-                .map(|m| (m.new, m.old))
-                .collect()
-        });
-        let shown = |id: ObjId| moved.iter().find(|(n, _)| *n == id).map_or(id, |m| m.1);
+        // "the exiled cards"; also the milled ones ("target opponent mills
+        // five cards. You may cast an instant or sorcery spell from among
+        // them", Jace's Mindseeker), still in the graveyard.
+        let moved: Vec<(ObjId, ObjId, bool)> =
+            self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| {
+                        !exiled
+                            || m.is(crate::card::ThisWay::Exiled)
+                            || m.is(crate::card::ThisWay::Milled)
+                    })
+                    .map(|m| (m.new, m.old, m.is(crate::card::ThisWay::Milled)))
+                    .collect()
+            });
+        let shown = |id: ObjId| moved.iter().find(|(n, ..)| *n == id).map_or(id, |m| m.1);
         let cards: Vec<(ObjId, ObjId)> = if exiled {
             moved
                 .iter()
                 .copied()
-                .filter(|(id, _)| self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile))
+                .filter(|(id, _, milled)| {
+                    self.objects.get(*id).is_some_and(|o| {
+                        o.zone
+                            == if *milled {
+                                Zone::Graveyard
+                            } else {
+                                Zone::Exile
+                            }
+                    })
+                })
+                .map(|(id, old, _)| (id, old))
                 .collect()
         } else {
             ctx.created

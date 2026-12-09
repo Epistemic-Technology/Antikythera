@@ -537,6 +537,48 @@ scenario "Unstable Amulet: play the exiled card, damage for a spell not from the
   assert energy A 0
 }
 
+scenario "Sword of Once and Future: surveil, then an instant from the graveyard free" {
+  battlefield A: "Grizzly Bears", "Sword of Once and Future" on "Grizzly Bears"
+  graveyard A: "Shock"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 combat_damage A: surveil none
+  turn 1 combat_damage A: choose "Shock"
+  turn 1 combat_damage A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert exile A contains "Shock"
+}
+
+scenario "Sword of Once and Future: not a spell with mana value 3 or more" {
+  battlefield A: "Grizzly Bears", "Sword of Once and Future" on "Grizzly Bears"
+  graveyard A: "Lava Axe"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  turn 1 combat_damage A: surveil none
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard A contains "Lava Axe"
+}
+
+scenario "Jace's Mindseeker: an instant from among the milled cards, free" {
+  battlefield A: 6 "Island"
+  hand A: "Jace's Mindseeker"
+  library B: "Lightning Bolt", "Forest", "Grizzly Bears", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace's Mindseeker"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library B count 1
+}
+
 scenario "Savage Beating: only during combat on your turn" {
   battlefield A: "Grizzly Bears", 5 "Mountain"
   hand A: "Savage Beating"

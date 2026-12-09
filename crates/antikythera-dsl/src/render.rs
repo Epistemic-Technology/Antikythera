@@ -12151,10 +12151,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ),
                         _ => String::new(),
                     };
-                    format!("{many} {kind}spells{x} from among {among}")
+                    // "an instant or sorcery spell from among them" (Jace's
+                    // Mindseeker): one.
+                    if *count == Some(1) {
+                        with_article(&format!("{kind}spell{x} from among {among}"))
+                    } else {
+                        format!("{many} {kind}spells{x} from among {among}")
+                    }
                 }
             };
-            let free = match (cost, words.many() && *words != AmongWords::AExiled) {
+            let one = *count == Some(1);
+            let free = match (cost, words.many() && *words != AmongWords::AExiled && !one) {
                 (AmongCost::Free, true) => " without paying their mana costs",
                 (AmongCost::Free, false) => " without paying its mana cost",
                 (AmongCost::Discard, _) => " by discarding a card rather than paying its mana cost",
@@ -17584,16 +17591,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             )
                         }
                         Some(Num::ThatMuch) => format!(
-                            "{} from your hand with mana value less than or equal to that damage",
+                            "{} {from_words} with mana value less than or equal to that damage",
                             with_article(&noun)
                         ),
                         Some(Num::Count(i)) => format!(
-                            "{} from your hand with mana value less than or equal to {}",
+                            "{} {from_words} with mana value less than or equal to {}",
                             with_article(&noun),
                             count_phrase_in(&ctx.card.counts[usize::from(*i)].expr, ctx, false)
                         ),
+                        // "an instant or sorcery spell with mana value 2 or
+                        // less from your graveyard" (Sword of Once and
+                        // Future).
                         Some(n) => format!(
-                            "{} with mana value {} or less from your hand",
+                            "{} with mana value {} or less {from_words}",
                             with_article(&noun),
                             digits(*n)
                         ),
