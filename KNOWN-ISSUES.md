@@ -1617,6 +1617,11 @@ by rejecting the form at compile time or by binding it correctly.
     comma it prints ", then"); restriction keywords in a mixed keyword
     grant go through `restriction_phrase`, which returns "" for some
     (lure is fixed, the rest not audited).
+  - Lotus Ring's granted "Sacrifice this artifact" is written
+    `sacrifice this`, so an equipped creature that is not an artifact
+    (Grizzly Bears) sacrifices itself for three mana; by Oracle that
+    cost cannot be paid unless the creature is an artifact. Found by
+    the sweep-fault agent; not fixed.
 
 ## 3. Missing features, by cards reported
 
@@ -4130,11 +4135,20 @@ named the feature; a card may need more than one.
     had a card that did not: build before committing the merge.
   - The gate counted a card that parsed and failed to compile as
     Match until the bug agent's branch; it now fails them.
-  - Throughput against the wave's start (pinned, best of five, some
-    load): mono-red mirror 3,226 games/s against 3,148, mono-green v
-    mono-blue 2,352 against 2,500, layers v triggers 1,224 against
-    1,209. No perf agent ran; the mono-green figure wants a second
-    reading on a quiet machine.
+  - Throughput against the wave's start (pinned, best of five):
+    mono-red mirror 3,226 games/s against 3,148, layers v triggers
+    1,224 against 1,209 (both under some load), mono-green v mono-blue
+    2,656 against 2,684 (quieter machine; the first reading under
+    load said 2,352 against 2,500). No perf agent ran.
+  - Final verification on the finished tree: gate 24,622 Match, none
+    mismatched; workspace tests pass; 24,834 scenarios pass in release
+    and debug; the 400-pair debug sweep (seeds 300 to 699, 16 games)
+    is clean. The first sweep had two faults, both older than the
+    wave and reached because the random decks change with the pool
+    (an Aura token copy asking what to enchant with no snapshot; a
+    tap-a-creature cost tapping the creature whose granted mana
+    ability paid for the spell); both are fixed with scenarios in
+    `scenarios/m5/sweep-w27.scn`.
 - **Wave of 2026-12-06.** 78 Sonnet card batches (24 Modern, 13 of the
   Arena pool without Alchemy, 41 Legacy counting six regrouped after a
   tool outage) tried 2,886 never-tried cards and 1,060 are on the
