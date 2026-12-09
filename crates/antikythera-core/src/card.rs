@@ -2829,6 +2829,11 @@ pub enum CountExpr {
     /// The greatest toughness among battlefield permanents matching the
     /// filter; 0 with none.
     GreatestToughness(ObjFilter),
+    /// The greatest power or toughness, whichever is greater, among
+    /// battlefield permanents matching the filter ("the greatest power
+    /// and/or toughness among other creatures you control", Freelance
+    /// Muscle); 0 with none. Resolving effects only.
+    GreatestPowerOrToughness(ObjFilter),
     /// One count plus another ("the number of creatures on the battlefield
     /// plus the number of artifacts on the battlefield").
     Sum(Box<CountExpr>, Box<CountExpr>),
@@ -3183,6 +3188,17 @@ pub enum CountExpr {
     /// player the source enchants ("the number of Curses attached to
     /// them", Curse of Thirst; CR 303.4). Resolving effects only.
     AttachedToEnchantedPlayer(ObjFilter),
+    /// The greatest number of cards one player's own moved `verb`'s way
+    /// by the resolution ("the greatest number of cards a player
+    /// discarded this way", Whispering Madness: each player's discards are
+    /// cards they own). Resolving effects only.
+    MostThisWay(ThisWay),
+    /// A characteristic of the object the resolution last created or
+    /// amassed onto (`EffectCtx::created`; "the amassed Army's power",
+    /// Surrounded by Orcs, CR 701.47a); in a reflexive ability ("Amass
+    /// Orcs 2. When you do, ..."), the object the ability carries from it.
+    /// Resolving effects only.
+    CreatedStat(Stat),
 }
 
 /// `Effect::RemoveCounters::count` for "remove all -1/-1 counters from
@@ -3446,6 +3462,7 @@ impl CountExpr {
             | CountExpr::MovedStat { .. }
             | CountExpr::TargetHand(_)
             | CountExpr::GreatestToughness(_)
+            | CountExpr::GreatestPowerOrToughness(_)
             | CountExpr::TargetLibrary(_)
             | CountExpr::ThatSpellColors
             | CountExpr::SourceDamage
@@ -3477,6 +3494,8 @@ impl CountExpr {
             | CountExpr::MostControlled(_)
             | CountExpr::DifferentManaCosts(_)
             | CountExpr::AttachedToEnchantedPlayer(_)
+            | CountExpr::MostThisWay(_)
+            | CountExpr::CreatedStat(_)
             | CountExpr::ThoseStillExiled => false,
         }
     }
@@ -5370,6 +5389,8 @@ pub enum CounterKind {
     Invitation,
     Petrification,
     Ember,
+    /// Investigator's Journal.
+    Suspect,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -5427,7 +5448,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 141] = [
+    pub const NAMED: [(&'static str, CounterKind); 142] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5569,6 +5590,7 @@ impl CounterKind {
         ("invitation", CounterKind::Invitation),
         ("petrification", CounterKind::Petrification),
         ("ember", CounterKind::Ember),
+        ("suspect", CounterKind::Suspect),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds

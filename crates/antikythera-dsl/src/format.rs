@@ -6759,15 +6759,28 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HighestLifeAll => "highest life all".to_string(),
         CountExpr::AllHands => "all hands".to_string(),
         CountExpr::ScryLooked => "looked at while scrying".to_string(),
-        CountExpr::TargetPowerDeclared { target, .. } => match target {
-            Target::Spec(s) => format!("power of {}", target_phrase(*s)),
-            Target::Filter(f) => format!("power of target {}", filter(f)),
-            _ => "power of target creature".to_string(),
-        },
+        CountExpr::TargetPowerDeclared {
+            target, possessive, ..
+        } => {
+            let base = match target {
+                Target::Spec(s) => format!("power of {}", target_phrase(*s)),
+                Target::Filter(f) => format!("power of target {}", filter(f)),
+                _ => "power of target creature".to_string(),
+            };
+            if *possessive {
+                format!("{base} possessive")
+            } else {
+                base
+            }
+        }
         CountExpr::OpponentMostCards => "opponent most cards".to_string(),
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
+        CountExpr::AmassedPower => "power of amassed Army".to_string(),
+        CountExpr::MostThisWay(verb) => {
+            format!("most {} this way", crate::ast::this_way_word(*verb))
+        }
         CountExpr::GraveyardSymbols(c) => {
             format!(
                 "{} mana symbols in graveyard",
@@ -6866,6 +6879,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             }
         }
         CountExpr::CardsExiledThisWay(f) => format!("{} card exiled this way", filter(f)),
+        CountExpr::RevealedInIt(f) => format!("{} card in it", filter(f)),
         CountExpr::LifeLostThisWay => "life lost this way".to_string(),
         CountExpr::ChosenNumber => "chosen number".to_string(),
         CountExpr::Votes { word, .. } => format!("votes for {word}"),
@@ -7085,6 +7099,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),
+        CountExpr::GreatestAmongThe { verb, stat } => format!(
+            "greatest {} among the {} cards",
+            stat_word(*stat),
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::TotalThisWay { verb, stat } => format!(
             "total {} {} this way",
             stat_word(*stat),
@@ -7093,6 +7112,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
         CountExpr::TargetHandTheir(n) => format!("their hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
+        CountExpr::GreatestPowerOrToughness(f) => {
+            format!("greatest power andor toughness {}", filter(f))
+        }
         CountExpr::Sum(a, b) => format!("{} plus {}", count_expr_text(a), count_expr_text(b)),
         CountExpr::LifeLostThisTurn => "life you lost this turn".to_string(),
         CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
@@ -7198,6 +7220,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsCreatureTypes(n) => format!("its creature types max {n}"),
         CountExpr::Prime(c) => format!("prime {}", count_expr_text(c)),
         CountExpr::CardTypesCastThisTurn => "card types among spells cast this turn".to_string(),
+        CountExpr::CardTypesOfThe(verb) => format!(
+            "card types of the {} card",
+            crate::ast::this_way_word(*verb)
+        ),
         CountExpr::CardTypesThisWay(verb) => format!(
             "card types among {} this way",
             crate::ast::this_way_word(*verb)
@@ -11526,6 +11552,7 @@ fn static_cond(c: &StaticCond) -> String {
             at_least,
         } => format!("opponent controls {at_least} {}", filter(fl)),
         StaticCond::Is(fl) => format!("this is {}", filter(fl)),
+        StaticCond::IsNamed(fl) => format!("this named is {}", filter(fl)),
         StaticCond::IsNoun(n, fl) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],
@@ -12944,6 +12971,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Soulshift(n) => format!("soulshift {n}"),
                 crate::ast::Mechanic::Afflict(n) => format!("afflict {n}"),
                 crate::ast::Mechanic::Firebending(n) => format!("firebending {}", num(*n)),
+                crate::ast::Mechanic::BushidoX(n) => format!("bushido {}", num(*n)),
+                crate::ast::Mechanic::BloodthirstX => "bloodthirst x".to_string(),
+                crate::ast::Mechanic::ModularSunburst => "modular sunburst".to_string(),
                 crate::ast::Mechanic::Poisonous(n) => format!("poisonous {n}"),
                 crate::ast::Mechanic::Frenzy(n) => format!("frenzy {n}"),
                 crate::ast::Mechanic::Absorb(n) => format!("absorb {n}"),

@@ -1444,6 +1444,29 @@ impl GameState {
                     .max()
                     .unwrap_or(0)
             }
+            // "the greatest number of cards a player discarded this way"
+            // (Whispering Madness): each player's own, the most of any.
+            // "the amassed Army's power": what the resolution amassed onto;
+            // a reflexive ability carries it as its object (CR 603.12).
+            CountExpr::CreatedStat(stat) => {
+                return ctx
+                    .created
+                    .or(ctx.trigger_obj)
+                    .map_or(0, |id| self.stat_value(id, *stat));
+            }
+            CountExpr::MostThisWay(verb) => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    self.players_in_game()
+                        .map(|p| {
+                            log.moved
+                                .iter()
+                                .filter(|m| m.is(*verb) && m.owner == p)
+                                .count()
+                        })
+                        .max()
+                        .map_or(0, |n| u32::try_from(n).unwrap_or(u32::MAX))
+                });
+            }
             CountExpr::AttachedToEnchantedPlayer(f) => {
                 let Some(p) = self.attached_player_of(ctx.source) else {
                     return 0;
@@ -2185,6 +2208,22 @@ impl GameState {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
                 _ => 0,
             },
+            CountExpr::GreatestPowerOrToughness(f) => {
+                let f = &*self.chosen_filter(f, ctx);
+                let best = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let o = &self.objects[*id];
+                        let c = self.characteristics(*id)?;
+                        (f.matches(*id, o.controller, &c, Some(ctx.source), Some(you))
+                            && self.status_ok(f, *id))
+                        .then(|| c.power().max(c.toughness()))
+                    })
+                    .max()
+                    .unwrap_or(0);
+                return u32::try_from(best.max(0)).unwrap_or(0);
+            }
             CountExpr::GreatestToughness(f) => {
                 let f = &*self.chosen_filter(f, ctx);
                 let best = self

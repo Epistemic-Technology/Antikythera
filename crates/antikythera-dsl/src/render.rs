@@ -8485,6 +8485,18 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} discarded this way", cards_phrase(f, card, false)),
             format!("{} discarded this way", cards_phrase(f, card, true)),
         ),
+        // "for each Mountain and red card in it" (Baleful Stare): the
+        // alternatives joined "and", as Oracle words a count of either.
+        CountExpr::RevealedInIt(f) => (
+            format!(
+                "{} in it",
+                cards_phrase(f, card, false).replace(" or ", " and ")
+            ),
+            format!(
+                "{} in it",
+                cards_phrase(f, card, true).replace(" or ", " and ")
+            ),
+        ),
         // "For each creature card exiled this way" (Midnight Ritual).
         CountExpr::CardsExiledThisWay(f) => (
             format!("{} exiled this way", cards_phrase(f, card, false)),
@@ -8955,6 +8967,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             long,
             ..
         } => {
+            // "the power of the creature tapped this way" (Impelled Giant).
+            if *long && *verb == antikythera_core::card::ThisWay::Tapped {
+                return format!("the {} of the {noun} tapped this way", stat_word(*stat));
+            }
             if *long {
                 return format!(
                     "the {} of the {} {noun}",
@@ -8990,6 +9006,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return format!("their total {}", stat_word(*stat));
         }
         // "the greatest mana value among cards discarded this way".
+        // "the greatest mana value among the milled cards".
+        CountExpr::GreatestAmongThe { verb, stat } => {
+            return format!(
+                "the greatest {} among the {} cards",
+                stat_word(*stat),
+                crate::ast::this_way_word(*verb)
+            );
+        }
         CountExpr::GreatestThisWay { verb, stat } => {
             return format!(
                 "the greatest {} among cards {} this way",
@@ -9005,6 +9029,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card in that player's hand".to_string(),
             "cards in that player's hand".to_string(),
         ),
+        CountExpr::GreatestPowerOrToughness(f) => {
+            return format!(
+                "the greatest power and/or toughness among {}",
+                filter_phrase(f, card, true)
+            );
+        }
         CountExpr::GreatestToughness(f) => {
             return format!(
                 "the greatest toughness among {}",
@@ -9135,12 +9165,18 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "cards in your opponents' hands".to_string(),
         ),
         CountExpr::HighestLife => return "the highest life total among players".to_string(),
-        CountExpr::TargetPowerDeclared { target, .. } => {
+        CountExpr::TargetPowerDeclared {
+            target, possessive, ..
+        } => {
             let noun = match target {
                 Target::Filter(f) => filter_phrase(f, card, false),
                 Target::Spec(TargetSpec::CreatureYouControl) => "creature you control".to_string(),
                 _ => "creature".to_string(),
             };
+            // "target creature's power" (Dazzling Reflection).
+            if *possessive {
+                return format!("target {noun}'s power");
+            }
             return format!("the power of target {noun}");
         }
         CountExpr::ScryLooked => (
@@ -9157,6 +9193,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::HighestOpponentLife => {
             return "the highest life total among your opponents".to_string();
+        }
+        CountExpr::AmassedPower => return "the amassed Army's power".to_string(),
+        CountExpr::MostThisWay(verb) => {
+            return format!(
+                "the greatest number of cards a player {} this way",
+                crate::ast::this_way_word(*verb)
+            );
         }
         CountExpr::MostControlled(f) => {
             return format!(
@@ -9516,6 +9559,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "card type among spells you've cast this turn".to_string(),
             "card types among spells you've cast this turn".to_string(),
         ),
+        // "the number of card types the discarded card has".
+        CountExpr::CardTypesOfThe(verb) => {
+            let verb = crate::ast::this_way_word(*verb);
+            (
+                format!("card type the {verb} card has"),
+                format!("card types the {verb} card has"),
+            )
+        }
         CountExpr::CardTypesThisWay(verb) => {
             let verb = crate::ast::this_way_word(*verb);
             (
@@ -10357,6 +10408,20 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = c.text.replacen("{X}", "mana", 1);
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 let _ = write!(c.tail, " equal to {phrase}");
+            }
+            // "Each opponent creates X minus one 2/2 white Samurai
+            // creature tokens with vigilance." (Eiganjo Uprising): the
+            // amount in place of the number.
+            CountStyle::Equal
+                if matches!(e, Effect::CreateToken { .. })
+                    && matches!(
+                        &count.expr,
+                        crate::ast::CountExpr::Minus { a, b, difference: false }
+                            if **a == crate::ast::CountExpr::X
+                                && **b == crate::ast::CountExpr::Const { n: 1, word: true }
+                    ) =>
+            {
+                c.text = c.text.replacen("X ", "X minus one ", 1);
             }
             CountStyle::Equal | CountStyle::Counted => {
                 // "Create a number of 1/1 red Goblin creature tokens equal
@@ -33222,6 +33287,18 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Is(f) => format!("it's {}", is_predicate(f, card)),
         // "If this permanent is an Aura" (Erebos's Emissary).
+        // "Then if Jor Kadeen's power is 4 or greater".
+        StaticCond::IsNamed(f)
+            if f.power.is_some()
+                && (Filter {
+                    power: None,
+                    ..f.clone()
+                }) == Filter::default() =>
+        {
+            let (cmp, n) = f.power.expect("checked");
+            format!("{}'s power is {n}{}", this_ref(card), cmp_words(cmp))
+        }
+        StaticCond::IsNamed(f) => format!("{} is {}", this_ref(card), is_predicate(f, card)),
         StaticCond::IsNoun(n, f) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],
@@ -36361,6 +36438,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         Ability::Mechanic(m) => match m {
             crate::ast::Mechanic::Bushido(n) => format!("Bushido {n}"),
+            // "Fumiko has bushido X, where X is the number of attacking
+            // creatures."
+            crate::ast::Mechanic::BushidoX(amount) => {
+                let phrase = match amount {
+                    Num::Count(idx) => card
+                        .counts
+                        .get(usize::from(*idx))
+                        .map_or_else(String::new, |count| count_phrase(&count.expr, card, false)),
+                    _ => String::new(),
+                };
+                format!("{} has bushido X, where X is {phrase}.", this_ref(card))
+            }
+            crate::ast::Mechanic::BloodthirstX => "Bloodthirst X".to_string(),
+            crate::ast::Mechanic::ModularSunburst => "Modular—Sunburst".to_string(),
             crate::ast::Mechanic::Soulshift(n) => format!("Soulshift {n}"),
             crate::ast::Mechanic::Afflict(n) => format!("Afflict {n}"),
             // "Firebending X, where X is this creature's power."

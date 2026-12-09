@@ -5112,6 +5112,22 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Firebending(n)))
             }
+            "bushido" if self.word_at(1).as_deref() == Some("count") => {
+                self.pos += 1;
+                let n = self.num()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BushidoX(n)))
+            }
+            "bloodthirst" if self.word_at(1).as_deref() == Some("x") => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BloodthirstX))
+            }
+            "modular" if self.word_at(1).as_deref() == Some("sunburst") => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ModularSunburst))
+            }
             // CR 702.72a: `champion Goblin or Shaman`.
             "champion" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
                 self.pos += 1;
@@ -8361,6 +8377,9 @@ impl P {
         }
         if self.eat_words(&["this", "is"]) {
             return Ok(StaticCond::Is(self.filter()?));
+        }
+        if self.eat_words(&["this", "named", "is"]) {
+            return Ok(StaticCond::IsNamed(self.filter()?));
         }
         if self.eat_words(&["this", "was"]) {
             return Ok(StaticCond::Was(self.filter()?));
@@ -21971,6 +21990,18 @@ impl P {
                 )
             })
             .unwrap_or(10);
+        // `Mountain or red card in it`: "for each Mountain and red card in
+        // it" (Baleful Stare), the cards a hand reveal revealed.
+        if (1..end).any(|k| {
+            self.word_at(k).as_deref() == Some("card")
+                && self.word_at(k + 1).as_deref() == Some("in")
+                && self.word_at(k + 2).as_deref() == Some("it")
+        }) {
+            let f = self.filter()?;
+            self.eat_word("card");
+            self.expect_words(&["in", "it"])?;
+            return Ok(Some(CountExpr::RevealedInIt(f)));
+        }
         if (1..end).any(|k| {
             self.word_at(k).as_deref() == Some("this")
                 && self.word_at(k + 1).as_deref() == Some("way")
@@ -22290,7 +22321,18 @@ impl P {
             Some("its") => (true, true),
             _ => return None,
         };
-        let verb = at(1).and_then(|w| crate::ast::this_way_verb(&w))?;
+        // `power of the tapped creature long`: "the power of the creature
+        // tapped this way" (Impelled Giant: what its cost tapped). Only
+        // in that wording: station's "the tapped creature's power" reads
+        // toughness for some creatures (Tapestry Warden).
+        let long_tapped = at(3).as_deref() == Some("long");
+        let verb = at(1).and_then(|w| {
+            if w == "tapped" && !that && long_tapped {
+                Some(antikythera_core::card::ThisWay::Tapped)
+            } else {
+                crate::ast::this_way_verb(&w)
+            }
+        })?;
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
         self.pos += len + 3;
         // `mana value of the sacrificed permanent long`: "the mana value of
@@ -22333,6 +22375,17 @@ impl P {
         }
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(CountExpr::BatchPower);
+        }
+        // `greatest mana value among the milled cards`.
+        if self.at_words(&["greatest", "mana", "value", "among", "the"])
+            && self.word_at(6).as_deref() == Some("cards")
+            && let Some(verb) = self.word_at(5).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 7;
+            return Ok(CountExpr::GreatestAmongThe {
+                verb,
+                stat: antikythera_core::card::Stat::ManaValue,
+            });
         }
         // The card revealed before: "the card's mana value", "its mana
         // value".
@@ -22407,6 +22460,14 @@ impl P {
         }
         if self.eat_words(&["creature", "types", "among"]) {
             return Ok(CountExpr::CreatureTypesAmong(self.filter()?));
+        }
+        // `card types of the discarded card`.
+        if self.at_words(&["card", "types", "of", "the"])
+            && self.word_at(5).as_deref() == Some("card")
+            && let Some(verb) = self.word_at(4).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 6;
+            return Ok(CountExpr::CardTypesOfThe(verb));
         }
         if self.eat_words(&["card", "types", "among"]) {
             if self.eat_words(&["spells", "cast", "this", "turn"]) {
@@ -22780,6 +22841,9 @@ impl P {
         if self.eat_words(&["greatest", "toughness"]) {
             return Ok(CountExpr::GreatestToughness(self.filter()?));
         }
+        if self.eat_words(&["greatest", "power", "andor", "toughness"]) {
+            return Ok(CountExpr::GreatestPowerOrToughness(self.filter()?));
+        }
         // `power of target creature you control`: declares the target.
         if self.at_words(&["power", "of", "target"])
             && !matches!(self.peek_at(3), Some(Tok::Num(_)))
@@ -22794,9 +22858,11 @@ impl P {
                 return self.fail("`power of target`: a creature target");
             }
             self.targets.push(target.clone());
+            let possessive = self.eat_word("possessive");
             return Ok(CountExpr::TargetPowerDeclared {
                 n: self.targets.len() - 1,
                 target,
+                possessive,
             });
         }
         if self.eat_words(&["looked", "at", "while", "scrying"]) {
@@ -22810,6 +22876,19 @@ impl P {
         }
         if self.eat_words(&["highest", "opponent", "life"]) {
             return Ok(CountExpr::HighestOpponentLife);
+        }
+        // `most discarded this way`: "the greatest number of cards a
+        // player discarded this way".
+        if self.at_word("most")
+            && self.word_at(2).as_deref() == Some("this")
+            && self.word_at(3).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(1).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 4;
+            return Ok(CountExpr::MostThisWay(verb));
+        }
+        if self.eat_words(&["power", "of", "amassed", "Army"]) {
+            return Ok(CountExpr::AmassedPower);
         }
         if self.eat_words(&["most", "controlled"]) {
             return Ok(CountExpr::MostControlled(self.filter()?));

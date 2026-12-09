@@ -721,6 +721,10 @@ pub enum CountExpr {
     /// printed "creature card exiled this way" (Midnight Ritual: cards
     /// exiled from a graveyard or library, not permanents).
     CardsExiledThisWay(Filter),
+    /// `Mountain or red card in it`: the cards revealed this way matching
+    /// the filter, printed "Mountain and red card in it" after "reveals
+    /// their hand" (Baleful Stare).
+    RevealedInIt(Filter),
     /// `life lost this way`: "the life lost this way".
     LifeLostThisWay,
     /// `chosen number`: "the chosen number" (`choose number between 0
@@ -966,6 +970,13 @@ pub enum CountExpr {
         verb: antikythera_core::card::ThisWay,
         stat: antikythera_core::card::Stat,
     },
+    /// `greatest mana value among the milled cards`: the same count,
+    /// printed "the greatest mana value among the milled cards"
+    /// (Heretic's Punishment).
+    GreatestAmongThe {
+        verb: antikythera_core::card::ThisWay,
+        stat: antikythera_core::card::Stat,
+    },
     /// `total power sacrificed this way`: "their total power" (Kylox,
     /// Visionary Inventor, after "sacrifice any number of other
     /// creatures"): the sum over the objects moved this way, as they last
@@ -982,6 +993,10 @@ pub enum CountExpr {
     /// `greatest toughness other creature you control`: "the greatest
     /// toughness among other creatures you control".
     GreatestToughness(Filter),
+    /// `greatest power andor toughness other creature you control`: "the
+    /// greatest power and/or toughness among other creatures you control"
+    /// (Freelance Muscle).
+    GreatestPowerOrToughness(Filter),
     /// `<expr> plus <expr>`: "the number of creatures on the battlefield
     /// plus the number of artifacts on the battlefield".
     Sum(Box<CountExpr>, Box<CountExpr>),
@@ -1199,6 +1214,9 @@ pub enum CountExpr {
     /// `card types among discarded this way`: "for each card type among
     /// cards discarded this way".
     CardTypesThisWay(antikythera_core::card::ThisWay),
+    /// `card types of the discarded card`: the same count, printed "card
+    /// types the discarded card has" (Mount Velus Manticore: one card).
+    CardTypesOfThe(antikythera_core::card::ThisWay),
     /// `permanent types in your graveyard`: "permanent types among cards in
     /// your graveyard".
     PermanentTypesInGraveyard,
@@ -1312,6 +1330,9 @@ pub enum CountExpr {
     TargetPowerDeclared {
         n: usize,
         target: Target,
+        /// `power of target creature possessive`: "target creature's
+        /// power" (Dazzling Reflection); wording only.
+        possessive: bool,
     },
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
@@ -1325,6 +1346,12 @@ pub enum CountExpr {
     /// `most controlled creature`: "the greatest number of creatures a
     /// player controls".
     MostControlled(Filter),
+    /// `most discarded this way`: "the greatest number of cards a player
+    /// discarded this way" (Whispering Madness).
+    MostThisWay(antikythera_core::card::ThisWay),
+    /// `power of amassed Army`: "the amassed Army's power" (Surrounded by
+    /// Orcs; CR 701.47a).
+    AmassedPower,
     /// `black mana symbols in graveyard`: "the number of black mana
     /// symbols in the mana costs of cards in your graveyard" (chroma).
     GraveyardSymbols(antikythera_core::mana::Color),
@@ -3711,6 +3738,17 @@ pub enum Mechanic {
     /// CR 702.189: `firebending 2`, `firebending count where power`:
     /// whenever it attacks, add N {R} that lasts until end of combat.
     Firebending(Num),
+    /// `bushido count where attacking creature`: "~ has bushido X, where
+    /// X is the number of attacking creatures." (Fumiko the Lowblood; CR
+    /// 702.45a): X as the bushido ability resolves.
+    BushidoX(Num),
+    /// `bloodthirst x`: "Bloodthirst X" (CR 702.54c): it enters with X
+    /// +1/+1 counters, X the damage dealt to your opponents this turn.
+    BloodthirstX,
+    /// `modular sunburst`: "Modular—Sunburst" (CR 702.43b): it enters with
+    /// a +1/+1 counter for each color of mana spent to cast it, and has
+    /// modular's dies trigger.
+    ModularSunburst,
     /// CR 702.70: combat damage to a player gives that player N poison
     /// counters.
     Poisonous(u32),
@@ -5028,6 +5066,10 @@ pub enum StaticCond {
     /// source named by that noun (an index into `parse::SELF_NOUNS`), "If
     /// this permanent is an Aura" (Erebos's Emissary). Wording only.
     IsNoun(u8, Filter),
+    /// `this named is with power 4 or greater`: `Is` with the source
+    /// named, "Jor Kadeen's power is 4 or greater" (after "it" names it
+    /// in the sentence before). Wording only.
+    IsNamed(Filter),
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,
