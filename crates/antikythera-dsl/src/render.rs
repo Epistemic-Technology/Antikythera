@@ -8978,6 +8978,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return format!("their total {}", stat_word(*stat));
         }
         // "the greatest mana value among cards discarded this way".
+        // "the greatest mana value among the milled cards".
+        CountExpr::GreatestAmongThe { verb, stat } => {
+            return format!(
+                "the greatest {} among the {} cards",
+                stat_word(*stat),
+                crate::ast::this_way_word(*verb)
+            );
+        }
         CountExpr::GreatestThisWay { verb, stat } => {
             return format!(
                 "the greatest {} among cards {} this way",
@@ -9123,12 +9131,18 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "cards in your opponents' hands".to_string(),
         ),
         CountExpr::HighestLife => return "the highest life total among players".to_string(),
-        CountExpr::TargetPowerDeclared { target, .. } => {
+        CountExpr::TargetPowerDeclared {
+            target, possessive, ..
+        } => {
             let noun = match target {
                 Target::Filter(f) => filter_phrase(f, card, false),
                 Target::Spec(TargetSpec::CreatureYouControl) => "creature you control".to_string(),
                 _ => "creature".to_string(),
             };
+            // "target creature's power" (Dazzling Reflection).
+            if *possessive {
+                return format!("target {noun}'s power");
+            }
             return format!("the power of target {noun}");
         }
         CountExpr::ScryLooked => (
@@ -10348,6 +10362,20 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = c.text.replacen("{X}", "mana", 1);
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 let _ = write!(c.tail, " equal to {phrase}");
+            }
+            // "Each opponent creates X minus one 2/2 white Samurai
+            // creature tokens with vigilance." (Eiganjo Uprising): the
+            // amount in place of the number.
+            CountStyle::Equal
+                if matches!(e, Effect::CreateToken { .. })
+                    && matches!(
+                        &count.expr,
+                        crate::ast::CountExpr::Minus { a, b, difference: false }
+                            if **a == crate::ast::CountExpr::X
+                                && **b == crate::ast::CountExpr::Const { n: 1, word: true }
+                    ) =>
+            {
+                c.text = c.text.replacen("X ", "X minus one ", 1);
             }
             CountStyle::Equal | CountStyle::Counted => {
                 // "Create a number of 1/1 red Goblin creature tokens equal

@@ -970,6 +970,13 @@ pub enum CountExpr {
         verb: antikythera_core::card::ThisWay,
         stat: antikythera_core::card::Stat,
     },
+    /// `greatest mana value among the milled cards`: the same count,
+    /// printed "the greatest mana value among the milled cards"
+    /// (Heretic's Punishment).
+    GreatestAmongThe {
+        verb: antikythera_core::card::ThisWay,
+        stat: antikythera_core::card::Stat,
+    },
     /// `total power sacrificed this way`: "their total power" (Kylox,
     /// Visionary Inventor, after "sacrifice any number of other
     /// creatures"): the sum over the objects moved this way, as they last
@@ -1311,6 +1318,9 @@ pub enum CountExpr {
     TargetPowerDeclared {
         n: usize,
         target: Target,
+        /// `power of target creature possessive`: "target creature's
+        /// power" (Dazzling Reflection); wording only.
+        possessive: bool,
     },
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).

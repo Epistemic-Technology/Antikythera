@@ -4162,7 +4162,7 @@ impl Compiler<'_> {
                 greatest: false,
                 total: false,
             },
-            A::GreatestThisWay { verb, stat } => C::MovedStat {
+            A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: true,

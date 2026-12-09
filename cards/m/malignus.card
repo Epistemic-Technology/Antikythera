@@ -3,5 +3,5 @@ card "Malignus" {
   cost {3}{R}{R}
   type Creature — Elemental Spirit
   static this: cda pt half up highest opponent life
-  static damage from this can't be prevented
+  damage from this can't be prevented
 }

@@ -21909,6 +21909,17 @@ impl P {
                 stat: antikythera_core::card::Stat::ManaValue,
             });
         }
+        // `greatest mana value among the milled cards`.
+        if self.at_words(&["greatest", "mana", "value", "among", "the"])
+            && self.word_at(6).as_deref() == Some("cards")
+            && let Some(verb) = self.word_at(5).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 7;
+            return Ok(crate::ast::CountExpr::GreatestAmongThe {
+                verb,
+                stat: antikythera_core::card::Stat::ManaValue,
+            });
+        }
         // `half down <count>`, `half up <count>`, `every 7 <count>`.
         if self.at_word("half") && matches!(self.word_at(1).as_deref(), Some("down" | "up")) {
             let up = self.word_at(1).as_deref() == Some("up");
@@ -22646,9 +22657,11 @@ impl P {
                 return self.fail("`power of target`: a creature target");
             }
             self.targets.push(target.clone());
+            let possessive = self.eat_word("possessive");
             return Ok(CountExpr::TargetPowerDeclared {
                 n: self.targets.len() - 1,
                 target,
+                possessive,
             });
         }
         if self.eat_words(&["looked", "at", "while", "scrying"]) {

@@ -6737,11 +6737,20 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HighestLifeAll => "highest life all".to_string(),
         CountExpr::AllHands => "all hands".to_string(),
         CountExpr::ScryLooked => "looked at while scrying".to_string(),
-        CountExpr::TargetPowerDeclared { target, .. } => match target {
-            Target::Spec(s) => format!("power of {}", target_phrase(*s)),
-            Target::Filter(f) => format!("power of target {}", filter(f)),
-            _ => "power of target creature".to_string(),
-        },
+        CountExpr::TargetPowerDeclared {
+            target, possessive, ..
+        } => {
+            let base = match target {
+                Target::Spec(s) => format!("power of {}", target_phrase(*s)),
+                Target::Filter(f) => format!("power of target {}", filter(f)),
+                _ => "power of target creature".to_string(),
+            };
+            if *possessive {
+                format!("{base} possessive")
+            } else {
+                base
+            }
+        }
         CountExpr::OpponentMostCards => "opponent most cards".to_string(),
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
@@ -7065,6 +7074,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         ),
         CountExpr::GreatestThisWay { verb, stat } => format!(
             "greatest {} {} this way",
+            stat_word(*stat),
+            crate::ast::this_way_word(*verb)
+        ),
+        CountExpr::GreatestAmongThe { verb, stat } => format!(
+            "greatest {} among the {} cards",
             stat_word(*stat),
             crate::ast::this_way_word(*verb)
         ),

@@ -5372,6 +5372,8 @@ pub enum CounterKind {
     Invitation,
     Petrification,
     Ember,
+    /// Investigator's Journal.
+    Suspect,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -5429,7 +5431,7 @@ pub struct CombatTax {
 
 impl CounterKind {
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 141] = [
+    pub const NAMED: [(&'static str, CounterKind); 142] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5571,6 +5573,7 @@ impl CounterKind {
         ("invitation", CounterKind::Invitation),
         ("petrification", CounterKind::Petrification),
         ("ember", CounterKind::Ember),
+        ("suspect", CounterKind::Suspect),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
