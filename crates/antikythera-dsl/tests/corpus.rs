@@ -377,6 +377,11 @@ fn the_tapped_creatures_power_is_stations_only() {
     assert!(!compiles(
         "activated {1}, tap untapped creature you control: you gain count where power of the tapped creature life"
     ));
+    // "the power of the creature tapped this way" (Impelled Giant) is its
+    // power, whatever station would read.
+    assert!(compiles(
+        "activated tap untapped red creature you control other than this: this gets +1/+0 count where power of the tapped creature long until end of turn"
+    ));
 }
 
 #[test]

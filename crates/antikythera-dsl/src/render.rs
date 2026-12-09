@@ -36317,12 +36317,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Bushido(n) => format!("Bushido {n}"),
             // "Fumiko has bushido X, where X is the number of attacking
             // creatures."
-            crate::ast::Mechanic::BushidoX(n) => {
-                let phrase = match n {
+            crate::ast::Mechanic::BushidoX(amount) => {
+                let phrase = match amount {
                     Num::Count(idx) => card
                         .counts
                         .get(usize::from(*idx))
-                        .map_or_else(String::new, |c| count_phrase(&c.expr, card, false)),
+                        .map_or_else(String::new, |count| count_phrase(&count.expr, card, false)),
                     _ => String::new(),
                 };
                 format!("{} has bushido X, where X is {phrase}.", this_ref(card))

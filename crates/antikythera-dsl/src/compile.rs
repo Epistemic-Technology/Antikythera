@@ -1300,9 +1300,10 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::BloodthirstX) => {
                     // CR 702.54c: "X is the damage dealt to your opponents
                     // this turn".
-                    counts.push(antikythera_core::card::CountExpr::Happened(
-                        TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponents),
-                    ));
+                    counts.push(antikythera_core::card::CountExpr::Happened(TurnCount::of(
+                        TurnEvent::DamageTaken,
+                        TurnWho::Opponents,
+                    )));
                     self.sunburst = u8::try_from(counts.len() - 1).ok();
                 }
                 Ability::Mechanic(Mechanic::Sunburst | Mechanic::ModularSunburst) => {
@@ -3711,9 +3712,9 @@ impl Compiler<'_> {
                     at_least: *at_least,
                 }
             }
-            StaticCond::Is(filter) | StaticCond::IsNoun(_, filter) | StaticCond::IsNamed(filter) => {
-                StaticCondition::SourceIs(self.filter(filter))
-            }
+            StaticCond::Is(filter)
+            | StaticCond::IsNoun(_, filter)
+            | StaticCond::IsNamed(filter) => StaticCondition::SourceIs(self.filter(filter)),
             StaticCond::Isnt(f) => StaticCondition::SourceIs(self.filter(&Filter {
                 not_types: f.types.clone(),
                 ..Filter::default()
@@ -4170,18 +4171,34 @@ impl Compiler<'_> {
             A::MovedStat {
                 effect: true, stat, ..
             } => C::CardStat(*stat),
+            // "the power of the creature tapped this way" (Impelled Giant):
+            // the one creature its cost tapped, read as a total so that
+            // station's toughness rule (Tapestry Warden) doesn't apply.
+            A::MovedStat {
+                verb: antikythera_core::card::ThisWay::Tapped,
+                stat,
+                long: true,
+                ..
+            } => C::MovedStat {
+                verb: antikythera_core::card::ThisWay::Tapped,
+                stat: *stat,
+                greatest: false,
+                total: true,
+            },
             A::MovedStat { verb, stat, .. } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
                 total: false,
             },
-            A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => C::MovedStat {
-                verb: *verb,
-                stat: *stat,
-                greatest: true,
-                total: false,
-            },
+            A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => {
+                C::MovedStat {
+                    verb: *verb,
+                    stat: *stat,
+                    greatest: true,
+                    total: false,
+                }
+            }
             A::TotalThisWay { verb, stat } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
