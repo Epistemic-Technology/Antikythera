@@ -6935,6 +6935,21 @@ pub enum Effect {
         who: Recipient,
         kind: PlayerRuleKind,
     },
+    /// "Players can't cast noncreature spells this turn." (Calamity's
+    /// Wake), "Each opponent can't cast instant or sorcery spells during
+    /// that player's next turn." (Sphinx's Decree; CR 101.2, 611.2b): each
+    /// player `who` names may cast no spell matching `spells` (judged by
+    /// its printed characteristics, as `PlayerStaticKind::CantCastBy`
+    /// judges it) for the duration `until` gives.
+    CastBan {
+        who: Recipient,
+        spells: ObjFilter,
+        until: BanUntil,
+    },
+    /// "You can cast only one more spell this turn." (Irencrag Feat; CR
+    /// 101.2): once the controller has cast one more spell this turn than
+    /// they had as this resolved, they can't cast spells this turn.
+    OneMoreSpell,
     Tap {
         to: Recipient,
     },
@@ -8773,6 +8788,12 @@ pub enum Effect {
     /// their timing; they aren't exiled as they leave the stack. Like
     /// `GrantFlashback`, the grant ends if the card leaves the graveyard.
     GrantGraveyardCast(ObjFilter),
+    /// "Each instant and sorcery card in your graveyard gains flashback
+    /// until end of turn. The flashback cost is equal to its mana cost."
+    /// (Past in Flames; CR 702.34a, 611.2c): `GrantFlashback` for each of
+    /// the controller's graveyard cards matching the filter as it
+    /// resolves.
+    GrantFlashbackAll(ObjFilter),
     /// "Until end of turn, you may cast creature spells from your graveyard
     /// by foraging in addition to paying their other costs. If you cast a
     /// spell this way, that creature enters with a finality counter on
@@ -9929,6 +9950,12 @@ pub enum PlayerStaticKind {
     /// "You can't play lands." (CR 305.1, 101.2): those players may not
     /// play lands.
     CantPlayLands(RulePlayers),
+    /// "Your opponents can't cast spells from anywhere other than their
+    /// hands." (Drannith Magistrate; `hand` false), "You can't play lands
+    /// or cast spells from your hand." (Experimental Frenzy; `hand` true;
+    /// CR 601.3, 305.1, 101.2): those players may cast no spell from
+    /// outside their hand, or play no card from it.
+    PlayFrom { players: RulePlayers, hand: bool },
     /// "Creature cards in graveyards and libraries can't enter the
     /// battlefield." (Grafdigger's Cage, CR 101.2): a card matching the
     /// pooled filter `cards` (by its printed characteristics) in one of
@@ -9986,6 +10013,13 @@ pub enum SilenceWhen {
     Combat,
     /// "During your turn": its controller's.
     YourTurn,
+    /// "Players can cast spells only during their own turns." (Dosan the
+    /// Falling Leaf): whenever the player isn't the active player.
+    NotOwnTurn,
+    /// "Each opponent can cast spells only any time they could cast a
+    /// sorcery." (Teferi, Time Raveler; CR 307.1): whenever the player
+    /// couldn't cast a sorcery (not their main phase with an empty stack).
+    NotSorcery,
 }
 
 /// Which activated abilities a `PlayerStaticKind::Silence` forbids.
@@ -10380,6 +10414,20 @@ pub enum RuleKind {
     /// Human token; CR 702.26a, 101.2): phased-out permanents stay phased
     /// out during their controllers' untap steps.
     NoPhaseIn,
+}
+
+/// How long an `Effect::CastBan` lasts (CR 611.2b).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum BanUntil {
+    /// "this turn".
+    EndOfTurn,
+    /// "Until your next turn": until the controller's next turn begins.
+    YourNextTurn,
+    /// "until the end of your next turn" (Single Combat).
+    EndOfYourNextTurn,
+    /// "during that player's next turn" (Sphinx's Decree): only during
+    /// the next turn the banned player takes, not before it.
+    TheirNextTurn,
 }
 
 /// A "can't" effect on certain players until end of turn (CR 614.17):
@@ -14419,6 +14467,12 @@ pub struct CardDef {
     /// cast it from its owner's graveyard too, with its usual timing.
     #[serde(default)]
     pub warp_graveyard: bool,
+    /// "You may cast this card from your graveyard using its blitz
+    /// ability." (Tenacious Underdog; CR 601.3, 702.152a): the blitz cost
+    /// (its alternative cost) may be paid to cast it from its owner's
+    /// graveyard too, with its usual timing.
+    #[serde(default)]
+    pub blitz_graveyard: bool,
     /// Sneak (CR 702.190): during its controller's declare blockers step,
     /// cast for this cost, returning an unblocked attacker they control to
     /// its owner's hand, instead of its mana cost; the permanent enters
@@ -15665,6 +15719,7 @@ impl CardDef {
     pub fn graveyard_active(&self) -> bool {
         self.flashback.is_some()
             || self.warp_graveyard
+            || self.blitz_graveyard
             || self.keywords.contains(Keyword::Aftermath)
             || self.harmonize.is_some()
             || self.disturb.is_some()
@@ -17824,6 +17879,7 @@ impl Builder {
             warp: None,
             warp_life: 0,
             warp_graveyard: false,
+            blitz_graveyard: false,
             sneak: None,
             web_slinging: None,
             impending: None,
@@ -18184,6 +18240,14 @@ impl Builder {
     #[must_use]
     pub fn warp_graveyard(mut self) -> Self {
         self.0.warp_graveyard = true;
+        self
+    }
+
+    /// "You may cast this card from your graveyard using its blitz
+    /// ability."
+    #[must_use]
+    pub fn blitz_graveyard(mut self) -> Self {
+        self.0.blitz_graveyard = true;
         self
     }
 

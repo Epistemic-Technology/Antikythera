@@ -726,6 +726,8 @@ impl GameState {
             replacements: Vec::new(),
             rules: Vec::new(),
             player_rules: Vec::new(),
+            cast_bans: Vec::new(),
+            cast_caps: Vec::new(),
             name_rules: Vec::new(),
             player_control: Vec::new(),
             hand_only_casts: Vec::new(),
@@ -4072,6 +4074,11 @@ impl GameState {
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         self.player_rules.clear();
+        self.cast_caps.clear();
+        if !self.cast_bans.is_empty() {
+            self.cast_bans
+                .retain(|b| !b.duration.ends_at_cleanup(p, turn));
+        }
         self.untargetable.clear();
         if !self.temp_copies.is_empty() {
             self.end_temp_copies(None);
@@ -4626,6 +4633,9 @@ impl GameState {
             if !self.hand_only_casts.is_empty() {
                 let p = self.active_player;
                 self.hand_only_casts.retain(|q| *q != p);
+            }
+            if !self.cast_bans.is_empty() {
+                self.cast_bans.retain(|b| b.duration != ends);
             }
             // CR 723.1: a player-controlling effect lasts until the next
             // turn begins, and one waiting applies to the next turn its

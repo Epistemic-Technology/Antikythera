@@ -1168,6 +1168,9 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::WarpGraveyard) => {
                     b = b.warp_graveyard();
                 }
+                Ability::Mechanic(Mechanic::BlitzGraveyard) => {
+                    b = b.blitz_graveyard();
+                }
                 Ability::Mechanic(Mechanic::Overload(cost)) => {
                     b = b.overload(cost.clone());
                 }
@@ -2139,6 +2142,7 @@ impl Compiler<'_> {
                             | Mechanic::Warp(_)
                             | Mechanic::WarpLife(..)
                             | Mechanic::WarpGraveyard
+                            | Mechanic::BlitzGraveyard
                             | Mechanic::Bestow(_)
                             | Mechanic::Overload(_)
                             | Mechanic::Splice(_)
@@ -5811,6 +5815,18 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 out.push(CoreEffect::NextSpellFree(f));
             }
+            Effect::NextSpellFlash { filter, .. } => {
+                let spells = self.filter(filter);
+                out.push(CoreEffect::SpellsThisTurn {
+                    spells,
+                    less: Num::N(0),
+                    grant: Some(Box::new(antikythera_core::card::SpellGrant {
+                        keywords: KeywordSet::of([antikythera_core::card::Keyword::Flash]),
+                        ..Default::default()
+                    })),
+                    next: true,
+                });
+            }
             Effect::NextSpellUncounterable => out.push(CoreEffect::NextSpellUncounterable),
             Effect::SpellGains { what, keywords } => out.push(CoreEffect::SpellGains {
                 what: r(*what),
@@ -7888,6 +7904,15 @@ impl Compiler<'_> {
                 who: r(*who),
                 kind: *kind,
             }),
+            Effect::OneMoreSpell => out.push(CoreEffect::OneMoreSpell),
+            Effect::CastBan { who, filter, until } => {
+                let spells = self.filter(filter);
+                out.push(CoreEffect::CastBan {
+                    who: r(*who),
+                    spells,
+                    until: *until,
+                });
+            }
             Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),
@@ -8710,6 +8735,10 @@ impl Compiler<'_> {
                     cards,
                     rider: Box::new(rider),
                 });
+            }
+            Effect::GrantFlashbackAll(f) => {
+                let f = self.filter(f);
+                out.push(CoreEffect::GrantFlashbackAll(f));
             }
             Effect::GrantGraveyardCast(f) => {
                 let f = self.filter(f);
@@ -11171,6 +11200,7 @@ impl Compiler<'_> {
                 | Mechanic::Warp(_)
                 | Mechanic::WarpLife(..)
                 | Mechanic::WarpGraveyard
+                | Mechanic::BlitzGraveyard
                 | Mechanic::Bestow(_)
                 | Mechanic::Overload(_)
                 | Mechanic::Splice(_)
@@ -13036,6 +13066,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Warp(_)
         | Mechanic::WarpLife(..)
         | Mechanic::WarpGraveyard
+        | Mechanic::BlitzGraveyard
         | Mechanic::Bestow(_)
         | Mechanic::Overload(_)
         | Mechanic::Splice(_)

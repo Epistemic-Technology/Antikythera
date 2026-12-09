@@ -1498,6 +1498,18 @@ pub struct PlayerRuleEffect {
     pub kind: PlayerRuleKind,
 }
 
+/// "Players can't cast noncreature spells this turn." (`Effect::CastBan`):
+/// `player` may cast no spell matching `spells` while it lasts; with
+/// `starts`, only from the next turn `player` takes after that turn
+/// number ("during that player's next turn").
+#[derive(Clone, Debug)]
+pub struct CastBanEffect {
+    pub player: PlayerId,
+    pub spells: crate::card::ObjFilter,
+    pub duration: Duration,
+    pub starts: Option<u32>,
+}
+
 /// Keywords a player has from a resolved spell or ability ("You gain
 /// hexproof until your next turn", "you gain protection from the color of
 /// your choice until end of turn"): shroud, hexproof, and protection from
@@ -1510,6 +1522,11 @@ pub struct PlayerGrant {
     /// Stasis Coffin): a granted `AbilityDef::Protection`, judged on the
     /// source's characteristics (CR 702.16).
     pub protection: Option<crate::card::AbilityId>,
+    /// "Until your next turn, you may cast sorcery spells as though they
+    /// had flash." (Teferi, Time Raveler; CR 702.8): a granted
+    /// `AbilityDef::CostChange` whose spell filter names the spells the
+    /// player may cast as though they had flash.
+    pub flash_for: Option<crate::card::AbilityId>,
     pub duration: Duration,
 }
 
@@ -2746,6 +2763,13 @@ pub struct GameState {
     pub rules: Vec<RuleEffect>,
     /// "Target player can't play lands this turn": until end of turn.
     pub player_rules: Vec<PlayerRuleEffect>,
+    /// Spell bans from resolved effects (`Effect::CastBan`); empty in
+    /// most games.
+    pub cast_bans: Vec<CastBanEffect>,
+    /// "You can cast only one more spell this turn." (`Effect::OneMoreSpell`):
+    /// each player and the number of spells they may have cast this turn;
+    /// emptied each turn.
+    pub cast_caps: Vec<(PlayerId, u32)>,
     /// "Until your next turn, your opponents can't cast spells with the
     /// chosen name." (`Effect::BanChosenName`): until that player's next
     /// turn begins (CR 611.2b).
@@ -3355,6 +3379,29 @@ impl GameState {
     ) -> u32 {
         use crate::card::TurnEvent;
         let whose = |controller: PlayerId| p.is_none_or(|p| controller == p);
+        // "if a creature not named Ebondeath, Dracolich died this turn"
+        // (CR 201.4b): the source's name filled in.
+        let named;
+        let f = if let Some(crate::card::Same {
+            of: crate::card::SameOf::Source,
+            what: crate::card::SameWhat::Name | crate::card::SameWhat::NotName,
+        }) = f.same
+        {
+            let def = self
+                .objects
+                .get(source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&source).map(|l| l.object.def));
+            named = f.with_same(
+                def,
+                crate::mana::ColorSet::default(),
+                None,
+                crate::card::TypeSet::EMPTY,
+            );
+            &named
+        } else {
+            f
+        };
         let n = match c.kind {
             TurnEvent::Attacked | TurnEvent::CombatAttacked => self
                 .attackers_this_turn
@@ -3976,6 +4023,11 @@ impl GameState {
     /// "Your opponents can't cast spells during your turn." (CR 101.2).
     pub fn cast_forbidden(&self, p: PlayerId) -> bool {
         !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantCastSpells)
+            || !self.cast_caps.is_empty()
+                && self
+                    .cast_caps
+                    .iter()
+                    .any(|(q, n)| *q == p && self.tallied(crate::card::TurnEvent::Cast, p) >= *n)
             || self.player_static_sources > 0
                 && (self.cant_cast_spells(p)
                     || self.tallied(crate::card::TurnEvent::Cast, p) >= 1
@@ -4041,6 +4093,36 @@ impl GameState {
                     matches!(kind, crate::card::PlayerStaticKind::NoLegendRule { yours }
                         if !yours || who == p)
                 })
+    }
+
+    /// Whether `p` can't play cards from their hand, and whether they
+    /// can't cast spells from anywhere else (`PlayerStaticKind::PlayFrom`).
+    pub fn play_from_bans(&self, p: PlayerId) -> (bool, bool) {
+        let (mut hand, mut other) = (false, false);
+        if self.player_static_sources > 0 {
+            for (who, kind, src) in self.player_statics_of() {
+                if let crate::card::PlayerStaticKind::PlayFrom { players, hand: h } = kind
+                    && self.rule_players_include(players, who, src, p)
+                {
+                    if h {
+                        hand = true;
+                    } else {
+                        other = true;
+                    }
+                }
+            }
+        }
+        (hand, other)
+    }
+
+    /// Whether `p` can't cast card `id` from the zone it's in
+    /// (`play_from_bans`).
+    pub fn play_from_banned(&self, id: ObjId, p: PlayerId) -> bool {
+        self.player_static_sources > 0
+            && self.objects.get(id).is_some_and(|o| {
+                let (hand, other) = self.play_from_bans(p);
+                if o.zone == Zone::Hand { hand } else { other }
+            })
     }
 
     /// Whether `p` can't play lands: "You can't play lands." (CR 305.1).
@@ -4639,29 +4721,61 @@ impl GameState {
     /// "You can't cast noncreature spells." (`CantCastBy`) for its
     /// players: `p` is the player who would cast it.
     pub fn spell_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
-        self.player_static_sources > 0
-            && self.player_statics_of().any(|(who, kind, src)| {
-                let spells = match kind {
-                    crate::card::PlayerStaticKind::CantCast { spells } => spells,
-                    crate::card::PlayerStaticKind::CantCastBy { players, spells }
-                        if self.rule_players_include(players, who, src, p) =>
-                    {
-                        spells
+        !self.cast_bans.is_empty() && self.cast_banned(def, p)
+            || self.player_static_sources > 0
+                && self.player_statics_of().any(|(who, kind, src)| {
+                    let spells = match kind {
+                        crate::card::PlayerStaticKind::CantCast { spells } => spells,
+                        crate::card::PlayerStaticKind::CantCastBy { players, spells }
+                            if self.rule_players_include(players, who, src, p) =>
+                        {
+                            spells
+                        }
+                        // A second matching spell this turn.
+                        crate::card::PlayerStaticKind::CastLimitOf { players, spells }
+                            if self.rule_players_include(players, who, src, p) =>
+                        {
+                            return self.printed_matches(spells, def, src)
+                                && self.casts_this_turn().any(|s| {
+                                    s.caster == p
+                                        && self.chars_match(spells, &s.chars, s.mana_value, src)
+                                });
+                        }
+                        _ => return false,
+                    };
+                    self.printed_matches(spells, def, src)
+                })
+    }
+
+    /// Whether an `Effect::CastBan` in force now forbids `p` casting the
+    /// spell `def` (judged by its printed characteristics, X as 0).
+    fn cast_banned(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
+        let c = self.printed(def);
+        let mv = self.pool.get(def).mana_cost.mana_value();
+        self.cast_bans.iter().any(|b| {
+            b.player == p
+                && b.starts
+                    .is_none_or(|t| self.active_player == p && self.turn_number > t)
+                && {
+                    let side = |g: &crate::card::ObjFilter| {
+                        g.matches_characteristics(&c)
+                            && g.mana_value
+                                .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    };
+                    let mut alt = Some(&b.spells);
+                    let mut hit = false;
+                    while let Some(g) = alt {
+                        let mut one = g.clone();
+                        one.or = None;
+                        if side(&one) {
+                            hit = true;
+                            break;
+                        }
+                        alt = g.or.as_deref();
                     }
-                    // A second matching spell this turn.
-                    crate::card::PlayerStaticKind::CastLimitOf { players, spells }
-                        if self.rule_players_include(players, who, src, p) =>
-                    {
-                        return self.printed_matches(spells, def, src)
-                            && self.casts_this_turn().any(|s| {
-                                s.caster == p
-                                    && self.chars_match(spells, &s.chars, s.mana_value, src)
-                            });
-                    }
-                    _ => return false,
-                };
-                self.printed_matches(spells, def, src)
-            })
+                    hit
+                }
+        })
     }
 
     /// Whether card `def`'s printed characteristics match the pooled
@@ -4777,7 +4891,8 @@ impl GameState {
                 crate::card::PlayerStaticKind::Silence {
                     players, during, ..
                 } => {
-                    self.silence_now(during, who) && self.rule_players_include(players, who, src, p)
+                    self.silence_now(during, who, p)
+                        && self.rule_players_include(players, who, src, p)
                 }
                 _ => false,
             })
@@ -4785,9 +4900,19 @@ impl GameState {
 
     /// Whether a `Silence` static of a source `who` controls applies now
     /// ("During combat", "During your turn").
-    fn silence_now(&self, during: crate::card::SilenceWhen, who: PlayerId) -> bool {
+    fn silence_now(&self, during: crate::card::SilenceWhen, who: PlayerId, p: PlayerId) -> bool {
         match during {
             crate::card::SilenceWhen::YourTurn => self.active_player == who,
+            crate::card::SilenceWhen::NotOwnTurn => self.active_player != p,
+            // CR 307.1: a main phase of their own turn, the stack empty.
+            crate::card::SilenceWhen::NotSorcery => {
+                self.active_player != p
+                    || !self.stack.is_empty()
+                    || !matches!(
+                        self.step,
+                        crate::turn::Step::PrecombatMain | crate::turn::Step::PostcombatMain
+                    )
+            }
             // CR 506.1: the combat phase's steps.
             crate::card::SilenceWhen::Combat => matches!(
                 self.step,
@@ -4827,7 +4952,7 @@ impl GameState {
                                         || c.types.contains(CardType::Enchantment)
                                 })
                         }
-                    }) && self.silence_now(during, who)
+                    }) && self.silence_now(during, who, p)
                         && self.rule_players_include(players, who, src, p)
                 }
                 _ => false,

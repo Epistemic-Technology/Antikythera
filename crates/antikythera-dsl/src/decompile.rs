@@ -262,6 +262,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .map(|c| d.cost(c)),
         graveyard_alias: def.graveyard_alias.clone(),
         exile_cast: def.exile_cast,
+        exile_cast_first: false,
         graveyard_cast: def.graveyard_cast.as_deref().map(|g| {
             let fb = def.flashback.as_deref().cloned().unwrap_or_default();
             let mut rest = fb.clone();
@@ -1775,6 +1776,17 @@ impl Decompiler<'_> {
             },
             CoreEffect::SpellsThisTurn {
                 spells,
+                grant: Some(g),
+                next: true,
+                ..
+            } if g.keywords.contains(antikythera_core::card::Keyword::Flash) => {
+                Effect::NextSpellFlash {
+                    filter: self.filter(spells),
+                    play: false,
+                }
+            }
+            CoreEffect::SpellsThisTurn {
+                spells,
                 less,
                 grant,
                 next,
@@ -2638,6 +2650,12 @@ impl Decompiler<'_> {
                 who: Self::recipient(*who),
                 kind: *kind,
             },
+            CoreEffect::OneMoreSpell => Effect::OneMoreSpell,
+            CoreEffect::CastBan { who, spells, until } => Effect::CastBan {
+                who: Self::recipient(*who),
+                filter: self.filter(spells),
+                until: *until,
+            },
             CoreEffect::AddPoison { count, who } => Effect::AddPoison {
                 count: *count,
                 who: Self::recipient(*who),
@@ -3298,6 +3316,7 @@ impl Decompiler<'_> {
                 embalm: *embalm,
             },
             CoreEffect::GrantGraveyardCast(f) => Effect::GrantGraveyardCast(self.filter(f)),
+            CoreEffect::GrantFlashbackAll(f) => Effect::GrantFlashbackAll(self.filter(f)),
             CoreEffect::GraveCastTurn { cards, rider } => Effect::GraveCastTurn {
                 cards: self.filter(cards),
                 subtype: rider
@@ -4485,6 +4504,7 @@ impl Decompiler<'_> {
                     conspire: g.conspire,
                     casualty: g.casualty,
                     joined: false,
+                    cards_own: false,
                 }
             }
             AbilityDef::CostChange(c) if !c.pay_life.is_colorless() => Ability::PayLifeFor {

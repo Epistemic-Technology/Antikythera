@@ -208,7 +208,8 @@ fn format_inner(card: &Card) -> String {
         let _ = writeln!(out, "  counts as named {n:?} in graveyard");
     }
     if card.exile_cast {
-        let _ = writeln!(out, "  cast from exile");
+        let first = if card.exile_cast_first { " first" } else { "" };
+        let _ = writeln!(out, "  cast from exile{first}");
     }
     if let Some(g) = &card.graveyard_cast {
         let mut line = "  cast from graveyard".to_string();
@@ -2524,12 +2525,14 @@ impl Fmt {
                 if *that_card { " that card" } else { "" }
             ),
             Effect::GrantGraveyardCast(f) => format!("grant graveyard cast to {} cards", filter(f)),
+            Effect::GrantFlashbackAll(f) => format!("grant flashback to {} cards", filter(f)),
             Effect::GraveCastTurn {
                 cards,
                 rider,
                 subtype,
             } => format!(
-                "graveyard cast this turn {}cards{}{}{}{}",
+                "graveyard {} this turn {}cards{}{}{}{}",
+                if rider.lands { "play" } else { "cast" },
                 if *cards == Filter::default() {
                     String::new()
                 } else {
@@ -3330,6 +3333,13 @@ impl Fmt {
             ),
             Effect::NextSpellLess(n) => format!("next spell costs {{{n}}} less"),
             Effect::NextSpellFree(f) => format!("next {} spell free", filter(f)),
+            Effect::NextSpellFlash { filter: f, play } => {
+                if *play {
+                    format!("next {} card flash play", filter(f))
+                } else {
+                    format!("next {} spell flash", filter(f))
+                }
+            }
             Effect::NextSpellUncounterable => "next spell can't be countered".to_string(),
             Effect::SpellEntersWith { count, .. } => format!(
                 "that spell enters with {} additional +1/+1 counters",
@@ -6134,10 +6144,21 @@ impl Fmt {
                     crate::ast::ThenWording::Sentence => "",
                     crate::ast::ThenWording::Joined => " and",
                     crate::ast::ThenWording::JoinedCard => " that card and",
+                    crate::ast::ThenWording::Card => " that card",
                     crate::ast::ThenWording::ForEachFirst => " for each",
                     crate::ast::ThenWording::When => " when",
                 };
                 format!("{head}{how} {{ {} }}", self.line(&rep.then, t))
+            }
+            Effect::CreateReplacement(rep) if rep.wording == crate::ast::ThenWording::Card => {
+                let bare = crate::ast::Replacement {
+                    wording: crate::ast::ThenWording::Sentence,
+                    ..rep.clone()
+                };
+                format!(
+                    "{} that card",
+                    self.effect(&Effect::CreateReplacement(bare), t)
+                )
             }
             Effect::CreateReplacement(rep) => match (&rep.event, &rep.outcome) {
                 (Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }, Outcome::Prevent)
@@ -6240,6 +6261,30 @@ impl Fmt {
                 self.recipient(*who, t),
                 player_rule_words(*kind)
             ),
+            Effect::OneMoreSpell => "you can cast only one more spell this turn".to_string(),
+            Effect::CastBan {
+                who,
+                filter: f,
+                until,
+            } => {
+                let f = if *f == Filter::default() {
+                    String::new()
+                } else {
+                    format!("{} ", filter(f))
+                };
+                format!(
+                    "{} can't cast {f}spell {}",
+                    self.recipient(*who, t),
+                    match until {
+                        antikythera_core::card::BanUntil::EndOfTurn => "this turn",
+                        antikythera_core::card::BanUntil::YourNextTurn => "until your next turn",
+                        antikythera_core::card::BanUntil::EndOfYourNextTurn => {
+                            "until end of your next turn"
+                        }
+                        antikythera_core::card::BanUntil::TheirNextTurn => "during their next turn",
+                    }
+                )
+            }
         }
     }
 }
@@ -12304,6 +12349,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     crate::ast::ThenWording::Sentence => head,
                     crate::ast::ThenWording::Joined => format!("{head} and"),
                     crate::ast::ThenWording::JoinedCard => format!("{head} that card and"),
+                    crate::ast::ThenWording::Card => format!("{head} that card"),
                     crate::ast::ThenWording::ForEachFirst => format!("{head} for each"),
                     crate::ast::ThenWording::When => format!("{head} when"),
                 };
@@ -12640,12 +12686,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             conspire,
             casualty,
             joined,
+            cards_own,
         } => {
             let subject = if *f == Filter::default() {
                 String::new()
             } else {
                 format!(" {}", filter(f))
             };
+            if *cards_own {
+                let _ = writeln!(out, "{indent}cards{subject} have flash");
+                return;
+            }
             if let Some((kind, can, abilities, only)) = spend {
                 let from = spell_from(*from);
                 let kind = if *kind == antikythera_core::card::SpendAs::AnyType {
@@ -12880,6 +12931,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Warp(c) => format!("warp {c}"),
                 crate::ast::Mechanic::WarpLife(c, n) => format!("warp {c}, pay {n} life"),
                 crate::ast::Mechanic::WarpGraveyard => "warp from graveyard".to_string(),
+                crate::ast::Mechanic::BlitzGraveyard => "blitz from graveyard".to_string(),
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),
@@ -13692,6 +13744,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::CantEnterFrom { .. } => unreachable!("Ability::CantEnterFrom"),
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
                 K::CantPlayLands(ps) => format!("{} can't play lands", cant_players_word(*ps)),
+                K::PlayFrom { players, hand: true } => {
+                    format!("{} can't play from hand", cant_players_word(*players))
+                }
+                K::PlayFrom { players, hand: false } => {
+                    format!("{} cast only from hand", cant_players_word(*players))
+                }
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
@@ -13741,6 +13799,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     during: antikythera_core::card::SilenceWhen::YourTurn,
                     activate: antikythera_core::card::ActivateBan::None,
                 } => "opponents can't cast spells during your turn".to_string(),
+                K::Silence {
+                    players: antikythera_core::card::RulePlayers::Each,
+                    during: antikythera_core::card::SilenceWhen::NotOwnTurn,
+                    activate: antikythera_core::card::ActivateBan::None,
+                } => "players can cast spells only during their own turns".to_string(),
+                K::Silence {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    during: antikythera_core::card::SilenceWhen::NotSorcery,
+                    activate: antikythera_core::card::ActivateBan::None,
+                } => "opponents can cast spells only as sorcery".to_string(),
                 K::NoZeroLifeLoss => "you don't lose for zero life".to_string(),
                 K::KeepZeroLoyalty => "planeswalkers you control stay at zero loyalty".to_string(),
                 K::OneAttackerPerPlaneswalker => {
@@ -13809,7 +13877,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "during {} {} can't cast spells{}",
                     match during {
                         antikythera_core::card::SilenceWhen::Combat => "combat",
-                        antikythera_core::card::SilenceWhen::YourTurn => "your turn",
+                        // `NotOwnTurn` and `NotSorcery` are written apart
+                        // above; other combinations can't be written.
+                        antikythera_core::card::SilenceWhen::YourTurn
+                        | antikythera_core::card::SilenceWhen::NotOwnTurn
+                        | antikythera_core::card::SilenceWhen::NotSorcery => "your turn",
                     },
                     match players {
                         antikythera_core::card::RulePlayers::Opponents => "opponents",

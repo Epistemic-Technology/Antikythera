@@ -501,6 +501,9 @@ pub struct Card {
     /// `cast from exile`: "You may cast this card from exile." (Khan,
     /// Vengeful Heart; CR 601.3).
     pub exile_cast: bool,
+    /// `cast from exile first`: the sentence printed before the other
+    /// abilities (Eternal Scourge); wording only.
+    pub exile_cast_first: bool,
     /// `counts as named "Flame Burst" in graveyard`: "If this card is in a
     /// graveyard, effects from spells named Flame Burst count it as a card
     /// named Flame Burst."
@@ -573,6 +576,7 @@ impl Card {
             flashback: None,
             graveyard_cast: None,
             exile_cast: false,
+            exile_cast_first: false,
             graveyard_alias: None,
             groups: Vec::new(),
             abilities: Vec::new(),
@@ -3024,6 +3028,11 @@ pub enum Ability {
         /// creatures you control and Lesson spells you control have
         /// lifelink." (Lo and Li, Twin Tutors); wording only.
         joined: bool,
+        /// `cards creature you own have flash`: "Creature cards you own
+        /// that aren't on the battlefield have flash." (Teferi, Mage of
+        /// Zhalfir); the grant of `spells creature you cast have flash`
+        /// (the cards are cast by their owner; wording only).
+        cards_own: bool,
     },
     /// `spells you cast have alternative cost {W}{U}{B}{R}{G}`: "You may
     /// pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you
@@ -3888,6 +3897,9 @@ pub enum Mechanic {
     /// `warp from graveyard`: "You may cast this card from your graveyard
     /// using its warp ability." (Timeline Culler; CR 601.3).
     WarpGraveyard,
+    /// `blitz from graveyard`: "You may cast this card from your graveyard
+    /// using its blitz ability." (Tenacious Underdog; CR 601.3).
+    BlitzGraveyard,
     /// CR 702.103: `bestow {3}{W}`: an alternative cost; the spell is an
     /// Aura with enchant creature, a creature again once unattached.
     Bestow(ManaCost),
@@ -5764,6 +5776,10 @@ pub enum ThenWording {
     /// instead exile that card and create a 2/2 black Zombie creature
     /// token.", Kalitas, Traitor of Ghet).
     JoinedCard,
+    /// `exile that card` with no effects after it: "If a card would be put
+    /// into your graveyard from anywhere this turn, exile that card
+    /// instead." (Gaea's Will; wording only).
+    Card,
     /// `for each { ... }` after a created prevention: "For each 1 damage
     /// prevented this way, put a +1/+1 counter on that creature." (Test of
     /// Faith).
@@ -7718,6 +7734,14 @@ pub enum Effect {
     /// turn can be cast without paying its mana cost." (any filter before
     /// `spell`).
     NextSpellFree(Filter),
+    /// `next sorcery spell flash`: "The next sorcery spell you cast this
+    /// turn can be cast as though it had flash." (Quicken); with `play`
+    /// (`next creature card flash play`): "The next creature card you play
+    /// this turn can be played as though it had flash." (Scout's Warning).
+    NextSpellFlash {
+        filter: Filter,
+        play: bool,
+    },
     /// `next spell can't be countered`: "the next spell you cast this turn
     /// can't be countered".
     NextSpellUncounterable,
@@ -9083,6 +9107,18 @@ pub enum Effect {
         who: Recipient,
         kind: antikythera_core::card::PlayerRuleKind,
     },
+    /// `players can't cast noncreature spell this turn`, `opponents can't
+    /// cast instant or sorcery spell during their next turn`, `each player
+    /// can't cast creature or planeswalker spell until end of your next
+    /// turn`, `target player can't cast noncreature spell until your next
+    /// turn` (`CoreEffect::CastBan`).
+    CastBan {
+        who: Recipient,
+        filter: Filter,
+        until: antikythera_core::card::BanUntil,
+    },
+    /// `you can cast only one more spell this turn` (Irencrag Feat).
+    OneMoreSpell,
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {
@@ -10199,6 +10235,10 @@ pub enum Effect {
     /// graveyard gain \"You may cast this card from your graveyard\" until
     /// end of turn." (CR 611.2c: the cards there as it resolves).
     GrantGraveyardCast(Filter),
+    /// `grant flashback to instant or sorcery cards`: "Each instant and
+    /// sorcery card in your graveyard gains flashback until end of turn.
+    /// The flashback cost is equal to its mana cost." (Past in Flames).
+    GrantFlashbackAll(Filter),
     /// `graveyard cast this turn creature cards by forage finality`:
     /// "Until end of turn, you may cast creature spells from your graveyard
     /// by foraging in addition to paying their other costs. If you cast a
