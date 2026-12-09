@@ -22835,9 +22835,7 @@ impl P {
         // removed"): the same, without "this way".
         if self.at_words(&["counters", "removed"]) {
             self.pos += 2;
-            return Ok(CountExpr::Removed(
-                antikythera_core::card::CounterKind::Any,
-            ));
+            return Ok(CountExpr::Removed(antikythera_core::card::CounterKind::Any));
         }
         if self.eat_words(&["opponents", "hands"]) {
             return Ok(CountExpr::CardsInOpponentsHands);

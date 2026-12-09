@@ -810,12 +810,14 @@ impl Compiler<'_> {
                 antikythera_core::card::CardType::Instant
                     | antikythera_core::card::CardType::Sorcery
             )
-        }) && card
-            .counts
-            .iter()
-            .any(|c| matches!(c.expr, crate::ast::CountExpr::SourceAllCounters { it: true }))
-        {
-            return self.err("`counters on it` in an instant or sorcery counts the spell's own counters");
+        }) && card.counts.iter().any(|c| {
+            matches!(
+                c.expr,
+                crate::ast::CountExpr::SourceAllCounters { it: true }
+            )
+        }) {
+            return self
+                .err("`counters on it` in an instant or sorcery counts the spell's own counters");
         }
         // A leveler's keywords after its first level symbol are that
         // level's (CR 711.2), not the card's.

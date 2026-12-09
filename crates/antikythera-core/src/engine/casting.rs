@@ -18406,8 +18406,7 @@ impl GameState {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
-                    removed +=
-                        self.remove_counters_chosen(ctx, id, *kind, limit, optional);
+                    removed += self.remove_counters_chosen(ctx, id, *kind, limit, optional);
                 }
                 if *up_to_x {
                     ctx.x = removed;

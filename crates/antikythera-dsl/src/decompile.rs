@@ -927,7 +927,9 @@ impl Decompiler<'_> {
                     at_least: *at_least,
                 }
             }
-            StaticCondition::YouControlNone(f) if f.who == Some(antikythera_core::card::Who::Opponents) => {
+            StaticCondition::YouControlNone(f)
+                if f.who == Some(antikythera_core::card::Who::Opponents) =>
+            {
                 StaticCond::OpponentsControlNone(unowned(f))
             }
             StaticCondition::YouControlNone(f) => StaticCond::YouControlNone(unowned(f)),

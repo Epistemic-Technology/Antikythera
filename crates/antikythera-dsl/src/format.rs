@@ -1711,9 +1711,7 @@ impl Fmt {
                 (None, None) if matches!(from, Recipient::Source | Recipient::TriggeringIt) => {
                     format!("put its counters on {}", self.recipient(*to, t))
                 }
-                (None, None)
-                    if *from == Recipient::TriggeringObject && *to != Recipient::Source =>
-                {
+                (None, None) if *from == Recipient::TriggeringObject => {
                     format!("put those counters on {}", self.recipient(*to, t))
                 }
                 (Some(k), None) if *from == Recipient::Source => format!(

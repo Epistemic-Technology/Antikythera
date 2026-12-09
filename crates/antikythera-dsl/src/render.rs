@@ -32381,7 +32381,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OpponentsControlNone(filter) => {
             let mut f = filter.clone();
             f.who = None;
-            format!("your opponents control no {}", filter_phrase(&f, card, true))
+            format!(
+                "your opponents control no {}",
+                filter_phrase(&f, card, true)
+            )
         }
         StaticCond::PlayerControlsNone(filter) => {
             format!("a player controls no {}", filter_phrase(filter, card, true))
