@@ -1640,6 +1640,19 @@ impl GameState {
             CountExpr::LifeLostThisWay => {
                 return self.this_way.as_ref().map_or(0, |log| log.life_lost);
             }
+            CountExpr::ChosenHand { .. } => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                return chosen
+                    .player()
+                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+            }
             CountExpr::Their(what) => {
                 let Some(p) = self.acting() else {
                     return 0;
@@ -2566,6 +2579,7 @@ impl GameState {
             | ChooseAct::Untap
             | ChooseAct::Sacrifice
             | ChooseAct::Bounce
+            | ChooseAct::PermanentToTop
             | ChooseAct::Transform
             | ChooseAct::Exile
             | ChooseAct::Choose
@@ -2635,6 +2649,8 @@ impl GameState {
             | ChooseAct::ReturnFromGraveyard
             | ChooseAct::GraveyardToBattlefield { .. }
             | ChooseAct::GraveyardToTop
+            | ChooseAct::GraveyardToBottom
+            | ChooseAct::GraveyardShuffle
             | ChooseAct::ReturnRandomFromGraveyard
             | ChooseAct::ExileRandomFromGraveyard => self
                 .player(p)
@@ -3284,8 +3300,11 @@ impl GameState {
                 ChooseAct::HandToBottom => {
                     self.move_object(id, Zone::Library, false);
                 }
-                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
-                    self.move_object(id, Zone::Library, true);
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop | ChooseAct::PermanentToTop => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, true));
+                }
+                ChooseAct::GraveyardToBottom | ChooseAct::GraveyardShuffle => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, false));
                 }
                 ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
@@ -3399,6 +3418,11 @@ impl GameState {
         {
             log.chosen = picked;
             log.unchosen = cands;
+        }
+        // "You shuffle up to four cards from your graveyard into your
+        // library." (CR 701.24a: shuffled even if none was chosen).
+        if act == ChooseAct::GraveyardShuffle {
+            self.shuffle_library(p);
         }
         // "exile this spell and four cards named ~ from your graveyard":
         // the spell too, from the stack.
@@ -3999,6 +4023,22 @@ impl GameState {
     }
 
     pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
+        // "That player reveals their hand. If a card with the chosen name
+        // is revealed this way, ..." (Isperia the Inscrutable): the cards
+        // the resolution revealed where they are (CR 701.20a), not moved.
+        if cond.verb == crate::card::ThisWay::Revealed
+            && !cond.negated
+            && !ctx.revealed.is_empty()
+            && self.eval_count(
+                &crate::card::CountExpr::ThisWay(
+                    crate::card::ThisWay::Revealed,
+                    cond.filter.as_deref().cloned(),
+                ),
+                ctx,
+            ) >= u32::from(cond.at_least.max(1))
+        {
+            return true;
+        }
         // "If you didn't put a card into your hand this way" (no filter,
         // negated): nothing moved so.
         let nothing = cond.negated && cond.filter.is_none();
@@ -14889,6 +14929,26 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));
             }
+            // "choose a player", "choose an opponent" (`choose "player B"`
+            // in a scenario): with two players, an opponent is forced.
+            ChoiceKind::Player { opponent } => {
+                let players: Vec<PlayerId> = self
+                    .players_in_game()
+                    .filter(|q| !opponent || *q != p)
+                    .collect();
+                let Some(&first) = players.first() else {
+                    return Chosen::None;
+                };
+                if players.len() == 1 {
+                    return Chosen::Player(first);
+                }
+                let options: Vec<Choice> = players
+                    .iter()
+                    .map(|q| Choice::Target(Target::Player(*q)))
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                return Chosen::Player(players.get(k).copied().unwrap_or(first));
+            }
             ChoiceKind::Parity => {
                 let options = vec![Choice::Mode(0), Choice::Mode(1)];
                 let labels = vec!["odd".to_string(), "even".to_string()];
@@ -15715,6 +15775,20 @@ impl GameState {
                     out.push(Target::Object(t));
                 } else if let Some(p) = self.attached_player_of(ctx.source) {
                     // "enchanted player" (CR 303.4).
+                    out.push(Target::Player(p));
+                }
+            }
+            // "the chosen player": the source's choice, as it last existed.
+            Recipient::ChosenPlayer => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                if let Some(p) = chosen.player() {
                     out.push(Target::Player(p));
                 }
             }
@@ -21023,7 +21097,8 @@ impl GameState {
                     | Chosen::Card(_)
                     | Chosen::Parity(_)
                     | Chosen::Number(_)
-                    | Chosen::CardType(_) => return,
+                    | Chosen::CardType(_)
+                    | Chosen::Player(_) => return,
                 };
                 let duration = if *indefinite {
                     Duration::Permanent
@@ -21162,7 +21237,8 @@ impl GameState {
                         | Chosen::Card(_)
                         | Chosen::Parity(_)
                         | Chosen::Number(_)
-                        | Chosen::CardType(_),
+                        | Chosen::CardType(_)
+                        | Chosen::Player(_),
                         _,
                     ) => {
                         return;

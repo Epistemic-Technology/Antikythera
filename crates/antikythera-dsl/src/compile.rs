@@ -3912,6 +3912,7 @@ impl Compiler<'_> {
             A::Speed => C::Speed,
             A::ThoseStillExiled => C::ThoseStillExiled,
             A::Their(what) | A::ThatPlayers(what) => C::Their(*what),
+            A::ChosenHand { their } => C::ChosenHand { their: *their },
             A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
                 verb: *verb,
@@ -4686,6 +4687,7 @@ impl Compiler<'_> {
             | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
+            Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
             Recipient::ExiledCard | Recipient::ExiledCards | Recipient::ACardExiledWith => {
                 CoreRecipient::ExiledCard
@@ -4974,6 +4976,9 @@ impl Compiler<'_> {
                 except: *except,
                 look: *look,
                 only: antikythera_core::card::TypeSet::of(only.iter().copied()),
+            },
+            ChoiceKind::Player { opponent } => CoreChoiceKind::Player {
+                opponent: *opponent,
             },
         }
     }
@@ -9011,6 +9016,7 @@ impl Compiler<'_> {
                 whose: *whose,
             },
             Trigger::AttachedStep(step) => TriggerSpec::AttachedControllersStep(*step),
+            Trigger::ChosenStep(step) => TriggerSpec::ChosenPlayersStep(*step),
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
             Trigger::AttacksBattle(o) => TriggerSpec::AttacksBattle(self.trigger_obj(o)),

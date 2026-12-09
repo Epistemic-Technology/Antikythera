@@ -1313,6 +1313,14 @@ impl P {
             };
             return Ok(ChoiceKind::Color { except });
         }
+        // `opponent`, `player` ("As this creature enters, choose an
+        // opponent.", "choose a player"; Nyxathid, Stuffy Doll).
+        if !of_choice && self.eat_word("opponent") {
+            return Ok(ChoiceKind::Player { opponent: true });
+        }
+        if !of_choice && self.eat_word("player") {
+            return Ok(ChoiceKind::Player { opponent: false });
+        }
         // `permanent type` ("Choose a permanent type.", Creeping
         // Renaissance; CR 110.4a): artifact, battle, creature,
         // enchantment, land, or planeswalker.
@@ -15852,7 +15860,7 @@ impl P {
     /// before the clause ends or another verb starts. `return N <filter>
     /// chosen` alone is `ReturnChosen`.
     fn chosen_act_ahead(&self) -> bool {
-        const VERBS: [&str; 14] = [
+        const VERBS: [&str; 15] = [
             "choose",
             "tap",
             "untap",
@@ -15864,6 +15872,7 @@ impl P {
             "put",
             "attach",
             "reveal",
+            "shuffle",
             "create",
             "draw",
             "destroy",
@@ -15891,7 +15900,7 @@ impl P {
         let destroy = verb == "destroy"
             && (self.word_at(1).as_deref() == Some("up")
                 || matches!(self.peek_at(1), Some(Tok::Num(_))));
-        if !VERBS[..11].contains(&verb.as_str()) && !destroy {
+        if !VERBS[..12].contains(&verb.as_str()) && !destroy {
             return false;
         }
         let mut hand = false;
@@ -16302,6 +16311,43 @@ impl P {
                     self.expect_words(&["to", "hand"])?;
                     (ChooseAct::Bounce, f)
                 }
+            }
+            // `shuffle up to 4 card from your graveyard into library
+            // chosen` (Stream of Thought).
+            "shuffle" => {
+                let f = card_filter(self)?;
+                self.expect_words(&["from", "your", "graveyard", "into", "library"])?;
+                (ChooseAct::GraveyardShuffle, f)
+            }
+            // `put 1 instant or sorcery card from your graveyard on bottom
+            // of library chosen` (Ardent Dustspeaker).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&["from", "your", "graveyard", "on", "bottom", "of", "library"]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 7;
+                (ChooseAct::GraveyardToBottom, f)
+            }
+            // `put 1 creature you control on top of library chosen`
+            // (Nulltread Gargantuan): a permanent.
+            "put"
+                if {
+                    let at = self.pos;
+                    let perm = self.filter().is_ok()
+                        && self.at_words(&["on", "top", "of", "library", "chosen"]);
+                    self.pos = at;
+                    perm
+                } =>
+            {
+                let f = self.filter()?;
+                self.pos += 4;
+                (ChooseAct::PermanentToTop, f)
             }
             // `put 1 card from hand on bottom of library chosen`.
             "put"
@@ -21693,6 +21739,14 @@ impl P {
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
         // `their hand of target 1`: "the number of cards in their hand".
+        // `hand of chosen player`, `their hand of chosen player`: the
+        // source's chosen player's hand (Nyxathid, The Rack).
+        if self.eat_words(&["hand", "of", "chosen", "player"]) {
+            return Ok(CountExpr::ChosenHand { their: false });
+        }
+        if self.eat_words(&["their", "hand", "of", "chosen", "player"]) {
+            return Ok(CountExpr::ChosenHand { their: true });
+        }
         if self.eat_words(&["their", "hand", "of", "target"]) {
             let n = self.number()? as usize;
             if n == 0 || n > self.targets.len() {
@@ -23725,6 +23779,10 @@ impl P {
         // `controller of enchanted`: "enchanted creature's controller".
         if self.eat_words(&["controller", "of", "enchanted"]) {
             return Ok(Recipient::AttachedController);
+        }
+        // `chosen player`: "the chosen player" (Stuffy Doll).
+        if self.eat_words(&["chosen", "player"]) {
+            return Ok(Recipient::ChosenPlayer);
         }
         // `controller of granter`: "Hold for Ransom's controller".
         if self.eat_words(&["controller", "of", "granter"]) {
@@ -27286,6 +27344,15 @@ impl P {
                 };
                 self.eat_word("step");
                 return Ok(Trigger::AttachedStep(step));
+            }
+            // `at beginning of chosen player's upkeep` (The Rack).
+            if self.eat_words(&["chosen", "player's"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::ChosenStep(step));
             }
             // `each opponent's` before `each`, which would take its first
             // word (the formatter writes `each opponent's upkeep step`).

@@ -387,6 +387,7 @@ impl Decompiler<'_> {
             C::ColorPairsAmong(f) => A::ColorPairsAmong(self.filter(f)),
             C::OpponentsControlling(f) => A::OpponentsControlling(self.filter(f)),
             C::TheirPermanents(f) => A::TheirPermanents(self.filter(f)),
+            C::ChosenHand { their } => A::ChosenHand { their: *their },
             C::UnlockedDoors => A::UnlockedDoors,
             C::ItsCreatureTypes(n) => A::ItsCreatureTypes(*n),
             C::Prime(c) => A::Prime(Box::new(self.cda_count(c))),
@@ -1341,6 +1342,7 @@ impl Decompiler<'_> {
             CoreRecipient::YouAndGroup(i) => Recipient::YouAnd(i),
             CoreRecipient::Attached => Recipient::Attached,
             CoreRecipient::AttachedController => Recipient::AttachedController,
+            CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,
             CoreRecipient::ExiledCard => Recipient::ExiledCard,
             CoreRecipient::ExiledCardOwner => Recipient::ExiledCardOwner,
@@ -3455,6 +3457,7 @@ impl Decompiler<'_> {
                 whose: *whose,
             },
             TriggerSpec::AttachedControllersStep(step) => Trigger::AttachedStep(*step),
+            TriggerSpec::ChosenPlayersStep(step) => Trigger::ChosenStep(*step),
             TriggerSpec::State(i) => Trigger::State(self.static_cond(self.pool.condition(*i))),
             TriggerSpec::Attacks(o) => Trigger::Attacks(self.trigger_obj(o)),
             TriggerSpec::AttacksFirstTime(o) => Trigger::AttacksFirstTime(self.trigger_obj(o)),
@@ -4786,6 +4789,7 @@ impl Decompiler<'_> {
                 look,
                 only: only.iter().collect(),
             },
+            CoreChoiceKind::Player { opponent } => ChoiceKind::Player { opponent },
         }
     }
 }

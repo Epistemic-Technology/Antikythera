@@ -2152,6 +2152,11 @@ fn per_count(
         }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
         CountExpr::CardsInHand => state.player(you).hand.len(),
+        // "for each card in the chosen player's hand" (Nyxathid).
+        CountExpr::ChosenHand { .. } => source
+            .and_then(|s| state.objects.get(s))
+            .and_then(|o| o.chosen.player())
+            .map_or(0, |p| state.player(p).hand.len()),
         CountExpr::OpponentMostCards => state
             .players_in_game()
             .filter(|p| *p != you)

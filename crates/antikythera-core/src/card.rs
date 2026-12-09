@@ -2128,7 +2128,8 @@ impl ObjFilter {
             crate::state::Chosen::None
             | crate::state::Chosen::Votes(_)
             | crate::state::Chosen::Option(_)
-            | crate::state::Chosen::Number(_) => {
+            | crate::state::Chosen::Number(_)
+            | crate::state::Chosen::Player(_) => {
                 f.colors = Some(ColorSet::default());
             }
         }
@@ -2963,6 +2964,10 @@ pub enum CountExpr {
     /// library, or life, judged as the effect happens for them
     /// (`ThisWayLog::acting`); 0 outside such an effect.
     Their(PlayerCount),
+    /// "for each card in the chosen player's hand" (Nyxathid), "the number
+    /// of cards in their hand" (`their`, The Rack: wording only): the
+    /// hand of the player the source chose as it entered.
+    ChosenHand { their: bool },
     /// Players among those the resolution's last per-player act asked
     /// (`ThisWayLog::asked`) who didn't discard `n` cards matching the
     /// filter this way ("For each opponent who didn't discard two nonland
@@ -3204,7 +3209,8 @@ impl CountExpr {
         match self {
             CountExpr::CardsInHand
             | CountExpr::CardsInOpponentsHands
-            | CountExpr::OpponentMostCards => true,
+            | CountExpr::OpponentMostCards
+            | CountExpr::ChosenHand { .. } => true,
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
             | CountExpr::AtLeast(_, inner) => inner.reads_hand(),
@@ -3370,6 +3376,7 @@ impl CountExpr {
             | CountExpr::HighestLife
             | CountExpr::CardsInOpponentsHands
             | CountExpr::CardTypesInOpponentsGraveyards
+            | CountExpr::ChosenHand { .. }
             | CountExpr::Life => true,
 
             // Total power and toughness would read the characteristics
@@ -6028,6 +6035,9 @@ pub enum Recipient {
     /// The controller of what the source is attached to ("enchanted
     /// creature's controller").
     AttachedController,
+    /// "the chosen player" (Stuffy Doll): the player the source chose as
+    /// it entered (`Chosen::Player`), as it last existed once it has left.
+    ChosenPlayer,
     /// Each creature blocking the triggering object, or else the source
     /// ("each creature blocking it").
     BlockingIt,
@@ -9517,6 +9527,16 @@ pub enum ChooseAct {
     /// "put an instant, sorcery, or battle card from your graveyard on top
     /// of your library" (cards in your graveyard).
     GraveyardToTop,
+    /// "put an instant or sorcery card from your graveyard on the bottom
+    /// of your library" (Ardent Dustspeaker; cards in your graveyard).
+    GraveyardToBottom,
+    /// "You shuffle up to four cards from your graveyard into your
+    /// library." (Stream of Thought): the cards chosen, then that library
+    /// shuffled (CR 701.24).
+    GraveyardShuffle,
+    /// "put a creature you control on top of its owner's library"
+    /// (Nulltread Gargantuan): a permanent, not targeted.
+    PermanentToTop,
     /// Enlist (CR 702.154a): tap a nonattacking creature you control that
     /// could pay a {T} cost (CR 302.6); the source gets +X/+0 until end of
     /// turn, X that creature's power.
@@ -9609,6 +9629,9 @@ pub enum ChoiceKind {
         #[serde(default)]
         only: TypeSet,
     },
+    /// "choose a player", "choose an opponent" (`opponent`): `Chosen::
+    /// Player`, for "the chosen player" (Stuffy Doll, Nyxathid, The Rack).
+    Player { opponent: bool },
 }
 
 /// How many cards with the chosen name `Effect::ExileChosenName` finds.
@@ -10941,6 +10964,10 @@ pub enum TriggerSpec {
     /// permanent is the triggering object ("that creature"), its
     /// controller the triggering player ("that player").
     AttachedControllersStep(crate::turn::Step),
+    /// "At the beginning of the chosen player's upkeep" (The Rack): the
+    /// step of the player the source chose as it entered; that player is
+    /// the triggering player ("that player").
+    ChosenPlayersStep(crate::turn::Step),
     /// "Whenever ~ attacks" / "Whenever a creature you control attacks".
     Attacks(TriggerObj),
     /// "Whenever ~ attacks for the first time each turn": the attacking
@@ -12040,9 +12067,9 @@ impl TriggerSpec {
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
-            TriggerSpec::BeginningOfStep { .. } | TriggerSpec::AttachedControllersStep(_) => {
-                WATCH_STEP_BEGIN
-            }
+            TriggerSpec::BeginningOfStep { .. }
+            | TriggerSpec::AttachedControllersStep(_)
+            | TriggerSpec::ChosenPlayersStep(_) => WATCH_STEP_BEGIN,
             TriggerSpec::Attacks(_)
             | TriggerSpec::AttacksFirstTime(_)
             | TriggerSpec::AttacksBattle(_)

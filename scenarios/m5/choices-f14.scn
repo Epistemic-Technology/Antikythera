@@ -323,3 +323,214 @@ scenario "Liliana, the Necromancer: -7 destroys two, then takes two from graveya
   assert battlefield A contains "Grizzly Bears"
   assert graveyard B contains "Hill Giant"
 }
+
+# "You shuffle up to four cards from your graveyard into your library."
+scenario "Stream of Thought: the chosen cards shuffled into your library" {
+  battlefield A: "Island"
+  hand A: "Stream of Thought"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  library A: "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Stream of Thought" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert library A count 3
+  assert graveyard A contains "Hill Giant"
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Shock"
+  assert graveyard B count 4
+}
+
+# "you may put an instant or sorcery card from your graveyard on the bottom
+# of your library. If you do, exile the top two cards of your library. You
+# may play those cards this turn."
+scenario "Ardent Dustspeaker: a sorcery to the bottom, then two cards to play" {
+  battlefield A: "Ardent Dustspeaker", "Mountain"
+  graveyard A: "Divination"
+  library A: "Shock", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ardent Dustspeaker"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 15
+  assert library A count 2
+  assert graveyard A contains "Shock"
+}
+
+scenario "Ardent Dustspeaker: no instant or sorcery in the graveyard, nothing exiled" {
+  battlefield A: "Ardent Dustspeaker", "Mountain"
+  graveyard A: "Grizzly Bears"
+  library A: "Shock", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ardent Dustspeaker"
+  run_to turn 1 end
+  assert library A count 3
+  assert exile A count 0
+}
+
+# "put a creature you control on top of its owner's library": not targeted.
+scenario "Nulltread Gargantuan: the chosen creature to the top of its owner's library" {
+  battlefield A: 2 "Forest", 2 "Island", "Grizzly Bears"
+  hand A: "Nulltread Gargantuan"
+  library A: "Island"
+  turn 1 A: cast "Nulltread Gargantuan"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert library A count 2
+  assert library A contains "Grizzly Bears"
+  assert battlefield A contains "Nulltread Gargantuan"
+}
+
+scenario "Nulltread Gargantuan: alone, it goes on top itself" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Nulltread Gargantuan"
+  library A: "Island"
+  turn 1 A: cast "Nulltread Gargantuan"
+  run_to turn 1 postcombat_main
+  assert library A contains "Nulltread Gargantuan"
+}
+
+# "Choose a Dwarf you control. Attach any number of Equipment you control to
+# it."
+scenario "Armed and Armored: both Equipment onto the chosen Dwarf, the Vehicle a creature" {
+  battlefield A: 2 "Plains", "Skewer Slinger", "Grizzly Bears", "Bonesplitter", "Short Sword", "Skybox Ferry"
+  hand A: "Armed and Armored"
+  turn 1 A: cast "Armed and Armored"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Skewer Slinger"
+  assert attached "Short Sword" to "Skewer Slinger"
+  assert power "Skewer Slinger" 4
+  assert is "Skybox Ferry" creature
+}
+
+# "choose a card name. That player reveals their hand. If a card with the
+# chosen name is revealed this way, search your library for a creature card
+# with flying ..."
+scenario "Isperia the Inscrutable: the named card in hand, a flier found" {
+  battlefield A: "Isperia the Inscrutable"
+  hand B: "Lightning Bolt", "Shock"
+  library A: "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isperia the Inscrutable"
+  turn 1 A: choose "Lightning Bolt"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Isperia the Inscrutable: a name not in hand, no search" {
+  battlefield A: "Isperia the Inscrutable"
+  hand B: "Lightning Bolt", "Shock"
+  library A: "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Isperia the Inscrutable"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert library A count 2
+}
+
+# "Choose a nonlegendary creature on the battlefield. Target creature
+# becomes a copy of that creature until end of turn."
+scenario "Cytoshape: the target becomes a copy of the chosen creature" {
+  battlefield A: "Forest", "Island", "Island", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Serra Angel"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Cytoshape: a legendary creature isn't offered" {
+  battlefield A: "Forest", "Island", "Island", "Grizzly Bears", "Isperia the Inscrutable"
+  battlefield B: "Serra Angel"
+  hand A: "Cytoshape"
+  turn 1 A: cast "Cytoshape" targeting "Grizzly Bears"
+  illegal turn 1 A: choose "Isperia the Inscrutable"
+  run_to turn 1 postcombat_main
+}
+
+# "As this creature enters, choose an opponent." (two players: forced)
+# "This creature gets -1/-1 for each card in the chosen player's hand."
+scenario "Nyxathid: -1/-1 for each card in the opponent's hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nyxathid"
+  hand B: "Island", "Island", "Shock"
+  turn 1 A: cast "Nyxathid"
+  run_to turn 1 postcombat_main
+  assert power "Nyxathid" 4
+  assert toughness "Nyxathid" 4
+}
+
+scenario "Nyxathid: its controller's hand doesn't count" {
+  battlefield A: 3 "Swamp"
+  hand A: "Nyxathid", "Island", "Island", "Island"
+  turn 1 A: cast "Nyxathid"
+  run_to turn 1 postcombat_main
+  assert power "Nyxathid" 7
+}
+
+# "As this creature enters, choose a player. ... Whenever this creature is
+# dealt damage, it deals that much damage to the chosen player."
+scenario "Stuffy Doll: damage to it is dealt to the chosen opponent" {
+  battlefield A: 5 "Plains", "Mountain"
+  hand A: "Stuffy Doll", "Lightning Bolt"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player B"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Stuffy Doll"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert battlefield A contains "Stuffy Doll"
+}
+
+scenario "Stuffy Doll: a player may choose themselves" {
+  battlefield A: 5 "Plains", "Mountain"
+  hand A: "Stuffy Doll", "Lightning Bolt"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player A"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Stuffy Doll"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+}
+
+scenario "Stuffy Doll: it deals 1 damage to itself, and that to the chosen player" {
+  battlefield A: 5 "Plains"
+  hand A: "Stuffy Doll"
+  turn 1 A: cast "Stuffy Doll"
+  turn 1 A: choose "player B"
+  turn 3 A: activate "Stuffy Doll"
+  run_to turn 3 postcombat_main
+  assert life B 19
+}
+
+# "At the beginning of the chosen player's upkeep, this artifact deals X
+# damage to that player, where X is 3 minus the number of cards in their
+# hand."
+scenario "The Rack: 3 minus the cards in the opponent's hand, at their upkeep" {
+  battlefield A: "Island"
+  hand A: "The Rack"
+  hand B: "Island"
+  turn 1 A: cast "The Rack"
+  run_to turn 2 draw
+  assert life B 18
+  assert life A 20
+}
+
+scenario "The Rack: no damage with three or more cards, none at your own upkeep" {
+  battlefield A: "Island"
+  hand A: "The Rack"
+  hand B: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "The Rack"
+  run_to turn 3 draw
+  assert life B 20
+  assert life A 20
+}

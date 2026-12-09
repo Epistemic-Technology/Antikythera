@@ -596,6 +596,7 @@ impl Fmt {
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::Attached => "attached".to_string(),
             Recipient::AttachedController => "controller of enchanted".to_string(),
+            Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
             Recipient::ExiledCard => "exiled card".to_string(),
             Recipient::ExiledCardOwner => "exiled card owner".to_string(),
@@ -5519,6 +5520,19 @@ impl Fmt {
                     ChooseAct::HandToBottom => {
                         format!("put {n} {f} {cs} from hand on bottom of library chosen")
                     }
+                    ChooseAct::GraveyardToBottom if unfiltered => {
+                        format!("put {n} {cs} from your graveyard on bottom of library chosen")
+                    }
+                    ChooseAct::GraveyardToBottom => format!(
+                        "put {n} {f} {cs} from your graveyard on bottom of library chosen"
+                    ),
+                    ChooseAct::GraveyardShuffle if unfiltered => {
+                        format!("shuffle {n} {cs} from your graveyard into library chosen")
+                    }
+                    ChooseAct::GraveyardShuffle => {
+                        format!("shuffle {n} {f} {cs} from your graveyard into library chosen")
+                    }
+                    ChooseAct::PermanentToTop => format!("put {n} {f} on top of library chosen"),
                     // "exile eight cards from your graveyard": no filter.
                     ChooseAct::ExileFromGraveyard if unfiltered => {
                         format!("exile {n} {cs} from your graveyard chosen")
@@ -6974,6 +6988,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
         CountExpr::OpponentsMoreCardsTheir => "opponents more cards in their hand".to_string(),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
+        CountExpr::ChosenHand { their: false } => "hand of chosen player".to_string(),
+        CountExpr::ChosenHand { their: true } => "their hand of chosen player".to_string(),
         CountExpr::Their(what) => match what {
             antikythera_core::card::PlayerCount::Hand => "their hand",
             antikythera_core::card::PlayerCount::Library => "their library",
@@ -8776,6 +8792,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::NextMainPhase
             | Trigger::OnNextTurn(_)
             | Trigger::AttachedStep(_)
+            | Trigger::ChosenStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
             | Trigger::EachPlayersEndStep
@@ -9281,6 +9298,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "at beginning of enchanted controller's {}{tail}",
                 step_name(*step)
             )
+        }
+        Trigger::ChosenStep(step) => {
+            let tail = if *step == Step::End { " step" } else { "" };
+            format!("at beginning of chosen player's {}{tail}", step_name(*step))
         }
         Trigger::Attacks(o) => format!("whenever {} attacks", trigger_obj(o)),
         Trigger::AttacksFirstTime(o) => format!(
@@ -13853,6 +13874,8 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             Some(t) => format!("card type except {}", crate::render::type_noun(*t)),
             None => "card type".to_string(),
         },
+        ChoiceKind::Player { opponent: true } => "opponent".to_string(),
+        ChoiceKind::Player { opponent: false } => "player".to_string(),
     }
 }
 

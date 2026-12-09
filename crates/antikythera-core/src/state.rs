@@ -352,6 +352,9 @@ pub enum Chosen {
     Number(u8),
     /// A card type ("choose a card type other than creature").
     CardType(crate::card::CardType),
+    /// A player ("As this creature enters, choose an opponent.", "choose
+    /// a player"): `ChoiceKind::Player`, read by "the chosen player".
+    Player(PlayerId),
 }
 
 impl Chosen {
@@ -373,6 +376,14 @@ impl Chosen {
     pub const fn color(self) -> Option<crate::mana::Color> {
         match self {
             Chosen::Color(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The player chosen ("the chosen player").
+    pub const fn player(self) -> Option<PlayerId> {
+        match self {
+            Chosen::Player(p) => Some(p),
             _ => None,
         }
     }

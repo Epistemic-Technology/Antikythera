@@ -1586,6 +1586,9 @@ card instead; so after `you reveals 1 card at random from hand` (printed
 "reveal a card at random from your hand"). `if that card is with chosen
 name card, ...` prints "If that card has the chosen name, ..." (Diviner's
 Lockbox, Magus of the Scroll: the name chosen earlier in the ability).
+After `that player reveals hand`, `if with chosen name card is revealed
+this way, ...` ("If a card with the chosen name is revealed this way",
+Isperia the Inscrutable) reads the cards revealed in that hand.
 Trigger `whenever you draw your second card each turn` (or `an opponent
 draws their second card each turn`); `card in a turn` prints "When you
 draw your third card in a turn".
@@ -6011,6 +6014,34 @@ do` then sees:
   control.", Liliana, the Necromancer); `... onto battlefield tapped under
   your control chosen` ("... onto the battlefield tapped under your
   control", Soul of Windgrace) enters tapped
+- `put 1 instant or sorcery card from your graveyard on bottom of library
+  chosen` ("put an instant or sorcery card from your graveyard on the
+  bottom of your library", Ardent Dustspeaker; several: "... in any
+  order"); `shuffle up to 4 card from your graveyard into library chosen`
+  ("You shuffle up to four cards from your graveyard into your library.",
+  Stream of Thought: the chosen cards, then that library is shuffled even
+  if none was chosen, CR 701.24a); `put 1 creature you control on top of
+  library chosen` ("put a creature you control on top of its owner's
+  library", Nulltread Gargantuan: a permanent, not targeted)
+- `choose 1 nonlegendary creature chosen; target creature becomes a copy
+  of that created creature until end of turn` ("Choose a nonlegendary
+  creature on the battlefield. Target creature becomes a copy of that
+  creature until end of turn.", Cytoshape): a choice of anyone's
+  permanent whose filter is types with a "non" supertype prints "on the
+  battlefield"
+- `as this enters choose opponent`, `as this enters choose player` ("As
+  this creature enters, choose an opponent." / "... choose a player.",
+  `choose "player B"` in scenarios; with two players an opponent is
+  forced): the permanent remembers the player. `chosen player` is "the
+  chosen player" (`it deals that much damage to chosen player`, Stuffy
+  Doll), the count `hand of chosen player` "the chosen player's hand"
+  (`static this: -1/-1 count each hand of chosen player`: "This creature
+  gets -1/-1 for each card in the chosen player's hand.", Nyxathid) and
+  `their hand of chosen player` the same printed "their hand"; the trigger
+  `at beginning of chosen player's upkeep` "At the beginning of the chosen
+  player's upkeep" (that player is `that player`: The Rack's `this deals
+  count where 3 minus their hand of chosen player damage to that player`).
+  The source's choice as it last existed once it has left.
 - `return 1 creature card from your graveyard to battlefield chosen`
   ("return a creature card from your graveyard to the battlefield"; `to
   battlefield tapped`: "... to the battlefield tapped"), under its owner's

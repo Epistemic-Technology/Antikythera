@@ -3146,6 +3146,7 @@ impl<'a> Ctx<'a> {
                 };
                 format!("each {phrase}")
             }
+            Recipient::ChosenPlayer => "the chosen player".to_string(),
             // "enchanted creature's controller sacrifices it".
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
@@ -6202,6 +6203,8 @@ fn choice_noun(k: &ChoiceKind) -> String {
             Some(t) => format!("a card type other than {}", type_noun(*t)),
             None => "a card type".to_string(),
         },
+        ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
+        ChoiceKind::Player { opponent: false } => "a player".to_string(),
         ChoiceKind::CardName {
             nonland: false,
             look: false,
@@ -9228,6 +9231,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::OpponentsMoreCardsTheir => (
             "opponent who has more cards in their hand than you".to_string(),
             "opponents who have more cards in their hand than you".to_string(),
+        ),
+        CountExpr::ChosenHand { their: false } => (
+            "card in the chosen player's hand".to_string(),
+            "cards in the chosen player's hand".to_string(),
+        ),
+        CountExpr::ChosenHand { their: true } => (
+            "card in their hand".to_string(),
+            "cards in their hand".to_string(),
         ),
         CountExpr::Their(what) => match what {
             antikythera_core::card::PlayerCount::Hand => (
@@ -18722,6 +18733,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(match act {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
+                // "Choose a nonlegendary creature on the battlefield."
+                // (Cytoshape): types alone, anyone's.
+                ChooseAct::Choose
+                    if *filter
+                        == (Filter {
+                            types: filter.types.clone(),
+                            not_supertypes: filter.not_supertypes.clone(),
+                            ..Filter::default()
+                        })
+                        && !filter.not_supertypes.is_empty() =>
+                {
+                    format!("choose {} on the battlefield", permanents())
+                }
                 ChooseAct::Choose => format!("choose {}", permanents()),
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
@@ -18762,6 +18786,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::HandToBottom => format!(
                     "put {} from your hand on the bottom of your library",
                     cards()
+                ),
+                ChooseAct::GraveyardToBottom => format!(
+                    "put {} from your graveyard on the bottom of your library{}",
+                    cards(),
+                    if one { "" } else { " in any order" }
+                ),
+                // "You shuffle up to four cards from your graveyard into
+                // your library." (Stream of Thought).
+                ChooseAct::GraveyardShuffle => format!(
+                    "you shuffle {} from your graveyard into your library",
+                    cards()
+                ),
+                // "put a creature you control on top of its owner's
+                // library" (Nulltread Gargantuan).
+                ChooseAct::PermanentToTop => format!(
+                    "put {} on top of {} owner's library",
+                    permanents(),
+                    if one { "its" } else { "their" }
                 ),
                 ChooseAct::ExileFromGraveyard => {
                     format!("exile {} from your graveyard", cards())
@@ -20761,6 +20803,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
+                ChoiceKind::Player { .. } => "the player of your choice".to_string(),
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
                     "the card name of your choice".to_string()
                 }
@@ -26438,6 +26481,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of the {} of enchanted {}'s controller",
             step_name(*step, Who::You).trim_start_matches("your "),
             enchanted_noun(ctx.card)
+        ),
+        // "At the beginning of the chosen player's upkeep" (The Rack).
+        Trigger::ChosenStep(step) => format!(
+            "at the beginning of the chosen player's {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
         Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),

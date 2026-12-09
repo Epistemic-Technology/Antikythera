@@ -1077,6 +1077,11 @@ pub enum CountExpr {
     /// player a per-player effect is acting on ("each player discards half
     /// the cards in their hand").
     Their(antikythera_core::card::PlayerCount),
+    /// `hand of chosen player`: "the chosen player's hand" (Nyxathid);
+    /// `their hand of chosen player`, "their hand" (The Rack).
+    ChosenHand {
+        their: bool,
+    },
     /// `that players hand`, `that players life`: `Their` worded "the
     /// number of cards in that player's hand" (Stormbreath Dragon), "half
     /// that player's life total, rounded down" (Heartless Hidetsugu).
@@ -2705,6 +2710,11 @@ pub enum ChoiceKind {
     Number {
         min: u8,
         max: u8,
+    },
+    /// `player`, `opponent`: "a player", "an opponent", for `chosen
+    /// player`.
+    Player {
+        opponent: bool,
     },
 }
 
@@ -6024,6 +6034,9 @@ pub enum Trigger {
     /// `at beginning of enchanted controller's upkeep`: "At the beginning
     /// of the upkeep of enchanted creature's controller".
     AttachedStep(Step),
+    /// `at beginning of chosen player's upkeep`: "At the beginning of the
+    /// chosen player's upkeep" (The Rack).
+    ChosenStep(Step),
     Attacks(TriggerObj),
     /// "Whenever a creature you control attacks alone".
     AttacksAlone(TriggerObj),
@@ -7246,6 +7259,9 @@ pub enum Recipient {
     Attached,
     /// `controller of enchanted`: "enchanted creature's controller".
     AttachedController,
+    /// `chosen player`: "the chosen player" (the source's choice as it
+    /// entered).
+    ChosenPlayer,
     /// `target creature and all other creature with same name as target
     /// 1`: the `n`th target and the `g`th group, whose filter relates to
     /// that target.
