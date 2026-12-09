@@ -7409,6 +7409,15 @@ impl P {
             let kind = self.counter_kind()?;
             return Ok(StaticCond::SourceCountersBound { kind, n, exact });
         }
+        // `this has some counters`: "The Ozolith has counters on it", any
+        // kind.
+        if self.eat_words(&["some", "counters"]) {
+            return Ok(StaticCond::SourceCounters {
+                kind: CounterKind::Any,
+                n: 1,
+                at_least: true,
+            });
+        }
         let n = self.number()?;
         // "as long as it has two or fewer oil counters on it".
         let at_least = !self.eat_words(&["or", "fewer"]);
@@ -9093,6 +9102,10 @@ impl P {
             };
             let filter = self.filter()?;
             return Ok(StaticCond::OnBattlefield { filter, at_least });
+        }
+        // Chevill, Bane of Monsters.
+        if self.eat_words(&["your", "opponents", "control", "no"]) {
+            return Ok(StaticCond::OpponentsControlNone(self.filter()?));
         }
         // `your opponents control 3 creature`: "your opponents control
         // three or more creatures", counted together (Lashwhip Predator).
@@ -12345,6 +12358,51 @@ impl P {
                 return self.fail("`random counter kind` needs two kinds or more");
             }
             return Ok(Effect::RandomCounterKind { kinds, to });
+        }
+        // `put choice reach, vigilance, trample counter on them` (Invoke
+        // the Ancients): one of the kinds, the controller's choice.
+        if self.eat_words(&["put", "choice"]) {
+            let mut kinds = Vec::new();
+            loop {
+                let k = if let Some(Tok::Pt {
+                    power,
+                    toughness,
+                    signed: true,
+                }) = self.peek().cloned()
+                {
+                    self.pos += 1;
+                    match CounterKind::from_pt(power, toughness) {
+                        Some(k) => k,
+                        None => return self.fail("unknown counter kind"),
+                    }
+                } else {
+                    let mut words = Vec::new();
+                    while let Some(Tok::Word(w)) = self.peek().cloned() {
+                        if w == "counter" {
+                            break;
+                        }
+                        words.push(w);
+                        self.pos += 1;
+                    }
+                    let name = words.join(" ");
+                    match CounterKind::by_name(&name) {
+                        Some(k) => k,
+                        None => return self.fail(format!("unknown counter kind `{name}`")),
+                    }
+                };
+                kinds.push(k);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if kinds.len() < 2 {
+                return self.fail("`put choice` needs two kinds or more");
+            }
+            self.expect_words(&["counter", "on"])?;
+            let to = self.recipient()?;
+            return Ok(Effect::ChosenCounterKind { kinds, to });
         }
         // `add or remove counter of each kind on target permanent` (Quarry
         // Hauler).
@@ -15697,7 +15755,11 @@ impl P {
                         SkipWhat::CombatPhase
                     }
                 };
-                Ok(Effect::SkipNext { who: subject, what })
+                Ok(Effect::SkipNext {
+                    who: subject,
+                    what,
+                    bare: false,
+                })
             }
             // CR 500.7.
             "take" | "takes"
@@ -16306,6 +16368,10 @@ impl P {
                 Some("put")
                     if verb == "attach" && self.word_at(k + 1).as_deref() == Some("onto") => {}
                 Some(w) if VERBS.contains(&w) && !(destroy && k == 0) => return false,
+                // `sacrifice this unless you remove 1 counter from 1
+                // permanent you control chosen` (Chisei): the chosen act
+                // is the payment's.
+                Some("unless") => return false,
                 _ => {}
             }
             k += 1;
@@ -18080,6 +18146,7 @@ impl P {
                     to,
                     kind: None,
                     count: None,
+                    moved: false,
                 })
             }
             // "put its counters on target creature you control".
@@ -18093,6 +18160,7 @@ impl P {
                     to,
                     kind: None,
                     count: None,
+                    moved: false,
                 })
             }
             "put" if self.at_words(&["its", "counters", "on"]) => {
@@ -18112,6 +18180,7 @@ impl P {
                     to,
                     kind: None,
                     count: None,
+                    moved: false,
                 })
             }
             // "put its +1/+1 counters on target creature you control"
@@ -18136,11 +18205,13 @@ impl P {
                     to,
                     kind: Some(kind),
                     count: None,
+                    moved: false,
                 })
             }
             // "Move all counters from target creature onto another target
             // creature" (CR 122.5).
             "move" => {
+                let all = self.at_words(&["all", "counters"]);
                 let (kind, count) = if self.eat_words(&["all", "counters"]) {
                     (None, None)
                 } else if self.eat_words(&["any", "number"]) {
@@ -18173,6 +18244,7 @@ impl P {
                     to,
                     kind,
                     count,
+                    moved: all,
                 })
             }
             // `put +1/+1 counters equal <expr> on <what>`: "put a number
@@ -18679,6 +18751,16 @@ impl P {
                 let from = self.recipient()?;
                 Ok(Effect::KeywordCountersFrom { from, kinds })
             }
+            // `skip next turn`: "Skip your next turn." (Magosi, the
+            // Waterveil).
+            "skip" if self.at_words(&["next", "turn"]) => {
+                self.pos += 2;
+                Ok(Effect::SkipNext {
+                    who: Recipient::You,
+                    what: antikythera_core::card::SkipWhat::Turns(Num::N(1)),
+                    bare: true,
+                })
+            }
             "remove" => {
                 if self.eat_words(&["all", "counters", "from"]) {
                     let to = self.recipient()?;
@@ -18690,7 +18772,12 @@ impl P {
                 {
                     self.pos += 3;
                     let to = self.recipient()?;
-                    return Ok(Effect::RemoveCounterChosen { to, up_to: 0 });
+                    return Ok(Effect::RemoveCounterChosen {
+                        to,
+                        up_to: 0,
+                        up_to_x: false,
+                        kind: None,
+                    });
                 }
                 // `remove any number counters from target creature you
                 // control` (Rhys, the Evermore): one at a time, as many as
@@ -18698,7 +18785,12 @@ impl P {
                 if self.at_words(&["any", "number", "counters", "from"]) {
                     self.pos += 4;
                     let to = self.recipient()?;
-                    return Ok(Effect::RemoveCounterChosen { to, up_to: u8::MAX });
+                    return Ok(Effect::RemoveCounterChosen {
+                        to,
+                        up_to: u8::MAX,
+                        up_to_x: false,
+                        kind: None,
+                    });
                 }
                 // `remove up to 3 counters from target creature`.
                 if self.at_words(&["up", "to"])
@@ -18712,6 +18804,41 @@ impl P {
                     return Ok(Effect::RemoveCounterChosen {
                         to,
                         up_to: u8::try_from(n).unwrap_or(u8::MAX).max(1),
+                        up_to_x: false,
+                        kind: None,
+                    });
+                }
+                // `remove up to X counters from target permanent` (Hex
+                // Parasite): X the resolution's, then the number removed.
+                if self.at_words(&["up", "to", "x", "counters", "from"])
+                    || self.at_words(&["up", "to", "X", "counters", "from"])
+                {
+                    self.pos += 5;
+                    let to = self.recipient()?;
+                    return Ok(Effect::RemoveCounterChosen {
+                        to,
+                        up_to: 1,
+                        up_to_x: true,
+                        kind: None,
+                    });
+                }
+                // `remove up to 4 charge counters from target noncreature
+                // artifact` (Gremlin Mine): that kind only, as many as the
+                // controller chooses.
+                if self.at_words(&["up", "to"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+                    self.pos += 2;
+                    let n = self.number()?;
+                    let kind = self.counter_kind()?;
+                    if kind == CounterKind::Any {
+                        return self.fail("`remove up to N <kind> counters` names a kind");
+                    }
+                    self.expect_word("from")?;
+                    let to = self.recipient()?;
+                    return Ok(Effect::RemoveCounterChosen {
+                        to,
+                        up_to: u8::try_from(n).unwrap_or(u8::MAX).max(1),
+                        up_to_x: false,
+                        kind: Some(kind),
                     });
                 }
                 // `remove all -1/-1 counters from it`: every counter of
@@ -18721,7 +18848,13 @@ impl P {
                 } else {
                     self.num()?
                 };
-                let kind = self.counter_kind()?;
+                // `remove count where Elf you control counters from target
+                // permanent` (Thornmantle Striker): any kind.
+                let kind = if self.eat_word("counters") || self.eat_word("counter") {
+                    CounterKind::Any
+                } else {
+                    self.counter_kind()?
+                };
                 if count == Num::N(antikythera_core::card::REMOVE_ALL) && kind == CounterKind::Any {
                     return self.fail("`remove all counters from` names no kind");
                 }
@@ -22698,6 +22831,14 @@ impl P {
             self.expect_words(&["removed", "this", "way"])?;
             return Ok(CountExpr::RemovedThisWay(kind));
         }
+        // `counters removed` (Blademane Baku: "For each counter
+        // removed"): the same, without "this way".
+        if self.at_words(&["counters", "removed"]) {
+            self.pos += 2;
+            return Ok(CountExpr::Removed(
+                antikythera_core::card::CounterKind::Any,
+            ));
+        }
         if self.eat_words(&["opponents", "hands"]) {
             return Ok(CountExpr::CardsInOpponentsHands);
         }
@@ -25140,6 +25281,13 @@ impl P {
                         && matches!(self.peek_at(ws.len() + 1), Some(Tok::Pt { signed: true, .. })))
                     // "permanent you control with oil counter".
                     || (matches!(next.as_deref(), Some("with"))
+                        && after
+                            .as_deref()
+                            .is_some_and(|w| CounterKind::NAMED.iter().any(|(n, _)| *n == w))
+                        && self.word_at(ws.len() + 2).as_deref() == Some("counter"))
+                    // "target land without a blaze counter on it"
+                    // (Obsidian Fireheart).
+                    || (matches!(next.as_deref(), Some("without"))
                         && after
                             .as_deref()
                             .is_some_and(|w| CounterKind::NAMED.iter().any(|(n, _)| *n == w))

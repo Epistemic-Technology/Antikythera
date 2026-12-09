@@ -7234,11 +7234,13 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
     // it" (Ior Ruin Expedition).
     // "{1}{R}, {T}, Remove two pressure counters from this land and
     // sacrifice it" (Hellion Crucible): the last two parts.
+    // "{T}, Remove an eon counter from this land and return it to its
+    // owner's hand" (Magosi, the Waterveil).
     if let [rest @ .., first, last] = parts.as_slice()
         && first.starts_with("Remove ")
-        && last == "Sacrifice it"
+        && (last == "Sacrifice it" || last == "Return it to its owner's hand")
     {
-        let tail = format!("{first} and sacrifice it");
+        let tail = format!("{first} and {}{}", last[..1].to_lowercase(), &last[1..]);
         if rest.is_empty() {
             return tail;
         }
@@ -8052,6 +8054,9 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Discard { count, .. }
         | Effect::HandToLibrary { count, .. }
         | Effect::AddCounters { count, .. }
+        // "Remove X counters from target permanent, where X is the number
+        // of Elves you control." (Thornmantle Striker).
+        | Effect::RemoveCounters { count, .. }
         | Effect::SpellEntersWith { count, .. }
         | Effect::DistributeCounters { count, .. }
         | Effect::AddManaTimes { count, .. }
@@ -9186,6 +9191,15 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} counter removed this way", counter_name(*k)),
             format!("{} counters removed this way", counter_name(*k)),
         ),
+        // "For each counter removed, ..." (Blademane Baku).
+        CountExpr::Removed(antikythera_core::card::CounterKind::Any) => (
+            "counter removed".to_string(),
+            "counters removed".to_string(),
+        ),
+        CountExpr::Removed(k) => (
+            format!("{} counter removed", counter_name(*k)),
+            format!("{} counters removed", counter_name(*k)),
+        ),
         // "7 minus the number of ...", "the number of cards you've drawn
         // this turn minus one".
         CountExpr::Minus { a, b, .. } => {
@@ -9908,6 +9922,20 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             .replace_range(i + j..i + j + ", put that card ".len(), ". Put that card ");
     }
     let mut nums = nums_of(e);
+    // "remove those counters" (Cursed Recording): the count is printed
+    // as "those", not explained.
+    if let Effect::RemoveCounters {
+        kind,
+        count: Num::Count(i),
+        to: Recipient::Source,
+    } = e
+        && matches!(
+            ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
+            Some(crate::ast::CountExpr::SourceCounters { kind: k, .. }) if k == kind
+        )
+    {
+        nums.clear();
+    }
     // "sacrifices a land of their choice for each card in your hand"
     // (Thoughts of Ruin).
     if let Effect::SacrificeChosen {
@@ -10586,6 +10614,21 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         c.text = c.text.replacen(" counters ", " counter ", 1);
                     }
                 }
+                // "then remove a +1/+1 counter from this creature for each
+                // card in target opponent's hand" (Descendant of Masumaro):
+                // the source named again after "put ... on this creature".
+                if let Effect::RemoveCounters { to, .. } = e {
+                    c.text =
+                        c.text
+                            .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
+                    if per == 1 {
+                        c.text = c.text.replacen(" counters ", " counter ", 1);
+                    }
+                    if *to == Recipient::Source && c.text.ends_with(" from it") {
+                        let n = this_ref(ctx.card);
+                        c.text = format!("{}{n}", c.text.trim_end_matches("it"));
+                    }
+                }
                 // "Create two 1/1 green Saproling creature tokens for each
                 // card of the chosen type revealed this way." (Fertile
                 // Imagination).
@@ -11017,6 +11060,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("{additional}{}", pt_mod(*power, *toughness)),
                     format!(" {}", count_phrase(&c.expr, ctx.card, true)),
                 ),
+                // `count foreach`: "For each counter removed this way, this
+                // creature gets +1/+0 until end of turn." (Hex Parasite):
+                // the count leads (added below).
+                Some(c) if c.style == CountStyle::ForEach => (
+                    format!("{additional}{}", pt_mod(*power, *toughness)),
+                    String::new(),
+                ),
                 // `count eachfirst`: "gets +1/+0 for each card in your hand
                 // until end of turn" (Ral's Staticaster).
                 Some(c) if c.style == CountStyle::EachFirst => (
@@ -11067,6 +11117,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             if count.is_none() {
                 ctx.pumped_x.push(same(*to));
+            }
+            if let Some(c) = &count
+                && c.style == CountStyle::ForEach
+            {
+                let lead = count_phrase(&c.expr, ctx.card, true);
+                // "For each counter removed, this creature gets +2/+0"
+                // (Blademane Baku): the source named after the lead.
+                let s = if s == "it" && *to == Recipient::Source {
+                    this_ref(ctx.card)
+                } else {
+                    s
+                };
+                return Clause::imperative(format!(
+                    "{lead}, {s} {each}{} {mods}",
+                    ctx.verb(*to, "gets", "get")
+                ))
+                .until_eot();
             }
             let mut c = Clause::with_subject(
                 *to,
@@ -12143,11 +12210,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::with_subject(*w, subject, format!("{v} the top card of {whose} library"))
             }
         },
+        // "move all counters from The Ozolith onto target creature".
+        Effect::MoveCounters {
+            from,
+            to,
+            moved: true,
+            ..
+        } => {
+            let src = if *from == Recipient::Source {
+                ctx.source_name()
+            } else {
+                ctx.obj(*from)
+            };
+            let dst = ctx.obj(*to);
+            Clause::imperative(format!("move all counters from {src} onto {dst}"))
+        }
         Effect::MoveCounters {
             from,
             to,
             kind,
             count,
+            ..
         } => match (kind, count) {
             // `put its counters on that token` after a create: "then put
             // this creature's counters on that token" (Ambitious
@@ -12174,7 +12257,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // `put those counters on up to 1 target ...`: "put those
                 // counters on up to one target artifact or creature you
                 // control", the triggering object's (Donatello).
-                let its = if *from == Recipient::TriggeringObject && *to != Recipient::Source {
+                // "put those counters on The Ozolith" too: `put its
+                // counters on this` is `TriggeringIt` (Buzzard-Wasp Colony).
+                let its = if *from == Recipient::TriggeringObject {
                     "those"
                 } else {
                     "its"
@@ -14146,6 +14231,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // artifact deals 2 damage to any target\"" (Quicksmith
                     // Rebel).
                     quoted(ability, ctx.card, CardType::Artifact, ctx.lookup)
+                } else if matches!(*to, Recipient::Target(i) | Recipient::ThatTarget(i) if matches!(
+                    ctx.targets.get(i).map(Target::base),
+                    Some(Target::Filter(f)) if f.types == [CardType::Land]
+                )) {
+                    // "it has \"At the beginning of your upkeep, this land
+                    // deals 1 damage to you.\"" (Obsidian Fireheart).
+                    quoted(ability, ctx.card, CardType::Land, ctx.lookup)
                 } else {
                     quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
                 }
@@ -14224,6 +14316,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::SkipNext {
             who,
             what: antikythera_core::card::SkipWhat::CreatureUntap,
+            ..
         } => {
             let whose = if *who == Recipient::You {
                 "your".to_string()
@@ -14239,6 +14332,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::SkipNext {
             who,
             what: antikythera_core::card::SkipWhat::ControlledCreatureUntap,
+            ..
         } => {
             let (owner, whose) = if *who == Recipient::You {
                 ("you control".to_string(), "your".to_string())
@@ -14261,7 +14355,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "creatures {owner} don't untap during {whose} next untap step"
             ))
         }
-        Effect::SkipNext { who, what } => {
+        // "Skip your next turn." (Magosi, the Waterveil).
+        Effect::SkipNext { bare: true, .. } => {
+            Clause::imperative("skip your next turn".to_string())
+        }
+        Effect::SkipNext { who, what, .. } => {
             let s = ctx.subj(*who);
             let whose = if *who == Recipient::You {
                 "your"
@@ -15118,14 +15216,34 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Remove any number of counters from target creature you
         // control." (Rhys, the Evermore).
+        // "Remove up to X counters from target permanent." (Hex Parasite).
+        Effect::RemoveCounterChosen {
+            to, up_to_x: true, ..
+        } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!("remove up to X counters from {o}"))
+        }
+        // "Remove up to four charge counters from target noncreature
+        // artifact." (Gremlin Mine).
         Effect::RemoveCounterChosen {
             to,
-            up_to: u8::MAX,
+            up_to,
+            kind: Some(k),
+            ..
+        } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!(
+                "remove up to {} from {o}",
+                counters(Num::N(u32::from(*up_to)), *k)
+            ))
+        }
+        Effect::RemoveCounterChosen {
+            to, up_to: u8::MAX, ..
         } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("remove any number of counters from {o}"))
         }
-        Effect::RemoveCounterChosen { to, up_to } if *up_to > 0 => {
+        Effect::RemoveCounterChosen { to, up_to, .. } if *up_to > 0 => {
             let o = ctx.obj(*to);
             Clause::imperative(format!(
                 "remove up to {} counters from {o}",
@@ -15145,6 +15263,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // Crystalline Giant.
+        // "For each of them, put your choice of a reach counter, a
+        // vigilance counter, or a trample counter on it." (Invoke the
+        // Ancients).
+        Effect::ChosenCounterKind { kinds, to } => {
+            let names: Vec<String> = kinds
+                .iter()
+                .map(|k| format!("{} counter", with_article(counter_name(*k))))
+                .collect();
+            let items = or_list(&names);
+            let o = ctx.obj(*to);
+            if o == "them" || o == "those tokens" {
+                Clause::imperative(format!(
+                    "for each of them, put your choice of {items} on it"
+                ))
+            } else {
+                Clause::imperative(format!("put your choice of {items} on {o}"))
+            }
+        }
         Effect::RandomCounterKind { kinds, to } => {
             let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
             let items = list(&names);
@@ -20553,8 +20689,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     text
                 };
-                let (s, text) = match text.strip_prefix("is ") {
-                    Some(r) if s == "it" => ("it's".to_string(), r.to_string()),
+                let (s, text) = match (text.strip_prefix("is "), text.strip_prefix("are ")) {
+                    (Some(r), _) if s == "it" => ("it's".to_string(), r.to_string()),
+                    // "They're black Zombies in addition to their other
+                    // colors and types." (Grimoire of the Dead).
+                    (_, Some(r)) if s == "they" && !colors.is_empty() => {
+                        ("they're".to_string(), r.to_string())
+                    }
                     _ => (s, text),
                 };
                 return Clause::with_subject(*to, s, text);
@@ -24943,10 +25084,24 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     // toughness keeps its own duration, unless the duration comes first
     // ("Until end of turn, target creature you control has base power and
     // toughness 4/4 and gains flying").
-    let base_pt_apart = s
-        .effects
-        .iter()
-        .any(|e| matches!(e, Effect::SetBasePt { .. }));
+    // "that creature has base power and toughness 3/1 and has flying for
+    // as long as it has a feather counter on it" (Aven Mimeomancer): a
+    // counter's duration is shared, and what it grants is had.
+    let while_counter = matches!(
+        s.lasting,
+        Some(antikythera_core::card::Lasting::WhileCounter(_))
+    );
+    if while_counter && !s.eot_first {
+        for c in clauses.iter_mut().skip(1) {
+            if c.text.starts_with("gains ") {
+                c.text = format!("has {}", &c.text["gains ".len()..]);
+            }
+        }
+    }
+    let base_pt_apart = !while_counter
+        && s.effects
+            .iter()
+            .any(|e| matches!(e, Effect::SetBasePt { .. }));
     let shared_suffix = clauses.len() > 1
         && !pumps_apart
         && !base_pt_apart
@@ -24989,6 +25144,15 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                     Some(antikythera_core::card::Lasting::WhileCounter(_))
                 ) =>
             {
+                // "For as long as that land has a blaze counter on it, it
+                // has \"...\"" (Obsidian Fireheart): a granted ability is
+                // had, not gained, for that long.
+                if let Some(c) = clauses.first_mut()
+                    && c.subject.is_some()
+                    && let Some(rest) = c.text.strip_prefix("gains \"")
+                {
+                    c.text = format!("has \"{rest}");
+                }
                 let named = clauses
                     .first_mut()
                     .and_then(|c| c.subject.as_mut())
@@ -31704,6 +31868,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }
                 // "there are twenty-five or more loyalty counters among
                 // Jaces you control" (Jace, Reality Sculptor).
+                // "there are two or more counters among creatures you
+                // control" (Backstreet Bruiser): any kind.
+                CountExpr::CountersAmong(antikythera_core::card::CounterKind::Any, f) => format!(
+                    "there are {} or more counters among {}",
+                    tens_word(*n),
+                    filter_phrase(f, card, true)
+                ),
                 CountExpr::CountersAmong(kind, f) => format!(
                     "there are {} or more {} counters among {}",
                     tens_word(*n),
@@ -31993,7 +32164,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             card,
         ),
         StaticCond::SourceCounters { kind, n, at_least } => {
-            if *at_least && *n == 1 {
+            if *at_least && *n == 1 && *kind == CounterKind::Any {
+                // "if The Ozolith has counters on it": any kind.
+                format!("{} has counters on {}", this_ref(card), it_obj(card))
+            } else if *at_least && *n == 1 {
                 // "this creature has a +1/+1 counter on it"; "Captain
                 // America has a shield counter on him".
                 let c = kind.name();
@@ -32203,6 +32377,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             let mut f = filter.clone();
             f.who = None;
             format!("you control no {}", filter_phrase(&f, card, true))
+        }
+        StaticCond::OpponentsControlNone(filter) => {
+            let mut f = filter.clone();
+            f.who = None;
+            format!("your opponents control no {}", filter_phrase(&f, card, true))
         }
         StaticCond::PlayerControlsNone(filter) => {
             format!("a player controls no {}", filter_phrase(filter, card, true))

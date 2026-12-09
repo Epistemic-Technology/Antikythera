@@ -927,6 +927,9 @@ impl Decompiler<'_> {
                     at_least: *at_least,
                 }
             }
+            StaticCondition::YouControlNone(f) if f.who == Some(antikythera_core::card::Who::Opponents) => {
+                StaticCond::OpponentsControlNone(unowned(f))
+            }
             StaticCondition::YouControlNone(f) => StaticCond::YouControlNone(unowned(f)),
             StaticCondition::PlayerControlsNone(f) => StaticCond::PlayerControlsNone(unowned(f)),
             StaticCondition::YouControlAtMost { filter, n } => StaticCond::YouControlAtMost {
@@ -1668,6 +1671,10 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddCounterChosen { to } => Effect::AddCounterChosen { to: r(*to) },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
+            CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {
+                kinds: kinds.clone(),
+                to: r(*to),
+            },
             CoreEffect::RandomCounterKind { kinds, to } => Effect::RandomCounterKind {
                 kinds: kinds.clone(),
                 to: r(*to),
@@ -1675,9 +1682,16 @@ impl Decompiler<'_> {
             CoreEffect::TriggerAgainWhileTapped { to } => {
                 Effect::TriggerAgainWhileTapped { to: r(*to) }
             }
-            CoreEffect::RemoveCounterChosen { to, up_to } => Effect::RemoveCounterChosen {
+            CoreEffect::RemoveCounterChosen {
+                to,
+                up_to,
+                up_to_x,
+                kind,
+            } => Effect::RemoveCounterChosen {
                 to: r(*to),
                 up_to: *up_to,
+                up_to_x: *up_to_x,
+                kind: *kind,
             },
             CoreEffect::ReturnToHand { what } => Effect::ReturnToHand {
                 what: vec![r(*what)],
@@ -3001,6 +3015,7 @@ impl Decompiler<'_> {
                 to: r(*to),
                 kind: *kind,
                 count: *count,
+                moved: false,
             },
             CoreEffect::ExileUntilTotal { who, total } => Effect::ExileUntilTotal {
                 that_player: false,
@@ -3272,6 +3287,7 @@ impl Decompiler<'_> {
             CoreEffect::SkipNext { who, what } => Effect::SkipNext {
                 who: r(*who),
                 what: *what,
+                bare: false,
             },
             CoreEffect::AssignsNoCombatDamage { to } => Effect::AssignsNoCombatDamage {
                 to: Self::recipient(*to),

@@ -7847,6 +7847,70 @@ impl GameState {
             )
     }
 
+    /// Remove up to `limit` counters from the permanent `id`, one at a
+    /// time, each of a kind its controller (`ctx.controller`) chooses
+    /// among those on it (only `only`, if given) (CR 122.8); with
+    /// `optional` the player may stop (`Choice::Done`, last). Asks only
+    /// when there is a choice to make. Returns how many came off.
+    fn remove_counters_chosen(
+        &mut self,
+        ctx: &EffectCtx,
+        id: ObjId,
+        only: Option<CounterKind>,
+        limit: u32,
+        optional: bool,
+    ) -> u32 {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        let mut removed = 0;
+        for _ in 0..limit {
+            let Some(o) = self.objects.get(id) else {
+                break;
+            };
+            if o.zone != Zone::Battlefield {
+                break;
+            }
+            let kinds: SmallVec<[CounterKind; 4]> = o
+                .counters
+                .iter()
+                .filter(|(k, n)| *n > 0 && only.is_none_or(|w| w == *k))
+                .map(|(k, _)| *k)
+                .collect();
+            let n = kinds.len();
+            if n == 0 {
+                break;
+            }
+            let i = match def {
+                Some(def) if n > 1 || optional => {
+                    let mut options: Vec<Choice> = (0..n).map(Choice::Mode).collect();
+                    if optional {
+                        options.push(Choice::Done);
+                    }
+                    let labels = kinds
+                        .iter()
+                        .map(|k| format!("remove a {}", crate::decision::counter_label(*k)))
+                        .collect();
+                    self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        options,
+                        labels,
+                    )
+                }
+                _ => 0,
+            };
+            if i >= n {
+                break;
+            }
+            self.remove_counters(id, kinds[i], 1);
+            removed += 1;
+        }
+        removed
+    }
+
     /// A suspended card a resolving effect acts on ("Remove two time
     /// counters from target permanent or suspended card"), if `t` is one.
     fn suspended_target(&self, t: Target) -> Option<ObjId> {
@@ -18285,7 +18349,15 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         let before = self.objects[id].counters(CounterKind::Any);
-                        self.remove_counters(id, *kind, self.eval_num(*count, ctx));
+                        let n = self.eval_num(*count, ctx);
+                        if *kind == CounterKind::Any && !all {
+                            // "Remove X counters from target permanent"
+                            // (Thornmantle Striker): each of a kind the
+                            // controller chooses (CR 122.8).
+                            self.remove_counters_chosen(ctx, id, None, n, false);
+                        } else {
+                            self.remove_counters(id, *kind, n);
+                        }
                         let after = self
                             .objects
                             .get(id)
@@ -18316,55 +18388,29 @@ impl GameState {
                 }
                 ctx.did = removed;
             }
-            Effect::RemoveCounterChosen { to, up_to } => {
-                let def = self
-                    .objects
-                    .get(ctx.source)
-                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
-                    .map(|o| o.def);
+            Effect::RemoveCounterChosen {
+                to,
+                up_to,
+                up_to_x,
+                kind,
+            } => {
+                // "up to X": the resolution's X is the limit, then the
+                // number removed ("for each counter removed this way").
+                let (limit, optional) = if *up_to_x {
+                    (ctx.x, true)
+                } else {
+                    (u32::from(*up_to).max(1), *up_to > 0)
+                };
+                let mut removed = 0;
                 for t in self.recipients(ctx, *to) {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
-                    // "up to three": a counter at a time, the controller
-                    // choosing its kind or to stop (`Choice::Done`, last).
-                    for _ in 0..(*up_to).max(1) {
-                        let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
-                            .counters
-                            .iter()
-                            .filter(|(_, n)| *n > 0)
-                            .map(|(k, _)| *k)
-                            .collect();
-                        let n = kinds.len();
-                        if n == 0 {
-                            break;
-                        }
-                        let i = match def {
-                            Some(def) if n > 1 || *up_to > 0 => {
-                                let mut options: Vec<Choice> = (0..n).map(Choice::Mode).collect();
-                                if *up_to > 0 {
-                                    options.push(Choice::Done);
-                                }
-                                let labels = kinds
-                                    .iter()
-                                    .map(|k| {
-                                        format!("remove a {}", crate::decision::counter_label(*k))
-                                    })
-                                    .collect();
-                                self.choose_mid_labeled(
-                                    ctx.controller,
-                                    DecisionKind::ChooseOption { def },
-                                    options,
-                                    labels,
-                                )
-                            }
-                            _ => 0,
-                        };
-                        if i >= n {
-                            break;
-                        }
-                        self.remove_counters(id, kinds[i], 1);
-                    }
+                    removed +=
+                        self.remove_counters_chosen(ctx, id, *kind, limit, optional);
+                }
+                if *up_to_x {
+                    ctx.x = removed;
                 }
             }
             // Lwaxana Troi, Charming Guest (CR 603.2d).
@@ -18479,6 +18525,34 @@ impl GameState {
                     }
                     let i = rand::Rng::random_range(&mut self.rng, 0..missing.len());
                     self.add_counters(id, missing[i], 1);
+                }
+            }
+            // Invoke the Ancients: one choice for each permanent.
+            Effect::ChosenCounterKind { kinds, to } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let i = match def {
+                        Some(def) if kinds.len() > 1 => self.choose_mid_labeled(
+                            ctx.controller,
+                            DecisionKind::ChooseOption { def },
+                            (0..kinds.len()).map(Choice::Mode).collect(),
+                            kinds
+                                .iter()
+                                .map(|k| format!("put a {}", crate::decision::counter_label(*k)))
+                                .collect(),
+                        ),
+                        _ => 0,
+                    };
+                    if let Some(k) = kinds.get(i) {
+                        self.add_counters(id, *k, 1);
+                    }
                 }
             }
             Effect::KeywordCountersFrom { from, kinds } => {
@@ -21791,7 +21865,7 @@ impl GameState {
                 }
                 let no_counter = inner.iter().any(|e| {
                     let (to, kind, n) = match e {
-                        Effect::RemoveCounterChosen { to, .. } => (*to, None, 1),
+                        Effect::RemoveCounterChosen { to, kind, .. } => (*to, *kind, 1),
                         Effect::RemoveCounters { kind, count, to } => {
                             (*to, Some(*kind), self.eval_num(*count, ctx).max(1))
                         }

@@ -6384,6 +6384,17 @@ pub enum Effect {
         to: Recipient,
         #[serde(default)]
         up_to: u8,
+        /// "Remove up to X counters from target permanent" (Hex
+        /// Parasite): the limit is the resolution's X (`up_to` unused),
+        /// and X becomes the number removed ("for each counter removed
+        /// this way").
+        #[serde(default)]
+        up_to_x: bool,
+        /// "Remove up to four charge counters from target noncreature
+        /// artifact" (Gremlin Mine): only counters of this kind, the
+        /// controller choosing how many.
+        #[serde(default)]
+        kind: Option<CounterKind>,
     },
     /// "Choose a counter on target enchantment you control. Put another
     /// counter of that kind on it." (Dathon, His Heart Open): one counter
@@ -6403,6 +6414,14 @@ pub enum Effect {
     /// that kind on this creature." (Crystalline Giant): one of `kinds`
     /// the recipient has none of, at random (none if it has them all).
     RandomCounterKind {
+        kinds: Vec<CounterKind>,
+        to: Recipient,
+    },
+    /// "Put your choice of a reach counter, a vigilance counter, or a
+    /// trample counter on it" (Invoke the Ancients, Vivien, Monsters'
+    /// Advocate): for each recipient in turn, a counter of one of `kinds`,
+    /// the controller choosing which (CR 122.1b).
+    ChosenCounterKind {
         kinds: Vec<CounterKind>,
         to: Recipient,
     },
@@ -9135,6 +9154,15 @@ impl Effect {
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
                 | Effect::AddOrRemoveEachKind { .. }
+                // "Remove X counters from target permanent": each kind
+                // chosen (Thornmantle Striker).
+                | Effect::RemoveCounters {
+                    kind: CounterKind::Any,
+                    ..
+                }
+                // "put your choice of a reach counter, ..." (Invoke the
+                // Ancients).
+                | Effect::ChosenCounterKind { .. }
                 // "Remove two time counters from target permanent or
                 // suspended card": the last one off lets its owner cast it
                 // (CR 702.62a).
