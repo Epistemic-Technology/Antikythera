@@ -22564,24 +22564,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
                 _ => None,
             };
-            let body = match twice_bite {
-                Some(noun) => format!("the {noun} deals twice that much damage"),
-                None => {
-                    // The sentence before doesn't happen if this one does:
-                    // a creature target it exiled is still a creature
-                    // ("Exile that creature instead if ...", Anoint with
-                    // Affliction).
-                    let nouns = ctx.target_noun.clone();
-                    let exiled = ctx.exiled_creatures;
-                    for (i, n) in ctx.target_noun.iter_mut().enumerate() {
-                        if i < 64 && exiled & (1 << i) != 0 && n == "card" {
-                            *n = "creature".to_string();
-                        }
+            let body = if let Some(noun) = twice_bite {
+                format!("the {noun} deals twice that much damage")
+            } else {
+                // The sentence before doesn't happen if this one does: a
+                // creature target it exiled is still a creature ("Exile
+                // that creature instead if ...", Anoint with Affliction).
+                let nouns = ctx.target_noun.clone();
+                let exiled = ctx.exiled_creatures;
+                for (i, noun) in ctx.target_noun.iter_mut().enumerate() {
+                    if i < 64 && exiled & (1 << i) != 0 && noun == "card" {
+                        *noun = "creature".to_string();
                     }
-                    let body = sentences(effects, ctx);
-                    ctx.target_noun = nouns;
-                    body
                 }
+                let body = sentences(effects, ctx);
+                ctx.target_noun = nouns;
+                body
             };
             ctx.those_tokens = None;
             let body = if body.starts_with(&ctx.card.name) {
@@ -23937,7 +23935,8 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
     if a.otherwise
         && filter.is_none()
         && *take == 1
-        && let Some((head, tail)) = base.split_once(". Put one of them into your hand and the rest ")
+        && let Some((head, tail)) =
+            base.split_once(". Put one of them into your hand and the rest ")
     {
         return Clause::imperative(format!(
             "{head}. If {cond}, put {} of those cards into your hand. Otherwise, put one of them into your hand. Then put the rest {tail}",
@@ -31785,11 +31784,6 @@ fn works_from_graveyard(a: Option<&Ability>) -> bool {
     }
 }
 
-#[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per condition
-/// A condition of yours worded for "they" or "that player"
-/// (`StaticCond::ThatPlayer`): "they control two or more basic lands",
-/// "that player didn't cast a creature spell this turn", "that player had
-/// another land enter the battlefield under their control this turn".
 /// A number of cards in hand, "zero" for none ("you have exactly zero or
 /// seven cards in hand", The Biblioplex).
 fn hand_word(n: u32) -> String {
@@ -31800,6 +31794,10 @@ fn hand_word(n: u32) -> String {
     }
 }
 
+/// A condition of yours worded for "they" or "that player"
+/// (`StaticCond::ThatPlayer`): "they control two or more basic lands",
+/// "that player didn't cast a creature spell this turn", "that player had
+/// another land enter the battlefield under their control this turn".
 fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
     let subj = if they { "they" } else { "that player" };
     let (have, control) = if they {
@@ -31828,7 +31826,8 @@ fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
             format!("{subj} didn't cast {rest}")
         }
         _ => {
-            let t = static_cond_text(c, card).replace(" under your control", " under their control");
+            let t =
+                static_cond_text(c, card).replace(" under your control", " under their control");
             if let Some(r) = t.strip_prefix("you control ") {
                 format!("{subj} {control} {r}")
             } else if let Some(r) = t.strip_prefix("you had ") {
@@ -31840,6 +31839,7 @@ fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
     }
 }
 
+#[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per condition
 fn static_cond_text(c: &StaticCond, card: &Card) -> String {
     let or_more = |n: u32| format!("{} or more", count_words(Num::N(n), "one"));
     match c {
@@ -31854,7 +31854,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 // "its controller has seven or more cards in their
                 // graveyard" (So Tiny): the enchanted creature's.
                 CountExpr::HostGraveyard(None) => {
-                    format!("its controller has {} cards in their graveyard", or_more(*n))
+                    format!(
+                        "its controller has {} cards in their graveyard",
+                        or_more(*n)
+                    )
                 }
                 CountExpr::ColorsAmong(_) | CountExpr::ColorsAmongPermanents if *n == 5 => {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
@@ -32451,6 +32454,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OpponentLostLifeThisTurn => "an opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "an opponent has cast a spell this turn".to_string(),
         StaticCond::FullParty => "you have a full party".to_string(),
+        StaticCond::SharedCreatureType(n) => format!(
+            "you control {} creatures that share a creature type",
+            or_more(*n)
+        ),
         // "If exactly one creature is attacking" (Pitfall Trap).
         StaticCond::OnBattlefieldExactly { filter, n } if filter.attacking => {
             let f = Filter {
@@ -35384,7 +35391,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::Static {
             filter,
             mods,
-            condition: Some(c),
+            condition: Some(cond),
             otherwise,
             instead: true,
             ..
@@ -35404,7 +35411,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 "{}. {} instead as long as {}.",
                 base.trim_end_matches('.'),
                 alt.trim_end_matches('.'),
-                static_cond_text(c, card)
+                static_cond_text(cond, card)
             )
         }
         // "Otherwise, it gets -2/-2." (CR 611.3a): the same objects, the

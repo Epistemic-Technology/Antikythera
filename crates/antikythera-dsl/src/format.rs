@@ -11201,6 +11201,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OpponentLostLifeThisTurn => "opponent lost life this turn".to_string(),
         StaticCond::OpponentCastThisTurn => "opponent cast spell this turn".to_string(),
         StaticCond::FullParty => "full party".to_string(),
+        StaticCond::SharedCreatureType(n) => {
+            format!("you control {n} creatures that share creature type")
+        }
         StaticCond::OnBattlefieldExactly { filter: f, n } => {
             format!("on battlefield exactly {n} {}", filter(f))
         }

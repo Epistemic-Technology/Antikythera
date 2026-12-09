@@ -152,3 +152,21 @@ scenario "Havi: three historic cards are not enough" {
   run_to turn 1 postcombat_main
   assert graveyard A contains "Havi, the All-Father"
 }
+
+scenario "Littjara Kinseekers: two Elves and itself share a creature type" {
+  battlefield A: "Llanowar Elves", "Elvish Mystic", 4 "Island"
+  hand A: "Littjara Kinseekers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Littjara Kinseekers"
+  run_to turn 1 postcombat_main
+  assert counters "Littjara Kinseekers" +1/+1 1
+}
+
+scenario "Littjara Kinseekers: an Elf and a Bear don't make three" {
+  battlefield A: "Llanowar Elves", "Grizzly Bears", 4 "Island"
+  hand A: "Littjara Kinseekers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Littjara Kinseekers"
+  run_to turn 1 postcombat_main
+  assert counters "Littjara Kinseekers" +1/+1 0
+}

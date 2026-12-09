@@ -7947,6 +7947,7 @@ impl GameState {
             C::OpponentNoncombatLastTurn => self
                 .players_in_game()
                 .any(|p| p != you && self.noncombat_last_turn & (1 << p.index().min(7)) != 0),
+            C::SharedCreatureType(n) => self.shared_creature_type(you) >= *n as usize,
             C::LostLifeLastTurn(who) => self.players_in_game().any(|p| {
                 (if *who == crate::card::TurnWho::You {
                     p == you
@@ -8135,6 +8136,38 @@ impl GameState {
         }
     }
 
+    /// The most creatures `p` controls that share one creature type (CR
+    /// 205.3m): those with every creature type (changeling, CR 702.73a)
+    /// count for each type.
+    #[cold]
+    #[inline(never)]
+    pub fn shared_creature_type(&self, p: PlayerId) -> usize {
+        let mut every = 0;
+        let mut counts: Vec<(crate::card::Subtype, usize)> = Vec::new();
+        for id in self.permanents_of(p) {
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            if !c.is_creature() {
+                continue;
+            }
+            if c.has(Keyword::Changeling)
+                || c.subtypes
+                    .contains(&crate::card::Subtype::ALL_CREATURE_TYPES)
+            {
+                every += 1;
+                continue;
+            }
+            for s in c.subtypes.iter().filter(|s| s.is_creature_type()) {
+                match counts.iter_mut().find(|(t, _)| t == s) {
+                    Some((_, k)) => *k += 1,
+                    None => counts.push((*s, 1)),
+                }
+            }
+        }
+        every + counts.iter().map(|(_, k)| *k).max().unwrap_or(0)
+    }
+
     /// What `source` did or had done to it (`SourceHistory`), for `you`.
     pub fn source_history(
         &self,
@@ -8169,7 +8202,8 @@ impl GameState {
                 .any(|&(o, p)| o == source && p != you),
             H::AttackedThisTurn => self.attackers_this_turn.contains(&source),
             H::AttackedOrBlockedThisTurn => {
-                self.attackers_this_turn.contains(&source) || self.blockers_this_turn.contains(&source)
+                self.attackers_this_turn.contains(&source)
+                    || self.blockers_this_turn.contains(&source)
             }
         }
     }

@@ -1144,9 +1144,9 @@ impl P {
             }
             Target::Spec(s) => matches!(s, S::Creature | S::CreatureOrPlaneswalker),
             // A card in a graveyard or in exile is "that card".
-            Target::CreatureOfSubtype(_) | Target::GraveyardCard { .. } | Target::ExileCard { .. } => {
-                true
-            }
+            Target::CreatureOfSubtype(_)
+            | Target::GraveyardCard { .. }
+            | Target::ExileCard { .. } => true,
             _ => false,
         }
     }
@@ -7769,6 +7769,19 @@ impl P {
         if self.eat_words(&["played", "land", "this", "turn"]) {
             return Ok(StaticCond::PlayedLandThisTurn);
         }
+        // `you control 3 creatures that share creature type`.
+        if self.at_words(&["you", "control"])
+            && matches!(self.peek_at(2), Some(Tok::Num(_)))
+            && (3..7)
+                .map(|k| self.word_at(k))
+                .eq(["creatures", "that", "share", "creature"].map(|w| Some(w.to_string())))
+            && self.word_at(7).as_deref() == Some("type")
+        {
+            self.pos += 2;
+            let n = self.number()?;
+            self.pos += 5;
+            return Ok(StaticCond::SharedCreatureType(n));
+        }
         if self.eat_words(&["full", "party"]) {
             return Ok(StaticCond::FullParty);
         }
@@ -11608,8 +11621,11 @@ impl P {
         if the != (verb == "had") || (verb == "had" && noun.is_none()) {
             return None;
         }
-        matches!(verb.as_str(), "is" | "isnt" | "was" | "wasnt" | "had")
-            .then_some((words + 1, noun, verb))
+        matches!(verb.as_str(), "is" | "isnt" | "was" | "wasnt" | "had").then_some((
+            words + 1,
+            noun,
+            verb,
+        ))
     }
 
     /// `if it is Spider` ("If it's a Spider"), `if that land is Mountain`
@@ -11636,7 +11652,8 @@ impl P {
                     ..filter.clone()
                 } != Filter::default())
         {
-            return self.fail("`had` takes `with power`, `with toughness` or `with mana value` only");
+            return self
+                .fail("`had` takes `with power`, `with toughness` or `with mana value` only");
         }
         // `if it is Saga spell` (wording only).
         let spell = self.eat_word("spell");
@@ -19792,8 +19809,8 @@ impl P {
                         InsteadWording::Trail
                     };
                     // Not `otherwise onto battlefield` (below).
-                    let otherwise = self.word_at(1).as_deref() != Some("onto")
-                        && self.eat_word("otherwise");
+                    let otherwise =
+                        self.word_at(1).as_deref() != Some("onto") && self.eat_word("otherwise");
                     let end = self.eat_word("end");
                     let rest = self.eat_word("rest");
                     let count = if self.eat_word("count") {
@@ -29750,7 +29767,8 @@ impl P {
                     f.enters_under = true;
                     Ok(Trigger::Enters(TriggerObj::Filter(f)))
                 }
-                _ => self.fail("`enters under opponent's control` takes a filter without a controller"),
+                _ => self
+                    .fail("`enters under opponent's control` takes a filter without a controller"),
             },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {

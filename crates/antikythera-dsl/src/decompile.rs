@@ -1092,6 +1092,7 @@ impl Decompiler<'_> {
                 StaticCondition::Saddled => StaticCond::NotSaddled,
                 _ => StaticCond::Not(Box::new(self.static_cond(a))),
             },
+            StaticCondition::SharedCreatureType(n) => StaticCond::SharedCreatureType(*n),
             StaticCondition::ThatPlayer(c) => StaticCond::ThatPlayer {
                 cond: Box::new(self.static_cond(c)),
                 they: false,

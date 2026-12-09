@@ -4636,6 +4636,11 @@ pub enum StaticCondition {
     /// didn't cast a creature spell this turn", Predatory Advantage).
     /// Judged where it is read; without such a player it doesn't hold.
     ThatPlayer(Box<StaticCondition>),
+    /// "you control three or more creatures that share a creature type"
+    /// (Littjara Kinseekers; CR 205.3m, a changeling has every creature
+    /// type): some creature type at least `n` of your creatures have.
+    /// Judged where it is read.
+    SharedCreatureType(u32),
     /// You could cast a sorcery now (CR 307.1: your main phase, the stack
     /// empty but for the source): "You may cast this spell as though it had
     /// flash if you pay {2} more to cast it" is flash and {2} more while

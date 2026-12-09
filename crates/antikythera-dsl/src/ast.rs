@@ -4877,6 +4877,10 @@ pub enum StaticCond {
     /// `full party`: "you have a full party" (CR 700.8: four creatures in
     /// your party). Judged where it is read; not in a static ability.
     FullParty,
+    /// `you control 3 creatures that share creature type`: "you control
+    /// three or more creatures that share a creature type" (Littjara
+    /// Kinseekers).
+    SharedCreatureType(u32),
     /// `you have less life than opponent`, `you control fewer creatures
     /// than opponent`, `you have fewer cards in hand than opponent`:
     /// `OpponentHasMore` worded from your side ("you have less life than
@@ -5584,6 +5588,7 @@ pub enum InsteadCond {
 /// the revealed cards into your hand."). `end` prints the sentence after
 /// the one about the rest, `rest` repeats "and the rest ..." in it.
 #[derive(Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct DigAlt {
     pub cond: InsteadCond,
     /// `Lead`, `Trail`, or `After` (written `lead`, nothing, `after`).
@@ -10544,7 +10549,10 @@ pub fn that_player_cond(c: &StaticCond) -> bool {
     match c {
         StaticCond::YouControl { .. } | StaticCond::HandExactly(_) => true,
         StaticCond::Or(a, b) => {
-            matches!((&**a, &**b), (StaticCond::HandExactly(_), StaticCond::HandExactly(_)))
+            matches!(
+                (&**a, &**b),
+                (StaticCond::HandExactly(_), StaticCond::HandExactly(_))
+            )
         }
         StaticCond::Not(a) => matches!(
             &**a,
