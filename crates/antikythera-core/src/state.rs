@@ -4563,8 +4563,11 @@ impl GameState {
 
     /// The chosen-name bans in force ("Spells with the chosen name can't
     /// be cast.", "Activated abilities of sources with the chosen name
-    /// can't be activated ..."): each with the name's definition.
-    fn name_bans(&self) -> impl Iterator<Item = (crate::card::NameBan, crate::card::CardRef)> + '_ {
+    /// can't be activated ..."): each with the name's definition and the
+    /// source's controller.
+    fn name_bans(
+        &self,
+    ) -> impl Iterator<Item = (crate::card::NameBan, crate::card::CardRef, PlayerId)> + '_ {
         self.battlefield
             .iter()
             .filter(|id| {
@@ -4576,6 +4579,7 @@ impl GameState {
             .filter_map(move |id| {
                 let o = &self.objects[*id];
                 let name = o.chosen.card_ref()?;
+                let ctl = o.controller;
                 Some(
                     self.pool
                         .get(o.def)
@@ -4585,7 +4589,7 @@ impl GameState {
                             crate::card::AbilityDef::PlayerStatic {
                                 kind: crate::card::PlayerStaticKind::ChosenName(ban),
                                 ..
-                            } => Some((*ban, name)),
+                            } => Some((*ban, name, ctl)),
                             _ => None,
                         }),
                 )
@@ -4600,8 +4604,10 @@ impl GameState {
     pub fn name_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
         let name = &self.pool.get(def).name;
         (self.player_static_sources > 0
-            && self.name_bans().any(|(ban, d)| {
-                ban == crate::card::NameBan::Cast && self.pool.get(d).name == *name
+            && self.name_bans().any(|(ban, d, ctl)| {
+                (ban == crate::card::NameBan::Cast
+                    || (ban == crate::card::NameBan::CastOpponents && ctl != p))
+                    && self.pool.get(d).name == *name
             }))
             || self
                 .name_rules
@@ -4745,11 +4751,11 @@ impl GameState {
                 return false;
             };
             let name = &self.pool.get(o.def).name;
-            self.name_bans().any(|(ban, d)| {
+            self.name_bans().any(|(ban, d, _)| {
                 (match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
-                    crate::card::NameBan::Cast => false,
+                    crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
                 }) && self.pool.get(d).name == *name
             })
         }

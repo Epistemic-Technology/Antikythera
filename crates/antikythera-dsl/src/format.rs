@@ -5673,6 +5673,9 @@ impl Fmt {
                     ChooseAct::AnyGraveyardToBattlefield => format!(
                         "put {n} {f} {cs} from a graveyard onto battlefield under your control chosen"
                     ),
+                    ChooseAct::AnyGraveyardToBattlefieldTapped => format!(
+                        "put {n} {f} {cs} from a graveyard onto battlefield tapped under your control chosen"
+                    ),
                     ChooseAct::GraveyardToBattlefield {
                         tapped: false,
                         counter: None,
@@ -13634,6 +13637,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     antikythera_core::card::NameBan::Cast => "spells with chosen name can't be cast",
+                    antikythera_core::card::NameBan::CastOpponents => {
+                        "your opponents can't cast spells with chosen name"
+                    }
                     antikythera_core::card::NameBan::ActivateNonMana => {
                         "activated abilities of sources with chosen name can't be activated unless mana"
                     }
@@ -13814,6 +13820,18 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NotBasicLand) => {
             "card name except basic land".to_string()
         }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Artifact) => {
+            "artifact card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonartifactNonland) => {
+            "nonartifact nonland card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NoncreatureNonland) => {
+            "noncreature nonland card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
+            "nonbasic land card name".to_string()
+        }
         ChoiceKind::Parity => "odd or even".to_string(),
         ChoiceKind::Number {
             min: 0,
@@ -13821,6 +13839,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
+            "permanent type".to_string()
+        }
         ChoiceKind::CardType { only, .. } if !only.is_empty() => format!(
             "card type {}",
             only.iter()

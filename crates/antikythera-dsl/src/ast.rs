@@ -1360,6 +1360,17 @@ pub enum TargetNoun {
 /// A search's count meaning "any number of cards" (`search any number`).
 pub const ANY_NUMBER: u32 = u32::MAX;
 
+/// The permanent types (CR 110.4a), in `CardType` order: `choose
+/// permanent type` ("Choose a permanent type.").
+pub const PERMANENT_TYPES: [CardType; 6] = [
+    CardType::Artifact,
+    CardType::Battle,
+    CardType::Creature,
+    CardType::Enchantment,
+    CardType::Land,
+    CardType::Planeswalker,
+];
+
 /// A chosen act's count `one or more` ("you may exile one or more creature
 /// cards from your graveyard", Specter of Mortality): `ANY_NUMBER` with "up
 /// to", worded so (after "you may", choosing none is not doing it).

@@ -9466,6 +9466,10 @@ pub enum ChooseAct {
     /// your control" (Victor, Valgavoth's Seneschal): a card in any
     /// graveyard, not targeted.
     AnyGraveyardToBattlefield,
+    /// "you may put a land card from a graveyard onto the battlefield
+    /// tapped under your control" (Soul of Windgrace): as
+    /// `AnyGraveyardToBattlefield`, the card entering tapped.
+    AnyGraveyardToBattlefieldTapped,
     /// "put any number of creature cards from your hand onto the
     /// battlefield", "put a land card from your hand or graveyard onto the
     /// battlefield" (`graveyard`: cards in your graveyard too), "... with
@@ -9667,6 +9671,15 @@ pub enum NameKind {
     Creature,
     /// "Choose a card name other than a basic land card name."
     NotBasicLand,
+    /// "Choose an artifact card name." (Dispossess).
+    Artifact,
+    /// "Choose a nonartifact, nonland card name." (Lost Legacy).
+    NonartifactNonland,
+    /// "Choose a noncreature, nonland card name." (Council of the
+    /// Absolute).
+    NoncreatureNonland,
+    /// "Choose a nonbasic land card name." (Alpine Moon).
+    NonbasicLand,
     /// "Choose a land card name."
     Land,
 }
@@ -9676,6 +9689,9 @@ pub enum NameKind {
 pub enum NameBan {
     /// "Spells with the chosen name can't be cast."
     Cast,
+    /// "Your opponents can't cast spells with the chosen name." (Council
+    /// of the Absolute): only the source's controller's opponents.
+    CastOpponents,
     /// "Activated abilities of sources with the chosen name can't be
     /// activated unless they're mana abilities." (CR 605.1a).
     ActivateNonMana,

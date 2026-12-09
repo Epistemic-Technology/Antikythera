@@ -337,7 +337,7 @@ like the card; either half may still be cast alone.
 | `may look face-down`, `may look face-down opponents`, `may look top`, `may look top face-down` | "You may look at face-down creatures you don't control any time." ("... your opponents control ...", the same in a two-player game), "You may look at the top card of your library any time.", "You may look at the top card of your library and at face-down creatures you don't control any time." Information only (CR 401.2, 708.5): the controller's view shows those cards. |
 | `additional land`, `additional land 2`, `additional land each player`, `additional land as long as you control other Elf` | "You may play an additional land on each of your turns.", "You may play two additional lands on each of your turns.", "Each player may play an additional land on each of their turns.", "As long as you control another Elf, you may play an additional land on each of your turns." (CR 305.2): more land plays on its controller's turns (each player's own turns with `each player`), while the condition holds. The effect `play additional land this turn` ("You may play an additional land this turn.") and `play 2 additional land this turn` ("You may play up to two additional lands this turn.") add plays for the rest of the turn. |
 | `as this enters choose number between 1 and 10`, `as this enters choose number`; `ban casting noncreature with mana value equal chosen number` | "As Talion enters, choose a number between 1 and 10." / "As this creature enters, choose a number." (any number: 0 to 20 are offered; `choose "3"` in scenarios). The filter qualifiers `with mana value equal chosen number` ("with mana value equal to the chosen number") and `with mana value or power or toughness equal chosen number` ("with mana value, power, or toughness equal to the chosen number": any of the three) read the source's choice; unfilled, they match nothing. `ban casting <filter>`: "Noncreature spells with mana value equal to the chosen number can't be cast." (Sanctum Prelate, CR 601.2): no player is offered casting a matching spell, judged from the card's printed characteristics (X as 0). In a cast trigger: `whenever an opponent casts with mana value or power or toughness equal chosen number spell` ("Whenever an opponent casts a spell with mana value, power, or toughness equal to the chosen number", Talion). |
-| `as this enters choose card name`, `as this enters choose nonland card name`; `spells with chosen name can't be cast`, `activated abilities of sources with chosen name can't be activated [unless mana]` | "As this artifact enters, choose a [nonland] card name." (CR 201.3): the names offered are those of the cards in the game (any zone, either player's, the entering card's own included), in name order (`choose "Lightning Bolt"` in scenarios), since naming a card not in the game changes nothing. "Spells with the chosen name can't be cast." (Meddling Mage, Nevermore): no player is offered casting a spell of that name. "Activated abilities of sources with the chosen name can't be activated [unless they're mana abilities]." (Pithing Needle, Phyrexian Revoker): in any zone, and without `unless mana` not even its mana abilities to pay costs (Voidstone Gargoyle). `as this enters look at opponent's hand then choose card name`: "As this artifact enters, look at an opponent's hand, then choose any card name." (Sorcerous Spyglass): the next player's hand is revealed before the choice. |
+| `as this enters choose card name`, `as this enters choose nonland card name`; `spells with chosen name can't be cast`, `activated abilities of sources with chosen name can't be activated [unless mana]` | "As this artifact enters, choose a [nonland] card name." (CR 201.3): the names offered are those of the cards in the game (any zone, either player's, the entering card's own included), in name order (`choose "Lightning Bolt"` in scenarios), since naming a card not in the game changes nothing. "Spells with the chosen name can't be cast." (Meddling Mage, Nevermore): no player is offered casting a spell of that name. "Activated abilities of sources with the chosen name can't be activated [unless they're mana abilities]." (Pithing Needle, Phyrexian Revoker): in any zone, and without `unless mana` not even its mana abilities to pay costs (Voidstone Gargoyle). `as this enters look at opponent's hand then choose card name`: "As this artifact enters, look at an opponent's hand, then choose any card name." (Sorcerous Spyglass): the next player's hand is revealed before the choice. Other kinds of name, as it enters or as an effect resolves: `artifact card name` ("an artifact card name", Dispossess), `nonartifact nonland card name` ("a nonartifact, nonland card name", Lost Legacy), `noncreature nonland card name` ("a noncreature, nonland card name", Council of the Absolute), `nonbasic land card name` ("a nonbasic land card name"): only the names of such cards are offered. `your opponents can't cast spells with chosen name` ("Your opponents can't cast spells with the chosen name.", Council of the Absolute): the ban spares the source's controller. After `choose artifact card name`, the search `exile any number with chosen name from zones of target opponent` prints "with the chosen name" (Dispossess). |
 | `each player can't cast more than one spell each turn`, `you can't ...`, `opponents can't ...`, `enchanted player can't ...` | "Each player can't cast more than one spell each turn." ("You can't ...", "Your opponents can't ...", "Enchanted player can't ...": a Curse's player; CR 101.2): once one of those players has cast a spell this turn, no other spell of theirs is offered, by any permission (an effect's "you may cast it" included). Copies aren't cast. Lands may still be played. |
 | `each player can't draw more than one card each turn`, `opponents can't draw more than one card each turn` | "Each player can't draw more than one card each turn." ("Each opponent can't ..."): a draw after the player's first this turn doesn't happen (nor any replacement of it). |
 | `players can't draw cards`, `players can't draw cards or gain life` | "Players can't draw cards." (CR 121.1), "Players can't draw cards or gain life.": no draw happens (the draw step's included, and no draw is replaced, dredge included), and with `or gain life` no life is gained. The effects `players can't draw cards this turn` and `players can't draw cards or gain life this turn` do the same until end of turn. |
@@ -1582,7 +1582,10 @@ as it is or as it last existed (CR 608.2h): "If it's a Spider, put a
 sentence, `draw 1 card if it was attacking` prints "draw a card if it was
 attacking"; `otherwise, ...` may follow either (Garna, Bloodfist of Keld).
 After a reveal or a look at the top card, `if it is ...` is about that
-card instead.
+card instead; so after `you reveals 1 card at random from hand` (printed
+"reveal a card at random from your hand"). `if that card is with chosen
+name card, ...` prints "If that card has the chosen name, ..." (Diviner's
+Lockbox, Magus of the Scroll: the name chosen earlier in the ability).
 Trigger `whenever you draw your second card each turn` (or `an opponent
 draws their second card each turn`); `card in a turn` prints "When you
 draw your third card in a turn".
@@ -6001,7 +6004,13 @@ do` then sees:
 - `put 1 creature card from a graveyard onto battlefield under your
   control chosen` ("put a creature card from a graveyard onto the
   battlefield under your control", Victor, Valgavoth's Seneschal): a card
-  in any graveyard, not targeted, under the controller's control
+  in any graveyard, not targeted, under the controller's control; `that
+  token` after it is the permanent it became ("It gains haste until end of
+  turn.", Entering); more than one prints "from graveyards" ("Put up to
+  two creature cards from graveyards onto the battlefield under your
+  control.", Liliana, the Necromancer); `... onto battlefield tapped under
+  your control chosen` ("... onto the battlefield tapped under your
+  control", Soul of Windgrace) enters tapped
 - `return 1 creature card from your graveyard to battlefield chosen`
   ("return a creature card from your graveyard to the battlefield"; `to
   battlefield tapped`: "... to the battlefield tapped"), under its owner's
@@ -6259,7 +6268,13 @@ gains vigilance and trample until end of turn." (Season of Gathering).
 enchantment.", Season of Gathering) chooses one of those card types as the
 effect resolves (CR 608.2d; scenarios: `choose "1"` for the first), for
 `of chosen type` after it ("Destroy all permanents of the chosen type.");
-`choose card type` offers every card type.
+`choose card type` offers every card type; `choose permanent type`
+("Choose a permanent type.", Creeping Renaissance) artifact, battle,
+creature, enchantment, land, and planeswalker (CR 110.4a), in that order.
+`choose card type then dig 4 reveal take all of chosen type card rest
+graveyard` prints "Choose a card type, then reveal the top four cards of
+your library. Put all cards of the chosen type revealed this way into your
+hand and the rest into your graveyard." (Vigean Intuition).
 Two checks joined by "or": `either if that target 1 is with power 2 or
 less, if you control other Lizard, <sentence>` prints "If that creature's
 power is 2 or less or if you control another Lizard, ..." (Reptilian

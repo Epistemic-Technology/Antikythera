@@ -1313,6 +1313,16 @@ impl P {
             };
             return Ok(ChoiceKind::Color { except });
         }
+        // `permanent type` ("Choose a permanent type.", Creeping
+        // Renaissance; CR 110.4a): artifact, battle, creature,
+        // enchantment, land, or planeswalker.
+        if self.eat_words(&["permanent", "type"]) {
+            return Ok(ChoiceKind::CardType {
+                except: None,
+                look: false,
+                only: crate::ast::PERMANENT_TYPES.to_vec(),
+            });
+        }
         // `card type except creature` (CR 205.2a).
         if self.eat_words(&["card", "type"]) {
             let except = if self.eat_word("except") {
@@ -1412,6 +1422,28 @@ impl P {
             return Ok(ChoiceKind::CardNameOf(
                 antikythera_core::card::NameKind::Land,
             ));
+        }
+        for (words, kind) in [
+            (
+                &["artifact", "card", "name"][..],
+                antikythera_core::card::NameKind::Artifact,
+            ),
+            (
+                &["nonartifact", "nonland", "card", "name"][..],
+                antikythera_core::card::NameKind::NonartifactNonland,
+            ),
+            (
+                &["noncreature", "nonland", "card", "name"][..],
+                antikythera_core::card::NameKind::NoncreatureNonland,
+            ),
+            (
+                &["nonbasic", "land", "card", "name"][..],
+                antikythera_core::card::NameKind::NonbasicLand,
+            ),
+        ] {
+            if self.eat_words(words) {
+                return Ok(ChoiceKind::CardNameOf(kind));
+            }
         }
         if self.eat_words(&["nonland", "card", "name"]) {
             return Ok(ChoiceKind::CardName {
@@ -3212,6 +3244,16 @@ impl P {
                 self.expect_words(&["mana", "on", "x"])?;
                 self.end_stmt()?;
                 Ok(Ability::XManaColor(c))
+            }
+            "your"
+                if self.at_words(&[
+                    "your", "opponents", "can't", "cast", "spells", "with", "chosen", "name",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ChosenName(
+                    antikythera_core::card::NameBan::CastOpponents,
+                ))
             }
             "spells"
                 if self.at_words(&["spells", "with", "chosen", "name", "can't", "be", "cast"]) =>
@@ -14014,6 +14056,9 @@ impl P {
             {
                 self.pos += 1;
                 self.expect_words(&["card", "at", "random", "from", "hand"])?;
+                // `if that card is with chosen name card, ...` after it
+                // (Magus of the Scroll): the card revealed.
+                self.revealed = true;
                 Ok(Effect::RevealRandom { who: subject })
             }
             // "Target player reveals three cards from their hand and you
@@ -16319,6 +16364,31 @@ impl P {
                 self.pos += 8;
                 (ChooseAct::AnyGraveyardToBattlefield, f)
             }
+            // `put 1 land card from a graveyard onto battlefield tapped
+            // under your control chosen` (Soul of Windgrace).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "from",
+                            "a",
+                            "graveyard",
+                            "onto",
+                            "battlefield",
+                            "tapped",
+                            "under",
+                            "your",
+                            "control",
+                        ]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 9;
+                (ChooseAct::AnyGraveyardToBattlefieldTapped, f)
+            }
             // `put any number creature card from hand onto battlefield
             // chosen`, `put 1 land card from hand or graveyard onto
             // battlefield tapped chosen`.
@@ -17312,8 +17382,13 @@ impl P {
                     || self.at_words(&["odd", "or", "even"])
                     || self.at_words(&["card", "name"])
                     || self.at_words(&["card", "type"])
+                    || self.at_words(&["permanent", "type"])
                     || self.at_word("number")
-                    || self.at_words(&["nonland", "card", "name"]) =>
+                    || self.at_words(&["nonland", "card", "name"])
+                    || self.at_words(&["artifact", "card", "name"])
+                    || self.at_words(&["nonartifact", "nonland", "card", "name"])
+                    || self.at_words(&["noncreature", "nonland", "card", "name"])
+                    || self.at_words(&["nonbasic", "land", "card", "name"]) =>
             {
                 let kind = self.choice_kind(false)?;
                 // `choose land card name for this`: the choice is the

@@ -2754,7 +2754,9 @@ impl GameState {
             // player's graveyard" (Hama, the Bloodbender): the graveyard of
             // the player the filter's `that_player` names, none if that
             // player is gone (an illegal target, CR 608.2b).
-            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => {
+            ChooseAct::ExileFromAnyGraveyard
+            | ChooseAct::AnyGraveyardToBattlefield
+            | ChooseAct::AnyGraveyardToBattlefieldTapped => {
                 let that = if filter.that_player.is_some() {
                     self.that_player_in(filter, ctx)
                 } else {
@@ -3319,6 +3321,7 @@ impl GameState {
                 ChooseAct::MilledToBattlefield
                 | ChooseAct::GraveyardToBattlefield { .. }
                 | ChooseAct::AnyGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefieldTapped
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::ThisWayToBattlefield { .. }
@@ -3330,13 +3333,15 @@ impl GameState {
                         | ChooseAct::HandToBattlefield {
                             tapped, counter, ..
                         } => (tapped, counter),
+                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None),
                         _ => (false, None),
                     };
                     // "under your control": a card from another graveyard.
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
                         | ChooseAct::ExiledThisWayToBattlefield
-                        | ChooseAct::AnyGraveyardToBattlefield => p,
+                        | ChooseAct::AnyGraveyardToBattlefield
+                        | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
                         _ => self.objects[id].owner,
                     };
                     let new = self.put_onto_battlefield_with(
@@ -14958,6 +14963,16 @@ impl GameState {
                     ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
                     ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
                         !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => d.types.contains(crate::card::CardType::Artifact),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NonartifactNonland) => {
+                        !d.types.contains(crate::card::CardType::Artifact) && !d.is_land()
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NoncreatureNonland) => {
+                        !d.is_creature() && !d.is_land()
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
+                        d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
                     }
                     _ => true,
                 };
