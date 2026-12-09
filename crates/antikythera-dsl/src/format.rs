@@ -9409,6 +9409,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             t => unreachable!("no per-object form of {t:?}"),
         },
         Trigger::State(c) => format!("when {}", static_cond(c)),
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_under => {
+            let g = Filter {
+                who: None,
+                enters_under: false,
+                ..f.clone()
+            };
+            format!("whenever {} enters under opponent's control", filter(&g))
+        }
         Trigger::Enters(o) => format!("whenever {} enters", trigger_obj(o)),
         Trigger::Dies(o) => format!("whenever {} dies", trigger_obj(o)),
         Trigger::PutInGraveyard {
@@ -11504,6 +11512,14 @@ fn static_cond(c: &StaticCond) -> String {
         }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
+        StaticCond::ThatPlayer { cond, they } => format!(
+            "for {} {}",
+            if *they { "them" } else { "that player" },
+            match &**cond {
+                StaticCond::Not(a) => format!("didn't {}", static_cond(a)),
+                c => static_cond(c),
+            }
+        ),
         StaticCond::FlashPay(n) => format!("pay {{{n}}} more"),
         StaticCond::FlashBehold => "behold cost".to_string(),
         StaticCond::OrIf(a, b) => format!("{} or if {}", static_cond(a), static_cond(b)),
@@ -11593,6 +11609,12 @@ fn static_cond(c: &StaticCond) -> String {
                 H::DealtDamage { combat: false } => format!("this {not}dealt damage"),
                 H::EnteredThisTurn => format!("this {not}entered this turn"),
                 H::AttackedThisCombat => format!("this {not}attacked this combat"),
+                H::DamagedOpponentThisTurn => {
+                    format!("this {not}dealt damage to opponent this turn")
+                }
+                H::AttackedOrBlockedThisTurn => {
+                    format!("this {not}attacked or blocked this turn")
+                }
             }
         }
         StaticCond::EarlyTurn => "early turn".to_string(),

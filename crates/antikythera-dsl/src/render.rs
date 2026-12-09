@@ -14711,6 +14711,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else if *f == Filter::this() {
                     // "Put this card from your hand onto the battlefield."
                     "this card".to_string()
+                } else if f.alt_article
+                    && let Some(alt) = &f.or
+                {
+                    // "a red creature card or an artifact creature card"
+                    // (Purphoros, Bronze-Blooded): each with its article.
+                    let mut main = f.clone();
+                    main.or = None;
+                    main.alt_article = false;
+                    format!(
+                        "{} or {}",
+                        with_article(&cards_phrase(&main, ctx.card, false)),
+                        with_article(&cards_phrase(alt, ctx.card, false))
+                    )
                 } else {
                     // "a creature card with mana value 3 or less".
                     with_article(&cards_phrase(f, ctx.card, false))
@@ -26705,6 +26718,19 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("whenever {} dies", trigger_subject(o, ctx))
         }
         Trigger::Enters(TriggerObj::This) => format!("when {} enters", this(ctx)),
+        // "Whenever a land enters under an opponent's control" (Tunnel
+        // Ignus).
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_under => {
+            let g = Filter {
+                who: None,
+                enters_under: false,
+                ..f.clone()
+            };
+            format!(
+                "whenever {} enters under an opponent's control",
+                trigger_filter_a(&g, ctx.card)
+            )
+        }
         Trigger::Enters(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
             format!("whenever {} enters", trigger_subject(o, ctx))
         }
@@ -31705,6 +31731,60 @@ fn works_from_graveyard(a: Option<&Ability>) -> bool {
 }
 
 #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per condition
+/// A condition of yours worded for "they" or "that player"
+/// (`StaticCond::ThatPlayer`): "they control two or more basic lands",
+/// "that player didn't cast a creature spell this turn", "that player had
+/// another land enter the battlefield under their control this turn".
+/// A number of cards in hand, "zero" for none ("you have exactly zero or
+/// seven cards in hand", The Biblioplex).
+fn hand_word(n: u32) -> String {
+    if n == 0 {
+        "zero".to_string()
+    } else {
+        number_word(n)
+    }
+}
+
+fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
+    let subj = if they { "they" } else { "that player" };
+    let (have, control) = if they {
+        ("have", "control")
+    } else {
+        ("has", "controls")
+    };
+    match c {
+        // "unless they have exactly three or exactly four cards in hand"
+        // (Skullcage).
+        StaticCond::Or(a, b)
+            if let (StaticCond::HandExactly(x), StaticCond::HandExactly(y)) = (&**a, &**b) =>
+        {
+            format!(
+                "{subj} {have} exactly {} or exactly {} cards in hand",
+                hand_word(*x),
+                hand_word(*y)
+            )
+        }
+        StaticCond::HandExactly(n) => {
+            format!("{subj} {have} exactly {} cards in hand", number_word(*n))
+        }
+        StaticCond::Not(a) => {
+            let t = static_cond_text(a, card);
+            let rest = t.strip_prefix("you've cast ").unwrap_or(&t);
+            format!("{subj} didn't cast {rest}")
+        }
+        _ => {
+            let t = static_cond_text(c, card).replace(" under your control", " under their control");
+            if let Some(r) = t.strip_prefix("you control ") {
+                format!("{subj} {control} {r}")
+            } else if let Some(r) = t.strip_prefix("you had ") {
+                format!("{subj} had {r}")
+            } else {
+                format!("{subj}: {t}")
+            }
+        }
+    }
+}
+
 fn static_cond_text(c: &StaticCond, card: &Card) -> String {
     let or_more = |n: u32| format!("{} or more", count_words(Num::N(n), "one"));
     match c {
@@ -33001,11 +33081,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 .map_or_else(String::new, |b| filter_a(&b.filter, card));
             format!("you behold {what} as an additional cost to cast it")
         }
+        // "you have exactly zero or seven cards in hand" (The Biblioplex).
+        StaticCond::Or(a, b)
+            if let (StaticCond::HandExactly(x), StaticCond::HandExactly(y)) = (&**a, &**b) =>
+        {
+            format!(
+                "you have exactly {} or {} cards in hand",
+                hand_word(*x),
+                hand_word(*y)
+            )
+        }
         StaticCond::Or(a, b) => format!(
             "{} or {}",
             static_cond_text(a, card),
             static_cond_text(b, card)
         ),
+        StaticCond::ThatPlayer { cond, they } => that_player_text(cond, *they, card),
         StaticCond::OrIf(a, b) => format!(
             "{} or if {}",
             static_cond_text(a, card),
@@ -33350,6 +33441,18 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     format!("{this} didn't enter the battlefield this turn")
                 }
                 (H::AttackedThisCombat, false) => format!("{this} attacked this combat"),
+                (H::DamagedOpponentThisTurn, false) => {
+                    format!("{this} dealt damage to an opponent this turn")
+                }
+                (H::DamagedOpponentThisTurn, true) => {
+                    format!("{this} didn't deal damage to an opponent this turn")
+                }
+                (H::AttackedOrBlockedThisTurn, false) => {
+                    format!("{this} attacked or blocked this turn")
+                }
+                (H::AttackedOrBlockedThisTurn, true) => {
+                    format!("{this} didn't attack or block this turn")
+                }
                 (H::AttackedThisCombat, true) => format!("{this} didn't attack this combat"),
             }
         }

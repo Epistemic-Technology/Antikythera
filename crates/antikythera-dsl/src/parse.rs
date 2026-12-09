@@ -7556,6 +7556,30 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // `for them you control 2 basic land`, `for that player didn't cast
+        // creature spell this turn`: a condition of yours judged for that
+        // player.
+        if self.at_words(&["for", "them"]) || self.at_words(&["for", "that", "player"]) {
+            let they = self.word_at(1).as_deref() == Some("them");
+            self.pos += if they { 2 } else { 3 };
+            let cond = if self.eat_word("didn't") {
+                if !self.at_word("cast") {
+                    return self.fail("expected `didn't cast <filter> spell this turn`");
+                }
+                StaticCond::Not(Box::new(self.static_cond_one()?))
+            } else {
+                self.static_cond_one()?
+            };
+            if !crate::ast::that_player_cond(&cond) {
+                return self.fail(
+                    "`for them` takes `you control ...`, `hand exactly N your` (or two joined by `either ... else`), `didn't cast <filter> spell this turn`, or `had another <filter> enter this turn`",
+                );
+            }
+            return Ok(StaticCond::ThatPlayer {
+                cond: Box::new(cond),
+                they,
+            });
+        }
         // "If you won" after "Whenever you clash" (CR 701.23).
         if self.at_words(&["you", "won"]) && matches!(self.peek_at(2), Some(Tok::Comma)) {
             self.pos += 2;
@@ -7831,7 +7855,15 @@ impl P {
             use antikythera_core::card::SourceHistory as H;
             let not = self.word_at(1).as_deref() == Some("not");
             let k = 1 + usize::from(not);
-            let forms: [(&[&str], H); 6] = [
+            let forms: [(&[&str], H); 8] = [
+                (
+                    &["dealt", "damage", "to", "opponent", "this", "turn"],
+                    H::DamagedOpponentThisTurn,
+                ),
+                (
+                    &["attacked", "or", "blocked", "this", "turn"],
+                    H::AttackedOrBlockedThisTurn,
+                ),
                 (
                     &["plus", "counters", "put", "this", "turn"],
                     H::CountersPut { plus: true },
@@ -29673,6 +29705,16 @@ impl P {
     fn trigger_verb(&mut self, obj: TriggerObj, whenever: bool) -> R<Trigger> {
         let w = self.word()?;
         match w.as_str() {
+            // `whenever land enters under opponent's control`.
+            "enters" if self.at_words(&["under", "opponent's", "control"]) => match obj {
+                TriggerObj::Filter(mut f) if f.who.is_none() => {
+                    self.pos += 3;
+                    f.who = Some(Who::Opponents);
+                    f.enters_under = true;
+                    Ok(Trigger::Enters(TriggerObj::Filter(f)))
+                }
+                _ => self.fail("`enters under opponent's control` takes a filter without a controller"),
+            },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;

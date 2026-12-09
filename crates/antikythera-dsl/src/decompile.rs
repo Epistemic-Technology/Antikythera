@@ -474,6 +474,7 @@ impl Decompiler<'_> {
             entered_long: false,
             put_there_anywhere: false,
             each: false,
+            enters_under: false,
             status: f.status,
             counter_many: false,
             counter_some: false,
@@ -1090,6 +1091,10 @@ impl Decompiler<'_> {
                 },
                 StaticCondition::Saddled => StaticCond::NotSaddled,
                 _ => StaticCond::Not(Box::new(self.static_cond(a))),
+            },
+            StaticCondition::ThatPlayer(c) => StaticCond::ThatPlayer {
+                cond: Box::new(self.static_cond(c)),
+                they: false,
             },
             StaticCondition::Or(a, b)
                 if **a == StaticCondition::happened(TurnEvent::Scried, TurnWho::You)

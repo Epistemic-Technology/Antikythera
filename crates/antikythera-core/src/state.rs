@@ -7346,6 +7346,9 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            // "unless they control two or more basic lands": the
+            // condition as that player's.
+            C::ThatPlayer(c) => that.is_some_and(|p| self.condition_for(c, p, source, trigger_obj)),
             C::ThatLife { n, cmp } => that.is_some_and(|p| cmp.holds(self.player(p).life, *n)),
             C::PlayerMoreHand(who) => self.hand_player_any(*who, you, source, that, |p| {
                 self.player(p).hand.len() > self.player(you).hand.len()
@@ -8160,6 +8163,13 @@ impl GameState {
                 c.attacker(source).is_some()
                     || (c.left.contains(&source) && self.attackers_this_turn.contains(&source))
             }),
+            H::DamagedOpponentThisTurn => self
+                .damaged_players_this_turn
+                .iter()
+                .any(|&(o, p)| o == source && p != you),
+            H::AttackedOrBlockedThisTurn => {
+                self.attackers_this_turn.contains(&source) || self.blockers_this_turn.contains(&source)
+            }
         }
     }
 

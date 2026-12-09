@@ -3547,6 +3547,23 @@ impl Compiler<'_> {
                 at_least: *at_least,
             },
             StaticCond::Not(a) => StaticCondition::Not(Box::new(self.static_cond(a))),
+            StaticCond::ThatPlayer { cond, .. } => {
+                let inner = match &**cond {
+                    // "if that player had another land enter the
+                    // battlefield under their control this turn" (Tunnel
+                    // Ignus, on that land entering): two or more, the
+                    // triggering land one of them.
+                    StaticCond::EnteredWith { filter, .. } => {
+                        let f = Filter {
+                            relation: antikythera_core::card::Relation::Any,
+                            ..filter.clone()
+                        };
+                        listed(TurnEvent::Entered, self.filter(&f), 2, false)
+                    }
+                    c => self.static_cond(c),
+                };
+                StaticCondition::ThatPlayer(Box::new(inner))
+            }
             StaticCond::RingBearer { this, not } => {
                 let c = StaticCondition::RingBearer { source: *this };
                 if *not {
@@ -3754,7 +3771,10 @@ impl Compiler<'_> {
                 match what {
                     H::CountersPut { .. } => self.pool.note_history(CardPool::HISTORY_COUNTERS),
                     H::DealtDamage { .. } => self.pool.note_history(CardPool::HISTORY_DAMAGE),
-                    H::EnteredThisTurn | H::AttackedThisCombat => {}
+                    H::EnteredThisTurn
+                    | H::AttackedThisCombat
+                    | H::DamagedOpponentThisTurn
+                    | H::AttackedOrBlockedThisTurn => {}
                 }
                 let c = StaticCondition::SourceHistory(*what);
                 if *not {
@@ -12159,6 +12179,11 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::NotTheirTurn => {
             Some("\"it's not their turn\" has no \"they\" in a static ability")
         }
+        StaticCondition::ThatPlayer(_) => Some("\"that player\" has no player in a static ability"),
+        StaticCondition::SourceHistory(
+            antikythera_core::card::SourceHistory::DamagedOpponentThisTurn
+            | antikythera_core::card::SourceHistory::AttackedOrBlockedThisTurn,
+        ) => Some("this turn's attacks, blocks and damage are judged where they are read, not by a static ability"),
         StaticCondition::Attacking { .. } => Some(
             "\"a creature is attacking\" is judged by effects and triggers, not by a static ability",
         ),
