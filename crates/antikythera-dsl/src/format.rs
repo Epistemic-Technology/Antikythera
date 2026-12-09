@@ -597,6 +597,7 @@ impl Fmt {
             Recipient::Attached => "attached".to_string(),
             Recipient::AttachedController => "controller of enchanted".to_string(),
             Recipient::ChosenPlayer => "chosen player".to_string(),
+            Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
             Recipient::ExiledCard => "exiled card".to_string(),
             Recipient::ExiledCardOwner => "exiled card owner".to_string(),
@@ -5125,6 +5126,10 @@ impl Fmt {
                 "{} gains protection from chosen color",
                 self.recipient(*to, t)
             ),
+            Effect::ProtectionOfControllersChoice { to } => format!(
+                "{} gains protection from color of its controller's choice",
+                self.recipient(*to, t)
+            ),
             Effect::BecomeChosen {
                 to,
                 indefinite: true,
@@ -8060,6 +8065,9 @@ fn filter_one(f: &Filter) -> String {
         }
         Some(_) if f.they_control => words.push("they control".to_string()),
         Some(antikythera_core::card::ThatPlayer::Acting) => words.push("they control".to_string()),
+        Some(antikythera_core::card::ThatPlayer::Chosen) => {
+            words.push("chosen player controls".to_string());
+        }
         Some(antikythera_core::card::ThatPlayer::Triggering) => {
             words.push("that player controls".to_string());
         }
@@ -13876,6 +13884,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         },
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
+        ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
     }
 }
 

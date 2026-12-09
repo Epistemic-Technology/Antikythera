@@ -8588,7 +8588,7 @@ impl GameState {
                     .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
                 _ => None,
             },
-            ThatPlayer::Acting | ThatPlayer::Targets => None,
+            ThatPlayer::Acting | ThatPlayer::Targets | ThatPlayer::Chosen => None,
         };
         let Some(player) = player else {
             return true;

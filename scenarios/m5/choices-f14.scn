@@ -534,3 +534,74 @@ scenario "The Rack: no damage with three or more cards, none at your own upkeep"
   assert life B 20
   assert life A 20
 }
+
+# "As this creature enters, choose an opponent. This creature enters with a
+# -1/-1 counter on it for each creature that player controls."
+scenario "Canker Abomination: a -1/-1 counter for each creature the opponent controls" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Canker Abomination"
+  turn 1 A: cast "Canker Abomination"
+  run_to turn 1 postcombat_main
+  assert counters "Canker Abomination" -1/-1 2
+  assert power "Canker Abomination" 4
+}
+
+# "Target creature gains protection from the color of its controller's
+# choice until end of turn." ({Q}: untap it as a cost.)
+scenario "Pale Wayfarer: your creature, your choice of color" {
+  battlefield A: "Pale Wayfarer" tapped, 4 "Plains", "Mountain", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pale Wayfarer" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert untapped "Pale Wayfarer"
+}
+
+scenario "Pale Wayfarer: an opponent's creature, the opponent chooses" {
+  battlefield A: "Pale Wayfarer" tapped, 4 "Plains", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pale Wayfarer" targeting "Hill Giant"
+  turn 1 B: choose white
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+# "As this creature enters, choose another creature you control. Sacrifice
+# this creature: The chosen creature gains indestructible until end of
+# turn."
+scenario "Dauntless Bodyguard: the chosen creature survives lethal damage" {
+  battlefield A: "Plains", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Dauntless Bodyguard", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dauntless Bodyguard"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Dauntless Bodyguard"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Dauntless Bodyguard"
+}
+
+scenario "Dauntless Bodyguard: a creature not chosen isn't protected" {
+  battlefield A: "Plains", "Mountain", "Grizzly Bears", "Hill Giant"
+  hand A: "Dauntless Bodyguard", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dauntless Bodyguard"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Dauntless Bodyguard"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

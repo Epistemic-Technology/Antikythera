@@ -1418,6 +1418,10 @@ pub enum ThatPlayer {
     /// the creatures they control"; `ThisWayLog::acting`). Judged for an
     /// effect's counts; nothing matches outside such an effect.
     Acting,
+    /// The player the source chose as it entered (`Chosen::Player`: "for
+    /// each creature that player controls", Canker Abomination). Judged
+    /// for an effect's groups and counts.
+    Chosen,
 }
 
 /// How an object a filter matches must be in combat with the source.
@@ -6038,6 +6042,10 @@ pub enum Recipient {
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,
+    /// "the chosen creature" (Dauntless Bodyguard): the permanent the
+    /// source chose as it entered (`ChoiceKind::OtherCreatureYouControl`),
+    /// while it is still that object on the battlefield.
+    ChosenLinked,
     /// Each creature blocking the triggering object, or else the source
     /// ("each creature blocking it").
     BlockingIt,
@@ -7233,6 +7241,12 @@ pub enum Effect {
     /// "Creatures you control gain protection from the chosen color until
     /// end of turn": the color chosen earlier in the resolution.
     ProtectionFromChosen {
+        to: Recipient,
+    },
+    /// "Target creature gains protection from the color of its
+    /// controller's choice until end of turn." (Pale Wayfarer, CR
+    /// 608.2d): each recipient's controller chooses as it resolves.
+    ProtectionOfControllersChoice {
         to: Recipient,
     },
     /// "Until end of turn, Mondo Gecko becomes the color of your choice and
@@ -9144,6 +9158,7 @@ impl Effect {
                 | Effect::Soulbond { .. }
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
+                | Effect::ProtectionOfControllersChoice { .. }
                 | Effect::Choose(_)
                 | Effect::ChooseKept(_)
                 | Effect::FromOutside { .. }
@@ -9632,6 +9647,12 @@ pub enum ChoiceKind {
     /// "choose a player", "choose an opponent" (`opponent`): `Chosen::
     /// Player`, for "the chosen player" (Stuffy Doll, Nyxathid, The Rack).
     Player { opponent: bool },
+    /// "As this creature enters, choose another creature you control."
+    /// (Dauntless Bodyguard, CR 614.12): a permanent, not a `Chosen`
+    /// value; as the permanent enters its controller chooses one of the
+    /// other creatures they control, kept in `GameState::chosen_links`
+    /// for "the chosen creature" (`Recipient::ChosenLinked`).
+    OtherCreatureYouControl,
 }
 
 /// How many cards with the chosen name `Effect::ExileChosenName` finds.

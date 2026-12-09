@@ -9958,7 +9958,8 @@ impl GameState {
                     crate::card::ThatPlayer::Target(_)
                     | crate::card::ThatPlayer::TargetOrController { .. }
                     | crate::card::ThatPlayer::Acting
-                    | crate::card::ThatPlayer::Targets,
+                    | crate::card::ThatPlayer::Targets
+                    | crate::card::ThatPlayer::Chosen,
                 ) => true,
                 Some(crate::card::ThatPlayer::Triggering) => {
                     matches!(s, TargetSpec::UpTo(_))
@@ -14929,6 +14930,9 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));
             }
+            // A permanent, chosen once the permanent has entered
+            // (`GameState::chosen_links`).
+            ChoiceKind::OtherCreatureYouControl => return Chosen::None,
             // "choose a player", "choose an opponent" (`choose "player B"`
             // in a scenario): with two players, an opponent is forced.
             ChoiceKind::Player { opponent } => {
@@ -15778,6 +15782,22 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // "the chosen creature" (Dauntless Bodyguard): what the source
+            // chose as it entered, still that permanent.
+            Recipient::ChosenLinked => {
+                if let Some(&(_, id)) = self
+                    .chosen_links
+                    .iter()
+                    .rev()
+                    .find(|(s, _)| *s == ctx.source)
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    out.push(Target::Object(id));
+                }
+            }
             // "the chosen player": the source's choice, as it last existed.
             Recipient::ChosenPlayer => {
                 let chosen = match self.objects.get(ctx.source) {
@@ -16269,6 +16289,19 @@ impl GameState {
         match rel {
             ThatPlayer::Triggering => ctx.trigger_player.map(Some),
             ThatPlayer::Acting => self.acting().map(Some),
+            // "for each creature that player controls" after "choose an
+            // opponent" (Canker Abomination): the entering object's choice.
+            ThatPlayer::Chosen => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                chosen.player().map(Some)
+            }
             // Counted against each target (`CountExpr::Permanents`).
             ThatPlayer::Targets => Some(None),
             ThatPlayer::Target(n) => match target(n)? {
@@ -21060,6 +21093,23 @@ impl GameState {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    }
+                }
+            }
+            Effect::ProtectionOfControllersChoice { to } => {
+                let def = self.source_def(ctx);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let who = self.objects[id].controller;
+                    if let Chosen::Color(c) =
+                        self.choose_kind(who, ChoiceKind::Color { except: None }, def)
+                    {
+                        let part = Modification::AddKeywords(KeywordSet::of([
+                            Keyword::protection_from(c),
+                        ]));
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part]);
                     }
                 }
             }

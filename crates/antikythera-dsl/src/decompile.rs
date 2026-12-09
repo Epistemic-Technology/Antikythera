@@ -1343,6 +1343,7 @@ impl Decompiler<'_> {
             CoreRecipient::Attached => Recipient::Attached,
             CoreRecipient::AttachedController => Recipient::AttachedController,
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
+            CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,
             CoreRecipient::ExiledCard => Recipient::ExiledCard,
             CoreRecipient::ExiledCardOwner => Recipient::ExiledCardOwner,
@@ -2373,6 +2374,9 @@ impl Decompiler<'_> {
                 indefinite: *indefinite,
             },
             CoreEffect::ProtectionFromChosen { to } => Effect::ProtectionFromChosen { to: r(*to) },
+            CoreEffect::ProtectionOfControllersChoice { to } => {
+                Effect::ProtectionOfControllersChoice { to: r(*to) }
+            }
             CoreEffect::OfChoice {
                 to,
                 kind,
@@ -4790,6 +4794,7 @@ impl Decompiler<'_> {
                 only: only.iter().collect(),
             },
             CoreChoiceKind::Player { opponent } => ChoiceKind::Player { opponent },
+            CoreChoiceKind::OtherCreatureYouControl => ChoiceKind::OtherCreatureYouControl,
         }
     }
 }

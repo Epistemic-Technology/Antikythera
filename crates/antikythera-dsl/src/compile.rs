@@ -4688,6 +4688,7 @@ impl Compiler<'_> {
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
+            Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
             Recipient::ExiledCard | Recipient::ExiledCards | Recipient::ACardExiledWith => {
                 CoreRecipient::ExiledCard
@@ -4980,6 +4981,7 @@ impl Compiler<'_> {
             ChoiceKind::Player { opponent } => CoreChoiceKind::Player {
                 opponent: *opponent,
             },
+            ChoiceKind::OtherCreatureYouControl => CoreChoiceKind::OtherCreatureYouControl,
         }
     }
 
@@ -6912,6 +6914,9 @@ impl Compiler<'_> {
             }),
             Effect::ProtectionFromChosen { to } => {
                 out.push(CoreEffect::ProtectionFromChosen { to: r(*to) });
+            }
+            Effect::ProtectionOfControllersChoice { to } => {
+                out.push(CoreEffect::ProtectionOfControllersChoice { to: r(*to) });
             }
             Effect::OfChoice {
                 to,

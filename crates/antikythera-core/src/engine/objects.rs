@@ -673,6 +673,41 @@ impl GameState {
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }
+        // "As this creature enters, choose another creature you control."
+        // (Dauntless Bodyguard, CR 614.12): one of the creatures its
+        // controller already controls, remembered for "the chosen
+        // creature".
+        if to == Zone::Battlefield
+            && self.enters_choice_cards > 0
+            && self.pool.get(def).enters_choice()
+                == Some(crate::card::ChoiceKind::OtherCreatureYouControl)
+        {
+            let options: Vec<crate::decision::Choice> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|o| {
+                    *o != new
+                        && self.objects[*o].controller == controller
+                        && self
+                            .characteristics(*o)
+                            .is_some_and(|c| c.is_creature())
+                })
+                .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
+                .collect();
+            if !options.is_empty() {
+                let k = self.choose_mid(
+                    controller,
+                    crate::decision::DecisionKind::ChooseCard,
+                    options.clone(),
+                );
+                if let Some(crate::decision::Choice::Target(crate::state::Target::Object(o))) =
+                    options.get(k)
+                {
+                    self.chosen_links.push((new, *o));
+                }
+            }
+        }
         // CR 110.2a: under another player's control than its owner's, it
         // stays theirs when control is recomputed (`sync_control`).
         if to == Zone::Battlefield && controller != old.owner {

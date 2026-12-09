@@ -3147,6 +3147,7 @@ impl<'a> Ctx<'a> {
                 format!("each {phrase}")
             }
             Recipient::ChosenPlayer => "the chosen player".to_string(),
+            Recipient::ChosenLinked => "the chosen creature".to_string(),
             // "enchanted creature's controller sacrifices it".
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
@@ -6205,6 +6206,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         },
         ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "a player".to_string(),
+        ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
         ChoiceKind::CardName {
             nonland: false,
             look: false,
@@ -20803,7 +20805,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
-                ChoiceKind::Player { .. } => "the player of your choice".to_string(),
+                ChoiceKind::Player { .. } | ChoiceKind::OtherCreatureYouControl => {
+                    "the player of your choice".to_string()
+                }
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
                     "the card name of your choice".to_string()
                 }
@@ -20888,6 +20892,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let verb = ctx.verb(*to, "gains", "gain");
             Clause::with_subject(*to, s, format!("{verb} protection from the chosen color"))
                 .until_eot()
+        }
+        // "Target creature gains protection from the color of its
+        // controller's choice until end of turn." (Pale Wayfarer).
+        Effect::ProtectionOfControllersChoice { to } => {
+            let s = ctx.subj(*to);
+            let verb = ctx.verb(*to, "gains", "gain");
+            Clause::with_subject(
+                *to,
+                s,
+                format!("{verb} protection from the color of its controller's choice"),
+            )
+            .until_eot()
         }
         // "Each land you control becomes that type": a group is "each".
         Effect::BecomeChosen {

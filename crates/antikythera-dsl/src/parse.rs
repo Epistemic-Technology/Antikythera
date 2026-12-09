@@ -1315,6 +1315,9 @@ impl P {
         }
         // `opponent`, `player` ("As this creature enters, choose an
         // opponent.", "choose a player"; Nyxathid, Stuffy Doll).
+        if !of_choice && self.eat_words(&["other", "creature", "you", "control"]) {
+            return Ok(ChoiceKind::OtherCreatureYouControl);
+        }
         if !of_choice && self.eat_word("opponent") {
             return Ok(ChoiceKind::Player { opponent: true });
         }
@@ -10568,6 +10571,7 @@ impl P {
         }
         if self.at_words(&["those", "targeted", "creatures"])
             || self.at_words(&["the", "chosen", "creatures"])
+            || self.at_words(&["the", "chosen", "creature"])
         {
             return true;
         }
@@ -13624,6 +13628,18 @@ impl P {
                 if self.eat_words(&["protection", "from", "chosen", "color"]) {
                     self.until_end_of_turn();
                     return Ok(Effect::ProtectionFromChosen { to: subject });
+                }
+                if self.eat_words(&[
+                    "protection",
+                    "from",
+                    "color",
+                    "of",
+                    "its",
+                    "controller's",
+                    "choice",
+                ]) {
+                    self.until_end_of_turn();
+                    return Ok(Effect::ProtectionOfControllersChoice { to: subject });
                 }
                 if self.eat_words(&["protection", "from", "color", "of", "choice"]) {
                     self.until_end_of_turn();
@@ -23784,6 +23800,11 @@ impl P {
         if self.eat_words(&["chosen", "player"]) {
             return Ok(Recipient::ChosenPlayer);
         }
+        // `the chosen creature`: what `as this enters choose other
+        // creature you control` chose (Dauntless Bodyguard).
+        if self.eat_words(&["the", "chosen", "creature"]) {
+            return Ok(Recipient::ChosenLinked);
+        }
         // `controller of granter`: "Hold for Ransom's controller".
         if self.eat_words(&["controller", "of", "granter"]) {
             return Ok(Recipient::GranterController);
@@ -25426,6 +25447,13 @@ impl P {
                         );
                     }
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Triggering);
+                    self.pos += 3;
+                }
+                // `chosen player controls`: "that player controls", the
+                // player the source chose as it entered (Canker
+                // Abomination).
+                "chosen" if self.at_words(&["chosen", "player", "controls"]) => {
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::Chosen);
                     self.pos += 3;
                 }
                 // `controller of target 1 controls`: "that player controls",

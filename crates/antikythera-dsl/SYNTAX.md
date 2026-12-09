@@ -6041,7 +6041,23 @@ do` then sees:
   `at beginning of chosen player's upkeep` "At the beginning of the chosen
   player's upkeep" (that player is `that player`: The Rack's `this deals
   count where 3 minus their hand of chosen player damage to that player`).
-  The source's choice as it last existed once it has left.
+  The source's choice as it last existed once it has left. The filter
+  words `chosen player controls` print "that player controls" (`enters
+  with count each creature chosen player controls -1/-1 counters`: "This
+  creature enters with a -1/-1 counter on it for each creature that player
+  controls.", Canker Abomination; the choice comes first, CR 614.12).
+- `as this enters choose other creature you control` ("As this creature
+  enters, choose another creature you control.", Dauntless Bodyguard): as
+  it enters, its controller chooses one of the other creatures they
+  control (`choose "Hill Giant"`), kept with the permanent
+  (`GameState::chosen_links`); `the chosen creature` ("the chosen
+  creature") is that permanent while it stays on the battlefield, also
+  after the source has left (`activated sacrifice this: the chosen
+  creature gains indestructible until end of turn`).
+- `target creature gains protection from color of its controller's
+  choice` ("Target creature gains protection from the color of its
+  controller's choice until end of turn.", Pale Wayfarer): each
+  recipient's controller chooses a color as it resolves.
 - `return 1 creature card from your graveyard to battlefield chosen`
   ("return a creature card from your graveyard to the battlefield"; `to
   battlefield tapped`: "... to the battlefield tapped"), under its owner's
