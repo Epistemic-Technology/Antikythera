@@ -4825,6 +4825,7 @@ impl Decompiler<'_> {
                 condition: s.condition.as_ref().map(|c| self.static_cond(c)),
                 cond_first: false,
                 cond_if: false,
+                instead: false,
                 otherwise: Vec::new(),
             },
             AbilityDef::EntersAsCopy(f, way) => Ability::EntersAsCopy(self.filter(f), *way),

@@ -31796,6 +31796,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             use crate::ast::CountExpr;
             let phrase = count_phrase(e, card, false);
             match &**e {
+                // "its controller has seven or more cards in their
+                // graveyard" (So Tiny): the enchanted creature's.
+                CountExpr::HostGraveyard(None) => {
+                    format!("its controller has {} cards in their graveyard", or_more(*n))
+                }
                 CountExpr::ColorsAmong(_) | CountExpr::ColorsAmongPermanents if *n == 5 => {
                     let many = phrase.strip_prefix("the number of ").unwrap_or(&phrase);
                     format!("there are five {many}")
@@ -35311,6 +35316,35 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let mut ctx = Ctx::new(card, lookup, no_targets);
             ctx.current = Some(a);
             replacement_text(r, &mut ctx, false)
+        }
+        // "Equipped creature gets +1/+0. It gets +3/+1 instead as long as
+        // an opponent has eight or more cards in their graveyard." (Mind
+        // Carver): the unconditional part first, the upgrade after it.
+        Ability::Static {
+            filter,
+            mods,
+            condition: Some(c),
+            otherwise,
+            instead: true,
+            ..
+        } => {
+            let base = static_text(filter, otherwise, card, lookup);
+            let alt = static_text(filter, mods, card, lookup);
+            let subjects = [
+                "Equipped creature ".to_string(),
+                format!("Enchanted {} ", enchanted_noun(card)),
+                format!("{} ", capitalize(&this_ref(card))),
+            ];
+            let alt = subjects
+                .iter()
+                .find_map(|s| alt.strip_prefix(s.as_str()))
+                .map_or_else(|| lowercase_first(&alt), |rest| format!("It {rest}"));
+            format!(
+                "{}. {} instead as long as {}.",
+                base.trim_end_matches('.'),
+                alt.trim_end_matches('.'),
+                static_cond_text(c, card)
+            )
         }
         // "Otherwise, it gets -2/-2." (CR 611.3a): the same objects, the
         // subject named again as "it".

@@ -6604,6 +6604,35 @@ impl P {
                     condition = Some(self.static_cond()?);
                     cond_if = true;
                 }
+                // `+1/+0 instead +3/+1 as long as <cond>`: "Equipped creature
+                // gets +1/+0. It gets +3/+1 instead as long as ..."
+                // (Mind Carver; CR 611.3a).
+                if condition.is_none() && self.eat_word("instead") {
+                    let mut alt = Vec::new();
+                    loop {
+                        alt.push(self.modification()?);
+                        if self.peek() == Some(&Tok::Comma) {
+                            self.pos += 1;
+                            continue;
+                        }
+                        if self.eat_word("and") {
+                            continue;
+                        }
+                        break;
+                    }
+                    self.expect_words(&["as", "long", "as"])?;
+                    let condition = Some(self.static_cond()?);
+                    self.end_stmt()?;
+                    return Ok(Ability::Static {
+                        filter,
+                        mods: alt,
+                        condition,
+                        cond_first: false,
+                        cond_if: false,
+                        otherwise: mods,
+                        instead: true,
+                    });
+                }
                 // "Otherwise, it gets -2/-2." (CR 611.3a).
                 let mut otherwise = Vec::new();
                 if condition.is_some() && self.eat_word("otherwise") {
@@ -6627,6 +6656,7 @@ impl P {
                     cond_first,
                     cond_if,
                     otherwise,
+                    instead: false,
                 })
             }
             _ => self.unexpected("a statement"),

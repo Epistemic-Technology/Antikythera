@@ -1777,6 +1777,7 @@ impl Compiler<'_> {
                     }),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?;
                 b = b.ability(creature);
@@ -1830,6 +1831,7 @@ impl Compiler<'_> {
                         condition: None,
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     };
                     let st = self.ability(&st)?;
@@ -2015,6 +2017,7 @@ impl Compiler<'_> {
                     condition: Some(cond.clone()),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 };
                 b = b.ability(self.ability(&set)?);
@@ -2030,6 +2033,7 @@ impl Compiler<'_> {
                         condition: Some(cond.clone()),
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     })?
                 } else {
@@ -2049,6 +2053,7 @@ impl Compiler<'_> {
                             condition: Some(cond.clone()),
                             cond_first: false,
                             cond_if: false,
+                            instead: false,
                             otherwise: Vec::new(),
                         })?
                     }
@@ -2213,6 +2218,7 @@ impl Compiler<'_> {
                     condition: Some(StaticCond::Not(Box::new(c.clone()))),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?);
             }
@@ -2234,6 +2240,7 @@ impl Compiler<'_> {
                         condition: condition.clone(),
                         cond_first: false,
                         cond_if: false,
+                        instead: false,
                         otherwise: Vec::new(),
                     })?);
                 }
@@ -11916,6 +11923,7 @@ impl Compiler<'_> {
                     condition: None,
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 })?
             }
@@ -11985,6 +11993,7 @@ impl Compiler<'_> {
                     }),
                     cond_first: false,
                     cond_if: false,
+                    instead: false,
                     otherwise: Vec::new(),
                 });
             }

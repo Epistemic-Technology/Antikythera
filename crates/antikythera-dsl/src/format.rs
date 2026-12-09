@@ -12483,6 +12483,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             cond_first,
             cond_if,
             otherwise,
+            instead,
         } => {
             let list = |mods: &[Mod]| {
                 mods.iter()
@@ -12496,6 +12497,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     .collect::<Vec<_>>()
                     .join(", ")
             };
+            if *instead && let Some(c) = condition {
+                let _ = writeln!(
+                    out,
+                    "{indent}static {}: {} instead {} as long as {}",
+                    static_subject(fl),
+                    list(otherwise),
+                    list(mods),
+                    static_cond(c)
+                );
+                return;
+            }
             let mut mods = list(mods);
             // "Otherwise, it gets -2/-2.": after the condition, whichever
             // way it is written.

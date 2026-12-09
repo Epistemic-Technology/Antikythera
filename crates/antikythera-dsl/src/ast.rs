@@ -2911,6 +2911,12 @@ pub enum Ability {
         /// -2/-2." (CR 611.3a), what applies to the same objects while the
         /// condition doesn't hold. Empty without a condition.
         otherwise: Vec<Mod>,
+        /// `static equipped: +1/+0 instead +3/+1 as long as <cond>`:
+        /// "Equipped creature gets +1/+0. It gets +3/+1 instead as long as
+        /// ..." (Mind Carver): `otherwise` printed first, `mods` after it
+        /// with "instead" (CR 611.3a). The same two abilities as
+        /// `otherwise`; wording only.
+        instead: bool,
     },
     /// `enters as copy of creature`: "You may have ~ enter as a copy of
     /// any creature on the battlefield"; `enters tapped as copy of land`
