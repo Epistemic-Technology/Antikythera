@@ -3707,6 +3707,17 @@ pub enum Mechanic {
     /// CR 702.189: `firebending 2`, `firebending count where power`:
     /// whenever it attacks, add N {R} that lasts until end of combat.
     Firebending(Num),
+    /// `bushido count where attacking creature`: "~ has bushido X, where
+    /// X is the number of attacking creatures." (Fumiko the Lowblood; CR
+    /// 702.45a): X as the bushido ability resolves.
+    BushidoX(Num),
+    /// `bloodthirst x`: "Bloodthirst X" (CR 702.54c): it enters with X
+    /// +1/+1 counters, X the damage dealt to your opponents this turn.
+    BloodthirstX,
+    /// `modular sunburst`: "Modular—Sunburst" (CR 702.43b): it enters with
+    /// a +1/+1 counter for each color of mana spent to cast it, and has
+    /// modular's dies trigger.
+    ModularSunburst,
     /// CR 702.70: combat damage to a player gives that player N poison
     /// counters.
     Poisonous(u32),

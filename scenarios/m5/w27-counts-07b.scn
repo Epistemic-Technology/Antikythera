@@ -189,3 +189,100 @@ scenario "Investigator's Journal: suspect counters for the most creatures a play
   run_to turn 1 postcombat_main
   assert counters "Investigator's Journal" suspect 3
 }
+
+scenario "Fumiko the Lowblood: bushido X, X the attacking creatures as it resolves" {
+  battlefield A: "Fumiko the Lowblood", "Grizzly Bears", "Raging Goblin"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fumiko the Lowblood", "Grizzly Bears", "Raging Goblin"
+  turn 1 declare_blockers B: block "Fumiko the Lowblood" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Fumiko the Lowblood" 6
+  assert toughness "Fumiko the Lowblood" 5
+}
+
+scenario "Fumiko the Lowblood: an unblocked Fumiko gets no bushido" {
+  battlefield A: "Fumiko the Lowblood"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Fumiko the Lowblood"
+  run_to turn 1 postcombat_main
+  assert power "Fumiko the Lowblood" 3
+  assert life B 17
+}
+
+scenario "Petrified Wood-Kin: bloodthirst X, X the damage dealt to opponents this turn" {
+  battlefield A: 7 "Forest", 2 "Mountain"
+  hand A: "Lava Spike", "Shock", "Petrified Wood-Kin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lava Spike" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Petrified Wood-Kin"
+  run_to turn 1 postcombat_main
+  assert counters "Petrified Wood-Kin" +1/+1 5
+}
+
+scenario "Petrified Wood-Kin: no damage dealt, no counters" {
+  battlefield A: 7 "Forest"
+  hand A: "Petrified Wood-Kin"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Petrified Wood-Kin"
+  run_to turn 1 postcombat_main
+  assert counters "Petrified Wood-Kin" +1/+1 0
+  assert power "Petrified Wood-Kin" 3
+}
+
+scenario "Arcbound Wanderer: modular-sunburst counters, moved when it dies" {
+  battlefield A: 4 "Plains", "Island", "Swamp", "Ornithopter"
+  hand A: "Arcbound Wanderer"
+  hand B: "Murder"
+  battlefield B: 3 "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Wanderer"
+  turn 2 B: cast "Murder" targeting "Arcbound Wanderer"
+  turn 2 A: trigger "Arcbound Wanderer" targeting "Ornithopter"
+  run_to turn 2 postcombat_main
+  assert counters "Ornithopter" +1/+1 3
+}
+
+scenario "Impelled Giant: +X/+0, X the power of the creature tapped this way" {
+  battlefield A: "Impelled Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impelled Giant"
+  run_to turn 1 postcombat_main
+  assert power "Impelled Giant" 6
+  assert tapped "Hill Giant"
+}
+
+scenario "Niko Aris: 2 damage for each card drawn this turn" {
+  battlefield A: "Niko Aris" with 3 loyalty, "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  start turn 2 A draw
+  turn 2 A: cast "Opt"
+  turn 2 A: wait
+  turn 2 A: activate "Niko Aris" ability 2 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Niko Aris: the +1's creature returns to hand when it deals damage" {
+  battlefield A: "Niko Aris" with 3 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Niko Aris" ability 1 targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Arcbound Wanderer: a +1/+1 counter for each color spent" {
+  battlefield A: 4 "Plains", "Island", "Swamp"
+  hand A: "Arcbound Wanderer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arcbound Wanderer"
+  run_to turn 1 postcombat_main
+  assert counters "Arcbound Wanderer" +1/+1 3
+}

@@ -8943,6 +8943,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             long,
             ..
         } => {
+            // "the power of the creature tapped this way" (Impelled Giant).
+            if *long && *verb == antikythera_core::card::ThisWay::Tapped {
+                return format!("the {} of the {noun} tapped this way", stat_word(*stat));
+            }
             if *long {
                 return format!(
                     "the {} of the {} {noun}",
@@ -36285,6 +36289,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         Ability::Mechanic(m) => match m {
             crate::ast::Mechanic::Bushido(n) => format!("Bushido {n}"),
+            // "Fumiko has bushido X, where X is the number of attacking
+            // creatures."
+            crate::ast::Mechanic::BushidoX(n) => {
+                let phrase = match n {
+                    Num::Count(idx) => card
+                        .counts
+                        .get(usize::from(*idx))
+                        .map_or_else(String::new, |c| count_phrase(&c.expr, card, false)),
+                    _ => String::new(),
+                };
+                format!("{} has bushido X, where X is {phrase}.", this_ref(card))
+            }
+            crate::ast::Mechanic::BloodthirstX => "Bloodthirst X".to_string(),
+            crate::ast::Mechanic::ModularSunburst => "Modular—Sunburst".to_string(),
             crate::ast::Mechanic::Soulshift(n) => format!("Soulshift {n}"),
             crate::ast::Mechanic::Afflict(n) => format!("Afflict {n}"),
             // "Firebending X, where X is this creature's power."

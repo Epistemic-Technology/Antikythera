@@ -1297,7 +1297,15 @@ impl Compiler<'_> {
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
-                Ability::Mechanic(Mechanic::Sunburst) => {
+                Ability::Mechanic(Mechanic::BloodthirstX) => {
+                    // CR 702.54c: "X is the damage dealt to your opponents
+                    // this turn".
+                    counts.push(antikythera_core::card::CountExpr::Happened(
+                        TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponents),
+                    ));
+                    self.sunburst = u8::try_from(counts.len() - 1).ok();
+                }
+                Ability::Mechanic(Mechanic::Sunburst | Mechanic::ModularSunburst) => {
                     // CR 702.44a: "for each color of mana spent to cast it".
                     counts.push(antikythera_core::card::CountExpr::SpentColors);
                     self.sunburst = u8::try_from(counts.len() - 1).ok();
@@ -2305,6 +2313,12 @@ impl Compiler<'_> {
             // with this creature".
             if let Ability::Mechanic(Mechanic::Soulbond) = a {
                 let second = soulbond_trigger(true);
+                b = b.ability(self.ability(&second)?);
+            }
+            // Modular—Sunburst (CR 702.43b): modular's dies trigger beside
+            // the sunburst counters.
+            if let Ability::Mechanic(Mechanic::ModularSunburst) = a {
+                let second = expand_mechanic(&Mechanic::Modular(0));
                 b = b.ability(self.ability(&second)?);
             }
             // "As this creature enters or is turned face up, put ...
@@ -11518,7 +11532,24 @@ impl Compiler<'_> {
                     };
                     return self.ability(&ability);
                 }
-                Mechanic::Sunburst => {
+                // The count pushed for it (`CardCompiler::sunburst`): the
+                // damage dealt to your opponents this turn.
+                Mechanic::BloodthirstX => {
+                    let Some(i) = self.sunburst else {
+                        return self.err("bloodthirst's count is missing");
+                    };
+                    AbilityDef::Replacement(ReplacementAbility {
+                        replaces: antikythera_core::card::Replaces::Enters,
+                        replacement: antikythera_core::card::Replacement::EnterWithCounters {
+                            kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
+                            n: Num::Count(i),
+                        },
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                    })
+                }
+                Mechanic::Sunburst | Mechanic::ModularSunburst => {
                     let Some(i) = self.sunburst else {
                         return self.err("sunburst's count is missing");
                     };
@@ -12461,6 +12492,20 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             equip: false,
             cycling: false,
         },
+        // CR 702.45a: bushido X, X counted as the ability resolves.
+        Mechanic::BushidoX(n) => Ability::Triggered {
+            limit: antikythera_core::card::TurnLimit::None,
+            from_graveyard: false,
+            trigger: Trigger::BlocksOrBlocked(TriggerObj::This),
+            condition: None,
+            targets: Vec::new(),
+            effects: one(E::PumpVar {
+                power: 1,
+                toughness: 1,
+                times: *n,
+                to: Recipient::Source,
+            }),
+        },
         Mechanic::Bushido(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -13209,6 +13254,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Station
         | Mechanic::Transmute(_)
         | Mechanic::Sunburst
+        | Mechanic::ModularSunburst
+        | Mechanic::BloodthirstX
         | Mechanic::Extort
         | Mechanic::Riot
         | Mechanic::Retrace

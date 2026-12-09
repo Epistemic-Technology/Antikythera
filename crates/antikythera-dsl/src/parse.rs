@@ -5052,6 +5052,22 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::Firebending(n)))
             }
+            "bushido" if self.word_at(1).as_deref() == Some("count") => {
+                self.pos += 1;
+                let n = self.num()?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BushidoX(n)))
+            }
+            "bloodthirst" if self.word_at(1).as_deref() == Some("x") => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::BloodthirstX))
+            }
+            "modular" if self.word_at(1).as_deref() == Some("sunburst") => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ModularSunburst))
+            }
             // CR 702.72a: `champion Goblin or Shaman`.
             "champion" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
                 self.pos += 1;
@@ -22161,7 +22177,15 @@ impl P {
             Some("its") => (true, true),
             _ => return None,
         };
-        let verb = at(1).and_then(|w| crate::ast::this_way_verb(&w))?;
+        // `power of the tapped creature long`: "the power of the creature
+        // tapped this way" (Impelled Giant: what its cost tapped).
+        let verb = at(1).and_then(|w| {
+            if w == "tapped" && !that {
+                Some(antikythera_core::card::ThisWay::Tapped)
+            } else {
+                crate::ast::this_way_verb(&w)
+            }
+        })?;
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
         self.pos += len + 3;
         // `mana value of the sacrificed permanent long`: "the mana value of
