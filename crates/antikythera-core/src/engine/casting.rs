@@ -15028,7 +15028,9 @@ impl GameState {
                     ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
                         !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
                     }
-                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => d.types.contains(crate::card::CardType::Artifact),
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => {
+                        d.types.contains(crate::card::CardType::Artifact)
+                    }
                     ChoiceKind::CardNameOf(crate::card::NameKind::NonartifactNonland) => {
                         !d.types.contains(crate::card::CardType::Artifact) && !d.is_land()
                     }
@@ -21106,9 +21108,10 @@ impl GameState {
                     if let Chosen::Color(c) =
                         self.choose_kind(who, ChoiceKind::Color { except: None }, def)
                     {
-                        let part = Modification::AddKeywords(KeywordSet::of([
-                            Keyword::protection_from(c),
-                        ]));
+                        let part =
+                            Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(
+                                c,
+                            )]));
                         self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part]);
                     }
                 }

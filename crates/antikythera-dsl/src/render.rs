@@ -8911,7 +8911,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 crate::ast::this_way_word(*verb)
             );
         }
-        CountExpr::TargetHandTheir(_) => (
+        CountExpr::TargetHandTheir(_) | CountExpr::ChosenHand { their: true } => (
             "card in their hand".to_string(),
             "cards in their hand".to_string(),
         ),
@@ -9237,10 +9237,6 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ChosenHand { their: false } => (
             "card in the chosen player's hand".to_string(),
             "cards in the chosen player's hand".to_string(),
-        ),
-        CountExpr::ChosenHand { their: true } => (
-            "card in their hand".to_string(),
-            "cards in their hand".to_string(),
         ),
         CountExpr::Their(what) => match what {
             antikythera_core::card::PlayerCount::Hand => (
@@ -35337,7 +35333,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // them; but "Spells with the chosen name you cast cost {2} less
             // to cast." (Council of the Absolute, Brago's Favor).
             let mut subject = cost_spells_subject(&f, card);
-            if subject == "Spells with the chosen name" && !whose.is_empty() && whose != " you cast" {
+            if subject == "Spells with the chosen name" && !whose.is_empty() && whose != " you cast"
+            {
                 subject = "Spells".to_string();
                 mv.insert_str(0, " with the chosen name");
             }

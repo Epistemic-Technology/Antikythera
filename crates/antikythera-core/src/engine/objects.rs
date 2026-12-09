@@ -689,9 +689,7 @@ impl GameState {
                 .filter(|o| {
                     *o != new
                         && self.objects[*o].controller == controller
-                        && self
-                            .characteristics(*o)
-                            .is_some_and(|c| c.is_creature())
+                        && self.characteristics(*o).is_some_and(|c| c.is_creature())
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();

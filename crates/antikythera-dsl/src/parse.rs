@@ -3258,7 +3258,14 @@ impl P {
             }
             "your"
                 if self.at_words(&[
-                    "your", "opponents", "can't", "cast", "spells", "with", "chosen", "name",
+                    "your",
+                    "opponents",
+                    "can't",
+                    "cast",
+                    "spells",
+                    "with",
+                    "chosen",
+                    "name",
                 ]) =>
             {
                 self.pos += 8;
@@ -16341,7 +16348,15 @@ impl P {
                 if {
                     let at = self.pos;
                     let gy = card_filter(self).is_ok()
-                        && self.at_words(&["from", "your", "graveyard", "on", "bottom", "of", "library"]);
+                        && self.at_words(&[
+                            "from",
+                            "your",
+                            "graveyard",
+                            "on",
+                            "bottom",
+                            "of",
+                            "library",
+                        ]);
                     self.pos = at;
                     gy
                 } =>

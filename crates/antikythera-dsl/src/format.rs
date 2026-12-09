@@ -5528,9 +5528,9 @@ impl Fmt {
                     ChooseAct::GraveyardToBottom if unfiltered => {
                         format!("put {n} {cs} from your graveyard on bottom of library chosen")
                     }
-                    ChooseAct::GraveyardToBottom => format!(
-                        "put {n} {f} {cs} from your graveyard on bottom of library chosen"
-                    ),
+                    ChooseAct::GraveyardToBottom => {
+                        format!("put {n} {f} {cs} from your graveyard on bottom of library chosen")
+                    }
                     ChooseAct::GraveyardShuffle if unfiltered => {
                         format!("shuffle {n} {cs} from your graveyard into library chosen")
                     }
@@ -7548,6 +7548,7 @@ fn static_subject(f: &Filter) -> String {
     format!("{head}{}", filter(f))
 }
 
+#[allow(clippy::too_many_lines)] // one arm per filter word
 pub fn filter(f: &Filter) -> String {
     if f.and_list {
         let g = Filter {
