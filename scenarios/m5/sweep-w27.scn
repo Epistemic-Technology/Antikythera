@@ -13,3 +13,22 @@ scenario "Replicator copying a Cursed Role: the copy enchants the creature its c
   assert power "Hill Giant" 1
   assert power "Grizzly Bears" 1
 }
+
+# CR 602.2b, 118.3: a granted mana ability (Lotus Ring's) is gone once
+# its creature is tapped for "Tap an untapped creature you control", so
+# the ability is offered only when another creature can be tapped.
+scenario "The Shire: the creature tapped for its cost is not the one whose granted mana pays it" {
+  battlefield A: "The Shire", 2 "Island", "Ornithopter", "Lotus Ring" on "Ornithopter"
+  illegal turn 1 A: activate "The Shire"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Food"
+}
+
+scenario "The Shire: another creature is tapped, and the equipped one's granted mana pays" {
+  battlefield A: "The Shire", 2 "Island", "Ornithopter", "Lotus Ring" on "Ornithopter", "Hill Giant"
+  turn 1 A: activate "The Shire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Food"
+  assert tapped "Hill Giant"
+  assert battlefield A lacks "Ornithopter"
+}

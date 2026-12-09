@@ -7000,11 +7000,7 @@ impl GameState {
         // activate (Boros Garrison's "{T}: Add {R}{W}").
         let makes_mana = |c: &ObjId| {
             sources.iter().any(|(s, _)| s == c)
-                || (self.ability_mana_possible()
-                    && self
-                        .objects
-                        .get(*c)
-                        .is_some_and(|o| self.flags_of(o).has_mana_ability()))
+                || (self.ability_mana_possible() && self.has_mana_ability_now(*c))
         };
         // Stable: the permanents' order otherwise.
         cands.sort_by_key(makes_mana);
@@ -8727,10 +8723,27 @@ impl GameState {
                 // of the Lucii) is no plain source, but payment would
                 // have used it.
                 *x != source
-                    && (sources.iter().any(|(s, _)| s == x)
-                        || self.flags_of(&self.objects[*x]).has_mana_ability())
+                    && (sources.iter().any(|(s, _)| s == x) || self.has_mana_ability_now(*x))
             })
             || self.payable_tapping(p, &without(sources, &picks), req, Some(source), &picks)
+    }
+
+    /// Whether permanent `id` has an activated mana ability: printed
+    /// (`DefFlags::MANA_ABILITY`) or granted ("Equipped creature has '{T},
+    /// Sacrifice this artifact: Add three mana of any one color.'", Lotus
+    /// Ring). The characteristics are read only while grants exist.
+    fn has_mana_ability_now(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        self.flags_of(o).has_mana_ability()
+            || (self.grants_exist()
+                && self.characteristics(id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
+                            if ab.is_mana_ability())
+                    })
+                }))
     }
 
     /// CR 509.1h: `p`'s unblocked attacking creatures; none until
