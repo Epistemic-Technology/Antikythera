@@ -7,6 +7,3 @@ card "Ajani Steadfast" {
   loyalty -2: put 1 +1/+1 counter on each creature you control and put 1 loyalty counter on each other planeswalker you control
   loyalty -7: emblem "Ajani Steadfast emblem"
 }
-emblem "Ajani Steadfast emblem" {
-  replace damage to you or planeswalker you control: prevent all but 1
-}
