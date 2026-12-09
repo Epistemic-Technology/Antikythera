@@ -122,6 +122,10 @@ pub struct TargetCheck {
     /// `if that land is Mountain` about the triggering object
     /// (`IT_TRIGGER`): the noun printed after "that".
     pub noun: Option<&'static str>,
+    /// `if the creature had with power 4 or greater` about the triggering
+    /// object: "the" before the noun in place of "that" ("If the creature
+    /// had power 4 or greater, ...", Anax). Wording only.
+    pub the: bool,
     /// `if it was Soldier` after a target: "If it was a Soldier" (Zephyr
     /// Sentinel) for `if target 1 was`'s "If that creature was". Wording
     /// only; the check is `Was` on the last object target.
@@ -5540,6 +5544,15 @@ pub enum InsteadCond {
     /// `the sacrificed creature was legendary`: "If the sacrificed
     /// creature was legendary, draw three cards instead."
     ThisWay(ThisWayCond),
+    /// `if that land is Mountain, deal 2 damage instead` ("If that land
+    /// is a Mountain, this creature deals 2 damage instead.", Akoum
+    /// Hellkite): the triggering object (`IT_TRIGGER`), as it is or as it
+    /// last existed (CR 608.2h). The check's `noun` and `tense` are the
+    /// wording; `negated` is not allowed.
+    It {
+        filter: Filter,
+        check: TargetCheck,
+    },
 }
 
 /// What a dig's `instead ... if <cond>` changes (CR 608.2c: the later text

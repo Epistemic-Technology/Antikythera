@@ -21929,7 +21929,6 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
-            use crate::ast::TargetTense;
             let body = sentences(inner, ctx);
             let body = if starts_with_name(&body, ctx.card) {
                 body
@@ -21937,18 +21936,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 lowercase_first(&body)
             };
             let body = body.trim_end_matches('.');
-            let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
-            let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
-            let verb = match (was, check.negated, check.noun.is_some()) {
-                (true, false, _) => " was",
-                (true, true, _) => " wasn't",
-                (false, false, true) => " is",
-                (false, false, false) => "'s",
-                (false, true, _) => " isn't",
-            };
-            let pred = status_only(f).map_or_else(|| target_predicate(f, ctx.card), str::to_string);
-            let spell = if check.spell { " spell" } else { "" };
-            let cond = format!("{subject}{verb} {pred}{spell}");
+            let cond = it_check_text(f, check, ctx.card);
             if check.after {
                 return Clause::imperative(format!("{body} if {cond}"));
             }
@@ -22450,7 +22438,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 InsteadCond::ThisWay(crate::ast::ThisWayCond {
                     wording: crate::ast::ThisWayWording::The(_) | crate::ast::ThisWayWording::TheLate(_),
                     ..
-                })
+                }) | InsteadCond::It { .. }
             );
             // "It deals 5 damage instead if that target is white and/or
             // blue." (Lithomantic Barrage): a creature-or-planeswalker
@@ -22484,6 +22472,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 InsteadCond::Static(c) => static_cond_text(c, ctx.card),
                 InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
+                InsteadCond::It { filter, check } => it_check_text(filter, check, ctx.card),
                 InsteadCond::Target { n, that, filter } => {
                     ctx.target_mentioned[*n] = true;
                     // "If that creature is another Hero".
@@ -23769,7 +23758,45 @@ fn instead_cond_phrase(cond: &crate::ast::InsteadCond, ctx: &Ctx) -> String {
         InsteadCond::Static(c) => static_cond_text(c, ctx.card),
         InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
         InsteadCond::Target { filter, .. } => format!("it's {}", filter_a(filter, ctx.card)),
+        InsteadCond::It { filter, check } => it_check_text(filter, check, ctx.card),
     }
+}
+
+/// "that land is a Mountain", "it's a Spider", "that creature was a Goblin
+/// or Orc": a check of the triggering object (`IT_TRIGGER`).
+fn it_check_text(f: &Filter, check: &crate::ast::TargetCheck, card: &Card) -> String {
+    use crate::ast::TargetTense;
+    let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
+    let subject = match check.noun {
+        None => "it".to_string(),
+        Some(w) if check.the => format!("the {w}"),
+        Some(w) => format!("that {w}"),
+    };
+    // "If the creature had power 4 or greater" (Anax): as it last
+    // existed.
+    if check.tense == TargetTense::ThatHad {
+        let mut parts = Vec::new();
+        if let Some((c, n)) = f.power {
+            parts.push(format!("power {n}{}", cmp_words(c)));
+        }
+        if let Some((c, n)) = f.toughness {
+            parts.push(format!("toughness {n}{}", cmp_words(c)));
+        }
+        if let Some((c, n)) = f.mana_value {
+            parts.push(format!("mana value {n}{}", cmp_words(c)));
+        }
+        return format!("{subject} had {}", parts.join(" and "));
+    }
+    let verb = match (was, check.negated, check.noun.is_some()) {
+        (true, false, _) => " was",
+        (true, true, _) => " wasn't",
+        (false, false, true) => " is",
+        (false, false, false) => "'s",
+        (false, true, _) => " isn't",
+    };
+    let pred = status_only(f).map_or_else(|| target_predicate(f, card), str::to_string);
+    let spell = if check.spell { " spell" } else { "" };
+    format!("{subject}{verb} {pred}{spell}")
 }
 
 /// A dig with a later sentence changing it (CR 608.2c): the dig as printed

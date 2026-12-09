@@ -5337,9 +5337,10 @@ impl Fmt {
             }
             Effect::IfTarget(n, f, inner, check) if *n == crate::ast::IT_TRIGGER => {
                 use crate::ast::TargetTense;
-                let subject = check.noun.map_or("it".to_string(), |w| format!("that {w}"));
+                let subject = it_subject(check);
                 let was = matches!(check.tense, TargetTense::Was | TargetTense::ThatWas);
                 let verb = match (was, check.negated) {
+                    _ if check.tense == TargetTense::ThatHad => "had",
                     (true, false) => "was",
                     (true, true) => "wasnt",
                     (false, false) => "is",
@@ -5930,6 +5931,7 @@ impl Fmt {
                         filter(f)
                     ),
                     crate::ast::InsteadCond::ThisWay(c) => this_way_cond(c),
+                    crate::ast::InsteadCond::It { filter: f, check } => it_cond_text(f, check),
                 };
                 let body = self.line(effects, t);
                 let text = match wording {
@@ -6370,6 +6372,29 @@ fn instead_cond_text(c: &crate::ast::InsteadCond) -> String {
             filter(f)
         ),
         crate::ast::InsteadCond::ThisWay(c) => this_way_cond(c),
+        crate::ast::InsteadCond::It { filter: f, check } => it_cond_text(f, check),
+    }
+}
+
+/// `that land is Mountain`, `it was Goblin or Orc`: an `instead` check of
+/// the triggering object.
+fn it_cond_text(f: &Filter, check: &crate::ast::TargetCheck) -> String {
+    use crate::ast::TargetTense;
+    let verb = match check.tense {
+        TargetTense::Was | TargetTense::ThatWas => "was",
+        TargetTense::ThatHad => "had",
+        _ => "is",
+    };
+    format!("{} {verb} {}", it_subject(check), filter(f))
+}
+
+/// `it`, `that land`, `the creature`: the triggering object as a check
+/// names it.
+fn it_subject(check: &crate::ast::TargetCheck) -> String {
+    match check.noun {
+        None => "it".to_string(),
+        Some(w) if check.the => format!("the {w}"),
+        Some(w) => format!("that {w}"),
     }
 }
 

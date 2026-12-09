@@ -1393,6 +1393,14 @@ impl Decompiler<'_> {
                     antikythera_core::card::EffectCond::Static(i) => {
                         crate::ast::InsteadCond::Static(self.static_cond(self.pool.condition(*i)))
                     }
+                    antikythera_core::card::EffectCond::Target { n, filter }
+                        if *n == antikythera_core::card::IF_TRIGGER_OBJ =>
+                    {
+                        crate::ast::InsteadCond::It {
+                            filter: self.filter(filter),
+                            check: crate::ast::TargetCheck::default(),
+                        }
+                    }
                     antikythera_core::card::EffectCond::Target { n, filter } => {
                         crate::ast::InsteadCond::Target {
                             n: usize::from(*n),

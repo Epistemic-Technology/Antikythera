@@ -4764,6 +4764,12 @@ impl Compiler<'_> {
                 filter: Box::new(self.filter(filter)),
             },
             InsteadCond::ThisWay(c) => EffectCond::ThisWay(self.this_way_cond(c)),
+            // "If that land is a Mountain, ... instead": the triggering
+            // object (CR 608.2h).
+            InsteadCond::It { filter, .. } => EffectCond::Target {
+                n: antikythera_core::card::IF_TRIGGER_OBJ,
+                filter: Box::new(self.filter(filter)),
+            },
         }
     }
 
