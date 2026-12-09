@@ -2197,7 +2197,7 @@ impl GameState {
             ) => {
                 // CR 119.4: only a player with that much life can pay it.
                 let def = self.objects[obj].def;
-                let paid = self.player(controller).life >= i32::try_from(life).unwrap_or(i32::MAX)
+                let paid = self.payable_life(controller) >= i32::try_from(life).unwrap_or(i32::MAX)
                     && self.choose_mid(
                         controller,
                         DecisionKind::YouMay { def },
@@ -2935,8 +2935,17 @@ impl GameState {
         {
             return;
         }
+        let mut losers: Vec<PlayerId> = self.players_in_game().filter(|p| *p != winner).collect();
+        // CR 104.2b: each opponent would lose; a replaced loss (Exquisite
+        // Archangel) leaves that player in, and the winner wins only as
+        // the last player standing.
+        if self.player_static_sources > 0 {
+            losers.retain(|p| !self.lose_instead(*p));
+            if losers.is_empty() {
+                return;
+            }
+        }
         self.emit(Event::PlayerWon { player: winner });
-        let losers: Vec<PlayerId> = self.players_in_game().filter(|p| *p != winner).collect();
         for p in losers {
             self.player_mut(p).lost = Some(LossReason::OpponentWon);
             self.emit(Event::PlayerLost {
@@ -2949,6 +2958,41 @@ impl GameState {
 }
 
 impl GameState {
+    /// "If you would lose the game, instead exile this creature and your
+    /// life total becomes equal to your starting life total." (Exquisite
+    /// Archangel; CR 614.1a): `p` would lose; if a permanent they control
+    /// has that ability, it is exiled, their life total becomes the
+    /// starting one (CR 119.5: gained or lost), and they don't lose.
+    pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
+        if self.player_static_sources == 0 {
+            return false;
+        }
+        let Some(src) = self
+            .player_statics_of()
+            .find(|(who, kind, src)| {
+                *who == p
+                    && *kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    && self
+                        .objects
+                        .get(*src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+            })
+            .map(|(_, _, src)| src)
+        else {
+            return false;
+        };
+        self.move_object(src, Zone::Exile, true);
+        let (life, goal) = (self.player(p).life, self.starting_life);
+        if life < goal {
+            self.gain_life(p, (goal - life).unsigned_abs());
+        } else if life > goal {
+            self.lose_life(p, (life - goal).unsigned_abs());
+        }
+        // CR 704.5b: the draw from an empty library has been dealt with.
+        self.player_mut(p).drew_from_empty_library = false;
+        true
+    }
+
     /// The static replacement abilities of permanents on the battlefield
     /// that `pick` accepts and whose condition holds, as (source,
     /// controller, definition, ability). Nothing to scan without a

@@ -3263,6 +3263,10 @@ impl Compiler<'_> {
                 at_least: *at_least,
                 below: *below,
             },
+            StaticCond::YourLifeBelow(n) => StaticCondition::YourLife {
+                n: n.saturating_sub(1),
+                at_least: false,
+            },
             StaticCond::YourLife { n, at_least, .. } => StaticCondition::YourLife {
                 n: *n,
                 at_least: *at_least,
@@ -5723,6 +5727,15 @@ impl Compiler<'_> {
             Effect::ExchangeLifeBetween { who } => {
                 out.push(CoreEffect::ExchangeLifeBetween { who: r(*who) });
             }
+            Effect::ExchangeLifePt {
+                who,
+                with,
+                toughness,
+            } => out.push(CoreEffect::ExchangeLifePt {
+                who: r(*who),
+                with: r(*with),
+                toughness: *toughness,
+            }),
             Effect::ExchangeLife { with } => {
                 out.push(CoreEffect::ExchangeLife { with: r(*with) });
             }
@@ -5752,6 +5765,17 @@ impl Compiler<'_> {
             }),
             Effect::SuspendSpell(n) => out.push(CoreEffect::SuspendSpell(*n)),
             Effect::SuspendSelf(n) => out.push(CoreEffect::SuspendSelf(*n)),
+            Effect::ExileAllHandsAndGraveyards => {
+                out.push(CoreEffect::ExileFromHand {
+                    count: antikythera_core::card::Num::N(1),
+                    who: CoreRecipient::EachPlayer,
+                    graveyard: false,
+                    face: antikythera_core::card::ExileFace::default(),
+                    all: true,
+                    filter: None,
+                });
+                out.push(CoreEffect::ExileAllGraveyards);
+            }
             Effect::ExileAllGraveyards | Effect::ExileAllCardsFromAllGraveyards => {
                 out.push(CoreEffect::ExileAllGraveyards);
             }
@@ -6891,11 +6915,14 @@ impl Compiler<'_> {
                 to: r(*to),
                 twice: *twice,
             }),
-            Effect::CreateEmblem { emblem } => {
+            Effect::CreateEmblem { emblem, who } => {
                 let Some(emblem_ref) = self.pool.lookup(emblem) else {
                     return self.err(format!("unknown emblem \"{emblem}\""));
                 };
-                out.push(CoreEffect::CreateEmblem { emblem: emblem_ref });
+                out.push(CoreEffect::CreateEmblem {
+                    emblem: emblem_ref,
+                    who: who.map(r),
+                });
             }
             Effect::Animate {
                 to,

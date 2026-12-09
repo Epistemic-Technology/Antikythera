@@ -425,7 +425,7 @@ impl GameState {
                     let mv = def.mana_cost.mana_value();
                     if (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
                         && (alt != AltCast::PayLife
-                            || self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX))
+                            || self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
                         && !options.contains(&Choice::Cast(pe.card))
                     {
@@ -528,7 +528,7 @@ impl GameState {
                                 || flash
                                 || def.is_instant()
                                 || self.has_flash(p, def, card))
-                                && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
+                                && self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
                                 && self.exile_castable(p, card, AltCast::PayLife)
                         } else {
                             self.castable(
@@ -798,7 +798,8 @@ impl GameState {
                 if !self.basis_payable(&b, &sources, &changers) {
                     continue;
                 }
-                if fb.life > 0 && ps.life < i32::try_from(fb.life).unwrap_or(i32::MAX) {
+                if fb.life > 0 && self.payable_life(p) < i32::try_from(fb.life).unwrap_or(i32::MAX)
+                {
                     continue;
                 }
                 // Jump-start, retrace: a card to discard (CR 702.133a,
@@ -3569,7 +3570,7 @@ impl GameState {
                 ..
             } => {
                 let life = self.eval_num(*n, ctx);
-                self.player(ctx.controller).life >= i32::try_from(life).unwrap_or(i32::MAX)
+                self.payable_life(ctx.controller) >= i32::try_from(life).unwrap_or(i32::MAX)
             }
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
@@ -5330,7 +5331,7 @@ impl GameState {
         let instant_speed = def.is_instant() || self.has_flash(p, def, top);
         let mv = self.mana_value(&self.objects[top]);
         (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
-            && self.player(p).life >= i32::try_from(mv).unwrap_or(i32::MAX)
+            && self.payable_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
                 || self.way_targets_available(p, def, top))
@@ -6444,7 +6445,7 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         (sorcery_timing || self.has_flash(p, def, id))
-            && (def.warp_life == 0 || self.player(p).life >= i32::from(def.warp_life))
+            && (def.warp_life == 0 || self.payable_life(p) >= i32::from(def.warp_life))
             && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
             && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
     }
@@ -6497,7 +6498,7 @@ impl GameState {
         // CR 119.4: life can be paid only if the life total is at least
         // the amount.
         if alt.cost.life > 0
-            && self.player(p).life < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
+            && self.payable_life(p) < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
         {
             return false;
         }
@@ -6609,8 +6610,7 @@ impl GameState {
     /// cards to exile from the graveyard. The spell's own card is never one
     /// of them, wherever it is cast from.
     pub(super) fn additional_payable(&self, p: PlayerId, add: &Cost, spell: ObjId) -> bool {
-        let ps = self.player(p);
-        if add.life > 0 && ps.life < i32::try_from(add.life).unwrap_or(i32::MAX) {
+        if add.life > 0 && self.payable_life(p) < i32::try_from(add.life).unwrap_or(i32::MAX) {
             return false;
         }
         if add.discard > 0
@@ -8366,7 +8366,7 @@ impl GameState {
                     continue;
                 }
                 if ab.cost.life > 0
-                    && self.player(p).life < i32::try_from(ab.cost.life).unwrap_or(i32::MAX)
+                    && self.payable_life(p) < i32::try_from(ab.cost.life).unwrap_or(i32::MAX)
                 {
                     continue;
                 }
@@ -11234,6 +11234,17 @@ impl GameState {
         life: i32,
         exclude: Option<ObjId>,
     ) -> bool {
+        // "Your life total can't change." (CR 119.8): no Phyrexian symbol
+        // paid with life.
+        let life = if (self.player_static_sources > 0 || !self.player_rules.is_empty())
+            && life > 0
+            && req.phyrexian_count() > 0
+            && self.life_cant_change(p)
+        {
+            0
+        } else {
+            life
+        };
         if req.snow > 0 {
             return self.snow_payment(sources, pool, req, life).is_some();
         }
@@ -12456,7 +12467,10 @@ impl GameState {
     /// the record of a resolution this one interrupts (a mana ability's),
     /// for `end_this_way`.
     pub(super) fn begin_this_way(&mut self, obj: ObjId) -> Option<crate::state::ThisWayLog> {
-        let mut log = crate::state::ThisWayLog::default();
+        let mut log = crate::state::ThisWayLog {
+            controller: self.objects.get(obj).map(|o| o.controller),
+            ..Default::default()
+        };
         if !self.paid_costs.is_empty()
             && let Some(i) = self.paid_costs.iter().position(|(o, _)| *o == obj)
         {
@@ -18033,6 +18047,7 @@ impl GameState {
                     if let Target::Player(p) = t
                         && self.player(p).lost.is_none()
                         && !self.cant_lose(p)
+                        && !self.lose_instead(p)
                     {
                         let reason = crate::state::LossReason::Effect;
                         self.player_mut(p).lost = Some(reason);
@@ -18551,7 +18566,17 @@ impl GameState {
                     }
                 }
             }
-            Effect::CreateEmblem { emblem } => {
+            Effect::CreateEmblem {
+                emblem,
+                who: Some(who),
+            } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        self.create_emblem(*emblem, p);
+                    }
+                }
+            }
+            Effect::CreateEmblem { emblem, who: None } => {
                 let id = self.create_emblem(*emblem, ctx.controller);
                 // "Choose a creature type. You get an emblem with
                 // \"Creatures you control of the chosen type get +3/+3
@@ -21876,7 +21901,7 @@ impl GameState {
                     let possible = effects.iter().all(|e| match e {
                         Effect::Pay { mana, life, .. } => {
                             (*life == 0
-                                || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX))
+                                || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
                                 && self.can_pay(p, &mana.requirements(0))
                         }
                         e => self.can_do(ctx, e),
@@ -21954,7 +21979,7 @@ impl GameState {
                     let possible = effects.iter().all(|e| match e {
                         Effect::Pay { mana, life, .. } => {
                             (*life == 0
-                                || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX))
+                                || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
                                 && self.can_pay(p, &mana.requirements(0))
                         }
                         e => self.can_do(ctx, e),
@@ -22049,7 +22074,7 @@ impl GameState {
             } => {
                 let p = ctx.controller;
                 let life = self.eval_num(*n, ctx);
-                if self.player(p).life >= i32::try_from(life).unwrap_or(i32::MAX) {
+                if self.payable_life(p) >= i32::try_from(life).unwrap_or(i32::MAX) {
                     if life > 0 {
                         self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
                     }
@@ -22082,7 +22107,7 @@ impl GameState {
                 };
                 let req = mana.requirements(x);
                 let life_ok =
-                    *life == 0 || self.player(p).life >= i32::try_from(*life).unwrap_or(i32::MAX);
+                    *life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX);
                 if life_ok && self.can_pay(p, &req) {
                     self.pay(p, &req);
                     if *life > 0 {
@@ -22251,7 +22276,7 @@ impl GameState {
                         break;
                     }
                     let mana_ok = (either || *life == 0) && self.can_pay(p, &req);
-                    let life_ok = *life > 0 && self.player(p).life >= life_n;
+                    let life_ok = *life > 0 && self.payable_life(p) >= life_n;
                     let mut options = Vec::new();
                     if either {
                         if mana_ok {
@@ -22387,7 +22412,7 @@ impl GameState {
                     }
                     // "or pays 3 life" (CR 119.4: with that much).
                     if *or_life > 0
-                        && self.player(p).life >= i32::try_from(*or_life).unwrap_or(i32::MAX)
+                        && self.payable_life(p) >= i32::try_from(*or_life).unwrap_or(i32::MAX)
                     {
                         options.push(Choice::Mode(3));
                     }
@@ -24049,6 +24074,10 @@ impl GameState {
                 else {
                     return;
                 };
+                // CR 701.12b: not if either life total can't change.
+                if self.life_cant_change(me) || self.life_cant_change(them) {
+                    return;
+                }
                 let (mine, theirs) = (self.player(me).life, self.player(them).life);
                 // CR 701.12c: each gains or loses the life necessary to
                 // equal the other's former total.
@@ -24060,6 +24089,57 @@ impl GameState {
                 self.change_life(loser, -diff);
                 self.gain_life(gainer, diff.unsigned_abs());
                 ctx.did = loser == me;
+            }
+            Effect::ExchangeLifePt {
+                who,
+                with,
+                toughness,
+            } => {
+                let Some(p) = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                else {
+                    return;
+                };
+                let Some(id) = self
+                    .recipients(ctx, *with)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t))
+                else {
+                    return;
+                };
+                let Some(c) = self.characteristics(id) else {
+                    return;
+                };
+                // CR 701.12b: an exchange that can't happen completely
+                // doesn't happen at all.
+                if self.life_cant_change(p) {
+                    return;
+                }
+                let value = i32::from(if *toughness { c.toughness } else { c.power });
+                let life = self.player(p).life;
+                if life < value {
+                    self.gain_life(p, (value - life).unsigned_abs());
+                } else if life > value {
+                    self.lose_life(p, (life - value).unsigned_abs());
+                }
+                let set = PtValue::Fixed(life);
+                let part = if *toughness {
+                    Modification::SetPt {
+                        power: PtValue::Unchanged,
+                        toughness: set,
+                    }
+                } else {
+                    Modification::SetPt {
+                        power: set,
+                        toughness: PtValue::Unchanged,
+                    }
+                };
+                self.effect_on(ctx, id, smallvec::smallvec![part], Duration::Permanent);
             }
             Effect::ExchangeLifeBetween { who } => {
                 let ps: SmallVec<[PlayerId; 2]> = self

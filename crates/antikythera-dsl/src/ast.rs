@@ -4566,6 +4566,9 @@ pub enum StaticCond {
         at_least: bool,
         total: bool,
     },
+    /// `your life total less than 7`: "your life total is less than 7"
+    /// (Elderscale Wurm; `YourLife` with 6 or less).
+    YourLifeBelow(i32),
     /// `your life exactly 1`: "you have exactly 1 life".
     YourLifeExactly(i32),
     /// Your life total against your starting life total: `life above
@@ -7725,6 +7728,10 @@ pub enum Effect {
     /// `exile all cards from all graveyards`: "Exile all cards from all
     /// graveyards" (Lantern of the Lost): the same effect, worded so.
     ExileAllCardsFromAllGraveyards,
+    /// `exile all cards from all hands and graveyards` ("Exile all cards
+    /// from all hands and graveyards.", Worldfire): each player's hand,
+    /// then every graveyard.
+    ExileAllHandsAndGraveyards,
     /// `exile graveyards of all opponents`: "Exile all opponents'
     /// graveyards." (Kaya's Guile): `exile graveyard of each opponent`,
     /// worded so.
@@ -8081,6 +8088,9 @@ pub enum Effect {
         until: antikythera_core::card::CopyUntil,
     },
     CreateEmblem {
+        /// `for target opponent`: "Target opponent gets an emblem with
+        /// ..." (Garruk, Apex Predator).
+        who: Option<Recipient>,
         emblem: String,
     },
     /// `counter target spell [to exile | to library top]`.
@@ -9352,6 +9362,15 @@ pub enum Effect {
     /// following `if you do,` prints "If you lost life this way, ...".
     ExchangeLife {
         with: Recipient,
+    },
+    /// `exchange life total with this power`, `exchange life total of
+    /// target opponent with this toughness` (CR 701.12d): "Exchange your
+    /// life total with Evra's power.", "Exchange target opponent's life
+    /// total with this creature's toughness."
+    ExchangeLifePt {
+        who: Recipient,
+        with: Recipient,
+        toughness: bool,
     },
     /// `they can't attack you or planeswalkers this turn`: "they can't
     /// attack you or planeswalkers you control this turn" (Sandswirl

@@ -11600,6 +11600,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*who);
             Clause::with_subject(*who, s, "exchange life totals".to_string())
         }
+        Effect::ExchangeLifePt {
+            who,
+            with,
+            toughness,
+        } => {
+            let whose = possessive(&ctx.subj(*who));
+            let obj = possessive(&ctx.obj(*with));
+            Clause::imperative(format!(
+                "exchange {whose} life total with {obj} {}",
+                if *toughness { "toughness" } else { "power" }
+            ))
+        }
         Effect::ExchangeLife { with } => {
             // "If you lost life this way, draw that many cards." (Mister
             // Negative).
@@ -15927,6 +15939,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::ExileAllCardsFromAllGraveyards => {
             Clause::imperative("exile all cards from all graveyards".to_string())
+        }
+        Effect::ExileAllHandsAndGraveyards => {
+            Clause::imperative("exile all cards from all hands and graveyards".to_string())
         }
         Effect::ExileOpponentsGraveyards => {
             Clause::imperative("exile all opponents' graveyards".to_string())
@@ -20257,11 +20272,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::with_subject(*source, s, text)
         }
-        Effect::CreateEmblem { emblem } => {
+        Effect::CreateEmblem { emblem, who } => {
             let text = ctx.lookup.get(emblem).map(|e| oracle_text(e, ctx.lookup));
+            let subject = who.unwrap_or(Recipient::You);
+            let s = ctx.subj(subject);
+            let get = if who.is_some() && s != "you" && s != "they" {
+                "gets"
+            } else {
+                "get"
+            };
             Clause::with_subject(
-                Recipient::You,
-                "you".to_string(),
+                subject,
+                s,
                 match text {
                     // "You get an emblem with \"Artifact creatures you
                     // control get +1/+1\" and \"Artifact spells you cast
@@ -20271,12 +20293,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Some(t) if t.lines().count() == 2 => {
                         let (a, b) = t.split_once('\n').expect("two lines");
                         format!(
-                            "get an emblem with \"{}\" and \"{b}\"",
+                            "{get} an emblem with \"{}\" and \"{b}\"",
                             a.strip_suffix('.').unwrap_or(a)
                         )
                     }
-                    Some(t) => format!("get an emblem with \"{t}\""),
-                    None => "get an emblem".to_string(),
+                    Some(t) => format!("{get} an emblem with \"{t}\""),
+                    None => format!("{get} an emblem"),
                 },
             )
         }
@@ -23282,6 +23304,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "you may have other attacking creatures get +X/+X"
                     // (Cultivator of Blades).
                     "other ",
+                    // "you may have your life total become the total
+                    // toughness of creatures you control" (Loxodon
+                    // Lifechanter).
+                    "your life total becomes ",
                 ]
                 .iter()
                 .any(|p| body.starts_with(p))
@@ -23654,6 +23680,35 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::with_subject(*who, s, format!("can't cast {spells}{tail}"))
             }
         }
+        Effect::PlayerRule {
+            who,
+            kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
+        } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                "can't gain life for the rest of the game".to_string(),
+            )
+        }
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
+            ..
+        } => Clause::imperative(
+            "until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead"
+                .to_string(),
+        ),
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CantLose,
+            ..
+        } => Clause::imperative(
+            "you can't lose the game this turn and your opponents can't win the game this turn"
+                .to_string(),
+        ),
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::LifeCantChange,
+            ..
+        } => Clause::imperative("until end of turn, your life total can't change".to_string()),
         Effect::PlayerRule { who, kind } => {
             // "Your opponents can't gain life this turn." (Atarka's
             // Command).
@@ -25346,6 +25401,15 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
     const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
     let out = sentences_inner(ss, ctx);
+    // "Until end of turn, your life total can't change, and permanents you
+    // control gain hexproof and indestructible." (Flare of Fortitude): one
+    // duration for both.
+    if let Some(body) = out
+        .strip_prefix("Until end of turn, your life total can't change and ")
+        .and_then(|r| r.strip_suffix(" until end of turn."))
+    {
+        return format!("Until end of turn, your life total can't change, and {body}.");
+    }
     if let Some(t) = target_in_life_amount(&out) {
         return t;
     }
@@ -32474,6 +32538,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "this spell is the first spell you've cast this game".to_string()
         }
         // "you control five or more differently named lands".
+        // "if you control four or more Demons with different names"
+        // (Liliana's Contract): a creature type is worded so.
+        StaticCond::DifferentlyNamedAtLeast(f, n) if !f.subtypes.is_empty() => format!(
+            "you control {} {} with different names",
+            or_more(*n),
+            filter_phrase(f, card, true)
+        ),
         StaticCond::DifferentlyNamedAtLeast(f, n) => format!(
             "you control {} differently named {}",
             or_more(*n),
@@ -32838,6 +32909,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::LifeAtMostHalfStarting => {
             "your life total is less than or equal to half your starting life total".to_string()
         }
+        StaticCond::YourLifeBelow(n) => format!("your life total is less than {n}"),
         StaticCond::YourLife {
             n,
             at_least,
@@ -35034,6 +35106,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 && text == "sacrifice that many permanents."
             {
                 text = "sacrifice a permanent for each 1 life you lost.".to_string();
+            }
+            // "if your life total is less than your starting life total, it
+            // becomes equal to your starting life total" (Resolute
+            // Archangel): the life total the condition named.
+            if matches!(
+                condition,
+                Some(crate::ast::TrigCond::Static(
+                    StaticCond::LifeVsStarting { .. }
+                ))
+            ) && text.starts_with("your life total becomes ")
+                && out.ends_with("your life total is less than your starting life total, ")
+            {
+                text = text.replacen("your life total becomes ", "it becomes ", 1);
             }
             out.push_str(&mana_trigger_body(trigger, text, card));
             // "Whenever an opponent sacrifices a nontoken permanent or
@@ -37696,6 +37781,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::CantLose => {
                     "you can't lose the game and your opponents can't win the game".to_string()
                 }
+                K::CantWin => {
+                    "you can't win the game and your opponents can't lose the game".to_string()
+                }
+                K::LifeCantChange => "your life total can't change".to_string(),
+                K::ExileInsteadOfLosing => format!(
+                    "if you would lose the game, instead exile {} and your life total becomes equal to your starting life total",
+                    lowercase_first(&this_ref(card))
+                ),
+                K::NoOpponentSacrifice => {
+                    "spells and abilities your opponents control can't cause you to sacrifice permanents"
+                        .to_string()
+                }
+                K::DamageAsInfect => {
+                    "all damage is dealt to you as though its source had infect".to_string()
+                }
+                K::LifeFloor { n, .. } => format!(
+                    "damage that would reduce your life total to less than {n} reduces it to {n} instead"
+                ),
                 // "Your opponents can't cast spells during your turn."
                 // (Dragonlord Dromoka): `Silence` printed the other way
                 // round.
@@ -37850,6 +37953,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
             };
             match cond {
+                Some(c) if matches!(kind, K::LifeFloor { if_cond: true, .. }) => {
+                    format!("If {}, {s}.", static_cond_text(c, card))
+                }
                 Some(c) => format!("As long as {}, {s}.", static_cond_text(c, card)),
                 // A quoted ability ends the sentence inside its quotes.
                 None if s.ends_with(".\"") => capitalize(&s),

@@ -3526,6 +3526,62 @@ impl P {
                 self.pos += 3;
                 self.player_static(antikythera_core::card::PlayerStaticKind::Hexproof)
             }
+            // "You can't win the game and your opponents can't lose the
+            // game." (Abyssal Persecutor).
+            "you" if self.at_words(&["you", "can't", "win", "the", "game"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::CantWin)
+            }
+            // "Spells and abilities your opponents control can't cause you
+            // to sacrifice permanents." (Sigarda, Host of Herons).
+            "opponents" if self.at_words(&["opponents", "can't", "make", "you", "sacrifice"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::NoOpponentSacrifice)
+            }
+            // "If you would lose the game, instead exile this creature and
+            // your life total becomes equal to your starting life total."
+            // (Exquisite Archangel).
+            "lose"
+                if self.at_words(&[
+                    "lose", "game", "instead", "exile", "this", "and", "life", "starting",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExileInsteadOfLosing)
+            }
+            // "Your life total can't change." (Platinum Emperion).
+            "your" if self.at_words(&["your", "life", "total", "can't", "change"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LifeCantChange)
+            }
+            // "As long as you have 0 or less life, all damage is dealt to
+            // you as though its source had infect." (Phyrexian Unlife).
+            "damage" if self.at_words(&["damage", "to", "you", "as", "infect"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::DamageAsInfect)
+            }
+            // "Damage that would reduce your life total to less than 1
+            // reduces it to 1 instead." (Worship: `if you control creature`
+            // after it prints the condition "If ..." first).
+            "life" if self.at_words(&["life", "floor"]) => {
+                self.pos += 2;
+                let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                if self.eat_word("if") {
+                    let cond = self.static_cond()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::PlayerStatic {
+                        kind: antikythera_core::card::PlayerStaticKind::LifeFloor {
+                            n,
+                            if_cond: true,
+                        },
+                        cond: Some(cond),
+                    });
+                }
+                self.player_static(antikythera_core::card::PlayerStaticKind::LifeFloor {
+                    n,
+                    if_cond: false,
+                })
+            }
             "you" if self.at_words(&["you", "can't", "lose", "the", "game"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantLose)
@@ -9198,6 +9254,10 @@ impl P {
                 below,
                 wording,
             });
+        }
+        if self.eat_words(&["your", "life", "total", "less", "than"]) {
+            let n = i32::try_from(self.number()?).unwrap_or(0);
+            return Ok(StaticCond::YourLifeBelow(n));
         }
         if self.eat_words(&["your", "life", "exactly"]) {
             let n = i32::try_from(self.number()?).unwrap_or(0);
@@ -15390,6 +15450,44 @@ impl P {
                     kind: antikythera_core::card::PlayerRuleKind::NoLegendRule,
                 })
             }
+            // "that player can't gain life for the rest of the game"
+            // (Stigma Lasher).
+            "can't" if self.eat_words(&["gain", "life", "for", "rest", "of", "game"]) => {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
+                })
+            }
+            // "You can't lose the game this turn and your opponents can't
+            // win the game this turn." (Angel's Grace).
+            "can't"
+                if subject == Recipient::You
+                    && self.eat_words(&["lose", "the", "game", "this", "turn"]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::CantLose,
+                })
+            }
+            // "Until end of turn, your life total can't change" (Flare of
+            // Fortitude).
+            "can't"
+                if subject == Recipient::You
+                    && self.eat_words(&["change", "life", "this", "turn"]) =>
+            {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::LifeCantChange,
+                })
+            }
+            // "Until end of turn, damage that would reduce your life total
+            // to less than 1 reduces it to 1 instead." (Angel's Grace).
+            "life" if subject == Recipient::You && self.eat_words(&["floor", "this", "turn"]) => {
+                Ok(Effect::PlayerRule {
+                    who: subject,
+                    kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
+                })
+            }
             "can't"
                 if self.at_words(&["play", "lands"])
                     || self.at_words(&["cast", "creature", "spells", "this", "turn"])
@@ -18870,6 +18968,9 @@ impl P {
                     let n = self.number()?;
                     return Ok(Effect::SuspendSelf(n));
                 }
+                if self.eat_words(&["all", "cards", "from", "all", "hands", "and", "graveyards"]) {
+                    return Ok(Effect::ExileAllHandsAndGraveyards);
+                }
                 if self.eat_words(&["all", "cards", "from", "all", "graveyards"]) {
                     return Ok(Effect::ExileAllCardsFromAllGraveyards);
                 }
@@ -19208,6 +19309,26 @@ impl P {
                 who: Recipient::You,
                 to: self.life_to()?,
             }),
+            "exchange" if self.eat_words(&["life", "total"]) => {
+                let who = if self.eat_word("of") {
+                    self.recipient()?
+                } else {
+                    Recipient::You
+                };
+                self.expect_word("with")?;
+                let with = self.recipient()?;
+                let toughness = if self.eat_word("toughness") {
+                    true
+                } else {
+                    self.expect_word("power")?;
+                    false
+                };
+                Ok(Effect::ExchangeLifePt {
+                    who,
+                    with,
+                    toughness,
+                })
+            }
             "exchange" if self.eat_words(&["life", "totals", "with"]) => Ok(Effect::ExchangeLife {
                 with: self.recipient()?,
             }),
@@ -21013,7 +21134,12 @@ impl P {
             }),
             "emblem" => {
                 let emblem = self.string()?;
-                Ok(Effect::CreateEmblem { emblem })
+                let who = if self.eat_word("for") {
+                    Some(self.recipient()?)
+                } else {
+                    None
+                };
+                Ok(Effect::CreateEmblem { emblem, who })
             }
             "delayed" => {
                 // Inside a delayed ability, `delayed those tokens:` is about

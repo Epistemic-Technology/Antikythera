@@ -164,7 +164,9 @@ impl GameState {
                 } else {
                     None
                 };
-                if let Some(reason) = reason {
+                if let Some(reason) = reason
+                    && !self.lose_instead(p)
+                {
                     self.player_mut(p).lost = Some(reason);
                     // "each opponent" in a static no longer counts them.
                     self.cbump();

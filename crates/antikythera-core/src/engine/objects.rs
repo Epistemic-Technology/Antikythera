@@ -1726,6 +1726,18 @@ impl GameState {
             return;
         }
         let (def, who) = (o.def, o.controller);
+        // "Spells and abilities your opponents control can't cause you to
+        // sacrifice permanents." (Sigarda, Host of Herons; CR 701.21).
+        if self.player_static_sources > 0
+            && self
+                .this_way
+                .as_ref()
+                .and_then(|l| l.controller)
+                .is_some_and(|c| c != who)
+            && self.has_player_static(who, crate::card::PlayerStaticKind::NoOpponentSacrifice)
+        {
+            return;
+        }
         // "If you've sacrificed an artifact this turn".
         // "the number of permanents you've sacrificed this turn".
         let ch = self.characteristics(id);
@@ -2092,7 +2104,7 @@ impl GameState {
     /// CR 119.3: a player gains life, subject to replacement effects and to
     /// "can't gain life" (CR 614.17c: such an event is not replaced).
     pub(super) fn gain_life(&mut self, p: PlayerId, amount: u32) {
-        if amount == 0 || self.cant_gain_life(p) {
+        if amount == 0 || self.cant_gain_life(p) || self.life_cant_change(p) {
             return;
         }
         self.propose(Proposed::GainLife { player: p, amount });
@@ -2102,7 +2114,8 @@ impl GameState {
     /// replacement effects. Life paid as a cost goes to `change_life`
     /// directly.
     pub(super) fn lose_life(&mut self, p: PlayerId, amount: u32) {
-        if amount == 0 {
+        // "Your life total can't change." (CR 119.8).
+        if amount == 0 || self.life_cant_change(p) {
             return;
         }
         self.propose(Proposed::LoseLife { player: p, amount });
@@ -2219,7 +2232,7 @@ impl GameState {
     /// (Ashiok, Wicked Manipulator): not optional, never split (its
     /// rulings).
     pub(super) fn pay_life(&mut self, p: PlayerId, life: i32) {
-        if life <= 0 {
+        if life <= 0 || self.life_cant_change(p) {
             return;
         }
         if self.player_static_sources > 0
@@ -2320,7 +2333,7 @@ impl GameState {
         }
         let lifelink = src.as_ref().is_some_and(|c| c.has(Keyword::Lifelink));
         let deathtouch = src.as_ref().is_some_and(|c| c.has(Keyword::Deathtouch));
-        let infect = src.as_ref().is_some_and(|c| c.has(Keyword::Infect));
+        let mut infect = src.as_ref().is_some_and(|c| c.has(Keyword::Infect));
         let wither = infect || src.as_ref().is_some_and(|c| c.has(Keyword::Wither));
         let controller = self
             .objects
@@ -2413,13 +2426,33 @@ impl GameState {
                 if combat && !self.encoded.is_empty() {
                     self.cipher_triggers(source);
                 }
+                // "As long as you have 0 or less life, all damage is dealt
+                // to you as though its source had infect." (Phyrexian
+                // Unlife).
+                if !infect
+                    && self.player_static_sources > 0
+                    && self.has_player_static(p, crate::card::PlayerStaticKind::DamageAsInfect)
+                {
+                    infect = true;
+                }
                 if infect {
                     // CR 702.90b: damage to a player as poison counters.
                     self.add_poison_by(p, amount, controller);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
-                    // loss.
-                    self.lose_life(p, amount);
+                    // loss; "damage that would reduce your life total to
+                    // less than 1 reduces it to 1 instead" (Worship, CR
+                    // 614.1a: the damage is still dealt in full).
+                    let mut loss = amount;
+                    if (self.player_static_sources > 0 || !self.player_rules.is_empty())
+                        && let Some(floor) = self.life_floor(p)
+                    {
+                        let life = self.player(p).life;
+                        if life >= floor {
+                            loss = loss.min((life - floor).unsigned_abs());
+                        }
+                    }
+                    self.lose_life(p, loss);
                 }
                 // CR 702.164c: toxic adds poison counters with combat damage.
                 if combat && let Some(c) = src.as_ref() {

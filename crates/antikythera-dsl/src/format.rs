@@ -3166,6 +3166,20 @@ impl Fmt {
             Effect::ExchangeLife { with } => {
                 format!("exchange life totals with {}", self.recipient(*with, t))
             }
+            Effect::ExchangeLifePt {
+                who,
+                with,
+                toughness,
+            } => format!(
+                "exchange life total{} with {} {}",
+                if *who == Recipient::You {
+                    String::new()
+                } else {
+                    format!(" of {}", self.recipient(*who, t))
+                },
+                self.recipient(*with, t),
+                if *toughness { "toughness" } else { "power" }
+            ),
             Effect::GiveControl {
                 of,
                 to: Recipient::You,
@@ -3288,6 +3302,9 @@ impl Fmt {
             Effect::SuspendSelf(n) => format!("exile this suspended {n}"),
             Effect::ExileAllCardsFromAllGraveyards => {
                 "exile all cards from all graveyards".to_string()
+            }
+            Effect::ExileAllHandsAndGraveyards => {
+                "exile all cards from all hands and graveyards".to_string()
             }
             Effect::ExileOpponentsGraveyards => "exile graveyards of all opponents".to_string(),
             Effect::ExileGraveyard {
@@ -3731,7 +3748,11 @@ impl Fmt {
                 }
                 s
             }
-            Effect::CreateEmblem { emblem } => format!("emblem \"{emblem}\""),
+            Effect::CreateEmblem { emblem, who: None } => format!("emblem \"{emblem}\""),
+            Effect::CreateEmblem {
+                emblem,
+                who: Some(w),
+            } => format!("emblem \"{emblem}\" for {}", self.recipient(*w, t)),
             // A cast trigger's spell, as written (`that spell`).
             Effect::Counter {
                 to: Recipient::TriggeringObject,
@@ -6283,6 +6304,17 @@ impl Fmt {
                 who,
                 kind: antikythera_core::card::PlayerRuleKind::NoLegendRule,
             } => format!("{} ignore legend rule this turn", self.recipient(*who, t)),
+            Effect::PlayerRule {
+                who,
+                kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
+            } => format!(
+                "{} can't gain life for rest of game",
+                self.recipient(*who, t)
+            ),
+            Effect::PlayerRule {
+                who,
+                kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
+            } => format!("{} life floor this turn", self.recipient(*who, t)),
             Effect::PlayerRule { who, kind } => format!(
                 "{} can't {} this turn",
                 self.recipient(*who, t),
@@ -11410,6 +11442,7 @@ fn static_cond(c: &StaticCond) -> String {
         },
         StaticCond::YourLifeExactly(n) => format!("your life exactly {n}"),
         StaticCond::LifeAtMostHalfStarting => "life at most half starting".to_string(),
+        StaticCond::YourLifeBelow(n) => format!("your life total less than {n}"),
         StaticCond::YourLife { n, at_least, total } => {
             format!(
                 "your life {}{n} or {}",
@@ -13842,6 +13875,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     }
                 ),
                 K::CantLose => "you can't lose the game".to_string(),
+                K::CantWin => "you can't win the game".to_string(),
+                K::ExileInsteadOfLosing => {
+                    "lose game instead exile this and life starting".to_string()
+                }
+                K::NoOpponentSacrifice => "opponents can't make you sacrifice".to_string(),
+                K::LifeCantChange => "your life total can't change".to_string(),
+                K::DamageAsInfect => "damage to you as infect".to_string(),
+                K::LifeFloor { n, .. } => format!("life floor {n}"),
                 K::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,
                     during: antikythera_core::card::SilenceWhen::YourTurn,
@@ -13972,9 +14013,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *each_player { " each player" } else { "" }
                 ),
             };
+            let word = if matches!(kind, K::LifeFloor { if_cond: true, .. }) {
+                "if"
+            } else {
+                "as long as"
+            };
             let tail = cond
                 .as_ref()
-                .map(|c| format!(" as long as {}", static_cond(c)))
+                .map(|c| format!(" {word} {}", static_cond(c)))
                 .unwrap_or_default();
             let _ = writeln!(out, "{indent}{head}{tail}");
         }
@@ -14199,7 +14245,11 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
     match kind {
         antikythera_core::card::PlayerRuleKind::CantPlayLands => "play lands",
         antikythera_core::card::PlayerRuleKind::CantCastCreatureSpells => "cast creature spells",
-        antikythera_core::card::PlayerRuleKind::CantGainLife => "gain life",
+        antikythera_core::card::PlayerRuleKind::CantGainLife
+        | antikythera_core::card::PlayerRuleKind::CantGainLifeForGame => "gain life",
+        antikythera_core::card::PlayerRuleKind::LifeFloorOne => "have life floor",
+        antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
+        antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",
         antikythera_core::card::PlayerRuleKind::CantCastSpells => "cast spells",
         // Worded apart (`ignore legend rule this turn`).
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
