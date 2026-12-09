@@ -34525,11 +34525,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             cards_own: true,
             ..
         } => {
-            let mut f = filter.clone();
-            f.status.you_own = false;
+            let mut cards = filter.clone();
+            cards.status.you_own = false;
             format!(
                 "{} you own that aren't on the battlefield have flash.",
-                capitalize(&cards_phrase(&f, card, true))
+                capitalize(&cards_phrase(&cards, card, true))
             )
         }
         // "Instant and sorcery spells you cast have storm."
@@ -36802,7 +36802,8 @@ fn cast_only_bare(card: &Card) -> Option<String> {
         // "Cast this spell only during combat on your turn." (Savage
         // Beating).
         StaticCond::And(a, b)
-            if matches!(**a, StaticCond::During(_)) && **b == StaticCond::DuringYourTurn =>
+            if matches!(**a, StaticCond::During(_))
+                && matches!(**b, StaticCond::DuringYourTurn | StaticCond::YourTurn) =>
         {
             let StaticCond::During(t) = **a else {
                 unreachable!()

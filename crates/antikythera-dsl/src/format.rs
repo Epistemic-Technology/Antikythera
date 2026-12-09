@@ -13590,10 +13590,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "during {} {} can't cast spells{}",
                     match during {
                         antikythera_core::card::SilenceWhen::Combat => "combat",
-                        antikythera_core::card::SilenceWhen::YourTurn => "your turn",
-                        // Written apart above; other combinations can't be
-                        // written.
-                        antikythera_core::card::SilenceWhen::NotOwnTurn
+                        // `NotOwnTurn` and `NotSorcery` are written apart
+                        // above; other combinations can't be written.
+                        antikythera_core::card::SilenceWhen::YourTurn
+                        | antikythera_core::card::SilenceWhen::NotOwnTurn
                         | antikythera_core::card::SilenceWhen::NotSorcery => "your turn",
                     },
                     match players {

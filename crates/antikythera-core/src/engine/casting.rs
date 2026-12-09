@@ -16648,7 +16648,7 @@ impl GameState {
     /// began).
     #[cold]
     #[inline(never)]
-    #[allow(clippy::too_many_arguments)] // the effect's fields
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // the effect's fields
     fn cast_among(
         &mut self,
         ctx: &mut EffectCtx,

@@ -7541,7 +7541,7 @@ Forms that change only how Oracle words what an existing form does:
 | `grant flashback to instant or sorcery cards` | "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (Past in Flames; CR 702.34a, 611.2c): each of the controller's graveyard cards matching the filter as it resolves, as `target ... gains flashback` gives it; cards put there later don't gain it. |
 | `opponents can't cast of chosen color spell` | "Your opponents can't cast spells of the chosen color." (Iona, Shield of Emeria): the static ban with the source's chosen color. |
 | `cast from graveyard` with `cast from exile` | "You may cast this card from your graveyard or from exile." (Squee, the Immortal): both permissions, one sentence. |
-| `cast only during combat and during your turn` | "Cast this spell only during combat on your turn." (Savage Beating). |
+| `cast only during combat and your turn` | "Cast this spell only during combat on your turn." (Savage Beating). |
 | `graveyard play this turn cards` | "Until end of turn, you may play lands and cast spells from your graveyard." (Gaea's Will; CR 601.3, 305.1): `graveyard cast this turn cards` with land cards playable too, with a land play. |
 | `this turn, replace card put into your graveyard: exile that card` | "If a card would be put into your graveyard from anywhere this turn, exile that card instead." (Gaea's Will): `exile` printed "exile that card" (wording only). |
 | `cards creature you own have flash` | "Creature cards you own that aren't on the battlefield have flash." (Teferi, Mage of Zhalfir; CR 702.8): the flash grant of `spells creature you cast have flash`, for cards their owner casts. |
