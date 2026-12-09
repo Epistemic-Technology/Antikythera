@@ -721,6 +721,10 @@ pub enum CountExpr {
     /// printed "creature card exiled this way" (Midnight Ritual: cards
     /// exiled from a graveyard or library, not permanents).
     CardsExiledThisWay(Filter),
+    /// `Mountain or red card in it`: the cards revealed this way matching
+    /// the filter, printed "Mountain and red card in it" after "reveals
+    /// their hand" (Baleful Stare).
+    RevealedInIt(Filter),
     /// `life lost this way`: "the life lost this way".
     LifeLostThisWay,
     /// `chosen number`: "the chosen number" (`choose number between 0
@@ -1320,6 +1324,12 @@ pub enum CountExpr {
     /// `most controlled creature`: "the greatest number of creatures a
     /// player controls".
     MostControlled(Filter),
+    /// `most discarded this way`: "the greatest number of cards a player
+    /// discarded this way" (Whispering Madness).
+    MostThisWay(antikythera_core::card::ThisWay),
+    /// `power of amassed Army`: "the amassed Army's power" (Surrounded by
+    /// Orcs; CR 701.47a).
+    AmassedPower,
     /// `black mana symbols in graveyard`: "the number of black mana
     /// symbols in the mana costs of cards in your graveyard" (chroma).
     GraveyardSymbols(antikythera_core::mana::Color),

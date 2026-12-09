@@ -3996,6 +3996,8 @@ impl Compiler<'_> {
             A::AttachedToThem(f) => C::AttachedToEnchantedPlayer(self.filter(f)),
             A::HighestOpponentLife => C::HighestOpponentLife,
             A::MostControlled(f) => C::MostControlled(self.filter(f)),
+            A::MostThisWay(verb) => C::MostThisWay(*verb),
+            A::AmassedPower => C::CreatedStat(antikythera_core::card::Stat::Power),
             A::GraveyardSymbols(c) => C::GraveyardSymbols(ColorSet::of([*c])),
             A::DifferentManaCosts(f) => C::DifferentManaCosts(f.as_ref().map(|f| self.filter(f))),
             A::DiscardedByTarget(n) => C::HappenedTo {
@@ -4026,6 +4028,10 @@ impl Compiler<'_> {
             }
             A::CardsExiledThisWay(f) => C::ThisWay(
                 antikythera_core::card::ThisWay::Exiled,
+                Some(self.filter(f)),
+            ),
+            A::RevealedInIt(f) => C::ThisWay(
+                antikythera_core::card::ThisWay::Revealed,
                 Some(self.filter(f)),
             ),
             A::LifeLostThisWay => C::LifeLostThisWay,

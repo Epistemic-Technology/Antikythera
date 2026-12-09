@@ -3174,6 +3174,17 @@ pub enum CountExpr {
     /// player the source enchants ("the number of Curses attached to
     /// them", Curse of Thirst; CR 303.4). Resolving effects only.
     AttachedToEnchantedPlayer(ObjFilter),
+    /// The greatest number of cards one player's own moved `verb`'s way
+    /// by the resolution ("the greatest number of cards a player
+    /// discarded this way", Whispering Madness: each player's discards are
+    /// cards they own). Resolving effects only.
+    MostThisWay(ThisWay),
+    /// A characteristic of the object the resolution last created or
+    /// amassed onto (`EffectCtx::created`; "the amassed Army's power",
+    /// Surrounded by Orcs, CR 701.47a); in a reflexive ability ("Amass
+    /// Orcs 2. When you do, ..."), the object the ability carries from it.
+    /// Resolving effects only.
+    CreatedStat(Stat),
 }
 
 /// `Effect::RemoveCounters::count` for "remove all -1/-1 counters from
@@ -3466,6 +3477,8 @@ impl CountExpr {
             | CountExpr::MostControlled(_)
             | CountExpr::DifferentManaCosts(_)
             | CountExpr::AttachedToEnchantedPlayer(_)
+            | CountExpr::MostThisWay(_)
+            | CountExpr::CreatedStat(_)
             | CountExpr::ThoseStillExiled => false,
         }
     }

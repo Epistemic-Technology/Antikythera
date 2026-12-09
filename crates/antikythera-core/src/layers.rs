@@ -1806,6 +1806,8 @@ fn per_count(
         | CountExpr::ThoseStillExiled
         | CountExpr::Players { .. }
         | CountExpr::MostControlled(_)
+        | CountExpr::MostThisWay(_)
+        | CountExpr::CreatedStat(_)
         | CountExpr::DifferentManaCosts(_)
         | CountExpr::AttachedToEnchantedPlayer(_)
         | CountExpr::CardsInLibrary => return 0,

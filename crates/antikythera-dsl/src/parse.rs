@@ -21819,6 +21819,18 @@ impl P {
                 )
             })
             .unwrap_or(10);
+        // `Mountain or red card in it`: "for each Mountain and red card in
+        // it" (Baleful Stare), the cards a hand reveal revealed.
+        if (1..end).any(|k| {
+            self.word_at(k).as_deref() == Some("card")
+                && self.word_at(k + 1).as_deref() == Some("in")
+                && self.word_at(k + 2).as_deref() == Some("it")
+        }) {
+            let f = self.filter()?;
+            self.eat_word("card");
+            self.expect_words(&["in", "it"])?;
+            return Ok(Some(CountExpr::RevealedInIt(f)));
+        }
         if (1..end).any(|k| {
             self.word_at(k).as_deref() == Some("this")
                 && self.word_at(k + 1).as_deref() == Some("way")
@@ -22650,6 +22662,19 @@ impl P {
         }
         if self.eat_words(&["highest", "opponent", "life"]) {
             return Ok(CountExpr::HighestOpponentLife);
+        }
+        // `most discarded this way`: "the greatest number of cards a
+        // player discarded this way".
+        if self.at_word("most")
+            && self.word_at(2).as_deref() == Some("this")
+            && self.word_at(3).as_deref() == Some("way")
+            && let Some(verb) = self.word_at(1).and_then(|w| crate::ast::this_way_verb(&w))
+        {
+            self.pos += 4;
+            return Ok(CountExpr::MostThisWay(verb));
+        }
+        if self.eat_words(&["power", "of", "amassed", "Army"]) {
+            return Ok(CountExpr::AmassedPower);
         }
         if self.eat_words(&["most", "controlled"]) {
             return Ok(CountExpr::MostControlled(self.filter()?));

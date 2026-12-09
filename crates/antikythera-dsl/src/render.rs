@@ -8461,6 +8461,18 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} discarded this way", cards_phrase(f, card, false)),
             format!("{} discarded this way", cards_phrase(f, card, true)),
         ),
+        // "for each Mountain and red card in it" (Baleful Stare): the
+        // alternatives joined "and", as Oracle words a count of either.
+        CountExpr::RevealedInIt(f) => (
+            format!(
+                "{} in it",
+                cards_phrase(f, card, false).replace(" or ", " and ")
+            ),
+            format!(
+                "{} in it",
+                cards_phrase(f, card, true).replace(" or ", " and ")
+            ),
+        ),
         // "For each creature card exiled this way" (Midnight Ritual).
         CountExpr::CardsExiledThisWay(f) => (
             format!("{} exiled this way", cards_phrase(f, card, false)),
@@ -9133,6 +9145,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         CountExpr::HighestOpponentLife => {
             return "the highest life total among your opponents".to_string();
+        }
+        CountExpr::AmassedPower => return "the amassed Army's power".to_string(),
+        CountExpr::MostThisWay(verb) => {
+            return format!(
+                "the greatest number of cards a player {} this way",
+                crate::ast::this_way_word(*verb)
+            );
         }
         CountExpr::MostControlled(f) => {
             return format!(

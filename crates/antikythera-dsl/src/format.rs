@@ -6746,6 +6746,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
+        CountExpr::AmassedPower => "power of amassed Army".to_string(),
+        CountExpr::MostThisWay(verb) => {
+            format!("most {} this way", crate::ast::this_way_word(*verb))
+        }
         CountExpr::GraveyardSymbols(c) => {
             format!(
                 "{} mana symbols in graveyard",
@@ -6844,6 +6848,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             }
         }
         CountExpr::CardsExiledThisWay(f) => format!("{} card exiled this way", filter(f)),
+        CountExpr::RevealedInIt(f) => format!("{} card in it", filter(f)),
         CountExpr::LifeLostThisWay => "life lost this way".to_string(),
         CountExpr::ChosenNumber => "chosen number".to_string(),
         CountExpr::Votes { word, .. } => format!("votes for {word}"),

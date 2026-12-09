@@ -7763,3 +7763,11 @@ Forms that change only how Oracle words what an existing form does:
 | `replace a spell or ability causes its controller to gain life: lose life` | "If a spell or ability would cause its controller to gain life, that player loses that much life instead." (Rain of Gore): life a player would gain by a resolving spell or ability they control; not lifelink. |
 | `discarded by opponent enters with 2 +1/+1 counters` | "If a spell or ability an opponent controls causes you to discard this card, put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard." (Dodecapod). |
 | `damage from this can't be prevented`, `combat damage from creature you control can't be prevented` | "Damage that would be dealt by this creature can't be prevented." (Excruciator), "Combat damage that would be dealt by creatures you control can't be prevented." (Questing Beast): CR 615.12, the source judged as the damage would be dealt (a filter for the static's source and controller); protection's prevention is stopped too. |
+
+### Counts added in the twenty-seventh wave (feature-07b)
+
+| Form | Prints / meaning |
+|---|---|
+| `count equal most discarded this way` | "the greatest number of cards a player discarded this way" (Whispering Madness: each player's own discards, the most of any player; any `this way` verb). Resolving effects only. |
+| `count each Mountain or red card in it` | "for each Mountain and red card in it" after `<who> reveals hand` (Baleful Stare): the revealed cards matching the filter, each card once; its alternatives print joined "and". |
+| `count where power of amassed Army` | "where X is the amassed Army's power" (Surrounded by Orcs; Foray of Orcs in its "When you do" ability, CR 603.12): the Army the amass put its counters on, as it is now. Resolving effects only. |
