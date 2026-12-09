@@ -21330,7 +21330,9 @@ impl P {
         if self.revealed && self.eat_words(&["mana", "value", "of", "the", "card"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::TheCard));
         }
-        if self.revealed && self.eat_words(&["its", "mana", "value"]) {
+        if (self.revealed || (self.exiled_chosen && !self.in_trigger))
+            && self.eat_words(&["its", "mana", "value"])
+        {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::Its));
         }
         if self.eat_words(&[
