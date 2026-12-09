@@ -1689,6 +1689,19 @@ impl GameState {
             CountExpr::LifeLostThisWay => {
                 return self.this_way.as_ref().map_or(0, |log| log.life_lost);
             }
+            CountExpr::ChosenHand { .. } => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                return chosen
+                    .player()
+                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+            }
             CountExpr::Their(what) => {
                 let Some(p) = self.acting() else {
                     return 0;
@@ -2615,6 +2628,7 @@ impl GameState {
             | ChooseAct::Untap
             | ChooseAct::Sacrifice
             | ChooseAct::Bounce
+            | ChooseAct::PermanentToTop
             | ChooseAct::Transform
             | ChooseAct::Exile
             | ChooseAct::Choose
@@ -2684,6 +2698,8 @@ impl GameState {
             | ChooseAct::ReturnFromGraveyard
             | ChooseAct::GraveyardToBattlefield { .. }
             | ChooseAct::GraveyardToTop
+            | ChooseAct::GraveyardToBottom
+            | ChooseAct::GraveyardShuffle
             | ChooseAct::ReturnRandomFromGraveyard
             | ChooseAct::ExileRandomFromGraveyard => self
                 .player(p)
@@ -2803,7 +2819,9 @@ impl GameState {
             // player's graveyard" (Hama, the Bloodbender): the graveyard of
             // the player the filter's `that_player` names, none if that
             // player is gone (an illegal target, CR 608.2b).
-            ChooseAct::ExileFromAnyGraveyard | ChooseAct::AnyGraveyardToBattlefield => {
+            ChooseAct::ExileFromAnyGraveyard
+            | ChooseAct::AnyGraveyardToBattlefield
+            | ChooseAct::AnyGraveyardToBattlefieldTapped => {
                 let that = if filter.that_player.is_some() {
                     self.that_player_in(filter, ctx)
                 } else {
@@ -3331,8 +3349,11 @@ impl GameState {
                 ChooseAct::HandToBottom => {
                     self.move_object(id, Zone::Library, false);
                 }
-                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop => {
-                    self.move_object(id, Zone::Library, true);
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop | ChooseAct::PermanentToTop => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, true));
+                }
+                ChooseAct::GraveyardToBottom | ChooseAct::GraveyardShuffle => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, false));
                 }
                 ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
@@ -3368,6 +3389,7 @@ impl GameState {
                 ChooseAct::MilledToBattlefield
                 | ChooseAct::GraveyardToBattlefield { .. }
                 | ChooseAct::AnyGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefieldTapped
                 | ChooseAct::HandToBattlefield { .. }
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::ThisWayToBattlefield { .. }
@@ -3379,13 +3401,15 @@ impl GameState {
                         | ChooseAct::HandToBattlefield {
                             tapped, counter, ..
                         } => (tapped, counter),
+                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None),
                         _ => (false, None),
                     };
                     // "under your control": a card from another graveyard.
                     let controller = match act {
                         ChooseAct::ThisWayToBattlefield { .. }
                         | ChooseAct::ExiledThisWayToBattlefield
-                        | ChooseAct::AnyGraveyardToBattlefield => p,
+                        | ChooseAct::AnyGraveyardToBattlefield
+                        | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
                         _ => self.objects[id].owner,
                     };
                     let new = self.put_onto_battlefield_with(
@@ -3443,6 +3467,11 @@ impl GameState {
         {
             log.chosen = picked;
             log.unchosen = cands;
+        }
+        // "You shuffle up to four cards from your graveyard into your
+        // library." (CR 701.24a: shuffled even if none was chosen).
+        if act == ChooseAct::GraveyardShuffle {
+            self.shuffle_library(p);
         }
         // "exile this spell and four cards named ~ from your graveyard":
         // the spell too, from the stack.
@@ -4043,6 +4072,22 @@ impl GameState {
     }
 
     pub(super) fn this_way_holds(&self, ctx: &EffectCtx, cond: &crate::card::ThisWayCond) -> bool {
+        // "That player reveals their hand. If a card with the chosen name
+        // is revealed this way, ..." (Isperia the Inscrutable): the cards
+        // the resolution revealed where they are (CR 701.20a), not moved.
+        if cond.verb == crate::card::ThisWay::Revealed
+            && !cond.negated
+            && !ctx.revealed.is_empty()
+            && self.eval_count(
+                &crate::card::CountExpr::ThisWay(
+                    crate::card::ThisWay::Revealed,
+                    cond.filter.as_deref().cloned(),
+                ),
+                ctx,
+            ) >= u32::from(cond.at_least.max(1))
+        {
+            return true;
+        }
         // "If you didn't put a card into your hand this way" (no filter,
         // negated): nothing moved so.
         let nothing = cond.negated && cond.filter.is_none();
@@ -10003,7 +10048,8 @@ impl GameState {
                     crate::card::ThatPlayer::Target(_)
                     | crate::card::ThatPlayer::TargetOrController { .. }
                     | crate::card::ThatPlayer::Acting
-                    | crate::card::ThatPlayer::Targets,
+                    | crate::card::ThatPlayer::Targets
+                    | crate::card::ThatPlayer::Chosen,
                 ) => true,
                 Some(crate::card::ThatPlayer::Triggering) => {
                     matches!(s, TargetSpec::UpTo(_))
@@ -14988,6 +15034,29 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));
             }
+            // A permanent, chosen once the permanent has entered
+            // (`GameState::chosen_links`).
+            ChoiceKind::OtherCreatureYouControl => return Chosen::None,
+            // "choose a player", "choose an opponent" (`choose "player B"`
+            // in a scenario): with two players, an opponent is forced.
+            ChoiceKind::Player { opponent } => {
+                let players: Vec<PlayerId> = self
+                    .players_in_game()
+                    .filter(|q| !opponent || *q != p)
+                    .collect();
+                let Some(&first) = players.first() else {
+                    return Chosen::None;
+                };
+                if players.len() == 1 {
+                    return Chosen::Player(first);
+                }
+                let options: Vec<Choice> = players
+                    .iter()
+                    .map(|q| Choice::Target(Target::Player(*q)))
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
+                return Chosen::Player(players.get(k).copied().unwrap_or(first));
+            }
             ChoiceKind::Parity => {
                 let options = vec![Choice::Mode(0), Choice::Mode(1)];
                 let labels = vec!["odd".to_string(), "even".to_string()];
@@ -15062,6 +15131,18 @@ impl GameState {
                     ChoiceKind::CardNameOf(crate::card::NameKind::Land) => d.is_land(),
                     ChoiceKind::CardNameOf(crate::card::NameKind::NotBasicLand) => {
                         !(d.is_land() && d.supertypes.contains(crate::card::Supertype::Basic))
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::Artifact) => {
+                        d.types.contains(crate::card::CardType::Artifact)
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NonartifactNonland) => {
+                        !d.types.contains(crate::card::CardType::Artifact) && !d.is_land()
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NoncreatureNonland) => {
+                        !d.is_creature() && !d.is_land()
+                    }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
+                        d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
                     }
                     _ => true,
                 };
@@ -15807,6 +15888,36 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // "the chosen creature" (Dauntless Bodyguard): what the source
+            // chose as it entered, still that permanent.
+            Recipient::ChosenLinked => {
+                if let Some(&(_, id)) = self
+                    .chosen_links
+                    .iter()
+                    .rev()
+                    .find(|(s, _)| *s == ctx.source)
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    out.push(Target::Object(id));
+                }
+            }
+            // "the chosen player": the source's choice, as it last existed.
+            Recipient::ChosenPlayer => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                if let Some(p) = chosen.player() {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::AttachedController => {
                 if let Some(p) = self.attached_player_of(ctx.source) {
                     out.push(Target::Player(p));
@@ -16284,6 +16395,19 @@ impl GameState {
         match rel {
             ThatPlayer::Triggering => ctx.trigger_player.map(Some),
             ThatPlayer::Acting => self.acting().map(Some),
+            // "for each creature that player controls" after "choose an
+            // opponent" (Canker Abomination): the entering object's choice.
+            ThatPlayer::Chosen => {
+                let chosen = match self.objects.get(ctx.source) {
+                    Some(o) => o.chosen,
+                    None => self
+                        .lki
+                        .get(&ctx.source)
+                        .map(|l| l.object.chosen)
+                        .unwrap_or_default(),
+                };
+                chosen.player().map(Some)
+            }
             // Counted against each target (`CountExpr::Permanents`).
             ThatPlayer::Targets => Some(None),
             ThatPlayer::Target(n) => match target(n)? {
@@ -21217,6 +21341,24 @@ impl GameState {
                     }
                 }
             }
+            Effect::ProtectionOfControllersChoice { to } => {
+                let def = self.source_def(ctx);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    let who = self.objects[id].controller;
+                    if let Chosen::Color(c) =
+                        self.choose_kind(who, ChoiceKind::Color { except: None }, def)
+                    {
+                        let part =
+                            Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(
+                                c,
+                            )]));
+                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part]);
+                    }
+                }
+            }
             Effect::ProtectionFromChosen { to } => {
                 let Some(c) = self.resolution_chosen(ctx).color() else {
                     return;
@@ -21251,7 +21393,8 @@ impl GameState {
                     | Chosen::Card(_)
                     | Chosen::Parity(_)
                     | Chosen::Number(_)
-                    | Chosen::CardType(_) => return,
+                    | Chosen::CardType(_)
+                    | Chosen::Player(_) => return,
                 };
                 let duration = if *indefinite {
                     Duration::Permanent
@@ -21390,7 +21533,8 @@ impl GameState {
                         | Chosen::Card(_)
                         | Chosen::Parity(_)
                         | Chosen::Number(_)
-                        | Chosen::CardType(_),
+                        | Chosen::CardType(_)
+                        | Chosen::Player(_),
                         _,
                     ) => {
                         return;

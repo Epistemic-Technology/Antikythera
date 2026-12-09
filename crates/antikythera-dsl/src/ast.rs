@@ -1084,6 +1084,11 @@ pub enum CountExpr {
     /// player a per-player effect is acting on ("each player discards half
     /// the cards in their hand").
     Their(antikythera_core::card::PlayerCount),
+    /// `hand of chosen player`: "the chosen player's hand" (Nyxathid);
+    /// `their hand of chosen player`, "their hand" (The Rack).
+    ChosenHand {
+        their: bool,
+    },
     /// `that players hand`, `that players life`: `Their` worded "the
     /// number of cards in that player's hand" (Stormbreath Dragon), "half
     /// that player's life total, rounded down" (Heartless Hidetsugu).
@@ -1366,6 +1371,17 @@ pub enum TargetNoun {
 
 /// A search's count meaning "any number of cards" (`search any number`).
 pub const ANY_NUMBER: u32 = u32::MAX;
+
+/// The permanent types (CR 110.4a), in `CardType` order: `choose
+/// permanent type` ("Choose a permanent type.").
+pub const PERMANENT_TYPES: [CardType; 6] = [
+    CardType::Artifact,
+    CardType::Battle,
+    CardType::Creature,
+    CardType::Enchantment,
+    CardType::Land,
+    CardType::Planeswalker,
+];
 
 /// A chosen act's count `one or more` ("you may exile one or more creature
 /// cards from your graveyard", Specter of Mortality): `ANY_NUMBER` with "up
@@ -2711,6 +2727,14 @@ pub enum ChoiceKind {
         min: u8,
         max: u8,
     },
+    /// `player`, `opponent`: "a player", "an opponent", for `chosen
+    /// player`.
+    Player {
+        opponent: bool,
+    },
+    /// `other creature you control`: "another creature you control", for
+    /// `the chosen creature`.
+    OtherCreatureYouControl,
 }
 
 /// What `Ability::CardGrant` gives its cards (`GrantedWay`).
@@ -6068,6 +6092,9 @@ pub enum Trigger {
     /// `at beginning of enchanted controller's upkeep`: "At the beginning
     /// of the upkeep of enchanted creature's controller".
     AttachedStep(Step),
+    /// `at beginning of chosen player's upkeep`: "At the beginning of the
+    /// chosen player's upkeep" (The Rack).
+    ChosenStep(Step),
     Attacks(TriggerObj),
     /// "Whenever a creature you control attacks alone".
     AttacksAlone(TriggerObj),
@@ -7300,6 +7327,12 @@ pub enum Recipient {
     Attached,
     /// `controller of enchanted`: "enchanted creature's controller".
     AttachedController,
+    /// `chosen player`: "the chosen player" (the source's choice as it
+    /// entered).
+    ChosenPlayer,
+    /// `the chosen creature`: "the chosen creature" (Dauntless Bodyguard:
+    /// what `as this enters choose other creature you control` chose).
+    ChosenLinked,
     /// `target creature and all other creature with same name as target
     /// 1`: the `n`th target and the `g`th group, whose filter relates to
     /// that target.
@@ -8829,6 +8862,12 @@ pub enum Effect {
     /// `each creature you control gains protection from chosen color`
     /// (until end of turn).
     ProtectionFromChosen {
+        to: Recipient,
+    },
+    /// `target creature gains protection from color of its controller's
+    /// choice`: "... the color of its controller's choice until end of
+    /// turn" (Pale Wayfarer).
+    ProtectionOfControllersChoice {
         to: Recipient,
     },
     /// `target creature becomes color of choice`, `... gains protection

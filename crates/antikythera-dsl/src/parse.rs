@@ -1319,6 +1319,27 @@ impl P {
             };
             return Ok(ChoiceKind::Color { except });
         }
+        // `opponent`, `player` ("As this creature enters, choose an
+        // opponent.", "choose a player"; Nyxathid, Stuffy Doll).
+        if !of_choice && self.eat_words(&["other", "creature", "you", "control"]) {
+            return Ok(ChoiceKind::OtherCreatureYouControl);
+        }
+        if !of_choice && self.eat_word("opponent") {
+            return Ok(ChoiceKind::Player { opponent: true });
+        }
+        if !of_choice && self.eat_word("player") {
+            return Ok(ChoiceKind::Player { opponent: false });
+        }
+        // `permanent type` ("Choose a permanent type.", Creeping
+        // Renaissance; CR 110.4a): artifact, battle, creature,
+        // enchantment, land, or planeswalker.
+        if self.eat_words(&["permanent", "type"]) {
+            return Ok(ChoiceKind::CardType {
+                except: None,
+                look: false,
+                only: crate::ast::PERMANENT_TYPES.to_vec(),
+            });
+        }
         // `card type except creature` (CR 205.2a).
         if self.eat_words(&["card", "type"]) {
             let except = if self.eat_word("except") {
@@ -1418,6 +1439,28 @@ impl P {
             return Ok(ChoiceKind::CardNameOf(
                 antikythera_core::card::NameKind::Land,
             ));
+        }
+        for (words, kind) in [
+            (
+                &["artifact", "card", "name"][..],
+                antikythera_core::card::NameKind::Artifact,
+            ),
+            (
+                &["nonartifact", "nonland", "card", "name"][..],
+                antikythera_core::card::NameKind::NonartifactNonland,
+            ),
+            (
+                &["noncreature", "nonland", "card", "name"][..],
+                antikythera_core::card::NameKind::NoncreatureNonland,
+            ),
+            (
+                &["nonbasic", "land", "card", "name"][..],
+                antikythera_core::card::NameKind::NonbasicLand,
+            ),
+        ] {
+            if self.eat_words(words) {
+                return Ok(ChoiceKind::CardNameOf(kind));
+            }
         }
         if self.eat_words(&["nonland", "card", "name"]) {
             return Ok(ChoiceKind::CardName {
@@ -3251,6 +3294,23 @@ impl P {
                 self.expect_words(&["mana", "on", "x"])?;
                 self.end_stmt()?;
                 Ok(Ability::XManaColor(c))
+            }
+            "your"
+                if self.at_words(&[
+                    "your",
+                    "opponents",
+                    "can't",
+                    "cast",
+                    "spells",
+                    "with",
+                    "chosen",
+                    "name",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ChosenName(
+                    antikythera_core::card::NameBan::CastOpponents,
+                ))
             }
             "spells"
                 if self.at_words(&["spells", "with", "chosen", "name", "can't", "be", "cast"]) =>
@@ -10830,6 +10890,7 @@ impl P {
         }
         if self.at_words(&["those", "targeted", "creatures"])
             || self.at_words(&["the", "chosen", "creatures"])
+            || self.at_words(&["the", "chosen", "creature"])
         {
             return true;
         }
@@ -13887,6 +13948,18 @@ impl P {
                     self.until_end_of_turn();
                     return Ok(Effect::ProtectionFromChosen { to: subject });
                 }
+                if self.eat_words(&[
+                    "protection",
+                    "from",
+                    "color",
+                    "of",
+                    "its",
+                    "controller's",
+                    "choice",
+                ]) {
+                    self.until_end_of_turn();
+                    return Ok(Effect::ProtectionOfControllersChoice { to: subject });
+                }
                 if self.eat_words(&["protection", "from", "color", "of", "choice"]) {
                     self.until_end_of_turn();
                     return Ok(Effect::OfChoice {
@@ -14326,6 +14399,9 @@ impl P {
             {
                 self.pos += 1;
                 self.expect_words(&["card", "at", "random", "from", "hand"])?;
+                // `if that card is with chosen name card, ...` after it
+                // (Magus of the Scroll): the card revealed.
+                self.revealed = true;
                 Ok(Effect::RevealRandom { who: subject })
             }
             // "Target player reveals three cards from their hand and you
@@ -16220,7 +16296,7 @@ impl P {
     /// before the clause ends or another verb starts. `return N <filter>
     /// chosen` alone is `ReturnChosen`.
     fn chosen_act_ahead(&self) -> bool {
-        const VERBS: [&str; 14] = [
+        const VERBS: [&str; 15] = [
             "choose",
             "tap",
             "untap",
@@ -16232,6 +16308,7 @@ impl P {
             "put",
             "attach",
             "reveal",
+            "shuffle",
             "create",
             "draw",
             "destroy",
@@ -16259,7 +16336,7 @@ impl P {
         let destroy = verb == "destroy"
             && (self.word_at(1).as_deref() == Some("up")
                 || matches!(self.peek_at(1), Some(Tok::Num(_))));
-        if !VERBS[..11].contains(&verb.as_str()) && !destroy {
+        if !VERBS[..12].contains(&verb.as_str()) && !destroy {
             return false;
         }
         let mut hand = false;
@@ -16671,6 +16748,51 @@ impl P {
                     (ChooseAct::Bounce, f)
                 }
             }
+            // `shuffle up to 4 card from your graveyard into library
+            // chosen` (Stream of Thought).
+            "shuffle" => {
+                let f = card_filter(self)?;
+                self.expect_words(&["from", "your", "graveyard", "into", "library"])?;
+                (ChooseAct::GraveyardShuffle, f)
+            }
+            // `put 1 instant or sorcery card from your graveyard on bottom
+            // of library chosen` (Ardent Dustspeaker).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "from",
+                            "your",
+                            "graveyard",
+                            "on",
+                            "bottom",
+                            "of",
+                            "library",
+                        ]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 7;
+                (ChooseAct::GraveyardToBottom, f)
+            }
+            // `put 1 creature you control on top of library chosen`
+            // (Nulltread Gargantuan): a permanent.
+            "put"
+                if {
+                    let at = self.pos;
+                    let perm = self.filter().is_ok()
+                        && self.at_words(&["on", "top", "of", "library", "chosen"]);
+                    self.pos = at;
+                    perm
+                } =>
+            {
+                let f = self.filter()?;
+                self.pos += 4;
+                (ChooseAct::PermanentToTop, f)
+            }
             // `put 1 card from hand on bottom of library chosen`.
             "put"
                 if {
@@ -16731,6 +16853,31 @@ impl P {
                 let f = card_filter(self)?;
                 self.pos += 8;
                 (ChooseAct::AnyGraveyardToBattlefield, f)
+            }
+            // `put 1 land card from a graveyard onto battlefield tapped
+            // under your control chosen` (Soul of Windgrace).
+            "put"
+                if {
+                    let at = self.pos;
+                    let gy = card_filter(self).is_ok()
+                        && self.at_words(&[
+                            "from",
+                            "a",
+                            "graveyard",
+                            "onto",
+                            "battlefield",
+                            "tapped",
+                            "under",
+                            "your",
+                            "control",
+                        ]);
+                    self.pos = at;
+                    gy
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 9;
+                (ChooseAct::AnyGraveyardToBattlefieldTapped, f)
             }
             // `put any number creature card from hand onto battlefield
             // chosen`, `put 1 land card from hand or graveyard onto
@@ -17726,8 +17873,13 @@ impl P {
                     || self.at_words(&["odd", "or", "even"])
                     || self.at_words(&["card", "name"])
                     || self.at_words(&["card", "type"])
+                    || self.at_words(&["permanent", "type"])
                     || self.at_word("number")
-                    || self.at_words(&["nonland", "card", "name"]) =>
+                    || self.at_words(&["nonland", "card", "name"])
+                    || self.at_words(&["artifact", "card", "name"])
+                    || self.at_words(&["nonartifact", "nonland", "card", "name"])
+                    || self.at_words(&["noncreature", "nonland", "card", "name"])
+                    || self.at_words(&["nonbasic", "land", "card", "name"]) =>
             {
                 let kind = self.choice_kind(false)?;
                 // `choose land card name for this`: the choice is the
@@ -22164,6 +22316,14 @@ impl P {
     fn count_expr_one(&mut self) -> R<crate::ast::CountExpr> {
         use crate::ast::CountExpr;
         // `their hand of target 1`: "the number of cards in their hand".
+        // `hand of chosen player`, `their hand of chosen player`: the
+        // source's chosen player's hand (Nyxathid, The Rack).
+        if self.eat_words(&["hand", "of", "chosen", "player"]) {
+            return Ok(CountExpr::ChosenHand { their: false });
+        }
+        if self.eat_words(&["their", "hand", "of", "chosen", "player"]) {
+            return Ok(CountExpr::ChosenHand { their: true });
+        }
         if self.eat_words(&["their", "hand", "of", "target"]) {
             let n = self.number()? as usize;
             if n == 0 || n > self.targets.len() {
@@ -24222,6 +24382,15 @@ impl P {
         if self.eat_words(&["controller", "of", "enchanted"]) {
             return Ok(Recipient::AttachedController);
         }
+        // `chosen player`: "the chosen player" (Stuffy Doll).
+        if self.eat_words(&["chosen", "player"]) {
+            return Ok(Recipient::ChosenPlayer);
+        }
+        // `the chosen creature`: what `as this enters choose other
+        // creature you control` chose (Dauntless Bodyguard).
+        if self.eat_words(&["the", "chosen", "creature"]) {
+            return Ok(Recipient::ChosenLinked);
+        }
         // `controller of granter`: "Hold for Ransom's controller".
         if self.eat_words(&["controller", "of", "granter"]) {
             return Ok(Recipient::GranterController);
@@ -25867,6 +26036,13 @@ impl P {
                         );
                     }
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Triggering);
+                    self.pos += 3;
+                }
+                // `chosen player controls`: "that player controls", the
+                // player the source chose as it entered (Canker
+                // Abomination).
+                "chosen" if self.at_words(&["chosen", "player", "controls"]) => {
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::Chosen);
                     self.pos += 3;
                 }
                 // `controller of target 1 controls`: "that player controls",
@@ -27810,6 +27986,15 @@ impl P {
                 };
                 self.eat_word("step");
                 return Ok(Trigger::AttachedStep(step));
+            }
+            // `at beginning of chosen player's upkeep` (The Rack).
+            if self.eat_words(&["chosen", "player's"]) {
+                let w = self.word()?;
+                let Some(step) = step_by_name(&w) else {
+                    return self.fail(format!("unknown step `{w}`"));
+                };
+                self.eat_word("step");
+                return Ok(Trigger::ChosenStep(step));
             }
             // `each opponent's` before `each`, which would take its first
             // word (the formatter writes `each opponent's upkeep step`).

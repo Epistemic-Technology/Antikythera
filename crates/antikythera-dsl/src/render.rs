@@ -2232,6 +2232,9 @@ struct Ctx<'a> {
     /// Recipients of a pump already in the ability: another pump of the
     /// same one "gets an additional +4/+4".
     pumped: Vec<Recipient>,
+    /// "Choose an artifact card name." came first: the search says
+    /// "with the chosen name" (Dispossess), not "with that name".
+    named_artifact: bool,
     /// Recipients of a "-X/-X" pump already in the ability: a fixed pump
     /// of the same one after it "gets an additional -3/-3" (Faerie
     /// Fencing).
@@ -2367,6 +2370,7 @@ impl<'a> Ctx<'a> {
             attached_by_cond: false,
             amassed: false,
             pumped: Vec::new(),
+            named_artifact: false,
             pumped_x: Vec::new(),
             in_won: false,
             in_excess: false,
@@ -3174,6 +3178,8 @@ impl<'a> Ctx<'a> {
                 };
                 format!("each {phrase}")
             }
+            Recipient::ChosenPlayer => "the chosen player".to_string(),
+            Recipient::ChosenLinked => "the chosen creature".to_string(),
             // "enchanted creature's controller sacrifices it".
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
@@ -6249,6 +6255,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
         } => "a number".to_string(),
         ChoiceKind::Number { min, max } => format!("a number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
+        ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
+            "a permanent type".to_string()
+        }
         // "Choose artifact or enchantment." (Season of Gathering).
         ChoiceKind::CardType { only, .. } if !only.is_empty() => {
             let nouns: Vec<String> = only.iter().map(|t| type_noun(*t).to_string()).collect();
@@ -6258,6 +6267,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
             Some(t) => format!("a card type other than {}", type_noun(*t)),
             None => "a card type".to_string(),
         },
+        ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
+        ChoiceKind::Player { opponent: false } => "a player".to_string(),
+        ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
         ChoiceKind::CardName {
             nonland: false,
             look: false,
@@ -6282,6 +6294,18 @@ fn choice_noun(k: &ChoiceKind) -> String {
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NotBasicLand) => {
             "a card name other than a basic land card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Artifact) => {
+            "an artifact card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonartifactNonland) => {
+            "a nonartifact, nonland card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NoncreatureNonland) => {
+            "a noncreature, nonland card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
+            "a nonbasic land card name".to_string()
         }
         ChoiceKind::LandType(lands) => or_list(
             &lands
@@ -8973,7 +8997,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 crate::ast::this_way_word(*verb)
             );
         }
-        CountExpr::TargetHandTheir(_) => (
+        CountExpr::TargetHandTheir(_) | CountExpr::ChosenHand { their: true } => (
             "card in their hand".to_string(),
             "cards in their hand".to_string(),
         ),
@@ -9295,6 +9319,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::OpponentsMoreCardsTheir => (
             "opponent who has more cards in their hand than you".to_string(),
             "opponents who have more cards in their hand than you".to_string(),
+        ),
+        CountExpr::ChosenHand { their: false } => (
+            "card in the chosen player's hand".to_string(),
+            "cards in the chosen player's hand".to_string(),
         ),
         CountExpr::Their(what) => match what {
             antikythera_core::card::PlayerCount::Hand => (
@@ -12917,6 +12945,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 _ if *shares_type => {
                     format!("it shares a creature type with {}", this_ref(ctx.card))
                 }
+                // "If that card has the chosen name, ..." (Diviner's
+                // Lockbox, Magus of the Scroll): a card with only the name.
+                (true, false)
+                    if *card
+                        && (Filter {
+                            chosen: None,
+                            ..filter.clone()
+                        }) == Filter::default()
+                        && filter.chosen == Some(OfChosen::ChosenName) =>
+                {
+                    "that card has the chosen name".to_string()
+                }
                 (false, false) => format!("it's {pred}"),
                 (false, true) => format!("it isn't {pred}"),
                 (true, false) => format!("that card is {pred}"),
@@ -13846,10 +13886,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 }
                 (Some(w), true, _) => {
-                    let plural = w
-                        .trim_start_matches("a ")
-                        .trim_start_matches("an ")
-                        .replacen(" card", " cards", 1);
+                    let plural = w.trim_start_matches("a ").trim_start_matches("an ");
+                    // "Put all cards of the chosen type revealed this way
+                    // ..." (Vigean Intuition): the noun leads.
+                    let plural = match plural.strip_prefix("card ") {
+                        Some(rest) => format!("cards {rest}"),
+                        None => plural.replacen(" card", " cards", 1),
+                    };
                     // "Put all enchantment cards from among them into your
                     // hand ..." (`among`).
                     format!(
@@ -16255,8 +16298,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     token_description(token, Num::N(1), false, false, ctx)
                 ),
             };
+            let name = if ctx.named_artifact {
+                "the chosen name"
+            } else {
+                "that name"
+            };
             Clause::imperative(format!(
-                "search {} graveyard, hand, and library for {how} cards with that name and exile them. {then}",
+                "search {} graveyard, hand, and library for {how} cards with {name} and exile them. {then}",
                 possessive(&s)
             ))
         }
@@ -18190,6 +18238,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("look at {whose} hand"))
         }
         Effect::RevealRandom { who } => {
+            // "Choose a card name, then reveal a card at random from your
+            // hand." (Magus of the Scroll).
+            if *who == Recipient::You {
+                return Clause::imperative("reveal a card at random from your hand".to_string());
+            }
             let s = ctx.subj(*who);
             let (verb, their) = if *who == Recipient::You {
                 ("reveal", "your")
@@ -18986,6 +19039,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(match act {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
+                // "Choose a nonlegendary creature on the battlefield."
+                // (Cytoshape): types alone, anyone's.
+                ChooseAct::Choose
+                    if *filter
+                        == (Filter {
+                            types: filter.types.clone(),
+                            not_supertypes: filter.not_supertypes.clone(),
+                            ..Filter::default()
+                        })
+                        && !filter.not_supertypes.is_empty() =>
+                {
+                    format!("choose {} on the battlefield", permanents())
+                }
                 ChooseAct::Choose => format!("choose {}", permanents()),
                 // "you may choose a creature card from among them" (Kaya,
                 // Spirits' Justice).
@@ -19026,6 +19092,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::HandToBottom => format!(
                     "put {} from your hand on the bottom of your library",
                     cards()
+                ),
+                ChooseAct::GraveyardToBottom => format!(
+                    "put {} from your graveyard on the bottom of your library{}",
+                    cards(),
+                    if one { "" } else { " in any order" }
+                ),
+                // "You shuffle up to four cards from your graveyard into
+                // your library." (Stream of Thought).
+                ChooseAct::GraveyardShuffle => format!(
+                    "you shuffle {} from your graveyard into your library",
+                    cards()
+                ),
+                // "put a creature you control on top of its owner's
+                // library" (Nulltread Gargantuan).
+                ChooseAct::PermanentToTop => format!(
+                    "put {} on top of {} owner's library",
+                    permanents(),
+                    if one { "its" } else { "their" }
                 ),
                 ChooseAct::ExileFromGraveyard => {
                     format!("exile {} from your graveyard", cards())
@@ -19228,9 +19312,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "put {} discarded this way onto the battlefield tapped under your control",
                     cards()
                 ),
-                ChooseAct::AnyGraveyardToBattlefield => format!(
-                    "put {} from a graveyard onto the battlefield under your control",
-                    cards()
+                // "Put up to two creature cards from graveyards onto the
+                // battlefield under your control." (Liliana, the
+                // Necromancer).
+                ChooseAct::AnyGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefieldTapped => format!(
+                    "put {} from {} onto the battlefield{} under your control",
+                    cards(),
+                    if *count == Num::N(1) { "a graveyard" } else { "graveyards" },
+                    if *act == ChooseAct::AnyGraveyardToBattlefieldTapped {
+                        " tapped"
+                    } else {
+                        ""
+                    }
                 ),
                 // "You may put an Elf or Tyvar card from your graveyard onto
                 // the battlefield." (Harald Unites the Elves).
@@ -21067,6 +21161,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
+                ChoiceKind::Player { .. } | ChoiceKind::OtherCreatureYouControl => {
+                    "the player of your choice".to_string()
+                }
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
                     "the card name of your choice".to_string()
                 }
@@ -21135,6 +21232,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             })
         }
         Effect::Choose(kind) | Effect::ChooseKept(kind) => {
+            if matches!(
+                kind,
+                ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Artifact)
+            ) {
+                ctx.named_artifact = true;
+            }
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }
         Effect::ChooseSecretly(kind) => {
@@ -21145,6 +21248,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let verb = ctx.verb(*to, "gains", "gain");
             Clause::with_subject(*to, s, format!("{verb} protection from the chosen color"))
                 .until_eot()
+        }
+        // "Target creature gains protection from the color of its
+        // controller's choice until end of turn." (Pale Wayfarer).
+        Effect::ProtectionOfControllersChoice { to } => {
+            let s = ctx.subj(*to);
+            let verb = ctx.verb(*to, "gains", "gain");
+            Clause::with_subject(
+                *to,
+                s,
+                format!("{verb} protection from the color of its controller's choice"),
+            )
+            .until_eot()
         }
         // "Each land you control becomes that type": a group is "each".
         Effect::BecomeChosen {
@@ -26818,6 +26933,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of the {} of enchanted {}'s controller",
             step_name(*step, Who::You).trim_start_matches("your "),
             enchanted_noun(ctx.card)
+        ),
+        // "At the beginning of the chosen player's upkeep" (The Rack).
+        Trigger::ChosenStep(step) => format!(
+            "at the beginning of the chosen player's {}",
+            step_name(*step, Who::You).trim_start_matches("your ")
         ),
         Trigger::NextUpkeep => "at the beginning of the next upkeep".to_string(),
         Trigger::NextMainPhase => "at the beginning of your next main phase".to_string(),
@@ -35771,6 +35891,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "Spells you cast of the chosen type cost {1} less to cast."
             // (Gathering Stone): the choice after who casts them.
             if let Some(c) = f.chosen
+                && c != OfChosen::ChosenName
                 && whose == " you cast"
                 && from.is_empty()
                 && mv.is_empty()
@@ -35792,9 +35913,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             // "Spells your opponents cast with the chosen name cost {2} more
             // to cast." (Anointed Peacekeeper): the name after who casts
-            // them.
+            // them; but "Spells with the chosen name you cast cost {2} less
+            // to cast." (Council of the Absolute, Brago's Favor).
             let mut subject = cost_spells_subject(&f, card);
-            if subject == "Spells with the chosen name" && !whose.is_empty() {
+            if subject == "Spells with the chosen name" && !whose.is_empty() && whose != " you cast"
+            {
                 subject = "Spells".to_string();
                 mv.insert_str(0, " with the chosen name");
             }
@@ -37757,6 +37880,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     antikythera_core::card::NameBan::Cast => "spells with the chosen name can't be cast",
+                    antikythera_core::card::NameBan::CastOpponents => {
+                        "your opponents can't cast spells with the chosen name"
+                    }
                     antikythera_core::card::NameBan::ActivateNonMana => {
                         "activated abilities of sources with the chosen name can't be activated unless they're mana abilities"
                     }

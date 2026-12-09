@@ -352,6 +352,9 @@ pub enum Chosen {
     Number(u8),
     /// A card type ("choose a card type other than creature").
     CardType(crate::card::CardType),
+    /// A player ("As this creature enters, choose an opponent.", "choose
+    /// a player"): `ChoiceKind::Player`, read by "the chosen player".
+    Player(PlayerId),
 }
 
 impl Chosen {
@@ -373,6 +376,14 @@ impl Chosen {
     pub const fn color(self) -> Option<crate::mana::Color> {
         match self {
             Chosen::Color(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The player chosen ("the chosen player").
+    pub const fn player(self) -> Option<PlayerId> {
+        match self {
+            Chosen::Player(p) => Some(p),
             _ => None,
         }
     }
@@ -4711,8 +4722,11 @@ impl GameState {
 
     /// The chosen-name bans in force ("Spells with the chosen name can't
     /// be cast.", "Activated abilities of sources with the chosen name
-    /// can't be activated ..."): each with the name's definition.
-    fn name_bans(&self) -> impl Iterator<Item = (crate::card::NameBan, crate::card::CardRef)> + '_ {
+    /// can't be activated ..."): each with the name's definition and the
+    /// source's controller.
+    fn name_bans(
+        &self,
+    ) -> impl Iterator<Item = (crate::card::NameBan, crate::card::CardRef, PlayerId)> + '_ {
         self.battlefield
             .iter()
             .filter(|id| {
@@ -4724,6 +4738,7 @@ impl GameState {
             .filter_map(move |id| {
                 let o = &self.objects[*id];
                 let name = o.chosen.card_ref()?;
+                let ctl = o.controller;
                 Some(
                     self.pool
                         .get(o.def)
@@ -4733,7 +4748,7 @@ impl GameState {
                             crate::card::AbilityDef::PlayerStatic {
                                 kind: crate::card::PlayerStaticKind::ChosenName(ban),
                                 ..
-                            } => Some((*ban, name)),
+                            } => Some((*ban, name, ctl)),
                             _ => None,
                         }),
                 )
@@ -4748,8 +4763,10 @@ impl GameState {
     pub fn name_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
         let name = &self.pool.get(def).name;
         (self.player_static_sources > 0
-            && (self.name_bans().any(|(ban, d)| {
-                ban == crate::card::NameBan::Cast && self.pool.get(d).name == *name
+            && (self.name_bans().any(|(ban, d, ctl)| {
+                (ban == crate::card::NameBan::Cast
+                    || (ban == crate::card::NameBan::CastOpponents && ctl != p))
+                    && self.pool.get(d).name == *name
             }) || self.player_statics_of().any(|(who, kind, src)| {
                 // "Your opponents can't cast spells with the same name as
                 // the exiled card." (CR 607.2a): a card exiled face down
@@ -4936,11 +4953,11 @@ impl GameState {
                 return false;
             };
             let name = &self.pool.get(o.def).name;
-            self.name_bans().any(|(ban, d)| {
+            self.name_bans().any(|(ban, d, _)| {
                 (match ban {
                     crate::card::NameBan::ActivateNonMana => !mana,
                     crate::card::NameBan::Activate => true,
-                    crate::card::NameBan::Cast => false,
+                    crate::card::NameBan::Cast | crate::card::NameBan::CastOpponents => false,
                 }) && self.pool.get(d).name == *name
             })
         }
@@ -8788,7 +8805,7 @@ impl GameState {
                     .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
                 _ => None,
             },
-            ThatPlayer::Acting | ThatPlayer::Targets => None,
+            ThatPlayer::Acting | ThatPlayer::Targets | ThatPlayer::Chosen => None,
         };
         let Some(player) = player else {
             return true;

@@ -1426,6 +1426,10 @@ pub enum ThatPlayer {
     /// the creatures they control"; `ThisWayLog::acting`). Judged for an
     /// effect's counts; nothing matches outside such an effect.
     Acting,
+    /// The player the source chose as it entered (`Chosen::Player`: "for
+    /// each creature that player controls", Canker Abomination). Judged
+    /// for an effect's groups and counts.
+    Chosen,
 }
 
 /// How an object a filter matches must be in combat with the source.
@@ -2149,7 +2153,8 @@ impl ObjFilter {
             crate::state::Chosen::None
             | crate::state::Chosen::Votes(_)
             | crate::state::Chosen::Option(_)
-            | crate::state::Chosen::Number(_) => {
+            | crate::state::Chosen::Number(_)
+            | crate::state::Chosen::Player(_) => {
                 f.colors = Some(ColorSet::default());
             }
         }
@@ -2984,6 +2989,10 @@ pub enum CountExpr {
     /// library, or life, judged as the effect happens for them
     /// (`ThisWayLog::acting`); 0 outside such an effect.
     Their(PlayerCount),
+    /// "for each card in the chosen player's hand" (Nyxathid), "the number
+    /// of cards in their hand" (`their`, The Rack: wording only): the
+    /// hand of the player the source chose as it entered.
+    ChosenHand { their: bool },
     /// Players among those the resolution's last per-player act asked
     /// (`ThisWayLog::asked`) who didn't discard `n` cards matching the
     /// filter this way ("For each opponent who didn't discard two nonland
@@ -3225,7 +3234,8 @@ impl CountExpr {
         match self {
             CountExpr::CardsInHand
             | CountExpr::CardsInOpponentsHands
-            | CountExpr::OpponentMostCards => true,
+            | CountExpr::OpponentMostCards
+            | CountExpr::ChosenHand { .. } => true,
             CountExpr::Times(_, inner)
             | CountExpr::Plus(_, inner)
             | CountExpr::AtLeast(_, inner) => inner.reads_hand(),
@@ -3391,6 +3401,7 @@ impl CountExpr {
             | CountExpr::HighestLife
             | CountExpr::CardsInOpponentsHands
             | CountExpr::CardTypesInOpponentsGraveyards
+            | CountExpr::ChosenHand { .. }
             | CountExpr::Life => true,
 
             // Total power and toughness would read the characteristics
@@ -6065,6 +6076,13 @@ pub enum Recipient {
     /// The controller of what the source is attached to ("enchanted
     /// creature's controller").
     AttachedController,
+    /// "the chosen player" (Stuffy Doll): the player the source chose as
+    /// it entered (`Chosen::Player`), as it last existed once it has left.
+    ChosenPlayer,
+    /// "the chosen creature" (Dauntless Bodyguard): the permanent the
+    /// source chose as it entered (`ChoiceKind::OtherCreatureYouControl`),
+    /// while it is still that object on the battlefield.
+    ChosenLinked,
     /// Each creature blocking the triggering object, or else the source
     /// ("each creature blocking it").
     BlockingIt,
@@ -7291,6 +7309,12 @@ pub enum Effect {
     /// "Creatures you control gain protection from the chosen color until
     /// end of turn": the color chosen earlier in the resolution.
     ProtectionFromChosen {
+        to: Recipient,
+    },
+    /// "Target creature gains protection from the color of its
+    /// controller's choice until end of turn." (Pale Wayfarer, CR
+    /// 608.2d): each recipient's controller chooses as it resolves.
+    ProtectionOfControllersChoice {
         to: Recipient,
     },
     /// "Until end of turn, Mondo Gecko becomes the color of your choice and
@@ -9227,6 +9251,7 @@ impl Effect {
                 | Effect::Soulbond { .. }
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
+                | Effect::ProtectionOfControllersChoice { .. }
                 | Effect::Choose(_)
                 | Effect::ChooseKept(_)
                 | Effect::FromOutside { .. }
@@ -9559,6 +9584,10 @@ pub enum ChooseAct {
     /// your control" (Victor, Valgavoth's Seneschal): a card in any
     /// graveyard, not targeted.
     AnyGraveyardToBattlefield,
+    /// "you may put a land card from a graveyard onto the battlefield
+    /// tapped under your control" (Soul of Windgrace): as
+    /// `AnyGraveyardToBattlefield`, the card entering tapped.
+    AnyGraveyardToBattlefieldTapped,
     /// "put any number of creature cards from your hand onto the
     /// battlefield", "put a land card from your hand or graveyard onto the
     /// battlefield" (`graveyard`: cards in your graveyard too), "... with
@@ -9606,6 +9635,16 @@ pub enum ChooseAct {
     /// "put an instant, sorcery, or battle card from your graveyard on top
     /// of your library" (cards in your graveyard).
     GraveyardToTop,
+    /// "put an instant or sorcery card from your graveyard on the bottom
+    /// of your library" (Ardent Dustspeaker; cards in your graveyard).
+    GraveyardToBottom,
+    /// "You shuffle up to four cards from your graveyard into your
+    /// library." (Stream of Thought): the cards chosen, then that library
+    /// shuffled (CR 701.24).
+    GraveyardShuffle,
+    /// "put a creature you control on top of its owner's library"
+    /// (Nulltread Gargantuan): a permanent, not targeted.
+    PermanentToTop,
     /// Enlist (CR 702.154a): tap a nonattacking creature you control that
     /// could pay a {T} cost (CR 302.6); the source gets +X/+0 until end of
     /// turn, X that creature's power.
@@ -9698,6 +9737,15 @@ pub enum ChoiceKind {
         #[serde(default)]
         only: TypeSet,
     },
+    /// "choose a player", "choose an opponent" (`opponent`): `Chosen::
+    /// Player`, for "the chosen player" (Stuffy Doll, Nyxathid, The Rack).
+    Player { opponent: bool },
+    /// "As this creature enters, choose another creature you control."
+    /// (Dauntless Bodyguard, CR 614.12): a permanent, not a `Chosen`
+    /// value; as the permanent enters its controller chooses one of the
+    /// other creatures they control, kept in `GameState::chosen_links`
+    /// for "the chosen creature" (`Recipient::ChosenLinked`).
+    OtherCreatureYouControl,
 }
 
 /// How many cards with the chosen name `Effect::ExileChosenName` finds.
@@ -9760,6 +9808,15 @@ pub enum NameKind {
     Creature,
     /// "Choose a card name other than a basic land card name."
     NotBasicLand,
+    /// "Choose an artifact card name." (Dispossess).
+    Artifact,
+    /// "Choose a nonartifact, nonland card name." (Lost Legacy).
+    NonartifactNonland,
+    /// "Choose a noncreature, nonland card name." (Council of the
+    /// Absolute).
+    NoncreatureNonland,
+    /// "Choose a nonbasic land card name." (Alpine Moon).
+    NonbasicLand,
     /// "Choose a land card name."
     Land,
 }
@@ -9769,6 +9826,9 @@ pub enum NameKind {
 pub enum NameBan {
     /// "Spells with the chosen name can't be cast."
     Cast,
+    /// "Your opponents can't cast spells with the chosen name." (Council
+    /// of the Absolute): only the source's controller's opponents.
+    CastOpponents,
     /// "Activated abilities of sources with the chosen name can't be
     /// activated unless they're mana abilities." (CR 605.1a).
     ActivateNonMana,
@@ -11167,6 +11227,10 @@ pub enum TriggerSpec {
     /// permanent is the triggering object ("that creature"), its
     /// controller the triggering player ("that player").
     AttachedControllersStep(crate::turn::Step),
+    /// "At the beginning of the chosen player's upkeep" (The Rack): the
+    /// step of the player the source chose as it entered; that player is
+    /// the triggering player ("that player").
+    ChosenPlayersStep(crate::turn::Step),
     /// "Whenever ~ attacks" / "Whenever a creature you control attacks".
     Attacks(TriggerObj),
     /// "Whenever ~ attacks for the first time each turn": the attacking
@@ -12283,9 +12347,9 @@ impl TriggerSpec {
             | TriggerSpec::EntersFromGraveyard(_)
             | TriggerSpec::EntersFrom { .. } => WATCH_ZONE_CHANGE,
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
-            TriggerSpec::BeginningOfStep { .. } | TriggerSpec::AttachedControllersStep(_) => {
-                WATCH_STEP_BEGIN
-            }
+            TriggerSpec::BeginningOfStep { .. }
+            | TriggerSpec::AttachedControllersStep(_)
+            | TriggerSpec::ChosenPlayersStep(_) => WATCH_STEP_BEGIN,
             TriggerSpec::Attacks(_)
             | TriggerSpec::AttacksFirstTime(_)
             | TriggerSpec::AttacksBattle(_)

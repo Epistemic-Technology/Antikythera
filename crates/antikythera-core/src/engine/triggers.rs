@@ -1463,6 +1463,11 @@ impl GameState {
                 (s == step && whose_ok(*whose, self.active_player))
                     .then_some((None, Some(self.active_player)))
             }
+            // "At the beginning of the chosen player's upkeep" (The Rack).
+            (TriggerSpec::ChosenPlayersStep(step), Event::StepBegin { step: s }) => {
+                let p = self.objects.get(w.source)?.chosen.player()?;
+                (s == step && p == self.active_player).then_some((None, Some(p)))
+            }
             // "the upkeep of enchanted creature's controller": the active
             // player controls what the source is attached to.
             (TriggerSpec::AttachedControllersStep(step), Event::StepBegin { step: s }) => {
