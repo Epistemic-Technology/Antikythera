@@ -2738,8 +2738,10 @@ pub struct GameState {
     /// (`CardDef::picks_many_cost`): casting one asks which as it is
     /// paid.
     pub pick_cost_cards: u32,
-    /// Cards in the game with an "As this enters, choose ..." ability:
-    /// with any, every way onto the battlefield may ask a question.
+    /// Cards in the game with an "As this enters, choose ..." ability, or
+    /// Auras (CR 303.4f: one put onto the battlefield without resolving
+    /// asks what it enchants): with any, every way onto the battlefield
+    /// may ask a question.
     pub enters_choice_cards: u32,
     /// Cards in the game with "If this would be put into a graveyard from
     /// anywhere, ..." (Legacy Weapon): with another replacement in play
@@ -5190,6 +5192,9 @@ impl GameState {
                             let d = self.pool.get(r);
                             d.flags().has_enters_choice()
                                 || d.read_ahead
+                                // An Aura returning asks what it
+                                // enchants (CR 303.4f).
+                                || d.enchant().is_some()
                                 || d.has_mid_choice()
                                 || d.is_legendary()
                         })

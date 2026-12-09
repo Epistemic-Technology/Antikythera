@@ -1,0 +1,15 @@
+# Faults the wave-27 debug sweep found (random:467 and random:570).
+
+# CR 303.4f: a token copy of an Aura (here a Role) enters attached to an
+# object its controller chooses. The choice is asked as the ability
+# resolves, so the action that resolves it needs a snapshot.
+scenario "Replicator copying a Cursed Role: the copy enchants the creature its controller chooses" {
+  battlefield A: "Replicator", 2 "Island", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Cursed" on "Grizzly Bears"
+  turn 1 A: activate "Replicator" targeting "Cursed"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert power "Grizzly Bears" 1
+}

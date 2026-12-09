@@ -110,7 +110,14 @@ impl GameState {
         }
         // A Saga with read ahead chooses its chapter as it enters (CR
         // 702.155b), however it gets there.
-        if self.pool.get(def).flags().has_enters_choice() || self.pool.get(def).read_ahead {
+        // So does an Aura put onto the battlefield other than by resolving
+        // (CR 303.4f): a token copy of a Role (Replicator copying a Cursed
+        // Role) or an Aura card returned is attached to what its
+        // controller chooses. Only whether the count is zero matters.
+        if self.pool.get(def).flags().has_enters_choice()
+            || self.pool.get(def).read_ahead
+            || (self.enters_choice_cards == 0 && self.pool.get(def).enchant().is_some())
+        {
             self.enters_choice_cards += 1;
         }
         if self.pool.get(def).abilities.iter().any(|a| {
