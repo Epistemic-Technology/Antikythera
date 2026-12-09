@@ -1756,9 +1756,10 @@ impl GameState {
             }
             // "Skip that draw instead." (Living Conundrum, CR 614.10).
             // "Creatures your opponents control can't have +1/+1 counters
-            // put on them." (Blightbeetle).
+            // put on them." (Blightbeetle). "If you would draw a card,
+            // instead reveal ..." (Sages of the Anima): the effects, below.
             (Replacement::Prevent, Proposed::GainLife { .. } | Proposed::AddCounters { .. })
-            | (Replacement::SkipDraw, Proposed::Draw { .. }) => {
+            | (Replacement::SkipDraw | Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Nothing
             }
@@ -1832,13 +1833,6 @@ impl GameState {
             // "instead that player skips that draw and you draw a card"
             // (Notion Thief): the controller's draw is a new event, which
             // other effects may still replace (CR 616.2).
-            // "If you would draw a card, instead reveal the top three
-            // cards ..." (Sages of the Anima): the draw doesn't happen;
-            // the effects (`then`, below) do.
-            (Replacement::DrawEffects { .. }, Proposed::Draw { .. }) => {
-                self.emit(Event::Replaced { by: c.def });
-                Outcome::Nothing
-            }
             (Replacement::StealDraw, Proposed::Draw { .. }) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Event(Proposed::Draw {

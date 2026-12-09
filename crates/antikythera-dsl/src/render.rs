@@ -27693,7 +27693,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // "prevent X of that damage, where X is the number of
             // creatures you control" (Shield of the Avatar).
             let (n, where_x) = match outcome {
-                Outcome::PreventAllBut(k) => (format!("all but {k}"), String::new()),
+                Outcome::PreventAllBut(but) => (format!("all but {but}"), String::new()),
                 Outcome::PreventNext(Num::Count(i)) => (
                     "X".to_string(),
                     ctx.card
@@ -36793,7 +36793,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "{}amage that would be dealt by {} can't be prevented.",
             if *combat { "Combat d" } else { "D" },
             from.as_ref()
-                .map_or_else(|| this_ref(card), |f| filter_phrase(f, card, true))
+                .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
         ),
         Ability::NoLegendRuleFor { filter } => format!(
             "The \"legend rule\" doesn't apply to {}.",
