@@ -790,7 +790,8 @@ impl GameState {
                 if !self.basis_payable(&b, &sources, &changers) {
                     continue;
                 }
-                if fb.life > 0 && self.payable_life(p) < i32::try_from(fb.life).unwrap_or(i32::MAX) {
+                if fb.life > 0 && self.payable_life(p) < i32::try_from(fb.life).unwrap_or(i32::MAX)
+                {
                     continue;
                 }
                 // Jump-start, retrace: a card to discard (CR 702.133a,
@@ -23876,10 +23877,14 @@ impl GameState {
                 with,
                 toughness,
             } => {
-                let Some(p) = self.recipients(ctx, *who).into_iter().find_map(|t| match t {
-                    Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                    _ => None,
-                }) else {
+                let Some(p) = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
+                        _ => None,
+                    })
+                else {
                     return;
                 };
                 let Some(id) = self

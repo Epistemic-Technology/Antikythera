@@ -2818,7 +2818,10 @@ impl GameState {
             .find(|(who, kind, src)| {
                 *who == p
                     && *kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing
-                    && self.objects.get(*src).is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self
+                        .objects
+                        .get(*src)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
             })
             .map(|(_, _, src)| src)
         else {

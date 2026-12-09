@@ -15228,10 +15228,7 @@ impl P {
             }
             // "Until end of turn, damage that would reduce your life total
             // to less than 1 reduces it to 1 instead." (Angel's Grace).
-            "life"
-                if subject == Recipient::You
-                    && self.eat_words(&["floor", "this", "turn"]) =>
-            {
+            "life" if subject == Recipient::You && self.eat_words(&["floor", "this", "turn"]) => {
                 Ok(Effect::PlayerRule {
                     who: subject,
                     kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,

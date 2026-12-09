@@ -34707,7 +34707,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // Archangel): the life total the condition named.
             if matches!(
                 condition,
-                Some(crate::ast::TrigCond::Static(StaticCond::LifeVsStarting { .. }))
+                Some(crate::ast::TrigCond::Static(
+                    StaticCond::LifeVsStarting { .. }
+                ))
             ) && text.starts_with("your life total becomes ")
                 && out.ends_with("your life total is less than your starting life total, ")
             {
