@@ -17077,6 +17077,19 @@ impl GameState {
         for (f, n) in &more.slots {
             slots.push((self.chosen_filter(f, ctx).into_owned(), n.as_deref(), 1));
         }
+        // "Search target opponent's library" (Bribery): whose library;
+        // the searcher still chooses, and controls what they put onto the
+        // battlefield. With no such player left, nothing is searched.
+        let lp = match more.library {
+            None => p,
+            Some(r) => match self.recipients(ctx, r).into_iter().find_map(|t| match t {
+                Target::Player(q) => Some(q),
+                Target::Object(_) => None,
+            }) {
+                Some(q) => q,
+                None => return,
+            },
+        };
         let mut found: Vec<ObjId> = Vec::new();
         let mut declined = false;
         for (filter, name, n) in &slots {
@@ -17085,7 +17098,7 @@ impl GameState {
                 // zone searched.
                 let mut seen = Vec::new();
                 let mut options = Vec::new();
-                let ps = self.player(p);
+                let ps = self.player(lp);
                 let graveyard_cards = if graveyard {
                     ps.graveyard.as_slice()
                 } else {
@@ -17161,7 +17174,9 @@ impl GameState {
                     .is_some_and(|o| o.zone == Zone::Library)
             });
         // "Whenever an opponent searches their library" (CR 701.19).
-        if from_library {
+        // "Whenever an opponent searches their library": not another
+        // player's library.
+        if from_library && lp == p {
             self.emit(Event::Searched { player: p });
             // "If you search your library this way, shuffle." / "When you
             // search your library this way, ..." (Prishe's Wanderings).
@@ -17382,7 +17397,7 @@ impl GameState {
             }
         }
         if from_library {
-            self.shuffle_library(p);
+            self.shuffle_library(lp);
         }
         for id in top {
             let lib = &mut self.player_mut(p).library;
@@ -18577,8 +18592,16 @@ impl GameState {
                     && (self.player_static_sources > 0 || !self.rules.is_empty())
                     && self.rule_in_force(crate::card::RuleKind::NoSearch)
                 {
+                    // "Then that player shuffles." (Bribery): that player's
+                    // library.
+                    let owner = more.as_ref().and_then(|m| m.library).and_then(|r| {
+                        self.recipients(ctx, r).into_iter().find_map(|t| match t {
+                            Target::Player(q) => Some(q),
+                            Target::Object(_) => None,
+                        })
+                    });
                     for p in searchers {
-                        self.shuffle_library(p);
+                        self.shuffle_library(owner.unwrap_or(p));
                     }
                     return;
                 }
@@ -20541,6 +20564,7 @@ impl GameState {
                 exile,
                 until,
                 top,
+                place,
                 reveal,
             } => {
                 // "If you do" / "If you don't": whether a card was chosen.
@@ -20640,6 +20664,9 @@ impl GameState {
                                     l.to_hand = true;
                                 }
                             }
+                        } else if let Some(place) = place {
+                            // Perish the Thought, Lost Hours.
+                            self.put_in_library(card, *place);
                         } else if *top {
                             self.move_object(card, Zone::Library, true);
                         } else {

@@ -2161,6 +2161,7 @@ impl Decompiler<'_> {
                 exile,
                 until,
                 top,
+                place,
                 reveal,
             } => Effect::DiscardChosen {
                 who: r(*who),
@@ -2172,6 +2173,7 @@ impl Decompiler<'_> {
                 until: *until,
                 and_choose: false,
                 top: *top,
+                place: *place,
                 words: crate::ast::HandWords::Plain,
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
@@ -2227,6 +2229,7 @@ impl Decompiler<'_> {
                         pick: m.pick.as_ref().map(|p| (p.n, p.by.map(r), p.chosen)),
                         counters: m.counters.map(|(k, n)| (k, n, false)),
                         and_or: false,
+                        library: m.library.map(r),
                     })
                 }),
             },

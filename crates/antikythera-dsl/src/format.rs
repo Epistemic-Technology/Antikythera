@@ -4365,9 +4365,23 @@ impl Fmt {
                 look,
                 and_choose,
                 top,
+                place,
                 words,
                 ..
             } => {
+                if let Some(p) = place {
+                    let verb = if *p == antikythera_core::card::LibraryPlace::Shuffle {
+                        "shuffling"
+                    } else {
+                        "third"
+                    };
+                    let may = if *may { "may " } else { "" };
+                    let lead = format!("{} reveals hand", self.recipient(*who, t));
+                    return match f {
+                        None => format!("{lead} {verb} {may}card"),
+                        Some(f) => format!("{lead} {verb} {may}{} card", filter(f)),
+                    };
+                }
                 let joined = if *words == crate::ast::HandWords::Joined {
                     " joined"
                 } else {
@@ -4507,6 +4521,10 @@ impl Fmt {
                 more,
             } => {
                 let searcher = who.map(|w| self.recipient(w, t));
+                let library = more
+                    .as_ref()
+                    .and_then(|m| m.library)
+                    .map(|r| self.recipient(r, t));
                 let picker = more
                     .as_ref()
                     .and_then(|m| m.pick)
@@ -4521,6 +4539,9 @@ impl Fmt {
                     (false, true) => "searches ",
                     (false, false) => "search ",
                 });
+                if let Some(l) = &library {
+                    let _ = write!(t, "library of {l}, ");
+                }
                 let zones = more
                     .as_ref()
                     .map_or(crate::ast::SearchZones::Library, |m| m.zones);

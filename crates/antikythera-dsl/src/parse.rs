@@ -14145,6 +14145,30 @@ impl P {
                 if self.eat_word("discarding") {
                     return self.discard_chosen(subject, false);
                 }
+                // `reveals hand shuffling card`: "You choose a card from
+                // it. That player shuffles that card into their library."
+                // (Perish the Thought); `third`: "That player puts that card
+                // into their library third from the top." (Lost Hours).
+                let place = if self.eat_word("shuffling") {
+                    Some(antikythera_core::card::LibraryPlace::Shuffle)
+                } else if self.eat_word("third") {
+                    Some(antikythera_core::card::LibraryPlace::FromTop(3))
+                } else {
+                    None
+                };
+                if place.is_some() {
+                    let mut e = self.discard_chosen(subject, false)?;
+                    if let Effect::DiscardChosen {
+                        place: p, words, ..
+                    } = &mut e
+                    {
+                        if *words != crate::ast::HandWords::Plain {
+                            return self.unexpected("the end of the hand reveal");
+                        }
+                        *p = place;
+                    }
+                    return Ok(e);
+                }
                 // "reveals their hand and you choose a card of that color
                 // from it. That player discards that card." (Addle).
                 if self.eat_words(&["and", "discarding"]) {
@@ -14190,6 +14214,7 @@ impl P {
                             until,
                             and_choose,
                             top: false,
+                            place: None,
                             words,
                         });
                     }
@@ -16755,6 +16780,7 @@ impl P {
             until: false,
             and_choose,
             top,
+            place: None,
             words,
         })
     }
@@ -19528,6 +19554,7 @@ impl P {
                         until,
                         and_choose: false,
                         top: false,
+                        place: None,
                         words: crate::ast::HandWords::Plain,
                     });
                 }
@@ -20008,6 +20035,12 @@ impl P {
             }),
             "search" | "searches" => {
                 let mut more = crate::ast::SearchMore::default();
+                // `search library of target opponent ...`: "Search target
+                // opponent's library for ..." (Bribery); a comma ends the
+                // player.
+                if self.eat_words(&["library", "of"]) {
+                    more.library = Some(self.player_recipient_until_comma()?);
+                }
                 // `search graveyard, hand, or library ...`: "your
                 // graveyard, hand, and/or library" (`graveyard, hand or
                 // library` without the serial comma); `graveyard, hand,
@@ -20313,6 +20346,16 @@ impl P {
                 } else {
                     crate::ast::SearchWording::Plain
                 };
+                // "Search target opponent's library for a card and exile
+                // it. You gain life equal to its mana value." (Seek): `mana
+                // value of it` is the exiled card's.
+                if more.library.is_some()
+                    && count == Num::N(1)
+                    && !up_to
+                    && to == antikythera_core::card::SearchTo::Exile
+                {
+                    self.exiled_chosen = true;
+                }
                 let more = (more != crate::ast::SearchMore::default()).then(|| Box::new(more));
                 Ok(Effect::Search {
                     filter,
@@ -21636,6 +21679,17 @@ impl P {
                 },
             });
         }
+        // In a spell, after one card exiled by the resolution: "Search
+        // target opponent's library for a card and exile it. You gain
+        // life equal to its mana value." (Seek).
+        if !self.in_trigger
+            && self.exiled_chosen
+            && stat == Stat::ManaValue
+            && at(0).as_deref() == Some("it")
+        {
+            self.pos += len + 1;
+            return Some(CountExpr::CardManaValue(crate::ast::CardWord::Its));
+        }
         if self.in_trigger && at(0).as_deref() == Some("it") {
             // After a target, its stat ("you lose life equal to its mana
             // value" of the returned card).
@@ -21752,7 +21806,9 @@ impl P {
         if self.revealed && self.eat_words(&["mana", "value", "of", "the", "card"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::TheCard));
         }
-        if self.revealed && self.eat_words(&["its", "mana", "value"]) {
+        if (self.revealed || (self.exiled_chosen && !self.in_trigger))
+            && self.eat_words(&["its", "mana", "value"])
+        {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::Its));
         }
         if self.eat_words(&[
@@ -23297,6 +23353,29 @@ impl P {
         } else {
             None
         }
+    }
+
+    /// A recipient that ends at the next comma, which is eaten
+    /// (`search library of target opponent, creature card ...`: the
+    /// filter after it would otherwise read as the target's).
+    fn player_recipient_until_comma(&mut self) -> R<Recipient> {
+        let Some(off) = self.toks[self.pos..]
+            .iter()
+            .position(|t| t.tok == Tok::Comma)
+        else {
+            return self.unexpected("`,` after the player");
+        };
+        let end = self.pos + off;
+        let rest = self.toks.split_off(end);
+        let r = self.recipient();
+        let done = self.pos == end;
+        self.toks.extend(rest);
+        let r = r?;
+        if !done {
+            return self.unexpected("`,` after the player");
+        }
+        self.pos += 1;
+        Ok(r)
     }
 
     fn recipient(&mut self) -> R<Recipient> {

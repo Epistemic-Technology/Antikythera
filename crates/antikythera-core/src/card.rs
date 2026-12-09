@@ -3947,6 +3947,15 @@ pub struct SearchMore {
     /// with these counters (CR 122.6).
     #[serde(default)]
     pub counters: Option<(CounterKind, Num)>,
+    /// "Search target opponent's library for a creature card and put that
+    /// card onto the battlefield under your control. Then that player
+    /// shuffles." (Bribery, CR 701.19): the searcher looks through this
+    /// player's library instead of their own; that library is the one
+    /// shuffled. A card put onto the battlefield enters under the
+    /// searcher's control; one put into a graveyard or exiled goes to its
+    /// owner's.
+    #[serde(default)]
+    pub library: Option<Recipient>,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
@@ -6696,6 +6705,12 @@ pub enum Effect {
         /// Memories): the chosen card goes there instead.
         #[serde(default)]
         top: bool,
+        /// "That player shuffles that card into their library." (Perish
+        /// the Thought), "That player puts that card into their library
+        /// third from the top." (Lost Hours): the chosen card goes into
+        /// its owner's library there instead.
+        #[serde(default)]
+        place: Option<LibraryPlace>,
         /// "Target player reveals three cards from their hand and you
         /// choose one of them" (Blackmail): the player reveals that many
         /// cards of their choice (all of them with no more in hand), and
