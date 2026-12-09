@@ -338,6 +338,7 @@ like the card; either half may still be cast alone.
 | `additional land`, `additional land 2`, `additional land each player`, `additional land as long as you control other Elf` | "You may play an additional land on each of your turns.", "You may play two additional lands on each of your turns.", "Each player may play an additional land on each of their turns.", "As long as you control another Elf, you may play an additional land on each of your turns." (CR 305.2): more land plays on its controller's turns (each player's own turns with `each player`), while the condition holds. The effect `play additional land this turn` ("You may play an additional land this turn.") and `play 2 additional land this turn` ("You may play up to two additional lands this turn.") add plays for the rest of the turn. |
 | `as this enters choose number between 1 and 10`, `as this enters choose number`; `ban casting noncreature with mana value equal chosen number` | "As Talion enters, choose a number between 1 and 10." / "As this creature enters, choose a number." (any number: 0 to 20 are offered; `choose "3"` in scenarios). The filter qualifiers `with mana value equal chosen number` ("with mana value equal to the chosen number") and `with mana value or power or toughness equal chosen number` ("with mana value, power, or toughness equal to the chosen number": any of the three) read the source's choice; unfilled, they match nothing. `ban casting <filter>`: "Noncreature spells with mana value equal to the chosen number can't be cast." (Sanctum Prelate, CR 601.2): no player is offered casting a matching spell, judged from the card's printed characteristics (X as 0). In a cast trigger: `whenever an opponent casts with mana value or power or toughness equal chosen number spell` ("Whenever an opponent casts a spell with mana value, power, or toughness equal to the chosen number", Talion). |
 | `as this enters choose card name`, `as this enters choose nonland card name`; `spells with chosen name can't be cast`, `activated abilities of sources with chosen name can't be activated [unless mana]` | "As this artifact enters, choose a [nonland] card name." (CR 201.3): the names offered are those of the cards in the game (any zone, either player's, the entering card's own included), in name order (`choose "Lightning Bolt"` in scenarios), since naming a card not in the game changes nothing. "Spells with the chosen name can't be cast." (Meddling Mage, Nevermore): no player is offered casting a spell of that name. "Activated abilities of sources with the chosen name can't be activated [unless they're mana abilities]." (Pithing Needle, Phyrexian Revoker): in any zone, and without `unless mana` not even its mana abilities to pay costs (Voidstone Gargoyle). `as this enters look at opponent's hand then choose card name`: "As this artifact enters, look at an opponent's hand, then choose any card name." (Sorcerous Spyglass): the next player's hand is revealed before the choice. |
+| `spells with same name as exiled card can't be cast [by opponents]`, `spells with same name as card exiled with this can't be cast by opponents` | "Players can't cast spells with the same name as the exiled card." (Exclusion Ritual), "Your opponents can't cast spells with the same name as the exiled card." (Ixalan's Binding, Ashiok's Erasure), "Your opponents can't cast spells with the same name as a card exiled with Circu." (CR 607.2a, 201.3): the names of the cards this permanent's abilities exiled (a spell too), while they stay in exile; a card exiled face down has none. The card's abilities link what they exile to it. |
 | `each player can't cast more than one spell each turn`, `you can't ...`, `opponents can't ...`, `enchanted player can't ...` | "Each player can't cast more than one spell each turn." ("You can't ...", "Your opponents can't ...", "Enchanted player can't ...": a Curse's player; CR 101.2): once one of those players has cast a spell this turn, no other spell of theirs is offered, by any permission (an effect's "you may cast it" included). Copies aren't cast. Lands may still be played. |
 | `each player can't draw more than one card each turn`, `opponents can't draw more than one card each turn` | "Each player can't draw more than one card each turn." ("Each opponent can't ..."): a draw after the player's first this turn doesn't happen (nor any replacement of it). |
 | `players can't draw cards`, `players can't draw cards or gain life` | "Players can't draw cards." (CR 121.1), "Players can't draw cards or gain life.": no draw happens (the draw step's included, and no draw is replaced, dredge included), and with `or gain life` no life is gained. The effects `players can't draw cards this turn` and `players can't draw cards or gain life this turn` do the same until end of turn. |
@@ -579,7 +580,16 @@ permanent you control` prints "Discard a legendary card with the same
 name as a legendary permanent you control" (as a filter, `with same name
 as <filter>`: another permanent its controller controls matching the
 filter has its name; `with same name as target 1` is the older relation
-to a target). `additional cost blight X` prints "As an additional cost to
+to a target; `with same name as card in your graveyard`, "with the same
+name as a card in your graveyard" (Frostpyre Arcanist; `in their
+graveyard`, "their graveyard", Dragonlord Kolaghan's opponent's spell):
+a card in the graveyard of the object's controller, a card's owner,
+matching the filter has its name; `that has same name as ...` prints
+"that has the same name as ..." (Pyromancer Ascension). With
+alternatives (`instant or sorcery`, `creature or planeswalker`), the
+name qualifier is both sides'; after a search's `card`, `search instant
+or sorcery card with same name as card in your graveyard reveal to
+hand` puts it after the noun). `additional cost blight X` prints "As an additional cost to
 cast this spell, blight X. X can't be greater than the greatest toughness
 among creatures you control." (Soul Immolation): X is announced as the
 spell is cast, at most that toughness, and X -1/-1 counters go on a
@@ -1331,7 +1341,11 @@ controller's next turn begins; `and lands`: "... and lands with the
 chosen name can't be played"; `your opponents`: "Until your next turn,
 your opponents can't cast spells with the chosen name."; `opponents
 late`: "Opponents can't cast spells with the chosen name until your next
-turn."), `that player discards 1 with that name card` ("That player
+turn."), `ban name of target 1 for owner until your next turn` ("That
+creature's owner can't cast spells with the same name as that creature
+until your next turn.", Reflector Mage: the object's name and owner as it
+last existed, CR 608.2h; only that player, until the controller's next
+turn begins), `that player discards 1 with that name card` ("That player
 discards a card with that name.", the hand revealed; the filter `with
 that name` / `with chosen name` is "with that name" / "with the chosen
 name", the name chosen earlier in the resolution) then `if they can't,
@@ -4825,7 +4839,14 @@ same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for
 each card exiled from their hand this way.", The End; `same name as
-that target 1` prints "as that card", the exiled target (Deicide); of a
+that target 1` prints "as that card", the exiled target (Deicide); a
+target card in a graveyard prints "Search its owner's graveyard, ..."
+(`choose target nonbasic card in a graveyard; exile any number same
+name as target 1 from its controller zones`: "Choose target card in a
+graveyard other than a basic land card. Search its owner's ...",
+Surgical Extraction; `target nonbasic card in a graveyard` alone prints
+"target card in a graveyard other than a basic land card", only lands
+being basic, CR 205.4c); of a
 card the resolution chose rather than a target, `exile 1 card from an opponent's
 graveyard chosen; then exile any number same name as that exiled card
 from its controller zones then draws for each from hand` prints "exile a
@@ -7318,6 +7339,10 @@ Forms that change only how Oracle words what an existing form does:
 | `additional cost choose or warped exiled creature`, `power of the revealed chosen` | "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile." and "the power of the chosen creature or card" (Close Encounter): the engine picks the one with the greatest power among the caster's creatures and their warped cards in exile (cards warp's delayed trigger exiled, CR 702.185a); castable only with one. |
 | `additional cost collect evidence X targets` | "As an additional cost to cast this spell, collect evidence X, where X is the total mana value of the permanents this spell targets." (Urgent Necropsy; CR 601.2h, 701.59a): paid after the targets, so only targets the caster's graveyard can still pay for are offered; with no targets, nothing is exiled. |
 | `search artifact card with mana value equal to count equal plus 1 mana value of the sacrificed artifact to battlefield that card` | "Search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value, put that card onto the battlefield, then shuffle." (Repurposing Bay): a search's `with mana value equal to <count>` (or `at most`, `less than`) is judged as the search happens. |
+| `search creature card with mana value at most count where plus 2 mana value of the sacrificed creature to battlefield that card those` | "Search your library for a creature card with mana value X or less, where X is 2 plus the sacrificed creature's mana value. Put that card onto the battlefield, then shuffle." (Eldritch Evolution): `those` after `that card` on a one-card search bounded by a `where` count prints the bound as its own sentence. `to battlefield with 1 additional +1/+1 counters that card` prints "with an additional +1/+1 counter on it" (Neoform). |
+| `you may discard 1 nonland card chosen; if you do, search card with mana value equal to count where mana value of the discarded card reveal to hand` | "You may discard a nonland card. If you do, search your library for a card with the same mana value as that card, reveal it, put it into your hand, then shuffle." (Disciple of Deceit): the card discarded earlier in the resolution. |
+| `search legendary noninstant nonsorcery card with mana value less than count where power to battlefield that card` | "Search your library for a legendary permanent card with mana value less than Sisay's power, put that card onto the battlefield, then shuffle." (Sisay, Weatherlight Captain): the source's power as the search happens, strictly less. |
+| `search any number with same name as target 1 card reveal to hand` | "Search your library for any number of cards with the same name as that card, reveal them, put them into your hand, then shuffle." (Secret Salvage): the target's name as the search happens (CR 608.2h); a target card from a graveyard is "that card". |
 | `enters with count equal mana value of the returned creature +1/+1 counters if he web slung` | "If Scarlet Spider was cast using web-slinging, he enters with X +1/+1 counters on him, where X is the mana value of the returned creature." (CR 614.1c, 702.188a): a count, only while the condition holds as it enters; a permanent spell's own enters-with count reads what its costs moved (`the returned creature`, `the sacrificed creature`). |
 | `repeat count each blight counters on it, each opponent loses 4 life unless each opponent sacrifices nonland permanent else discards 1 card` | "for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card" (Rottenmouth Viper): the sentence that many times, the count taken once as it begins; `repeat 3, ...` prints "three times, ...". |
 | `static during your turn, as long as equipped, this: has double strike, indestructible` | "During your turn, as long as Cloud is equipped, it has double strike and indestructible." (Cloud, Planet's Champion): both conditions hold (`StaticCond::And` of `during your turn` and the condition). |

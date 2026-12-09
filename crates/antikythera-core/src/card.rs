@@ -1521,6 +1521,13 @@ pub struct StatusQuals {
     /// groups; elsewhere it doesn't restrict.
     #[serde(default)]
     pub you_own: bool,
+    /// In an `ObjFilter::name_like` filter only: "with the same name as a
+    /// card in your graveyard" (Frostpyre Arcanist; "their graveyard",
+    /// Dragonlord Kolaghan): a card in the graveyard of the object's
+    /// controller (a card's owner) matching the filter has its name,
+    /// rather than a permanent.
+    #[serde(default)]
+    pub in_graveyard: bool,
     /// "creatures you control but don't own" (CR 108.3): owned by another
     /// player than the one judging; judged like `you_own`.
     #[serde(default)]
@@ -7063,6 +7070,12 @@ pub enum Effect {
         opponents: bool,
         lands: bool,
     },
+    /// "That creature's owner can't cast spells with the same name as that
+    /// creature until your next turn." (Reflector Mage, CR 611.2b): the
+    /// object's name and owner as it last existed (CR 608.2h).
+    BanOwnerName {
+        what: Recipient,
+    },
     Untap {
         to: Recipient,
     },
@@ -9735,6 +9748,13 @@ pub enum PlayerStaticKind {
     /// A ban on the name the source chose as it entered (`Chosen::Card`,
     /// CR 201.3), for every player: Meddling Mage, Pithing Needle.
     ChosenName(NameBan),
+    /// "Your opponents can't cast spells with the same name as the exiled
+    /// card." (Ixalan's Binding, Ashiok's Erasure; "Players can't ...",
+    /// Exclusion Ritual), "... as a card exiled with Circu." (`any`; Circu,
+    /// Dimir Lobotomist): the names of the cards this permanent's abilities
+    /// exiled, while they stay in exile (CR 607.2a), can't be cast by
+    /// `players`.
+    ExiledName { players: RulePlayers, any: bool },
     /// "You may play lands from your graveyard." (CR 305.1, 601.3): the
     /// controller may play land cards from their graveyard, using their
     /// land plays.

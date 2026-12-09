@@ -3114,6 +3114,28 @@ impl P {
         }
     }
 
+    /// The filter after `with same name as`: `legendary permanent you
+    /// control`, or `card in your graveyard` / `card in their graveyard`
+    /// ("a card in your graveyard", `StatusQuals::in_graveyard`).
+    fn name_like_filter(&mut self) -> R<Filter> {
+        let mut g = if self.at_words(&["card", "in"]) {
+            Filter::default()
+        } else {
+            self.filter()?
+        };
+        if self.at_words(&["card", "in"]) {
+            self.pos += 1;
+            if self.eat_words(&["in", "your", "graveyard"]) {
+                g.status.in_graveyard = true;
+            } else {
+                self.expect_words(&["in", "their", "graveyard"])?;
+                g.status.in_graveyard = true;
+                g.their = true;
+            }
+        }
+        Ok(g)
+    }
+
     fn player_static(&mut self, kind: antikythera_core::card::PlayerStaticKind) -> R<Ability> {
         let cond = if self.eat_words(&["as", "long", "as"]) {
             Some(self.static_cond()?)
@@ -3226,6 +3248,28 @@ impl P {
                 self.player_static(antikythera_core::card::PlayerStaticKind::ChosenName(
                     antikythera_core::card::NameBan::Cast,
                 ))
+            }
+            // `spells with same name as exiled card can't be cast [by
+            // opponents]`, `... as card exiled with this ...`
+            // (`PlayerStaticKind::ExiledName`).
+            "spells" if self.at_words(&["spells", "with", "same", "name", "as"]) => {
+                self.pos += 5;
+                let any = if self.eat_words(&["exiled", "card"]) {
+                    false
+                } else {
+                    self.expect_words(&["card", "exiled", "with", "this"])?;
+                    true
+                };
+                self.expect_words(&["can't", "be", "cast"])?;
+                let players = if self.eat_words(&["by", "opponents"]) {
+                    antikythera_core::card::RulePlayers::Opponents
+                } else {
+                    antikythera_core::card::RulePlayers::Each
+                };
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExiledName {
+                    players,
+                    any,
+                })
             }
             "spells"
                 if self.at_words(&["spells", "and", "abilities", "can't", "be", "countered"]) =>
@@ -17365,6 +17409,14 @@ impl P {
             }
             // `ban chosen name until your next turn [your opponents|
             // opponents] [and lands] [late]` (`Effect::BanChosenName`).
+            // `ban name of <what> for owner until your next turn`
+            // (`Effect::BanOwnerName`).
+            "ban" if self.at_words(&["name", "of"]) => {
+                self.pos += 2;
+                let what = self.recipient()?;
+                self.expect_words(&["for", "owner", "until", "your", "next", "turn"])?;
+                Ok(Effect::BanOwnerName { what })
+            }
             "ban" if self.at_words(&["chosen", "name", "until", "your", "next", "turn"]) => {
                 self.pos += 6;
                 let opponents = if self.eat_words(&["your", "opponents"]) {
@@ -20063,6 +20115,21 @@ impl P {
                 // "a land card with a basic land type".
                 if self.eat_words(&["with", "basic", "land", "type"]) {
                     filter.basic_land_type = true;
+                }
+                // "an instant or sorcery card with the same name as a card
+                // in your graveyard" (Frostpyre Arcanist): of the whole
+                // filter, alternatives included.
+                // `card with same name as target 1`: the target's name
+                // (as `with same name as target 1 card` is).
+                if filter.name_like.is_none()
+                    && filter.same.is_none()
+                    && self.eat_words(&["with", "same", "name", "as"])
+                {
+                    if self.eat_word("target") {
+                        filter.same = Some(SameRef::SameNameAs(self.declared_target()?));
+                    } else {
+                        filter.name_like = Some(Box::new(self.name_like_filter()?));
+                    }
                 }
                 // "a creature card with mana value 6 or greater": the mana
                 // value after the noun.
@@ -25973,6 +26040,17 @@ impl P {
                     let g = self.filter()?;
                     f.name_unlike = Some(Box::new(g));
                 }
+                // "that has the same name as a card in your graveyard"
+                // (Pyromancer Ascension).
+                "that"
+                    if f.name_like.is_none()
+                        && self.at_words(&["that", "has", "same", "name", "as"]) =>
+                {
+                    self.pos += 5;
+                    let g = self.name_like_filter()?;
+                    f.name_like = Some(Box::new(g));
+                    f.name_like_has = true;
+                }
                 // "with the same name as a legendary permanent you control".
                 "with"
                     if f.name_like.is_none()
@@ -25984,7 +26062,7 @@ impl P {
                         ) =>
                 {
                     self.pos += 4;
-                    let g = self.filter()?;
+                    let g = self.name_like_filter()?;
                     f.name_like = Some(Box::new(g));
                 }
                 // "with modular", "with a kicker ability", "with flashback
@@ -30180,7 +30258,7 @@ impl P {
                             // "a legendary card with the same name as a
                             // legendary permanent you control".
                             if self.eat_words(&["with", "same", "name", "as"]) {
-                                f.name_like = Some(Box::new(self.filter()?));
+                                f.name_like = Some(Box::new(self.name_like_filter()?));
                             }
                             cost.discard = 1;
                             cost.discard_filter = Some(f);

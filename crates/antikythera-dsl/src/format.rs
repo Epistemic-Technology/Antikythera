@@ -3310,6 +3310,10 @@ impl Fmt {
                     }
                 }
             ),
+            Effect::BanOwnerName { what } => format!(
+                "ban name of {} for owner until your next turn",
+                self.recipient(*what, t)
+            ),
             Effect::BanChosenName {
                 opponents,
                 lands,
@@ -8253,7 +8257,25 @@ fn filter_one(f: &Filter) -> String {
         words.push(format!("that doesn't have same name as {}", filter(g)));
     }
     if let Some(g) = &f.name_like {
-        words.push(format!("with same name as {}", filter(g)));
+        let mut h = (**g).clone();
+        let yard = std::mem::take(&mut h.status.in_graveyard);
+        let their = std::mem::take(&mut h.their);
+        words.push(format!(
+            "{} same name as {}{}",
+            if f.name_like_has { "that has" } else { "with" },
+            if yard && h == Filter::default() {
+                String::new()
+            } else {
+                filter(&h)
+            },
+            match (yard, their) {
+                (false, _) => "",
+                (true, false) if h == Filter::default() => "card in your graveyard",
+                (true, true) if h == Filter::default() => "card in their graveyard",
+                (true, false) => " card in your graveyard",
+                (true, true) => " card in their graveyard",
+            }
+        ));
     }
     words.join(" ")
 }
@@ -13683,6 +13705,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     }
                 }
                 .to_string(),
+                K::ExiledName { players, any } => format!(
+                    "spells with same name as {} can't be cast{}",
+                    if *any { "card exiled with this" } else { "exiled card" },
+                    if *players == antikythera_core::card::RulePlayers::Opponents {
+                        " by opponents"
+                    } else {
+                        ""
+                    }
+                ),
                 K::CantLose => "you can't lose the game".to_string(),
                 K::Silence {
                     players: antikythera_core::card::RulePlayers::Opponents,

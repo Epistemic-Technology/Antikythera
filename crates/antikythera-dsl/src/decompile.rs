@@ -553,6 +553,7 @@ impl Decompiler<'_> {
             not_granter: f.not_granter,
             name_unlike: f.name_unlike.as_ref().map(|g| Box::new(self.filter(g))),
             name_like: f.name_like.as_ref().map(|g| Box::new(self.filter(g))),
+            name_like_has: false,
 
             basic_land_type: false,
             greatest_per_player: false,
@@ -1736,6 +1737,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::Tap { to } => Effect::Tap { to: vec![r(*to)] },
             CoreEffect::TapOrUntap { to } => Effect::TapOrUntap { to: r(*to) },
+            CoreEffect::BanOwnerName { what } => Effect::BanOwnerName { what: r(*what) },
             CoreEffect::ExileSameName { what, any, draw } => Effect::ExileSameName {
                 what: r(*what),
                 any: *any,

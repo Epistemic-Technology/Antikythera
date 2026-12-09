@@ -2107,6 +2107,10 @@ pub struct Filter {
     /// `with same name as legendary permanent you control`: "with the same
     /// name as a legendary permanent you control" (`ObjFilter::name_like`).
     pub name_like: Option<Box<Filter>>,
+    /// `that has same name as card in your graveyard`: "that has the same
+    /// name as ..." rather than "with the same name as ..." (Pyromancer
+    /// Ascension; wording only).
+    pub name_like_has: bool,
     /// How `status.unchosen` is worded: `unchosen` ("all other
     /// creatures"), `not chosen this way` ("all nonland permanents not
     /// chosen this way"), `except chosen this way` ("all creatures except
@@ -7783,6 +7787,12 @@ pub enum Effect {
     /// spells with the chosen name until your next turn."), "Until your
     /// next turn, spells with the chosen name can't be cast and lands with
     /// the chosen name can't be played." (`and lands`).
+    /// `ban name of target 1 for owner until your next turn`: "That
+    /// creature's owner can't cast spells with the same name as that
+    /// creature until your next turn." (Reflector Mage).
+    BanOwnerName {
+        what: Recipient,
+    },
     BanChosenName {
         /// `None`: every player; `Some(true)`: "your opponents";
         /// `Some(false)`: "opponents".
