@@ -8692,6 +8692,9 @@ fn filter_one(f: &Filter) -> String {
             cmp_suffix(cmp)
         ));
     }
+    if let Some((stat, lo, hi)) = f.status.stat_span {
+        words.push(format!("with {} {lo} to {hi}", stat_span_word(stat)));
+    }
     if let Some((lo, hi)) = f.status.mana_value_range {
         words.push(if f.status.mana_cost_generic {
             format!("with mana cost {{{lo}}} or {{{hi}}}")
@@ -15059,6 +15062,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *block { "block" } else { "attack" }
                 ),
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
+                K::ExposeToYou { permanents: false } => {
+                    "creatures your opponents control exposed to you".to_string()
+                }
+                K::ExposeToYou { permanents: true } => {
+                    "your opponents and permanents your opponents control exposed to you"
+                        .to_string()
+                }
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",
                     if *opponents { " opponents" } else { "" },
@@ -15377,6 +15387,17 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Landwalk(f) => Some(format!("landwalk {}", filter(f))),
         Ability::HexproofFrom(f) => Some(format!("hexproof from {}", card_filter(f))),
         _ => None,
+    }
+}
+
+
+/// The stat of `StatusQuals::stat_span` as the filter names it ("power",
+/// "toughness", "mana value").
+pub(crate) fn stat_span_word(stat: antikythera_core::card::Stat) -> &'static str {
+    match stat {
+        antikythera_core::card::Stat::Power => "power",
+        antikythera_core::card::Stat::Toughness => "toughness",
+        antikythera_core::card::Stat::ManaValue => "mana value",
     }
 }
 

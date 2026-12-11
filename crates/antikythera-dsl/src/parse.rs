@@ -3802,6 +3802,42 @@ impl P {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantLose)
             }
+            // CR 702.11 (Glaring Spotlight; Kaya, Bane of the Dead).
+            "creatures"
+                if self.at_words(&[
+                    "creatures",
+                    "your",
+                    "opponents",
+                    "control",
+                    "exposed",
+                    "to",
+                    "you",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExposeToYou {
+                    permanents: false,
+                })
+            }
+            "your"
+                if self.at_words(&[
+                    "your",
+                    "opponents",
+                    "and",
+                    "permanents",
+                    "your",
+                    "opponents",
+                    "control",
+                    "exposed",
+                    "to",
+                    "you",
+                ]) =>
+            {
+                self.pos += 10;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExposeToYou {
+                    permanents: true,
+                })
+            }
             // CR 702.11, 702.21a (Nowhere to Run).
             "creatures"
                 if self.at_words(&["creatures", "your", "opponents", "control", "exposed"]) =>
@@ -29238,6 +29274,30 @@ impl P {
                     // "with power or toughness 1 or less": either.
                     let either = what == "power" && self.eat_words(&["or", "toughness"]);
                     let n = self.number()?;
+                    // `with power 4 to 6`: "with power 4, 5, or 6"
+                    // (Sarkhan's Unsealing), both ends included.
+                    if !either
+                        && self.at_word("to")
+                        && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    {
+                        self.pos += 1;
+                        let m = self.number()?;
+                        let stat = match what.as_str() {
+                            "power" => antikythera_core::card::Stat::Power,
+                            "toughness" => antikythera_core::card::Stat::Toughness,
+                            _ => antikythera_core::card::Stat::ManaValue,
+                        };
+                        if m <= n {
+                            return self.fail("`with <stat> N to M` needs M greater than N");
+                        }
+                        f.status.stat_span = Some((
+                            stat,
+                            u8::try_from(n).unwrap_or(u8::MAX),
+                            u8::try_from(m).unwrap_or(u8::MAX),
+                        ));
+                        consumed += self.pos - before;
+                        continue;
+                    }
                     let cmp = if self.eat_words(&["or", "less"]) {
                         Cmp::AtMost
                     } else if self.eat_words(&["or", "greater"]) {

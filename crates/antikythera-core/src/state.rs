@@ -679,7 +679,7 @@ impl CastInfo {
     /// Every flag and field, for the test that no two share a bit
     /// (parallel branches have twice picked the same free bit).
     #[cfg(test)]
-    const ALL: [u32; 21] = [
+    const ALL: [u32; 22] = [
         Self::KICKS_MASK,
         Self::OFFSPRING,
         Self::BARGAINED,
@@ -700,6 +700,7 @@ impl CastInfo {
         Self::EVOKED,
         Self::MODE,
         Self::MODE_HIGH,
+        Self::MODE_TOP,
         Self::CAST_MASK,
     ];
 
@@ -756,6 +757,9 @@ impl CastInfo {
     /// The mode's fourth bit (modes 8 to 15: pawprint combinations, CR
     /// 700.2i).
     const MODE_HIGH: u32 = 0x4000_0000;
+    /// The mode's fifth bit (modes 16 to 31: "choose one or more" with
+    /// five modes, Casualties of War).
+    const MODE_TOP: u32 = 0x8000_0000;
     /// Cast at all, and from where (CR 601.2a); kept by the permanent ("if
     /// you cast it from your hand").
     const CAST_MASK: u32 = 0x1C00;
@@ -1001,14 +1005,19 @@ impl CastInfo {
 
     pub const fn mode(self) -> u8 {
         let high = if self.0 & Self::MODE_HIGH != 0 { 8 } else { 0 };
-        (self.0 & Self::MODE) as u8 | high
+        let top = if self.0 & Self::MODE_TOP != 0 { 16 } else { 0 };
+        (self.0 & Self::MODE) as u8 | high | top
     }
 
-    /// The chosen mode, 0 to 15.
+    /// The chosen mode, 0 to 31.
     pub fn set_mode(&mut self, mode: u8) {
-        debug_assert!(mode < 16, "at most sixteen modes");
+        debug_assert!(mode < 32, "at most thirty-two modes");
         let high = if mode & 8 != 0 { Self::MODE_HIGH } else { 0 };
-        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH)) | (u32::from(mode) & Self::MODE) | high;
+        let top = if mode & 16 != 0 { Self::MODE_TOP } else { 0 };
+        self.0 = (self.0 & !(Self::MODE | Self::MODE_HIGH | Self::MODE_TOP))
+            | (u32::from(mode) & Self::MODE)
+            | high
+            | top;
     }
 
     pub const fn beheld(self) -> bool {
@@ -4653,7 +4662,9 @@ impl GameState {
         if !self.player_grants.is_empty() {
             let ks = self.player_keywords(p);
             if ks.contains(Keyword::Shroud)
-                || ks.contains(Keyword::Hexproof) && caster != p
+                || ks.contains(Keyword::Hexproof)
+                    && caster != p
+                    && !self.exposed_to(p, caster, false, true)
                 || source.is_some_and(|s| self.player_protected_from(p, s))
             {
                 return false;
@@ -4664,8 +4675,10 @@ impl GameState {
                 who == p
                     && match kind {
                         crate::card::PlayerStaticKind::Shroud => true,
-                        crate::card::PlayerStaticKind::Hexproof
-                        | crate::card::PlayerStaticKind::ProtectionFromOpponents => caster != p,
+                        crate::card::PlayerStaticKind::Hexproof => {
+                            caster != p && !self.exposed_to(p, caster, false, true)
+                        }
+                        crate::card::PlayerStaticKind::ProtectionFromOpponents => caster != p,
                         _ => false,
                     }
             })
@@ -4814,6 +4827,27 @@ impl GameState {
         self.player_static_sources > 0
             && self.player_statics().any(|(who, kind)| {
                 who != p && kind == crate::card::PlayerStaticKind::ExposeOpponentsCreatures
+            })
+    }
+
+    /// Whether `caster`'s spells and abilities ignore the hexproof of a
+    /// creature (`creature`), another permanent, or (`player`) a player
+    /// that `owner_side` controls or is, by `caster`'s own
+    /// `PlayerStaticKind::ExposeToYou` (Glaring Spotlight, Kaya, Bane of
+    /// the Dead).
+    pub fn exposed_to(
+        &self,
+        owner_side: PlayerId,
+        caster: PlayerId,
+        creature: bool,
+        player: bool,
+    ) -> bool {
+        self.player_static_sources > 0
+            && owner_side != caster
+            && self.player_statics().any(|(who, kind)| {
+                who == caster
+                    && matches!(kind, crate::card::PlayerStaticKind::ExposeToYou { permanents }
+                        if permanents || (creature && !player))
             })
     }
 
@@ -6313,6 +6347,34 @@ impl GameState {
                 mv += u32::try_from(xs).unwrap_or(1) * self.x_of(id);
             }
             if !cmp.holds(mv, u32::from(n)) {
+                return false;
+            }
+        }
+        // "with power 4, 5, or 6", "with mana value 4, 5, or 6".
+        if let Some((stat, lo, hi)) = f.status.stat_span {
+            let v = match stat {
+                crate::card::Stat::ManaValue => {
+                    let cost = &self.pool.get(o.def).mana_cost;
+                    let mut mv = self.mana_value(o);
+                    // CR 202.3b: on the stack, X is the value chosen.
+                    if o.zone == Zone::Stack && cost.has_x() {
+                        let xs = cost
+                            .symbols()
+                            .iter()
+                            .filter(|s| **s == crate::mana::ManaSymbol::X)
+                            .count();
+                        mv += u32::try_from(xs).unwrap_or(1) * self.x_of(id);
+                    }
+                    i64::from(mv)
+                }
+                crate::card::Stat::Power => self
+                    .characteristics(id)
+                    .map_or(i64::MIN, |c| i64::from(c.power)),
+                crate::card::Stat::Toughness => self
+                    .characteristics(id)
+                    .map_or(i64::MIN, |c| i64::from(c.toughness)),
+            };
+            if v < i64::from(lo) || v > i64::from(hi) {
                 return false;
             }
         }
@@ -9769,7 +9831,10 @@ impl GameState {
                     return type_ok;
                 }
                 // "as though they didn't have hexproof" (Nowhere to Run).
-                let exposed = || c.is_creature() && self.creatures_exposed(obj.controller);
+                let exposed = || {
+                    c.is_creature() && self.creatures_exposed(obj.controller)
+                        || self.exposed_to(obj.controller, caster, c.is_creature(), false)
+                };
                 let hexproof_ok = (!c.has(Keyword::Hexproof)
                     || obj.controller == caster
                     || exposed())

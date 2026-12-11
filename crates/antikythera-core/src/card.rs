@@ -1703,6 +1703,12 @@ pub struct StatusQuals {
     /// the two (judged with the mana value, `GameState::status_ok`).
     #[serde(default)]
     pub mana_value_range: Option<(u8, u8)>,
+    /// "a creature spell with power 4, 5, or 6" (Sarkhan's Unsealing),
+    /// "with mana value 4, 5, or 6" (Kozilek's Unsealing): the stat is
+    /// from the first number to the second, both included (judged by
+    /// `GameState::status_ok`, a spell's mana value with its X).
+    #[serde(default)]
+    pub stat_span: Option<(Stat, u8, u8)>,
     /// "an artifact card with mana cost {0} or {1}" (Urza's Saga): with
     /// `mana_value_range`, the card's mana cost is exactly one of the two
     /// generic costs; a card with no mana cost, or with {X} or a colored
@@ -1923,6 +1929,7 @@ impl StatusQuals {
             || self.commander.is_some()
             || self.protector.is_some()
             || self.mana_value_range.is_some()
+            || self.stat_span.is_some()
             || self.mana_cost_generic
             || self.attached_sub.is_some()
             || self.greatest.is_some()
@@ -10702,6 +10709,17 @@ pub enum PlayerStaticKind {
     /// neither hexproof nor hexproof from a quality (CR 702.11), and its
     /// ward abilities (CR 702.21a) don't trigger.
     ExposeOpponentsCreatures,
+    /// "Creatures your opponents control with hexproof can be the targets
+    /// of spells and abilities you control as though they didn't have
+    /// hexproof." (Glaring Spotlight); with `permanents`, every permanent
+    /// an opponent controls, and the opponents themselves ("Your opponents
+    /// and permanents your opponents control with hexproof ...", Kaya,
+    /// Bane of the Dead). Only the controller's spells and abilities
+    /// ignore the hexproof (and hexproof from a quality, CR 702.11d);
+    /// shroud and ward still apply.
+    ExposeToYou {
+        permanents: bool,
+    },
     /// "Planeswalkers you control aren't put into their owners' graveyards
     /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
     /// state-based action doesn't apply to the controller's planeswalkers.

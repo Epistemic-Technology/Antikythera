@@ -3251,9 +3251,9 @@ impl Compiler<'_> {
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
-        // The chosen mode is kept in four bits (`CastInfo`).
-        if !(2..=4).contains(&n) {
-            return self.err("`choose one or more` and `choose up to` take two to four modes");
+        // The chosen mode is kept in five bits (`CastInfo`).
+        if !(2..=5).contains(&n) {
+            return self.err("`choose one or more` and `choose up to` take two to five modes");
         }
         let mut out = Vec::new();
         for bits in 1..(1usize << n) {
@@ -3279,8 +3279,8 @@ impl Compiler<'_> {
         ) {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 16 {
-            return self.err("at most sixteen sets of modes");
+        if out.len() > 32 {
+            return self.err("at most thirty-two sets of modes");
         }
         Ok(out)
     }
@@ -3322,8 +3322,8 @@ impl Compiler<'_> {
         if up_to {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 16 {
-            return self.err("at most sixteen sets of modes");
+        if out.len() > 32 {
+            return self.err("at most thirty-two sets of modes");
         }
         Ok(out)
     }

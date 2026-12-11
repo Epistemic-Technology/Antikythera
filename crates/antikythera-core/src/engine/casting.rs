@@ -30742,4 +30742,7 @@ fn mv_fits(f: &crate::card::ObjFilter, mv: u32) -> bool {
         && f.status
             .mana_value_range
             .is_none_or(|(lo, hi)| mv == u32::from(lo) || mv == u32::from(hi))
+        && f.status.stat_span.is_none_or(|(stat, lo, hi)| {
+            stat != crate::card::Stat::ManaValue || (u32::from(lo)..=u32::from(hi)).contains(&mv)
+        })
 }

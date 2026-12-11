@@ -5528,6 +5528,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if let Some((cmp, n)) = f.status.pt_total {
         let _ = write!(s, " with total power and toughness {n}{}", cmp_words(cmp));
     }
+    if let Some((stat, lo, hi)) = f.status.stat_span {
+        let _ = write!(s, " {}", stat_span_phrase(stat, lo, hi));
+    }
     if let Some((lo, hi)) = f.status.mana_value_range {
         if f.status.mana_cost_generic {
             let _ = write!(s, " with mana cost {{{lo}}} or {{{hi}}}");
@@ -6066,6 +6069,18 @@ fn of_chosen(c: OfChosen) -> &'static str {
 /// "with the greatest power among creatures they control", "with the
 /// greatest mana value among creatures and planeswalkers they control";
 /// after "an opponent controls", "... that player controls" (Kraven).
+/// "with power 4, 5, or 6" (`StatusQuals::stat_span`): every value from
+/// `lo` to `hi`, listed.
+fn stat_span_phrase(stat: antikythera_core::card::Stat, lo: u8, hi: u8) -> String {
+    let values: Vec<String> = (lo..=hi).map(|v| v.to_string()).collect();
+    let list = match values.as_slice() {
+        [a, b] => format!("{a} or {b}"),
+        [init @ .., last] => format!("{}, or {last}", init.join(", ")),
+        [] => String::new(),
+    };
+    format!("with {} {list}", crate::format::stat_span_word(stat))
+}
+
 fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
     let what = match stat {
         antikythera_core::card::Stat::Power => "power",
@@ -6416,6 +6431,13 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         && let Some((cmp, n)) = g.status.pt_total.take()
     {
         mv = format!(" with total power and toughness {n}{}", cmp_words(cmp));
+    }
+    // "a creature card with mana value 4, 5, or 6".
+    if g.or.is_none()
+        && mv.is_empty()
+        && let Some((stat, lo, hi)) = g.status.stat_span.take()
+    {
+        mv = format!(" {}", stat_span_phrase(stat, lo, hi));
     }
     // "an artifact card with mana value 4 or 5".
     if g.or.is_none()
@@ -41827,6 +41849,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::LoyaltyCostAdd { n: more } => format!(
                     "planeswalkers' loyalty abilities you activate cost an additional [+{more}] to activate"
+                ),
+                K::ExposeToYou { permanents } => format!(
+                    "{} with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof",
+                    if *permanents {
+                        "your opponents and permanents your opponents control"
+                    } else {
+                        "creatures your opponents control"
+                    }
                 ),
                 K::ExposeOpponentsCreatures => {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"
