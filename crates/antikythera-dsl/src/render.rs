@@ -25924,6 +25924,60 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             c
         }
+        // "Gideon becomes a Human Soldier creature with power and
+        // toughness each equal to the number of loyalty counters on him
+        // and gains indestructible. He's still a planeswalker." (Gideon,
+        // Champion of Justice).
+        Effect::AnimateBase { animate, n, .. }
+            if matches!(animate.as_ref(), Effect::Animate { gains: true, keywords, .. } if !keywords.is_empty()) =>
+        {
+            let mut a = animate.as_ref().clone();
+            let mut kws = Vec::new();
+            if let Effect::Animate { keywords, gains, .. } = &mut a {
+                kws = std::mem::take(keywords);
+                *gains = false;
+            }
+            let mut c = clause(&a, ctx);
+            let still = c.text.ends_with(" that's still a planeswalker");
+            if still {
+                c.text.truncate(c.text.len() - " that's still a planeswalker".len());
+            }
+            let v = match n {
+                Num::Count(i) => ctx
+                    .card
+                    .counts
+                    .get(usize::from(*i))
+                    .map(|cnt| count_phrase_in(&cnt.expr, ctx, false))
+                    .unwrap_or_default(),
+                n => digits(*n),
+            };
+            // "the number of loyalty counters on him": named just before.
+            let v = if still {
+                v.replacen(
+                    &format!("on {}", this_ref(ctx.card)),
+                    &format!("on {}", it_obj(ctx.card)),
+                    1,
+                )
+            } else {
+                v
+            };
+            // A planeswalker's: "with power and toughness each equal to";
+            // otherwise its base ones (CR 613.4b).
+            let _ = write!(
+                c.text,
+                " with {}power and toughness each equal to {v} and gains {}",
+                if still { "" } else { "base " },
+                keywords_list(&kws)
+            );
+            if still {
+                c.tail = format!(
+                    ". {} still a planeswalker{}",
+                    capitalize(its_is(ctx.card)),
+                    c.tail
+                );
+            }
+            c
+        }
         Effect::AnimateBase { animate, n, .. } => {
             let mut c = clause(animate, ctx);
             // "up to one target noncreature artifact becomes an artifact

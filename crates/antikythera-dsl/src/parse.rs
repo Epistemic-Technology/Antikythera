@@ -18088,7 +18088,9 @@ impl P {
                 let mut keywords = Vec::new();
                 let mut ability = None;
                 // "with base power and toughness 4/4 and gains vigilance".
-                let gains = base && self.eat_words(&["and", "gains"]);
+                // `base count equal ... and gains indestructible` (Gideon,
+                // Champion of Justice).
+                let gains = (base || base_var.is_some()) && self.eat_words(&["and", "gains"]);
                 if gains {
                     loop {
                         let Some(k) = self.keyword() else {
@@ -18202,9 +18204,11 @@ impl P {
                     });
                 }
                 if let Some(n) = base_var {
+                    // `... base count equal loyalty counters on this and
+                    // gains indestructible` (Gideon, Champion of Justice).
                     if indefinite
-                        || gains
-                        || !keywords.is_empty()
+                        || (gains && keywords.is_empty())
+                        || (!keywords.is_empty() && !gains)
                         || ability.is_some()
                         || in_addition
                     {
