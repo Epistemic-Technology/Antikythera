@@ -8540,6 +8540,23 @@ impl P {
             && self.word_at(2).as_deref() == Some("died")
         {
             let n = self.number()?;
+            // `2 creatures died under your control this turn`: "two or
+            // more creatures died under your control this turn" (Gimli,
+            // Mournful Avenger).
+            if self.eat_words(&[
+                "creatures",
+                "died",
+                "under",
+                "your",
+                "control",
+                "this",
+                "turn",
+            ]) {
+                return Ok(StaticCond::CreaturesDied {
+                    n,
+                    who: antikythera_core::card::TurnWho::You,
+                });
+            }
             self.expect_words(&["creatures", "died", "this", "turn"])?;
             return Ok(StaticCond::CreaturesDied {
                 n,
@@ -13453,6 +13470,18 @@ impl P {
         // optional action, with targets of its own.
         if self.at_words(&["when", "you", "do"]) {
             return self.when_you_do();
+        }
+        // `when resolution 3, ...`: "When this ability resolves for the
+        // third time this turn, ..." (Gimli, Mournful Avenger).
+        if self.at_words(&["when", "resolution"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            let e = self.reflexive_body()?;
+            return Ok(Effect::IfCondition(
+                StaticCond::NthResolution { n, again: false },
+                vec![Sentence::new(vec![e])],
+                crate::ast::IfWording::Reflexive,
+            ));
         }
         // `when many you do` after `pay {G} up to 3 times`: "When you pay
         // this cost one or more times, ..." (Tranquil Frillback; wording

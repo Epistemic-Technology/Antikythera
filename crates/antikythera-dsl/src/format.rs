@@ -5749,6 +5749,17 @@ impl Fmt {
             Effect::IfCondition(c, inner, crate::ast::IfWording::Unless) => {
                 format!("{} unless {}", self.line(inner, t), static_cond(c))
             }
+            Effect::IfCondition(
+                StaticCond::NthResolution { n, .. },
+                inner,
+                crate::ast::IfWording::Reflexive,
+            ) => {
+                let body = self.line(inner, t);
+                format!(
+                    "when resolution {n}, {}",
+                    body.strip_prefix("when you do, ").unwrap_or(&body)
+                )
+            }
             Effect::IfCondition(c, inner, also) => format!(
                 "if {}, {}{}",
                 static_cond(c),
@@ -11940,6 +11951,10 @@ fn static_cond(c: &StaticCond) -> String {
             filter(&both.0),
             filter(&both.1)
         ),
+        StaticCond::CreaturesDied {
+            who: antikythera_core::card::TurnWho::You,
+            n,
+        } if *n > 1 => format!("{n} creatures died under your control this turn"),
         StaticCond::CreaturesDied {
             who: antikythera_core::card::TurnWho::You,
             ..

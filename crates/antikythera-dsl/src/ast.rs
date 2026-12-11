@@ -6077,6 +6077,12 @@ pub enum IfWording {
     /// `<clause> unless <condition>`: "<Effect> unless <condition>." (the
     /// effect happens only if the condition doesn't hold).
     Unless,
+    /// `when resolution 3, <sentence>`: "When this ability resolves for
+    /// the third time this turn, Gimli fights up to one target creature
+    /// you don't control." (Gimli, Mournful Avenger): a reflexive trigger
+    /// (CR 603.12, its own targets) on the `NthResolution` condition; the
+    /// one sentence is a `WhenYouDo`.
+    Reflexive,
 }
 
 /// How clauses of one sentence connect: "A and B", "A, then B".

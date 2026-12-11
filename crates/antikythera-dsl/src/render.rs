@@ -23055,6 +23055,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             body.insert_str(at, "also ");
             Clause::imperative(format!("{} if {cond}", lowercase_first(&body)))
         }
+        // "When this ability resolves for the third time this turn, Gimli
+        // fights up to one target creature you don't control."
+        Effect::IfCondition(
+            StaticCond::NthResolution { n, .. },
+            inner,
+            crate::ast::IfWording::Reflexive,
+        ) => {
+            ctx.source_mentioned = false;
+            let body = sentences(inner, ctx);
+            let body = body.trim_end_matches('.');
+            let body = body
+                .strip_prefix("When you do, ")
+                .or_else(|| body.strip_prefix("when you do, "))
+                .unwrap_or(body);
+            Clause::imperative(format!(
+                "when this ability resolves for the {} time this turn, {body}",
+                nth_word(u32::from(*n))
+            ))
+        }
         Effect::IfCondition(c, inner, crate::ast::IfWording::Unless) => {
             let mut cond = static_cond_text(c, ctx.card);
             // "If you do, discard a card unless this creature entered this
@@ -34973,6 +34992,13 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you've cast both {} and {} this turn",
             with_article(&spell_noun(&card_filter_phrase(&both.0, card))),
             with_article(&spell_noun(&card_filter_phrase(&both.1, card)))
+        ),
+        StaticCond::CreaturesDied {
+            who: antikythera_core::card::TurnWho::You,
+            n,
+        } if *n > 1 => format!(
+            "{} creatures died under your control this turn",
+            or_more(*n)
         ),
         StaticCond::CreaturesDied {
             who: antikythera_core::card::TurnWho::You,

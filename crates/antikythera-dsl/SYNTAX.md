@@ -1153,7 +1153,7 @@ or fewer cards in it": any player's), `resolution 2` ("this is the second time
 this ability has resolved this turn": the resolving ability's source has
 resolved it that many times this turn, this time included; `resolution 2
 again` prints "it's the second time", for "you gain 1 life if resolution
-1; if resolution 2 again, draw 1 card"), `put counter this turn` ("you've put
+1; if resolution 2 again, draw 1 card"); `when resolution 3, <sentence>` is a reflexive trigger on it, with targets of its own: "When this ability resolves for the third time this turn, Gimli fights up to one target creature you don't control.", Gimli, Mournful Avenger), `put counter this turn` ("you've put
 one or more +1/+1 counters on a creature this turn": a spell or ability
 you control put them, CR 122.6), `face-down creature entered this turn`
 ("a face-down creature entered the battlefield under your control this
