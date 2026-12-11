@@ -487,6 +487,19 @@ impl GameState {
         if way.evoked {
             cast.set_evoked(true);
         }
+        // "Evoke—Exile a white card from your hand." (CR 702.74a): the
+        // evoke cost is the card's alternative cost.
+        if way.alt == AltCast::AltCost
+            && self
+                .pool
+                .get(self.objects[spell].card)
+                .alt_cost
+                .as_ref()
+                .is_some_and(|a| a.evoke)
+        {
+            self.objects[spell].cast.set_evoked(true);
+        }
+        let cast = &mut self.objects[spell].cast;
         if way.flashback {
             cast.set_flashback(true);
         }

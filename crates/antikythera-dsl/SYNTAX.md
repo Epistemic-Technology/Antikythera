@@ -692,6 +692,54 @@ this spell, you may sacrifice an artifact.", Voltage Surge): an optional
 additional cost (`kicked` in scenarios pays it), the permanent chosen as
 the costs are paid; `if additional cost paid, deal 4 damage instead`
 then names the spell ("..., Voltage Surge deals 4 damage instead").
+Keyword costs that aren't mana alone print "Keyword—Cost.":
+`evoke exile white card from hand` ("Evoke—Exile a white card from your
+hand.", Solitude, CR 702.74a) and `freerunning return blue creature you
+control` ("Freerunning—Return a blue creature you control to its owner's
+hand.", Escape Detection, CR 702.173a) are the card's alternative cost
+(`alternative` in scenarios, `discarding`/`sacrificing` naming the card or
+permanent); a spell cast for that evoke cost is evoked (its "sacrifice it"
+trigger, `if evoked`). `entwine sacrifice 3 land` ("Entwine—Sacrifice
+three lands.", Betrayal of Flesh, CR 702.42a) on a `choose one` spell and
+`escalate discard 1 card` / `escalate tap untapped creature you control`
+("Escalate—Discard a card.", "Escalate—Tap an untapped creature you
+control.", Collective Brutality, Collective Effort, CR 702.120a) on a
+`choose one or more` spell are additional costs with the modes: entwine's
+with the set of every mode, escalate's once for each mode beyond the first
+(the counts multiplied: two discards for three modes); a set of modes whose
+cost can't be paid isn't offered, and the first card or permanent is named
+like a kicker's (`discarding`, `sacrificing`), the rest chosen as the cost
+is paid. No mana in these (write it as the keyword's mana cost). `eternalize
+{2}{W}{W}, discard 1 card` ("Eternalize—{2}{W}{W}, Discard a card.",
+Sunscourge Champion): the activated ability's cost takes the discard too.
+`replicate pay 3 energy` ("Replicate—Pay {E}{E}{E}.", Reiterating Bolt, CR
+702.56a): each replicate payment is that much energy (`replicated N` in
+scenarios, at most what the energy pays for). `buyback discard 2 cards`
+("Buyback—Discard two cards.", Demonic Collusion, CR 702.27a): offered
+with that many other cards in hand, the caster choosing each as the costs
+are paid (`kicked` in scenarios, then `choose`). `any player may pay life
+count equal half up life` prints "any player may pay half their life,
+rounded up" (Temporal Extortion; `you may pay ...`: "pay half your life,
+rounded up"), each player's own life. `discard with mana value X card`
+prints "Discard a card with mana value X" (Knollspine Invocation): X is
+the discarded card's mana value (an {X} in the cost is paid as that).
+`cumulative upkeep: an
+opponent gains 1 life`, `cumulative upkeep: add {R}` ("Cumulative
+upkeep—An opponent gains 1 life.", Wall of Shards; Braid of Fire, CR
+702.24a): an upkeep cost that is an effect, done once for each age counter
+if its controller pays (`accept`/`decline`), else the permanent is
+sacrificed. Only gaining life and adding mana (effects that can always
+be done): one that chooses ("Put a +1/+1 counter on a creature an opponent
+controls.", Sheltering Ancient) is an error. `<clause> unless you pay {X} count each other creature you
+control` ("sacrifice this creature unless you pay {1} for each other
+creature you control", Fettergeist) and `{X} count where power` ("unless
+that player pays {X}, where X is this creature's power", Esper Sentinel):
+X fixed as the effect resolves, for any `unless ... pays {X}`.
+`untap tapped creature you control`, `untap 2 tapped blue creature you
+control` ("Untap a tapped creature you control", "Untap two tapped blue
+creatures you control", Halo Fountain, Crackleburr): chosen like a tap
+cost's permanents (`sacrificing` names the first) and untapped as the cost
+is paid; with {Q} in the same cost the source isn't one of them.
 
 ### Triggers
 

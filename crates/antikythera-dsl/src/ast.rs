@@ -2035,6 +2035,10 @@ pub struct Filter {
     /// "artifact or enchantment": at least one of these types (written
     /// with `or`).
     pub any_types: Vec<CardType>,
+    /// `target creature spell or planeswalker spell`: two `any_types`
+    /// each printed with "spell" ("target creature spell or planeswalker
+    /// spell", Subtlety). Wording only.
+    pub spell_each: bool,
     /// `with power 2 or less`, `with toughness 4 or greater`, `with mana
     /// value 3 or less`.
     pub power: Option<(antikythera_core::card::Cmp, i16)>,
@@ -3397,6 +3401,10 @@ pub enum Ability {
     /// sentence holding them (see `exert_parts`): a reflexive trigger, its
     /// targets chosen once the creature is exerted (CR 603.12).
     Exert(Vec<Sentence>),
+    /// `cumulative upkeep: an opponent gains 1 life`: "Cumulative
+    /// upkeep—An opponent gains 1 life." (CR 702.24a, Wall of Shards): an
+    /// upkeep cost that is an effect, done once for each age counter.
+    CumulativeUpkeepDo(Vec<Sentence>),
     /// `enters tapped unless you control planeswalker`: "This land enters
     /// tapped unless you control a planeswalker." (CR 614.1d)
     EntersTappedUnless(StaticCond),
@@ -3792,9 +3800,73 @@ pub struct CraftMaterials {
     pub more: bool,
 }
 
+/// A keyword whose cost isn't mana alone (`Mechanic::KeywordCost`):
+/// "Evoke—Exile a white card from your hand.", "Entwine—Sacrifice three
+/// lands.", "Escalate—Discard a card.", "Freerunning—Return a blue
+/// creature you control to its owner's hand."
+#[derive(Clone, Copy, Eq, PartialEq, Debug)]
+pub enum CostKeyword {
+    Evoke,
+    Entwine,
+    Escalate,
+    Freerunning,
+    /// "Eternalize—{2}{W}{W}, Discard a card." (CR 702.129a, Sunscourge
+    /// Champion): written `eternalize {2}{W}{W}, discard 1 card`.
+    Eternalize,
+    /// "Replicate—Pay {E}{E}{E}." (Reiterating Bolt): energy only.
+    Replicate,
+}
+
+impl CostKeyword {
+    /// The DSL word, `evoke`.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            CostKeyword::Evoke => "evoke",
+            CostKeyword::Entwine => "entwine",
+            CostKeyword::Escalate => "escalate",
+            CostKeyword::Freerunning => "freerunning",
+            CostKeyword::Eternalize => "eternalize",
+            CostKeyword::Replicate => "replicate",
+        }
+    }
+
+    /// The printed keyword, "Evoke".
+    #[must_use]
+    pub fn oracle(self) -> &'static str {
+        match self {
+            CostKeyword::Evoke => "Evoke",
+            CostKeyword::Entwine => "Entwine",
+            CostKeyword::Escalate => "Escalate",
+            CostKeyword::Freerunning => "Freerunning",
+            CostKeyword::Eternalize => "Eternalize",
+            CostKeyword::Replicate => "Replicate",
+        }
+    }
+
+    #[must_use]
+    pub fn from_word(w: &str) -> Option<CostKeyword> {
+        Some(match w {
+            "evoke" => CostKeyword::Evoke,
+            "entwine" => CostKeyword::Entwine,
+            "escalate" => CostKeyword::Escalate,
+            "freerunning" => CostKeyword::Freerunning,
+            "eternalize" => CostKeyword::Eternalize,
+            "replicate" => CostKeyword::Replicate,
+            _ => return None,
+        })
+    }
+}
+
 /// Keyword abilities with a parameter (CR 702).
 #[derive(Clone, Eq, PartialEq, Debug)]
 pub enum Mechanic {
+    /// `evoke exile white card from hand`: "Evoke—Exile a white card from
+    /// your hand." (CR 702.74a, Solitude), `entwine sacrifice 3 land`
+    /// (CR 702.42a), `escalate discard 1 card` (CR 702.120a: once for
+    /// each mode beyond the first), `freerunning return blue creature you
+    /// control` (CR 702.173a): a keyword cost that isn't mana alone.
+    KeywordCost(CostKeyword, Cost),
     /// CR 702.45: blocks or becomes blocked, +N/+N until end of turn.
     Bushido(u32),
     /// CR 702.46: dies, you may return a Spirit card with mana value N or
@@ -9290,6 +9362,12 @@ pub enum Effect {
         /// `unless you pay 2 energy`: "unless you pay {E}{E}" (CR 107.14),
         /// compiled to `Effect::UnlessPaysCost`.
         energy: u32,
+        /// `unless you pay {X} count each other creature you control`:
+        /// "unless you pay {1} for each other creature you control"
+        /// (Fettergeist), `{X} count equal power`: "{X}, where X is this
+        /// creature's power" (Esper Sentinel): X as the effect resolves.
+        /// `Num::X` for the spell's own X.
+        x: Num,
         effect: Box<Effect>,
     },
     /// A ward cost of any kind, from `Mechanic::WardCost` and
@@ -9792,6 +9870,8 @@ pub enum Effect {
     /// Cumulative upkeep's payment (internal).
     CumulativeUpkeep(ManaCost),
     CumulativeUpkeepCost(Box<Cost>),
+    /// `Ability::CumulativeUpkeepDo`'s payment (internal).
+    CumulativeUpkeepDo(Vec<Sentence>),
     /// `target Mount you control becomes saddled`: "... becomes saddled
     /// until end of turn" (CR 702.171b).
     BecomeSaddledTarget {

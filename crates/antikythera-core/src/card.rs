@@ -7701,6 +7701,15 @@ pub enum Effect {
         n: Num,
         then: Vec<Effect>,
     },
+    /// "sacrifice this creature unless you pay {1} for each other
+    /// creature you control", "draw a card unless that player pays {X},
+    /// where X is this creature's power" (Fettergeist, Esper Sentinel):
+    /// `n` fixed as the effect resolves and read as X by `then` (an
+    /// `Effect::UnlessPays` with {X}).
+    WithX {
+        n: Num,
+        then: Vec<Effect>,
+    },
     /// Create a delayed triggered ability (CR 603.7) about the recipient:
     /// `ability` is a registered triggered ability (see
     /// `CardPool::register_ability`) whose effects see the recipient as
@@ -8795,6 +8804,10 @@ pub enum Effect {
     /// counter (its life, discarded cards and chosen permanents
     /// multiplied, as `Effect::UnlessPaysCost` pays them).
     CumulativeUpkeepCost(Box<Cost>),
+    /// "Cumulative upkeep—An opponent gains 1 life." (CR 702.24a): a
+    /// cumulative upkeep paid by doing these effects once for each age
+    /// counter (always payable), or the permanent is sacrificed.
+    CumulativeUpkeepDo(Vec<Effect>),
     /// Manifest (CR 701.34): the top card of the controller's library
     /// onto the battlefield face down as a 2/2 creature.
     Manifest,
@@ -9293,6 +9306,7 @@ impl Effect {
                 }
                 | Effect::Instead { .. }
                 | Effect::UnlessPays { .. }
+                | Effect::WithX { .. }
                 | Effect::UnlessPaysCost { .. }
                 | Effect::UnlessSacrifices { .. }
                 | Effect::MayOr { .. }
@@ -9400,6 +9414,7 @@ impl Effect {
                 | Effect::Exploit
                 | Effect::CumulativeUpkeep(_)
                 | Effect::CumulativeUpkeepCost(_)
+                | Effect::CumulativeUpkeepDo(_)
                 | Effect::Soulbond { .. }
                 | Effect::TapOrUntap { .. }
                 | Effect::OfChoice { .. }
@@ -12862,6 +12877,9 @@ pub enum ChosenCost {
     /// "Exile a creature you control" (The Soul Stone): the chosen
     /// permanent is exiled.
     Exile,
+    /// "Untap a tapped creature you control" (Halo Fountain): the chosen
+    /// permanents are untapped.
+    Untap,
 }
 
 /// What an activated ability's cost sacrifices (CR 602.2b, 701.21).
@@ -13256,6 +13274,44 @@ pub struct GraveyardCast {
     pub exile: bool,
 }
 
+/// A modal spell's entwine or escalate cost that isn't mana alone
+/// (`CardDef::mode_cost`). `costs[k]` is what is paid with `k + 1` modes
+/// beyond the first (escalate, CR 702.120a: the cost once for each);
+/// entwine (CR 702.42a) has one, paid with the set of every mode.
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct ModeCost {
+    pub entwine: bool,
+    pub costs: Vec<Cost>,
+}
+
+impl ModeCost {
+    /// `cost` once, or (escalate) once for each mode beyond the first, for
+    /// up to `modes - 1` of them: the counts of cards, permanents, life,
+    /// and energy multiplied. No mana: the DSL rejects a mana part.
+    #[must_use]
+    pub fn new(cost: &Cost, entwine: bool, modes: usize) -> ModeCost {
+        let n = if entwine {
+            1
+        } else {
+            modes.saturating_sub(1).max(1)
+        };
+        let costs = (1..=n)
+            .map(|k| {
+                let k = u32::try_from(k).unwrap_or(1);
+                let mut c = cost.clone();
+                c.discard *= k;
+                c.life *= k;
+                c.energy *= k;
+                if c.sacrifice.is_some() {
+                    c.count = u32::try_from(cost.chosen_count()).unwrap_or(1) * k;
+                }
+                c
+            })
+            .collect();
+        ModeCost { entwine, costs }
+    }
+}
+
 /// "You may pay {1} and return a basic land you control to its owner's hand
 /// rather than pay this spell's mana cost" (CR 118.9): mana and one chosen
 /// permanent to sacrifice or return (`cost.sacrifice`, `cost.chosen`),
@@ -13271,6 +13327,11 @@ pub struct AltCost {
     /// life (a cost the caster can always pay, CR 118.3; it is paid even
     /// if they can't gain life).
     pub others_gain: u32,
+    /// "Evoke—Exile a white card from your hand." (CR 702.74a): the
+    /// card's evoke cost, which isn't mana alone; a spell cast for it is
+    /// evoked (`CastInfo::evoked`).
+    #[serde(default)]
+    pub evoke: bool,
 }
 
 /// Beam me up's cost besides its mana: "return a creature you control to
@@ -14657,6 +14718,8 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
     | Effect::SpendOnly { effects: inner, .. }
     | Effect::SpendRider { effects: inner, .. }
     | Effect::Repeat { effects: inner, .. }
+    | Effect::CumulativeUpkeepDo(inner)
+    | Effect::WithX { then: inner, .. }
     | Effect::RepeatProcessWhile(inner) = e
     {
         for i in inner {
@@ -14873,6 +14936,11 @@ pub struct CardDef {
     /// "Buyback—Sacrifice a land." (CR 702.27a): a buyback cost that
     /// sacrifices a matching permanent, chosen as buyback is decided.
     pub buyback_sacrifice: Option<Box<ObjFilter>>,
+    /// "Buyback—Discard two cards." (Demonic Collusion): a buyback cost
+    /// of this many cards of the caster's choice, discarded as the costs
+    /// are paid.
+    #[serde(default)]
+    pub buyback_discard: u8,
     /// Morph, megamorph, or disguise (CR 702.37, 702.168): cast face down
     /// for {3}, turned face up for this cost ("Morph—Pay 5 life.",
     /// "Morph—Discard a card.", "Morph—Return a Bird you control to its
@@ -14981,6 +15049,10 @@ pub struct CardDef {
     /// as the spell is cast, it is copied once for each time.
     #[serde(default)]
     pub replicate: Option<ManaCost>,
+    /// "Replicate—Pay {E}{E}{E}." (Reiterating Bolt): the energy each
+    /// replicate payment takes (`replicate` is then no mana).
+    #[serde(default)]
+    pub replicate_energy: u8,
     /// Teamwork N: "As an additional cost to cast this spell, you may tap
     /// any number of creatures you control with total power N or more."
     /// 0: none.
@@ -15208,6 +15280,11 @@ pub struct CardDef {
     /// mode index `bits - 1`.
     #[serde(default)]
     pub escalate: Option<Box<ManaCost>>,
+    /// "Entwine—Sacrifice three lands.", "Escalate—Discard a card." (CR
+    /// 702.42a, 702.120a): a mode cost that isn't mana alone, paid as an
+    /// additional cost (`GameState::additional_of`).
+    #[serde(default)]
+    pub mode_cost: Option<Box<ModeCost>>,
     /// "Choose one. If this spell was cast using teamwork, choose both
     /// instead." (CR 700.2): a modal spell whose sets of more than one mode
     /// may be chosen only while the pooled condition holds as it is cast
@@ -16227,6 +16304,11 @@ impl CardDef {
         self.additional.picks_many()
             || many(&self.additional_or)
             || many(&self.kicker_cost)
+            || self.buyback_discard > 0
+            || self
+                .mode_cost
+                .as_ref()
+                .is_some_and(|m| m.costs.iter().any(Cost::picks_many))
             || many(&self.optional_cost)
             || many(&self.splice)
             || many(&self.flashback)
@@ -17563,6 +17645,7 @@ impl CardPool {
                 count: 1,
                 condition: None,
                 others_gain: 0,
+                evoke: false,
             }));
         }
         // CR 702.148a: cast for its cleave cost, the spell is its text with
@@ -18323,6 +18406,7 @@ impl Builder {
             morph_less: None,
             buyback: None,
             buyback_sacrifice: None,
+            buyback_discard: 0,
             morph: None,
             evoke: None,
             dash: None,
@@ -18359,6 +18443,7 @@ impl Builder {
             storm: false,
             dredge: 0,
             replicate: None,
+            replicate_energy: 0,
             multikicker: None,
             disturb: None,
             graveyard_exile: false,
@@ -18405,6 +18490,7 @@ impl Builder {
             gift: None,
             entwine: None,
             escalate: None,
+            mode_cost: None,
             modes_if: None,
             escape: None,
             mayhem: None,
@@ -18721,6 +18807,7 @@ impl Builder {
             count: 1,
             condition: Some(condition),
             others_gain: 0,
+            evoke: false,
         }));
         self.0.prowl = true;
         self
@@ -18740,6 +18827,7 @@ impl Builder {
             count: 1,
             condition: None,
             others_gain: 0,
+            evoke: false,
         }));
         self.0.emerge = true;
         self
@@ -18757,6 +18845,7 @@ impl Builder {
             count: 1,
             condition: None,
             others_gain: 0,
+            evoke: false,
         }));
         self.0.cleaved = Some(Box::new(cleaved));
         self
@@ -18802,6 +18891,7 @@ impl Builder {
             count: 1,
             condition: None,
             others_gain: 0,
+            evoke: false,
         }));
         self.0.blitz = true;
         self
@@ -18890,6 +18980,14 @@ impl Builder {
     #[must_use]
     pub fn replicate(mut self, cost: ManaCost) -> Self {
         self.0.replicate = Some(cost);
+        self
+    }
+
+    /// "Replicate—Pay {E}{E}{E}." (`CardDef::replicate_energy`).
+    #[must_use]
+    pub fn replicate_energy(mut self, n: u8) -> Self {
+        self.0.replicate = Some(ManaCost::default());
+        self.0.replicate_energy = n;
         self
     }
 
@@ -19179,6 +19277,14 @@ impl Builder {
         self
     }
 
+    /// An entwine or escalate cost that isn't mana alone
+    /// (`CardDef::mode_cost`).
+    #[must_use]
+    pub fn mode_cost(mut self, cost: ModeCost) -> Self {
+        self.0.mode_cost = Some(Box::new(cost));
+        self
+    }
+
     /// "Choose one. If ..., choose both instead." (`CardDef::modes_if`).
     #[must_use]
     pub fn modes_if(mut self, m: ModesIf) -> Self {
@@ -19227,6 +19333,14 @@ impl Builder {
     pub fn buyback_sacrifice(mut self, filter: ObjFilter) -> Self {
         self.0.buyback = Some(Box::default());
         self.0.buyback_sacrifice = Some(Box::new(filter));
+        self
+    }
+
+    /// "Buyback—Discard two cards." (`CardDef::buyback_discard`).
+    #[must_use]
+    pub fn buyback_discard(mut self, n: u8) -> Self {
+        self.0.buyback = Some(Box::default());
+        self.0.buyback_discard = n;
         self
     }
 
