@@ -2116,6 +2116,18 @@ impl GameState {
                 let p = on_battlefield(what, *attacker)?;
                 Some((Some(*attacker), Some(p)))
             }
+            // CR 508.1: an opponent of the attacker's controller, the
+            // triggering player ("that opponent").
+            (
+                TriggerSpec::AttacksOpponent(what),
+                Event::Attack {
+                    attacker,
+                    target: Target::Player(d),
+                },
+            ) => {
+                let p = on_battlefield(what, *attacker)?;
+                (p != *d).then_some((Some(*attacker), Some(*d)))
+            }
             // CR 502.3: the controller's own permanents, untapped in their
             // untap step.
             (TriggerSpec::UntapsDuringUntapStep, Event::Untapped { obj }) => {
@@ -3347,6 +3359,7 @@ impl GameState {
                     filter,
                     player,
                     min,
+                    planeswalkers,
                 },
                 Event::Attack { attacker, target },
             ) => {
@@ -3369,6 +3382,13 @@ impl GameState {
                 match (player, target) {
                     (false, _) => Some((None, Some(w.controller))),
                     (true, Target::Player(p)) => Some((None, Some(*p))),
+                    (true, Target::Object(o)) if *planeswalkers => {
+                        let pw = self.objects.get(*o)?;
+                        self.characteristics(*o)?
+                            .types
+                            .contains(crate::card::CardType::Planeswalker)
+                            .then_some((None, Some(pw.controller)))
+                    }
                     (true, Target::Object(_)) => None,
                 }
             }
@@ -3707,6 +3727,7 @@ impl GameState {
                         | TriggerSpec::AttacksAlone(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksPlayerAlone(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksBattle(crate::card::TriggerObj::This)
+                        | TriggerSpec::AttacksOpponent(crate::card::TriggerObj::This)
                         | TriggerSpec::AttacksOrBlocks(crate::card::TriggerObj::This)
                 ) && self
                     .combat

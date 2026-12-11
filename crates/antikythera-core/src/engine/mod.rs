@@ -622,6 +622,7 @@ impl GameState {
             phased_out: Vec::new(),
             encoded: Vec::new(),
             turn_started_at: 0,
+            last_turn_ended_at: Vec::new(),
             x_values: Vec::new(),
             trigger_others: Vec::new(),
             entered_x: Vec::new(),
@@ -4410,6 +4411,8 @@ impl GameState {
     /// active player's last turn.
     fn record_attacked_last_turn(&mut self) {
         let ending = self.active_player;
+        self.last_turn_ended_at.retain(|(p, _)| *p != ending);
+        self.last_turn_ended_at.push((ending, self.next_timestamp));
         self.attacked_last_turn.retain(|(p, _)| *p != ending);
         self.attacked_last_turn
             .extend(self.attackers_this_turn.drain(..).map(|id| (ending, id)));

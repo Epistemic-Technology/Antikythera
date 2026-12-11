@@ -2649,6 +2649,9 @@ pub struct GameState {
     /// not older entered this turn (power-up, CR 702.193a), as a
     /// permanent's timestamp is the time it entered (CR 613.7e).
     pub turn_started_at: Timestamp,
+    /// The first timestamp after each player's most recent turn ended
+    /// ("entered since your last turn ended", Premature Burial).
+    pub last_turn_ended_at: Vec<(PlayerId, Timestamp)>,
     /// X as chosen for spells on the stack (CR 107.3), kept off
     /// `GameObject` so the hot struct stays at 120 bytes.
     pub x_values: Vec<(ObjId, u32)>,
@@ -6566,6 +6569,21 @@ impl GameState {
                     .and_then(|cb| cb.attacker(id))
                     .is_some_and(|a| a.attacking == Target::Player(you)))
             && (!q.damaged_you || self.damaged_players_this_turn.contains(&(id, you)))
+            && (!q.entered_since_your_last_turn
+                || self.objects.get(id).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        && self
+                            .last_turn_ended_at
+                            .iter()
+                            .find(|(p, _)| *p == you)
+                            .is_none_or(|(_, t)| o.timestamp >= *t)
+                }))
+            && (!q.entered_under_you_this_turn
+                || (self.entered_this_turn.contains(&(you, id))
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)))
     }
 
     /// Whether `id` has an activated ability, mana abilities included (CR
@@ -7620,6 +7638,12 @@ impl GameState {
                 // "if it has one or more oil counters on it": its state,
                 // while it's there.
                 && (f.status.counter.is_none() || self.status_ok(f, t))
+                // "if that creature entered this turn" (Samut, Vizier of
+                // Naktamun): a permanent from this turn, while it's there.
+                && (!f.status.entered_this_turn
+                    || self.objects.get(t).is_some_and(|o| {
+                        o.zone == Zone::Battlefield && o.timestamp >= self.turn_started_at
+                    }))
             });
         }
         // "if it's attached to a creature you control" (the triggering

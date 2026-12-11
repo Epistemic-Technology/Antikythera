@@ -7011,6 +7011,22 @@ impl Compiler<'_> {
                     });
                 }
             }
+            // "Put this creature and each creature it's blocking on top of
+            // their owners' libraries, then those players shuffle."
+            // (Gomazoa): the group first, while its combat relation to
+            // the source still restricts it (CR 113.7a), then the source.
+            Effect::PutInLibrary {
+                what: Recipient::SourceAnd(g),
+                place,
+                ..
+            } => {
+                for what in [r(Recipient::Group(*g)), CoreRecipient::Source] {
+                    out.push(CoreEffect::PutInLibrary {
+                        what,
+                        place: *place,
+                    });
+                }
+            }
             Effect::PutInGraveyard(what, _) => {
                 out.push(CoreEffect::PutInGraveyard { what: r(*what) });
             }
@@ -10036,6 +10052,7 @@ impl Compiler<'_> {
                 tapped,
                 also,
                 attacking,
+                blocking,
             } => {
                 for f in std::iter::once(filter).chain(also) {
                     out.push(CoreEffect::PutFromHand {
@@ -10044,6 +10061,12 @@ impl Compiler<'_> {
                     });
                     if *attacking {
                         out.push(CoreEffect::EnteredAttack);
+                    }
+                    // "blocking that creature" (Aetherplasm).
+                    if *blocking {
+                        out.push(CoreEffect::EnteredBlock {
+                            what: CoreRecipient::TriggeringObject,
+                        });
                     }
                 }
             }
@@ -10279,6 +10302,7 @@ impl Compiler<'_> {
             Trigger::Attacks(o) => TriggerSpec::Attacks(self.trigger_obj(o)),
             Trigger::AttacksFirstTime(o) => TriggerSpec::AttacksFirstTime(self.trigger_obj(o)),
             Trigger::AttacksBattle(o) => TriggerSpec::AttacksBattle(self.trigger_obj(o)),
+            Trigger::AttacksOpponent(o) => TriggerSpec::AttacksOpponent(self.trigger_obj(o)),
             Trigger::UnlocksDoor => TriggerSpec::UnlocksDoor { door: 0 },
             Trigger::BecomesLevel(n) => TriggerSpec::BecomesStage(n - 1),
             Trigger::Chapter(ns) => TriggerSpec::Chapter(ns.iter().fold(0u16, |m, n| m | 1 << n)),
@@ -10295,6 +10319,7 @@ impl Compiler<'_> {
                 filter: self.filter(f),
                 player: *player,
                 min: if *min > 1 { *min } else { 0 },
+                planeswalkers: false,
             },
             Trigger::CreaturesYouControlAttack => TriggerSpec::AttacksWith {
                 this: false,
@@ -10628,7 +10653,9 @@ impl Compiler<'_> {
                 filter,
                 player,
                 min,
+                planeswalkers,
             } => TriggerSpec::AttacksWithFilter {
+                planeswalkers: *planeswalkers,
                 // "you attack with one or more Faeries": your Faeries (the
                 // engine reads whose from the filter).
                 filter: {
@@ -11621,6 +11648,11 @@ impl Compiler<'_> {
                                 toughness: Some((antikythera_core::card::Cmp::Exactly, *toughness)),
                                 ..ObjFilter::default()
                             },
+                            crate::ast::ItIs::EnteredThisTurn => {
+                                let mut f = ObjFilter::default();
+                                f.status.entered_this_turn = true;
+                                f
+                            }
                             crate::ast::ItIs::HasCounters(kind) => {
                                 let mut f = ObjFilter::default();
                                 f.status.counter =

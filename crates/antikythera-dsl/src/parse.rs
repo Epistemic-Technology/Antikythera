@@ -6679,6 +6679,10 @@ impl P {
                             i16::try_from(power).unwrap_or(0),
                             i16::try_from(toughness).unwrap_or(0),
                         )))
+                    } else if self.eat_words(&["that", "creature", "entered", "this", "turn"]) {
+                        Some(crate::ast::TrigCond::ItIs(
+                            crate::ast::ItIs::EnteredThisTurn,
+                        ))
                     } else if self.eat_words(&["it", "has", "one", "or", "more"]) {
                         let k = self.counter_kind()?;
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::HasCounters(k)))
@@ -20058,11 +20062,13 @@ impl P {
                 self.expect_words(&["from", "hand", "onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
                 let attacking = tapped && self.eat_words(&["and", "attacking"]);
+                let blocking = !tapped && self.eat_words(&["blocking", "that", "creature"]);
                 Ok(Effect::PutFromHand {
                     filter,
                     tapped,
                     also,
                     attacking,
+                    blocking,
                 })
             }
             // `put 2 target land on top of library`: "Put two target lands
@@ -20097,6 +20103,23 @@ impl P {
                 } else {
                     self.recipient()?
                 };
+                // `put this and each creature blocked by this on top of
+                // library then those players shuffle`: "Put this creature
+                // and each creature it's blocking on top of their owners'
+                // libraries, then those players shuffle." (Gomazoa).
+                if what == Recipient::Source && self.at_word("and") {
+                    self.pos += 1;
+                    let Recipient::Group(g) = self.recipient()? else {
+                        return self.fail("`put this and each <filter> on top of library ...`");
+                    };
+                    self.expect_words(&["on", "top", "of", "library", "then", "those"])?;
+                    self.expect_words(&["players", "shuffle"])?;
+                    return Ok(Effect::PutInLibrary {
+                        what: Recipient::SourceAnd(g),
+                        place: LibraryPlace::Shuffle,
+                        wording: LibraryWording::TopThenShuffle,
+                    });
+                }
                 if self.eat_words(&["into", "graveyard"]) {
                     return Ok(Effect::PutInGraveyard(what, false));
                 }
@@ -29133,6 +29156,26 @@ impl P {
                     f.status.attacked_or_blocked_this_turn = true;
                     self.pos += 6;
                 }
+                // "target nonblack creature that entered since your last
+                // turn ended" (Premature Burial).
+                "that"
+                    if self.at_words(&[
+                        "that", "entered", "since", "your", "last", "turn", "ended",
+                    ]) =>
+                {
+                    f.status.entered_since_your_last_turn = true;
+                    self.pos += 7;
+                }
+                // "each creature that entered the battlefield under your
+                // control this turn" (Shaile, Dean of Radiance).
+                "that"
+                    if self.at_words(&[
+                        "that", "entered", "under", "your", "control", "this", "turn",
+                    ]) =>
+                {
+                    f.status.entered_under_you_this_turn = true;
+                    self.pos += 7;
+                }
                 // "target spell that's the second spell cast this turn"
                 // (Second Guess).
                 "that's"
@@ -32267,6 +32310,7 @@ impl P {
             // "you attack with one or more Faeries", "you attack a player
             // with one or more creatures with power 4 or greater".
             let player = self.eat_words(&["a", "player"]);
+            let planeswalkers = player && self.eat_words(&["or", "planeswalker"]);
             if player || self.at_words(&["with", "one", "or", "more"]) {
                 self.expect_words(&["with", "one", "or", "more"])?;
                 let filter = self.filter()?;
@@ -32274,6 +32318,7 @@ impl P {
                     filter,
                     player,
                     min: 0,
+                    planeswalkers,
                 });
             }
             // "you attack with two or more Spiders": a filter other than
@@ -32289,6 +32334,7 @@ impl P {
                 self.expect_words(&["or", "more"])?;
                 let filter = self.filter()?;
                 return Ok(Trigger::AttacksWithFilter {
+                    planeswalkers: false,
                     filter,
                     player: false,
                     min: u8::try_from(n).unwrap_or(u8::MAX).max(2),
@@ -32855,6 +32901,9 @@ impl P {
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));
                 }
+                if self.eat_words(&["an", "opponent"]) {
+                    return Ok(Trigger::AttacksOpponent(obj));
+                }
                 // CR 508.1: "attacks you [or a planeswalker you control]".
                 if matches!(obj, TriggerObj::Filter(_)) && self.eat_word("you") {
                     let planeswalkers =
@@ -32945,7 +32994,10 @@ impl P {
                 // "Whenever a creature deals damage to you".
                 if let TriggerObj::Filter(f) = &obj
                     && (self.at_words(&["to", "you"])
-                        || self.at_words(&["to", "enchanted", "player"]))
+                        || self.at_words(&["to", "enchanted", "player"])
+                        // "Whenever a creature deals combat damage to
+                        // Vraska" (Vraska the Unseen).
+                        || (combat && self.at_words(&["to", "this"])))
                 {
                     let to = self.damage_victim()?;
                     return Ok(Trigger::SourceDealsDamage {

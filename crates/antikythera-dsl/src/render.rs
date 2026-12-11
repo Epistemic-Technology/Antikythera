@@ -3612,6 +3612,10 @@ impl<'a> Ctx<'a> {
             .get(usize::from(g))
             .cloned()
             .unwrap_or_default();
+        // "this creature and each creature it's blocking" (Gomazoa).
+        if f.same != Some(SameRef::NamedThis) {
+            return format!("each {}", filter_phrase(&f, self.card, false));
+        }
         f.same = None;
         f.relation = Relation::Any;
         format!(
@@ -5952,6 +5956,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.attacked_or_blocked_this_turn {
         s.push_str(" that attacked or blocked this turn");
+    }
+    if f.status.entered_since_your_last_turn {
+        s.push_str(" that entered since your last turn ended");
+    }
+    if f.status.entered_under_you_this_turn {
+        s.push_str(" that entered the battlefield under your control this turn");
     }
     if let Some(n) = f.status.nth_cast_this_turn {
         let _ = write!(
@@ -15959,6 +15969,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             tapped,
             also,
             attacking,
+            blocking,
         } => {
             let one = |f: &Filter| {
                 if *f == Filter::default() {
@@ -16006,8 +16017,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!(
                 "put {what} from your hand onto the battlefield{}{where_x}",
                 match (*tapped, *attacking) {
+                    // "Whenever Kaalia attacks an opponent, ... tapped and
+                    // attacking that opponent": what the source attacks.
+                    (true, true) if matches!(ctx.trigger, Some(Trigger::AttacksOpponent(_))) => {
+                        " tapped and attacking that opponent"
+                    }
                     (true, true) => " tapped and attacking",
                     (true, false) => " tapped",
+                    _ if *blocking => " blocking that creature",
                     _ => "",
                 }
             ))
@@ -19370,6 +19387,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj(*what);
                 let whose = graveyard_of.unwrap_or("their");
                 return Clause::with_subject(*who, s, format!("{v} {o} into {whose} library"));
+            }
+            // "Put this creature and each creature it's blocking on top of
+            // their owners' libraries, then those players shuffle."
+            if *wording == W::TopThenShuffle {
+                let o = ctx.obj(*what);
+                return Clause::imperative(format!(
+                    "put {o} on top of their owners' libraries, then those players shuffle"
+                ));
             }
             // "Shuffle this creature and target creature with a stun
             // counter on it into their owners' libraries."
@@ -29244,9 +29269,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter: f,
             player,
             min,
+            planeswalkers,
         } => format!(
             "whenever you attack{} with {} {}",
-            if *player { " a player" } else { "" },
+            match (*player, *planeswalkers) {
+                (true, true) => " a player or planeswalker",
+                (true, false) => " a player",
+                _ => "",
+            },
             if *min > 1 {
                 format!("{} or more", number_word(u32::from(*min)))
             } else {
@@ -29985,6 +30015,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::AttacksBattle(o) => {
             format!("whenever {} attacks a battle", trigger_subject(o, ctx))
+        }
+        Trigger::AttacksOpponent(TriggerObj::This) => {
+            format!("whenever {} attacks an opponent", this(ctx))
+        }
+        Trigger::AttacksOpponent(o) => {
+            format!("whenever {} attacks an opponent", trigger_subject(o, ctx))
         }
         Trigger::DealsCombatDamageToDefending(o) => {
             let s = match o {
@@ -38462,6 +38498,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                     crate::ast::ItIs::Pt(p, t) => {
                         let _ = write!(out, ", if that creature is {p}/{t}");
+                    }
+                    crate::ast::ItIs::EnteredThisTurn => {
+                        out.push_str(", if that creature entered this turn");
                     }
                     crate::ast::ItIs::HasCounters(k) => {
                         let _ = write!(

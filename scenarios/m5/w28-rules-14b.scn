@@ -1,0 +1,195 @@
+scenario "Gomazoa: it and the creature it blocks are shuffled into their owners' libraries" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Gomazoa"
+  library A: "Forest"
+  library B: "Island"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Gomazoa"
+  turn 1 declare_blockers B: activate "Gomazoa"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield B lacks "Gomazoa"
+  assert library A contains "Hill Giant"
+  assert library B contains "Gomazoa"
+  assert library A count 2
+  assert library B count 2
+}
+
+scenario "Gomazoa: not blocking, only Gomazoa goes" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Gomazoa"
+  library B: "Island"
+  start turn 1 A precombat_main
+  turn 1 precombat_main B: activate "Gomazoa"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hill Giant"
+  assert library B contains "Gomazoa"
+}
+
+scenario "Vortex Elemental: it and the creature blocking it leave; another attacker stays" {
+  battlefield A: "Vortex Elemental", "Grizzly Bears", "Island"
+  battlefield B: "Hill Giant", "Savannah Lions"
+  turn 1 A: attack "Vortex Elemental", "Grizzly Bears"
+  turn 1 B: block "Vortex Elemental" with "Hill Giant"
+  turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  turn 1 declare_blockers A: activate "Vortex Elemental" ability 1
+  run_to turn 1 postcombat_main
+  assert library A contains "Vortex Elemental"
+  assert library B contains "Hill Giant"
+  assert graveyard B contains "Savannah Lions"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Kaalia of the Vast: attacking the opponent puts a Dragon tapped and attacking" {
+  battlefield A: "Kaalia of the Vast"
+  hand A: "Shivan Dragon", "Hill Giant"
+  turn 1 A: attack "Kaalia of the Vast"
+  turn 1 declare_attackers A: choose "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Shivan Dragon"
+  assert tapped "Shivan Dragon"
+  assert life B 13
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Kaalia of the Vast: attacking a planeswalker doesn't trigger" {
+  battlefield A: "Kaalia of the Vast"
+  battlefield B: "Jace Beleren"
+  hand A: "Shivan Dragon"
+  turn 1 A: attack "Kaalia of the Vast" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shivan Dragon"
+  assert life B 20
+}
+
+scenario "Premature Burial: a creature that entered on the opponent's last turn is a legal target" {
+  battlefield B: "Hill Giant"
+  hand A: "Premature Burial", "Swamp", "Swamp"
+  battlefield A: 2 "Swamp"
+  hand B: "Grizzly Bears"
+  battlefield B: 2 "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 3 A: cast "Premature Burial" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Premature Burial: a creature already there before your last turn ended isn't" {
+  battlefield B: "Hill Giant"
+  battlefield A: 2 "Swamp"
+  hand A: "Premature Burial"
+  library A: "Island", "Island", "Island"
+  library B: "Forest", "Forest", "Forest"
+  illegal turn 3 A: cast "Premature Burial" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Samut: a creature that entered this turn draws on combat damage; an older one doesn't" {
+  battlefield A: "Samut, Vizier of Naktamun", "Grizzly Bears"
+  library A: "Forest", "Island", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Samut: a haste creature cast this turn deals combat damage and its controller draws" {
+  battlefield A: "Samut, Vizier of Naktamun", 2 "Mountain"
+  hand A: "Raging Goblin"
+  library A: "Forest", "Island", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Raging Goblin"
+  turn 2 A: attack "Raging Goblin"
+  run_to turn 2 postcombat_main
+  assert hand A count 1
+  assert life B 19
+}
+
+scenario "Rigo: attacking a player and a planeswalker with small creatures draws twice" {
+  battlefield A: "Rigo, Streetwise Mentor", "Llanowar Elves", "Raging Goblin", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Raging Goblin"
+  turn 1 A: attack "Llanowar Elves" at "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Rigo: no creature with power 1 or less attacks, no draw" {
+  battlefield A: "Rigo, Streetwise Mentor", "Hill Giant"
+  library A: "Forest", "Island", "Swamp"
+  turn 1 A: attack "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Vraska the Unseen: a creature dealing combat damage to her is destroyed" {
+  battlefield A: "Vraska the Unseen"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vraska the Unseen" ability 1
+  turn 2 B: attack "Hill Giant" at "Vraska the Unseen"
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Vraska the Unseen" loyalty 3
+  assert life A 18
+}
+
+scenario "Aetherplasm: returned to hand, a creature from hand blocks the attacker" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Aetherplasm"
+  hand B: "Craw Wurm"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Aetherplasm"
+  turn 1 declare_blockers B: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Aetherplasm"
+  assert battlefield B contains "Craw Wurm"
+  assert graveyard A contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Aetherplasm: declining keeps it blocking" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Aetherplasm"
+  hand B: "Craw Wurm"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Aetherplasm"
+  turn 1 declare_blockers B: decline "Aetherplasm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Aetherplasm"
+  assert hand B contains "Craw Wurm"
+}
+
+scenario "Valor's Reach Tag Team: a token attacking with another creature token grows" {
+  battlefield A: 2 "3/2 red and white Warrior creature that grows attacking with a token", "Grizzly Bears"
+  turn 1 A: attack "Warrior", "Warrior"
+  run_to turn 1 postcombat_main
+  assert counters oldest A "Warrior" +1/+1 1
+  assert counters newest A "Warrior" +1/+1 1
+  assert life B 12
+}
+
+scenario "Valor's Reach Tag Team: attacking with a nontoken creature only, no counter" {
+  battlefield A: "3/2 red and white Warrior creature that grows attacking with a token", "Grizzly Bears"
+  turn 1 A: attack "Warrior", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Warrior" +1/+1 0
+  assert life B 15
+}
+
+scenario "Shaile: only creatures that entered under your control this turn get a counter" {
+  battlefield A: "Shaile, Dean of Radiance", "Hill Giant", "Plains"
+  hand A: "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Savannah Lions"
+  turn 2 A: wait
+  turn 2 A: activate "Shaile, Dean of Radiance"
+  run_to turn 2 postcombat_main
+  assert counters "Savannah Lions" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+}

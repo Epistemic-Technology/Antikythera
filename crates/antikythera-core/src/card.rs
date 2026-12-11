@@ -1677,6 +1677,20 @@ pub struct StatusQuals {
     /// (CR 508.1, 509.1).
     #[serde(default)]
     pub attacked_or_blocked_this_turn: bool,
+    /// "creature that entered since your last turn ended" (Premature
+    /// Burial): a permanent whose timestamp (CR 613.7e) is not older than
+    /// the end of the judging player's most recent turn
+    /// (`GameState::last_turn_ended_at`; any, before their first turn).
+    /// Judged against a player (`player_quals`).
+    #[serde(default)]
+    pub entered_since_your_last_turn: bool,
+    /// "each creature that entered the battlefield under your control
+    /// this turn" (Shaile, Dean of Radiance): it entered this turn under
+    /// the judging player's control (`GameState::entered_this_turn`) and
+    /// is still the same permanent. Judged against a player
+    /// (`player_quals`).
+    #[serde(default)]
+    pub entered_under_you_this_turn: bool,
     /// "Noncreature spells with mana value equal to the chosen number",
     /// "a spell with mana value, power, or toughness equal to the chosen
     /// number" (Sanctum Prelate, Talion): the number the source chose as
@@ -1942,6 +1956,8 @@ impl StatusQuals {
             || self.modal
             || self.nth_cast_this_turn.is_some()
             || self.attacked_or_blocked_this_turn
+            || self.entered_since_your_last_turn
+            || self.entered_under_you_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
@@ -1963,6 +1979,8 @@ impl StatusQuals {
             || self.attacking_opponent
             || self.attacking_you_player
             || self.damaged_you
+            || self.entered_since_your_last_turn
+            || self.entered_under_you_this_turn
     }
 }
 
@@ -9717,6 +9735,12 @@ pub enum Effect {
     CreatedBlock {
         what: Recipient,
     },
+    /// "put a creature card from your hand onto the battlefield blocking
+    /// that creature" (Aetherplasm): `CreatedBlock` for the permanent the
+    /// effect just put onto the battlefield (`created`).
+    EnteredBlock {
+        what: Recipient,
+    },
     /// "for each opponent, create a tapped token that's a copy of ...
     /// attacking that opponent" (Mardu Siegebreaker; CR 508.4): the tokens
     /// the effect before it created enter attacking the opponent (the game
@@ -12265,6 +12289,10 @@ pub enum TriggerSpec {
     DealsCombatDamageToPlayerOrPlaneswalker(TriggerObj),
     /// "Whenever this creature attacks a battle" (CR 310.5, 508.1).
     AttacksBattle(TriggerObj),
+    /// "Whenever Kaalia attacks an opponent" (CR 508.1): declared
+    /// attacking a player other than the controller, not a planeswalker
+    /// or battle; that player is the triggering player ("that opponent").
+    AttacksOpponent(TriggerObj),
     /// "When you unlock this door" (CR 709.5h): the door of the Room
     /// whose half has this ability (0 left, 1 right, set by
     /// `CardPool::add_room_doors`) is unlocked, as it enters or later.
@@ -12690,6 +12718,13 @@ pub enum TriggerSpec {
         player: bool,
         #[serde(default)]
         min: u8,
+        /// With `player`, "Whenever you attack a player or planeswalker
+        /// with one or more creatures with power 1 or less" (Rigo,
+        /// Streetwise Mentor): once for each player or planeswalker a
+        /// matching creature attacks; a planeswalker's controller is the
+        /// triggering player.
+        #[serde(default)]
+        planeswalkers: bool,
     },
     /// "Whenever this creature and at least one other Warrior attack"
     /// (Paired Tactician), "Whenever you attack with Merry and another
@@ -13339,6 +13374,7 @@ impl TriggerSpec {
             TriggerSpec::Attacks(_)
             | TriggerSpec::AttacksFirstTime(_)
             | TriggerSpec::AttacksBattle(_)
+            | TriggerSpec::AttacksOpponent(_)
             | TriggerSpec::AttacksAlone(_)
             | TriggerSpec::AttacksPlayerAlone(_)
             | TriggerSpec::AttacksWith { .. }

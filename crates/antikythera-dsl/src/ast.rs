@@ -354,6 +354,12 @@ pub enum LibraryWording {
     /// from their graveyard into their library" (the player names the
     /// cards' owner; wording only).
     By(Recipient),
+    /// `put this and each <filter> on top of library then those players
+    /// shuffle`: "Put this creature and each creature it's blocking on top
+    /// of their owners' libraries, then those players shuffle." (Gomazoa,
+    /// Vortex Elemental): each shuffled into its owner's library (the
+    /// place is `Shuffle`; what is `SourceAnd`).
+    TopThenShuffle,
 }
 use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
@@ -3914,6 +3920,11 @@ pub enum ItIs {
     Pt(i16, i16),
     /// `if it has one or more <kind> counters`.
     HasCounters(CounterKind),
+    /// `if that creature entered this turn`: "Whenever a creature you
+    /// control deals combat damage to a player, if that creature entered
+    /// this turn, draw a card." (Samut, Vizier of Naktamun): its
+    /// timestamp is from this turn (`StatusQuals::entered_this_turn`).
+    EnteredThisTurn,
 }
 
 /// What `TrigCond::ItsStat` compares.
@@ -6693,6 +6704,9 @@ pub enum Trigger {
     /// blocks two or more creatures" (Lairwatch Giant).
     BlocksMany(TriggerObj, u8),
     DealsCombatDamageToPlayer(TriggerObj),
+    /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
+    /// opponent" (a player, not a planeswalker or battle).
+    AttacksOpponent(TriggerObj),
     /// `deals combat damage to a player or battle` (CR 310.6).
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
     /// `deals combat damage to a player or planeswalker`.
@@ -7161,6 +7175,9 @@ pub enum Trigger {
         /// `whenever you attack with 2 or more Spider` (0 for "one or
         /// more").
         min: u8,
+        /// `whenever you attack a player or planeswalker with one or more
+        /// ...` (Rigo, Streetwise Mentor; with `player`).
+        planeswalkers: bool,
     },
     /// `whenever one or more creatures attack you`, `whenever one or more
     /// of your opponents are attacked`, `whenever one or more creatures
@@ -11327,6 +11344,11 @@ pub enum Effect {
         also: Option<Filter>,
         /// `... onto battlefield tapped and attacking` (CR 508.4).
         attacking: bool,
+        /// `... onto battlefield blocking that creature`: "you may put a
+        /// creature card from your hand onto the battlefield blocking that
+        /// creature" (Aetherplasm, CR 509.1: never declared as a blocker;
+        /// the triggering attacker becomes blocked by it).
+        blocking: bool,
     },
     /// `each opponent gets 1 poison counter`.
     AddPoison {
