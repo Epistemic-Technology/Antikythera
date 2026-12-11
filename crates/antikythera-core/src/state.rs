@@ -452,6 +452,7 @@ pub const ONE_OF: u8 = u8::MAX - 1;
 
 /// An exiled card a player may play (impulse draw), and until when.
 #[derive(Copy, Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent printed options
 pub struct PlayableExile {
     pub card: ObjId,
     pub player: PlayerId,

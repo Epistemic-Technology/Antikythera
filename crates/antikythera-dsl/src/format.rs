@@ -6915,7 +6915,16 @@ impl Fmt {
                 if *xx {
                     format!("{} size {}", self.effect(animate, t), num(*n))
                 } else {
-                    format!("{} base {}", self.effect(animate, t), num(*n))
+                    // `... base count ... and gains indestructible`
+                    // (Gideon, Champion of Justice): the size before the
+                    // keywords. (Formatting declares targets: once only.)
+                    let a = self.effect(animate, t);
+                    match a.split_once(" and gains ") {
+                        Some((head, gains)) => {
+                            format!("{head} base {} and gains {gains}", num(*n))
+                        }
+                        None => format!("{a} base {}", num(*n)),
+                    }
                 }
             }
             Effect::BasePtBecome {
