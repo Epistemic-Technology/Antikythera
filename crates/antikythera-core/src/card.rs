@@ -830,6 +830,7 @@ impl Keyword {
     ];
 
     /// The keyword as Oracle prints it.
+    #[allow(clippy::too_many_lines)] // one arm per keyword
     pub const fn name(self) -> &'static str {
         match self {
             Keyword::Deathtouch => "deathtouch",
@@ -20023,6 +20024,7 @@ impl Builder {
     }
 
     /// Gravestorm (CR 702.69).
+    #[must_use]
     pub fn gravestorm(mut self) -> Self {
         self.0.gravestorm = true;
         self
@@ -20130,14 +20132,15 @@ impl Builder {
         self
     }
 
-    /// "This spell has flash as long as ..." (CR 702.8).
-    #[must_use]
     /// `CardDef::keywords_if`.
+    #[must_use]
     pub fn keywords_if(mut self, keywords: KeywordSet, condition: u16) -> Self {
         self.0.keywords_if = Some((keywords, condition));
         self
     }
 
+    /// "This spell has flash as long as ..." (CR 702.8).
+    #[must_use]
     pub fn flash_if(mut self, condition: u16) -> Self {
         self.0.flash_if = Some(condition);
         self

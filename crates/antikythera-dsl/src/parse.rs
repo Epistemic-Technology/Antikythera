@@ -6462,9 +6462,13 @@ impl P {
                 let mana = self.mana_cost()?;
                 self.end_stmt()?;
                 Ok(Ability::Activated {
+                    // As `activated {3}, sorcery:` reads (the formatter's
+                    // form).
                     cost: Cost {
                         mana,
                         sorcery: true,
+                        restrict: vec![crate::ast::Restrict::Sorcery],
+                        order: vec![crate::ast::CostItem::Mana],
                         ..Default::default()
                     },
                     targets: vec![Target::Filter(Filter {

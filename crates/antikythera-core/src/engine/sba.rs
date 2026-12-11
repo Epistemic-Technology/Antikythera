@@ -268,7 +268,7 @@ impl GameState {
                         .objects
                         .get(t)
                         .and_then(|h| chars.get(t, h))
-                        .is_some_and(|c| c.is_land())
+                        .is_some_and(crate::state::Characteristics::is_land)
                 {
                     unattach.push(id);
                 }

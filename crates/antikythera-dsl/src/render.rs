@@ -38156,14 +38156,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     == (Cost {
                         mana: cost.mana.clone(),
                         sorcery: true,
+                        restrict: vec![crate::ast::Restrict::Sorcery],
+                        order: vec![crate::ast::CostItem::Mana],
                         ..Default::default()
                     })
-                && matches!(targets.as_slice(), [Target::Filter(f)] if *f == Filter {
+                && matches!(targets.as_slice(), [Target::Filter(land)] if *land == Filter {
                     who: Some(Who::You),
                     types: vec![CardType::Land],
                     ..Default::default()
                 })
-                && matches!(effects.as_slice(), [s] if s.effects == [Effect::Attach {
+                && matches!(effects.as_slice(), [only] if only.effects == [Effect::Attach {
                     what: Recipient::Source,
                     to: Recipient::Target(0),
                 }])
