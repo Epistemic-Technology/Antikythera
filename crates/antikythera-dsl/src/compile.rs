@@ -9143,6 +9143,11 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 out.push(CoreEffect::LoyaltyAnyTime(Box::new(f)));
             }
+            Effect::LoyaltyTwice(f) => {
+                let f = self.filter(f);
+                out.push(CoreEffect::LoyaltyTwice(Box::new(f)));
+            }
+            Effect::LoyaltyAgain => out.push(CoreEffect::LoyaltyAgain),
             Effect::TopPermission(t) => {
                 if t.more.cond.is_some() || t.more.flash {
                     return self.err("a permission until end of turn takes no condition or flash");
@@ -11632,6 +11637,33 @@ impl Compiler<'_> {
                         combat: *combat,
                     },
                     condition: None,
+                }
+            }
+            Ability::ActivateRule {
+                class,
+                of,
+                twice,
+                your_turn,
+                wording,
+                cond,
+            } => {
+                let of = of.as_ref().map(|f| {
+                    let f = self.filter(f);
+                    self.pool.intern_filter(f)
+                });
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::ActivateRule {
+                        class: *class,
+                        of,
+                        twice: *twice,
+                        your_turn: *your_turn,
+                        wording: *wording,
+                    },
+                    condition,
                 }
             }
             Ability::NoLegendRuleFor { filter } => {

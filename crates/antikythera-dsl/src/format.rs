@@ -1309,6 +1309,10 @@ impl Fmt {
             Effect::LoyaltyAnyTime(f) => {
                 format!("loyalty abilities any time this turn of {}", filter(f))
             }
+            Effect::LoyaltyTwice(f) => {
+                format!("loyalty abilities twice this turn of {}", filter(f))
+            }
+            Effect::LoyaltyAgain => "loyalty abilities again this turn".to_string(),
             Effect::LookFaceDownThisTurn => "may look face-down this turn".to_string(),
             Effect::TopPermission(tp) => format!(
                 "play from top this turn{}",
@@ -11931,6 +11935,15 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
             "didn't lose life this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::LoyaltyActivated,
+                    n: 1,
+                }) =>
+        {
+            "didn't activate loyalty this turn".to_string()
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::ThatPlayer { cond, they } => format!(
@@ -14209,6 +14222,54 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 from.as_ref().map_or_else(|| "this".to_string(), filter)
             );
         }
+        Ability::ActivateRule {
+            class,
+            of,
+            twice,
+            your_turn,
+            wording,
+            cond,
+        } => {
+            use antikythera_core::card::{
+                ACTIVATE_RULE_ANY_TURN, ACTIVATE_RULE_HER, ACTIVATE_RULE_THE, AbilityClass,
+            };
+            let mut s = format!("{indent}you may activate ");
+            if wording & ACTIVATE_RULE_THE != 0 {
+                s.push_str("the ");
+            }
+            if wording & ACTIVATE_RULE_HER != 0 {
+                s.push_str("her ");
+            }
+            s.push_str(if *class == AbilityClass::Equip {
+                "equip abilities"
+            } else {
+                "loyalty abilities"
+            });
+            match of {
+                Some(f) => {
+                    let _ = write!(s, " of {}", filter(f));
+                }
+                None if *class != AbilityClass::Equip && wording & ACTIVATE_RULE_HER == 0 => {
+                    s.push_str(" of this");
+                }
+                None => {}
+            }
+            if *twice {
+                s.push_str(" twice each turn");
+            } else {
+                s.push_str(" any time instant");
+                if wording & ACTIVATE_RULE_ANY_TURN != 0 {
+                    s.push_str(" any turn");
+                }
+            }
+            if *your_turn {
+                s.push_str(" during your turn");
+            }
+            if let Some(c) = cond {
+                let _ = write!(s, " as long as {}", static_cond(c));
+            }
+            let _ = writeln!(out, "{s}");
+        }
         Ability::NoLegendRuleFor { filter: f } => {
             let _ = writeln!(out, "{indent}legend rule doesn't apply to {}", filter(f));
         }
@@ -14524,6 +14585,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
+                K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

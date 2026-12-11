@@ -11180,6 +11180,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "until end of turn, you may look at the top card of your library
         // any time, and you may play lands and cast spells from the top of
         // your library".
+        Effect::LoyaltyTwice(f) => Clause::imperative(format!(
+            "you may activate the loyalty abilities of {} twice this turn rather than only once",
+            filter_phrase(f, ctx.card, true)
+        )),
+        Effect::LoyaltyAgain => Clause::imperative(
+            "for each planeswalker you control, you may activate one of its loyalty abilities \
+             once this turn as though none of its loyalty abilities have been activated this turn"
+                .to_string(),
+        ),
         Effect::LoyaltyAnyTime(f) => Clause::imperative(format!(
             "until end of turn, you may activate loyalty abilities of {} on any player's turn \
              any time you could cast an instant",
@@ -35125,6 +35134,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
             "you didn't lose life this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::LoyaltyActivated,
+                    n: 1,
+                }) =>
+        {
+            "you didn't activate a loyalty ability of a planeswalker this turn".to_string()
+        }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
         StaticCond::FlashBehold => {
@@ -39859,6 +39877,63 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from.as_ref()
                 .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
         ),
+        Ability::ActivateRule {
+            class,
+            of,
+            twice,
+            your_turn,
+            wording,
+            cond,
+        } => {
+            use antikythera_core::card::{
+                ACTIVATE_RULE_ANY_TURN, ACTIVATE_RULE_HER, ACTIVATE_RULE_THE, AbilityClass,
+            };
+            let mut s = String::from("you may activate ");
+            if wording & ACTIVATE_RULE_THE != 0 {
+                s.push_str("the ");
+            }
+            if wording & ACTIVATE_RULE_HER != 0 {
+                s.push_str("her ");
+            }
+            if *class == AbilityClass::Equip {
+                s.push_str("equip abilities");
+            } else {
+                s.push_str("loyalty abilities");
+                match of {
+                    Some(f) => {
+                        s.push_str(" of ");
+                        s.push_str(&filter_phrase(f, card, true));
+                    }
+                    None if wording & ACTIVATE_RULE_HER == 0 => {
+                        s.push_str(" of ");
+                        s.push_str(&this_ref(card));
+                    }
+                    None => {}
+                }
+            }
+            if *twice {
+                s.push_str(" twice each turn rather than only once");
+            } else {
+                if wording & ACTIVATE_RULE_ANY_TURN != 0 {
+                    s.push_str(" on any player's turn");
+                }
+                s.push_str(" any time you could cast an instant");
+            }
+            if *your_turn {
+                s = format!("during your turn, {s}");
+            }
+            match cond {
+                // "As long as The Wandering Emperor entered this turn".
+                Some(c) => {
+                    let mut c = static_cond_text(c, card);
+                    if c == "it entered this turn" {
+                        c = format!("{} entered this turn", this_ref(card));
+                    }
+                    format!("As long as {c}, {s}.")
+                }
+                None => format!("{}.", capitalize(&s)),
+            }
+        }
         Ability::NoLegendRuleFor { filter } => format!(
             "The \"legend rule\" doesn't apply to {}.",
             filter_phrase(filter, card, true)
@@ -40367,6 +40442,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 K::CantAttackYou { .. } => unreachable!("Ability::CantAttackYou"),
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
+                K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

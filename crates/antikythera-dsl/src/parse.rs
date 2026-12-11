@@ -4124,6 +4124,63 @@ impl P {
                     additional: true,
                 })
             }
+            // "You may activate the loyalty abilities of planeswalkers you
+            // control twice each turn rather than only once.", "You may
+            // activate equip abilities any time you could cast an
+            // instant." (`Ability::ActivateRule`).
+            "you" if self.at_words(&["you", "may", "activate"]) => {
+                use antikythera_core::card::{
+                    ACTIVATE_RULE_ANY_TURN, ACTIVATE_RULE_HER, ACTIVATE_RULE_THE, AbilityClass,
+                };
+                self.pos += 3;
+                let mut wording = 0;
+                if self.eat_word("the") {
+                    wording |= ACTIVATE_RULE_THE;
+                }
+                if self.eat_word("her") {
+                    wording |= ACTIVATE_RULE_HER;
+                }
+                let class = if self.eat_words(&["loyalty", "abilities"]) {
+                    AbilityClass::Loyalty
+                } else if self.eat_words(&["equip", "abilities"]) {
+                    AbilityClass::Equip
+                } else {
+                    return self.fail("expected loyalty abilities or equip abilities");
+                };
+                let of = if self.eat_words(&["of", "this"]) {
+                    None
+                } else if self.eat_word("of") {
+                    Some(self.filter()?)
+                } else {
+                    None
+                };
+                let twice = if self.eat_words(&["twice", "each", "turn"]) {
+                    true
+                } else {
+                    self.expect_word("any")?;
+                    self.expect_word("time")?;
+                    self.expect_word("instant")?;
+                    if self.eat_words(&["any", "turn"]) {
+                        wording |= ACTIVATE_RULE_ANY_TURN;
+                    }
+                    false
+                };
+                let your_turn = self.eat_words(&["during", "your", "turn"]);
+                let cond = if self.eat_words(&["as", "long", "as"]) {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
+                self.end_stmt()?;
+                Ok(Ability::ActivateRule {
+                    class,
+                    of,
+                    twice,
+                    your_turn,
+                    wording,
+                    cond,
+                })
+            }
             // The "legend rule" (CR 704.5j).
             "legend" if self.at_words(&["legend", "rule", "doesn't", "apply"]) => {
                 self.pos += 4;
@@ -8977,6 +9034,14 @@ impl P {
         // Obsession).
         if self.eat_words(&["didn't", "attack", "this", "turn"]) {
             return Ok(StaticCond::Not(Box::new(StaticCond::AttackedThisTurn)));
+        }
+        // "if you didn't activate a loyalty ability of a planeswalker
+        // this turn" (The Chain Veil).
+        if self.eat_words(&["didn't", "activate", "loyalty", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::Tally {
+                what: crate::ast::Tally::LoyaltyActivated,
+                n: 1,
+            })));
         }
         // "if you didn't lose life this turn" (Luminarch Ascension).
         if self.eat_words(&["didn't", "lose", "life", "this", "turn"]) {
@@ -21227,6 +21292,14 @@ impl P {
             "loyalty" if self.at_words(&["abilities", "any", "time", "this", "turn", "of"]) => {
                 self.pos += 6;
                 Ok(Effect::LoyaltyAnyTime(self.filter()?))
+            }
+            "loyalty" if self.at_words(&["abilities", "twice", "this", "turn", "of"]) => {
+                self.pos += 5;
+                Ok(Effect::LoyaltyTwice(self.filter()?))
+            }
+            "loyalty" if self.at_words(&["abilities", "again", "this", "turn"]) => {
+                self.pos += 4;
+                Ok(Effect::LoyaltyAgain)
             }
             // "Until end of turn, you may look at the top card of your
             // library any time, and you may play lands and cast spells from

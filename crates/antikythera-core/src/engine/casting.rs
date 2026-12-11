@@ -6560,6 +6560,63 @@ impl GameState {
             })
     }
 
+    /// Whether a player-level static (`PlayerStaticKind::ActivateRule`
+    /// with this `twice`) lets `p` activate the ability `ab` of `id` any
+    /// time they could cast an instant, or twice each turn.
+    #[cold]
+    #[inline(never)]
+    fn activate_rule(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &crate::card::ActivatedAbility,
+        twice: bool,
+    ) -> bool {
+        self.player_statics_of().any(|(who, kind, src)| match kind {
+            crate::card::PlayerStaticKind::ActivateRule {
+                class,
+                of,
+                twice: t,
+                your_turn,
+                ..
+            } => {
+                who == p
+                    && t == twice
+                    && (!your_turn || self.active_player == p)
+                    && class.includes(ab)
+                    && match of {
+                        None => class == crate::card::AbilityClass::Equip || id == src,
+                        Some(f) => {
+                            let f = self.pool.filter(f);
+                            self.characteristics(id).is_some_and(|c| {
+                                f.matches(id, self.objects[id].controller, &c, Some(src), Some(p))
+                            })
+                        }
+                    }
+            }
+            _ => false,
+        })
+    }
+
+    /// CR 606.3: whether `p`'s planeswalker `id` may activate another
+    /// loyalty ability this turn: one each turn, two with "twice each
+    /// turn" (`ActivateRule`, `Effect::LoyaltyTwice`), and one more for
+    /// each `Effect::LoyaltyAgain` (The Chain Veil).
+    fn loyalty_room(&self, p: PlayerId, id: ObjId, ab: &crate::card::ActivatedAbility) -> bool {
+        let used = self.loyalty_activated.iter().filter(|x| **x == id).count();
+        if used == 0 {
+            return true;
+        }
+        let twice = self.loyalty_twice.iter().any(|(q, f)| {
+            *q == p
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
+        }) || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, true));
+        let again = self.loyalty_again.iter().filter(|x| **x == id).count();
+        used < usize::from(twice) + 1 + again
+    }
+
     /// Whether a static ability makes the spell `id` uncounterable ("Spells
     /// you control can't be countered"; a `SpellGrant`).
     #[cold]
@@ -8553,6 +8610,7 @@ impl GameState {
                 if ab.sorcery_speed
                     && !sorcery_timing
                     && !(ab.is_loyalty() && self.loyalty_any_time_for(p, id))
+                    && !(self.player_static_sources > 0 && self.activate_rule(p, id, ab, false))
                 {
                     continue;
                 }
@@ -8687,8 +8745,10 @@ impl GameState {
                 // CR 606.3: one loyalty ability per planeswalker per turn, at
                 // sorcery speed; CR 606.5: a −N cost needs N loyalty.
                 if ab.is_loyalty() {
-                    if !(sorcery_timing || self.loyalty_any_time_for(p, id))
-                        || self.loyalty_activated.contains(&id)
+                    if !(sorcery_timing
+                        || self.loyalty_any_time_for(p, id)
+                        || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false)))
+                        || !self.loyalty_room(p, id, ab)
                     {
                         continue;
                     }
@@ -20742,6 +20802,18 @@ impl GameState {
             }
             Effect::LoyaltyAnyTime(f) => {
                 self.loyalty_any_time.push((ctx.controller, (**f).clone()));
+            }
+            Effect::LoyaltyTwice(f) => {
+                self.loyalty_twice.push((ctx.controller, (**f).clone()));
+            }
+            // The Chain Veil (CR 606.3): each planeswalker the controller
+            // controls now.
+            Effect::LoyaltyAgain => {
+                let walkers: SmallVec<[ObjId; 4]> = self
+                    .permanents_of(ctx.controller)
+                    .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_planeswalker()))
+                    .collect();
+                self.loyalty_again.extend(walkers);
             }
             Effect::SwitchPt { to } => {
                 for t in self.recipients(ctx, *to) {

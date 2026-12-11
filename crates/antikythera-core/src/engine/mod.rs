@@ -736,6 +736,8 @@ impl GameState {
             untargetable: Vec::new(),
             player_grants: Vec::new(),
             loyalty_any_time: Vec::new(),
+            loyalty_twice: Vec::new(),
+            loyalty_again: Vec::new(),
             replacement_sources: 0,
             drawn_before_draw_step: 0,
             control_sources: 0,
@@ -4125,6 +4127,8 @@ impl GameState {
         self.granted_graveyard_cast.clear();
         self.top_grants.clear();
         self.loyalty_any_time.clear();
+        self.loyalty_twice.clear();
+        self.loyalty_again.clear();
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         self.granted_embalm.clear();

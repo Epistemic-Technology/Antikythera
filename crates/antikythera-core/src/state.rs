@@ -2818,6 +2818,14 @@ pub struct GameState {
     /// matching the filter any time they could cast an instant, until end
     /// of turn (`Effect::LoyaltyAnyTime`).
     pub loyalty_any_time: Vec<(PlayerId, crate::card::ObjFilter)>,
+    /// Players who may activate the loyalty abilities of their
+    /// planeswalkers matching the filter twice this turn rather than only
+    /// once (`Effect::LoyaltyTwice`, CR 606.3).
+    pub loyalty_twice: Vec<(PlayerId, crate::card::ObjFilter)>,
+    /// Planeswalkers that may activate one more loyalty ability this turn
+    /// "as though none of its loyalty abilities have been activated this
+    /// turn" (`Effect::LoyaltyAgain`, The Chain Veil), once per entry.
+    pub loyalty_again: Vec<ObjId>,
     /// Battlefield objects whose definition has a replacement or
     /// prevention ability, so that events on plain boards cost nothing.
     pub replacement_sources: u32,

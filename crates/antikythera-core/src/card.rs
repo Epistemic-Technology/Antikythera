@@ -9036,6 +9036,18 @@ pub enum Effect {
     /// matching planeswalkers' loyalty abilities, still once each turn, for
     /// the rest of the turn (`GameState::loyalty_any_time`).
     LoyaltyAnyTime(Box<ObjFilter>),
+    /// "You may activate the loyalty abilities of planeswalkers you
+    /// control twice this turn rather than only once." (Urza Assembles the
+    /// Titans; CR 606.3): for the controller's matching planeswalkers, the
+    /// rest of the turn (`GameState::loyalty_twice`).
+    LoyaltyTwice(Box<ObjFilter>),
+    /// "For each planeswalker you control, you may activate one of its
+    /// loyalty abilities once this turn as though none of its loyalty
+    /// abilities have been activated this turn." (The Chain Veil; CR
+    /// 606.3): each planeswalker the controller controls as it resolves
+    /// may activate one more loyalty ability this turn
+    /// (`GameState::loyalty_again`).
+    LoyaltyAgain,
     /// "gains all creature types until end of turn" (`all`), "loses all
     /// creature types until end of turn" (layer 4).
     CreatureTypes {
@@ -10338,7 +10350,34 @@ pub enum PlayerStaticKind {
         during: SilenceWhen,
         activate: ActivateBan,
     },
+    /// A permission about when or how often its controller may activate
+    /// abilities of a `class` (CR 602.5d, 606.3): "You may activate equip
+    /// abilities any time you could cast an instant." (Leonin Shikari;
+    /// `your_turn`: "During your turn, ...", Forge Anew), "You may
+    /// activate loyalty abilities of Teferi on any player's turn any time
+    /// you could cast an instant." (`of` `None`: the source's own), "You
+    /// may activate the loyalty abilities of planeswalkers you control
+    /// twice each turn rather than only once." (`twice`, Oath of Teferi:
+    /// two loyalty activations per planeswalker each turn, however many
+    /// such statics). `of` is a pooled filter judged for the source;
+    /// `wording` holds `ACTIVATE_RULE_*` bits.
+    ActivateRule {
+        class: AbilityClass,
+        of: Option<u16>,
+        twice: bool,
+        your_turn: bool,
+        wording: u8,
+    },
 }
+
+/// `PlayerStaticKind::ActivateRule` wording: "the loyalty abilities".
+pub const ACTIVATE_RULE_THE: u8 = 1;
+/// `PlayerStaticKind::ActivateRule` wording: "on any player's turn any
+/// time you could cast an instant".
+pub const ACTIVATE_RULE_ANY_TURN: u8 = 2;
+/// `PlayerStaticKind::ActivateRule` wording: "her loyalty abilities" (The
+/// Wandering Emperor) for the source's own.
+pub const ACTIVATE_RULE_HER: u8 = 4;
 
 /// The zones a graveyard lock names (`PlayerStaticKind::CantEnterFrom`,
 /// `CantCastFrom`).

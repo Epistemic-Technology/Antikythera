@@ -3430,6 +3430,8 @@ impl Decompiler<'_> {
                 },
             },
             CoreEffect::LoyaltyAnyTime(f) => Effect::LoyaltyAnyTime(self.filter(f)),
+            CoreEffect::LoyaltyTwice(f) => Effect::LoyaltyTwice(self.filter(f)),
+            CoreEffect::LoyaltyAgain => Effect::LoyaltyAgain,
             CoreEffect::TopPermission(t) if t.face_down => Effect::LookFaceDownThisTurn,
             CoreEffect::TopPermission(t) => {
                 Effect::TopPermission(Box::new(crate::ast::TopPlayAst {
@@ -4418,6 +4420,24 @@ impl Decompiler<'_> {
             } => Ability::CantCastBy {
                 players: *players,
                 filter: self.filter(self.pool.filter(*spells)),
+            },
+            AbilityDef::PlayerStatic {
+                kind:
+                    antikythera_core::card::PlayerStaticKind::ActivateRule {
+                        class,
+                        of,
+                        twice,
+                        your_turn,
+                        wording,
+                    },
+                condition,
+            } => Ability::ActivateRule {
+                class: *class,
+                of: of.map(|f| self.filter(self.pool.filter(f))),
+                twice: *twice,
+                your_turn: *your_turn,
+                wording: *wording,
+                cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
             },
             AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::NoLegendRuleFor { filter },
