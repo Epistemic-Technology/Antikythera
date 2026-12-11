@@ -3430,11 +3430,21 @@ impl Compiler<'_> {
                 filter: self.filter(filter),
                 you: *you,
             },
-            StaticCond::CastDuringMain | StaticCond::ControlledAsCast(_) => {
+            StaticCond::CastDuringMain
+            | StaticCond::ControlledAsCast(_)
+            | StaticCond::CastAsNth(_) => {
                 let inner = match c {
                     StaticCond::ControlledAsCast(f) => StaticCondition::YouControl {
                         filter: self.filter(f).who(Who::You),
                         at_least: 1,
+                    },
+                    // The Nth: exactly N - 1 cast before it, judged as the
+                    // cast begins (CR 601.2a; the spell is counted as cast
+                    // only once it becomes cast, CR 601.2i).
+                    StaticCond::CastAsNth(n) => StaticCondition::Happened {
+                        count: TurnCount::of(TurnEvent::Cast, TurnWho::You),
+                        cmp: antikythera_core::card::Cmp::Exactly,
+                        n: n.saturating_sub(1),
                     },
                     _ => StaticCondition::During(antikythera_core::card::TurnTime::YourMain),
                 };
@@ -3991,6 +4001,7 @@ impl Compiler<'_> {
             StaticCond::EarlyTurn => StaticCondition::EarlyTurn(3),
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
+            StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
                 StaticCondition::LostLifeLastTurn(if *opponent {
                     TurnWho::Opponent
@@ -4014,11 +4025,17 @@ impl Compiler<'_> {
                 cmp: antikythera_core::card::Cmp::AtLeast,
                 n: 1,
             },
-            StaticCond::Tally { what, n } => StaticCondition::Happened {
-                count: what.count(),
-                cmp: antikythera_core::card::Cmp::AtLeast,
-                n: *n,
-            },
+            StaticCond::Tally { what, n } => {
+                if *what == crate::ast::Tally::OpponentExcessDamaged {
+                    self.pool
+                        .note_history(antikythera_core::card::CardPool::HISTORY_EXCESS);
+                }
+                StaticCondition::Happened {
+                    count: what.count(),
+                    cmp: antikythera_core::card::Cmp::AtLeast,
+                    n: *n,
+                }
+            }
             StaticCond::DescendedThisTurn => {
                 StaticCondition::happened(TurnEvent::Descended, TurnWho::You)
             }
@@ -4367,6 +4384,17 @@ impl Compiler<'_> {
             A::DamageToOpponentsThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::DamageTaken, TurnWho::Opponents))
             }
+            // CR 120.2: damage is combat damage or noncombat damage.
+            A::NoncombatDamageToOpponentsThisTurn => C::Minus(
+                Box::new(C::Happened(TurnCount::of(
+                    TurnEvent::DamageTaken,
+                    TurnWho::Opponents,
+                ))),
+                Box::new(C::Happened(TurnCount::of(
+                    TurnEvent::CombatDamageTaken,
+                    TurnWho::Opponents,
+                ))),
+            ),
             // Only the active player declares attackers (CR 508.1).
             A::AttackedWithThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Attacked, TurnWho::You))
@@ -4488,7 +4516,13 @@ impl Compiler<'_> {
                 C::Happened(TurnCount::of(TurnEvent::CreatureEntered, TurnWho::You))
             }
             A::DiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
-            A::Tally(t) => C::Happened(t.count()),
+            A::Tally(t) => {
+                if *t == crate::ast::Tally::OpponentExcessDamaged {
+                    self.pool
+                        .note_history(antikythera_core::card::CardPool::HISTORY_EXCESS);
+                }
+                C::Happened(t.count())
+            }
 
             A::OpponentsMoreCards | A::OpponentsMoreCardsTheir => C::OpponentsMoreCards,
             A::OpponentsHandAtMost(n) => C::OpponentsHandAtMost(*n),
@@ -9586,6 +9620,12 @@ impl Compiler<'_> {
                 step: *step,
                 whose: Who::Any,
             },
+            // CR 505.1a: each main phase after a combat is a postcombat
+            // main phase; the step event begins each.
+            Trigger::EachOfYourPostcombatMain => TriggerSpec::BeginningOfStep {
+                step: antikythera_core::turn::Step::PostcombatMain,
+                whose: Who::You,
+            },
             Trigger::EachPlayersEndStep => TriggerSpec::BeginningOfStep {
                 step: antikythera_core::turn::Step::End,
                 whose: Who::Any,
@@ -9927,6 +9967,7 @@ impl Compiler<'_> {
                     your_turn: *your_turn,
                 }
             }
+            Trigger::OpponentDealtDamage => TriggerSpec::OpponentDealtDamage,
             Trigger::NoncombatDamageToOpponent { yours, batch } => {
                 TriggerSpec::NoncombatDamageToOpponent {
                     yours: *yours,

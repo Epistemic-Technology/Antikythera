@@ -936,6 +936,10 @@ pub enum CountExpr {
     /// `damage to opponents this turn`: "the damage dealt to your
     /// opponents this turn".
     DamageToOpponentsThisTurn,
+    /// `noncombat damage to opponents this turn`: "the total amount of
+    /// noncombat damage dealt to your opponents this turn" (Chandra's
+    /// Incinerator; CR 120.2: all damage less combat damage).
+    NoncombatDamageToOpponentsThisTurn,
     /// `damage to target opponent this turn` (declares the target): "the
     /// damage dealt to target opponent this turn"; `damage to target 1
     /// this turn`: "the damage already dealt to that player this turn".
@@ -4527,10 +4531,18 @@ pub enum Tally {
     /// "an opponent cast two or more spells this turn" (any one
     /// opponent's; a condition).
     OpponentCast,
+    /// "+1/+1 counters you've put on creatures under your control this
+    /// turn" (in counters; Iridescent Hornbeetle).
+    PlusCountersOnCreatures,
+    /// "a creature or planeswalker an opponent controlled was dealt
+    /// excess damage this turn" (Rith, Liberated Primeval; a condition).
+    OpponentExcessDamaged,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 20] = [
+    pub const ALL: [Tally; 22] = [
+        Tally::PlusCountersOnCreatures,
+        Tally::OpponentExcessDamaged,
         Tally::OpponentsLifeLost,
         Tally::OpponentsDrew,
         Tally::OpponentDrew,
@@ -4605,6 +4617,27 @@ impl Tally {
             Tally::OpponentsDrew => &["cards", "opponents", "drew", "this", "turn"],
             Tally::OpponentDrew => &["cards", "opponent", "drew", "this", "turn"],
             Tally::OpponentCast => &["spells", "opponent", "cast", "this", "turn"],
+            Tally::PlusCountersOnCreatures => &[
+                "plus",
+                "counters",
+                "put",
+                "on",
+                "your",
+                "creatures",
+                "this",
+                "turn",
+            ],
+            Tally::OpponentExcessDamaged => &[
+                "opponent",
+                "creatures",
+                "or",
+                "planeswalkers",
+                "dealt",
+                "excess",
+                "damage",
+                "this",
+                "turn",
+            ],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -4654,6 +4687,8 @@ impl Tally {
             Tally::OpponentsDrew => TurnCount::of(E::Drew, W::Opponents),
             Tally::OpponentDrew => TurnCount::of(E::Drew, W::Opponent),
             Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
+            Tally::PlusCountersOnCreatures => TurnCount::of(E::PlusCountersOnOwnCreatures, W::You),
+            Tally::OpponentExcessDamaged => TurnCount::of(E::ExcessDamaged, W::Opponent),
         }
     }
 
@@ -4760,6 +4795,10 @@ pub enum StaticCond {
     /// `controlled Mount as cast`: "you controlled a Mount as you cast this
     /// spell".
     ControlledAsCast(Filter),
+    /// `cast as spell number 2`: "it was the second spell you cast this
+    /// turn" (Codespell Cleric): judged as the source was cast (its
+    /// caster had cast exactly N - 1 spells this turn before it).
+    CastAsNth(u32),
     /// Written `static during your turn, <filter>: ...`.
     DuringYourTurn,
     /// `attacking`, `enchanted`, `equipped`: "it's attacking" (the source).
@@ -5348,6 +5387,10 @@ pub enum StaticCond {
     LostLifeLastTurn {
         opponent: bool,
     },
+    /// `had another creature enter last turn`: "you had another creature
+    /// enter the battlefield under your control last turn" (Ephara, God
+    /// of the Polis).
+    CreatureEnteredLastTurn,
     /// `lost 2 life this turn` ("you lost 2 or more life this turn"),
     /// `opponent lost 2 life this turn` ("an opponent lost ..."), `player
     /// lost 4 life this turn` ("a player lost ...": any one player's own
@@ -6324,6 +6367,10 @@ pub enum Trigger {
     /// `at beginning of every upkeep`: "At the beginning of each upkeep"
     /// (each player's, worded without "player's", as werewolves are).
     EveryStep(Step),
+    /// `at beginning of each of your postcombat main`: "At the beginning
+    /// of each of your postcombat main phases" (Neheb, the Eternal; CR
+    /// 505.1a): your postcombat main phases, an additional one too.
+    EachOfYourPostcombatMain,
     /// `at beginning of each player's end step`: "At the beginning of each
     /// player's end step" (`each end step` prints "the end step"); the
     /// same trigger.
@@ -6871,6 +6918,8 @@ pub enum Trigger {
         yours: bool,
         batch: bool,
     },
+    /// `whenever an opponent is dealt damage` (War Elemental): any damage.
+    OpponentDealtDamage,
     /// `whenever you commit a crime` (CR 700.13), `... during your turn`.
     CommitsCrime {
         your_turn: bool,

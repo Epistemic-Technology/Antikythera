@@ -167,6 +167,8 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::ArtifactToGraveyard
+            | TurnEvent::PlusCountersOnOwnCreatures
+            | TurnEvent::ExcessDamaged
             | TurnEvent::ReturnedToHand,
             ..,
         ) => unreachable!("worded as a tally"),
@@ -896,6 +898,7 @@ impl Decompiler<'_> {
                 StaticCondition::YouControl { filter, .. } => {
                     StaticCond::ControlledAsCast(self.filter(filter))
                 }
+                StaticCondition::Happened { n, .. } => StaticCond::CastAsNth(n + 1),
                 _ => StaticCond::CastDuringMain,
             },
             StaticCondition::SourceAttacking => StaticCond::Attacking,
@@ -1249,6 +1252,7 @@ impl Decompiler<'_> {
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
             },
+            StaticCondition::CreatureEnteredLastTurn => StaticCond::CreatureEnteredLastTurn,
             StaticCondition::MoreCardsInHand => StaticCond::MoreCardsInHand,
             StaticCondition::OpponentPoison(n) => StaticCond::OpponentPoison(*n),
             StaticCondition::OwnCardInExile => StaticCond::OwnCardInExile,
@@ -3857,6 +3861,7 @@ impl Decompiler<'_> {
                     batch: *batch,
                 }
             }
+            TriggerSpec::OpponentDealtDamage => Trigger::OpponentDealtDamage,
             TriggerSpec::OpponentGainsControl => Trigger::OpponentGainsControl,
             TriggerSpec::YouLoseControl(o) => Trigger::LosesControl(self.trigger_obj(o)),
             TriggerSpec::CommitsCrime { your_turn } => Trigger::CommitsCrime {

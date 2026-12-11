@@ -714,6 +714,19 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::OpponentOrPlaneswalker,
     ),
     (&["opponent"], TargetSpec::Opponent),
+    // "target player who lost life this turn" (Rix Maadi Guildmage),
+    // "target player dealt damage by this creature this turn" (Wicked
+    // Akuba).
+    (
+        &["player", "who", "lost", "life", "this", "turn"],
+        TargetSpec::PlayerLostLife,
+    ),
+    (
+        &[
+            "player", "dealt", "damage", "by", "this", "creature", "this", "turn",
+        ],
+        TargetSpec::PlayerDamagedBySource,
+    ),
     (
         &["player", "or", "planeswalker"],
         TargetSpec::PlayerOrPlaneswalker,
@@ -899,6 +912,30 @@ fn basic_land_type(w: &str) -> Option<Color> {
         "Forest" => Color::Green,
         _ => return None,
     })
+}
+
+/// The ordinal words of a spell's place this turn ("the fourth spell of a
+/// turn", "the second creature spell you cast this turn").
+fn spell_nth_word(w: &str) -> Option<u8> {
+    match w {
+        "first" => Some(1),
+        "second" => Some(2),
+        "third" => Some(3),
+        "fourth" => Some(4),
+        "fifth" => Some(5),
+        _ => None,
+    }
+}
+
+/// `spell_nth_word`'s word for `n`.
+pub(crate) fn spell_nth_name(n: u8) -> &'static str {
+    match n {
+        1 => "first",
+        2 => "second",
+        3 => "third",
+        4 => "fourth",
+        _ => "fifth",
+    }
 }
 
 fn step_by_name(w: &str) -> Option<Step> {
@@ -8107,6 +8144,9 @@ impl P {
         if self.eat_words(&["lost", "life", "last", "turn"]) {
             return Ok(StaticCond::LostLifeLastTurn { opponent: false });
         }
+        if self.eat_words(&["had", "another", "creature", "enter", "last", "turn"]) {
+            return Ok(StaticCond::CreatureEnteredLastTurn);
+        }
         if self.eat_words(&["opponent", "lost", "life", "last", "turn"]) {
             return Ok(StaticCond::LostLifeLastTurn { opponent: true });
         }
@@ -8584,6 +8624,9 @@ impl P {
         if self.eat_words(&["cast", "during", "main", "phase"]) {
             return Ok(StaticCond::CastDuringMain);
         }
+        if self.eat_words(&["cast", "as", "spell", "number"]) {
+            return Ok(StaticCond::CastAsNth(self.number()?));
+        }
         if self.eat_word("controlled") {
             let f = self.filter()?;
             self.expect_words(&["as", "cast"])?;
@@ -8713,12 +8756,21 @@ impl P {
                 1
             };
             let other = self.eat_word("another");
-            let filter = if self.at_word("spell") {
+            let mut filter = if self.at_word("spell") {
                 Filter::default()
             } else {
                 self.filter()?
             };
             self.eat_word("spell");
+            // `cast spell named "Peer Through Depths" this turn` (Sift
+            // Through Sands).
+            if filter.named_card.is_none()
+                && self.at_word("named")
+                && matches!(self.peek_at(1), Some(Tok::Str(_)))
+            {
+                self.pos += 1;
+                filter.named_card = Some(self.string()?);
+            }
             self.expect_words(&["this", "turn"])?;
             return Ok(StaticCond::CastThisTurn {
                 filter,
@@ -24164,6 +24216,9 @@ impl P {
         if self.eat_words(&["damage", "to", "opponents", "this", "turn"]) {
             return Ok(CountExpr::DamageToOpponentsThisTurn);
         }
+        if self.eat_words(&["noncombat", "damage", "to", "opponents", "this", "turn"]) {
+            return Ok(CountExpr::NoncombatDamageToOpponentsThisTurn);
+        }
         // `damage to target opponent this turn`: declares the target.
         if self.eat_words(&["damage", "to", "target", "opponent", "this", "turn"]) {
             self.targets.push(Target::Spec(TargetSpec::Opponent));
@@ -26353,6 +26408,19 @@ impl P {
                         ..Default::default()
                     }));
                 }
+                // "target spell that's the second spell cast this turn"
+                // (Second Guess).
+                if matches!(spec, TargetSpec::Spell)
+                    && self.at_words(&["that's", "the"])
+                    && self.word_at(3).as_deref() == Some("spell")
+                    && let Some(n) = self.word_at(2).as_deref().and_then(spell_nth_word)
+                {
+                    self.pos += 4;
+                    self.expect_words(&["cast", "this", "turn"])?;
+                    let mut f = Filter::default();
+                    f.status.nth_cast_this_turn = Some(n);
+                    return Ok(Target::Spell(f));
+                }
                 return Ok(Target::Spec(*spec));
             }
         }
@@ -27652,6 +27720,29 @@ impl P {
                 "that" if self.at_words(&["that", "attacked", "this", "turn"]) => {
                     f.status.attacked_this_turn = true;
                     self.pos += 4;
+                }
+                // "a creature that attacked or blocked this turn" (Gideon's
+                // Triumph).
+                "that" if self.at_words(&["that", "attacked", "or", "blocked", "this", "turn"]) => {
+                    f.status.attacked_or_blocked_this_turn = true;
+                    self.pos += 6;
+                }
+                // "target spell that's the second spell cast this turn"
+                // (Second Guess).
+                "that's"
+                    if self
+                        .word_at(2)
+                        .as_deref()
+                        .and_then(spell_nth_word)
+                        .is_some()
+                        && self.word_at(1).as_deref() == Some("the")
+                        && self.word_at(3).as_deref() == Some("spell")
+                        && self.word_at(4).as_deref() == Some("cast") =>
+                {
+                    f.status.nth_cast_this_turn =
+                        self.word_at(2).as_deref().and_then(spell_nth_word);
+                    self.pos += 5;
+                    self.expect_words(&["this", "turn"])?;
                 }
                 // After a choice: "all other creatures" (`unchosen`), "not
                 // chosen this way", "except creatures chosen this way".
@@ -29065,6 +29156,9 @@ impl P {
             self.eat_word("the");
             self.expect_word("beginning")?;
             self.expect_word("of")?;
+            if self.eat_words(&["each", "of", "your", "postcombat", "main"]) {
+                return Ok(Trigger::EachOfYourPostcombatMain);
+            }
             if self.eat_word("every") {
                 let w = self.word()?;
                 let Some(step) = step_by_name(&w) else {
@@ -30079,6 +30173,10 @@ impl P {
                 batch: false,
             });
         }
+        // "Whenever an opponent is dealt damage" (War Elemental).
+        if self.eat_words(&["an", "opponent", "is", "dealt", "damage"]) {
+            return Ok(Trigger::OpponentDealtDamage);
+        }
         if self.eat_words(&[
             "one",
             "or",
@@ -30470,6 +30568,39 @@ impl P {
                 or_discard,
             });
         }
+        // `the fourth spell of a turn is cast` (Erayo, Soratami
+        // Ascendant), `the first noncreature spell of a turn is cast`
+        // (Nullstone Gargoyle): among every player's spells this turn.
+        if self.at_word("the")
+            && self
+                .word_at(1)
+                .as_deref()
+                .and_then(spell_nth_word)
+                .is_some()
+            && (2..8).any(|i| {
+                self.word_at(i).as_deref() == Some("spell")
+                    && self.word_at(i + 1).as_deref() == Some("of")
+                    && self.word_at(i + 2).as_deref() == Some("a")
+                    && self.word_at(i + 3).as_deref() == Some("turn")
+            })
+        {
+            let at = self.pos;
+            self.pos += 1;
+            let n = spell_nth_word(&self.word()?).unwrap_or(1);
+            let filter = if self.at_word("spell") {
+                Filter::default()
+            } else {
+                self.filter()?
+            };
+            if self.eat_words(&["spell", "of", "a", "turn", "is", "cast"]) {
+                return Ok(Trigger::CastsFiltered {
+                    whose: Who::Any,
+                    filter,
+                    from: antikythera_core::card::SpellFrom::NthOfTurn(n),
+                });
+            }
+            self.pos = at;
+        }
         if self.at_words(&["you", "cast"])
             || self.at_words(&["an", "opponent", "casts"])
             || self.at_words(&["a", "player", "casts"])
@@ -30507,6 +30638,30 @@ impl P {
             }
             if let Some(nth) = self.spell_ordinal()? {
                 return Ok(Trigger::CastsNth { whose, nth });
+            }
+            // `you cast a spell if second creature spell this turn`
+            // (Vengevine): "Whenever you cast a spell, if it's the second
+            // creature spell you cast this turn".
+            if self.at_words(&["a", "spell", "if"])
+                && self
+                    .word_at(3)
+                    .as_deref()
+                    .and_then(spell_nth_word)
+                    .is_some()
+            {
+                self.pos += 3;
+                let n = spell_nth_word(&self.word()?).unwrap_or(1);
+                let filter = if self.at_word("spell") {
+                    Filter::default()
+                } else {
+                    self.filter()?
+                };
+                self.expect_words(&["spell", "this", "turn"])?;
+                return Ok(Trigger::CastsFiltered {
+                    whose,
+                    filter,
+                    from: antikythera_core::card::SpellFrom::NthThisTurnIf(n),
+                });
             }
             self.eat_word("a");
             self.eat_word("an");
@@ -33847,6 +34002,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         }
         Trigger::State(_)
         | Trigger::EveryStep(_)
+        | Trigger::EachOfYourPostcombatMain
         | Trigger::EachPlayersEndStep
         | Trigger::EachPlayersCombat
         | Trigger::BeginningOfStep { .. }

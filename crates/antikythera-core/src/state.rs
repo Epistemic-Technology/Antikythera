@@ -2526,6 +2526,11 @@ pub struct GameState {
     /// Players who lost life during the previous turn, one bit each ("if
     /// you lost life last turn").
     pub lost_life_last_turn: u8,
+    /// Players who had a creature enter the battlefield under their
+    /// control during the previous turn (`TurnEvent::CreatureEntered`),
+    /// one bit each ("if you had another creature enter the battlefield
+    /// under your control last turn", Ephara, God of the Polis).
+    pub creature_entered_last_turn: u8,
     /// Permanents that entered the battlefield this turn, with the player
     /// they entered under the control of ("another Knight entered the
     /// battlefield under your control this turn").
@@ -6450,6 +6455,24 @@ impl GameState {
         if q.attacked_this_turn && !self.attackers_this_turn.contains(&id) {
             return false;
         }
+        if q.attacked_or_blocked_this_turn
+            && !self.attackers_this_turn.contains(&id)
+            && !self.blockers_this_turn.contains(&id)
+        {
+            return false;
+        }
+        // "the second spell cast this turn": its place among every
+        // player's spells cast this turn (CR 601.2i).
+        if let Some(n) = q.nth_cast_this_turn
+            && !(o.zone == Zone::Stack
+                && self
+                    .cast_this_turn
+                    .get(usize::from(n).wrapping_sub(1))
+                    .map(|r| r.spell)
+                    == Some(id))
+        {
+            return false;
+        }
         // CR 722.3c: the copy cast from a prepared permanent remembers it
         // in `attached_to` (unused on the stack otherwise).
         if q.prepared_spell && !(o.zone == Zone::Stack && o.cast.copy() && o.attached_to.is_some())
@@ -6652,6 +6675,8 @@ impl GameState {
                     .matches(target, obj.controller, &c, None, None)
             }
             TargetSpec::Player
+            | TargetSpec::PlayerLostLife
+            | TargetSpec::PlayerDamagedBySource
             | TargetSpec::Opponent
             | TargetSpec::Spell
             | TargetSpec::CreatureSpell
@@ -8037,6 +8062,9 @@ impl GameState {
                     p != you
                 }) && self.lost_life_last_turn & (1 << p.index().min(7)) != 0
             }),
+            C::CreatureEnteredLastTurn => {
+                self.creature_entered_last_turn & (1 << you.index().min(7)) != 0
+            }
             C::GraveyardCards { filter, at_least } => {
                 let n = self
                     .player(you)
@@ -9118,6 +9146,12 @@ impl GameState {
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
                         }
+                        TargetSpec::PlayerLostLife => {
+                            self.tallied(crate::card::TurnEvent::LifeLost, p) > 0
+                        }
+                        TargetSpec::PlayerDamagedBySource => {
+                            source.is_some_and(|s| self.damaged_players_this_turn.contains(&(s, p)))
+                        }
                         TargetSpec::Opponent | TargetSpec::OpponentOrPlaneswalker => p != caster,
                         _ => false,
                     }
@@ -9467,6 +9501,8 @@ impl GameState {
                     | TargetSpec::PermanentOrGraveyard(_)
                     | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
+                    | TargetSpec::PlayerLostLife
+                    | TargetSpec::PlayerDamagedBySource
                     | TargetSpec::Opponent
                     | TargetSpec::Spell
                     | TargetSpec::CreatureSpell

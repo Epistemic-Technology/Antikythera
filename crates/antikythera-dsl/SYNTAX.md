@@ -8118,3 +8118,30 @@ Forms that change only how Oracle words what an existing form does:
 | `if that target 1 is creature with equipment, ... instead` | "If that creature is equipped, ... instead" (Éowyn, Lady of Rohan). |
 
 A static ability's subject can't use `with greatest` (the layers would judge the comparison by the characteristics they compute); the compiler refuses it.
+
+### Turn history and records added in the twenty-eighth wave (rules-14)
+
+Records later conditions and counts may read: the spells cast this turn in
+order (`GameState::cast_this_turn`, every player's), `TurnEvent::PlusCountersOnOwnCreatures`
+(+1/+1 counters a player put on creatures they control, in counters),
+`TurnEvent::ExcessDamaged` (a player's creatures and planeswalkers dealt
+excess damage, CR 120.4a; kept only with a reader in the pool,
+`CardPool::HISTORY_EXCESS`), `GameState::creature_entered_last_turn` (one
+bit per player), and the existing `damaged_players_this_turn` (source,
+player) pairs.
+
+| DSL | Meaning |
+|---|---|
+| `whenever the fourth spell of a turn is cast`, `whenever the first noncreature spell of a turn is cast` | "Whenever the fourth spell of a turn is cast" (Erayo, Soratami Ascendant), "Whenever the first noncreature spell of a turn is cast" (Nullstone Gargoyle): the Nth spell matching the filter among every player's spells cast this turn, each as it was cast (`SpellFrom::NthOfTurn`). `that spell` is it. |
+| `whenever you cast a spell if second creature spell this turn` | "Whenever you cast a spell, if it's the second creature spell you cast this turn" (Vengevine; with `triggered from graveyard`): the Nth spell matching the filter its caster cast this turn (`SpellFrom::NthThisTurnIf`). |
+| `cast as spell number 2` | The condition "it was the second spell you cast this turn" (Codespell Cleric's enters trigger): judged as the source was cast (its caster had cast exactly N - 1 spells this turn before it, `StaticCondition::AsCast`); a permanent put onto the battlefield without being cast never holds it. |
+| `counter target spell that's the second spell cast this turn` | "Counter target spell that's the second spell cast this turn." (Second Guess): a spell on the stack that is the Nth spell any player cast this turn (`StatusQuals::nth_cast_this_turn`). |
+| `cast spell named "Peer Through Depths" this turn` | "you've cast a spell named Peer Through Depths this turn"; two joined with `and` print "If you've cast a spell named Peer Through Depths and a spell named Reach Through Mists this turn" (Sift Through Sands). |
+| `<filter> that attacked or blocked this turn` | "a creature that attacked or blocked this turn": declared as an attacker or as a blocker this turn (`StatusQuals::attacked_or_blocked_this_turn`). |
+| `count where noncombat damage to opponents this turn` | "the total amount of noncombat damage dealt to your opponents this turn" (Chandra's Incinerator: `this spell costs {1} less count where ...` prints "This spell costs {X} less to cast, where X is ..."): the damage dealt to opponents less the combat damage (CR 120.2). |
+| `target player who lost life this turn`, `target player dealt damage by this creature this turn` | "target player who lost life this turn" (Rix Maadi Guildmage), "target player dealt damage by this creature this turn" (Wicked Akuba): a player target that must have lost life this turn, or been dealt damage by the ability's source this turn (`TargetSpec::PlayerLostLife`, `PlayerDamagedBySource`). |
+| `had another creature enter last turn` | "you had another creature enter the battlefield under your control last turn" (Ephara, God of the Polis): a creature entered under your control during the previous turn (the source itself entering as a creature counts too). |
+| `count each plus counters put on your creatures this turn`, `1 plus counters put on your creatures this turn` | "for each +1/+1 counter you've put on creatures under your control this turn" (Iridescent Hornbeetle): the +1/+1 counters the controller put on creatures they controlled, judged as each was put (a `Tally`). |
+| `1 opponent creatures or planeswalkers dealt excess damage this turn` | "a creature or planeswalker an opponent controlled was dealt excess damage this turn" (Rith, Liberated Primeval): damage beyond lethal (beyond loyalty for a planeswalker, CR 120.4a) to an opponent's creature or planeswalker this turn (a `Tally`). |
+| `at beginning of each of your postcombat main` | "At the beginning of each of your postcombat main phases" (Neheb, the Eternal; CR 505.1a): the controller's postcombat main phases, one after an additional combat too. |
+| `whenever an opponent is dealt damage` | "Whenever an opponent is dealt damage" (War Elemental): combat or noncombat damage to an opponent, once per damage event; `that many` is the damage, `that player` the opponent. |
