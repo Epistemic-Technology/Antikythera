@@ -2915,6 +2915,7 @@ impl GameState {
             | ChooseAct::GraveyardToBottom
             | ChooseAct::GraveyardShuffle
             | ChooseAct::ReturnRandomFromGraveyard
+            | ChooseAct::RandomGraveyardToBattlefield
             | ChooseAct::ExileRandomFromGraveyard => self
                 .player(p)
                 .graveyard
@@ -3440,6 +3441,7 @@ impl GameState {
             let id = if matches!(
                 act,
                 ChooseAct::ReturnRandomFromGraveyard
+                    | ChooseAct::RandomGraveyardToBattlefield
                     | ChooseAct::ExileRandomFromGraveyard
                     | ChooseAct::ExiledWithRandom
             ) {
@@ -3639,6 +3641,7 @@ impl GameState {
                 }
                 ChooseAct::MilledToBattlefield
                 | ChooseAct::GraveyardToBattlefield { .. }
+                | ChooseAct::RandomGraveyardToBattlefield
                 | ChooseAct::AnyGraveyardToBattlefield
                 | ChooseAct::AnyGraveyardToBattlefieldTapped
                 | ChooseAct::HandToBattlefield { .. }
@@ -10224,6 +10227,13 @@ impl GameState {
         } else {
             max_x
         };
+        // "X can't be greater than the number of players in the game."
+        // (Open the Way).
+        let max_x = if ability.is_none() && self.pool.get(self.objects[spell].def).x_max_players {
+            max_x.min(u32::try_from(self.players_in_game().count()).unwrap_or(MAX_X))
+        } else {
+            max_x
+        };
         // "As an additional cost to cast this spell, pay X life": no more
         // than the caster's life (CR 119.4).
         let life_x = match ability {
@@ -15895,6 +15905,11 @@ impl GameState {
         let (decision, options): (DecisionKind, Vec<Choice>) = match kind {
             // "Choose Khans or Dragons": `choose "1"` or `"2"` in a
             // scenario.
+            // "As this creature enters, flip a coin." (Molten Sentry).
+            ChoiceKind::Coin => {
+                let heads = self.first_flips_won(p) || self.flip_one_coin(p);
+                return Chosen::Option(u8::from(!heads));
+            }
             ChoiceKind::Named(n) => (
                 DecisionKind::ChooseOption { def },
                 (0..usize::from(n)).map(Choice::Mode).collect(),
@@ -17196,6 +17211,13 @@ impl GameState {
                     if !controls {
                         out.push(Target::Player(q));
                     }
+                }
+            }
+            Recipient::RandomTarget(first, count) => {
+                let all = self.recipients(ctx, Recipient::Targets(first, count));
+                if !all.is_empty() {
+                    let i = rand::Rng::random_range(&mut self.rng, 0..all.len());
+                    out.push(all[i]);
                 }
             }
             Recipient::RandomOf(f) => {
@@ -21349,9 +21371,10 @@ impl GameState {
             // CR 500.7: the most recently created extra turn comes first,
             // so each goes on top of the stack of turns to come.
             Effect::ExtraTurns { who, n, no_powerup } => {
+                let n = self.eval_num(*n, ctx);
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
-                        for _ in 0..*n {
+                        for _ in 0..n {
                             if *no_powerup {
                                 self.no_powerup_extra.push(self.extra_turns.len());
                             }
@@ -22068,22 +22091,387 @@ impl GameState {
                     heads = *n;
                 } else {
                     for _ in 0..*n {
-                        if rand::Rng::random_bool(&mut self.rng, 0.5) {
+                        if self.flip_one_coin(ctx.controller) {
                             heads += 1;
                         }
                     }
                 }
                 self.coins_heads = heads;
             }
-            Effect::FlipCoin { won, lost } => {
+            // "Flip a coin until you lose a flip." Edgar, King of Figaro
+            // wins only the first flip (one instruction's first coin).
+            Effect::FlipUntilLose => {
+                let mut wins = 0u32;
+                let mut first = self.first_flips_won(ctx.controller);
+                // A flip is lost half the time; the bound only guards a
+                // broken random number generator.
+                for _ in 0..10_000 {
+                    let win = first || self.flip_one_coin(ctx.controller);
+                    first = false;
+                    self.emit(Event::FlippedCoin {
+                        player: ctx.controller,
+                        won: win,
+                    });
+                    if !win {
+                        break;
+                    }
+                    wins += 1;
+                }
+                self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
+            }
+            // Wild Evocation.
+            Effect::RevealRandomLandOrCast { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let n = self.player(p).hand.len();
+                    if n == 0 {
+                        continue;
+                    }
+                    let k = rand::Rng::random_range(&mut self.rng, 0..n);
+                    let card = self.player(p).hand[k];
+                    self.reveal_in_hand(card);
+                    ctx.created = Some(card);
+                    if self.base_characteristics(&self.objects[card]).is_land() {
+                        ctx.created = Some(self.put_onto_battlefield(card, p));
+                    } else if self.exile_castable(p, card, AltCast::Free) {
+                        // "casts it ... if able": no choice offered.
+                        self.exile_casts
+                            .get_or_insert_with(Box::default)
+                            .pending
+                            .push((p, card, AltCast::Free));
+                    }
+                }
+            }
+            // Fossil Find: the first card chosen ends on top.
+            Effect::ReorderGraveyard => {
+                let p = ctx.controller;
+                let mut left: Vec<ObjId> = self.player(p).graveyard.iter().rev().copied().collect();
+                let mut order: Vec<ObjId> = Vec::new();
+                while left.len() > 1 {
+                    let options: Vec<Choice> = left
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    order.push(left.remove(k.min(left.len() - 1)));
+                }
+                order.extend(left);
+                order.reverse();
+                self.player_mut(p).graveyard = order;
+                self.cbump();
+            }
+            // Signal the Clans.
+            Effect::SearchRandomOfDifferent { filter, n } => {
+                let p = ctx.controller;
+                self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                let mut found: Vec<ObjId> = Vec::new();
+                while found.len() < usize::from(*n) {
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .copied()
+                        .filter(|id| {
+                            !found.contains(id) && {
+                                let o = &self.objects[*id];
+                                let c = self.base_characteristics(o);
+                                filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                            }
+                        })
+                        .map(|id| Choice::Target(Target::Object(id)))
+                        .chain(std::iter::once(Choice::Done))
+                        .collect();
+                    if options.len() == 1 {
+                        break;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    self.reveal_in_library(id);
+                    found.push(id);
+                }
+                self.emit(Event::Searched { player: p });
+                let names: Vec<&str> = found
+                    .iter()
+                    .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
+                    .collect();
+                let distinct = found.len() == usize::from(*n)
+                    && names
+                        .iter()
+                        .enumerate()
+                        .all(|(i, a)| !names[..i].contains(a));
+                if distinct {
+                    let k = rand::Rng::random_range(&mut self.rng, 0..found.len());
+                    ctx.created = Some(self.move_object(found[k], Zone::Hand, false));
+                }
+                self.shuffle_library(p);
+            }
+            // Fiery Gambit.
+            Effect::FlipUntilLoseOrStop { tiers } => {
+                let p = ctx.controller;
+                let def = self.resolving_def(ctx);
+                let mut wins = 0u32;
+                let mut lost = false;
+                let mut first = self.first_flips_won(p);
+                for _ in 0..10_000 {
+                    let win = first || self.flip_one_coin(p);
+                    first = false;
+                    self.emit(Event::FlippedCoin {
+                        player: p,
+                        won: win,
+                    });
+                    if !win {
+                        lost = true;
+                        break;
+                    }
+                    wins += 1;
+                    let k = self.choose_mid_labeled(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec!["flip again".to_string(), "stop flipping".to_string()],
+                    );
+                    if k == 1 {
+                        break;
+                    }
+                }
+                self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
+                ctx.did = !lost;
+                // "If you lose a flip, Fiery Gambit has no effect."
+                if lost {
+                    return;
+                }
+                for (i, tier) in tiers.iter().enumerate() {
+                    if wins as usize > i {
+                        for e in tier {
+                            self.apply_effect(ctx, e);
+                        }
+                    }
+                }
+            }
+            // "flip a coin for each creature that isn't a Demon, Devil, or
+            // Imp. Destroy each creature whose coin comes up tails."
+            Effect::DestroyOnTails { to } => {
+                let ts = self.recipients(ctx, *to);
+                let all_heads = self.first_flips_won(ctx.controller);
+                let mut tails: Vec<ObjId> = Vec::new();
+                for t in ts {
+                    if let Some(id) = on_battlefield(self, t)
+                        && !all_heads
+                        && !self.flip_one_coin(ctx.controller)
+                    {
+                        tails.push(id);
+                    }
+                }
+                let together = self.begin_together(tails.len());
+                for id in tails {
+                    self.destroy(id);
+                }
+                self.end_together(together);
+            }
+            // Scrambleverse (CR 613.1b): a random player gains control of
+            // each, then each untaps.
+            Effect::ScrambleControl { of } => {
+                let players: Vec<PlayerId> = self.players_in_game().collect();
+                if players.is_empty() {
+                    return;
+                }
+                let ids: Vec<ObjId> = self
+                    .recipients(ctx, *of)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                let mut given = false;
+                for id in &ids {
+                    let p = players[rand::Rng::random_range(&mut self.rng, 0..players.len())];
+                    if self.objects[*id].controller == p {
+                        continue;
+                    }
+                    let timestamp = self.tick();
+                    self.effects.push(ContinuousEffect {
+                        source: Some(ctx.source),
+                        controller: p,
+                        timestamp,
+                        duration: Duration::Permanent,
+                        affected: Affected::Objects(smallvec::smallvec![*id]),
+                        parts: smallvec::smallvec![Modification::Control],
+                    });
+                    self.control_effects += 1;
+                    given = true;
+                }
+                if given {
+                    self.cbump();
+                    self.sync_control();
+                }
+                for id in ids {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.untap(id);
+                    }
+                }
+            }
+            Effect::IfRolledAtLeast(n, then) => {
+                if ctx.trigger_amount >= *n {
+                    for e in then {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
+            // Deadbridge Chant: a card at random from the graveyard, onto
+            // the battlefield if it's a creature card, else into the hand.
+            Effect::RandomGraveyardCard => {
+                let you = ctx.controller;
+                let n = self.player(you).graveyard.len();
+                ctx.created = None;
+                if n == 0 {
+                    return;
+                }
+                let k = rand::Rng::random_range(&mut self.rng, 0..n);
+                let id = self.player(you).graveyard[k];
+                let creature = self.base_characteristics(&self.objects[id]).is_creature();
+                ctx.created = Some(if creature {
+                    self.put_onto_battlefield(id, you)
+                } else {
+                    self.move_object(id, Zone::Hand, false)
+                });
+            }
+            // Tyrant of Discord: until a land is sacrificed this way.
+            Effect::SacrificeRandomUntilLand { who } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    for _ in 0..1000 {
+                        let perms: Vec<ObjId> = self.permanents_of(p).collect();
+                        if perms.is_empty() {
+                            break;
+                        }
+                        let id = perms[rand::Rng::random_range(&mut self.rng, 0..perms.len())];
+                        let land = self.characteristics(id).is_some_and(|c| c.is_land());
+                        self.sacrifice(id);
+                        if land
+                            || self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
+            // Mana Clash: both coins heads on the same flip ends it.
+            Effect::FlipDamageUntilHeads { with } => {
+                let you = ctx.controller;
+                let Some(opp) = self
+                    .recipients(ctx, *with)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                else {
+                    return;
+                };
+                let mut first = [self.first_flips_won(you), self.first_flips_won(opp)];
+                let source = ctx.source;
+                for _ in 0..10_000 {
+                    let a = first[0] || self.flip_one_coin(you);
+                    let b = first[1] || self.flip_one_coin(opp);
+                    first = [false, false];
+                    if !a {
+                        self.deal_damage(source, Target::Player(you), 1, false);
+                    }
+                    if !b {
+                        self.deal_damage(source, Target::Player(opp), 1, false);
+                    }
+                    if (a && b) || self.result.is_some() {
+                        break;
+                    }
+                }
+            }
+            // Orcish Librarian.
+            Effect::LookExileRandom { look, exile } => {
+                let you = ctx.controller;
+                let mut top: Vec<ObjId> = self
+                    .player(you)
+                    .library
+                    .iter()
+                    .rev()
+                    .take(usize::from(*look))
+                    .copied()
+                    .collect();
+                let bit = 1u8 << you.index().min(7);
+                for id in &top {
+                    self.objects[*id].revealed |= bit;
+                }
+                for _ in 0..*exile {
+                    if top.is_empty() {
+                        break;
+                    }
+                    let k = rand::Rng::random_range(&mut self.rng, 0..top.len());
+                    let id = top.remove(k);
+                    self.move_object(id, Zone::Exile, false);
+                }
+                // The rest go back on top in the order chosen, the last
+                // chosen on top.
+                while top.len() > 1 {
+                    let options: Vec<Choice> = top
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    let k = self.choose_mid(you, DecisionKind::ChooseCard, options);
+                    let id = top.remove(k.min(top.len() - 1));
+                    self.move_object(id, Zone::Library, true);
+                }
+                if let Some(id) = top.pop() {
+                    self.move_object(id, Zone::Library, true);
+                }
+            }
+            // Fall.
+            Effect::RevealRandomDiscardNonland { who, count } => {
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let mut hand = self.player(p).hand.clone();
+                    let mut revealed: Vec<ObjId> = Vec::new();
+                    for _ in 0..*count {
+                        if hand.is_empty() {
+                            break;
+                        }
+                        let k = rand::Rng::random_range(&mut self.rng, 0..hand.len());
+                        let id = hand.remove(k);
+                        self.reveal_in_hand(id);
+                        revealed.push(id);
+                    }
+                    for id in revealed {
+                        let land = self.base_characteristics(&self.objects[id]).is_land();
+                        if !land && self.objects.get(id).is_some_and(|o| o.zone == Zone::Hand) {
+                            self.discard_card(p, id);
+                        }
+                    }
+                }
+            }
+            Effect::FlipCoin { won, lost, no_call } => {
                 // CR 705.2: the flipper calls heads or tails; the call
                 // matches the result half the time.
-                let win = self.first_flips_won(ctx.controller)
-                    || rand::Rng::random_bool(&mut self.rng, 0.5);
-                self.emit(Event::FlippedCoin {
-                    player: ctx.controller,
-                    won: win,
-                });
+                let win =
+                    self.first_flips_won(ctx.controller) || self.flip_one_coin(ctx.controller);
+                // A flip with no call is neither won nor lost (CR 705.2).
+                if !*no_call {
+                    self.emit(Event::FlippedCoin {
+                        player: ctx.controller,
+                        won: win,
+                    });
+                }
                 // "When you win the flip, ..." / "When you lose the flip,
                 // ...": the branch's reflexive ability triggers (CR 603.12).
                 ctx.did = true;
@@ -22151,6 +22539,11 @@ impl GameState {
                         let i = rand::Rng::random_range(&mut self.rng, 0..n);
                         let card = self.player(p).hand[i];
                         self.discard_card(p, card);
+                        // "Discard a card at random. If you do, ... deals
+                        // damage equal to that card's mana value ..."
+                        // (Kindle the Carnage): the card discarded.
+                        ctx.created = Some(self.current_object(card).unwrap_or(card));
+                        ctx.did = true;
                     }
                 }
             }
@@ -26873,6 +27266,7 @@ impl GameState {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 per,
             } => {
                 let p = ctx.controller;
@@ -27097,6 +27491,12 @@ impl GameState {
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
                             ctx.created = Some(new);
                         }
+                    }
+                } else if *graveyard {
+                    // "Put all creature cards revealed this way into your
+                    // graveyard" (Old Stickfingers).
+                    for id in &taken {
+                        ctx.created = Some(self.move_object(*id, Zone::Graveyard, false));
                     }
                 } else if *cloak {
                     // "cloak two of them" (CR 701.58a).

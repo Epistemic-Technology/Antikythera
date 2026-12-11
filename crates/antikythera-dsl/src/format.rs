@@ -490,10 +490,14 @@ impl Fmt {
                             who,
                             linked,
                         } => exile_target(f, *who, *linked),
-                        Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+                        Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => {
+                            unreachable!("base")
+                        }
                     };
                     if up_to {
                         format!("up to 1 {phrase}")
+                    } else if matches!(targets[i], Target::Random(_)) {
+                        format!("{phrase} at random")
                     } else {
                         phrase
                     }
@@ -640,6 +644,7 @@ impl Fmt {
             Recipient::SameExiledCards => "the exiled cards".to_string(),
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
+            Recipient::RandomTarget(..) => "one of them at random".to_string(),
             Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
@@ -2440,6 +2445,7 @@ impl Fmt {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 transform,
                 per,
             } => {
@@ -2527,6 +2533,9 @@ impl Fmt {
                 }
                 if *cloak {
                     s.push_str(" cloak");
+                }
+                if *graveyard {
+                    s.push_str(" into graveyard");
                 }
                 if let Some(tapped) = onto {
                     s.push_str(" onto battlefield");
@@ -2837,10 +2846,14 @@ impl Fmt {
                     "takes"
                 };
                 let rider = if *no_powerup { " without power-up" } else { "" };
-                if *n == 1 {
+                if *n == Num::N(1) {
                     format!("{} {v} extra turn{rider}", self.recipient(*who, t))
                 } else {
-                    format!("{} {v} {n} extra turns{rider}", self.recipient(*who, t))
+                    format!(
+                        "{} {v} {} extra turns{rider}",
+                        self.recipient(*who, t),
+                        num(*n)
+                    )
                 }
             }
             Effect::AddedCombatAttackers(f) => {
@@ -4295,11 +4308,55 @@ impl Fmt {
             Effect::RollDie { sides, .. } => format!("roll d{sides}"),
             Effect::FlipCoin => "flip coin".to_string(),
             Effect::FlipCoins(n) => format!("flip {n} coins"),
+            Effect::FlipUntilLose => "flip coin until lose".to_string(),
+            Effect::FlipUntilLoseOrStop => "flip coin until lose or stop".to_string(),
+            Effect::IfWonFlips(n, inner) => {
+                format!("if won {n} flips, {}", self.line(inner, t))
+            }
+            Effect::DestroyOnTails(to) => format!("destroy on tails {}", self.recipient(*to, t)),
+            Effect::ScrambleControl(of) => {
+                format!("scramble control of {}", self.recipient(*of, t))
+            }
+            Effect::IfRolledAtLeast(n, inner) => {
+                format!("if any result {n} or higher, {}", self.line(inner, t))
+            }
+            Effect::ReorderGraveyard => "reorder your graveyard".to_string(),
+            Effect::SearchRandomOfDifferent { filter: f, n } => {
+                format!(
+                    "search {n} {} card reveal random of different names",
+                    filter(f)
+                )
+            }
+            Effect::RevealRandomLandOrCast(who) => format!(
+                "{} reveals 1 card at random from hand then land onto battlefield else cast free",
+                self.recipient(*who, t)
+            ),
+            Effect::RandomGraveyardCard => {
+                "put random card from your graveyard onto battlefield if creature else hand"
+                    .to_string()
+            }
+            Effect::SacrificeRandomUntilLand(who) => format!(
+                "{} sacrifices at random until land",
+                self.recipient(*who, t)
+            ),
+            Effect::FlipDamageUntilHeads(with) => format!(
+                "flip coins with {} damaging tails until both heads",
+                self.recipient(*with, t)
+            ),
+            Effect::LookExileRandom { look, exile } => {
+                format!("look at top {look} exile {exile} at random rest top")
+            }
+            Effect::RevealRandomDiscardNonland { who, count } => format!(
+                "{} reveals {count} cards at random from hand then discards nonland",
+                self.recipient(*who, t)
+            ),
             Effect::Clash => "clash".to_string(),
             Effect::IfWonClash(inner) => format!("if you win, {}", self.line(inner, t)),
             Effect::Vote(words) => format!("vote {}", words.join(" or ")),
             Effect::VoteReturn(f) => format!("vote return {} card", filter(f)),
             Effect::IfWonFlip(inner) => format!("if you win the flip, {}", self.line(inner, t)),
+            Effect::IfFlipHeads(inner) => format!("if heads, {}", self.line(inner, t)),
+            Effect::IfFlipTails(inner) => format!("if tails, {}", self.line(inner, t)),
             Effect::IfLostFlip(inner) => {
                 format!("if you lose the flip, {}", self.line(inner, t))
             }
@@ -4321,6 +4378,15 @@ impl Fmt {
                 let first = self.recipient(Recipient::Target(*a), t);
                 let second = self.recipient(Recipient::Target(a + 1), t);
                 format!("choose {first} and {second}")
+            }
+            // `choose target nonland permanent you control and up to 2
+            // target nonland permanent you don't control`.
+            Effect::ChooseTarget(Recipient::Targets(a, n))
+                if *n > 2 && t.get(*a) != t.get(a + 1) =>
+            {
+                let first = self.recipient(Recipient::Target(*a), t);
+                let rest = self.recipient(Recipient::Targets(a + 1, n - 1), t);
+                format!("choose {first} and {rest}")
             }
             Effect::ChooseTarget(r) => format!("choose {}", self.recipient(*r, t)),
             Effect::DiscardRandom {
@@ -6037,6 +6103,9 @@ impl Fmt {
                     ChooseAct::ReturnRandomFromGraveyard => {
                         format!("return {n} {f} {cs} from your graveyard to hand at random")
                     }
+                    ChooseAct::RandomGraveyardToBattlefield => {
+                        format!("return {n} {f} {cs} from your graveyard to battlefield at random")
+                    }
                     ChooseAct::ReturnFromGraveyardOpponentChooses => {
                         format!(
                             "return {n} {f} {cs} from your graveyard to hand chosen by opponent"
@@ -7664,6 +7733,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ChosenPowerDifference => "chosen power difference".to_string(),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::FlipsWon => "flip you win".to_string(),
+        CountExpr::FlipsYouWon => "flip you won".to_string(),
+        CountExpr::CoinHeads => "coin heads".to_string(),
         CountExpr::LifeYouGained => "life you gained".to_string(),
         CountExpr::X => "x".to_string(),
         CountExpr::TargetHandDeclared { opponent, .. } => format!(
@@ -7796,6 +7867,7 @@ fn outcome(o: &Outcome) -> String {
         Outcome::DrawEffects { late: false } => "effects".to_string(),
         Outcome::DrawEffects { late: true } => "effects late".to_string(),
         Outcome::WinFirstFlips => "first each turn win".to_string(),
+        Outcome::FlipTwoIgnoreOne => "flip two ignore one".to_string(),
         Outcome::CopiesOfAttached { creature } => format!(
             "first each turn may copies of attached{}",
             if *creature { " creature" } else { "" }
@@ -10204,6 +10276,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::Sacrificed { obj, whose } => {
             format!("whenever {} {}", sacrifices_words(*whose), trigger_obj(obj))
         }
+        Trigger::RollsNatural { result } => format!("when you roll natural {result}"),
         Trigger::RollsDice { whose } => match whose {
             Who::You => "whenever you roll dice".to_string(),
             _ => "whenever a player rolls dice".to_string(),
@@ -12704,7 +12777,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 | Target::GraveyardOrExile { grave: f, .. }
                 | Target::GraveyardCard { filter: f, .. }
                 | Target::ExileCard { filter: f, .. } => filter(f),
-                Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+                Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             };
             let _ = writeln!(out, "{indent}enchant {phrase}");
         }
@@ -13454,7 +13527,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 if way.counters { ", with counters" } else { "" }
             );
         }
-        Ability::BecomesChoice { forms, in_addition } => {
+        Ability::BecomesChoice {
+            forms,
+            in_addition,
+            coin,
+        } => {
             let forms: Vec<String> = forms
                 .iter()
                 .map(|f| {
@@ -13473,7 +13550,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 .collect();
             let _ = writeln!(
                 out,
-                "{indent}as this enters becomes choice {}{}",
+                "{indent}as this enters {}{}{}",
+                if *coin {
+                    "flip coin becomes "
+                } else {
+                    "becomes choice "
+                },
                 forms.join(" or "),
                 if *in_addition { " in addition" } else { "" }
             );
@@ -14064,6 +14146,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::XMaxPlayers => {
+            let _ = writeln!(out, "{indent}x at most players");
         }
         Ability::AsTransforms(effects) => {
             body(out, indent, "as this transforms", effects, &[], groups);

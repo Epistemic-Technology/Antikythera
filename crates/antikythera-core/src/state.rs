@@ -6890,6 +6890,7 @@ impl GameState {
             | TargetSpec::PermanentOrGraveyard(_)
             | TargetSpec::GraveyardOrExile { .. }
             | TargetSpec::UpTo(_)
+            | TargetSpec::Random(_)
             | TargetSpec::Many(_)
             | TargetSpec::CreatureCardInYourGraveyard => false,
         }
@@ -9328,7 +9329,7 @@ impl GameState {
         targeting: bool,
     ) -> bool {
         use crate::card::TargetSpec;
-        if let TargetSpec::UpTo(_) | TargetSpec::Many(_) = spec {
+        if let TargetSpec::UpTo(_) | TargetSpec::Random(_) | TargetSpec::Many(_) = spec {
             return self.spec_matches(
                 caster,
                 self.pool.base_spec(spec),
@@ -9716,6 +9717,7 @@ impl GameState {
                     | TargetSpec::NoncreatureSpell
                     | TargetSpec::OnStack { .. }
                     | TargetSpec::UpTo(_)
+                    | TargetSpec::Random(_)
                     | TargetSpec::Many(_)
                     | TargetSpec::CreatureCardInYourGraveyard => false,
                 };

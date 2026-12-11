@@ -1304,6 +1304,12 @@ pub enum CountExpr {
     /// `flip you win`: the same count, printed "for each flip you win"
     /// (Goblin Traprunner: no call is made, so winning is heads).
     FlipsWon,
+    /// `flip you won`: the flips won, printed "for each flip you won"
+    /// (Mirror March, after `flip coin until lose`).
+    FlipsYouWon,
+    /// `coin heads`: the same count as `coins heads`, printed "for each
+    /// coin that comes up heads" (Ral Zarek).
+    CoinHeads,
     /// `life you gained`: the life the triggering gain gave, printed
     /// "for each 1 life you gained" (Cradle of Vitality; the trigger's
     /// amount, as `that much`).
@@ -2772,6 +2778,10 @@ pub enum Target {
     /// `up to 2 target creatures`: an optional target (CR 601.2c); the
     /// optional targets of an ability come last.
     UpTo(Box<Target>),
+    /// `any target at random`, `target creature an opponent controls at
+    /// random`: "any target chosen at random" (Goblin Test Pilot), picked
+    /// at random as the ability is put on the stack (the core `Random`).
+    Random(Box<Target>),
     /// `X target creatures`, `1 to 2 target creatures`, `any number of
     /// target creatures`: one target word naming a variable number of
     /// objects (CR 601.2c), at least `min` and at most `max` (any number
@@ -2797,7 +2807,7 @@ impl Target {
     /// The target without its "up to" or count.
     pub fn base(&self) -> &Target {
         match self {
-            Target::UpTo(t) | Target::Many { target: t, .. } => t.base(),
+            Target::UpTo(t) | Target::Random(t) | Target::Many { target: t, .. } => t.base(),
             t => t,
         }
     }
@@ -3107,6 +3117,12 @@ pub enum Ability {
     BecomesChoice {
         forms: Vec<ChoiceForm>,
         in_addition: bool,
+        /// `as this enters flip coin becomes 5/2 creature with haste or
+        /// 2/5 creature with defender`: "As this creature enters, flip a
+        /// coin. If the coin comes up heads, this creature enters as a 5/2
+        /// creature with haste. If it comes up tails, ..." (Molten Sentry):
+        /// two forms, heads then tails, picked by the coin (no call).
+        coin: bool,
     },
     /// `can't be blocked by Wall`, `can't be blocked except by creature
     /// with flying`, `can't be blocked by more than one creature`, `can
@@ -3766,6 +3782,9 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `x at most players`: "X can't be greater than the number of
+    /// players in the game." (Open the Way).
+    XMaxPlayers,
     /// `if x 5 or more, this spell can't be countered and the damage can't
     /// be prevented`: "If X is 5 or more, this spell can't be countered and
     /// the damage can't be prevented." (Banefire); without the `and`
@@ -6659,6 +6678,11 @@ pub enum Trigger {
     RollsDice {
         whose: Who,
     },
+    /// `when you roll natural 20`: "When you roll a natural 20" (Critical
+    /// Hit; CR 706.2).
+    RollsNatural {
+        result: u8,
+    },
     /// `whenever you win a coin flip`.
     WinsFlip {
         whose: Who,
@@ -7918,6 +7942,11 @@ pub enum Recipient {
     /// ("Put a stun counter on each of those creatures you don't
     /// control", Lost in the Maze).
     ThoseTargetsWhere(usize, u16),
+    /// `one of them at random`: one of the targets declared so far
+    /// (`first`, `count`), picked at random as the effect happens ("Choose
+    /// three target nonenchantment permanents. Destroy one of them at
+    /// random.", Wild Swing; the core `RandomTarget`).
+    RandomTarget(usize, usize),
     /// `them`, `those creatures`, `those permanents` after a group (`each
     /// <filter>`, `creatures you control`) named earlier in the ability:
     /// the objects that group denoted, even those that no longer match it
@@ -8894,11 +8923,87 @@ pub enum Effect {
     FlipCoin,
     /// `flip 5 coins`: "Flip five coins." (CR 705; no call).
     FlipCoins(u8),
+    /// `flip coin until lose`: "flip a coin until you lose a flip"
+    /// (Mirror March); `count foreach flip you won` counts the flips won.
+    FlipUntilLose,
+    /// `flip coin until lose or stop`: "Flip a coin until you lose a flip
+    /// or choose to stop flipping. If you lose a flip, Fiery Gambit has no
+    /// effect." Then `if won 1 flips, <sentence>`, `if won 2 flips, ...`
+    /// (`IfWonFlips`), in order.
+    FlipUntilLoseOrStop,
+    /// `if won 2 flips, <sentence>`: "If you win two or more flips, ...".
+    IfWonFlips(u8, Vec<Sentence>),
+    /// `destroy on tails each creature that isnt Demon or Devil or Imp`:
+    /// "flip a coin for each creature that isn't a Demon, Devil, or Imp.
+    /// Destroy each creature whose coin comes up tails." (Rakdos, the
+    /// Showstopper).
+    DestroyOnTails(Recipient),
+    /// `scramble control of each nonland permanent`: "For each nonland
+    /// permanent, choose a player at random. Then each player gains
+    /// control of each permanent for which they were chosen. Untap those
+    /// permanents." (Scrambleverse).
+    ScrambleControl(Recipient),
+    /// `put random card from your graveyard onto battlefield if creature
+    /// else hand`: "choose a card at random in your graveyard. If it's a
+    /// creature card, put it onto the battlefield. Otherwise, put it into
+    /// your hand." (Deadbridge Chant).
+    RandomGraveyardCard,
+    /// `that player reveals 1 card at random from hand then land onto
+    /// battlefield else cast free`: "that player reveals a card at random
+    /// from their hand. If it's a land card, the player puts it onto the
+    /// battlefield. Otherwise, the player casts it without paying its mana
+    /// cost if able." (Wild Evocation).
+    RevealRandomLandOrCast(Recipient),
+    /// `reorder your graveyard`: "reorder your graveyard as you choose"
+    /// (Fossil Find).
+    ReorderGraveyard,
+    /// `search 3 creature card reveal random of different names`: "Search
+    /// your library for three creature cards and reveal them. If you
+    /// reveal three cards with different names, choose one of them at
+    /// random and put that card into your hand. Shuffle the rest into your
+    /// library." (Signal the Clans).
+    SearchRandomOfDifferent {
+        filter: Filter,
+        n: u8,
+    },
+    /// `if any result 10 or higher, <sentence>`: "If any of those results
+    /// was 10 or higher, draw a card." (Farideh, Devil's Chosen), after
+    /// `whenever you roll dice`.
+    IfRolledAtLeast(u32, Vec<Sentence>),
+    /// `target opponent sacrifices at random until land`: "target
+    /// opponent chooses a permanent they control at random and sacrifices
+    /// it. If a nonland permanent is sacrificed this way, repeat this
+    /// process." (Tyrant of Discord).
+    SacrificeRandomUntilLand(Recipient),
+    /// `flip coins with target opponent damaging tails until both heads`:
+    /// "You and target opponent each flip a coin. Mana Clash deals 1
+    /// damage to each player whose coin comes up tails. Repeat this
+    /// process until both players' coins come up heads on the same flip."
+    FlipDamageUntilHeads(Recipient),
+    /// `look at top 8 exile 4 at random rest top`: "Look at the top eight
+    /// cards of your library. Exile four of them at random, then put the
+    /// rest on top of your library in any order." (Orcish Librarian).
+    LookExileRandom {
+        look: u8,
+        exile: u8,
+    },
+    /// `target player reveals 2 cards at random from hand then discards
+    /// nonland`: "Target player reveals two cards at random from their
+    /// hand, then discards each nonland card revealed this way." (Fall).
+    RevealRandomDiscardNonland {
+        who: Recipient,
+        count: u8,
+    },
     /// `if you win the flip, <sentence>`, after `flip coin`.
     IfWonFlip(Vec<Sentence>),
     /// `if you lose the flip, <sentence>`, after `flip coin` (Goblin
     /// Kaboomist).
     IfLostFlip(Vec<Sentence>),
+    /// `if heads, <sentence>` after `flip coin`: "If it comes up heads,
+    /// ..." (Odds // Ends; no call is made).
+    IfFlipHeads(Vec<Sentence>),
+    /// `if tails, <sentence>`: "If it comes up tails, ...".
+    IfFlipTails(Vec<Sentence>),
     /// `when you win the flip, <sentences>`, `when you lose the flip,
     /// <sentences>` after `flip coin` (Breeches, the Blastmaker): a
     /// reflexive trigger (CR 603.12) on the flip's result, with targets of
@@ -10393,6 +10498,10 @@ pub enum Effect {
         /// `take 2 card cloak rest bottom random`: "cloak two of them" (CR
         /// 701.58a; Hide in Plain Sight).
         cloak: bool,
+        /// `dig X until take all creature card into graveyard rest bottom
+        /// random`: "Put all creature cards revealed this way into your
+        /// graveyard, then put the rest ..." (Old Stickfingers).
+        graveyard: bool,
         /// `onto battlefield transform`: "If it's a double-faced card, you
         /// may transform it." after the card is put onto the battlefield
         /// (Nick Fury, Agent of S.H.I.E.L.D.; CR 701.27c).
@@ -10886,7 +10995,10 @@ pub enum Effect {
     /// after this one." (CR 500.7).
     ExtraTurns {
         who: Recipient,
-        n: u8,
+        /// `you take count each coin heads extra turns`: "Take an extra
+        /// turn after this one for each coin that comes up heads." (Ral
+        /// Zarek).
+        n: Num,
         /// `... without power-up`: "During that turn, power-up abilities
         /// can't be activated." (Kang the Conqueror).
         no_powerup: bool,

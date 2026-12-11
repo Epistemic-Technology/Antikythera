@@ -3637,7 +3637,7 @@ mod tests {
 }
 
 /// Targets that may be left unchosen ("up to two"; a variable group, CR
-/// 601.2c, counts as one).
+/// 601.2c, counts as one; a target chosen at random is never scripted).
 fn optional_count(specs: &[antikythera_core::card::TargetSpec]) -> usize {
     specs
         .iter()
@@ -3645,6 +3645,7 @@ fn optional_count(specs: &[antikythera_core::card::TargetSpec]) -> usize {
             matches!(
                 s,
                 antikythera_core::card::TargetSpec::UpTo(_)
+                    | antikythera_core::card::TargetSpec::Random(_)
                     | antikythera_core::card::TargetSpec::Many(_)
             )
         })

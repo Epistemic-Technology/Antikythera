@@ -6024,6 +6024,12 @@ pub enum TargetSpec {
     /// optional spec (`CardPool::up_to`). The caster may stop choosing at
     /// an optional target; the optional targets come last.
     UpTo(u16),
+    /// "any target chosen at random", "target creature an opponent
+    /// controls chosen at random" (Goblin Test Pilot, Scab-Clan Giant):
+    /// the pool's `n`th spec (`CardPool::up_to`, shared with optional
+    /// specs), the target picked at random among the legal ones as the
+    /// ability is put on the stack (CR 601.2c, 603.3d), not by a player.
+    Random(u16),
     /// "X target creatures", "one or two target creatures", "any number of
     /// target cards" (CR 601.2c): the pool's `n`th variable group
     /// (`CardPool::many`). One spec for the whole group, which is an
@@ -6199,6 +6205,11 @@ pub enum Recipient {
     /// Chosen targets `first..first + count` together ("up to two target
     /// creatures each get +1/+0").
     Targets(u8, u8),
+    /// One of the still-legal targets `first..first + count`, picked at
+    /// random as the effect happens ("Choose three target nonenchantment
+    /// permanents. Destroy one of them at random.", Wild Swing; CR 608.2b:
+    /// an illegal target isn't among those picked from).
+    RandomTarget(u8, u8),
     /// The spell's or ability's controller ("you").
     You,
     /// Every opponent of the controller.
@@ -6969,10 +6980,103 @@ pub enum Effect {
         /// resolution's `did` set, so a reflexive ability there (CR
         /// 603.12) triggers; afterwards `did` is whether the flip was won.
         lost: Vec<Effect>,
+        /// "Flip a coin. If it comes up heads, ... If it comes up tails,
+        /// ..." (Odds // Ends): no call is made, so nobody wins or loses
+        /// the flip ("whenever you win a coin flip" doesn't trigger);
+        /// `won` is what heads does, `lost` what tails does.
+        #[serde(default)]
+        no_call: bool,
     },
     /// "Flip five coins." (CR 705): flips `n` coins, no call made; the
     /// heads are counted for `CountExpr::CoinsHeads`.
     FlipCoins(u8),
+    /// "Flip a coin until you lose a flip." (Mirror March; CR 705): the
+    /// controller calls each flip; the flips won are counted for
+    /// `CountExpr::CoinsHeads` ("for each flip you won").
+    FlipUntilLose,
+    /// "Flip a coin until you lose a flip or choose to stop flipping. If
+    /// you lose a flip, Fiery Gambit has no effect. If you win one or more
+    /// flips, ... If you win two or more flips, ..." (Fiery Gambit; CR
+    /// 705): after each flip won the controller chooses whether to flip
+    /// again; a flip lost ends it with nothing else happening; otherwise
+    /// tier `i` happens if `i + 1` or more flips were won.
+    FlipUntilLoseOrStop {
+        tiers: Vec<Vec<Effect>>,
+    },
+    /// "flip a coin for each creature that isn't a Demon, Devil, or Imp.
+    /// Destroy each creature whose coin comes up tails." (Rakdos, the
+    /// Showstopper; CR 705): a coin, no call made, for each object `to`
+    /// names; those whose coin came up tails are destroyed together.
+    DestroyOnTails {
+        to: Recipient,
+    },
+    /// "For each nonland permanent, choose a player at random. Then each
+    /// player gains control of each permanent for which they were chosen.
+    /// Untap those permanents." (Scrambleverse; CR 613.1b): a player
+    /// picked at random for each object `of` names gains control of it
+    /// indefinitely; then each of them untaps.
+    ScrambleControl {
+        of: Recipient,
+    },
+    /// "choose a card at random in your graveyard. If it's a creature
+    /// card, put it onto the battlefield. Otherwise, put it into your
+    /// hand." (Deadbridge Chant): the card is "it" afterwards.
+    RandomGraveyardCard,
+    /// "that player reveals a card at random from their hand. If it's a
+    /// land card, the player puts it onto the battlefield. Otherwise, the
+    /// player casts it without paying its mana cost if able." (Wild
+    /// Evocation): the cast is made as the resolution finishes.
+    RevealRandomLandOrCast {
+        who: Recipient,
+    },
+    /// "then reorder your graveyard as you choose" (Fossil Find): the
+    /// controller picks the cards from the top down.
+    ReorderGraveyard,
+    /// "Search your library for three creature cards and reveal them. If
+    /// you reveal three cards with different names, choose one of them at
+    /// random and put that card into your hand. Shuffle the rest into your
+    /// library." (Signal the Clans; CR 701.23): up to `n` cards matching
+    /// `filter`, then one at random into the hand only if `n` were found
+    /// with different names.
+    SearchRandomOfDifferent {
+        filter: ObjFilter,
+        n: u8,
+    },
+    /// "If any of those results was 10 or higher, draw a card." (Farideh,
+    /// Devil's Chosen): after "Whenever you roll one or more dice", the
+    /// effects happen if the roll's result (the trigger's amount, before
+    /// any modifier) is at least `n`.
+    IfRolledAtLeast(u32, Vec<Effect>),
+    /// "target opponent chooses a permanent they control at random and
+    /// sacrifices it. If a nonland permanent is sacrificed this way,
+    /// repeat this process." (Tyrant of Discord): each player `who` names
+    /// sacrifices permanents picked at random until a land is sacrificed
+    /// or none is left.
+    SacrificeRandomUntilLand {
+        who: Recipient,
+    },
+    /// "You and target opponent each flip a coin. Mana Clash deals 1
+    /// damage to each player whose coin comes up tails. Repeat this
+    /// process until both players' coins come up heads on the same flip."
+    /// (Mana Clash; CR 705, no call made): the controller and the first
+    /// player `with` names.
+    FlipDamageUntilHeads {
+        with: Recipient,
+    },
+    /// "Look at the top eight cards of your library. Exile four of them at
+    /// random, then put the rest on top of your library in any order."
+    /// (Orcish Librarian): the controller orders the rest, the card chosen
+    /// last on top.
+    LookExileRandom {
+        look: u8,
+        exile: u8,
+    },
+    /// "Target player reveals two cards at random from their hand, then
+    /// discards each nonland card revealed this way." (Fall).
+    RevealRandomDiscardNonland {
+        who: Recipient,
+        count: u8,
+    },
     /// "Clash with an opponent. If you win, ..." (CR 701.23): the
     /// controller and an opponent each reveal the top card of their
     /// library and put it on the top or bottom; the controller wins if
@@ -8422,6 +8526,11 @@ pub enum Effect {
         /// 701.58a).
         #[serde(default)]
         cloak: bool,
+        /// "Put all creature cards revealed this way into your graveyard,
+        /// then put the rest on the bottom of your library in a random
+        /// order." (Old Stickfingers): the cards taken go to the graveyard.
+        #[serde(default)]
+        graveyard: bool,
         /// "For each card type, you may exile a card of that type from
         /// among them.": the take is one card for each card type (or
         /// color) at most, in place of `take` (`DigPer`); with `until`,
@@ -9334,7 +9443,9 @@ pub enum Effect {
     /// first.
     ExtraTurns {
         who: Recipient,
-        n: u8,
+        /// "Take an extra turn after this one for each coin that comes up
+        /// heads." (Ral Zarek): a count, judged as it resolves.
+        n: Num,
         /// "During that turn, power-up abilities can't be activated."
         /// (Kang the Conqueror).
         #[serde(default)]
@@ -9588,6 +9699,15 @@ impl Effect {
                 | Effect::IfCard { .. }
                 // "Choose one of them."
                 | Effect::ExilePlayable { choose: true, .. }
+                // Orcish Librarian orders the rest; Deadbridge Chant's
+                // card may enter the battlefield; Fiery Gambit asks
+                // whether to flip again.
+                | Effect::LookExileRandom { .. }
+                | Effect::FlipUntilLoseOrStop { .. }
+                | Effect::ReorderGraveyard
+                | Effect::SearchRandomOfDifferent { .. }
+                | Effect::RevealRandomLandOrCast { .. }
+                | Effect::RandomGraveyardCard
                 // A card put onto the battlefield is not known until it
                 // resolves: it can meet its namesake or a replacement.
                 | Effect::PutCard {
@@ -10020,6 +10140,10 @@ pub enum ChooseAct {
     /// "return a Zombie card at random from your graveyard to your hand":
     /// the cards are picked at random, not by the controller.
     ReturnRandomFromGraveyard,
+    /// "return two creature cards at random from your graveyard to the
+    /// battlefield" (Moldgraf Monstrosity): picked at random, each
+    /// entering under its owner's control.
+    RandomGraveyardToBattlefield,
     /// "return a nonland card of an opponent's choice from your graveyard
     /// to your hand" (Tasigur, the Golden Fang): the controller's
     /// graveyard, an opponent choosing (CR 608.2d; the next opponent in
@@ -10185,6 +10309,10 @@ pub enum ChoiceKind {
     /// One of this many named options ("choose Khans or Dragons", CR
     /// 614.12): `Chosen::Option` with its index.
     Named(u8),
+    /// "As this creature enters, flip a coin. If the coin comes up heads,
+    /// ... If it comes up tails, ..." (Molten Sentry; CR 705, no call
+    /// made): `Chosen::Option` 0 for heads, 1 for tails, by the coin.
+    Coin,
     /// "choose odd or even" (Zero is even.): `Chosen::Parity`, for
     /// "with mana value of the chosen quality".
     Parity,
@@ -11504,6 +11632,11 @@ pub enum Replacement {
     /// 705, 614.1a): only the controller's first coin-flipping
     /// instruction of the turn (`TurnEvent::CoinFlips`).
     WinFirstFlips,
+    /// "If you would flip a coin, instead flip two coins and ignore one."
+    /// (Krark's Thumb; CR 705.3): each coin its controller flips is two,
+    /// one of them kept. Each such ability doubles the coins again; the
+    /// engine keeps a winning (heads) coin if there is one.
+    FlipTwoIgnoreOne,
     /// "three times that many of those tokens are created instead" (Ojer
     /// Taq, CR 614.1a); for damage, "it deals triple that damage instead"
     /// (City on Fire).
@@ -12029,6 +12162,9 @@ pub enum TriggerSpec {
     /// "Whenever you roll one or more dice" (CR 706): once per
     /// instruction to roll, not per die.
     RollsDice { whose: Who },
+    /// "When you roll a natural 20" (Critical Hit; CR 706.2): a die roll
+    /// whose result, before any modifier, is `result`.
+    RollsNatural { whose: Who, result: u8 },
     /// "Whenever you win a coin flip" (CR 705.2).
     WinsFlip { whose: Who },
     /// "Whenever you cast a spell"; `noncreature` or `instant_or_sorcery`
@@ -13066,7 +13202,9 @@ impl TriggerSpec {
             | TriggerSpec::GainsLifeFirst { .. }
             | TriggerSpec::LosesLifeFirst { .. }
             | TriggerSpec::GainsOrLosesLife { .. } => WATCH_LIFE_CHANGE,
-            TriggerSpec::RollsDice { .. } | TriggerSpec::WinsFlip { .. } => WATCH_ROLL,
+            TriggerSpec::RollsDice { .. }
+            | TriggerSpec::RollsNatural { .. }
+            | TriggerSpec::WinsFlip { .. } => WATCH_ROLL,
             TriggerSpec::CastsSpell { .. }
             | TriggerSpec::CastsFiltered { .. }
             | TriggerSpec::CastsNth { .. }
@@ -15188,7 +15326,17 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
             walk(i, out);
         }
     }
-    if let Effect::FlipCoin { won, lost } = e {
+    if let Effect::FlipUntilLoseOrStop { tiers } = e {
+        for i in tiers.iter().flatten() {
+            walk(i, out);
+        }
+    }
+    if let Effect::IfRolledAtLeast(_, inner) = e {
+        for i in inner {
+            walk(i, out);
+        }
+    }
+    if let Effect::FlipCoin { won, lost, .. } = e {
         for i in won.iter().chain(lost) {
             walk(i, out);
         }
@@ -15384,6 +15532,11 @@ pub struct CardDef {
     /// it makes no copy; Choreographed Sparks).
     #[serde(default)]
     pub uncopyable: bool,
+    /// "X can't be greater than the number of players in the game." (Open
+    /// the Way; CR 107.3): the X announced for the spell is at most the
+    /// players still in the game.
+    #[serde(default)]
+    pub x_max_players: bool,
     /// "If X is 5 or more, this spell can't be countered and the damage
     /// can't be prevented." (Banefire), "Spell mastery — If there are two
     /// or more instant and/or sorcery cards in your graveyard, this spell
@@ -17715,6 +17868,15 @@ impl CardPool {
     }
 
     /// Intern an optional target spec for `TargetSpec::UpTo`.
+    /// Intern a spec for `TargetSpec::Random` (the target chosen at
+    /// random).
+    pub fn intern_random(&mut self, spec: TargetSpec) -> TargetSpec {
+        match self.intern_up_to(spec) {
+            TargetSpec::UpTo(i) => TargetSpec::Random(i),
+            s => s,
+        }
+    }
+
     pub fn intern_up_to(&mut self, spec: TargetSpec) -> TargetSpec {
         let i = if let Some(i) = self.up_to.iter().position(|x| *x == spec) {
             i
@@ -17923,7 +18085,7 @@ impl CardPool {
     /// The spec an optional target must meet; other specs are themselves.
     pub fn base_spec(&self, spec: TargetSpec) -> TargetSpec {
         match spec {
-            TargetSpec::UpTo(i) => self.up_to[i as usize],
+            TargetSpec::UpTo(i) | TargetSpec::Random(i) => self.up_to[i as usize],
             TargetSpec::Many(i) => self.many[i as usize].spec,
             s => s,
         }
@@ -19101,6 +19263,7 @@ impl Builder {
             target_cost_colors: crate::mana::ColorSet::default(),
             uncounterable: false,
             uncopyable: false,
+            x_max_players: false,
             uncounterable_if: None,
             cond_cost: None,
             cond_cost2: None,
@@ -19778,6 +19941,13 @@ impl Builder {
     #[must_use]
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
+        self
+    }
+
+    /// "X can't be greater than the number of players in the game."
+    #[must_use]
+    pub fn x_max_players(mut self) -> Self {
+        self.0.x_max_players = true;
         self
     }
 

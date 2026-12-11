@@ -1963,6 +1963,21 @@ impl GameState {
                         self.undo_cast(spell, is_ability);
                         continue;
                     }
+                    // "any target chosen at random" (Goblin Test Pilot):
+                    // no player chooses.
+                    if let TargetSpec::Random(_) = spec {
+                        let k = rand::Rng::random_range(&mut self.rng, 0..options.len());
+                        if let Choice::Target(t) = options[k] {
+                            self.objects[spell].targets.push(t);
+                        }
+                        self.flow = Flow::Casting {
+                            spell,
+                            next_target: next_target + 1,
+                            sacrifice,
+                            discard,
+                        };
+                        continue;
+                    }
                     return StepResult::Decision(Decision {
                         player: caster,
                         kind: DecisionKind::ChooseTarget {

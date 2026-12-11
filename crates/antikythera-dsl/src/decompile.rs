@@ -652,6 +652,7 @@ impl Decompiler<'_> {
                 linked,
             },
             TargetSpec::UpTo(_) => Target::UpTo(Box::new(self.target(self.pool.base_spec(t)))),
+            TargetSpec::Random(_) => Target::Random(Box::new(self.target(self.pool.base_spec(t)))),
             TargetSpec::Many(i) => {
                 let m = self.pool.many(i);
                 Target::Many {
@@ -1355,6 +1356,9 @@ impl Decompiler<'_> {
                 Recipient::GroupExceptTarget(usize::from(t), i)
             }
             CoreRecipient::RandomOf(i) => Recipient::RandomOf(i),
+            CoreRecipient::RandomTarget(a, n) => {
+                Recipient::RandomTarget(usize::from(a), usize::from(n))
+            }
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
             CoreRecipient::Batch(i) => Recipient::Batch(i),
             CoreRecipient::BatchKept => Recipient::BatchKept,
@@ -1526,7 +1530,7 @@ impl Decompiler<'_> {
                 continue;
             }
             // "When you win the flip, ..." / "When you lose the flip, ...".
-            if let CoreEffect::FlipCoin { won, lost } = e
+            if let CoreEffect::FlipCoin { won, lost, .. } = e
                 && (matches!(won.as_slice(), [CoreEffect::Reflexive(_)]) || !lost.is_empty())
             {
                 out.push(Sentence::new(vec![Effect::FlipCoin]));
@@ -2165,6 +2169,34 @@ impl Decompiler<'_> {
             },
             CoreEffect::FlipCoin { .. } => Effect::FlipCoin,
             CoreEffect::FlipCoins(n) => Effect::FlipCoins(*n),
+            CoreEffect::FlipUntilLose => Effect::FlipUntilLose,
+            CoreEffect::FlipUntilLoseOrStop { .. } => Effect::FlipUntilLoseOrStop,
+            CoreEffect::DestroyOnTails { to } => Effect::DestroyOnTails(r(*to)),
+            CoreEffect::ScrambleControl { of } => Effect::ScrambleControl(r(*of)),
+            CoreEffect::RandomGraveyardCard => Effect::RandomGraveyardCard,
+            CoreEffect::RevealRandomLandOrCast { who } => Effect::RevealRandomLandOrCast(r(*who)),
+            CoreEffect::ReorderGraveyard => Effect::ReorderGraveyard,
+            CoreEffect::SearchRandomOfDifferent { filter, n } => Effect::SearchRandomOfDifferent {
+                filter: self.filter(filter),
+                n: *n,
+            },
+            CoreEffect::IfRolledAtLeast(n, then) => {
+                Effect::IfRolledAtLeast(*n, self.sentences(then))
+            }
+            CoreEffect::SacrificeRandomUntilLand { who } => {
+                Effect::SacrificeRandomUntilLand(r(*who))
+            }
+            CoreEffect::FlipDamageUntilHeads { with } => Effect::FlipDamageUntilHeads(r(*with)),
+            CoreEffect::LookExileRandom { look, exile } => Effect::LookExileRandom {
+                look: *look,
+                exile: *exile,
+            },
+            CoreEffect::RevealRandomDiscardNonland { who, count } => {
+                Effect::RevealRandomDiscardNonland {
+                    who: r(*who),
+                    count: *count,
+                }
+            }
             CoreEffect::Clash { .. } => Effect::Clash,
             CoreEffect::Vote { options, words } if words.len() != usize::from(*options) => {
                 Effect::Vote((1..=*options).map(|i| format!("choice{i}")).collect())
@@ -3370,6 +3402,7 @@ impl Decompiler<'_> {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 per,
             } => Effect::Dig {
                 per: *per,
@@ -3378,6 +3411,7 @@ impl Decompiler<'_> {
                 exile: *exile,
                 cast: *cast,
                 cloak: *cloak,
+                graveyard: *graveyard,
                 transform: false,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {
@@ -3738,6 +3772,7 @@ impl Decompiler<'_> {
             TriggerSpec::LosesLifeFirst { whose } => Trigger::LosesLifeFirst { whose: *whose },
             TriggerSpec::GainsLifeFirst { whose } => Trigger::GainsLifeFirst { whose: *whose },
             TriggerSpec::RollsDice { whose } => Trigger::RollsDice { whose: *whose },
+            TriggerSpec::RollsNatural { result, .. } => Trigger::RollsNatural { result: *result },
             TriggerSpec::DayNight => Trigger::DayNight,
             TriggerSpec::Sacrificed { what, whose } => Trigger::Sacrificed {
                 obj: self.trigger_obj(what),
@@ -5102,6 +5137,9 @@ impl Decompiler<'_> {
             CoreChoiceKind::LandType(set) => ChoiceKind::LandType(colors(set)),
             CoreChoiceKind::Named(n) => {
                 ChoiceKind::Named((1..=n).map(|i| format!("Option {i}")).collect())
+            }
+            CoreChoiceKind::Coin => {
+                ChoiceKind::Named(vec!["Heads".to_string(), "Tails".to_string()])
             }
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),

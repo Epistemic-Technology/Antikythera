@@ -978,6 +978,9 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::XMaxPlayers => {
+                    b = b.x_max_players();
+                }
                 Ability::AsTransforms(effects) => {
                     let e = self.sentences(effects)?;
                     b = b.as_transforms(e);
@@ -1952,11 +1955,13 @@ impl Compiler<'_> {
             // CR 614.12: "As this creature enters, it becomes your choice
             // of ...": a named choice as it enters, and for each choice
             // a static ability of the permanent's while it was chosen.
-            if let Ability::BecomesChoice { forms, .. } = a {
+            if let Ability::BecomesChoice { forms, coin, .. } = a {
                 let n = u8::try_from(forms.len()).unwrap_or(u8::MAX);
-                b = b.ability(AbilityDef::AsEntersChoose(
-                    antikythera_core::card::ChoiceKind::Named(n),
-                ));
+                b = b.ability(AbilityDef::AsEntersChoose(if *coin {
+                    antikythera_core::card::ChoiceKind::Coin
+                } else {
+                    antikythera_core::card::ChoiceKind::Named(n)
+                }));
                 for (i, f) in forms.iter().enumerate() {
                     let mut mods = vec![crate::ast::Mod::SetPt {
                         power: antikythera_core::card::PtValue::Fixed(f.power),
@@ -2304,6 +2309,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
                     | Ability::EquipDiscount { .. }
@@ -4635,7 +4641,7 @@ impl Compiler<'_> {
             A::TriggerPtDifference => C::TriggerPtDifference,
             A::PowerOverBase => C::PowerOverBase,
             A::ChosenPowerDifference => C::ChosenPowerDifference,
-            A::CoinsHeads | A::FlipsWon => C::CoinsHeads,
+            A::CoinsHeads | A::FlipsWon | A::FlipsYouWon | A::CoinHeads => C::CoinsHeads,
             A::X | A::RemovedThisWay(_) | A::Removed(_) => C::X,
         }
     }
@@ -4702,6 +4708,10 @@ impl Compiler<'_> {
             Target::UpTo(t) => {
                 let inner = self.target(t);
                 self.pool.intern_up_to(inner)
+            }
+            Target::Random(t) => {
+                let inner = self.target(t);
+                self.pool.intern_random(inner)
             }
             Target::Many {
                 target,
@@ -4949,6 +4959,10 @@ impl Compiler<'_> {
                 groups[usize::from(i)],
             ),
             Recipient::RandomOf(i) => CoreRecipient::RandomOf(groups[usize::from(i)]),
+            Recipient::RandomTarget(a, n) => CoreRecipient::RandomTarget(
+                u8::try_from(ti(a)).unwrap_or(u8::MAX),
+                u8::try_from(n).unwrap_or(u8::MAX),
+            ),
             Recipient::ExiledWith(i) => CoreRecipient::ExiledWith(groups[usize::from(i)]),
             Recipient::Batch(i) => CoreRecipient::Batch(groups[usize::from(i)]),
             Recipient::BatchKept => CoreRecipient::BatchKept,
@@ -7058,8 +7072,81 @@ impl Compiler<'_> {
             Effect::FlipCoin => out.push(CoreEffect::FlipCoin {
                 won: Vec::new(),
                 lost: Vec::new(),
+                no_call: false,
             }),
+            // "If it comes up heads, ..." / "If it comes up tails, ..."
+            // (Odds // Ends): a flip with no call.
+            Effect::IfFlipHeads(inner) | Effect::IfFlipTails(inner) => {
+                let heads = matches!(e, Effect::IfFlipHeads(_));
+                let then = self.sentences(inner)?;
+                match out.last_mut() {
+                    Some(CoreEffect::FlipCoin { won, lost, no_call })
+                        if (*no_call || (won.is_empty() && lost.is_empty()))
+                            && if heads {
+                                won.is_empty()
+                            } else {
+                                lost.is_empty()
+                            } =>
+                    {
+                        *no_call = true;
+                        *if heads { won } else { lost } = then;
+                    }
+                    _ => return self.err("`if heads` / `if tails` needs a `flip coin` before it"),
+                }
+            }
             Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins(*n)),
+            Effect::FlipUntilLose => out.push(CoreEffect::FlipUntilLose),
+            Effect::FlipUntilLoseOrStop => {
+                out.push(CoreEffect::FlipUntilLoseOrStop { tiers: Vec::new() });
+            }
+            Effect::IfWonFlips(n, inner) => {
+                let then = self.sentences(inner)?;
+                match out.last_mut() {
+                    Some(CoreEffect::FlipUntilLoseOrStop { tiers })
+                        if tiers.len() + 1 == usize::from(*n) =>
+                    {
+                        tiers.push(then);
+                    }
+                    _ => {
+                        return self.err(
+                            "`if won N flips` needs `flip coin until lose or stop` and the tiers in order",
+                        );
+                    }
+                }
+            }
+            Effect::DestroyOnTails(to) => out.push(CoreEffect::DestroyOnTails { to: r(*to) }),
+            Effect::ScrambleControl(of) => out.push(CoreEffect::ScrambleControl { of: r(*of) }),
+            Effect::RandomGraveyardCard => out.push(CoreEffect::RandomGraveyardCard),
+            Effect::RevealRandomLandOrCast(who) => {
+                out.push(CoreEffect::RevealRandomLandOrCast { who: r(*who) });
+            }
+            Effect::ReorderGraveyard => out.push(CoreEffect::ReorderGraveyard),
+            Effect::SearchRandomOfDifferent { filter, n } => {
+                out.push(CoreEffect::SearchRandomOfDifferent {
+                    filter: self.filter(filter),
+                    n: *n,
+                });
+            }
+            Effect::IfRolledAtLeast(n, inner) => {
+                let then = self.sentences(inner)?;
+                out.push(CoreEffect::IfRolledAtLeast(*n, then));
+            }
+            Effect::SacrificeRandomUntilLand(who) => {
+                out.push(CoreEffect::SacrificeRandomUntilLand { who: r(*who) });
+            }
+            Effect::FlipDamageUntilHeads(with) => {
+                out.push(CoreEffect::FlipDamageUntilHeads { with: r(*with) });
+            }
+            Effect::LookExileRandom { look, exile } => out.push(CoreEffect::LookExileRandom {
+                look: *look,
+                exile: *exile,
+            }),
+            Effect::RevealRandomDiscardNonland { who, count } => {
+                out.push(CoreEffect::RevealRandomDiscardNonland {
+                    who: r(*who),
+                    count: *count,
+                });
+            }
             Effect::Clash => out.push(CoreEffect::Clash { won: Vec::new() }),
             // What winning the clash just before does.
             Effect::IfWonClash(inner) => {
@@ -7095,7 +7182,7 @@ impl Compiler<'_> {
                     last = inner.last_mut();
                 }
                 match last {
-                    Some(CoreEffect::FlipCoin { won: w, lost }) => {
+                    Some(CoreEffect::FlipCoin { won: w, lost, .. }) => {
                         if *won { w } else { lost }.extend(tmp);
                     }
                     _ => {
@@ -7108,14 +7195,22 @@ impl Compiler<'_> {
             Effect::IfLostFlip(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {
-                    Some(CoreEffect::FlipCoin { lost, .. }) if lost.is_empty() => *lost = then,
+                    Some(CoreEffect::FlipCoin {
+                        lost,
+                        no_call: false,
+                        ..
+                    }) if lost.is_empty() => *lost = then,
                     _ => return self.err("`if you lose the flip` needs a `flip coin` before it"),
                 }
             }
             Effect::IfWonFlip(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {
-                    Some(CoreEffect::FlipCoin { won, .. }) if won.is_empty() => *won = then,
+                    Some(CoreEffect::FlipCoin {
+                        won,
+                        no_call: false,
+                        ..
+                    }) if won.is_empty() => *won = then,
                     _ => return self.err("`if you win the flip` needs a `flip coin` before it"),
                 }
             }
@@ -9350,6 +9445,7 @@ impl Compiler<'_> {
                 exile,
                 cast,
                 cloak,
+                graveyard,
                 transform,
                 per,
                 ..
@@ -9369,6 +9465,7 @@ impl Compiler<'_> {
                     exile: *exile,
                     cast: *cast,
                     cloak: *cloak,
+                    graveyard: *graveyard,
                     field,
                     second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                     count: *count,
@@ -10073,6 +10170,10 @@ impl Compiler<'_> {
             Trigger::LosesLifeFirst { whose } => TriggerSpec::LosesLifeFirst { whose: *whose },
             Trigger::GainsLifeFirst { whose } => TriggerSpec::GainsLifeFirst { whose: *whose },
             Trigger::RollsDice { whose } => TriggerSpec::RollsDice { whose: *whose },
+            Trigger::RollsNatural { result } => TriggerSpec::RollsNatural {
+                whose: Who::You,
+                result: *result,
+            },
             Trigger::DayNight => TriggerSpec::DayNight,
             Trigger::Sacrificed { obj, whose } => TriggerSpec::Sacrificed {
                 what: self.trigger_obj(obj),
@@ -10986,6 +11087,9 @@ impl Compiler<'_> {
             }
             Ability::Uncounterable | Ability::UncounterableIf { .. } => {
                 return self.err("\"can't be countered\" is a property of the spell");
+            }
+            Ability::XMaxPlayers => {
+                return self.err("a cap on X is a property of the spell");
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
