@@ -1492,6 +1492,7 @@ impl GameState {
                 .map_or(0, |t| self.spent_on(t).colors() as usize),
             CountExpr::ThatSpellX => ctx.trigger_obj.map_or(0, |t| self.x_of(t) as usize),
             CountExpr::ModesChosen => ctx.trigger_obj.map_or(0, |t| self.modes_chosen_of(t)),
+            CountExpr::TimesResolved => usize::from(self.resolution_number),
             CountExpr::ThatSpellSymbols(colors) => ctx
                 .trigger_obj
                 .and_then(|t| {
@@ -22104,6 +22105,7 @@ impl GameState {
                 in_addition,
                 supertype,
                 name,
+                size,
             } => {
                 let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
                 // CR 205.4: "becomes a legendary ..." adds the supertype.
@@ -22157,6 +22159,15 @@ impl GameState {
                     parts.push(Modification::SetPt {
                         power: PtValue::Fixed(*power),
                         toughness: PtValue::Fixed(*toughness),
+                    });
+                }
+                // "becomes an X/X ... creature, where X is ...": X fixed as
+                // the effect resolves (CR 608.2h).
+                if let Some(n) = size {
+                    let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
+                    parts.push(Modification::SetPt {
+                        power: PtValue::Fixed(v),
+                        toughness: PtValue::Fixed(v),
                     });
                 }
                 let duration = if *indefinite {
@@ -22791,6 +22802,34 @@ impl GameState {
                         smallvec::smallvec![Modification::SetPt {
                             power: PtValue::Fixed(*power),
                             toughness: PtValue::Fixed(*toughness),
+                        }],
+                    );
+                }
+            }
+            Effect::LoseSubtype { to, subtype } => {
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        self.effect_until_end_of_turn(
+                            ctx,
+                            id,
+                            smallvec::smallvec![Modification::RemoveSubtype(*subtype)],
+                        );
+                    }
+                }
+            }
+            Effect::SetBaseToughness { to, n } => {
+                // CR 608.2h: the value is locked in as the effect resolves.
+                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
+                for t in self.recipients(ctx, *to) {
+                    let Some(id) = on_battlefield(self, t) else {
+                        continue;
+                    };
+                    self.effect_until_end_of_turn(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Unchanged,
+                            toughness: PtValue::Fixed(v),
                         }],
                     );
                 }
@@ -25268,6 +25307,31 @@ impl GameState {
             Effect::TokenPtX(n) => {
                 self.token_pt = Some(i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX));
             }
+            Effect::CreatedPt { power, toughness } => {
+                let p = i32::try_from(self.eval_num(*power, ctx)).unwrap_or(i32::MAX);
+                let t = i32::try_from(self.eval_num(*toughness, ctx)).unwrap_or(i32::MAX);
+                let tokens: Vec<ObjId> = ctx
+                    .created_tokens
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        self.objects
+                            .get(*id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    })
+                    .collect();
+                for id in tokens {
+                    self.effect_on(
+                        ctx,
+                        id,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(p),
+                            toughness: PtValue::Fixed(t),
+                        }],
+                        Duration::Permanent,
+                    );
+                }
+            }
             Effect::ExchangeLife { with } => {
                 ctx.did = false;
                 let me = ctx.controller;
@@ -25857,6 +25921,12 @@ impl GameState {
                     }
                 }
             }
+            Effect::ReduceMaxHandSize { by } => {
+                let pl = self.player_mut(ctx.controller);
+                if pl.max_hand_size != usize::MAX {
+                    pl.max_hand_size = pl.max_hand_size.saturating_sub(usize::from(*by));
+                }
+            }
             Effect::LifeBecomesHalfStarting { who } => {
                 // CR 119.5: the life gained or lost to reach the total.
                 let half = (self.starting_life + 1).div_euclid(2);
@@ -26260,6 +26330,7 @@ impl GameState {
                         in_addition: true,
                         supertype: None,
                         name: None,
+                        size: None,
                     },
                     Effect::AddCounters {
                         kind: CounterKind::PlusOnePlusOne,

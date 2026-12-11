@@ -817,6 +817,9 @@ pub enum CountExpr {
     /// the exiled card" (Bishop of Binding), the source's linked exiled
     /// card still in exile (the core `ExiledStat`, CR 607.2a).
     ExiledCardStat(antikythera_core::card::Stat),
+    /// `power of exiled creature card`: `ExiledCardStat` printed "the
+    /// exiled creature card's power" (Phyrexian Ingester).
+    ExiledCreatureCardStat(antikythera_core::card::Stat),
     /// `power of the card you exiled`: "the power of the card you exiled"
     /// (Flesh // Blood), the card this resolution exiled (the core
     /// `MovedStat`, as `power of the exiled card`; wording only).
@@ -879,6 +882,9 @@ pub enum CountExpr {
     /// `modes of that spell`: "the number of times you chose a mode for
     /// that spell" (Riku of Many Paths).
     ModesChosen,
+    /// `times resolved this turn`: "the number of times this ability has
+    /// resolved this turn" (Bronze Cudgels), this time included.
+    TimesResolved,
     /// `blue symbols of that spell`: the triggering spell's blue mana
     /// symbols, printed "that many" (Namor the Sub-Mariner).
     ThatSpellSymbols(antikythera_core::mana::Color),
@@ -7887,6 +7893,16 @@ pub enum Effect {
         times: Num,
         to: Recipient,
     },
+    /// `this gets +1/+1 count where power of the exiled card y count where
+    /// toughness of the exiled card`: "this creature gets +X/+Y until end
+    /// of turn, where X is the exiled creature card's power and Y is its
+    /// toughness" (Bioplasm): the power by `x`, the toughness by `y`,
+    /// each fixed as it resolves.
+    PumpXy {
+        x: Num,
+        y: Num,
+        to: Recipient,
+    },
     Destroy {
         to: Vec<Recipient>,
         no_regen: bool,
@@ -9181,6 +9197,10 @@ pub enum Effect {
         who: Recipient,
         until_next_turn: bool,
     },
+    /// `maximum hand size reduced by 3 for the rest of the game`: "Your
+    /// maximum hand size is reduced by three for the rest of the game."
+    /// (Inspired Idea).
+    ReduceMaxHandSize(u8),
     /// `choose per opponent land card to play remains`: "For each
     /// opponent, choose a land card that player owns exiled this way. You
     /// may play the chosen cards for as long as they remain exiled."
@@ -9611,6 +9631,13 @@ pub enum Effect {
     AnimateBase {
         animate: Box<Effect>,
         n: Num,
+        /// `... becomes Elemental creature with haste size count where
+        /// enchantment you control`: "becomes an X/X Elemental creature
+        /// with haste until end of turn, where X is the number of
+        /// enchantments you control" (Destiny Spinner; `size x`, Chimeric
+        /// Staff): one effect, its size in place of a printed P/T, any
+        /// keywords and duration allowed.
+        xx: bool,
     },
     /// `<what> base pt becomes <num> [and <num>]`: "Its base power and
     /// toughness become equal to Galion's power and toughness until end
@@ -9631,6 +9658,20 @@ pub enum Effect {
         to: Recipient,
         n: Num,
         becomes: bool,
+    },
+    /// `... becomes 4/4 Spirit artifact creature no longer Equipment`:
+    /// "becomes a 4/4 Spirit artifact creature that's no longer an
+    /// Equipment" (Haunted Plate Mail): the `Animate`, then the subtype
+    /// removed for as long.
+    AnimateNoLonger {
+        animate: Box<Effect>,
+        subtype: String,
+    },
+    /// `<what> has base toughness 1`: "has base toughness 1 until end of
+    /// turn" (Vhati il-Dal, after `or`).
+    SetBaseToughness {
+        to: Recipient,
+        n: Num,
     },
     /// A delayed triggered ability (CR 603.7) about `about`; `trigger_first`
     /// records whether the text puts the trigger before the effects.
@@ -9729,6 +9770,15 @@ pub enum Effect {
     },
     /// Mobilize's expansion only: the tokens just created are attacking.
     CreatedAttack,
+    /// `created pt count equal power of that target 1 and count equal
+    /// toughness of that target 1`, after a `create`: "Its power is equal
+    /// to that card's power and its toughness is equal to that card's
+    /// toughness." (Ritual of the Returned): the created tokens' base
+    /// power and toughness, fixed as it resolves.
+    CreatedPt {
+        power: Num,
+        toughness: Num,
+    },
     /// `empower jace 3`: "Empower Jace 3." (needs the token "Jace
     /// planeswalker").
     EmpowerJace {

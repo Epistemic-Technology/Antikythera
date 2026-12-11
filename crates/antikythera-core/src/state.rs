@@ -6370,6 +6370,8 @@ impl GameState {
             return false;
         };
         let all = f.status.greatest_all;
+        // "with the least power": none lesser.
+        let least = f.status.least;
         self.battlefield.iter().all(|&x| {
             x == id
                 || (!all && self.objects[x].controller != o.controller)
@@ -6377,7 +6379,7 @@ impl GameState {
                     .characteristics(x)
                     .is_some_and(|c| g.matches(x, o.controller, &c, None, None))
                 || !self.status_ok(&g, x)
-                || value(x).is_none_or(|v| v <= mine)
+                || value(x).is_none_or(|v| if least { v >= mine } else { v <= mine })
         })
     }
 
@@ -8562,7 +8564,11 @@ impl GameState {
                     && self.characteristics(x).is_some_and(|c| {
                         g.matches(x, obj.controller, &c, None, None)
                             && self.status_ok(&g, x)
-                            && value(&c, o) > mine
+                            && if quals.least {
+                                value(&c, o) < mine
+                            } else {
+                                value(&c, o) > mine
+                            }
                     })
             });
             if beaten {

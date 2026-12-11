@@ -1466,6 +1466,12 @@ impl Fmt {
             Effect::ManifestAttach => "manifest and attach this".to_string(),
             Effect::Adapt(n) => format!("adapt {n}"),
             Effect::Bolster(n) => format!("bolster {}", num(*n)),
+            Effect::ReduceMaxHandSize(n) => {
+                format!("maximum hand size reduced by {n} for the rest of the game")
+            }
+            Effect::CreatedPt { power, toughness } => {
+                format!("created pt {} and {}", num(*power), num(*toughness))
+            }
             Effect::Monstrosity(n) => format!("monstrosity {}", num(*n)),
             Effect::Suspect { what, on: true } => format!("suspect {}", self.recipient(*what, t)),
             Effect::Suspect { what, on: false } => {
@@ -4010,6 +4016,12 @@ impl Fmt {
                 self.recipient(*to, t),
                 num(*times)
             ),
+            Effect::PumpXy { x, y, to } => format!(
+                "{} gets +1/+1 {} y {}",
+                self.recipient(*to, t),
+                num(*x),
+                num(*y)
+            ),
             Effect::PutInGraveyard(what, false) => {
                 format!("put {} into graveyard", self.recipient(*what, t))
             }
@@ -6365,8 +6377,12 @@ impl Fmt {
                 self.recipient(*to, t),
                 num(*n)
             ),
-            Effect::AnimateBase { animate, n } => {
-                format!("{} base {}", self.effect(animate, t), num(*n))
+            Effect::AnimateBase { animate, n, xx } => {
+                if *xx {
+                    format!("{} size {}", self.effect(animate, t), num(*n))
+                } else {
+                    format!("{} base {}", self.effect(animate, t), num(*n))
+                }
             }
             Effect::BasePtBecome {
                 to,
@@ -6378,6 +6394,12 @@ impl Fmt {
                 num(*power),
                 toughness.map_or_else(String::new, |n| format!(" and {}", num(n)))
             ),
+            Effect::AnimateNoLonger { animate, subtype } => {
+                format!("{} no longer {subtype}", self.effect(animate, t))
+            }
+            Effect::SetBaseToughness { to, n } => {
+                format!("{} has base toughness {}", self.recipient(*to, t), num(*n))
+            }
             Effect::SetBasePower { to, n, becomes } => format!(
                 "{} {} {}",
                 self.recipient(*to, t),
@@ -7259,6 +7281,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ExiledCardManaValue => "mana value of exiled card".to_string(),
         CountExpr::CraftCardManaValue => "mana value of exiled card used to craft".to_string(),
         CountExpr::ExiledCardStat(s) => format!("{} of exiled card", stat_word(*s)),
+        CountExpr::ExiledCreatureCardStat(s) => {
+            format!("{} of exiled creature card", stat_word(*s))
+        }
         CountExpr::CardYouExiledStat(s) => format!("{} of the card you exiled", stat_word(*s)),
         CountExpr::CraftTotal(s) => format!(
             "total {} of exiled cards used to craft",
@@ -7299,6 +7324,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ManaSpent { that: true } => "mana spent that spell".to_string(),
         CountExpr::ThatSpellX => "x of that spell".to_string(),
         CountExpr::ModesChosen => "modes of that spell".to_string(),
+        CountExpr::TimesResolved => "times resolved this turn".to_string(),
         CountExpr::ThatSpellSymbols(c) => {
             format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
         }
@@ -7340,7 +7366,19 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 "exile".to_string()
             };
             if let Some(f) = filter {
-                if f.types.is_empty() && f.any_types.is_empty() {
+                // `exile card with flashback` (Seize the Storm).
+                if !*graveyard
+                    && *f
+                        == (crate::ast::Filter {
+                            status: antikythera_core::card::StatusQuals {
+                                has_flashback: true,
+                                ..Default::default()
+                            },
+                            ..crate::ast::Filter::default()
+                        })
+                {
+                    s.push_str(" card with flashback");
+                } else if f.types.is_empty() && f.any_types.is_empty() {
                     s.push_str(" thatare ");
                     s.push_str(&card_filter(f));
                 } else {
@@ -8389,6 +8427,16 @@ fn filter_one(f: &Filter) -> String {
     if f.status.toughness_over_power {
         words.push("with toughness greater than power".to_string());
     }
+    if let Some(eq) = f.status.pt_equal {
+        words.push(
+            if eq {
+                "with power equal toughness"
+            } else {
+                "with power unequal toughness"
+            }
+            .to_string(),
+        );
+    }
     if f.status.power_over_base {
         words.push("with power over base".to_string());
     }
@@ -8430,14 +8478,15 @@ fn filter_one(f: &Filter) -> String {
         });
     }
     if let Some(stat) = f.status.greatest {
-        words.push(
+        let most = if f.status.least { "least" } else { "greatest" };
+        words.push(format!(
+            "with {most} {}",
             match stat {
-                antikythera_core::card::Stat::Power => "with greatest power",
-                antikythera_core::card::Stat::Toughness => "with greatest toughness",
-                antikythera_core::card::Stat::ManaValue => "with greatest mana value",
+                antikythera_core::card::Stat::Power => "power",
+                antikythera_core::card::Stat::Toughness => "toughness",
+                antikythera_core::card::Stat::ManaValue => "mana value",
             }
-            .to_string(),
-        );
+        ));
         if f.greatest_per_player {
             words.push("per player".to_string());
         }
@@ -14256,10 +14305,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             );
         }
         Ability::HandSize { whose, delta, set } => {
-            let who = if *whose == Who::Opponents {
-                " opponents"
-            } else {
-                ""
+            let who = match whose {
+                Who::Opponents => " opponents",
+                Who::Any => " players",
+                Who::You => "",
             };
             let d = match delta {
                 None => "none".to_string(),
