@@ -2782,6 +2782,21 @@ impl Compiler<'_> {
         if let Some(h) = historic(f) {
             return self.filter(&h);
         }
+        // "that's not historic" (CR 700.6): not an artifact, not
+        // legendary, and not a Saga.
+        if let Some(i) = f
+            .not_subtypes
+            .iter()
+            .position(|s| s == crate::ast::HISTORIC)
+        {
+            let mut g = f.clone();
+            g.not_subtypes.remove(i);
+            g.not_subtypes.push("Saga".to_string());
+            g.not_types.push(antikythera_core::card::CardType::Artifact);
+            g.not_supertypes
+                .push(antikythera_core::card::Supertype::Legendary);
+            return self.filter(&g);
+        }
         ObjFilter {
             who: f.who,
             types: TypeSet::of(f.types.iter().copied()),
@@ -2949,6 +2964,7 @@ impl Compiler<'_> {
                     AttachedRef::Source => AttachedTo::Source,
                     AttachedRef::Host => AttachedTo::SourceHost,
                     AttachedRef::TriggeringObject => AttachedTo::TriggeringObject,
+                    AttachedRef::You => AttachedTo::Controller,
                     AttachedRef::Target(n) | AttachedRef::ThatTarget(n) => AttachedTo::Target(
                         u8::try_from(target_index(self.tmap, n)).unwrap_or(u8::MAX),
                     ),

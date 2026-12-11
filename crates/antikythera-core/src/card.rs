@@ -1672,6 +1672,14 @@ pub struct StatusQuals {
     /// cast this turn (`GameState::cast_this_turn`, CR 601.2i).
     #[serde(default)]
     pub nth_cast_this_turn: Option<u8>,
+    /// "target spell you control that wasn't cast" (Errant, Street
+    /// Artist): a spell on the stack that wasn't cast, a copy (CR 707.10);
+    /// with `not_cast_from_hand`, "that wasn't cast from its owner's hand"
+    /// (Wash Away): a copy, or a spell cast from any zone but a hand.
+    #[serde(default)]
+    pub not_cast: bool,
+    #[serde(default)]
+    pub not_cast_from_hand: bool,
     /// "a creature that attacked or blocked this turn" (Gideon's
     /// Triumph): it was declared as an attacker or as a blocker this turn
     /// (CR 508.1, 509.1).
@@ -1948,6 +1956,8 @@ impl StatusQuals {
             || self.prepared_spell
             || self.modal
             || self.nth_cast_this_turn.is_some()
+            || self.not_cast
+            || self.not_cast_from_hand
             || self.attacked_or_blocked_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
@@ -1989,6 +1999,9 @@ pub enum AttachedTo {
     /// creature" after "Whenever this creature blocks or becomes blocked by
     /// a creature").
     TriggeringObject,
+    /// The ability's controller, a player ("destroy all Curses attached to
+    /// you", Witchbane Orb); judged only for an effect's group.
+    Controller,
 }
 
 /// What a filter's `same` relates the object to (CR 201.2: "named ~" is
@@ -2134,6 +2147,9 @@ pub enum ColorCount {
     TwoColors,
     /// "spells with exactly three colors" (Meeting of the Five).
     ThreeColors,
+    /// "that isn't exactly two colors" (Invasion of Ravnica): any other
+    /// number of colors, colorless included.
+    NotTwoColors,
 }
 
 impl ObjFilter {
@@ -2476,6 +2492,7 @@ impl ObjFilter {
                 ColorCount::Multicolored => n >= 2,
                 ColorCount::Colored => n >= 1,
                 ColorCount::TwoColors => n == 2,
+                ColorCount::NotTwoColors => n != 2,
                 ColorCount::ThreeColors => n == 3,
             };
             if !ok {

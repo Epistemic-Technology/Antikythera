@@ -8594,6 +8594,8 @@ fn filter_one(f: &Filter) -> String {
             "two-colored".to_string()
         } else if cc == antikythera_core::card::ColorCount::ThreeColors {
             "three-colored".to_string()
+        } else if cc == antikythera_core::card::ColorCount::NotTwoColors {
+            "not-two-colored".to_string()
         } else {
             format!("{cc:?}").to_lowercase()
         });
@@ -9032,6 +9034,7 @@ fn filter_one(f: &Filter) -> String {
     match f.attached_to {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
+        Some(crate::ast::AttachedRef::You) => words.push("attached to you".to_string()),
         Some(crate::ast::AttachedRef::TriggeringObject) => {
             words.push("attached to that creature".to_string());
         }
@@ -9178,6 +9181,26 @@ fn of_chosen(c: crate::ast::OfChosen) -> &'static str {
 
 /// `target instant spell that targets a creature`.
 fn spell_target(f: &Filter) -> String {
+    // `target spell you control that wasnt cast` (Errant, Street Artist),
+    // `target spell that wasnt cast from hand` (Wash Away).
+    if f.status.not_cast || f.status.not_cast_from_hand {
+        let mut g = f.clone();
+        g.status.not_cast = false;
+        g.status.not_cast_from_hand = false;
+        return format!(
+            "{} that wasnt cast{}",
+            if g == Filter::default() {
+                "target spell".to_string()
+            } else {
+                spell_target(&g)
+            },
+            if f.status.not_cast_from_hand {
+                " from hand"
+            } else {
+                ""
+            }
+        );
+    }
     // `target spell that's the second spell cast this turn` (Second
     // Guess): after the noun.
     if let Some(n) = f.status.nth_cast_this_turn {

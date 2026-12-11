@@ -6760,6 +6760,17 @@ impl GameState {
         {
             return false;
         }
+        // "that wasn't cast" (a copy, CR 707.10), "that wasn't cast from
+        // its owner's hand".
+        if (q.not_cast || q.not_cast_from_hand)
+            && !(o.zone == Zone::Stack
+                && match o.cast.cast_from() {
+                    None => true,
+                    Some(z) => q.not_cast_from_hand && z != Zone::Hand,
+                })
+        {
+            return false;
+        }
         // "the second spell cast this turn": its place among every
         // player's spells cast this turn (CR 601.2i).
         if let Some(n) = q.nth_cast_this_turn

@@ -17665,6 +17665,8 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
             }),
+            // A player, not an object (`group_into` judges it).
+            AttachedTo::Controller => None,
         }
     }
 
@@ -17673,7 +17675,12 @@ impl GameState {
     fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
         let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
         // "all Auras attached to it": nothing if what it names is gone.
-        let host = filter.attached_to.map(|a| self.attached_host(ctx, a));
+        // "all Curses attached to you" (Witchbane Orb): a player host.
+        let to_you = filter.attached_to == Some(crate::card::AttachedTo::Controller);
+        let host = filter
+            .attached_to
+            .filter(|_| !to_you)
+            .map(|a| self.attached_host(ctx, a));
         if host == Some(None) {
             return;
         }
@@ -17725,6 +17732,7 @@ impl GameState {
                 })
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
                 .filter(|id| host.is_none_or(|h| self.objects[*id].attached_to == h))
+                .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
                 .filter(|id| that.is_none_or(|p| self.objects[*id].controller == p))
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)

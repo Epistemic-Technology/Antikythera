@@ -547,6 +547,7 @@ impl Decompiler<'_> {
                     AttachedTo::Source => AttachedRef::Source,
                     AttachedTo::SourceHost => AttachedRef::Host,
                     AttachedTo::TriggeringObject => AttachedRef::TriggeringObject,
+                    AttachedTo::Controller => AttachedRef::You,
                     AttachedTo::Target(n) => AttachedRef::Target(usize::from(n)),
                 }
             }),

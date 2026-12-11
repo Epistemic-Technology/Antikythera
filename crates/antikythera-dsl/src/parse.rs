@@ -6432,6 +6432,13 @@ impl P {
                         self.pos += 2;
                         Target::Filter(Filter::equip_legendary())
                     }
+                    // "Equip creature token {1}" (Team Pennant).
+                    Some(Tok::Word(w))
+                        if w == "creature" && self.word_at(1).as_deref() == Some("token") =>
+                    {
+                        self.pos += 2;
+                        Target::Filter(Filter::equip_token())
+                    }
                     Some(Tok::Word(w)) if w.chars().next().is_some_and(char::is_uppercase) => {
                         let sub = w.clone();
                         self.pos += 1;
@@ -27410,6 +27417,19 @@ impl P {
 
     /// After a cast trigger's `spell`: `with X cost` ("with {X} in its
     /// mana cost"), `that has adventure` ("that has an Adventure").
+    /// `that wasnt cast`: "that wasn't cast" (Errant, Street Artist);
+    /// `that wasnt cast from hand`: "that wasn't cast from its owner's
+    /// hand" (Wash Away), if there.
+    fn spell_not_cast(&mut self, f: &mut Filter) {
+        if self.eat_words(&["that", "wasnt", "cast"]) {
+            if self.eat_words(&["from", "hand"]) {
+                f.status.not_cast_from_hand = true;
+            } else {
+                f.status.not_cast = true;
+            }
+        }
+    }
+
     fn spell_suffix(&mut self, f: &mut Filter) {
         if self.eat_words(&["with", "x", "cost"]) {
             f.status.x_in_cost = true;
@@ -27592,7 +27612,7 @@ impl P {
                             Some("that"),
                             Some(
                                 "was" | "entered" | "dealt" | "blocked" | "attacked" | "player" | "share"
-                                    | "opponent" | "doesn't"
+                                    | "opponent" | "doesn't" | "isnt"
                             )
                         )
                         | (Some("other"), Some("than"))
@@ -27662,6 +27682,13 @@ impl P {
                         targeting: self.spell_targeting()?,
                         ..Default::default()
                     }));
+                }
+                // "target spell that wasn't cast from its owner's hand"
+                // (Wash Away).
+                if matches!(spec, TargetSpec::Spell) && self.at_words(&["that", "wasnt", "cast"]) {
+                    let mut f = Filter::default();
+                    self.spell_not_cast(&mut f);
+                    return Ok(Target::Spell(f));
                 }
                 // "target spell that's the second spell cast this turn"
                 // (Second Guess).
@@ -27778,6 +27805,7 @@ impl P {
                     f.who = Some(Who::Opponents);
                 }
             }
+            self.spell_not_cast(&mut f);
             f.targeting = self.spell_targeting()?;
             return Ok(Target::Spell(f));
         }
@@ -28872,6 +28900,15 @@ impl P {
                     f.not_supertypes.push(Supertype::Legendary);
                     f.isnt_subtypes = true;
                 }
+                // "each nonland permanent that's not historic"
+                // (Desynchronization; CR 700.6).
+                "that"
+                    if self.at_words(&["that", "isnt", "historic"]) && f.not_subtypes.is_empty() =>
+                {
+                    self.pos += 3;
+                    f.not_subtypes.push(crate::ast::HISTORIC.to_string());
+                    f.isnt_subtypes = true;
+                }
                 // "each creature that isn't a Kraken, Leviathan, Merfolk,
                 // Octopus, or Serpent" (Summon: Leviathan).
                 "that"
@@ -29761,6 +29798,8 @@ impl P {
                     self.pos += 2;
                     f.attached_to = Some(if self.eat_word("this") {
                         AttachedRef::Source
+                    } else if self.eat_word("you") {
+                        AttachedRef::You
                     } else if self.in_trigger && self.eat_words(&["that", "creature"]) {
                         AttachedRef::TriggeringObject
                     } else if self.eat_word("attached")
@@ -29777,8 +29816,10 @@ impl P {
                     });
                 }
                 "multicolored" | "monocolored" | "colorless" | "colored" | "two-colored"
-                | "three-colored" => {
+                | "three-colored" | "not-two-colored" => {
                     f.color_count = Some(match w.as_str() {
+                        // "that isn't exactly two colors".
+                        "not-two-colored" => ColorCount::NotTwoColors,
                         "multicolored" => ColorCount::Multicolored,
                         "monocolored" => ColorCount::Monocolored,
                         "colored" => ColorCount::Colored,

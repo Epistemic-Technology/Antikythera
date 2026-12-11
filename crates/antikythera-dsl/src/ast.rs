@@ -2368,6 +2368,18 @@ impl Filter {
         }
     }
 
+    /// "Equip creature token {1}" (Team Pennant, CR 702.6c): a creature
+    /// token you control.
+    pub fn equip_token() -> Filter {
+        let mut f = Filter {
+            who: Some(Who::You),
+            types: vec![CardType::Creature],
+            ..Filter::default()
+        };
+        f.status.token = Some(true);
+        f
+    }
+
     /// Anything you control: `if you controlled target 1, ...`.
     pub fn controlled_by_you() -> Filter {
         Filter {
@@ -2592,6 +2604,9 @@ pub enum AttachedRef {
     ThatTarget(usize),
     /// `attached to that creature`: the triggering object.
     TriggeringObject,
+    /// `attached to you`: the controller, a player ("all Curses attached
+    /// to you", Witchbane Orb).
+    You,
 }
 
 /// A filter's relation to the source or a target.
