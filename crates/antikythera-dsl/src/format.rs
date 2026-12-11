@@ -7283,7 +7283,19 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                 "exile".to_string()
             };
             if let Some(f) = filter {
-                if f.types.is_empty() && f.any_types.is_empty() {
+                // `exile card with flashback` (Seize the Storm).
+                if !*graveyard
+                    && *f
+                        == (crate::ast::Filter {
+                            status: antikythera_core::card::StatusQuals {
+                                has_flashback: true,
+                                ..Default::default()
+                            },
+                            ..crate::ast::Filter::default()
+                        })
+                {
+                    s.push_str(" card with flashback");
+                } else if f.types.is_empty() && f.any_types.is_empty() {
                     s.push_str(" thatare ");
                     s.push_str(&card_filter(f));
                 } else {

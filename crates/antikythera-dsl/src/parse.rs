@@ -23189,7 +23189,10 @@ impl P {
         let noun = at(2).filter(|n| n.chars().all(|c| c.is_ascii_lowercase()))?;
         // `power of the exiled creature card`: "the exiled creature card's
         // power" (Bioplasm), a two-word noun.
-        let (noun, extra) = if noun == "creature" && at(3).as_deref() == Some("card") {
+        let (noun, extra) = if noun == "creature"
+            && at(1).as_deref() == Some("exiled")
+            && at(3).as_deref() == Some("card")
+        {
             ("creature card".to_string(), 1)
         } else {
             (noun, 0)
