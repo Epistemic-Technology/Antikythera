@@ -3326,6 +3326,11 @@ pub const REMOVE_ALL: u32 = u32::MAX;
 /// in your hand on the bottom of your library in any order", Mindmoil).
 pub const HAND_ALL: u32 = u32::MAX;
 
+/// `Effect::Mill::count`: not a mill but "puts the bottom card of their
+/// library into their graveyard" (Cellar Door), that card the
+/// resolution's card.
+pub const MILL_BOTTOM: u32 = u32::MAX;
+
 /// What `CountExpr::Their` counts of a player.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum PlayerCount {
@@ -3766,6 +3771,10 @@ pub enum LibraryPlace {
     ChosenTopOrBottom,
     /// "shuffles it into their library" (CR 701.24).
     Shuffle,
+    /// "just beneath the top X cards of that library, where X is the
+    /// number of Plains you control" (Quarry Colossus): `FromTop` of the
+    /// count plus one, counted as the effect happens.
+    BeneathTop(Num),
 }
 
 /// A card's physical layout (CR 709 split, 712 double-faced, 715
@@ -8359,6 +8368,10 @@ pub enum Effect {
         #[serde(default)]
         total_mv: Option<Num>,
         also: Option<ObjFilter>,
+        /// "an Angel card, a Demon card, and/or a Dragon card" (Kaalia,
+        /// Zenith Seeker): one card more matching this, after `also`.
+        #[serde(default)]
+        also2: Option<ObjFilter>,
         random: bool,
         top: bool,
         #[serde(default)]
@@ -8404,6 +8417,12 @@ pub enum Effect {
         /// with `.1` +1/+1 counters (CR 122.6).
         #[serde(default)]
         onto_counters: Option<(u8, u32)>,
+        /// "You may put a land card from among them onto the battlefield
+        /// tapped. If you don't, put a card from among them into your
+        /// hand." (Planar Genesis): with nothing taken, one card of any
+        /// kind goes into the hand.
+        #[serde(default)]
+        else_hand: bool,
         /// "You may exile a creature card from among them." (Feral
         /// Encounter, The Key to the Vault): the cards taken are exiled,
         /// the last the resolution's card ("the exiled card").

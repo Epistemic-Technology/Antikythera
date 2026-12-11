@@ -15557,6 +15557,17 @@ impl P {
                 what: subject,
                 on: false,
             }),
+            // `target player puts bottom card into graveyard`: "Target
+            // player puts the bottom card of their library into their
+            // graveyard." (Cellar Door); `it` after is that card.
+            "put" | "puts" if self.at_words(&["bottom", "card", "into", "graveyard"]) => {
+                self.pos += 4;
+                self.revealed = true;
+                Ok(Effect::Mill {
+                    count: Num::N(antikythera_core::card::MILL_BOTTOM),
+                    who: Some(subject),
+                })
+            }
             "put" | "puts" if self.at_words(&["hand", "on"]) => self.whole_hand_to_library(
                 (explicit || subject != Recipient::You).then_some(subject),
             ),
@@ -20882,6 +20893,14 @@ impl P {
                 } else {
                     None
                 };
+                // `and Dragon card`: a third kind (Kaalia, Zenith Seeker).
+                let also2 = if also.is_some() && self.eat_word("and") {
+                    let f = self.filter()?;
+                    self.expect_word("card")?;
+                    Some(f)
+                } else {
+                    None
+                };
                 // `take creature card at random`: "a random creature card".
                 let at_random = self.eat_words(&["at", "random"]);
                 let optional = self.eat_word("may");
@@ -20942,6 +20961,9 @@ impl P {
                 // `counters 3 if mana value 3 or less`: "If that card has
                 // mana value 3 or less, it enters with three additional
                 // +1/+1 counters on it." (Turntimber Symbiosis).
+                // `else hand`: "If you don't, put a card from among them into
+                // your hand." (Planar Genesis).
+                let else_hand = onto.is_some() && self.eat_words(&["else", "hand"]);
                 let onto_counters = if onto.is_some() && self.eat_word("counters") {
                     let n = self.number()?;
                     self.expect_words(&["if", "mana", "value"])?;
@@ -21072,6 +21094,7 @@ impl P {
                     take_num,
                     total_mv,
                     also,
+                    also2,
                     random,
                     top,
                     onto,
@@ -21092,6 +21115,7 @@ impl P {
                     rest_hand,
                     rest_exile,
                     onto_counters,
+                    else_hand,
                     exile,
                     cast,
                     cloak,
@@ -23045,6 +23069,11 @@ impl P {
         if shuffle {
             self.expect_words(&["into", "library"])?;
             return Ok(LibraryPlace::Shuffle);
+        }
+        // `into library beneath top count where Plains you control`: "just
+        // beneath the top X cards of that library" (Quarry Colossus).
+        if self.eat_words(&["into", "library", "beneath", "top"]) {
+            return Ok(LibraryPlace::BeneathTop(self.num()?));
         }
         if self.eat_words(&["into", "library"]) {
             let n = self.number()?;

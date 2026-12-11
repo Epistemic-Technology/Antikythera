@@ -316,6 +316,109 @@ scenario "Ruin in Their Wake without Wastes: the land into the hand" {
   assert battlefield A lacks "Swamp"
 }
 
+scenario "Kaalia, Zenith Seeker: an Angel, a Demon, and a Dragon into the hand" {
+  battlefield A: "Mountain", "Plains", "Swamp"
+  hand A: "Kaalia, Zenith Seeker"
+  library A: "Segovian Angel", "Seraph of the Sword", "Abyssal Persecutor", "Grizzly Bears", "Sarkhan's Whelp", "Forest", "Island"
+  turn 1 A: cast "Kaalia, Zenith Seeker"
+  turn 1 A: choose "Seraph of the Sword"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert hand A contains "Seraph of the Sword"
+  assert hand A contains "Abyssal Persecutor"
+  assert hand A contains "Sarkhan's Whelp"
+  assert library A contains "Segovian Angel"
+  assert library A count 4
+}
+
+scenario "Kaalia, Zenith Seeker: each kind may be left" {
+  battlefield A: "Mountain", "Plains", "Swamp"
+  hand A: "Kaalia, Zenith Seeker"
+  library A: "Segovian Angel", "Abyssal Persecutor", "Grizzly Bears", "Sarkhan's Whelp", "Forest", "Island"
+  turn 1 A: cast "Kaalia, Zenith Seeker"
+  turn 1 A: choose decline
+  turn 1 A: choose "Abyssal Persecutor"
+  turn 1 A: choose decline
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains "Abyssal Persecutor"
+  assert library A count 5
+}
+
+scenario "Planar Genesis: a land onto the battlefield tapped" {
+  battlefield A: "Forest", "Island"
+  hand A: "Planar Genesis"
+  library A: "Grizzly Bears", "Swamp", "Shock", "Hill Giant", "Plains"
+  turn 1 A: cast "Planar Genesis"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Swamp"
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "Planar Genesis: no land put, a card into the hand instead" {
+  battlefield A: "Forest", "Island"
+  hand A: "Planar Genesis"
+  library A: "Grizzly Bears", "Swamp", "Shock", "Hill Giant", "Plains"
+  turn 1 A: cast "Planar Genesis"
+  turn 1 A: choose decline
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Swamp"
+  assert hand A count 1
+  assert hand A contains "Shock"
+  assert library A count 4
+}
+
+scenario "Quarry Colossus: the creature goes just beneath the top X cards (X Plains)" {
+  battlefield A: "Plains", "Adarkar Wastes", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Quarry Colossus"
+  library B: "Forest", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Quarry Colossus"
+  turn 1 A: trigger "Quarry Colossus" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert battlefield B lacks "Hill Giant"
+  assert hand B contains "Forest"
+  assert hand B lacks "Hill Giant"
+  run_to turn 4 precombat_main
+  assert hand B contains "Hill Giant"
+  assert library B count 3
+}
+
+scenario "Quarry Colossus with no Plains: the creature goes on top" {
+  battlefield A: "Adarkar Wastes", "Caves of Koilos", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Quarry Colossus"
+  library B: "Forest", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Quarry Colossus"
+  turn 1 A: trigger "Quarry Colossus" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+}
+
+scenario "Cellar Door: the bottom card into the graveyard, a Zombie for a creature" {
+  battlefield A: "Cellar Door", 3 "Plains"
+  library B: "Forest", "Island", "Grizzly Bears"
+  turn 1 A: activate "Cellar Door" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert library B count 2
+  assert battlefield A contains "Zombie"
+}
+
+scenario "Cellar Door: a noncreature bottom card makes no Zombie" {
+  battlefield A: "Cellar Door", 3 "Plains"
+  library B: "Grizzly Bears", "Island", "Forest"
+  turn 1 A: activate "Cellar Door" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert library B contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
 scenario "Viewpoint Synchronization: two basic lands onto the battlefield tapped, the other into the hand" {
   battlefield A: 5 "Forest"
   hand A: "Viewpoint Synchronization"

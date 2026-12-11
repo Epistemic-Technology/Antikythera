@@ -10270,6 +10270,10 @@ pub enum Effect {
         /// `take creature card and land card`: "a creature card and/or a
         /// land card".
         also: Option<Filter>,
+        /// `take Angel card and Demon card and Dragon card`: "an Angel
+        /// card, a Demon card, and/or a Dragon card" (Kaalia, Zenith
+        /// Seeker): one card more after `also`.
+        also2: Option<Filter>,
         /// `rest bottom random`: "in a random order".
         random: bool,
         /// `dig 3 then take card rest graveyard`: "look at the top three
@@ -10338,6 +10342,9 @@ pub enum Effect {
         /// card has mana value 3 or less, it enters with three additional
         /// +1/+1 counters on it." (Turntimber Symbiosis).
         onto_counters: Option<(u8, u32)>,
+        /// `onto battlefield tapped else hand`: "If you don't, put a card
+        /// from among them into your hand." (Planar Genesis).
+        else_hand: bool,
         /// `take creature card may exile rest bottom random`: "You may
         /// exile a creature card from among them. Put the rest on the
         /// bottom of your library in a random order." (Feral Encounter):

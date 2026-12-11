@@ -8419,6 +8419,12 @@ fn nums_of(e: &Effect) -> Vec<Num> {
             what: antikythera_core::card::SkipWhat::Turns(n),
             ..
         }
+        // "just beneath the top X cards of that library, where X is ..."
+        // (Quarry Colossus).
+        | Effect::PutInLibrary {
+            place: antikythera_core::card::LibraryPlace::BeneathTop(n),
+            ..
+        }
         | Effect::ExtraSteps { n, .. }
         | Effect::Discover(n)
         // "Bolster X, where X is the number of cards in your hand."
@@ -14275,6 +14281,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             take_num,
             total_mv,
             also,
+            also2,
             random,
             then,
             top,
@@ -14295,6 +14302,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             rest_hand,
             rest_exile,
             onto_counters,
+            else_hand,
             exile,
             cast,
             cloak,
@@ -14569,7 +14577,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "a creature card and/or a land card", "up to two instant
             // and/or sorcery cards", "any number of creature cards".
             let what = filter.as_ref().map(|f| {
-                if let Some(a) = also {
+                if let (Some(a), Some(b)) = (also, also2) {
+                    // "an Angel card, a Demon card, and/or a Dragon card".
+                    format!(
+                        "{}, {}, and/or {}",
+                        card_filter_a(f, ctx.card),
+                        card_filter_a(a, ctx.card),
+                        card_filter_a(b, ctx.card)
+                    )
+                } else if let Some(a) = also {
                     format!(
                         "{} and/or {}",
                         card_filter_a(f, ctx.card),
@@ -14803,6 +14819,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 });
                 let join = if let Some(j) = counters_join.as_deref() {
                     j
+                } else if *else_hand {
+                    // "If you don't, put a card from among them into your
+                    // hand." (Planar Genesis).
+                    ". If you don't, put a card from among them into your hand. Put"
                 } else if *transform {
                     // "If it's a double-faced card, you may transform it."
                     // (Nick Fury).
@@ -16023,6 +16043,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     )
                 }
             }
+        }
+        // "Target player puts the bottom card of their library into their
+        // graveyard." (Cellar Door).
+        Effect::Mill {
+            count: Num::N(antikythera_core::card::MILL_BOTTOM),
+            who: Some(w),
+        } => {
+            let s = ctx.subj(*w);
+            let whose = if *w == Recipient::You {
+                "your"
+            } else {
+                "their"
+            };
+            Clause::with_subject(
+                *w,
+                s,
+                format!(
+                    "{} the bottom card of {whose} library into {whose} graveyard",
+                    ctx.verb(*w, "puts", "put")
+                ),
+            )
         }
         Effect::Mill { count, who } => {
             let what = half_text(*count, ctx).unwrap_or_else(|| {
@@ -19033,6 +19074,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     c.tail = format!(", where X is {def}");
                     return c;
                 }
+                // "put target creature into its owner's library just
+                // beneath the top X cards of that library, where X is the
+                // number of Plains you control" (Quarry Colossus).
+                if let P::BeneathTop(n) = place {
+                    return Clause::imperative(format!(
+                        "put {o} into {whose} library just beneath the top {} cards of that library",
+                        count_words(*n, "one")
+                    ));
+                }
                 return Clause::imperative(match place {
                     P::Top => format!("put {o} on top of {whose} library{order}"),
                     P::FromTop(n) => {
@@ -19076,6 +19126,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "puts it on your choice of the top or bottom of their library".to_string()
                 }
                 P::Shuffle => "shuffles it into their library".to_string(),
+                P::BeneathTop(n) => format!(
+                    "puts it into their library just beneath the top {} cards of that library",
+                    count_words(*n, "one")
+                ),
             };
             // "Gandalf's owner shuffles him into their library and draws
             // three cards": the owner the subject of what follows.

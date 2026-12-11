@@ -1956,7 +1956,8 @@ impl GameState {
         };
         // `n`th from the top, or `None` for the bottom.
         let depth = match place {
-            LibraryPlace::Top | LibraryPlace::Shuffle => Some(1),
+            // `BeneathTop` is counted before it gets here (`apply_effect`).
+            LibraryPlace::Top | LibraryPlace::Shuffle | LibraryPlace::BeneathTop(_) => Some(1),
             LibraryPlace::Bottom => None,
             LibraryPlace::FromTop(n) => Some(n),
             // Chosen by the effect's controller before this (`apply_effect`);

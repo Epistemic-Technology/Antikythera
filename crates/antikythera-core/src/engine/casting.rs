@@ -19734,6 +19734,25 @@ impl GameState {
                 }
                 self.end_together(together);
             }
+            // "Target player puts the bottom card of their library into
+            // their graveyard. If it's a creature card, ..." (Cellar Door):
+            // not a mill (CR 701.17a names the top); "it" after is the card.
+            Effect::Mill {
+                count: crate::card::Num::N(crate::card::MILL_BOTTOM),
+                who,
+            } => {
+                for t in self.recipients(ctx, *who) {
+                    if let Target::Player(p) = t {
+                        ctx.created = None;
+                        if let Some(&bottom) = self.player(p).library.first() {
+                            let new = self.move_object(bottom, Zone::Graveyard, false);
+                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Graveyard) {
+                                ctx.created = Some(new);
+                            }
+                        }
+                    }
+                }
+            }
             Effect::Mill { count, who } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
@@ -21543,6 +21562,11 @@ impl GameState {
                         } else {
                             crate::card::LibraryPlace::Bottom
                         }
+                    } else if let crate::card::LibraryPlace::BeneathTop(n) = place {
+                        // "just beneath the top X cards" (Quarry Colossus):
+                        // X + 1st from the top (CR 401.7).
+                        let x = self.eval_num(*n, ctx).saturating_add(1);
+                        crate::card::LibraryPlace::FromTop(u8::try_from(x).unwrap_or(u8::MAX))
                     } else {
                         *place
                     };
@@ -26749,6 +26773,7 @@ impl GameState {
                 take_num,
                 total_mv,
                 also,
+                also2,
                 random,
                 top: back_on_top,
                 onto,
@@ -26762,6 +26787,7 @@ impl GameState {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                else_hand,
                 exile,
                 cast,
                 cloak,
@@ -26874,6 +26900,7 @@ impl GameState {
                         std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
                             .map(|f| (f, *optional || any))
                             .chain(also.as_ref().map(|f| (Some(f), true)))
+                            .chain(also2.as_ref().map(|f| (Some(f), true)))
                             .collect();
                     // "with total mana value 6 or less": only a card that
                     // keeps the total within the bound.
@@ -26976,6 +27003,22 @@ impl GameState {
                             },
                         );
                         ctx.created = Some(new);
+                    }
+                    // "If you don't, put a card from among them into your
+                    // hand." (Planar Genesis): one card of any kind.
+                    if *else_hand && taken.is_empty() {
+                        let options: Vec<Choice> = top
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        if !options.is_empty() {
+                            let k =
+                                self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                            if let Choice::Target(Target::Object(id)) = options[k] {
+                                taken.push(id);
+                                self.move_object(id, Zone::Hand, false);
+                            }
+                        }
                     }
                 } else if *cast {
                     // CR 608.2g: cast from the library as the effect

@@ -2394,6 +2394,7 @@ impl Fmt {
                 take_num,
                 total_mv,
                 also,
+                also2,
                 random,
                 then,
                 top,
@@ -2414,6 +2415,7 @@ impl Fmt {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                else_hand,
                 exile,
                 cast,
                 cloak,
@@ -2466,6 +2468,9 @@ impl Fmt {
                 if let Some(a) = also {
                     let _ = write!(s, " and {} card", filter(a));
                 }
+                if let Some(a) = also2 {
+                    let _ = write!(s, " and {} card", filter(a));
+                }
                 if *at_random {
                     s.push_str(" at random");
                 }
@@ -2512,6 +2517,9 @@ impl Fmt {
                     }
                     if *transform {
                         s.push_str(" transform");
+                    }
+                    if *else_hand {
+                        s.push_str(" else hand");
                     }
                     if let Some((m, n)) = onto_counters {
                         let _ = write!(s, " counters {n} if mana value {m} or less");
@@ -2962,6 +2970,13 @@ impl Fmt {
                     )
                 }
             },
+            Effect::Mill {
+                count: Num::N(antikythera_core::card::MILL_BOTTOM),
+                who: Some(w),
+            } => {
+                let v = if *w == Recipient::You { "put" } else { "puts" };
+                format!("{} {v} bottom card into graveyard", self.recipient(*w, t))
+            }
             Effect::Mill { count, who } => match who {
                 None => format!("mill {} {}", num(*count), cards(*count)),
                 Some(w) => {
@@ -4060,6 +4075,7 @@ impl Fmt {
                     P::FromTop(n) => format!("into library {n} from top"),
                     P::FromTopOrBottom(n) => format!("into library {n} from top or bottom"),
                     P::Shuffle => "into library".to_string(),
+                    P::BeneathTop(n) => format!("into library beneath top {}", num(*n)),
                 };
                 let (put, puts) = if shuffle {
                     ("shuffle", "shuffles")
