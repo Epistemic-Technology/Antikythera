@@ -326,6 +326,13 @@ impl GameState {
         {
             self.delayed_leave_triggers(*old, *to, &mut fired);
         }
+        // "When Merieke Ri Berit leaves the battlefield or becomes
+        // untapped": the source untapping.
+        if let Event::Untapped { obj } = event
+            && !self.delayed_triggers.is_empty()
+        {
+            self.delayed_untap_triggers(*obj, &mut fired);
+        }
         if !self.delayed_triggers.is_empty() {
             self.delayed_turn_triggers(event, event_amount, &mut fired);
         }
@@ -404,6 +411,22 @@ impl GameState {
                         }
                         _ => false,
                     },
+                    // "at the beginning of their next upkeep" (Phytotitan):
+                    // the owner of the object it is about.
+                    // "At the beginning of that turn's end step" (Chance
+                    // for Glory): the extra turn it was bound to.
+                    TriggerSpec::ThatExtraTurnStep(s) => *s == step && self.turn_number == dt.turn,
+                    TriggerSpec::TheirNextStep(s) => {
+                        *s == step
+                            && Some(active)
+                                == dt.ability.trigger_player.or_else(|| {
+                                    let o = dt.ability.trigger_obj?;
+                                    self.objects
+                                        .get(o)
+                                        .map(|o| o.owner)
+                                        .or_else(|| self.lki.get(&o).map(|l| l.object.owner))
+                                })
+                    }
                     TriggerSpec::BeginningOfStep { step: s, whose } => {
                         *s == step
                             && match whose {
@@ -498,8 +521,11 @@ impl GameState {
                 spec,
                 TriggerSpec::BeginningOfStep { .. }
                     | TriggerSpec::OnNextTurn(_)
+                    | TriggerSpec::TheirNextStep(_)
+                    | TriggerSpec::ThatExtraTurnStep(_)
                     | TriggerSpec::Dies(TriggerObj::This)
                     | TriggerSpec::DiesUnderYourControl
+                    | TriggerSpec::DiesToYourGraveyard
                     | TriggerSpec::Leaves(TriggerObj::This)
                     | TriggerSpec::DiesOrExiled(TriggerObj::This)
                     | TriggerSpec::Either(_)
@@ -577,6 +603,37 @@ impl GameState {
         }
     }
 
+    /// Delayed triggered abilities about another object waiting for their
+    /// source to become untapped ("When Merieke Ri Berit leaves the
+    /// battlefield or becomes untapped, destroy that creature."; CR
+    /// 603.7c: once), each removed as it triggers.
+    #[cold]
+    #[inline(never)]
+    fn delayed_untap_triggers(&mut self, obj: ObjId, fired: &mut SmallVec<[PendingTrigger; 2]>) {
+        let mut i = 0;
+        while i < self.delayed_triggers.len() {
+            let dt = self.delayed_triggers[i];
+            let at = dt.watch_source
+                && dt.ability.source == obj
+                && matches!(
+                    self.pool.ability(dt.ability.ability),
+                    AbilityDef::Triggered(t) if matches!(&t.trigger, TriggerSpec::Either(pair)
+                        if matches!(pair.1, TriggerSpec::BecomesUntapped(_)))
+                );
+            if at {
+                self.delayed_triggers.remove(i);
+                fired.push(PendingTrigger {
+                    trigger_other: None,
+                    controller: dt.controller,
+                    ability: dt.ability,
+                    timestamp: 0,
+                });
+            } else {
+                i += 1;
+            }
+        }
+    }
+
     /// Delayed triggered abilities waiting for `old` to die or leave the
     /// battlefield ("When that creature dies this turn, ..."; CR 603.7),
     /// each removed as it triggers (CR 603.7c).
@@ -596,12 +653,10 @@ impl GameState {
             // delayed trigger about another object with no duration whose
             // event is its source leaving watches the source (CR 603.7);
             // the object it is about leaving first ends it.
-            let source_leaves = !dt.this_turn
-                && dt.ability.trigger_obj != Some(dt.ability.source)
-                && matches!(
-                    self.pool.ability(dt.ability.ability),
-                    AbilityDef::Triggered(t) if t.trigger == TriggerSpec::Leaves(TriggerObj::This)
-                );
+            // "When this artifact leaves the battlefield this turn" (War
+            // Barge) is the same, and also ends with the turn.
+            let source_leaves =
+                dt.watch_source && dt.ability.trigger_obj != Some(dt.ability.source);
             if source_leaves {
                 if dt.ability.source == old {
                     self.delayed_triggers.remove(i);
@@ -638,6 +693,16 @@ impl GameState {
                         // "When it dies under your control this turn": its
                         // controller as it last existed (CR 603.10a); dying
                         // under another player's control ends it.
+                        // "When target creature is put into your graveyard
+                        // this turn": its owner's graveyard is yours.
+                        TriggerSpec::DiesToYourGraveyard => {
+                            gone = true;
+                            to == Zone::Graveyard
+                                && self
+                                    .lki
+                                    .get(&old)
+                                    .is_some_and(|l| l.object.owner == dt.controller)
+                        }
                         TriggerSpec::DiesUnderYourControl => {
                             gone = true;
                             to == Zone::Graveyard

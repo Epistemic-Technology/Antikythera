@@ -3922,6 +3922,12 @@ pub enum PlayUntil {
     /// `GameState::lore_put_this_turn`); it ends once the source has left
     /// the battlefield.
     LoreCounterTurns,
+    /// "During your next turn, you may play that card." (Galvanic Relay):
+    /// only during its controller's next turn, not the rest of this one
+    /// (`PlayableExile::own_ends` counts down as for
+    /// `EndOfYourNextTurn`; playable while it is 1 and the player is
+    /// active).
+    DuringYourNextTurn,
 }
 
 /// The rest of a permission to play the cards exiled with a permanent
@@ -4866,6 +4872,14 @@ pub enum StaticCondition {
     /// "it's modified" (CR 700.9): it has a counter, is equipped, or is
     /// enchanted by an Aura its controller controls.
     SourceModified,
+    /// "if Shirei is still on the battlefield": the source, the same
+    /// object (CR 400.7), is on the battlefield (no last known
+    /// information).
+    SourceOnBattlefield,
+    /// "If it entered under your control" after a delayed trigger returns
+    /// the object it is about (Phelia, Exuberant Shepherd): what that
+    /// object became (CR 400.7) is on the battlefield under your control.
+    ItEnteredUnderYourControl,
     /// "it's attacking alone" (CR 506.5).
     SourceAttackingAlone,
     /// "if this creature attacked or blocked this combat" (the Clockwork
@@ -7772,6 +7786,11 @@ pub enum Effect {
         /// No duration ("That creature becomes green. (This effect lasts
         /// indefinitely.)").
         indefinite: bool,
+        /// "becomes blue in addition to its other colors until end of
+        /// turn" (Indigo Faerie): the colors are added (layer 5, CR
+        /// 105.3), not set.
+        #[serde(default)]
+        in_addition: bool,
     },
     /// "Target land becomes an Island until end of turn" (layer 4);
     /// `indefinite`, with no duration ("Target land becomes a Forest. (This
@@ -8145,6 +8164,14 @@ pub enum Effect {
         ability: AbilityId,
         about: Recipient,
         this_turn: bool,
+        /// Its `TriggerSpec::Leaves(TriggerObj::This)` event is the
+        /// source leaving the battlefield, not the object it is about
+        /// ("When this artifact leaves the battlefield this turn, destroy
+        /// that creature.", War Barge; "Exile those tokens when Mysterio
+        /// leaves the battlefield."). The object it is about leaving first
+        /// ends it.
+        #[serde(default)]
+        watch_source: bool,
     },
     /// Haunt (CR 702.55a): "exile it haunting target creature": the
     /// source card, from its owner's graveyard, is exiled and haunts the
@@ -12061,6 +12088,15 @@ pub enum TriggerSpec {
     /// step of the player the source chose as it entered; that player is
     /// the triggering player ("that player").
     ChosenPlayersStep(crate::turn::Step),
+    /// A delayed trigger's "at the beginning of their next upkeep"
+    /// (Phytotitan): the next such step of the owner of the object it is
+    /// about (or of the player it is about), once (CR 603.7).
+    TheirNextStep(crate::turn::Step),
+    /// A delayed trigger's "At the beginning of that turn's end step"
+    /// after "Take an extra turn after this one." (Chance for Glory): the
+    /// step of the extra turn the same resolution created last (CR 500.7),
+    /// once; never if that turn is skipped (CR 500.11).
+    ThatExtraTurnStep(crate::turn::Step),
     /// "Whenever ~ attacks" / "Whenever a creature you control attacks".
     Attacks(TriggerObj),
     /// "Whenever ~ attacks for the first time each turn": the attacking
@@ -12366,6 +12402,11 @@ pub enum TriggerSpec {
     /// CR 603.7c): the object it is about dies while its controller, as it
     /// last existed, is the delayed trigger's controller.
     DiesUnderYourControl,
+    /// "When target creature is put into your graveyard this turn" (a
+    /// delayed trigger, CR 603.7c; Saffi Eriksdotter): the object it is
+    /// about dies and its owner is the delayed trigger's controller (a
+    /// card goes to its owner's graveyard, CR 400.3).
+    DiesToYourGraveyard,
     /// "Whenever this creature deals damage to a creature / an opponent /
     /// a player": the damaged creature (or player) is the triggering
     /// object (player); `combat` only for combat damage.
@@ -13226,6 +13267,7 @@ impl TriggerSpec {
             TriggerSpec::Enters(_)
             | TriggerSpec::Dies(_)
             | TriggerSpec::DiesUnderYourControl
+            | TriggerSpec::DiesToYourGraveyard
             | TriggerSpec::Leaves(_)
             | TriggerSpec::ChosenLeaves
             | TriggerSpec::LeavesWithoutDying(_)
@@ -13246,7 +13288,9 @@ impl TriggerSpec {
             TriggerSpec::AttacksOrBlocks(_) => WATCH_ATTACK | WATCH_BLOCK,
             TriggerSpec::BeginningOfStep { .. }
             | TriggerSpec::AttachedControllersStep(_)
-            | TriggerSpec::ChosenPlayersStep(_) => WATCH_STEP_BEGIN,
+            | TriggerSpec::ChosenPlayersStep(_)
+            | TriggerSpec::TheirNextStep(_)
+            | TriggerSpec::ThatExtraTurnStep(_) => WATCH_STEP_BEGIN,
             TriggerSpec::Attacks(_)
             | TriggerSpec::AttacksFirstTime(_)
             | TriggerSpec::AttacksBattle(_)
@@ -17578,6 +17622,7 @@ impl CardPool {
                 ability: sac,
                 about: Recipient::Source,
                 this_turn: false,
+                watch_source: false,
             }],
         }));
         for (i, effect) in [
@@ -18377,6 +18422,7 @@ impl CardPool {
             ability: sac,
             about: Recipient::TriggeringObject,
             this_turn: false,
+            watch_source: false,
         }]));
         d.monarch = self.add(Builder::new("The Monarch", "").emblem().build());
         d.initiative = self.add(Builder::new("The Initiative", "").emblem().build());

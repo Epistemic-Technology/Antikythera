@@ -121,6 +121,11 @@ pub struct DelayedTrigger {
     /// "... for the rest of the game" (paradigm, CR 702.192a): it stays
     /// after it triggers.
     pub forever: bool,
+    /// "When this artifact leaves the battlefield this turn, destroy that
+    /// creature" (War Barge), "Exile those tokens when Mysterio leaves the
+    /// battlefield": it is about another object but its event is the
+    /// source leaving the battlefield (`Effect::Delayed::watch_source`).
+    pub watch_source: bool,
     /// The turn it was created in: "At the beginning of the end step on
     /// your next turn" (`TriggerSpec::OnNextTurn`) waits for a later turn.
     pub turn: u32,
@@ -131,6 +136,15 @@ pub struct DelayedTrigger {
     /// damage to a player this turn, ...", The Clone Saga): its filters'
     /// "chosen" when the source chose nothing of its own.
     pub chosen: Chosen,
+}
+
+/// `DelayedTrigger::turn` of a delayed trigger waiting for the extra turn
+/// at index `i` of `GameState::extra_turns` to begin
+/// (`TriggerSpec::ThatExtraTurnStep`): bound to that turn's number as it
+/// begins.
+#[must_use]
+pub fn extra_turn_anchor(i: usize) -> u32 {
+    u32::MAX - u32::try_from(i).unwrap_or(0)
 }
 
 /// How long a delayed trigger that triggers on every matching event lasts
@@ -7518,6 +7532,14 @@ impl GameState {
                 }
             });
         }
+        // "If it entered under your control" (Phelia, Exuberant Shepherd):
+        // the returned card, as the object it became.
+        if *cond == crate::card::StaticCondition::ItEnteredUnderYourControl {
+            return trigger_obj
+                .and_then(|t| self.current_object(t))
+                .and_then(|t| self.objects.get(t))
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == you);
+        }
         // "if you're the defending player": the triggering attacker's
         // (CR 506.2).
         if *cond == crate::card::StaticCondition::YouDefending {
@@ -7987,6 +8009,7 @@ impl GameState {
             | C::YouControlGreaterMv { .. }
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
+            | C::ItEnteredUnderYourControl
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {
@@ -8176,6 +8199,10 @@ impl GameState {
                         )
                     }) && self.status_ok(filter, host)
                 }),
+            C::SourceOnBattlefield => self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield),
             C::SourceModified => self.modified(
                 source,
                 |id| {

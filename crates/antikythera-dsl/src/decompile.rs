@@ -995,9 +995,9 @@ impl Decompiler<'_> {
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
-            StaticCondition::TriggerIs(_) => {
-                unreachable!("only a trigger's condition (`TrigCond::ItsStat`)")
-            }
+            // An impulse permission's "if it's an instant or sorcery spell"
+            // (a trigger's condition is `TrigCond::ItsStat`).
+            StaticCondition::TriggerIs(f) => StaticCond::CardIs(unowned(f)),
             StaticCondition::Escaped => StaticCond::Escaped,
             StaticCondition::Kicked => StaticCond::Kicked,
             StaticCondition::Bargained => StaticCond::Bargained,
@@ -1204,6 +1204,8 @@ impl Decompiler<'_> {
                     at_least: *at_least,
                 }
             }
+            StaticCondition::SourceOnBattlefield => StaticCond::StillOnBattlefield,
+            StaticCondition::ItEnteredUnderYourControl => StaticCond::EnteredUnderYourControl,
             StaticCondition::SourceIs(f) => StaticCond::Is(unowned(f)),
             StaticCondition::SourceModified => StaticCond::Modified,
             StaticCondition::SourceAttackingAlone => StaticCond::AttackingAlone,
@@ -2547,10 +2549,12 @@ impl Decompiler<'_> {
                 to,
                 colors: c,
                 indefinite,
+                in_addition,
             } => Effect::BecomeColor {
                 to: r(*to),
                 colors: colors(*c),
                 indefinite: *indefinite,
+                in_addition: *in_addition,
             },
             CoreEffect::BecomeLandType {
                 to,
@@ -2840,18 +2844,34 @@ impl Decompiler<'_> {
                 ability,
                 about,
                 this_turn,
+                watch_source,
             } => {
                 let AbilityDef::Triggered(t) = self.pool.ability(*ability) else {
                     panic!("delayed ability is not triggered");
                 };
+                // "When Merieke Ri Berit leaves the battlefield or becomes
+                // untapped".
+                let or_untapped = *watch_source
+                    && matches!(&t.trigger, TriggerSpec::Either(pair)
+                        if matches!(pair.1, TriggerSpec::BecomesUntapped(_)));
                 Effect::Delayed {
                     about: r(*about),
-                    trigger: self.trigger(&t.trigger),
+                    trigger: if or_untapped {
+                        Trigger::Leaves(crate::ast::TriggerObj::This)
+                    } else {
+                        self.trigger(&t.trigger)
+                    },
                     effects: self.sentences(&t.effects),
                     trigger_first: *this_turn,
                     this_turn: *this_turn,
                     it: false,
-                    dies_word: crate::ast::DiesWord::That,
+                    dies_word: if or_untapped {
+                        crate::ast::DiesWord::SourceOrUntapped
+                    } else if *watch_source && *this_turn {
+                        crate::ast::DiesWord::Source
+                    } else {
+                        crate::ast::DiesWord::That
+                    },
                     closed: false,
                     own_targets: None,
                 }
@@ -3754,6 +3774,8 @@ impl Decompiler<'_> {
             },
             TriggerSpec::AttachedControllersStep(step) => Trigger::AttachedStep(*step),
             TriggerSpec::ChosenPlayersStep(step) => Trigger::ChosenStep(*step),
+            TriggerSpec::TheirNextStep(step) => Trigger::TheirNextStep(*step),
+            TriggerSpec::ThatExtraTurnStep(step) => Trigger::ThatTurnsStep(*step),
             TriggerSpec::State(i) => Trigger::State(self.static_cond(self.pool.condition(*i))),
             TriggerSpec::Attacks(o) => Trigger::Attacks(self.trigger_obj(o)),
             TriggerSpec::AttacksFirstTime(o) => Trigger::AttacksFirstTime(self.trigger_obj(o)),
@@ -3915,6 +3937,7 @@ impl Decompiler<'_> {
                 Trigger::DealsDamageAtLeast(self.trigger_obj(o), *n)
             }
             TriggerSpec::DiesUnderYourControl => Trigger::DiesUnderYourControl,
+            TriggerSpec::DiesToYourGraveyard => Trigger::DiesToYourGraveyard,
             TriggerSpec::DealtCombatDamage(o) => Trigger::DealtCombatDamage(self.trigger_obj(o)),
             TriggerSpec::DealsDamage { what, to, combat } => Trigger::DealsDamage {
                 obj: self.trigger_obj(what),

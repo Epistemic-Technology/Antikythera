@@ -403,15 +403,22 @@ impl GameState {
                 if pe.rider.your_turn && self.active_player != p {
                     continue;
                 }
+                // "During your next turn, you may play that card.".
+                if pe.until == crate::card::PlayUntil::DuringYourNextTurn
+                    && (self.active_player != p || pe.own_ends != 1)
+                {
+                    continue;
+                }
                 // "During any turn you put a lore counter on this Saga".
                 if pe.until == crate::card::PlayUntil::LoreCounterTurns
                     && !self.lore_put_this_turn.contains(&pe.source)
                 {
                     continue;
                 }
-                // "you may play it if you control a Kavu": judged now.
+                // "you may play it if you control a Kavu": judged now; "if
+                // it's an instant or sorcery spell" is about the card.
                 if let Some(c) = pe.cond
-                    && !self.condition_for(self.pool.condition(c), p, pe.source, None)
+                    && !self.condition_for(self.pool.condition(c), p, pe.source, Some(pe.card))
                 {
                     continue;
                 }
@@ -16040,6 +16047,7 @@ impl GameState {
             },
             this_turn: false,
             forever: false,
+            watch_source: false,
             turn: self.turn_number,
             until: crate::state::DelayedUntil::ThisTurn,
             chosen: crate::state::Chosen::None,
@@ -16146,6 +16154,7 @@ impl GameState {
             },
             this_turn: false,
             forever: true,
+            watch_source: false,
             turn: self.turn_number,
             until: crate::state::DelayedUntil::ThisTurn,
             chosen: crate::state::Chosen::None,
@@ -20158,6 +20167,13 @@ impl GameState {
             }
             Effect::ExileTop { who, count, face } => {
                 let n = self.eval_num(*count, ctx);
+                // "Exile the top card of your library face down and look at
+                // it. ... put the exiled card into your hand." (Ugin, the
+                // Ineffable; CR 607.2a): linked to a permanent that refers
+                // to it.
+                let link = self.objects.get(ctx.source).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
+                });
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         for _ in 0..n {
@@ -20166,6 +20182,10 @@ impl GameState {
                             };
                             let new = self.move_object(top, Zone::Exile, true);
                             self.turn_face_down_in_exile(new, *face, ctx.controller);
+                            if link && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
+                            {
+                                self.link_exile(ctx.source, new, false);
+                            }
                             ctx.created = Some(new);
                         }
                     }
@@ -23371,20 +23391,21 @@ impl GameState {
                 to,
                 colors,
                 indefinite,
+                in_addition,
             } => {
                 let duration = if *indefinite {
                     Duration::Permanent
                 } else {
                     Duration::UntilEndOfTurn
                 };
+                let m = if *in_addition {
+                    Modification::AddColors(*colors)
+                } else {
+                    Modification::SetColors(*colors)
+                };
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::SetColors(*colors)],
-                            duration,
-                        );
+                        self.effect_on(ctx, id, smallvec::smallvec![m.clone()], duration);
                     }
                 }
             }
@@ -24926,6 +24947,7 @@ impl GameState {
                         },
                         this_turn: false,
                         forever: false,
+                        watch_source: false,
                         turn: self.turn_number,
                         until: crate::state::DelayedUntil::ThisTurn,
                         chosen: crate::state::Chosen::None,
@@ -24936,6 +24958,7 @@ impl GameState {
                 ability,
                 about,
                 this_turn,
+                watch_source,
             } => {
                 let def = self
                     .objects
@@ -25000,6 +25023,20 @@ impl GameState {
                 } else {
                     0
                 };
+                // "At the beginning of that turn's end step" (Chance for
+                // Glory): waits for the extra turn this resolution created
+                // last to begin.
+                let turn = match self.pool.ability(*ability) {
+                    AbilityDef::Triggered(t)
+                        if matches!(t.trigger, crate::card::TriggerSpec::ThatExtraTurnStep(_)) =>
+                    {
+                        match self.extra_turns.len() {
+                            0 => 0,
+                            n => crate::state::extra_turn_anchor(n - 1),
+                        }
+                    }
+                    _ => self.turn_number,
+                };
                 // A delayed triggered mana ability (High Tide) is looked
                 // for as permanents are tapped for mana until the turn ends.
                 let mana = *this_turn
@@ -25028,7 +25065,8 @@ impl GameState {
                                 },
                                 this_turn: *this_turn,
                                 forever: false,
-                                turn: self.turn_number,
+                                watch_source: false,
+                                turn,
                                 until,
                                 chosen: ctx.chosen,
                             });
@@ -25063,7 +25101,8 @@ impl GameState {
                         },
                         this_turn: *this_turn,
                         forever: false,
-                        turn: self.turn_number,
+                        watch_source: *watch_source,
+                        turn,
                         until,
                         chosen: ctx.chosen,
                     });
@@ -27589,6 +27628,7 @@ impl GameState {
                         ability: self.pool.builtin(crate::card::Builtin::EarthbendReturn),
                         about: *to,
                         this_turn: false,
+                        watch_source: false,
                     },
                 ];
                 for e in &effects {
@@ -28195,8 +28235,16 @@ impl GameState {
                     None => p,
                 };
                 // "Until the end of your next turn": through this turn too
-                // when it's already the controller's.
-                let own_ends = if self.active_player == p { 2 } else { 1 };
+                // when it's already the controller's. "Until your next
+                // turn" (Nivix, Aerie of the Firemind): the player whose
+                // turn ends it.
+                let own_ends = if *until == crate::card::PlayUntil::UntilYourNextTurn {
+                    u8::try_from(p.index()).unwrap_or(0)
+                } else if self.active_player == p {
+                    2
+                } else {
+                    1
+                };
                 let n = self.eval_num(*count, ctx) as usize;
                 let looked = if *dig > 0 { usize::from(*dig) } else { n };
                 let mut top: Vec<ObjId> = self

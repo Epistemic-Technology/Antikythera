@@ -2513,6 +2513,7 @@ impl GameState {
                                 },
                                 this_turn: false,
                                 forever: false,
+                                watch_source: false,
                                 turn: self.turn_number,
                                 until: crate::state::DelayedUntil::ThisTurn,
                                 chosen: crate::state::Chosen::None,
@@ -4478,6 +4479,21 @@ impl GameState {
             if let Some(i) = banned {
                 self.no_powerup_extra.swap_remove(i);
             }
+            // "At the beginning of that turn's end step" (Chance for
+            // Glory): bound to this turn's number.
+            if !self.delayed_triggers.is_empty() {
+                let anchor = crate::state::extra_turn_anchor(at);
+                let now = if self.player(p).lost.is_none() {
+                    self.turn_number
+                } else {
+                    0
+                };
+                for dt in &mut self.delayed_triggers {
+                    if dt.turn == anchor {
+                        dt.turn = now;
+                    }
+                }
+            }
             if self.player(p).lost.is_none() {
                 self.no_powerup_turn = banned.is_some();
                 self.player_mut(p).began_extra_turn = true;
@@ -4879,7 +4895,8 @@ impl GameState {
                         }
                         match pe.until {
                             crate::card::PlayUntil::ThisTurn => false,
-                            crate::card::PlayUntil::EndOfYourNextTurn => {
+                            crate::card::PlayUntil::EndOfYourNextTurn
+                            | crate::card::PlayUntil::DuringYourNextTurn => {
                                 if pe.player == active {
                                     pe.own_ends = pe.own_ends.saturating_sub(1);
                                 }
@@ -4937,6 +4954,23 @@ impl GameState {
                     },
                 };
                 if self.players[next.index()].skip_turns > 0 {
+                    // CR 500.11: a skipped extra turn's "that turn's end
+                    // step" never comes.
+                    if self.extra_turn_now {
+                        let now = self.turn_number;
+                        let pool = &self.pool;
+                        for dt in &mut self.delayed_triggers {
+                            if dt.turn == now
+                                && matches!(
+                                    pool.ability(dt.ability.ability),
+                                    crate::card::AbilityDef::Triggered(t)
+                                        if matches!(t.trigger, crate::card::TriggerSpec::ThatExtraTurnStep(_))
+                                )
+                            {
+                                dt.turn = 0;
+                            }
+                        }
+                    }
                     self.players[next.index()].skip_turns -= 1;
                     current = next;
                     continue;

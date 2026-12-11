@@ -5443,6 +5443,18 @@ pub enum StaticCond {
     /// named, "Jor Kadeen's power is 4 or greater" (after "it" names it
     /// in the sentence before). Wording only.
     IsNamed(Filter),
+    /// `this still on battlefield`: "if Shirei is still on the
+    /// battlefield" (Shirei, Shizo's Caretaker): the source, the same
+    /// object (CR 400.7), is on the battlefield.
+    StillOnBattlefield,
+    /// `it entered under your control`: "If it entered under your
+    /// control" after a delayed return (Phelia, Exuberant Shepherd).
+    EnteredUnderYourControl,
+    /// `card is instant or sorcery`, an impulse permission's own
+    /// condition: "you may cast it if it's an instant or sorcery spell"
+    /// (Nivix, Aerie of the Firemind): the exiled card matches, judged
+    /// whenever it could be cast.
+    CardIs(Filter),
     /// `this isnt token`: "it isn't a token" (Sphinx of False
     /// Conclusions); `this is nontoken` prints "it's not a token".
     IsntToken,
@@ -6197,6 +6209,12 @@ pub enum IfWording {
     /// `<clause> unless <condition>`: "<Effect> unless <condition>." (the
     /// effect happens only if the condition doesn't hold).
     Unless,
+    /// `when resolution 3, <sentence>`: "When this ability resolves for
+    /// the third time this turn, Gimli fights up to one target creature
+    /// you don't control." (Gimli, Mournful Avenger): a reflexive trigger
+    /// (CR 603.12, its own targets) on the `NthResolution` condition; the
+    /// one sentence is a `WhenYouDo`.
+    Reflexive,
 }
 
 /// How clauses of one sentence connect: "A and B", "A, then B".
@@ -6565,6 +6583,14 @@ pub enum Trigger {
     /// `at beginning of chosen player's upkeep`: "At the beginning of the
     /// chosen player's upkeep" (The Rack).
     ChosenStep(Step),
+    /// `at beginning of their next upkeep`: "at the beginning of their
+    /// next upkeep" in a delayed trigger (Phytotitan): the step of the
+    /// owner of the object it is about.
+    TheirNextStep(Step),
+    /// `at beginning of that turn's end step`: "At the beginning of that
+    /// turn's end step" after "Take an extra turn after this one."
+    /// (Chance for Glory): the extra turn's.
+    ThatTurnsStep(Step),
     Attacks(TriggerObj),
     /// "Whenever a creature you control attacks alone".
     AttacksAlone(TriggerObj),
@@ -6858,6 +6884,10 @@ pub enum Trigger {
     /// `when that creature dies under your control this turn` (a delayed
     /// trigger about an object).
     DiesUnderYourControl,
+    /// `when that creature is put into your graveyard this turn` (a
+    /// delayed trigger about an object it owns being yours: Saffi
+    /// Eriksdotter).
+    DiesToYourGraveyard,
     /// `whenever this is dealt combat damage`.
     DealtCombatDamage(TriggerObj),
     /// `whenever this deals damage to creature`, `... to player`, `... to
@@ -8009,6 +8039,21 @@ pub enum DiesWord {
     /// with the chosen name for the first time this turn" (Medomai's
     /// Prophecy): `when next you cast` in other words (CR 603.7c).
     FirstTime,
+    /// `delayed target 1: when this leaves the battlefield this turn, ...`:
+    /// "When this artifact leaves the battlefield this turn, destroy that
+    /// creature." (War Barge): about the target, triggered by the source
+    /// leaving (`watch_source`).
+    Source,
+    /// `delayed target 1: when this leaves the battlefield or becomes
+    /// untapped, ...`: "When Merieke Ri Berit leaves the battlefield or
+    /// becomes untapped, destroy that creature." (no duration): about the
+    /// target, triggered once by the source leaving or untapping.
+    SourceOrUntapped,
+    /// `delayed that token: when that token leaves the battlefield, ...`,
+    /// `... when that token dies`: with no duration, the object it is
+    /// about leaving or dying (Ugin, the Ineffable; Tatsumasa, the
+    /// Dragon's Fang), once (CR 603.7c).
+    About,
 }
 
 /// How "can't be regenerated" names what was destroyed.
@@ -9589,6 +9634,10 @@ pub enum Effect {
         colors: Vec<Color>,
         /// `indefinitely`: no duration.
         indefinite: bool,
+        /// `target permanent becomes blue in addition`: "becomes blue in
+        /// addition to its other colors until end of turn" (Indigo
+        /// Faerie).
+        in_addition: bool,
     },
     /// `target land becomes Island` (until end of turn); `target land
     /// becomes Forest indefinitely`, with no duration.

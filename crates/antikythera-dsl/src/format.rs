@@ -2003,6 +2003,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                     antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                    antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                 },
                 rider_text(rider.as_ref()),
             ),
@@ -2049,6 +2050,7 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
                         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                        antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                     }
                 );
                 if *first {
@@ -2341,6 +2343,7 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
                         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+                        antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                     }
                 );
                 if *this_creature {
@@ -3228,11 +3231,18 @@ impl Fmt {
                 what,
                 put: true,
                 owner_hand,
+                your_hand,
                 ..
             } => format!(
                 "put {} into {}hand",
                 self.recipients(what, t),
-                if *owner_hand { "owner's " } else { "" }
+                if *owner_hand {
+                    "owner's "
+                } else if *your_hand {
+                    "your "
+                } else {
+                    ""
+                }
             ),
             Effect::ReturnToHand {
                 what,
@@ -5527,13 +5537,14 @@ impl Fmt {
                 to,
                 colors,
                 indefinite,
+                in_addition,
             } => {
                 let c: Vec<String> = colors
                     .iter()
                     .map(|c| format!("{c:?}").to_lowercase())
                     .collect();
                 format!(
-                    "{} becomes {}{}",
+                    "{} becomes {}{}{}",
                     self.recipient(*to, t),
                     if c.is_empty() {
                         "colorless".to_string()
@@ -5542,6 +5553,7 @@ impl Fmt {
                     } else {
                         c.join(" and ")
                     },
+                    if *in_addition { " in addition" } else { "" },
                     if *indefinite { " indefinitely" } else { "" }
                 )
             }
@@ -5920,6 +5932,17 @@ impl Fmt {
             }
             Effect::IfCondition(c, inner, crate::ast::IfWording::Unless) => {
                 format!("{} unless {}", self.line(inner, t), static_cond(c))
+            }
+            Effect::IfCondition(
+                StaticCond::NthResolution { n, .. },
+                inner,
+                crate::ast::IfWording::Reflexive,
+            ) => {
+                let body = self.line(inner, t);
+                format!(
+                    "when resolution {n}, {}",
+                    body.strip_prefix("when you do, ").unwrap_or(&body)
+                )
             }
             Effect::IfCondition(c, inner, also) => format!(
                 "if {}, {}{}",
@@ -6611,9 +6634,25 @@ impl Fmt {
                 closed,
                 ..
             } => {
+                let noun = if *about == Recipient::CreatedObject {
+                    "token"
+                } else {
+                    "creature"
+                };
                 let about = self.recipient(*about, t);
                 let body = self.line(effects, t);
-                let trig = if *dies_word == crate::ast::DiesWord::FirstTime {
+                let event = if matches!(trigger, Trigger::Dies(_)) {
+                    "dies"
+                } else {
+                    "leaves the battlefield"
+                };
+                let trig = if *dies_word == crate::ast::DiesWord::Source {
+                    "when this leaves the battlefield this turn".to_string()
+                } else if *dies_word == crate::ast::DiesWord::SourceOrUntapped {
+                    "when this leaves the battlefield or becomes untapped".to_string()
+                } else if *dies_word == crate::ast::DiesWord::About {
+                    format!("when that {noun} {event}")
+                } else if *dies_word == crate::ast::DiesWord::FirstTime {
                     let t = trigger_text(trigger, true).replacen(
                         "when next you cast ",
                         "when first you cast ",
@@ -6896,6 +6935,7 @@ fn play_until_text(until: antikythera_core::card::PlayUntil) -> &'static str {
         antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
         antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
+        antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
     }
 }
 
@@ -9668,6 +9708,8 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::OnNextTurn(_)
             | Trigger::AttachedStep(_)
             | Trigger::ChosenStep(_)
+            | Trigger::TheirNextStep(_)
+            | Trigger::ThatTurnsStep(_)
             | Trigger::State(_)
             | Trigger::EveryStep(_)
             | Trigger::EachOfYourPostcombatMain
@@ -10210,6 +10252,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let tail = if *step == Step::End { " step" } else { "" };
             format!("at beginning of chosen player's {}{tail}", step_name(*step))
         }
+        Trigger::ThatTurnsStep(step) => {
+            let tail = if *step == Step::End { " step" } else { "" };
+            format!("at beginning of that turn's {}{tail}", step_name(*step))
+        }
+        Trigger::TheirNextStep(step) => {
+            let tail = if *step == Step::End { " step" } else { "" };
+            format!("at beginning of their next {}{tail}", step_name(*step))
+        }
         Trigger::Attacks(o) => format!("whenever {} attacks", trigger_obj(o)),
         Trigger::AttacksFirstTime(o) => format!(
             "whenever {} attacks for the first time each turn",
@@ -10529,7 +10579,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OpponentDealtAtLeast { this: false, n } => {
             format!("whenever an opponent is dealt {n} or more damage by a single source")
         }
-        Trigger::DiesUnderYourControl => this_turn_trigger(t).to_string(),
+        Trigger::DiesUnderYourControl | Trigger::DiesToYourGraveyard => {
+            this_turn_trigger(t).to_string()
+        }
         Trigger::DealtCombatDamage(o) => {
             format!("whenever {} is dealt combat damage", trigger_obj(o))
         }
@@ -12163,6 +12215,10 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::CreaturesDied {
             who: antikythera_core::card::TurnWho::You,
+            n,
+        } if *n > 1 => format!("{n} creatures died under your control this turn"),
+        StaticCond::CreaturesDied {
+            who: antikythera_core::card::TurnWho::You,
             ..
         } => "creature died under your control this turn".to_string(),
         StaticCond::CreaturesDied {
@@ -12389,6 +12445,9 @@ fn static_cond(c: &StaticCond) -> String {
         } => format!("opponent controls {at_least} {}", filter(fl)),
         StaticCond::Is(fl) => format!("this is {}", filter(fl)),
         StaticCond::IsNamed(fl) => format!("this named is {}", filter(fl)),
+        StaticCond::StillOnBattlefield => "this still on battlefield".to_string(),
+        StaticCond::EnteredUnderYourControl => "it entered under your control".to_string(),
+        StaticCond::CardIs(fl) => format!("card is {}", filter(fl)),
         StaticCond::IsNoun(n, fl) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],
@@ -15288,6 +15347,7 @@ pub(crate) fn about_that_creature(t: &Trigger) -> bool {
         Trigger::Dies(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::DiesUnderYourControl
+            | Trigger::DiesToYourGraveyard
             | Trigger::LosesControl(TriggerObj::This)
     )
 }
@@ -15296,6 +15356,7 @@ pub(crate) fn this_turn_trigger(t: &Trigger) -> &'static str {
     match t {
         Trigger::Leaves(_) => "when that creature leaves the battlefield this turn",
         Trigger::DiesUnderYourControl => "when that creature dies under your control this turn",
+        Trigger::DiesToYourGraveyard => "when that creature is put into your graveyard this turn",
         Trigger::LosesControl(_) => "when you lose control of that creature this turn",
         _ => "when that creature dies this turn",
     }
