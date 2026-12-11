@@ -244,6 +244,10 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         flash_if_named: false,
         flash_if_long: false,
         flash_label: None,
+        keywords_if: def
+            .keywords_if
+            .map(|(k, c)| (keywords(k), d.static_cond(pool.condition(c)))),
+        keywords_if_label: None,
         cast_only_label: None,
         flash_cleanup: def.flash_cleanup,
         opponent_discard_enters: def.opponent_discard_enters,
@@ -1867,6 +1871,7 @@ impl Decompiler<'_> {
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
             CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
+            CoreEffect::SpellBloodthirst { n, .. } => Effect::SpellBloodthirst(*n),
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
                 what: r(*what),
                 keywords: keywords(*k),
@@ -2960,6 +2965,16 @@ impl Decompiler<'_> {
                 or: r(*or),
             },
             CoreEffect::ManifestDread => Effect::ManifestDread,
+            // "can't be blocked by creatures of that color" (Sungold
+            // Sentinel); otherwise Mondo Gecko's.
+            CoreEffect::HexproofFromChosen { to, abilities }
+                if matches!(self.pool.ability(abilities[0]), AbilityDef::BlockRule(_)) =>
+            {
+                Effect::HexproofFromChosenColor {
+                    to: r(*to),
+                    unblockable: true,
+                }
+            }
             CoreEffect::HexproofFromChosen { to, .. } => Effect::ColorOfChoiceHexproof { to: r(*to) },
             CoreEffect::ProtectionFromTypeOfChoice { to, .. } => Effect::OfChoice {
                 to: r(*to),
@@ -4418,6 +4433,7 @@ impl Decompiler<'_> {
             Modification::SetColors(c) => Mod::SetColors(colors(*c)),
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
+            Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
                 Mod::AddKeywords(keywords(*k))
             }
@@ -4875,6 +4891,9 @@ impl Decompiler<'_> {
                         || g.keywords.contains(antikythera_core::card::Keyword::Wither),
                     conspire: g.conspire,
                     casualty: g.casualty,
+                    ripple: g.ripple,
+                    replicate: g.replicate,
+                    first: c.first,
                     joined: false,
                     cards_own: false,
                 }

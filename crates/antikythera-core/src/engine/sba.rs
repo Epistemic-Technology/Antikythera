@@ -256,6 +256,22 @@ impl GameState {
                 {
                     unattach.push(id);
                 }
+                // CR 301.6, 704.5n: a Fortification attached to anything
+                // but a land becomes unattached.
+                if enchant.is_none()
+                    && !def.is_equipment()
+                    && let Some(t) = o.attached_to
+                    && chars
+                        .get(id, o)
+                        .is_some_and(|c| c.has_subtype(Subtype::FORTIFICATION))
+                    && !self
+                        .objects
+                        .get(t)
+                        .and_then(|h| chars.get(t, h))
+                        .is_some_and(|c| c.is_land())
+                {
+                    unattach.push(id);
+                }
                 let Some(c) = chars.get(id, o) else {
                     continue;
                 };

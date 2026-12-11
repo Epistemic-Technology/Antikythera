@@ -6591,8 +6591,16 @@ impl GameState {
         // it this turn (the spell being cast isn't cast until its costs
         // are paid, CR 601.2i); each judged as it was cast
         // (`casts_this_turn`).
+        //
+        // "The first spell you cast each turn has cascade" (Maelstrom
+        // Nexus) is judged after the spell was cast: its own record isn't
+        // one before it.
         let first_ok = !cc.first
-            || !self.casts_this_turn().any(|s| {
+            || !(0..self.cast_this_turn.len()).any(|i| {
+                if self.cast_this_turn[i].spell == id {
+                    return false;
+                }
+                let s = self.cast_seen(i);
                 s.caster == p
                     && spells.matches_characteristics(&s.chars)
                     && cc
@@ -8231,9 +8239,10 @@ impl GameState {
     pub(super) fn replicate_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = &def.replicate else {
+        let Some(c) = self.replicate_cost(spell) else {
             return 0;
         };
+        let c = &c;
         if o.cast.flashback() {
             return 0;
         }
@@ -8253,6 +8262,23 @@ impl GameState {
             n += 1;
         }
         n
+    }
+
+    /// The replicate cost of `spell` being cast (CR 702.56a): its own, or
+    /// its mana cost when a static ability gives it replicate ("The
+    /// replicate cost is equal to its mana cost.", Djinn Illuminatus).
+    pub(super) fn replicate_cost(&self, spell: ObjId) -> Option<crate::mana::ManaCost> {
+        let o = self.objects.get(spell)?;
+        let def = self.pool.get(o.def);
+        if let Some(c) = &def.replicate {
+            return Some(c.clone());
+        }
+        if self.cost_change_sources == 0 {
+            return None;
+        }
+        let mut granted = false;
+        self.for_spell_grants(o.controller, def, spell, |g| granted |= g.replicate);
+        granted.then(|| def.mana_cost.clone())
     }
 
     /// The mana a spell being cast costs with X fixed: its mana cost (or
@@ -8286,8 +8312,11 @@ impl GameState {
             }
         }
         // CR 702.56a: the replicate cost, once for each time it was paid.
-        if let Some(r) = &def.replicate {
-            for _ in 0..self.objects[spell].cast.replicated() {
+        let times = self.objects[spell].cast.replicated();
+        if times > 0
+            && let Some(r) = &self.replicate_cost(spell)
+        {
+            for _ in 0..times {
                 req.add(&r.requirements(0));
             }
         }
@@ -8718,7 +8747,14 @@ impl GameState {
             return;
         };
         let d = self.pool.get(def);
-        let (n, name) = (d.ripple, d.name.clone());
+        // A granted ripple ("Spells you cast have ripple 4.") carries its N
+        // in the trigger.
+        let n = if ctx.trigger_amount > 0 {
+            u8::try_from(ctx.trigger_amount).unwrap_or(u8::MAX)
+        } else {
+            d.ripple
+        };
+        let name = d.name.clone();
         let mut revealed = Vec::new();
         for _ in 0..n {
             let Some(top) = self.player(p).library.last().copied() else {
@@ -14758,14 +14794,43 @@ impl GameState {
             def: def_ref,
             targets,
         });
-        // CR 702.60a: ripple triggers as the spell is cast.
+        // CR 702.60a: ripple triggers as the spell is cast; CR 702.60b:
+        // each instance (its own, and each given one: "Spells you cast
+        // have ripple 4.") triggers separately.
         if def.ripple > 0 {
             let ability = self.pool.builtin(crate::card::Builtin::Ripple);
             self.queue_builtin(caster, ability, spell, def_ref);
         }
+        if self.cost_change_sources > 0 {
+            let mut granted: SmallVec<[u8; 2]> = SmallVec::new();
+            self.for_spell_grants(caster, def, spell, |g| {
+                if g.ripple > 0 {
+                    granted.push(g.ripple);
+                }
+            });
+            if !granted.is_empty() {
+                let ability = self.pool.builtin(crate::card::Builtin::Ripple);
+                for n in granted {
+                    self.queue_builtin(caster, ability, spell, def_ref);
+                    if let Some(t) = self.pending_triggers.last_mut() {
+                        t.ability.trigger_amount = u32::from(n);
+                    }
+                }
+            }
+        }
         // CR 702.85a: cascade triggers as the spell is cast (its own, or
         // given: "Instant and sorcery spells you cast have cascade").
-        let (keywords, storm) = self.spell_keywords(caster, def, spell);
+        let (mut keywords, storm) = self.spell_keywords(caster, def, spell);
+        // "If this spell was kicked, it has split second.", "This spell
+        // has cascade as long as ...": judged as it became cast; kept for
+        // as long as it is on the stack (`spell_gains`).
+        if let Some((kw, cond)) = def.keywords_if {
+            let c = self.pool.condition(cond).clone();
+            if self.condition_for(&c, caster, spell, None) {
+                keywords = keywords.union(kw);
+                self.spell_gains.push((spell, kw));
+            }
+        }
         if keywords.contains(Keyword::Cascade) {
             let ability = self.pool.builtin(crate::card::Builtin::Cascade);
             self.queue_builtin(caster, ability, spell, def_ref);
@@ -14781,6 +14846,15 @@ impl GameState {
         });
         if storm {
             copies += self.cast_this_turn.len().saturating_sub(1);
+        }
+        // CR 702.69a: gravestorm copies it once for each permanent put
+        // into a graveyard from the battlefield this turn, as it last
+        // existed, whoever controlled it (`TurnEvent::ToGraveyard`).
+        if def.gravestorm {
+            let n = self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]
+                .iter()
+                .fold(0u32, |a, n| a.saturating_add(*n));
+            copies += n as usize;
         }
         if copies > 0 {
             let ability = self.pool.builtin(crate::card::Builtin::Conspire);
@@ -15271,6 +15345,27 @@ impl GameState {
                         .sum::<u32>();
                     self.spell_counters.retain(|(s, _)| *s != spell);
                     n
+                };
+                // A gained bloodthirst (CR 702.54a): if an opponent was
+                // dealt damage this turn as it enters.
+                let extra = if self.spell_bloodthirst.is_empty() {
+                    extra
+                } else {
+                    let n = self
+                        .spell_bloodthirst
+                        .iter()
+                        .filter(|(s, _)| *s == spell)
+                        .map(|(_, n)| *n)
+                        .sum::<u32>();
+                    self.spell_bloodthirst.retain(|(s, _)| *s != spell);
+                    let damaged = n > 0 && {
+                        let c = crate::card::StaticCondition::happened(
+                            crate::card::TurnEvent::Damaged,
+                            crate::card::TurnWho::Opponent,
+                        );
+                        self.condition_now(&c, obj.controller, spell)
+                    };
+                    if damaged { extra + n } else { extra }
                 };
                 let with_extra = |e: super::replace::Enter| {
                     if extra > 0 {
@@ -17626,6 +17721,9 @@ impl GameState {
             (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
                 && self.is_legal_attachment(TargetSpec::Creature, host)
                 && self.can_be_equipped(host)
+        } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
+            // CR 301.6: a Fortification attaches only to a land.
+            !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())
         } else {
             false
         };
@@ -21285,6 +21383,15 @@ impl GameState {
                             o.marks |= crate::state::OBJ_REBOUND;
                         }
                         self.spell_gains.push((id, *keywords));
+                    }
+                }
+            }
+            Effect::SpellBloodthirst { what, n } => {
+                for t in self.recipients(ctx, *what) {
+                    if let Target::Object(id) = t
+                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
+                    {
+                        self.spell_bloodthirst.push((id, *n));
                     }
                 }
             }

@@ -1643,6 +1643,12 @@ fn live_parts(
             Modification::ChosenColor => chosen
                 .color()
                 .map(|c| Modification::SetColors(crate::mana::ColorSet::of([c]))),
+            Modification::ProtectionFromChosenParity(a) => match chosen {
+                crate::state::Chosen::Parity(odd) => {
+                    Some(Modification::AddAbility(a[usize::from(odd)]))
+                }
+                _ => None,
+            },
             Modification::ProtectionFromChosen => chosen.color().map(|c| {
                 Modification::AddKeywords(crate::card::KeywordSet::of([
                     crate::card::Keyword::protection_from(c),
@@ -2666,6 +2672,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ChosenColor
         | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
+        | Modification::ProtectionFromChosenParity(_)
         | Modification::ChosenLandType
         | Modification::AddChosenType
         // Off the battlefield only (`GameState::add_zone_types`).

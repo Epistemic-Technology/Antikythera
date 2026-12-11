@@ -2409,7 +2409,15 @@ impl Runner {
             .combat
             .as_ref()
             .map(|c| match c.attacker(attacker) {
-                Some(at) => at.blockers.to_vec(),
+                // The planeswalker it attacks too (trample over
+                // planeswalkers, CR 702.19c).
+                Some(at) => {
+                    let mut v = at.blockers.to_vec();
+                    if let Target::Object(pw) = at.attacking {
+                        v.push(pw);
+                    }
+                    v
+                }
                 None => c
                     .attackers
                     .iter()

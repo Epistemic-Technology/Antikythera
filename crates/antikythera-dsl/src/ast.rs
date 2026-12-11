@@ -467,6 +467,14 @@ pub struct Card {
     /// instant and/or sorcery cards in your graveyard, you may cast this
     /// spell as though it had flash.", Swift Reckoning; wording only).
     pub flash_label: Option<String>,
+    /// `spell has split second if kicked`: "If this spell was kicked, it
+    /// has split second." (Molten Disaster); `spell has cascade as long as
+    /// <condition>`: "This spell has cascade as long as ..." (Bloodbraid
+    /// Marauder). Judged once, as the spell becomes cast
+    /// (`CardDef::keywords_if`); the wording follows the condition.
+    pub keywords_if: Option<(Vec<Keyword>, StaticCond)>,
+    /// `label "Delirium" spell has ...`: the ability word before it.
+    pub keywords_if_label: Option<String>,
     /// `label "From the Future" cast only not early turn`: the ability
     /// word before the casting restriction ("From the Future — You can't
     /// cast Spider-Man 2099 during ...", wording only).
@@ -586,6 +594,8 @@ impl Card {
             flash_if_named: false,
             flash_if_long: false,
             flash_label: None,
+            keywords_if: None,
+            keywords_if_label: None,
             cast_only_label: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
@@ -3233,6 +3243,16 @@ pub enum Ability {
         conspire: bool,
         /// `... have casualty 1` (CR 702.153); 0 for none.
         casualty: u8,
+        /// `... have ripple 4` (CR 702.60): "Spells you cast have ripple
+        /// 4." (Thrumming Stone); 0 for none.
+        ripple: u8,
+        /// `... have replicate`: "... has replicate. The replicate cost is
+        /// equal to its mana cost." (Djinn Illuminatus, CR 702.56).
+        replicate: bool,
+        /// `spells first you cast have cascade`: "The first spell you cast
+        /// each turn has cascade." (Maelstrom Nexus): only a spell its
+        /// caster cast no other matching spell before this turn.
+        first: bool,
         /// `spells Lesson you control have lifelink joined` after `static
         /// Noble creature you control: has lifelink`: one sentence, "Noble
         /// creatures you control and Lesson spells you control have
@@ -4028,6 +4048,10 @@ pub enum Mechanic {
     /// X is the number of attacking creatures." (Fumiko the Lowblood; CR
     /// 702.45a): X as the bushido ability resolves.
     BushidoX(Num),
+    /// `soulshift count ...`: "Kodama of the Center Tree has soulshift X,
+    /// where X is the number of Spirits you control." (CR 702.46; X
+    /// counted as the trigger's target is chosen).
+    SoulshiftX(Num),
     /// `bloodthirst x`: "Bloodthirst X" (CR 702.54c): it enters with X
     /// +1/+1 counters, X the damage dealt to your opponents this turn.
     BloodthirstX,
@@ -4336,6 +4360,8 @@ pub enum Mechanic {
     /// `storm` (CR 702.40): "When you cast this spell, copy it for each
     /// spell cast before it this turn."
     Storm,
+    /// `gravestorm` (CR 702.69).
+    Gravestorm,
     /// `awaken 3 {5}{B}` (CR 702.113): "Awaken 3—{5}{B}", an alternative
     /// cost; cast for it, also N +1/+1 counters on target land you
     /// control, which becomes a 0/0 Elemental creature with haste.
@@ -7481,6 +7507,10 @@ pub enum Mod {
     ChosenColor,
     /// `has protection from chosen color`.
     ProtectionFromChosen,
+    /// `has protection from chosen quality`: "has protection from each
+    /// mana value of the chosen quality" (Lavabrink Venturer, after `as
+    /// this enters choose odd or even`).
+    ProtectionFromChosenQuality,
     /// `has all activated abilities of [all|each] <count>`: "has all
     /// activated abilities of all Elf cards in your graveyard" (layer 6):
     /// those of the objects the count counts (permanents, cards in a
@@ -8481,6 +8511,9 @@ pub enum Effect {
     /// `next spell can't be countered`: "the next spell you cast this turn
     /// can't be countered".
     NextSpellUncounterable,
+    /// `that spell gains bloodthirst 3`: "it gains bloodthirst 3"
+    /// (Bloodlord of Vaasgoth, CR 702.54), the cast trigger's spell.
+    SpellBloodthirst(u32),
     /// `that spell gains deathtouch and lifelink`: "That spell gains
     /// deathtouch and lifelink." (the triggering spell, while it is on the
     /// stack).
@@ -10402,6 +10435,16 @@ pub enum Effect {
     /// up without paying a cost (CR 708.8).
     TurnFaceUpChosen {
         filter: Filter,
+    },
+    /// `this gains hexproof from chosen color until end of turn`, `... and
+    /// can't be blocked by chosen color creature this turn`: "This
+    /// creature gains hexproof from that color until end of turn and
+    /// can't be blocked by creatures of that color this turn." (Sungold
+    /// Sentinel, after `choose color`): the color chosen as the ability
+    /// resolves (CR 608.2d).
+    HexproofFromChosenColor {
+        to: Recipient,
+        unblockable: bool,
     },
     /// `this becomes color of choice and gains hexproof from that color`:
     /// "Until end of turn, Mondo Gecko becomes the color of your choice

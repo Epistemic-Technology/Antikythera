@@ -1380,6 +1380,9 @@ impl Compiler<'_> {
                 Ability::Mechanic(Mechanic::Storm) => {
                     b = b.storm();
                 }
+                Ability::Mechanic(Mechanic::Gravestorm) => {
+                    b = b.gravestorm();
+                }
                 Ability::Mechanic(Mechanic::Multikicker(c)) => {
                     b = b.multikicker(c.clone());
                 }
@@ -1703,6 +1706,13 @@ impl Compiler<'_> {
                 self.static_cond(c)
             };
             b = b.flash_if(self.pool.intern_condition(c));
+        }
+        if let Some((ks, c)) = &card.keywords_if {
+            let c = self.static_cond(c);
+            b = b.keywords_if(
+                KeywordSet::of(ks.iter().copied()),
+                self.pool.intern_condition(c),
+            );
         }
         if card.flash_cleanup {
             b = b.flash_cleanup();
@@ -2384,6 +2394,7 @@ impl Compiler<'_> {
                             | Mechanic::Casualty(_)
                             | Mechanic::Dredge(_)
                             | Mechanic::Storm
+                            | Mechanic::Gravestorm
                             | Mechanic::Awaken(..)
                             | Mechanic::Assist
                             | Mechanic::Myriad
@@ -6506,6 +6517,10 @@ impl Compiler<'_> {
                 });
             }
             Effect::NextSpellUncounterable => out.push(CoreEffect::NextSpellUncounterable),
+            Effect::SpellBloodthirst(n) => out.push(CoreEffect::SpellBloodthirst {
+                what: CoreRecipient::TriggeringObject,
+                n: *n,
+            }),
             Effect::SpellGains { what, keywords } => out.push(CoreEffect::SpellGains {
                 what: r(*what),
                 keywords: KeywordSet::of(keywords.iter().copied()),
@@ -7864,6 +7879,42 @@ impl Compiler<'_> {
                 color: *color,
                 indefinite: *indefinite,
             }),
+            // Hexproof from the color chosen as it resolves, and "can't be
+            // blocked by creatures of that color", each one of five
+            // abilities granted until end of turn.
+            Effect::HexproofFromChosenColor { to, unblockable } => {
+                let abilities = antikythera_core::mana::Color::ALL.map(|c| {
+                    self.pool.register_ability(AbilityDef::HexproofFrom(
+                        antikythera_core::card::ObjFilter {
+                            colors: Some(antikythera_core::mana::ColorSet::of([c])),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                });
+                out.push(CoreEffect::HexproofFromChosen {
+                    to: r(*to),
+                    abilities,
+                });
+                if *unblockable {
+                    let abilities = antikythera_core::mana::Color::ALL.map(|c| {
+                        self.pool.register_ability(AbilityDef::BlockRule(
+                            antikythera_core::card::BlockRule::NotBy(
+                                antikythera_core::card::ObjFilter {
+                                    colors: Some(antikythera_core::mana::ColorSet::of([c])),
+                                    types: antikythera_core::card::TypeSet::of([
+                                        antikythera_core::card::CardType::Creature,
+                                    ]),
+                                    ..antikythera_core::card::ObjFilter::default()
+                                },
+                            ),
+                        ))
+                    });
+                    out.push(CoreEffect::HexproofFromChosen {
+                        to: r(*to),
+                        abilities,
+                    });
+                }
+            }
             Effect::ProtectionFromChosen { to } => {
                 out.push(CoreEffect::ProtectionFromChosen { to: r(*to) });
             }
@@ -11061,6 +11112,25 @@ impl Compiler<'_> {
             Mod::CdaColors(c) => Modification::CdaColors(ColorSet::of(c.iter().copied())),
             Mod::ChosenColor => Modification::ChosenColor,
             Mod::ProtectionFromChosen => Modification::ProtectionFromChosen,
+            // Protection from even and from odd mana values (CR 702.16;
+            // judged by the source's printed mana value, X as 0).
+            Mod::ProtectionFromChosenQuality => {
+                Modification::ProtectionFromChosenParity([false, true].map(|odd| {
+                    self.pool.register_ability(AbilityDef::Protection(
+                        antikythera_core::card::ObjFilter {
+                            mana_value: Some((
+                                if odd {
+                                    antikythera_core::card::Cmp::Odd
+                                } else {
+                                    antikythera_core::card::Cmp::Even
+                                },
+                                0,
+                            )),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                }))
+            }
             Mod::ActivatedOf { from, .. } => {
                 Modification::AddActivatedOf(Box::new(self.count_expr(from)))
             }
@@ -12164,6 +12234,8 @@ impl Compiler<'_> {
                             abilities_only: false,
                             conspire: false,
                             casualty: 0,
+                            ripple: 0,
+                            replicate: false,
                             alt: None,
                             alt_once: false,
                         })
@@ -12199,6 +12271,9 @@ impl Compiler<'_> {
                 control: _,
                 conspire,
                 casualty,
+                ripple,
+                replicate,
+                first,
                 ..
             } => AbilityDef::CostChange(antikythera_core::card::CostChange {
                 spells: self.filter(filter),
@@ -12215,11 +12290,13 @@ impl Compiler<'_> {
                     abilities_only: spend.is_some_and(|s| s.3),
                     conspire: *conspire,
                     casualty: *casualty,
+                    ripple: *ripple,
+                    replicate: *replicate,
                     alt: None,
                     alt_once: false,
                 })),
                 per: None,
-                first: false,
+                first: *first,
                 from: *from,
                 floor: 0,
                 off_turn: false,
@@ -12628,6 +12705,7 @@ impl Compiler<'_> {
                 | Mechanic::Casualty(_)
                 | Mechanic::Dredge(_)
                 | Mechanic::Storm
+                | Mechanic::Gravestorm
                 | Mechanic::Awaken(..)
                 | Mechanic::Assist
                 | Mechanic::Myriad
@@ -14278,6 +14356,38 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             targets: Vec::new(),
             effects: one(E::CumulativeUpkeepCost(Box::new(cost.clone()))),
         },
+        // CR 702.46a: "return target Spirit card with mana value X or
+        // less", X counted as the target is chosen.
+        Mechanic::SoulshiftX(n) => Ability::Triggered {
+            limit: antikythera_core::card::TurnLimit::None,
+            from_graveyard: false,
+            from_exile: false,
+            trigger: Trigger::Dies(TriggerObj::This),
+            condition: None,
+            targets: vec![Target::GraveyardCard {
+                filter: Filter {
+                    subtypes: vec!["Spirit".to_string()],
+                    status: antikythera_core::card::StatusQuals {
+                        bound: Some(antikythera_core::card::StatBound {
+                            stat: antikythera_core::card::Stat::ManaValue,
+                            cmp: antikythera_core::card::Cmp::AtMost,
+                            n: *n,
+                            strict: false,
+                        }),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                who: Who::You,
+                graveyards: false,
+            }],
+            effects: one(E::YouMay(one(E::ReturnToHand {
+                what: vec![Recipient::Target(0)],
+                owner_hand: false,
+                your_hand: false,
+                put: false,
+            }))),
+        },
         Mechanic::Soulshift(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -14647,6 +14757,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Casualty(_)
         | Mechanic::Dredge(_)
         | Mechanic::Storm
+        | Mechanic::Gravestorm
         | Mechanic::Awaken(..)
         | Mechanic::Assist
         | Mechanic::Myriad

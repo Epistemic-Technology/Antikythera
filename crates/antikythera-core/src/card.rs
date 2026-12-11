@@ -423,6 +423,14 @@ pub enum Keyword {
     /// this spell except for its epic ability" (`GameState::epics`,
     /// `Builtin::Epic`).
     Epic,
+    /// CR 702.19c: trample over planeswalkers: attacking a planeswalker,
+    /// damage beyond lethal to its blockers and the planeswalker's
+    /// loyalty may be assigned to that planeswalker's controller.
+    TrampleOverPlaneswalkers,
+    /// CR 702.16: "protection from spells that are one or more colors"
+    /// (Emrakul, the Aeons Torn): from colored spells only, not from
+    /// permanents or abilities.
+    ProtectionFromColoredSpells,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -678,7 +686,8 @@ impl KeywordSet {
         .with(Keyword::ProtectionFromBlack)
         .with(Keyword::ProtectionFromRed)
         .with(Keyword::ProtectionFromGreen)
-        .with(Keyword::ProtectionFromFilter);
+        .with(Keyword::ProtectionFromFilter)
+        .with(Keyword::ProtectionFromColoredSpells);
 
     pub const fn contains_all(self, other: KeywordSet) -> bool {
         self.0[0] & other.0[0] == other.0[0] && self.0[1] & other.0[1] == other.0[1]
@@ -728,7 +737,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 87] = [
+    pub const ALL: [Keyword; 89] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -816,6 +825,8 @@ impl Keyword {
         Keyword::CantBeBeamedUp,
         Keyword::AssignsAsUnblocked,
         Keyword::Epic,
+        Keyword::TrampleOverPlaneswalkers,
+        Keyword::ProtectionFromColoredSpells,
     ];
 
     /// The keyword as Oracle prints it.
@@ -878,6 +889,10 @@ impl Keyword {
             Keyword::HexproofFromFilter => "hexproof from",
             Keyword::Paradigm => "paradigm",
             Keyword::Epic => "epic",
+            Keyword::TrampleOverPlaneswalkers => "trample over planeswalkers",
+            Keyword::ProtectionFromColoredSpells => {
+                "protection from spells that are one or more colors"
+            }
             Keyword::SplitSecond => "split second",
             Keyword::Aftermath => "aftermath",
             Keyword::Fuse => "fuse",
@@ -991,6 +1006,7 @@ impl Subtype {
 
     /// Interned in `NONCREATURE_SUBTYPES` order after the basic types.
     pub const EQUIPMENT: Subtype = Subtype(5 + 18);
+    pub const FORTIFICATION: Subtype = Subtype(5 + 20);
     pub const AURA: Subtype = Subtype(5 + 30);
     pub const ROLE: Subtype = Subtype(5 + 36);
     pub const ARCANE: Subtype = Subtype(5 + 43);
@@ -2577,6 +2593,10 @@ pub enum Modification {
     ChosenColor,
     /// "has protection from the chosen color" (layer 6).
     ProtectionFromChosen,
+    /// "has protection from each mana value of the chosen quality"
+    /// (Lavabrink Venturer, layer 6): the source's chosen odd or even
+    /// (`Chosen::Parity`) picks the granted protection, even first.
+    ProtectionFromChosenParity([AbilityId; 2]),
     /// The effect's controller controls the object (layer 2, CR 613.1b).
     /// Applied by `GameState::sync_control`, not through characteristics.
     Control,
@@ -2721,6 +2741,7 @@ impl Modification {
             Modification::AddKeywords(_)
             | Modification::ExiledKeywords(_)
             | Modification::ProtectionFromChosen
+            | Modification::ProtectionFromChosenParity(_)
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
             | Modification::RemoveKeywords(_)
@@ -7495,6 +7516,14 @@ pub enum Effect {
     SpellGains {
         what: Recipient,
         keywords: KeywordSet,
+    },
+    /// "Whenever you cast a Vampire creature spell, it gains bloodthirst
+    /// 3." (Bloodlord of Vaasgoth, CR 702.54): each recipient spell, if
+    /// an opponent was dealt damage this turn as its permanent enters,
+    /// enters with N more +1/+1 counters (`GameState::spell_bloodthirst`).
+    SpellBloodthirst {
+        what: Recipient,
+        n: u32,
     },
     /// "Whenever you cast a creature spell, that creature enters with X
     /// additional +1/+1 counters on it" (Wildgrowth Archaic): each
@@ -14817,6 +14846,15 @@ pub struct SpellGrant {
     /// 702.153): N, 0 for none.
     #[serde(default)]
     pub casualty: u8,
+    /// "Spells you cast have ripple 4." (Thrumming Stone, CR 702.60): N,
+    /// 0 for none. Each source's grant is its own instance (CR 702.60b).
+    #[serde(default)]
+    pub ripple: u8,
+    /// "Each instant and sorcery spell you cast has replicate. The
+    /// replicate cost is equal to its mana cost." (Djinn Illuminatus, CR
+    /// 702.56): the spell's own mana cost as its replicate cost.
+    #[serde(default)]
+    pub replicate: bool,
     /// "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for
     /// spells you cast." (Leyline of Mutation; "collect evidence 10",
     /// Conspiracy Unraveler; CR 118.9): an alternative cost the matching
@@ -15815,6 +15853,10 @@ pub struct CardDef {
     /// cast before it this turn."
     #[serde(default)]
     pub storm: bool,
+    /// Gravestorm (CR 702.69): "When you cast this spell, copy it for
+    /// each permanent put into a graveyard this turn."
+    #[serde(default)]
+    pub gravestorm: bool,
     /// Dredge N (CR 702.52): "If you would draw a card, you may mill N
     /// cards instead. If you do, return this card from your graveyard to
     /// your hand." 0: none.
@@ -15968,6 +16010,13 @@ pub struct CardDef {
     /// 702.8): the pool condition under which the card may be cast as
     /// though it had flash.
     pub flash_if: Option<u16>,
+    /// "If this spell was kicked, it has split second." (Molten
+    /// Disaster), "This spell has cascade as long as there are four or
+    /// more card types among cards in your graveyard." (Bloodbraid
+    /// Marauder): keywords the spell has on the stack if the pool
+    /// condition holds as it becomes cast (CR 601.2i), judged once then.
+    #[serde(default)]
+    pub keywords_if: Option<(KeywordSet, u16)>,
     /// "You may cast this spell as though it had flash. If you cast it any
     /// time a sorcery couldn't have been cast, the controller of the
     /// permanent it becomes sacrifices it at the beginning of the next
@@ -17519,6 +17568,7 @@ impl CardPool {
             pool.subtype(name);
         }
         debug_assert_eq!(pool.subtype("Equipment"), Subtype::EQUIPMENT);
+        debug_assert_eq!(pool.subtype("Fortification"), Subtype::FORTIFICATION);
         debug_assert_eq!(pool.subtype("Role"), Subtype::ROLE);
         debug_assert_eq!(pool.subtype("Aura"), Subtype::AURA);
         debug_assert_eq!(pool.subtype("Saga"), Subtype::SAGA);
@@ -19427,11 +19477,13 @@ impl Builder {
             optional_cost: None,
             hand_exile_less: None,
             ripple: 0,
+            gravestorm: false,
             splice: None,
             splice_instant_sorcery: false,
             alt_cost: None,
             additional_or: None,
             flash_if: None,
+            keywords_if: None,
             flash_cleanup: false,
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
@@ -19970,6 +20022,12 @@ impl Builder {
         self
     }
 
+    /// Gravestorm (CR 702.69).
+    pub fn gravestorm(mut self) -> Self {
+        self.0.gravestorm = true;
+        self
+    }
+
     /// Disturb (CR 702.146).
     #[must_use]
     pub fn disturb(mut self, cost: ManaCost) -> Self {
@@ -20074,6 +20132,12 @@ impl Builder {
 
     /// "This spell has flash as long as ..." (CR 702.8).
     #[must_use]
+    /// `CardDef::keywords_if`.
+    pub fn keywords_if(mut self, keywords: KeywordSet, condition: u16) -> Self {
+        self.0.keywords_if = Some((keywords, condition));
+        self
+    }
+
     pub fn flash_if(mut self, condition: u16) -> Self {
         self.0.flash_if = Some(condition);
         self

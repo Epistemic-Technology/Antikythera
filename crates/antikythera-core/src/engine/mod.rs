@@ -647,6 +647,7 @@ impl GameState {
             next_uncounterable: 0,
             spell_gains: Vec::new(),
             spell_counters: Vec::new(),
+            spell_bloodthirst: Vec::new(),
             turn_spell_changes: Vec::new(),
             mana_spent_this_turn: [0; 4],
             mana_spent_before_cast: [0; 4],
@@ -4853,6 +4854,7 @@ impl GameState {
             self.next_uncounterable = 0;
             self.spell_gains.clear();
             self.spell_counters.clear();
+            self.spell_bloodthirst.clear();
             self.turn_spell_changes.clear();
             // "As long as you've drawn two or more cards this turn" and
             // the other this-turn statics start over (CR 611.3a).
