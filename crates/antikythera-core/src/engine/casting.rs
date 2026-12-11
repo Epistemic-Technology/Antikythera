@@ -6139,7 +6139,7 @@ impl GameState {
         };
         for src in sources {
             let ids = match self.characteristics(src) {
-                Some(c) if granted => c.abilities,
+                Some(chars) if granted => chars.abilities,
                 _ => self.pool.get(self.objects[src].def).ability_ids,
             };
             for a in &ids {
@@ -17115,6 +17115,7 @@ impl GameState {
 
     /// `f` with "of the chosen type" filled in (`ObjFilter::with_chosen`);
     /// other filters as they are.
+    #[allow(clippy::too_many_lines)] // one fill per kind of quality
     fn chosen_filter<'f>(
         &self,
         f: &'f crate::card::ObjFilter,

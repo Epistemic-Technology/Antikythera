@@ -14403,6 +14403,7 @@ fn historic(f: &Filter) -> Option<Filter> {
 
 /// How the ability's targets as written map to the engine's.
 #[derive(Copy, Clone, Default)]
+#[allow(clippy::struct_excessive_bools)] // independent flags of what is compiled
 struct TargetMap {
     /// The variable group's index and the number of targets, when it
     /// isn't the last target: the engine takes a variable group's targets

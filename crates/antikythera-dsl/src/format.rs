@@ -1423,6 +1423,11 @@ impl Fmt {
             Effect::ClearEcho => "clear echo".to_string(),
             Effect::Manifest => "manifest".to_string(),
             Effect::PlayOneExiledWith => "play 1 card exiled with this this turn".to_string(),
+            // `choose card exiled with this` (Muse Vessel): any card, no
+            // "permanent".
+            Effect::ChooseLinked(f) if *f == Filter::default() => {
+                "choose card exiled with this".to_string()
+            }
             Effect::ChooseLinked(f) => format!("choose {} card exiled with this", filter(f)),
             Effect::ExileHandOrTarget { who, filter: f, or } => format!(
                 "reveal hand of {} and exile may {}card or {} until this leaves",
