@@ -1241,7 +1241,174 @@ impl<'a, T: Copy + Default, const N: usize> IntoIterator for &'a FixedVec<T, N> 
 }
 
 pub type SubtypeSet = FixedVec<Subtype, 6>;
-pub type AbilitySet = FixedVec<AbilityId, 8>;
+
+/// Inline capacity of an `AbilitySet`.
+const ABILITY_INLINE: usize = 8;
+/// `AbilityId`s from here up are not abilities: the last inline slot of
+/// a spilled `AbilitySet` holds `SPILL_BASE + i`, the index of an
+/// interned list of the abilities beyond the first seven.
+const SPILL_BASE: u32 = 0xF000_0000;
+
+/// Interned overflow lists of `AbilitySet`s with more than eight
+/// abilities (a merged permanent, a card printing nine or more, a
+/// permanent with many granted abilities). Interned so that two sets with
+/// the same abilities compare and hash equal; leaked, since the number of
+/// distinct overflow lists a process meets is small.
+#[derive(Default)]
+struct AbilitySpill {
+    lists: Vec<&'static [AbilityId]>,
+    index: HashMap<&'static [AbilityId], u32>,
+}
+
+static ABILITY_SPILL: std::sync::LazyLock<std::sync::Mutex<AbilitySpill>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn spill_list(i: u32) -> &'static [AbilityId] {
+    let v = ABILITY_SPILL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    v.lists[(i - SPILL_BASE) as usize]
+}
+
+fn spill_intern(items: &[AbilityId]) -> AbilityId {
+    let mut v = ABILITY_SPILL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(i) = v.index.get(items) {
+        return AbilityId(SPILL_BASE + *i);
+    }
+    let list: &'static [AbilityId] = Box::leak(items.to_vec().into_boxed_slice());
+    let i = u32::try_from(v.lists.len()).expect("spill index");
+    assert!(i < u32::MAX - SPILL_BASE, "too many spilled ability lists");
+    v.lists.push(list);
+    v.index.insert(list, i);
+    AbilityId(SPILL_BASE + i)
+}
+
+/// The abilities of an object's characteristics: eight inline (copied
+/// with `Characteristics` on every rules query), more spilled to an
+/// interned list (the last inline slot then names it). Reading a set of
+/// eight or fewer never touches the spill.
+/// An `AbilitySet`'s abilities: the inline ones, then the spilled ones.
+pub type AbilityIter<'a> =
+    std::iter::Chain<std::slice::Iter<'a, AbilityId>, std::slice::Iter<'a, AbilityId>>;
+
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Default)]
+pub struct AbilitySet(FixedVec<AbilityId, ABILITY_INLINE>);
+
+impl AbilitySet {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn from_slice(items: &[AbilityId]) -> Self {
+        items.iter().copied().collect()
+    }
+
+    /// The inline abilities and the spilled ones.
+    #[inline]
+    fn parts(&self) -> (&[AbilityId], &'static [AbilityId]) {
+        let s = self.0.as_slice();
+        match s.last() {
+            Some(l) if l.0 >= SPILL_BASE => (&s[..s.len() - 1], spill_list(l.0)),
+            _ => (s, &[]),
+        }
+    }
+
+    pub fn push(&mut self, item: AbilityId) {
+        if !self.0.is_full() {
+            self.0.push(item);
+            return;
+        }
+        let (inline, spill) = self.parts();
+        let mut rest: Vec<AbilityId> = if spill.is_empty() {
+            // The eighth inline ability moves to the spill.
+            vec![inline[ABILITY_INLINE - 1]]
+        } else {
+            spill.to_vec()
+        };
+        rest.push(item);
+        let head = FixedVec::from_slice(&inline[..ABILITY_INLINE - 1]);
+        self.0 = head;
+        self.0.push(spill_intern(&rest));
+    }
+
+    /// Never: a full inline list spills.
+    pub fn is_full(&self) -> bool {
+        false
+    }
+
+    pub fn iter(&self) -> AbilityIter<'_> {
+        let (a, b): (&[AbilityId], &[AbilityId]) = self.parts();
+        a.iter().chain(b.iter())
+    }
+
+    pub fn len(&self) -> usize {
+        let (a, b) = self.parts();
+        a.len() + b.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn contains(&self, item: &AbilityId) -> bool {
+        self.iter().any(|a| a == item)
+    }
+
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn retain(&mut self, mut keep: impl FnMut(&AbilityId) -> bool) {
+        if self.parts().1.is_empty() {
+            self.0.retain(keep);
+            return;
+        }
+        *self = self.iter().filter(|a| keep(a)).copied().collect();
+    }
+
+    pub fn to_vec(&self) -> Vec<AbilityId> {
+        self.iter().copied().collect()
+    }
+}
+
+impl FromIterator<AbilityId> for AbilitySet {
+    fn from_iter<I: IntoIterator<Item = AbilityId>>(iter: I) -> Self {
+        let mut v = Self::new();
+        for i in iter {
+            v.push(i);
+        }
+        v
+    }
+}
+
+impl<'a> IntoIterator for &'a AbilitySet {
+    type Item = &'a AbilityId;
+    type IntoIter = AbilityIter<'a>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+impl fmt::Debug for AbilitySet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}
+
+impl Serialize for AbilitySet {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.to_vec().serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for AbilitySet {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let items: Vec<AbilityId> = Vec::deserialize(deserializer)?;
+        Ok(AbilitySet::from_slice(&items))
+    }
+}
 
 /// Reference to an ability definition in the pool.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
@@ -18176,6 +18343,10 @@ pub struct CardPool {
     /// ability to a permanent (Cloudsteel Kirin): the granted ones are
     /// then looked for (`GameState::player_statics_of`).
     pub static_player_grants: bool,
+    /// Whether some card has "If you would flip a coin, instead flip two
+    /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
+    /// which to ignore (`GameState::may_need_mid_decision`).
+    pub coin_ignorers: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -18335,6 +18506,7 @@ impl CardPool {
             draw_effects: false,
             may_replacements: false,
             static_player_grants: false,
+            coin_ignorers: false,
             outside_play: false,
             spend_grants: false,
             cost_floors: false,
@@ -19330,6 +19502,9 @@ impl CardPool {
             .any(|a| matches!(a, AbilityDef::Replacement(r) if r.may));
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
+        });
+        self.coin_ignorers |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
         });
         self.outside_play |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
@@ -21483,6 +21658,36 @@ pub(crate) fn test_pool() -> CardPool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// More than eight abilities spill to an interned list and read back
+    /// whole, in order; equal lists compare equal however built.
+    #[test]
+    fn ability_set_spills_past_eight() {
+        let ids: Vec<AbilityId> = (0..13).map(AbilityId).collect();
+        for n in [0, 1, 7, 8, 9, 12, 13] {
+            let s = AbilitySet::from_slice(&ids[..n]);
+            assert_eq!(s.len(), n);
+            assert_eq!(s.to_vec(), ids[..n].to_vec());
+            assert_eq!(s.is_empty(), n == 0);
+            let mut t = AbilitySet::new();
+            for i in &ids[..n] {
+                t.push(*i);
+            }
+            assert_eq!(s, t);
+            assert!(ids[..n].iter().all(|i| s.contains(i)));
+            assert!(!s.contains(&AbilityId(99)));
+        }
+        let mut s = AbilitySet::from_slice(&ids);
+        s.retain(|a| a.0 % 2 == 0);
+        assert_eq!(
+            s.to_vec(),
+            ids.iter()
+                .copied()
+                .filter(|a| a.0 % 2 == 0)
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(s, AbilitySet::from_slice(&s.to_vec()));
+    }
 
     #[test]
     fn keyword_set_iterates_in_all_order() {

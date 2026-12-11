@@ -11178,10 +11178,10 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             from: antikythera_core::card::SpellFrom::FirstEachTurn,
         } => format!(
             "whenever {} first {} spell each turn",
-            if *whose == Who::You {
-                "you cast your"
-            } else {
-                "an opponent casts their"
+            match whose {
+                Who::You => "you cast your",
+                Who::Opponents => "an opponent casts their",
+                Who::Any => "a player casts their",
             },
             filter(f)
         ),

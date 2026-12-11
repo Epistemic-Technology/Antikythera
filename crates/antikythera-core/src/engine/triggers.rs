@@ -2613,12 +2613,17 @@ impl GameState {
                     return Some((Some(*source), controller));
                 }
                 match (to, target) {
+                    // "Whenever a creature you control deals combat
+                    // damage to a player, if that creature ...": the
+                    // creature that dealt it is the triggering object, as
+                    // for `DealsCombatDamageToPlayer` (w28-rules-14b).
+                    (crate::card::DamageTo::Player, Target::Player(p)) => {
+                        Some((Some(*source), Some(*p)))
+                    }
                     // "to that player": the delayed trigger's player,
                     // checked by `delayed_turn_triggers`.
                     (
-                        crate::card::DamageTo::Player
-                        | crate::card::DamageTo::Any
-                        | crate::card::DamageTo::ThatPlayer,
+                        crate::card::DamageTo::Any | crate::card::DamageTo::ThatPlayer,
                         Target::Player(p),
                     ) => Some((None, Some(*p))),
                     (crate::card::DamageTo::Opponent, Target::Player(p)) => {
@@ -4216,6 +4221,15 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: self.pool.counts_owner(sa.ability),
+            source_left: matches!(self.pool.ability(sa.ability), AbilityDef::Activated(_))
+                && !self.objects.contains_key(sa.source)
+                && match self.cost_moved_source.iter().position(|o| *o == id) {
+                    Some(i) => {
+                        self.cost_moved_source.swap_remove(i);
+                        false
+                    }
+                    None => true,
+                },
         };
         let outer = self.begin_this_way(id);
         // "Whenever one or more creatures attack you, those creatures get

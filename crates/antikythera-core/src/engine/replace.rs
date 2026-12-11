@@ -475,8 +475,9 @@ impl GameState {
     /// One coin `p` flips (CR 705): heads (or a won call) half the time.
     /// "If you would flip a coin, instead flip two coins and ignore one."
     /// (Krark's Thumb): each such ability `p` controls doubles the coins
-    /// flipped, and a heads one is kept if any came up heads (the player
-    /// chooses which to ignore; the engine picks the win for them).
+    /// flipped, and `p` chooses which to keep when they differ (CR 705.3:
+    /// `YouMay` naming the Thumb, `Accept` keeping heads or the won flip,
+    /// `Decline` tails or the lost one).
     pub(super) fn flip_one_coin(&mut self, p: PlayerId) -> bool {
         let thumbs = if self.replacement_sources == 0 {
             0
@@ -508,9 +509,41 @@ impl GameState {
                 .sum::<usize>()
         };
         let coins = 1u32 << thumbs.min(10);
-        let mut heads = false;
+        let (mut heads, mut tails) = (false, false);
         for _ in 0..coins {
-            heads |= rand::Rng::random_bool(&mut self.rng, 0.5);
+            if rand::Rng::random_bool(&mut self.rng, 0.5) {
+                heads = true;
+            } else {
+                tails = true;
+            }
+        }
+        if heads && tails {
+            let def = self
+                .battlefield
+                .iter()
+                .find(|id| {
+                    self.objects[**id].controller == p
+                        && self.characteristics(**id).is_some_and(|c| {
+                            c.abilities.iter().any(|a| {
+                                matches!(
+                                    self.pool.ability(*a),
+                                    AbilityDef::Replacement(ReplacementAbility {
+                                        replacement: Replacement::FlipTwoIgnoreOne,
+                                        ..
+                                    })
+                                )
+                            })
+                        })
+                })
+                .map(|id| self.objects[*id].def);
+            if let Some(def) = def {
+                let options = vec![Choice::Accept, Choice::Decline];
+                return options.get(self.choose_mid(
+                    p,
+                    DecisionKind::YouMay { def },
+                    options.clone(),
+                )) == Some(&Choice::Accept);
+            }
         }
         heads
     }
@@ -1340,6 +1373,9 @@ impl GameState {
             Affects::Objects(f) if f.enchanted && matches!(target, Target::Player(_)) => {
                 matches!(target, Target::Player(p) if self.attached_player_of(source) == Some(p))
             }
+            // A shield locked to each permanent (and player) as it was
+            // created (`create_replacement`, CR 615.7).
+            Affects::Objects(_) if locked.is_some() => locked == Some(target),
             Affects::Objects(f) => {
                 matches!(target, Target::Object(id) if self.filter_matches(f, id, source, controller))
             }
@@ -2714,6 +2750,7 @@ impl GameState {
                             couldnt: 0,
                             created_tokens: SmallVec::new(),
                             counts: other.then_some(c.def),
+                            source_left: false,
                         };
                         self.eval_num(n, &ctx)
                     }
@@ -3018,6 +3055,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: None,
+                    source_left: false,
                 };
                 // "Shimatsu enters with that many +1/+1 counters on it": what
                 // these effects did "this way", apart from the resolving
@@ -3312,6 +3350,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                source_left: false,
             };
             // A draw the effects make isn't replaced by this ability again
             // (CR 614.5).
@@ -3653,6 +3692,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                source_left: false,
             };
             for effect in &r.then {
                 self.apply_effect(&mut ctx, effect);

@@ -1187,6 +1187,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            source_left: false,
         };
         self.eval_num(n, &ctx)
     }
@@ -1218,6 +1219,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            source_left: false,
         };
         self.eval_count(c, &ctx)
     }
@@ -1440,7 +1442,13 @@ impl GameState {
             }
             CountExpr::Permanents(f) => {
                 let f = &*self.chosen_filter(f, ctx);
-                let host = f.attached_to.map(|a| self.attached_host(ctx, a));
+                // "for each Curse attached to you": a player host
+                // (`group_into` likewise, w28-rules-17).
+                let to_you = f.attached_to == Some(crate::card::AttachedTo::Controller);
+                let host = f
+                    .attached_to
+                    .filter(|_| !to_you)
+                    .map(|a| self.attached_host(ctx, a));
                 // "for each creature target player controls".
                 let Some(that) = self.that_player_in(f, ctx) else {
                     return 0;
@@ -1476,6 +1484,7 @@ impl GameState {
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
                             && host.is_none_or(|h| h.is_some() && o.attached_to == h)
+                            && (!to_you || o.attached_player() == Some(you))
                             && self.characteristics(**id).is_some_and(|c| {
                                 f.matches(**id, o.controller, &c, Some(ctx.source), Some(you))
                             })
@@ -3075,12 +3084,18 @@ impl GameState {
                 .collect(),
             // "Destroy up to one Equipment attached to that creature".
             ChooseAct::Destroy => {
-                let host = filter.attached_to.map(|a| self.attached_host(ctx, a));
+                let to_you = filter.attached_to == Some(crate::card::AttachedTo::Controller);
+                let host = filter
+                    .attached_to
+                    .filter(|_| !to_you)
+                    .map(|a| self.attached_host(ctx, a));
                 self.battlefield
                     .iter()
                     .copied()
                     .filter(|id| {
                         host.is_none_or(|h| h.is_some() && self.objects[*id].attached_to == h)
+                            && (!to_you
+                                || self.objects[*id].attached_player() == Some(ctx.controller))
                     })
                     .filter(|id| {
                         let ctl = self.objects[*id].controller;
@@ -5566,6 +5581,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: Some(o.card),
+                    source_left: false,
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
                 Some(Cost {
@@ -6096,6 +6112,7 @@ impl GameState {
                         couldnt: 0,
                         created_tokens: SmallVec::new(),
                         counts: None,
+                        source_left: false,
                     };
                     if mv > self.eval_count(m, &ctx) {
                         continue;
@@ -6368,6 +6385,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            source_left: false,
         };
         self.eval_num(n, &ctx)
     }
@@ -8422,6 +8440,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                source_left: false,
             };
             self.apply_effects(&mut ctx, &effects, &[]);
         }
@@ -9848,6 +9867,7 @@ impl GameState {
     /// activated by `p`.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one arm per kind of player static
     fn static_activation_cost(
         &self,
         source: ObjId,
@@ -9868,9 +9888,10 @@ impl GameState {
             // A copy exception's abilities too ("except it has 'This
             // Equipment's equip abilities cost {2} less to activate.'",
             // Firion, Wild Rose Warrior).
+            let none = crate::card::AbilitySet::new();
             let except = holder
                 .except
-                .map_or(&[][..], |x| self.pool.get(x).except_ability_ids.as_slice());
+                .map_or(&none, |x| &self.pool.get(x).except_ability_ids);
             for a in self.pool.get(holder.def).ability_ids.iter().chain(except) {
                 // "You may pay {0} rather than pay the equip cost of the
                 // first equip ability you activate each turn."
@@ -10124,6 +10145,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: None,
+                    source_left: false,
                 };
                 self.eval_count(count, &ctx)
             }
@@ -10901,6 +10923,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            source_left: false,
         };
         Some(self.eval_num(amount, &ctx))
     }
@@ -11961,6 +11984,12 @@ impl GameState {
                 s.pay_other_costs(controller, &ab.cost, sa.source, sacrifice, discard);
             }
         });
+        if !ab.is_mana_ability() && !self.objects.contains_key(sa.source) {
+            // Entries of abilities countered before resolving go here.
+            let objects = &self.objects;
+            self.cost_moved_source.retain(|o| objects.contains_key(*o));
+            self.cost_moved_source.push(obj);
+        }
         self.emit(Event::Activated {
             obj,
             source: sa.source,
@@ -14331,6 +14360,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: pool.counts_owner(a),
+            source_left: false,
         };
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);
@@ -15639,6 +15669,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                source_left: false,
             };
             let split = self.mode_splits_of(spell);
             let outer = self.begin_this_way(spell);
@@ -16695,6 +16726,7 @@ impl GameState {
                 created_tokens: SmallVec::new(),
                 // A spliced card's counts are its own.
                 counts: Some(*d),
+                source_left: false,
             };
             start += n;
             let effects = def.spell_ability().map_or(&[][..], |(_, e)| e);
@@ -17552,7 +17584,9 @@ impl GameState {
                 );
             }
             Recipient::Source => {
-                if let Some(id) = self.current_object(ctx.source) {
+                if let Some(id) = self.current_object(ctx.source)
+                    && !(ctx.source_left && id != ctx.source && !self.moved_this_way(id))
+                {
                     out.push(Target::Object(id));
                 }
             }
@@ -25543,10 +25577,14 @@ impl GameState {
                     p = self.next_player(p);
                 }
                 let you = ctx.controller;
-                for p in players {
-                    ctx.controller = p;
-                    for e in effects {
-                        self.apply_effect(ctx, e);
+                if players.len() > 1 && effects.len() > 1 {
+                    self.each_player_steps(ctx, &players, effects);
+                } else {
+                    for p in players {
+                        ctx.controller = p;
+                        for e in effects {
+                            self.apply_effect(ctx, e);
+                        }
                     }
                 }
                 ctx.controller = you;
@@ -31512,6 +31550,7 @@ impl GameState {
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
                         counts: ctx.counts,
+                        source_left: false,
                     };
                     self.apply_effect(&mut second, effect);
                     ctx.created = second.created;
@@ -31563,7 +31602,82 @@ impl GameState {
         self.bump();
     }
 
-    #[allow(clippy::too_many_lines)] // one block per kind of locked group
+    /// Whether the resolving spell or ability itself moved an object to
+    /// become `id` ("exile this, then return it": CR 400.7 lets it find
+    /// what it moved).
+    fn moved_this_way(&self, id: ObjId) -> bool {
+        self.this_way.as_ref().is_some_and(|l| {
+            l.moved[l.paid.min(l.moved.len())..]
+                .iter()
+                .any(|m| m.new == id)
+        })
+    }
+
+    /// "Each player exiles all creature cards from their graveyard, then
+    /// sacrifices all creatures they control, then puts all cards they
+    /// exiled this way onto the battlefield." (Living End): every player
+    /// takes each step, in turn order, before any player takes the next
+    /// (CR 101.4); what each moved "this way" stays their own.
+    #[cold]
+    #[inline(never)]
+    fn each_player_steps(&mut self, ctx: &mut EffectCtx, players: &[PlayerId], effects: &[Effect]) {
+        // Each player's own "this way" record and the resolution's
+        // per-player words ("the revealed card", "it", "if they do").
+        struct Theirs {
+            moved: Vec<crate::state::Moved>,
+            revealed: Vec<ObjId>,
+            created: Option<ObjId>,
+            created_tokens: SmallVec<[ObjId; 2]>,
+            did: bool,
+        }
+        let base: Vec<crate::state::Moved> = self
+            .this_way
+            .as_ref()
+            .map_or_else(Vec::new, |l| l.moved.clone());
+        let n = base.len();
+        let mut theirs: Vec<Theirs> = players
+            .iter()
+            .map(|_| Theirs {
+                moved: base.clone(),
+                revealed: ctx.revealed.clone(),
+                created: ctx.created,
+                created_tokens: ctx.created_tokens.clone(),
+                did: ctx.did,
+            })
+            .collect();
+        let swap = |st: &mut Self, ctx: &mut EffectCtx, t: &mut Theirs| {
+            if let Some(l) = &mut st.this_way {
+                std::mem::swap(&mut l.moved, &mut t.moved);
+            }
+            std::mem::swap(&mut ctx.revealed, &mut t.revealed);
+            std::mem::swap(&mut ctx.created, &mut t.created);
+            std::mem::swap(&mut ctx.created_tokens, &mut t.created_tokens);
+            std::mem::swap(&mut ctx.did, &mut t.did);
+        };
+        for e in effects {
+            for (i, p) in players.iter().enumerate() {
+                ctx.controller = *p;
+                swap(self, ctx, &mut theirs[i]);
+                self.apply_effect(ctx, e);
+                swap(self, ctx, &mut theirs[i]);
+            }
+        }
+        if let Some(last) = theirs.last_mut() {
+            ctx.revealed = std::mem::take(&mut last.revealed);
+            ctx.created = last.created;
+            ctx.created_tokens = std::mem::take(&mut last.created_tokens);
+            ctx.did = last.did;
+        }
+        if let Some(l) = &mut self.this_way {
+            let mut all = base;
+            for t in theirs {
+                all.extend(t.moved.into_iter().skip(n));
+            }
+            l.moved = all;
+        }
+    }
+
+    #[allow(clippy::too_many_lines)] // one case per way an effect is locked
     fn create_replacement(&mut self, ctx: &EffectCtx, r: &crate::card::ReplacementAbility) {
         // A group of targets: one effect per still-legal target, locked to
         // it, a divided shield holding that target's share (CR 601.2d).
@@ -31931,6 +32045,11 @@ pub(super) struct EffectCtx {
     /// source's: an ability another card granted it (Galuf's Final Act's
     /// "equal to its power"), or a spliced card.
     pub counts: Option<crate::card::CardRef>,
+    /// An activated ability's source left its zone before the ability
+    /// began to resolve (in response, or by its own cost): "this" is a
+    /// new object the ability can't find (CR 400.7), so
+    /// `Recipient::Source` doesn't follow it (w28-rules-15).
+    pub source_left: bool,
 }
 
 /// One permission to play the top card of a library

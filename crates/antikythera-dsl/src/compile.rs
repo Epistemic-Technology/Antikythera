@@ -5788,6 +5788,13 @@ impl Compiler<'_> {
                 return self.err("`1 card exiled with this` names no filter");
             };
             let filter = self.filter(f);
+            // The choice among the exiled cards judges the filter's
+            // characteristics only (w28-rules-04b).
+            if filter.mana_value.is_some() {
+                return self.err(
+                    "`1 ... exiled with this`: a mana value in the filter isn't judged there",
+                );
+            }
             out.push(CoreEffect::ChooseAct {
                 act: if random {
                     antikythera_core::card::ChooseAct::ExiledWithRandom
@@ -8410,6 +8417,14 @@ impl Compiler<'_> {
                 have_you,
                 ..
             } => {
+                // The acting player is "you" inside: "they control" there
+                // is another player's and finds nothing (w28-wording-04,
+                // Reservoir Kraken writes `you control`).
+                if format!("{inner:?}").contains("they_control: true") {
+                    return self.err(
+                        "`any player may` / `any opponent may`: the acting player is `you` there; write `you control`, not `they control`",
+                    );
+                }
                 let effects = self.sentences(inner)?;
                 out.push(CoreEffect::AnyPlayerMay {
                     opponents: *opponents,
@@ -11868,7 +11883,22 @@ impl Compiler<'_> {
                     self.tmap.they_target = chooses_player_first(targets, effects);
                     ts
                 },
-                effects: self.sentences(effects)?,
+                effects: {
+                    let es = self.sentences(effects)?;
+                    // "copy that spell" is a triggering spell's, and a
+                    // spell has no trigger: it would copy nothing
+                    // (w28-rules-05, Odds // Ends writes `copy that
+                    // target 1`).
+                    if es
+                        .iter()
+                        .any(|e| format!("{e:?}").contains("CopySpells { what: TriggeringObject"))
+                    {
+                        return self.err(
+                            "`copy that spell` in a spell's own text copies nothing (a spell has no triggering spell): name the spell as `that target N`",
+                        );
+                    }
+                    es
+                },
             },
             // CR 702.42a: entwined, every mode.
             Ability::Modal(modes) => AbilityDef::Modal(
