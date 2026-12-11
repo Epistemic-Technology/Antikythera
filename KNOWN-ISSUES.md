@@ -1091,6 +1091,15 @@ wrong thing in some case.
 
 ## 2. Forms that pass the gate with the wrong meaning
 
+- **Wave of 2026-12-10, found by card batch t00 and not fixed** (card
+  not written; the card agent's own report, unchecked):
+  - Necropotence: `delayed this: put that card into hand at beginning of
+    your next end step` gates Match but the scenario shows the card is
+    never put into hand (hand stays 0; no ZoneChange) for a card exiled
+    face down from the top of the library; only `return the exiled card
+    to hand` works, and it prints "Return the exiled card to its owner's
+    hand" (not Oracle's "Put that card into your hand")
+
 - **Wave of 2026-12-06, found by card batches and not fixed** (cards
   not written; each line is the card agent's own report, unchecked):
   - Acidic Soil: 'deal count equal land they control damage to each
