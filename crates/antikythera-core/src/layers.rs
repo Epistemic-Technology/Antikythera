@@ -429,6 +429,7 @@ fn pass(
         o.counters.is_empty()
             && o.except.is_none()
             && o.sized == 0
+            && o.marks & crate::state::OBJ_MERGED == 0
             && !o.riot_haste()
             && !o.suspected()
             && !matches!(
@@ -2268,6 +2269,7 @@ fn per_count(
         | CountExpr::OpponentsAttacked
         | CountExpr::SpentColors
         | CountExpr::TimesKicked
+        | CountExpr::TimesMutated
         | CountExpr::EnergyPaid
         | CountExpr::SpentTreasure
         | CountExpr::SpentCave

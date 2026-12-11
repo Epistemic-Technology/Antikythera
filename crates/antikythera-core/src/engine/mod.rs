@@ -8,6 +8,7 @@ mod casting;
 mod combat;
 mod control;
 mod designations;
+mod mutate;
 mod objects;
 mod replace;
 mod sba;
@@ -804,6 +805,7 @@ impl GameState {
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
             melded: Vec::new(),
+            merged: Vec::new(),
             temp_copies: Vec::new(),
             linking: None,
             spent_mana: Vec::new(),
@@ -2592,6 +2594,7 @@ impl GameState {
                 | Choice::CastFree(_)
                 | Choice::CastWarp(_)
                 | Choice::CastBestow(_)
+                | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
                 | Choice::CastDisturb(_)

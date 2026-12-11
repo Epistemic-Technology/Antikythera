@@ -220,6 +220,13 @@ impl GameState {
             {
                 options.push(Choice::CastBestow(*id));
             }
+            // CR 702.140a: cast for the mutate cost, as a mutating
+            // creature spell.
+            if let Some(face) = def.mutate_face
+                && self.mutate_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastMutate(*id));
+            }
             // CR 702.96a: cast for the overload cost, without targets.
             if let Some(face) = def.overload_face
                 && self.overload_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
@@ -730,6 +737,14 @@ impl GameState {
                     options.push(Choice::CastWarp(*id));
                 }
                 // "You may cast this card from your graveyard using its
+                // mutate ability." (CR 702.140a, 601.3).
+                if def.mutate_graveyard
+                    && let Some(face) = def.mutate_face
+                    && self.mutate_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
+                {
+                    options.push(Choice::CastMutate(*id));
+                }
+                // "You may cast this card from your graveyard using its
                 // blitz ability." (CR 702.152a, 601.3).
                 if def.blitz_graveyard
                     && def.blitz
@@ -856,7 +871,8 @@ impl GameState {
                 | Choice::CastHarmonize { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastFaceDown(id)
-                | Choice::CastBestow(id) => !in_hand(id),
+                | Choice::CastBestow(id)
+                | Choice::CastMutate(id) => !in_hand(id),
                 Choice::CastFace { card, .. } => !in_hand(card),
                 _ => true,
             });
@@ -906,6 +922,7 @@ impl GameState {
                 | Choice::CastSneak(id)
                 | Choice::CastAlt(id)
                 | Choice::CastBestow(id)
+                | Choice::CastMutate(id)
                 | Choice::CastOverload(id)
                 | Choice::CastAwaken(id)
                 | Choice::CastWebSlinging(id)
@@ -961,6 +978,7 @@ impl GameState {
                     | Choice::CastAlt(id)
                     | Choice::CastFaceDown(id)
                     | Choice::CastBestow(id)
+                    | Choice::CastMutate(id)
                     | Choice::CastOverload(id)
                     | Choice::CastAwaken(id)
                     | Choice::CastDisturb(id) => !banned(id),
@@ -985,6 +1003,7 @@ impl GameState {
                 | Choice::CastHarmonize { .. }
                 | Choice::CastAlt(_)
                 | Choice::CastBestow(_)
+                | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
                 | Choice::CastDisturb(_)
@@ -1387,6 +1406,7 @@ impl GameState {
             }
             CountExpr::SpentColors => self.spent_on(ctx.source).colors() as usize,
             CountExpr::EnergyPaid => ctx.x as usize,
+            CountExpr::TimesMutated => self.times_mutated(ctx.source) as usize,
             CountExpr::TimesKicked => self
                 .objects
                 .get(ctx.source)
@@ -4368,6 +4388,31 @@ impl GameState {
             && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
     }
 
+    /// CR 702.140a: whether `p` could cast the card `id` (in their hand,
+    /// or their graveyard with "You may cast this card from your
+    /// graveyard using its mutate ability") for its mutate cost now, as
+    /// the mutating creature spell `face`, with a target for it.
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    #[cold]
+    #[inline(never)]
+    fn mutate_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.mutate.is_none() || !(sorcery_timing || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.alt_payable(p, id, face, AltCast::Mutate, sources, changers)
+            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+    }
+
     /// Whether `p` could cast the card `id` for its overload cost now
     /// (CR 702.96a): as the spell `face`, which has no targets.
     #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
@@ -5192,13 +5237,18 @@ impl GameState {
 
     /// Whether some permanent may have abilities its definition lacks.
     pub(super) fn grants_exist(&self) -> bool {
-        self.grant_sources > 0 || self.eot_grants > 0
+        self.grant_sources > 0 || self.eot_grants > 0 || !self.merged.is_empty()
     }
 
     /// `grants_exist` for trigger detection: only grants that could give
     /// a triggered ability (`DefFlags::grants_triggers`).
     pub(super) fn trigger_grants_exist(&self) -> bool {
-        self.trigger_grant_sources > 0 || self.eot_grants > 0 || self.trigger_counters
+        self.trigger_grant_sources > 0
+            || self.eot_grants > 0
+            || self.trigger_counters
+            // A merged permanent's abilities from under its top card
+            // (CR 702.140e).
+            || !self.merged.is_empty()
     }
 
     /// Convoke and improvise (CR 702.51, 702.126): untapped creatures (each
@@ -14251,6 +14301,11 @@ impl GameState {
         }
         let pool = std::sync::Arc::clone(&self.pool);
         let def = pool.get(obj.def);
+        // CR 702.140b-c: a mutating creature spell merges with its target,
+        // or with an illegal one resolves as a creature spell.
+        if def.mutating && self.resolve_mutating(spell) {
+            return;
+        }
         if let Some(spec) = def.enchant() {
             // CR 303.4f, 608.2b: an Aura spell whose target is illegal is
             // countered; otherwise it enters attached to the target.
@@ -15647,6 +15702,11 @@ impl GameState {
         s.def = def;
         s.except = except;
         s.sized = sized;
+        // CR 730.2a: a merged permanent's abilities from under its top
+        // card are copiable values (taken onto the battlefield with it).
+        if !self.merged.is_empty() {
+            self.inherit_merged(of, obj);
+        }
         self.bump();
         self.emit(Event::BecameCopy { obj, of: def });
         // "When you do, exile that card." (Superior Spider-Man): the
@@ -23855,6 +23915,47 @@ impl GameState {
                     }
                 }
             }
+            Effect::ReturnFaceDown {
+                what,
+                yours,
+                either,
+            } => {
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let id = if self.objects.contains_key(id) {
+                        id
+                    } else {
+                        match self.current_object(id) {
+                            Some(c) => c,
+                            None => continue,
+                        }
+                    };
+                    let Some(o) = self.objects.get(id) else {
+                        continue;
+                    };
+                    if !matches!(o.zone, Zone::Graveyard | Zone::Exile) || o.kind != ObjKind::Card {
+                        continue;
+                    }
+                    let who = if *yours { ctx.controller } else { o.owner };
+                    let card = o.card;
+                    // "face up or face down": face up is the first option.
+                    if *either
+                        && self.choose_mid(
+                            ctx.controller,
+                            DecisionKind::ChooseOption { def: card },
+                            vec![Choice::Mode(0), Choice::Mode(1)],
+                        ) == 0
+                    {
+                        ctx.created = Some(self.put_onto_battlefield(id, who));
+                        continue;
+                    }
+                    self.objects[id].def = self.pool.face_down(false);
+                    self.objects[id].marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
+                    ctx.created = Some(self.put_onto_battlefield(id, who));
+                }
+            }
             Effect::RevealFaceDown { what } => {
                 for t in self.recipients(ctx, *what) {
                     let Some(id) = on_battlefield(self, t) else {
@@ -26446,6 +26547,11 @@ impl GameState {
                     self.objects[top].def = self.pool.face_down(false);
                     let new = self.put_onto_battlefield(top, p);
                     ctx.created = Some(new);
+                }
+            }
+            Effect::ManifestTop(n) => {
+                for _ in 0..*n {
+                    self.apply_effect(ctx, &Effect::Manifest);
                 }
             }
             Effect::Blight(n) => {

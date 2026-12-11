@@ -270,6 +270,10 @@ pub enum Choice {
     CastAlt(ObjId),
     /// Cast a card for its bestow cost, as an Aura spell (CR 702.103a).
     CastBestow(ObjId),
+    /// Cast a creature card for its mutate cost (CR 702.140a), as a
+    /// mutating creature spell targeting a non-Human creature its owner
+    /// owns.
+    CastMutate(ObjId),
     /// Cast a card for its overload cost (CR 702.96a).
     CastOverload(ObjId),
     /// Cast a card for its awaken cost (CR 702.113a).
@@ -432,6 +436,7 @@ impl Choice {
             ),
             Choice::CastAlt(id) => format!("cast {} for its alternative cost", name(id)),
             Choice::CastBestow(id) => format!("cast {} for its bestow cost", name(id)),
+            Choice::CastMutate(id) => format!("cast {} for its mutate cost", name(id)),
             Choice::CastOverload(id) => format!("cast {} for its overload cost", name(id)),
             Choice::CastAwaken(id) => format!("cast {} for its awaken cost", name(id)),
             Choice::CastDisturb(id) => format!("cast {} for its disturb cost", name(id)),

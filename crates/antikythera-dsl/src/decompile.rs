@@ -1869,6 +1869,15 @@ impl Decompiler<'_> {
             CoreEffect::FlickerWith { also } => Effect::FlickerWith {
                 also: self.filter(also),
             },
+            CoreEffect::ReturnFaceDown {
+                what,
+                yours,
+                either,
+            } => Effect::ReturnFaceDown {
+                what: r(*what),
+                yours: *yours,
+                either: *either,
+            },
             CoreEffect::ReturnFaceDownTurnUp { what } => {
                 Effect::ReturnFaceDownTurnUp { what: r(*what) }
             }
@@ -2792,6 +2801,7 @@ impl Decompiler<'_> {
             CoreEffect::EmpowerJace { count, .. } => Effect::EmpowerJace { count: *count },
             CoreEffect::ClearEcho => Effect::ClearEcho,
             CoreEffect::Manifest => Effect::Manifest,
+            CoreEffect::ManifestTop(n) => Effect::ManifestTop(*n),
             CoreEffect::PlayOneExiledWith => Effect::PlayOneExiledWith,
             CoreEffect::ChooseLinked(f) => Effect::ChooseLinked(self.filter(f)),
             CoreEffect::ExileHandOrTarget { who, filter, or } => Effect::ExileHandOrTarget {

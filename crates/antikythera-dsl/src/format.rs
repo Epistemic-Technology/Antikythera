@@ -1422,6 +1422,7 @@ impl Fmt {
             Effect::CreatedAttack => String::new(),
             Effect::ClearEcho => "clear echo".to_string(),
             Effect::Manifest => "manifest".to_string(),
+            Effect::ManifestTop(n) => format!("manifest {n}"),
             Effect::PlayOneExiledWith => "play 1 card exiled with this this turn".to_string(),
             Effect::ChooseLinked(f) => format!("choose {} card exiled with this", filter(f)),
             Effect::ExileHandOrTarget { who, filter: f, or } => format!(
@@ -3553,6 +3554,20 @@ impl Fmt {
             Effect::FlickerWith { also } => {
                 format!("flicker this and up to 1 {} chosen", filter(also))
             }
+            Effect::ReturnFaceDown {
+                what,
+                yours,
+                either,
+            } => format!(
+                "return {} {}{}",
+                self.recipient(*what, t),
+                if *either {
+                    "face up or face down"
+                } else {
+                    "face down"
+                },
+                if *yours { " yours" } else { "" }
+            ),
             Effect::ReturnFaceDownTurnUp { what } => {
                 format!(
                     "return {} face down then turn face up",
@@ -7176,6 +7191,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("{} symbols of that spell", format!("{c:?}").to_lowercase())
         }
         CountExpr::TimesKicked => "times kicked".to_string(),
+        CountExpr::TimesMutated => "times mutated".to_string(),
         CountExpr::ThatSpellKicks => "times that spell kicked".to_string(),
         CountExpr::EnergyPaid => "energy paid".to_string(),
         CountExpr::SpentTreasure => "treasure spent".to_string(),
@@ -8135,6 +8151,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.face_down {
         words.push("face-down".to_string());
+    }
+    if f.status.face_up {
+        words.push("face-up".to_string());
     }
     if f.status.transformed {
         words.push("transformed".to_string());
@@ -9379,6 +9398,8 @@ pub fn acts_words(
         A::CreateToken => "whenever you create a token".to_string(),
         A::PayLife => "whenever you pay life".to_string(),
         A::Fights => "whenever a creature you control fights".to_string(),
+        A::Mutates => "whenever a creature you control mutates".to_string(),
+        A::MutatesThis => "whenever this mutates".to_string(),
     }
 }
 
@@ -13419,6 +13440,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::WarpGraveyard => "warp from graveyard".to_string(),
                 crate::ast::Mechanic::BlitzGraveyard => "blitz from graveyard".to_string(),
                 crate::ast::Mechanic::Bestow(c) => format!("bestow {c}"),
+                crate::ast::Mechanic::Mutate(c) => format!("mutate {c}"),
+                crate::ast::Mechanic::MutateGraveyard => "mutate from graveyard".to_string(),
                 crate::ast::Mechanic::Overload(c) => format!("overload {c}"),
                 crate::ast::Mechanic::Splice(c) => format!("splice {c}"),
                 crate::ast::Mechanic::SpliceInstantSorcery(c) => {

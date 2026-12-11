@@ -123,6 +123,9 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 A::CreateToken => format!("{} creates a token.", who(*player, viewer)),
                 A::PayLife => format!("{} pays {n} life.", who(*player, viewer)),
                 A::Fights => format!("{} fights.", obj.map_or("", |o| state.name_of_or_lki(o))),
+                A::Mutates | A::MutatesThis => {
+                    format!("{} mutates.", obj.map_or("", |o| state.name_of_or_lki(o)))
+                }
             }
         }
         Event::Searched { player } => {

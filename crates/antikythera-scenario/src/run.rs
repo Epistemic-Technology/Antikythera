@@ -1470,6 +1470,7 @@ impl Runner {
                     impending,
                     alternative,
                     bestowed,
+                    mutated,
                     overloaded,
                     awakened,
                     disturbed,
@@ -1503,6 +1504,10 @@ impl Runner {
                         Choice::CastWebSlinging(self.in_hand(a.line, d.player, name)?)
                     } else if *bestowed {
                         Choice::CastBestow(self.in_hand(a.line, d.player, name)?)
+                    } else if *mutated && *from_graveyard {
+                        Choice::CastMutate(self.in_graveyard(a.line, d.player, name)?)
+                    } else if *mutated {
+                        Choice::CastMutate(self.in_hand(a.line, d.player, name)?)
                     } else if *overloaded {
                         Choice::CastOverload(self.in_hand(a.line, d.player, name)?)
                     } else if *awakened {
@@ -1582,6 +1587,7 @@ impl Runner {
             | Choice::CastImpending(id)
             | Choice::CastAlt(id)
             | Choice::CastBestow(id)
+            | Choice::CastMutate(id)
             | Choice::CastOverload(id)
             | Choice::CastAwaken(id)
             | Choice::CastDisturb(id)
@@ -1712,6 +1718,7 @@ impl Runner {
                         // cards' targets follow the spell's (CR 702.47a).
                         if let Action::Cast {
                             bestowed,
+                            mutated,
                             overloaded,
                             awakened,
                             splice,
@@ -1719,7 +1726,7 @@ impl Runner {
                             ..
                         } = &a.action
                         {
-                            if *bestowed || *awakened {
+                            if *bestowed || *awakened || *mutated {
                                 needed += 1;
                             }
                             // "If this spell was kicked, return another
@@ -3301,6 +3308,7 @@ impl Runner {
             }
             Choice::CastAlt(id) => format!("cast {} alternative", self.describe_ids(&[*id])),
             Choice::CastBestow(id) => format!("cast {} bestowed", self.describe_ids(&[*id])),
+            Choice::CastMutate(id) => format!("cast {} mutated", self.describe_ids(&[*id])),
             Choice::CastOverload(id) => {
                 format!("cast {} overloaded", self.describe_ids(&[*id]))
             }

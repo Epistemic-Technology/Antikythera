@@ -614,6 +614,9 @@ impl GameState {
             (_, false) if alt == AltCast::Bestow && def.bestow.is_some() => {
                 reqs(def.bestow.as_ref().expect("checked"))
             }
+            (_, false) if alt == AltCast::Mutate && def.mutate.is_some() => {
+                reqs(def.mutate.as_ref().expect("checked"))
+            }
             (_, false) if alt == AltCast::Dash && def.dash.is_some() => {
                 let mut req = reqs(def.dash.as_ref().expect("checked"));
                 // "Dash costs you pay cost {2} less" (Warbringer).

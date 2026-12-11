@@ -5092,6 +5092,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.face_down {
         words.push("face-down".to_string());
     }
+    if f.status.face_up {
+        words.push("face-up".to_string());
+    }
     if f.status.transformed {
         words.push("transformed".to_string());
     }
@@ -8992,6 +8995,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "time that spell was kicked".to_string(),
             "times that spell was kicked".to_string(),
         ),
+        // CR 702.140d.
+        CountExpr::TimesMutated => {
+            let what = this_ref(card);
+            (
+                format!("time {what} has mutated"),
+                format!("times {what} has mutated"),
+            )
+        }
         CountExpr::TimesKicked => {
             // "for each time Spell Contortion was kicked": `short_name`.
             let it = match &card.short_name {
@@ -11612,6 +11623,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("venture into Undercity".to_string())
         }
         Effect::Manifest => Clause::imperative("manifest the top card of your library".to_string()),
+        Effect::ManifestTop(n) => Clause::imperative(format!(
+            "manifest the top {} cards of your library",
+            number_word(u32::from(*n))
+        )),
         Effect::ExileHandOrTarget { who, filter, or: _ } => {
             let s = ctx.subj(*who);
             let verb = ctx.verb(*who, "reveals", "reveal");
@@ -16865,6 +16880,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
              their owner's control",
             filter_phrase(also, ctx.card, false)
         )),
+        // "you may return this card from your graveyard to the battlefield
+        // face up or face down" (Deathmist Raptor).
+        Effect::ReturnFaceDown {
+            what: Recipient::Source | Recipient::SourceCard,
+            either: true,
+            ..
+        } => Clause::imperative(
+            "return this card from your graveyard to the battlefield face up or face down"
+                .to_string(),
+        ),
+        Effect::ReturnFaceDown {
+            what,
+            yours,
+            either,
+        } => {
+            let o = ctx.obj(*what);
+            Clause::imperative(format!(
+                "return {o} to the battlefield {} under {} control",
+                if *either {
+                    "face up or face down"
+                } else {
+                    "face down"
+                },
+                if *yours { "your" } else { "its owner's" }
+            ))
+        }
         Effect::ReturnFaceDownTurnUp { what } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!(
@@ -27422,6 +27463,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("when {} becomes renowned", this_ref(ctx.card))
         }
         Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::MutatesThis,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            // Mutate cards say "this creature", legendary ones too.
+            "whenever this creature mutates".to_string()
+        }
+        Trigger::Acts {
             action: antikythera_core::card::KeywordAction::Enlists,
             ..
         } => {
@@ -37800,6 +37849,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 "You may cast this card from your graveyard using its blitz ability.".to_string()
             }
             crate::ast::Mechanic::Bestow(c) => format!("Bestow {c}"),
+            crate::ast::Mechanic::Mutate(c) => format!("Mutate {c}"),
+            crate::ast::Mechanic::MutateGraveyard => {
+                "You may cast this card from your graveyard using its mutate ability.".to_string()
+            }
             crate::ast::Mechanic::Overload(c) => format!("Overload {c}"),
             crate::ast::Mechanic::Splice(c) => format!("Splice onto Arcane {c}"),
             crate::ast::Mechanic::SpliceInstantSorcery(c) => {

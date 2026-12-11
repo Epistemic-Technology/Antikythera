@@ -218,6 +218,11 @@ pub const OBJ_HARNESSED: u16 = 1 << 12;
 /// the hand, it is exiled as it resolves and may be cast again at its
 /// owner's next upkeep.
 pub const OBJ_REBOUND: u16 = 1 << 14;
+/// A merged permanent (CR 730.2, 702.140c), or a copy of one: it has an
+/// entry in `GameState::merged` whose components' abilities it has too
+/// (CR 702.140e). A zone change makes a new object (CR 400.7), not
+/// merged.
+pub const OBJ_MERGED: u16 = 1 << 13;
 
 impl GameObject {
     pub const fn renowned(&self) -> bool {
@@ -516,6 +521,8 @@ pub enum AltCast {
     AltCost,
     /// Cast for its bestow cost (CR 702.103a): an Aura spell.
     Bestow,
+    /// Cast for its mutate cost (CR 702.140a): a mutating creature spell.
+    Mutate,
     /// Cast for its overload cost (CR 702.96a): "each" for "target".
     Overload,
     /// Cast for its awaken cost (CR 702.113a).
@@ -2002,6 +2009,33 @@ pub enum EnterNote {
     TributePaid,
 }
 
+/// A merged permanent (CR 730.2) or a copy of one (`GameState::merged`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Merged {
+    /// The permanent: the object the mutating spells merged with (CR
+    /// 730.2c: it stays the same object). Its own card is the topmost
+    /// component (`GameObject::card`).
+    pub perm: ObjId,
+    /// The components under the top one, top first: objects held out of
+    /// every zone (`Zone::PhasedOut` with no `phased_out` entry) that go
+    /// where the permanent goes as it leaves the battlefield (CR 730.3).
+    /// Empty for a copy of a merged permanent.
+    pub cards: SmallVec<[ObjId; 3]>,
+    /// The definitions whose abilities the permanent has besides its own
+    /// (CR 702.140e), as copiable values (CR 730.2a, 707.2): those of
+    /// `cards`, or of what a copy copied.
+    pub defs: SmallVec<[CardRef; 3]>,
+    /// The definition these abilities go with: while a later copy effect
+    /// gives the permanent another one, they don't apply (CR 707.2).
+    pub top: CardRef,
+    /// "the number of times this creature has mutated" (0 for a copy).
+    pub mutations: u8,
+    /// The flags of `defs` counted in the board's source counts while the
+    /// entry is for a permanent on the battlefield (`counted`).
+    pub flags: crate::card::DefFlags,
+    pub counted: bool,
+}
+
 /// A card a permanent exiled (`GameState::linked_exiles`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct LinkedExile {
@@ -3077,6 +3111,10 @@ pub struct GameState {
     /// as it leaves the battlefield (CR 712.21). Empty on most boards:
     /// zone changes check it only when it isn't.
     pub melded: Vec<(ObjId, ObjId)>,
+    /// Merged permanents (CR 730.2, mutate) and copies of them. Empty on
+    /// most boards: zone changes, copies and the layers check it only
+    /// when it isn't.
+    pub merged: Vec<Merged>,
     /// Copy effects with a duration ("becomes a copy of ... until end of
     /// turn"): the permanent, the definition and `except` it had before,
     /// the definition the copy gave it, and when it ends (with the
@@ -5406,6 +5444,7 @@ impl GameState {
                 | Choice::CastSneak(_)
                 | Choice::CastAlt(_)
                 | Choice::CastBestow(_)
+                | Choice::CastMutate(_)
                 | Choice::CastOverload(_)
                 | Choice::CastAwaken(_)
                 | Choice::CastWebSlinging(_)
@@ -5771,7 +5810,7 @@ impl GameState {
         // effect-free game when it was inline).
         match o.except {
             None if o.sized == 0
-                && o.marks & OBJ_FACE_DOWN_EXILE == 0
+                && o.marks & (OBJ_FACE_DOWN_EXILE | OBJ_MERGED) == 0
                 && self.zone_type_sources == 0 =>
             {
                 self.printed(o.def)
@@ -5795,10 +5834,50 @@ impl GameState {
             return c;
         }
         let mut c = self.printed_with_except(o.def, o.except, o.sized);
+        if o.marks & OBJ_MERGED != 0 {
+            self.add_merged_abilities(o, &mut c);
+        }
         if self.zone_type_sources > 0 {
             self.add_zone_types(o, &mut c);
         }
         c
+    }
+
+    /// CR 702.140e, 730.2a: a merged permanent (or a copy of one) has the
+    /// abilities of each of its components besides its top one's, as
+    /// copiable values, while its definition is still the top one's.
+    #[cold]
+    #[inline(never)]
+    fn add_merged_abilities(&self, o: &GameObject, c: &mut Characteristics) {
+        let Some(m) = self
+            .merged
+            .iter()
+            .find(|m| self.objects.get(m.perm).is_some_and(|x| std::ptr::eq(x, o)))
+        else {
+            return;
+        };
+        if m.top != o.def {
+            return;
+        }
+        // Two cards of the same name each give theirs: an ability listed
+        // twice triggers twice (two Insatiable Hemophages).
+        for d in &m.defs {
+            let p = self.printed(*d);
+            c.keywords = c.keywords.union(p.keywords);
+            for a in &p.abilities {
+                if !c.abilities.is_full() {
+                    c.abilities.push(*a);
+                }
+            }
+        }
+    }
+
+    /// "the number of times this creature has mutated" (CR 702.140d).
+    pub fn times_mutated(&self, id: ObjId) -> u32 {
+        self.merged
+            .iter()
+            .find(|m| m.perm == id)
+            .map_or(0, |m| u32::from(m.mutations))
     }
 
     /// "Creatures you control are the chosen type in addition to their
@@ -6488,6 +6567,9 @@ impl GameState {
         }
         // CR 708.2: a face-down permanent; CR 708.2a: it has no name.
         if (q.face_down || q.nameless) && !self.pool.is_face_down(o.def) {
+            return false;
+        }
+        if q.face_up && self.pool.is_face_down(o.def) {
             return false;
         }
         // "enchanted by an Aura you control": with no player judging,

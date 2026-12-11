@@ -5317,6 +5317,16 @@ impl P {
                     antikythera_core::mana::ManaCost::default(),
                 )))
             }
+            // "You may cast this card from your graveyard using its mutate
+            // ability." (Brokkos, Apex of Forever).
+            "mutate"
+                if self.word_at(1).as_deref() == Some("from")
+                    && self.word_at(2).as_deref() == Some("graveyard") =>
+            {
+                self.pos += 3;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::MutateGraveyard))
+            }
             // "You may cast this card from your graveyard using its blitz
             // ability." (Tenacious Underdog).
             "blitz"
@@ -5349,7 +5359,7 @@ impl P {
             | "harmonize" | "entwine" | "ninjutsu" | "scavenge" | "dash" | "warp" | "embalm"
             | "eternalize" | "offspring" | "bestow" | "splice" | "strive" | "overload"
             | "surge" | "freerunning" | "spectacle" | "replicate" | "encore" | "multikicker"
-            | "transmute" | "disturb" | "reconfigure"
+            | "transmute" | "disturb" | "reconfigure" | "mutate"
                 if matches!(self.peek_at(1), Some(Tok::Sym(_))) =>
             {
                 self.pos += 1;
@@ -5427,6 +5437,7 @@ impl P {
                     "dash" => Mechanic::Dash(c),
                     "warp" => Mechanic::Warp(c),
                     "bestow" => Mechanic::Bestow(c),
+                    "mutate" => Mechanic::Mutate(c),
                     "overload" => Mechanic::Overload(c),
                     "splice" => Mechanic::Splice(c),
                     "embalm" => Mechanic::Embalm(c),
@@ -19607,6 +19618,25 @@ impl P {
                 self.expect_words(&["face", "down", "then", "turn", "face", "up"])?;
                 Ok(Effect::ReturnFaceDownTurnUp { what })
             }
+            // `return it face down`, `return it face down yours` (Ashcloud
+            // Phoenix, Shorecrasher Elemental).
+            "return"
+                if (1..4).any(|k| {
+                    self.word_at(k).as_deref() == Some("face")
+                        && matches!(self.word_at(k + 1).as_deref(), Some("down" | "up"))
+                        && self.word_at(k + 2).as_deref() != Some("then")
+                }) =>
+            {
+                let what = self.recipient()?;
+                let either = self.eat_words(&["face", "up", "or"]);
+                self.expect_words(&["face", "down"])?;
+                let yours = self.eat_word("yours");
+                Ok(Effect::ReturnFaceDown {
+                    what,
+                    yours,
+                    either,
+                })
+            }
             "return" if self.at_words(&["those", "exiled", "cards", "to", "hand"]) => {
                 self.pos += 5;
                 Ok(Effect::ReturnThoseExiled)
@@ -20738,6 +20768,14 @@ impl P {
             )),
             "forage" => Ok(Effect::Forage),
             "waterbend" => Ok(Effect::Waterbend(self.mana_cost()?)),
+            // `manifest 2`: "Manifest the top two cards of your library."
+            "manifest" if matches!(self.peek(), Some(Tok::Num(_))) => {
+                let n = self.number()?;
+                if !(2..=9).contains(&n) {
+                    return self.fail("`manifest N`: N from 2 to 9");
+                }
+                Ok(Effect::ManifestTop(u8::try_from(n).unwrap_or(2)))
+            }
             "manifest" => {
                 self.eat_words(&["the", "top", "card", "of", "your", "library"]);
                 Ok(Effect::Manifest)
@@ -24025,6 +24063,9 @@ impl P {
         }
         if self.eat_words(&["times", "kicked"]) {
             return Ok(CountExpr::TimesKicked);
+        }
+        if self.eat_words(&["times", "mutated"]) {
+            return Ok(CountExpr::TimesMutated);
         }
         if self.eat_words(&["times", "that", "spell", "kicked"]) {
             return Ok(CountExpr::ThatSpellKicks);
@@ -27767,6 +27808,10 @@ impl P {
                     f.status.face_down = true;
                     self.pos += 1;
                 }
+                "face-up" if !f.status.face_up => {
+                    f.status.face_up = true;
+                    self.pos += 1;
+                }
                 // "a spell that's both white and black": `both white or
                 // black spell`.
                 "both"
@@ -29134,6 +29179,11 @@ impl P {
                 (
                     &["a", "creature", "you", "control", "becomes", "renowned"][..],
                     A::Renowned,
+                    Who::You,
+                ),
+                (
+                    &["a", "creature", "you", "control", "mutates"][..],
+                    A::Mutates,
                     Who::You,
                 ),
                 (
@@ -30784,6 +30834,11 @@ impl P {
                     whose: Who::You,
                 })
             }
+            // CR 702.140d.
+            "mutates" if obj == TriggerObj::This => Ok(Trigger::Acts {
+                action: antikythera_core::card::KeywordAction::MutatesThis,
+                whose: Who::You,
+            }),
             // CR 702.112b.
             "becomes" if obj == TriggerObj::This && self.eat_word("renowned") => {
                 Ok(Trigger::Acts {
