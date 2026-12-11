@@ -3331,6 +3331,15 @@ impl<'a> Ctx<'a> {
             // "another creature you control" (Wicked Guardian).
             Recipient::ChosenOne(i) => with_article(&self.group_phrase(i, false)),
             // "enchanted creature's controller sacrifices it".
+            // "enchanted creature deals 1 damage to its owner" (Enslave).
+            Recipient::AttachedOwner if self.attached_mentioned => "its owner".to_string(),
+            Recipient::AttachedOwner => {
+                self.attached_mentioned = true;
+                format!(
+                    "{}'s owner",
+                    filter_phrase(&Filter::enchanted(), self.card, false)
+                )
+            }
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
                 format!(
@@ -5684,6 +5693,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "for each tapped artifact they control" after "target player".
         Some(_) if f.they_control => s.push_str(" they control"),
         Some(antikythera_core::card::ThatPlayer::Targets) => s.push_str(" those players control"),
+        Some(antikythera_core::card::ThatPlayer::Target(_)) if f.status.that_owns => {
+            s.push_str(" target player owns");
+        }
         Some(antikythera_core::card::ThatPlayer::Target(_)) if f.that_opponent => {
             s.push_str(" target opponent controls");
         }
@@ -6661,6 +6673,13 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "a permanent type".to_string()
+        }
+        // "choose a card type other than creature or land" (Stenn,
+        // Paranoid Partisan).
+        ChoiceKind::CardType { only, .. }
+            if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>
+        {
+            "a card type other than creature or land".to_string()
         }
         // "Choose artifact or enchantment." (Season of Gathering).
         ChoiceKind::CardType { only, .. } if !only.is_empty() => {
@@ -16806,11 +16825,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         Target::GraveyardCard { who: Who::Opponents, .. })
                 )
             });
+            // "Return all artifacts target player owns to their hand."
+            // (Hurkyl's Recall): one owner.
+            let one_owner = matches!(what.as_slice(), [Recipient::Group(g)]
+                if ctx.card.groups.get(usize::from(*g)).is_some_and(|f| f.status.that_owns));
             let hand = match (yours, plural) {
                 (true, _) => "your hand",
                 // "Return it to your hand" (Anzrag's Rampage).
                 _ if *your_hand => "your hand",
-                _ if theirs => "their hand",
+                _ if theirs || one_owner => "their hand",
                 (false, false) => "its owner's hand",
                 // "Return all attacking creatures to their owner's hand."
                 (false, true) if *owner_hand => "their owner's hand",
@@ -24600,10 +24623,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::ThatIs, Some(k)) => format!("that {noun} has {k}"),
                 // "If it isn't a creature", "If it's not a creature".
                 (TargetTense::Is, None) if let Some(w) = check.not => {
+                    // "If it isn't a creature or Vehicle" (Lifecraft
+                    // Awakening): one article for the list.
                     let types: Vec<String> = f
                         .not_types
                         .iter()
                         .map(|t| with_article(type_noun(*t)))
+                        .chain(f.not_subtypes.iter().cloned())
                         .collect();
                     let verb = match w {
                         crate::ast::NotWording::Isnt => "it isn't",
@@ -41232,6 +41258,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::DashLess(n) => format!(
             "Dash costs you pay cost {{{n}}} less (as long as {} is on the battlefield).",
             this_ref(card)
+        ),
+        // "This Equipment can be attached only to a creature with
+        // toughness 4 or greater." (Gate Smasher).
+        Ability::AttachOnly(f) => format!(
+            "{} can be attached only to {}.",
+            capitalize(&this_ref(card)),
+            with_article(&filter_phrase(f, card, false))
         ),
         // "Spells your opponents cast that target this creature cost an
         // additional 3 life to cast." (Terror of the Peaks).

@@ -1448,7 +1448,12 @@ impl GameState {
                     .iter()
                     .filter(|id| {
                         let o = &self.objects[**id];
-                        that.is_none_or(|p| o.controller == p)
+                        let side = if f.status.that_owns {
+                            o.owner
+                        } else {
+                            o.controller
+                        };
+                        that.is_none_or(|p| side == p)
                             && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
@@ -17236,6 +17241,21 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // "enchanted creature deals 1 damage to its owner" (Enslave):
+            // as it last existed if it has left.
+            Recipient::AttachedOwner => {
+                let attached = match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                    _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                };
+                let p = attached.and_then(|t| match self.objects.get(t) {
+                    Some(o) if o.zone == Zone::Battlefield => Some(o.owner),
+                    _ => self.lki.get(&t).map(|l| l.object.owner),
+                });
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::AttachedController => {
                 if let Some(p) = self.attached_player_of(ctx.source) {
                     out.push(Target::Player(p));
@@ -17616,6 +17636,7 @@ impl GameState {
             (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
                 && self.is_legal_attachment(TargetSpec::Creature, host)
                 && self.can_be_equipped(host)
+                && self.attach_only_ok(obj, host)
         } else {
             false
         };
@@ -17733,7 +17754,16 @@ impl GameState {
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
                 .filter(|id| host.is_none_or(|h| self.objects[*id].attached_to == h))
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
-                .filter(|id| that.is_none_or(|p| self.objects[*id].controller == p))
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    // "all artifacts target player owns" (Hurkyl's Recall).
+                    let side = if filter.status.that_owns {
+                        o.owner
+                    } else {
+                        o.controller
+                    };
+                    that.is_none_or(|p| side == p)
+                })
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
                 .filter(|id| !filter.status.not_own || self.objects[*id].owner != ctx.controller)

@@ -1393,6 +1393,7 @@ impl Decompiler<'_> {
             CoreRecipient::YouAndGroup(i) => Recipient::YouAnd(i),
             CoreRecipient::Attached => Recipient::Attached,
             CoreRecipient::AttachedController => Recipient::AttachedController,
+            CoreRecipient::AttachedOwner => Recipient::AttachedOwner,
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,
@@ -4496,6 +4497,7 @@ impl Decompiler<'_> {
             AbilityDef::PlotLess(n) => Ability::PlotLess(*n),
             AbilityDef::DashLess(n) => Ability::DashLess(*n),
             AbilityDef::TargetedLife(n) => Ability::TargetedLife(*n),
+            AbilityDef::AttachOnly(f) => Ability::AttachOnly(self.filter(f)),
             AbilityDef::OpeningHandReveal(id) => match self.ability(self.pool.ability(*id)) {
                 Ability::Triggered {
                     trigger: crate::ast::Trigger::BeginningOfStep { step, whose },

@@ -6252,6 +6252,38 @@ impl GameState {
 
     /// Whether an Equipment may be attached to `host`: not if it "can't be
     /// equipped" (CR 301.5c).
+    /// Whether Equipment `equipment` may be attached to `host` by its own
+    /// "can be attached only to ..." (`AbilityDef::AttachOnly`, Gate
+    /// Smasher; CR 301.5c). Without one, always.
+    pub fn attach_only_ok(&self, equipment: ObjId, host: ObjId) -> bool {
+        let Some(o) = self.objects.get(equipment) else {
+            return true;
+        };
+        if !self
+            .pool
+            .get(o.def)
+            .abilities
+            .iter()
+            .any(|a| matches!(a, crate::card::AbilityDef::AttachOnly(_)))
+        {
+            return true;
+        }
+        let Some(ec) = self.characteristics(equipment) else {
+            return true;
+        };
+        ec.abilities.iter().all(|a| {
+            let crate::card::AbilityDef::AttachOnly(f) = self.pool.ability(*a) else {
+                return true;
+            };
+            let Some(h) = self.objects.get(host) else {
+                return false;
+            };
+            self.characteristics(host).is_some_and(|c| {
+                f.matches(host, h.controller, &c, Some(equipment), Some(o.controller))
+            }) && self.status_ok(f, host)
+        })
+    }
+
     pub fn can_be_equipped(&self, host: ObjId) -> bool {
         !self
             .characteristics(host)

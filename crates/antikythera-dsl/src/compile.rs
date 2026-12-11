@@ -5176,6 +5176,7 @@ impl Compiler<'_> {
             | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
+            Recipient::AttachedOwner => CoreRecipient::AttachedOwner,
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
@@ -12304,6 +12305,7 @@ impl Compiler<'_> {
             Ability::PlotLess(n) => AbilityDef::PlotLess(*n),
             Ability::DashLess(n) => AbilityDef::DashLess(*n),
             Ability::TargetedLife(n) => AbilityDef::TargetedLife(*n),
+            Ability::AttachOnly(f) => AbilityDef::AttachOnly(self.filter(f)),
             // The delayed trigger the revealed card leaves (CR 603.7).
             Ability::OpeningHandReveal {
                 step,

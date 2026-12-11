@@ -631,6 +631,7 @@ impl Fmt {
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::Attached => "attached".to_string(),
             Recipient::AttachedController => "controller of enchanted".to_string(),
+            Recipient::AttachedOwner => "owner of enchanted".to_string(),
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
@@ -5893,9 +5894,16 @@ impl Fmt {
                         },
                         // `if that target 1 isnt legendary`: a negated
                         // supertype (Coiling Rebirth).
+                        // `isnt creature or Vehicle` (Lifecraft Awakening).
                         &Filter {
                             types: f.not_types.clone(),
                             supertypes: f.not_supertypes.clone(),
+                            or: (!f.not_subtypes.is_empty()).then(|| {
+                                Box::new(Filter {
+                                    subtypes: f.not_subtypes.clone(),
+                                    ..Filter::default()
+                                })
+                            }),
                             ..Filter::default()
                         },
                     ),
@@ -8888,7 +8896,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("those players control".to_string());
         }
         Some(antikythera_core::card::ThatPlayer::Target(_)) => words.push(
-            if f.that_opponent {
+            if f.status.that_owns {
+                "target player owns"
+            } else if f.that_opponent {
                 "target opponent controls"
             } else {
                 "target player controls"
@@ -14692,6 +14702,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::PlotLess(n) => {
             let _ = writeln!(out, "{indent}plotting costs {{{n}}} less");
         }
+        Ability::AttachOnly(f) => {
+            let _ = writeln!(out, "{indent}attached only to {}", filter(f));
+        }
         Ability::TargetedLife(n) => {
             let _ = writeln!(
                 out,
@@ -15305,6 +15318,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { only, .. } if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] => {
+            "card type except creature or land".to_string()
+        }
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "permanent type".to_string()
         }

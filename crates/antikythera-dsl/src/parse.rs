@@ -1424,6 +1424,15 @@ impl P {
         }
         // `card type except creature` (CR 205.2a).
         if self.eat_words(&["card", "type"]) {
+            // `card type except creature or land`: "a card type other than
+            // creature or land" (Stenn, Paranoid Partisan): the others.
+            if self.eat_words(&["except", "creature", "or", "land"]) {
+                return Ok(ChoiceKind::CardType {
+                    except: None,
+                    look: false,
+                    only: crate::ast::NONCREATURE_NONLAND_TYPES.to_vec(),
+                });
+            }
             let except = if self.eat_word("except") {
                 let w = self.word()?;
                 let Some(t) = card_type(&w) else {
@@ -3764,6 +3773,14 @@ impl P {
             {
                 self.pos += 8;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ExileInsteadOfLosing)
+            }
+            // "This Equipment can be attached only to a creature with
+            // toughness 4 or greater." (Gate Smasher; CR 301.5c).
+            "attached" if self.at_words(&["attached", "only", "to"]) => {
+                self.pos += 3;
+                let f = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::AttachOnly(f))
             }
             // "Your life total can't change." (Platinum Emperion).
             "your" if self.at_words(&["your", "life", "total", "can't", "change"]) => {
@@ -12254,6 +12271,31 @@ impl P {
                     not_supertypes: std::mem::take(&mut filter.supertypes),
                     ..Filter::default()
                 };
+            } else if not.is_some()
+                && filter.types.len() == 1
+                && let Some(alt) = filter.or.as_deref()
+                && alt.subtypes.len() == 1
+                && *alt
+                    == (Filter {
+                        subtypes: alt.subtypes.clone(),
+                        ..Filter::default()
+                    })
+                && (Filter {
+                    or: None,
+                    ..filter.clone()
+                }) == (Filter {
+                    types: filter.types.clone(),
+                    ..Filter::default()
+                })
+            {
+                // `if target 1 isnt creature or Vehicle`: "If it isn't a
+                // creature or Vehicle" (Lifecraft Awakening): neither.
+                let not_subtypes = alt.subtypes.clone();
+                filter = Filter {
+                    not_types: std::mem::take(&mut filter.types),
+                    not_subtypes,
+                    ..Filter::default()
+                };
             } else if not.is_some() {
                 if filter.types.is_empty()
                     || filter
@@ -17743,6 +17785,14 @@ impl P {
                 Some("chosen") if self.word_at(k - 1).as_deref() == Some("to") => {}
                 // `exile up to 4 with chosen name from zones of ...`.
                 Some("chosen") if self.word_at(k + 1).as_deref() == Some("name") => {}
+                // `exile each single creature of chosen quality`
+                // (Extinction Event): a filter's choice.
+                Some("chosen")
+                    if self.word_at(k - 1).as_deref() == Some("of")
+                        && matches!(
+                            self.word_at(k + 1).as_deref(),
+                            Some("quality" | "color" | "type")
+                        ) => {}
                 // `put 1 +1/+1 counter on 1 chosen Snail you control`.
                 Some("chosen")
                     if k >= 2
@@ -26646,6 +26696,10 @@ impl P {
         if self.eat_words(&["controller", "of", "enchanted"]) {
             return Ok(Recipient::AttachedController);
         }
+        // `owner of enchanted`: "its owner" (Enslave).
+        if self.eat_words(&["owner", "of", "enchanted"]) {
+            return Ok(Recipient::AttachedOwner);
+        }
         // `chosen player`: "the chosen player" (Stuffy Doll).
         if self.eat_words(&["chosen", "player"]) {
             return Ok(Recipient::ChosenPlayer);
@@ -28363,6 +28417,18 @@ impl P {
                 {
                     self.pos += 3;
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Targets);
+                }
+                // "all artifacts target player owns" (Hurkyl's Recall):
+                // declares the target, the owner.
+                "target"
+                    if f.that_player.is_none() && self.at_words(&["target", "player", "owns"]) =>
+                {
+                    self.pos += 3;
+                    self.targets.push(Target::Spec(TargetSpec::Player));
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(self.targets.len() - 1).unwrap_or(u8::MAX),
+                    ));
+                    f.status.that_owns = true;
                 }
                 // "creatures target player controls": declares the target.
                 "target"

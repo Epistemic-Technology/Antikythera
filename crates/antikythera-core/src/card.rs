@@ -1680,6 +1680,11 @@ pub struct StatusQuals {
     pub not_cast: bool,
     #[serde(default)]
     pub not_cast_from_hand: bool,
+    /// "all artifacts target player owns" (Hurkyl's Recall): the filter's
+    /// `that_player` is the owner, not the controller (judged for an
+    /// effect's group and a count).
+    #[serde(default)]
+    pub that_owns: bool,
     /// "a creature that attacked or blocked this turn" (Gideon's
     /// Triumph): it was declared as an attacker or as a blocker this turn
     /// (CR 508.1, 509.1).
@@ -6377,6 +6382,9 @@ pub enum Recipient {
     /// The controller of what the source is attached to ("enchanted
     /// creature's controller").
     AttachedController,
+    /// The owner of what the source is attached to ("enchanted creature
+    /// deals 1 damage to its owner", Enslave).
+    AttachedOwner,
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,
@@ -15150,6 +15158,12 @@ pub enum AbilityDef {
     /// 119.4): an opponent's spell pays this much life for targeting the
     /// permanent, and can target it only with that much life to pay.
     TargetedLife(u32),
+    /// "This Equipment can be attached only to a creature with toughness 4
+    /// or greater." (Gate Smasher, O-Naginata; CR 301.5c): it doesn't
+    /// become attached to a permanent that doesn't match as the attach
+    /// resolves (its equip ability can still target one), and it becomes
+    /// unattached from one that stops matching (CR 704.5n).
+    AttachOnly(ObjFilter),
     /// "You may reveal this card from your opening hand. If you do, at
     /// the beginning of the first upkeep, ..." (the Chancellors; CR
     /// 103.6a's moment): revealed, the card creates the delayed
@@ -15331,6 +15345,7 @@ impl AbilityDef {
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
+            | AbilityDef::AttachOnly(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
             | AbilityDef::Static(_)
@@ -15379,6 +15394,7 @@ impl AbilityDef {
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
+            | AbilityDef::AttachOnly(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
             | AbilityDef::Static(_)
