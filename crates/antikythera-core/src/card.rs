@@ -17355,6 +17355,7 @@ impl CardPool {
     /// What `def`'s text asks about the mana spent to cast it (see
     /// `SpentUse`): its intervening "if"s, its "If {B} was spent ..."
     /// sentences, and its converge and Treasure counts.
+    #[allow(clippy::too_many_lines)] // one arm per kind of spent mana read
     fn spent_use(&self, def: &CardDef) -> SpentUse {
         fn want(out: &mut SpentUse, c: &StaticCondition) {
             // "If {U}{B} was spent to cast this spell" (the Mythos cycle).

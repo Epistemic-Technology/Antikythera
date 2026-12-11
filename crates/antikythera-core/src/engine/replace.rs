@@ -464,7 +464,13 @@ impl GameState {
                 && !matches!(e.ability.replacement, Replacement::CopiesOfAttached { .. })
                 && let Some(source) = e.source
             {
-                found.push((e.def, e.ability.replacement, creature, (artifact, treasure), source));
+                found.push((
+                    e.def,
+                    e.ability.replacement,
+                    creature,
+                    (artifact, treasure),
+                    source,
+                ));
             }
         }
         if found.is_empty() {

@@ -499,7 +499,12 @@ impl GameState {
 
     /// The colors one mana of "any color among ..." may be
     /// (`Effect::AddManaColorAmong`, `Effect::AddManaSourceColor`).
-    pub(super) fn color_among_choices(&self, e: &Effect, p: PlayerId, src: ObjId) -> crate::mana::ColorSet {
+    pub(super) fn color_among_choices(
+        &self,
+        e: &Effect,
+        p: PlayerId,
+        src: ObjId,
+    ) -> crate::mana::ColorSet {
         match e {
             Effect::AddManaColorAmong {
                 filter,
@@ -923,7 +928,8 @@ impl GameState {
                 } if self.is_devotion_chosen(*count, ctx) => {
                     let mut best = (0u32, 0 as Kinds);
                     for c in crate::mana::Color::ALL {
-                        let d = self.devotion(ctx.controller, crate::mana::ColorSet::default().with(c));
+                        let d =
+                            self.devotion(ctx.controller, crate::mana::ColorSet::default().with(c));
                         if d > best.0 {
                             best = (d, 1 << (c as u8));
                         } else if d == best.0 && d > 0 {

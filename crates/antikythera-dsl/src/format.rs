@@ -4611,7 +4611,10 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
-            Effect::AddManaColorAmong { filter: f, graveyard } => format!(
+            Effect::AddManaColorAmong {
+                filter: f,
+                graveyard,
+            } => format!(
                 "add any color among {}{}",
                 if *graveyard { "graveyard " } else { "" },
                 filter(f)
@@ -13610,7 +13613,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             if *first {
                 let _ = writeln!(out, "{indent}if {}, enters with {what}", static_cond(cond));
             } else if let StaticCond::Not(inner) = cond {
-                let _ = writeln!(out, "{indent}enters with {what} unless {}", static_cond(inner));
+                let _ = writeln!(
+                    out,
+                    "{indent}enters with {what} unless {}",
+                    static_cond(inner)
+                );
             } else {
                 let _ = writeln!(out, "{indent}enters with {what} if {}", static_cond(cond));
             }

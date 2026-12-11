@@ -1176,7 +1176,9 @@ impl GameState {
         let crate::card::Num::Count(i) = n else {
             return false;
         };
-        let def = ctx.counts.or_else(|| self.objects.get(ctx.source).map(|o| o.def));
+        let def = ctx
+            .counts
+            .or_else(|| self.objects.get(ctx.source).map(|o| o.def));
         def.and_then(|d| self.pool.get(d).counts.get(i as usize))
             .is_some_and(|c| matches!(c, crate::card::CountExpr::DevotionChosen))
     }
@@ -1432,7 +1434,9 @@ impl GameState {
             }
             CountExpr::SpentCave => usize::from(self.spent_on(ctx.source).cave),
             CountExpr::SpentSnow => usize::from(self.spent_on(ctx.source).snow),
-            CountExpr::SpentPairs(c) => usize::from(self.spent_on(ctx.source).colored[*c as usize] / 2),
+            CountExpr::SpentPairs(c) => {
+                usize::from(self.spent_on(ctx.source).colored[*c as usize] / 2)
+            }
             CountExpr::SpentTotal => self
                 .spent_on(ctx.source)
                 .count(crate::card::SpentKind::Total) as usize,
@@ -19377,7 +19381,9 @@ impl GameState {
                 });
                 if n > 0 && (*mana != Mana::Chosen || chosen.is_some()) {
                     let m = match *mana {
-                        Mana::Any if early.is_some() => Mana::Colored(early.unwrap_or(Color::White)),
+                        Mana::Any if early.is_some() => {
+                            Mana::Colored(early.unwrap_or(Color::White))
+                        }
                         Mana::Any => {
                             let options: Vec<Choice> =
                                 Color::ALL.into_iter().map(Choice::Color).collect();
