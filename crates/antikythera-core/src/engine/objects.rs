@@ -710,6 +710,43 @@ impl GameState {
                     options.get(k)
                 {
                     self.chosen_links.push((new, *o));
+                    // "The chosen creature gets +3/+3" reads the link.
+                    self.cbump();
+                }
+            }
+        }
+        // "As this Equipment enters, choose a creature you control it could
+        // be attached to. If you do, it enters attached to that creature."
+        // (Grifter's Blade, CR 301.5c).
+        if to == Zone::Battlefield
+            && self.enters_choice_cards > 0
+            && self.pool.get(def).enters_choice()
+                == Some(crate::card::ChoiceKind::CreatureYouControlAttach)
+        {
+            let options: Vec<crate::decision::Choice> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|o| {
+                    *o != new
+                        && self.objects[*o].controller == controller
+                        && self.characteristics(*o).is_some_and(|c| c.is_creature())
+                        && self.is_legal_attachment(crate::card::TargetSpec::Creature, *o)
+                        && self.can_be_equipped(*o)
+                })
+                .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
+                .collect();
+            if !options.is_empty() {
+                let k = self.choose_mid(
+                    controller,
+                    crate::decision::DecisionKind::ChooseCard,
+                    options.clone(),
+                );
+                if let Some(crate::decision::Choice::Target(crate::state::Target::Object(o))) =
+                    options.get(k)
+                {
+                    self.objects[new].attached_to = Some(*o);
+                    self.cbump();
                 }
             }
         }

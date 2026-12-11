@@ -1394,6 +1394,13 @@ pub struct ObjFilter {
     /// name. Judged by `GameState::status_ok`.
     #[serde(default)]
     pub name_like: Option<Box<ObjFilter>>,
+    /// "The chosen creature gets +3/+3 and has flying." (Tyrannical
+    /// Pitlord): only the permanent the source chose as it entered
+    /// (`GameState::chosen_links`), while both are on the battlefield.
+    /// Only a static ability's affected objects (the compiler allows it
+    /// nowhere else).
+    #[serde(default)]
+    pub chosen_linked: bool,
 }
 
 /// The player a filter's `that_player` means.
@@ -7807,6 +7814,12 @@ pub enum Effect {
     Repeat {
         extra: Num,
         effects: Vec<Effect>,
+        /// The effects `extra` times in all, not `extra` more times (none
+        /// for 0): "distribute that many +1/+1 counters among any number
+        /// of creatures you control", a counter at a time (Feast of the
+        /// Victorious Dead).
+        #[serde(default)]
+        exact: bool,
     },
     /// "If the exiled card is a land card, repeat this process." (Sin,
     /// Spira's Punishment), "Then if an opponent controls more lands than
@@ -9817,6 +9830,11 @@ pub enum ChoiceKind {
     /// other creatures they control, kept in `GameState::chosen_links`
     /// for "the chosen creature" (`Recipient::ChosenLinked`).
     OtherCreatureYouControl,
+    /// "As this Equipment enters, choose a creature you control it could
+    /// be attached to. If you do, it enters attached to that creature."
+    /// (Grifter's Blade, CR 614.12, 301.5c): one the Equipment could
+    /// legally equip, chosen as it enters, which it enters attached to.
+    CreatureYouControlAttach,
 }
 
 /// How many cards with the chosen name `Effect::ExileChosenName` finds.

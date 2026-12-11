@@ -171,6 +171,23 @@ impl Work<'_> {
                 .flatten()
                 .collect();
         }
+        // "The chosen creature gets +3/+3" (Tyrannical Pitlord): what the
+        // source chose as it entered.
+        if filter.chosen_linked {
+            return source
+                .filter(|s| self.on_battlefield(*s))
+                .and_then(|s| {
+                    self.state
+                        .chosen_links
+                        .iter()
+                        .rev()
+                        .find(|(src, _)| *src == s)
+                        .map(|(_, t)| *t)
+                })
+                .filter(|t| self.on_battlefield(*t))
+                .into_iter()
+                .collect();
+        }
         if filter.enchanted {
             return source
                 .and_then(|s| self.state.objects.get(s))

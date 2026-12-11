@@ -1344,6 +1344,11 @@ impl P {
         if !of_choice && self.eat_words(&["other", "creature", "you", "control"]) {
             return Ok(ChoiceKind::OtherCreatureYouControl);
         }
+        // `creature you control attach` (Grifter's Blade): an Equipment
+        // enters attached to the creature chosen.
+        if !of_choice && self.eat_words(&["creature", "you", "control", "attach"]) {
+            return Ok(ChoiceKind::CreatureYouControlAttach);
+        }
         if !of_choice && self.eat_word("opponent") {
             return Ok(ChoiceKind::Player { opponent: true });
         }
@@ -6644,7 +6649,20 @@ impl P {
                 // creature you control`.
                 let and_you = self.eat_words(&["you", "and"]);
                 let and_this = !and_you && self.eat_words(&["this", "and"]);
-                let mut filter = self.filter()?;
+                // `static the chosen creature: +3/+3 and flying`
+                // (Tyrannical Pitlord): after an "as this enters" choice
+                // of a permanent.
+                let mut filter =
+                    if !and_you && !and_this && self.at_words(&["the", "chosen", "creature"]) {
+                        self.pos += 3;
+                        Filter {
+                            chosen_linked: true,
+                            types: vec![CardType::Creature],
+                            ..Filter::default()
+                        }
+                    } else {
+                        self.filter()?
+                    };
                 filter.and_you = and_you;
                 filter.and_this = and_this;
                 // "Each instant and sorcery card in your graveyard has
@@ -14430,7 +14448,9 @@ impl P {
                     || self.at_word("it")
                     || self.at_word("this")
                     || self.at_word("attached")
-                    || self.at_word("granter") =>
+                    || self.at_word("granter")
+                    // "sacrifice the chosen creature" (Tyrannical Pitlord).
+                    || self.at_words(&["the", "chosen", "creature"]) =>
             {
                 let what = self.recipient()?;
                 Ok(Effect::SacrificeBy { who: subject, what })
@@ -18350,6 +18370,29 @@ impl P {
                     });
                 }
                 self.expect_word("to")?;
+                // `deal 2 damage to 1 chosen other creature you control`:
+                // a permanent chosen as it resolves (Wicked Guardian).
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(1).as_deref() == Some("chosen")
+                {
+                    self.pos += 2;
+                    let f = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                        i
+                    } else {
+                        self.groups.push(f);
+                        self.groups.len() - 1
+                    };
+                    let Ok(i) = u16::try_from(i) else {
+                        return self.fail("too many groups");
+                    };
+                    return Ok(Effect::DealDamage {
+                        amount,
+                        to: vec![Recipient::ChosenOne(i)],
+                        by: Recipient::Source,
+                        that_amount: false,
+                    });
+                }
                 let to = self.recipients()?;
                 // "deals damage to that player equal to the number of
                 // Swamps they control" (Karma): the triggering player's.
@@ -19008,13 +19051,25 @@ impl P {
                 // `put 1 stun counter on one of them`: "Put a stun counter
                 // on one of them." (one of the targets so far, chosen as
                 // it resolves).
-                if more.is_empty() && self.at_words(&["one", "of", "them"]) {
-                    if self.targets.len() < 2 {
+                // `on either of them`: "Put a deathtouch counter on either
+                // of them." (Call of the Death-Dweller), the same choice.
+                let either = self.at_words(&["either", "of", "them"]);
+                if more.is_empty() && (either || self.at_words(&["one", "of", "them"])) {
+                    // "up to two target creature cards with total mana
+                    // value 3 or less" is one counted target.
+                    if self.targets.len() < 2
+                        && !matches!(self.targets.last(), Some(Target::Many { .. }))
+                    {
                         return self.fail("`one of them` needs two targets or more before it");
                     }
                     self.pos += 3;
                     let of = Recipient::Targets(0, self.targets.len());
-                    return Ok(Effect::AddCountersOneOf { kind, count, of });
+                    return Ok(Effect::AddCountersOneOf {
+                        kind,
+                        count,
+                        of,
+                        either,
+                    });
                 }
                 let to = self.recipient()?;
                 if more.is_empty() {
@@ -19033,9 +19088,9 @@ impl P {
                     && !(3..8).any(|k| self.word_at(k).as_deref() == Some("target"))
                 {
                     self.pos += 3;
-                    let Num::N(count) = count else {
-                        return self.fail("an untargeted distribution takes a number");
-                    };
+                    if !matches!(count, Num::N(_) | Num::Count(_)) {
+                        return self.fail("an untargeted distribution takes a number or a count");
+                    }
                     let filter = self.filter()?;
                     return Ok(Effect::DistributeCountersChosen {
                         kind,

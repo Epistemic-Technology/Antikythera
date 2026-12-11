@@ -15152,7 +15152,9 @@ impl GameState {
             }
             // A permanent, chosen once the permanent has entered
             // (`GameState::chosen_links`).
-            ChoiceKind::OtherCreatureYouControl => return Chosen::None,
+            ChoiceKind::OtherCreatureYouControl | ChoiceKind::CreatureYouControlAttach => {
+                return Chosen::None;
+            }
             // "choose a player", "choose an opponent" (`choose "player B"`
             // in a scenario): with two players, an opponent is forced.
             ChoiceKind::Player { opponent } => {
@@ -17918,9 +17920,16 @@ impl GameState {
     /// pass exiled (CR 608.2c).
     #[cold]
     #[inline(never)]
-    fn apply_repeat(&mut self, ctx: &mut EffectCtx, extra: crate::card::Num, effects: &[Effect]) {
+    fn apply_repeat(
+        &mut self,
+        ctx: &mut EffectCtx,
+        extra: crate::card::Num,
+        effects: &[Effect],
+        exact: bool,
+    ) {
         let n = self.eval_num(extra, ctx);
-        for pass in 0..=n {
+        let passes = if exact { n } else { n.saturating_add(1) };
+        for pass in 0..passes {
             if pass > 0
                 && let Some(log) = &mut self.this_way
             {
@@ -23425,7 +23434,11 @@ impl GameState {
                 }
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
-            Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
+            Effect::Repeat {
+                extra,
+                effects,
+                exact,
+            } => self.apply_repeat(ctx, *extra, effects, *exact),
             Effect::RepeatProcessWhile(effects) => self.apply_repeat_while(ctx, effects),
             Effect::RepeatProcessAgain { once } => {
                 if let Some(log) = &mut self.this_way {

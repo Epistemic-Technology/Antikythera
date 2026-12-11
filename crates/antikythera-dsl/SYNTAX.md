@@ -6129,7 +6129,28 @@ do` then sees:
   (`GameState::chosen_links`); `the chosen creature` ("the chosen
   creature") is that permanent while it stays on the battlefield, also
   after the source has left (`activated sacrifice this: the chosen
-  creature gains indestructible until end of turn`).
+  creature gains indestructible until end of turn`). As a static
+  ability's subject, `static the chosen creature: +3/+3 and flying` ("The
+  chosen creature gets +3/+3 and has flying.", Tyrannical Pitlord) applies
+  to that permanent while both are on the battlefield; `triggered when
+  this leaves the battlefield: sacrifice the chosen creature` sacrifices
+  it if its controller still controls it (CR 701.21a).
+- `as this enters choose creature you control attach` ("As this Equipment
+  enters, choose a creature you control it could be attached to. If you
+  do, it enters attached to that creature.", Grifter's Blade): as it
+  enters, its controller chooses one of their creatures it could legally
+  equip (CR 301.5c; `choose "Hill Giant"`), and it enters attached to it;
+  with none, it enters unattached.
+- `deal 2 damage to 1 chosen other creature you control` ("deal 2 damage
+  to another creature you control", Wicked Guardian; `you may` before it
+  prints "you may have it deal ..."): the controller chooses one matching
+  permanent of theirs as it resolves (not targeted, CR 608.2d); with
+  none, nothing is dealt and `if you do` after it fails.
+- `put 1 stun counter on either of them` ("Put a stun counter on either of
+  them.", Wicked Slumber; `then put 1 menace counter on either of them`,
+  Call of the Death-Dweller): `one of them` in other words, one of the
+  targets so far (a counted target such as `up to 2 target creature card
+  ... with total mana value 3 or less` included), chosen as it resolves.
 - `target creature gains protection from color of its controller's
   choice` ("Target creature gains protection from the color of its
   controller's choice until end of turn.", Pale Wayfarer): each
@@ -7450,7 +7471,7 @@ Forms that change only how Oracle words what an existing form does:
 | `return all unchosen nonland permanent not chosen this way to hand` | "Return all nonland permanents not chosen this way to their owners' hands." (Consuming Tide) |
 | `cast only not early turn` | "You can't cast Jace Reawakened during your first, second, or third turns of the game." (CR 601.3; Spider-Man 2099's wording too): castable only while it isn't its caster's first, second, or third turn of the game; on another player's turn the ban doesn't apply. `label "From the Future" cast only not early turn` prints the ability word before it ("From the Future — You can't cast ..."; any `cast only`, wording only). |
 | `additional cost waterbend {X}` | "As an additional cost to cast this spell, waterbend {X}." (Crashing Wave, Foggy Swamp Visions; CR 107.3, 701.67): X is the spell's, announced as it is cast (`cast "Crashing Wave" x 2` in scenarios), and up to X of the caster's untapped artifacts and creatures may each pay {1} of it. |
-| `tap up to X target creature then distribute 3 stun counters among any number of tapped creature your opponents control` | "Tap up to X target creatures, then distribute three stun counters among any number of tapped creatures your opponents control." (Crashing Wave): untargeted, divided as the effect happens (CR 608.2d), one counter at a time on a matching permanent the controller chooses (scenarios: a `choose` per counter); a literal number only. |
+| `tap up to X target creature then distribute 3 stun counters among any number of tapped creature your opponents control` | "Tap up to X target creatures, then distribute three stun counters among any number of tapped creatures your opponents control." (Crashing Wave): untargeted, divided as the effect happens (CR 608.2d), one counter at a time on a matching permanent the controller chooses (scenarios: a `choose` per counter). A count for the number, evaluated once as the effect begins: `distribute count that many creature died this turn +1/+1 counters among any number of creature you control` ("distribute that many +1/+1 counters ...", Feast of the Victorious Dead, after `you gain count that many creature died this turn life`: "you gain that much life"), `distribute count equal +1/+1 counters on this +1/+1 counters among ...` ("distribute a number of +1/+1 counters equal to the number of +1/+1 counters on this creature among ...", Vastwood Hydra; the counters it had as it last existed). |
 | `target creature gets +2/+0 count each cards discarded together until end of turn` | In `whenever you discard one or more cards`: "target creature gets +2/+0 until end of turn for each card discarded this way" (Captain Howler, Sea Scourge): the cards the triggering discard took. |
 | `additional cost choose or warped exiled creature`, `power of the revealed chosen` | "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile." and "the power of the chosen creature or card" (Close Encounter): the engine picks the one with the greatest power among the caster's creatures and their warped cards in exile (cards warp's delayed trigger exiled, CR 702.185a); castable only with one. |
 | `additional cost collect evidence X targets` | "As an additional cost to cast this spell, collect evidence X, where X is the total mana value of the permanents this spell targets." (Urgent Necropsy; CR 601.2h, 701.59a): paid after the targets, so only targets the caster's graveyard can still pay for are offered; with no targets, nothing is exiled. |
