@@ -8953,6 +8953,16 @@ pub enum Effect {
     /// `add each color among permanent you control`: "For each color among
     /// permanents you control, add one mana of that color."
     AddManaColorsAmong(Filter),
+    /// `add any color among legendary creature or planeswalker you
+    /// control`: "Add one mana of any color among legendary creatures and
+    /// planeswalkers you control." (`graveyard`: "... among legendary
+    /// creature cards in your graveyard").
+    AddManaColorAmong {
+        filter: Filter,
+        graveyard: bool,
+    },
+    /// `add own color`: "Add one mana of any of this creature's colors."
+    AddManaSourceColor,
     /// `add each color among exiled cards used to craft`: "For each color
     /// among the exiled cards used to craft this creature, add one mana of
     /// that color." (CR 702.167c; the core `AddManaEachExiledColor`).

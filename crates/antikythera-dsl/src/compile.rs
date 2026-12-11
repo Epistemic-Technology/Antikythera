@@ -6631,6 +6631,13 @@ impl Compiler<'_> {
                 out.push(CoreEffect::AddManaColorsAmong(self.filter(f)));
             }
             Effect::AddManaCraftColors => out.push(CoreEffect::AddManaEachExiledColor),
+            Effect::AddManaColorAmong { filter, graveyard } => {
+                out.push(CoreEffect::AddManaColorAmong {
+                    filter: self.filter(filter),
+                    graveyard: *graveyard,
+                });
+            }
+            Effect::AddManaSourceColor => out.push(CoreEffect::AddManaSourceColor),
             Effect::AddManaCommander { rider } => {
                 out.push(CoreEffect::AddManaCommander { rider: *rider });
             }

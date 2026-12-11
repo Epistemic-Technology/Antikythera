@@ -19355,9 +19355,15 @@ impl GameState {
                     self.bump();
                 }
             }
-            Effect::AddManaExiledColors => {
+            Effect::AddManaExiledColors
+            | Effect::AddManaColorAmong { .. }
+            | Effect::AddManaSourceColor => {
                 let p = ctx.controller;
-                let colors = self.exiled_colors(ctx.source);
+                let colors = if matches!(effect, Effect::AddManaExiledColors) {
+                    self.exiled_colors(ctx.source)
+                } else {
+                    self.color_among_choices(effect, p, ctx.source)
+                };
                 let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
                 let m = match options.len() {
                     0 => None,

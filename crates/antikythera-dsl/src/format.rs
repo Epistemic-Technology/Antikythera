@@ -4608,6 +4608,12 @@ impl Fmt {
                 }
             }
             Effect::AddManaColorsAmong(f) => format!("add each color among {}", filter(f)),
+            Effect::AddManaColorAmong { filter: f, graveyard } => format!(
+                "add any color among {}{}",
+                if *graveyard { "graveyard " } else { "" },
+                filter(f)
+            ),
+            Effect::AddManaSourceColor => "add own color".to_string(),
             Effect::AddManaCraftColors => {
                 "add each color among exiled cards used to craft".to_string()
             }

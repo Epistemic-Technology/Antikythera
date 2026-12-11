@@ -476,6 +476,44 @@ impl GameState {
         seen
     }
 
+    /// The colors among the cards in `p`'s graveyard matching `filter`
+    /// ("any color among legendary creature cards in your graveyard",
+    /// The Grey Havens).
+    pub(super) fn colors_among_graveyard(
+        &self,
+        p: PlayerId,
+        filter: &crate::card::ObjFilter,
+    ) -> crate::mana::ColorSet {
+        let mut seen = crate::mana::ColorSet::default();
+        for id in &self.player(p).graveyard {
+            let o = &self.objects[*id];
+            let c = self.base_characteristics(o);
+            if filter.matches(*id, o.owner, &c, None, Some(p)) && self.status_ok(filter, *id) {
+                for col in c.colors.iter() {
+                    seen = seen.with(col);
+                }
+            }
+        }
+        seen
+    }
+
+    /// The colors one mana of "any color among ..." may be
+    /// (`Effect::AddManaColorAmong`, `Effect::AddManaSourceColor`).
+    pub(super) fn color_among_choices(&self, e: &Effect, p: PlayerId, src: ObjId) -> crate::mana::ColorSet {
+        match e {
+            Effect::AddManaColorAmong {
+                filter,
+                graveyard: true,
+            } => self.colors_among_graveyard(p, filter),
+            Effect::AddManaColorAmong { filter, .. } => self.colors_among(p, filter, src),
+            Effect::AddManaSourceColor => self
+                .characteristics(src)
+                .map(|c| c.colors)
+                .unwrap_or_default(),
+            _ => crate::mana::ColorSet::default(),
+        }
+    }
+
     /// The kinds of the extra mana triggered mana abilities add as
     /// `tapped` is tapped for mana, making `own` (the kinds of each of its
     /// mana), and the extra mana a mana replacement makes of it; `None`
@@ -940,6 +978,14 @@ impl GameState {
                 Effect::AddManaEachExiledColor => {
                     for c in self.exiled_colors(id).iter() {
                         made.out.push(1 << (c as u8));
+                    }
+                }
+                // "one mana of any color among legendary creatures and
+                // planeswalkers you control".
+                Effect::AddManaColorAmong { .. } | Effect::AddManaSourceColor => {
+                    let k = color_kinds(self.color_among_choices(e, ctx.controller, id));
+                    if k != 0 {
+                        made.out.push(k);
                     }
                 }
                 // "one mana of any of the exiled cards' colors".

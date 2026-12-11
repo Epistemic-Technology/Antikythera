@@ -2452,6 +2452,20 @@ impl P {
     /// After `add`: the mana to add (CR 106.4).
     #[allow(clippy::too_many_lines)] // one arm per form of `add`
     fn add_effect(&mut self) -> R<Effect> {
+        // `add any color among legendary creature or planeswalker you
+        // control`: "Add one mana of any color among ..." (Mox Amber);
+        // `graveyard` first: "... among <cards> in your graveyard".
+        if self.eat_words(&["any", "color", "among"]) {
+            let graveyard = self.eat_word("graveyard");
+            return Ok(Effect::AddManaColorAmong {
+                filter: self.filter()?,
+                graveyard,
+            });
+        }
+        // `add own color`: "Add one mana of any of this creature's colors."
+        if self.eat_words(&["own", "color"]) {
+            return Ok(Effect::AddManaSourceColor);
+        }
         if self.eat_word("chosen") {
             // `add chosen color count each ...` after `choose color`: the
             // color the resolution chose (Radiant Lotus).

@@ -6971,6 +6971,20 @@ pub enum Effect {
     /// color" (vivid): one mana of each color among the controller's
     /// permanents matching the filter.
     AddManaColorsAmong(ObjFilter),
+    /// "Add one mana of any color among legendary creatures and
+    /// planeswalkers you control." (Mox Amber), "... among legendary
+    /// creature cards in your graveyard" (`graveyard`, The Grey Havens):
+    /// one mana of a color its controller chooses among the colors of
+    /// the controller's permanents (or graveyard cards) matching the
+    /// filter, judged as it resolves; none when they have no color.
+    AddManaColorAmong {
+        filter: ObjFilter,
+        graveyard: bool,
+    },
+    /// "Add one mana of any of this creature's colors." (Katilda,
+    /// Dawnhart Prime's granted ability): one mana of a color of the
+    /// source, its controller's choice; none for a colorless source.
+    AddManaSourceColor,
     /// The recipient player discards N cards of their choice (CR 701.8).
     Discard {
         count: Num,
@@ -9221,6 +9235,8 @@ impl Effect {
             | Effect::AddManaExiledColors
             | Effect::AddManaEachExiledColor
             | Effect::AddManaColorsAmong(_)
+            | Effect::AddManaColorAmong { .. }
+            | Effect::AddManaSourceColor
             | Effect::AddManaOneOfTimes { .. }
             | Effect::AddManaCommander { .. } => true,
             Effect::Instead { base, alt, .. } => base.iter().chain(alt).any(Effect::adds_mana),
@@ -9347,6 +9363,8 @@ impl Effect {
                 | Effect::AddMana(_)
                 | Effect::AddManaOneOf(_)
                 | Effect::AddManaExiledColors
+                | Effect::AddManaColorAmong { .. }
+                | Effect::AddManaSourceColor
                 | Effect::AddManaTimes { .. }
                 | Effect::AddManaTwoColors(_)
                 | Effect::AddManaCombination { .. }

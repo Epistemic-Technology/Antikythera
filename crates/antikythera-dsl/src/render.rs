@@ -20502,6 +20502,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "for each color among {}, add one mana of that color",
             filter_phrase(f, ctx.card, true)
         )),
+        Effect::AddManaColorAmong {
+            filter: f,
+            graveyard,
+        } => Clause::imperative(format!(
+            "add one mana of any color among {}",
+            if *graveyard {
+                format!("{} in your graveyard", cards_phrase(f, ctx.card, true))
+            } else {
+                filter_phrase(f, ctx.card, true)
+            }
+        )),
+        Effect::AddManaSourceColor => Clause::imperative(format!(
+            "add one mana of any of {}'s colors",
+            this_ref(ctx.card)
+        )),
         Effect::AddManaCraftColors => Clause::imperative(format!(
             "for each color among the exiled cards used to craft {}, add one mana of that color",
             this_ref(ctx.card)

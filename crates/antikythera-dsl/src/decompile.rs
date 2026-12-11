@@ -2056,6 +2056,11 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddManaColorsAmong(f) => Effect::AddManaColorsAmong(self.filter(f)),
             CoreEffect::AddManaEachExiledColor => Effect::AddManaCraftColors,
+            CoreEffect::AddManaColorAmong { filter, graveyard } => Effect::AddManaColorAmong {
+                filter: self.filter(filter),
+                graveyard: *graveyard,
+            },
+            CoreEffect::AddManaSourceColor => Effect::AddManaSourceColor,
             CoreEffect::PumpVar {
                 power,
                 toughness,
