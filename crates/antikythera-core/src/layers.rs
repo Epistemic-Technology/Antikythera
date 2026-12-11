@@ -285,15 +285,15 @@ impl Work<'_> {
         // (Sage's Reverie, CR 303.4): the host's working characteristics,
         // not the cache being built (which would recurse).
         if let Some(on) = f.status.on {
-            let host = self
-                .state
-                .objects
-                .get(id)
-                .and_then(|o| o.attached_to)
-                .and_then(|h| self.index.get(&h).map(|wi| self.chars[*wi]));
+            let host_id = self.state.objects.get(id).and_then(|o| o.attached_to);
+            let host = host_id.and_then(|h| self.index.get(&h).map(|wi| self.chars[*wi]));
             let ok = host.is_some_and(|h| match on {
                 crate::card::OnHost::Creature => h.is_creature(),
                 crate::card::OnHost::Land => h.is_land(),
+                crate::card::OnHost::CreatureYouControl => {
+                    h.is_creature()
+                        && host_id.is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
+                }
             });
             if !ok {
                 return false;
@@ -882,6 +882,50 @@ fn stored_effects(state: &GameState) -> Vec<Live> {
         .collect()
 }
 
+/// For a condition counting permanents: "an Equipment named Bride's Gown
+/// is attached to a creature you control" (Groom's Finery: what it is
+/// attached to, with the working characteristics) and "you control five
+/// or more modified creatures" (Jugan Defends the Temple, CR 700.9).
+fn condition_attach_ok(
+    work: &Work<'_>,
+    chars: &[Characteristics],
+    filter: &ObjFilter,
+    id: ObjId,
+    you: PlayerId,
+) -> bool {
+    if let Some(on) = filter.status.on {
+        let Some(h) = work.state.objects[id].attached_to else {
+            return false;
+        };
+        let Some(hc) = work.index.get(&h).map(|wi| &chars[*wi]) else {
+            return false;
+        };
+        let ok = work.on_battlefield(h)
+            && match on {
+                crate::card::OnHost::Creature => hc.is_creature(),
+                crate::card::OnHost::Land => hc.is_land(),
+                crate::card::OnHost::CreatureYouControl => {
+                    hc.is_creature() && work.controller_of(h) == you
+                }
+            };
+        if !ok {
+            return false;
+        }
+    }
+    !filter.status.modified
+        || work.attached_ok(
+            &ObjFilter {
+                status: crate::card::StatusQuals {
+                    modified: true,
+                    ..crate::card::StatusQuals::default()
+                },
+                ..ObjFilter::default()
+            },
+            id,
+            Some(you),
+        )
+}
+
 /// Whether a conditional static ability's condition holds (CR 611.3a),
 /// judged from its source's controller with the characteristics worked
 /// out so far.
@@ -969,6 +1013,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                         // "As long as you control a token" (Druid of the
                         // Spade).
                         && is_token_ok(state, filter, **id)
+                        && condition_attach_ok(work, chars, filter, **id, you)
                 })
                 .count();
             n >= *at_least as usize
@@ -1118,6 +1163,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .counter
                             .is_none_or(|q| state.objects[**id].counters_match(q))
                         && is_token_ok(state, filter, **id)
+                        && condition_attach_ok(work, chars, filter, **id, you)
                 })
                 .count()
                 >= *at_least as usize
@@ -2028,6 +2074,24 @@ fn per_count(
         CountExpr::SourceCounters(kind) => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| o.counters(*kind) as usize),
+        CountExpr::HostControllerOthers(f) => {
+            let Some(host) = source
+                .and_then(|s| state.objects.get(s)?.attached_to)
+                .filter(|h| state.objects.contains_key(*h))
+            else {
+                return 0;
+            };
+            let p = work.controller_of(host);
+            work.ids
+                .iter()
+                .filter(|id| {
+                    **id != host
+                        && work.on_battlefield(**id)
+                        && work.controller_of(**id) == p
+                        && f.matches(**id, p, &work.chars[work.index[*id]], source, Some(you))
+                })
+                .count()
+        }
         CountExpr::HostGraveyard(f) => {
             // Unattached, or attached to what has left (an Aura waiting on
             // the state-based check, CR 704.5m): nothing.
@@ -2640,6 +2704,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             }
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
+        Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),
         Modification::SetName(n) => c.name = Some(*n),
         Modification::AddLandType(color) => {
             let s = Subtype::basic(*color);

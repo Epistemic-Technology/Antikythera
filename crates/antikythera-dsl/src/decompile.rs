@@ -1003,6 +1003,18 @@ impl Decompiler<'_> {
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
             // An impulse permission's "if it's an instant or sorcery spell"
             // (a trigger's condition is `TrigCond::ItsStat`).
+            StaticCondition::TriggerIs(f)
+                if *f
+                    == antikythera_core::card::ObjFilter {
+                        same: Some(antikythera_core::card::Same {
+                            of: antikythera_core::card::SameOf::Source,
+                            what: antikythera_core::card::SameWhat::GreaterPower,
+                        }),
+                        ..antikythera_core::card::ObjFilter::default()
+                    } =>
+            {
+                StaticCond::TriggerPowerGreater
+            }
             StaticCondition::TriggerIs(f) => StaticCond::CardIs(unowned(f)),
             StaticCondition::Escaped => StaticCond::Escaped,
             StaticCondition::Kicked => StaticCond::Kicked,
@@ -3613,6 +3625,7 @@ impl Decompiler<'_> {
                 cloak: *cloak,
                 graveyard: *graveyard,
                 transform: false,
+                joined: false,
                 second: second.as_ref().map(|s| Box::new((self.filter(&s.0), s.1))),
                 field: field.map(|fd| {
                     Box::new(crate::ast::DigField {
@@ -4596,6 +4609,7 @@ impl Decompiler<'_> {
             Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),
             Modification::RemoveTypes(t) => Mod::RemoveTypes(types(*t)),
+            Modification::RemoveSupertype(_) => Mod::NotLegendary,
             // Only `Effect::LoseSubtype` makes it, never a static ability.
             Modification::RemoveSubtype(_) => Mod::NoCreatureTypes,
             Modification::SetPt { power, toughness } => Mod::SetPt {

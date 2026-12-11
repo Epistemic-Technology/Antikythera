@@ -2429,6 +2429,26 @@ impl GameState {
                         .unwrap_or(0),
                 };
             }
+            CountExpr::HostControllerOthers(f) => {
+                let Some(host) = self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .filter(|h| self.objects.contains_key(*h))
+                else {
+                    return 0;
+                };
+                let p = self.objects[host].controller;
+                let ids: Vec<ObjId> = self.permanents_of(p).filter(|id| *id != host).collect();
+                let n = ids
+                    .into_iter()
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| f.matches(*id, p, &c, Some(ctx.source), Some(you)))
+                    })
+                    .count();
+                n
+            }
             CountExpr::HostGraveyard(f) => {
                 let host = self
                     .objects
@@ -4300,6 +4320,18 @@ impl GameState {
                 } else {
                     ctx.x <= n
                 }
+            }
+            // "remove all flood counters from this enchantment. If no
+            // counters were removed this way, ..." (Bounty of the Luxa):
+            // the number removed is the resolution's X.
+            crate::card::StaticCondition::Not(inner)
+                if matches!(&*inner, crate::card::StaticCondition::CountAtLeast(e, _)
+                    if **e == crate::card::CountExpr::X) =>
+            {
+                let crate::card::StaticCondition::CountAtLeast(_, n) = *inner else {
+                    unreachable!()
+                };
+                ctx.x < n
             }
             // "Prevent all damage that would be dealt to it this turn. If
             // it's renowned, untap it." (Enshrouding Mist): a spell is never

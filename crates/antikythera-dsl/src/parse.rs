@@ -8529,6 +8529,12 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        // "if that creature's power is greater than Yorvo's power".
+        if self.in_trigger
+            && self.eat_words(&["that", "creature", "power", "greater", "than", "this"])
+        {
+            return Ok(StaticCond::TriggerPowerGreater);
+        }
         if self.eat_words(&[
             "you", "control", "land", "of", "each", "basic", "land", "type", "and", "creature",
             "of", "each", "color",
@@ -14869,7 +14875,10 @@ impl P {
             self.subject = saved;
             return Ok(Effect::IfExcessDamage(vec![s], to_that));
         }
+        // `if count below 2 discarded this way, ...` (Skull Raid): a count
+        // condition, not a "this way" one.
         if self.at_word("if")
+            && !self.at_words(&["if", "count"])
             && (self.this_way_ahead()
                 || self.at_words(&["if", "that", "card", "put", "is"])
                 || self.at_words(&["if", "it", "put", "is"])
@@ -22322,6 +22331,7 @@ impl P {
                 let random = !rest_graveyard && !shuffle && self.eat_word("random");
                 let reword = self.eat_word("reword");
                 let short = self.eat_word("short");
+                let joined = self.eat_word("joined");
                 let rest_revealed = self.eat_word("revealed");
                 let among = all && self.eat_word("among");
                 let alt = if self.eat_word("instead") {
@@ -22425,6 +22435,7 @@ impl P {
                     cloak,
                     graveyard,
                     transform,
+                    joined,
                     per,
                 })
             }
@@ -24816,7 +24827,8 @@ impl P {
     fn this_way_count(&mut self) -> R<Option<crate::ast::CountExpr>> {
         use crate::ast::CountExpr;
         // `plus 1 discarded this way`: the prefix form, read by the caller.
-        if self.at_word("plus") {
+        // `difference 2 discarded this way` (Skull Raid): likewise.
+        if self.at_word("plus") || self.at_word("difference") {
             return Ok(None);
         }
         if self.eat_words(&["life", "lost", "this", "way"]) {
@@ -24886,6 +24898,14 @@ impl P {
             if self.at_words(&["card", "exiled", "this", "way"]) {
                 self.pos += 4;
                 return Ok(Some(CountExpr::CardsExiledThisWay(f)));
+            }
+            // `land put onto battlefield this way` (Expand the Sphere):
+            // what the resolution put onto the battlefield.
+            if self.eat_words(&["put", "onto", "battlefield", "this", "way"]) {
+                return Ok(Some(CountExpr::ThisWay {
+                    verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
+                    filter: Some(f),
+                }));
             }
             // `creature tapped this way`: those an additional cost tapped
             // ("the number of creatures tapped this way").
@@ -26512,6 +26532,9 @@ impl P {
         let in_each = self.at_words(&["each", "graveyard"]);
         // `attached controller graveyard creature`: "creature cards in its
         // controller's graveyard".
+        if self.eat_words(&["attached", "controller", "other"]) {
+            return Ok(CountExpr::HostControllerOthers(self.filter()?));
+        }
         let host = self.at_words(&["attached", "controller", "graveyard"]);
         if host {
             self.pos += 2;
@@ -26750,6 +26773,7 @@ impl P {
                 && (target(3) || (self.word_at(3).as_deref() == Some("another") && target(4))))
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
+            || (self.at_words(&["up", "to", "count", "where", "times", "kicked"]) && target(6))
             || (self.at_words(&["any", "number", "of"])
                 && (target(3) || (self.word_at(3).as_deref() == Some("another") && target(4))))
             || (matches!(self.peek(), Some(Tok::Num(_)))
@@ -26774,6 +26798,13 @@ impl P {
                 return self.fail("`that much`: this trigger's event has no amount");
             }
             (Num::N(0), Some(Num::ThatMuch))
+        } else if self.at_words(&["up", "to", "count", "where"]) {
+            // "return up to X target creature cards ..., where X is the
+            // number of times this enchantment was kicked" (Marshal's
+            // Anthem): a count known as the targets are chosen.
+            self.pos += 2;
+            let n = self.num()?;
+            (Num::N(0), Some(n))
         } else if self.eat_words(&["any", "number", "of"]) {
             (Num::N(0), None)
         } else {
@@ -30756,6 +30787,13 @@ impl P {
                         antikythera_core::card::OnHost::Creature
                     });
                     self.pos += 3;
+                    // "attached to a creature you control" (Groom's
+                    // Finery).
+                    if f.status.on == Some(antikythera_core::card::OnHost::Creature)
+                        && self.eat_words(&["you", "control"])
+                    {
+                        f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
+                    }
                 }
                 "attached" if self.at_words(&["attached", "to"]) && f.attached_to.is_none() => {
                     self.pos += 2;
@@ -36247,6 +36285,7 @@ impl P {
                 self.expect_words(&["off", "battlefield"])?;
                 Ok(Mod::OffBattlefieldToo)
             }
+            "isnt" if self.eat_word("legendary") => Ok(Mod::NotLegendary),
             "isnt" => {
                 let mut types = Vec::new();
                 while let Some(x) = self.word_at(0) {

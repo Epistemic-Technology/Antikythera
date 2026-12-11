@@ -2516,6 +2516,7 @@ impl Fmt {
                 cloak,
                 graveyard,
                 transform,
+                joined,
                 per,
             } => {
                 let mut s = format!("dig {}", num(*count));
@@ -2652,6 +2653,9 @@ impl Fmt {
                 }
                 if *short {
                     s.push_str(" short");
+                }
+                if *joined {
+                    s.push_str(" joined");
                 }
                 if *rest_revealed {
                     s.push_str(" revealed");
@@ -7679,6 +7683,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             verb: antikythera_core::card::ThisWay::PutInGraveyard,
             filter: Some(f),
         } if *f == Filter::default() => "card graveyarded this way".to_string(),
+        CountExpr::ThisWay {
+            verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
+            filter: Some(f),
+        } => format!("{} put onto battlefield this way", filter(f)),
         CountExpr::ThisWay { verb, filter: f } => {
             let verb = crate::ast::this_way_word(*verb);
             match f {
@@ -7709,6 +7717,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::HostGraveyard(Some(f)) => {
             format!("attached controller graveyard {}", card_filter(f))
         }
+        CountExpr::HostControllerOthers(f) => format!("attached controller other {}", filter(f)),
         // `graveyard permanent card`: the parser takes `card` after a
         // permanent-card filter (CR 110.4a).
         CountExpr::CardsInGraveyard(Some(f))
@@ -9038,6 +9047,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("attached to creature".to_string())
         }
         Some(antikythera_core::card::OnHost::Land) => words.push("attached to land".to_string()),
+        Some(antikythera_core::card::OnHost::CreatureYouControl) => {
+            words.push("attached to creature you control".to_string());
+        }
         None => {}
     }
     match f.status.counter {
@@ -11859,6 +11871,7 @@ fn modification(m: &Mod) -> String {
                 .collect::<Vec<_>>()
                 .join(" ")
         ),
+        Mod::NotLegendary => "isnt legendary".to_string(),
         Mod::RemoveTypes(ts) => format!(
             "isnt {}",
             ts.iter()
@@ -12778,6 +12791,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::StillOnBattlefield => "this still on battlefield".to_string(),
         StaticCond::EnteredUnderYourControl => "it entered under your control".to_string(),
         StaticCond::CardIs(fl) => format!("card is {}", filter(fl)),
+        StaticCond::TriggerPowerGreater => "that creature power greater than this".to_string(),
         StaticCond::IsNoun(n, fl) => format!(
             "this {} is {}",
             crate::parse::SELF_NOUNS[usize::from(*n)],

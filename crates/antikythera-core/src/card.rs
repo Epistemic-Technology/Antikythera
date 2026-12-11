@@ -1914,6 +1914,11 @@ pub struct StatBound {
 pub enum OnHost {
     Creature,
     Land,
+    /// "an Equipment named Bride's Gown is attached to a creature you
+    /// control" (Groom's Finery): a creature the condition's player
+    /// controls (where no player is known, the attached object's
+    /// controller).
+    CreatureYouControl,
 }
 
 /// The counters `StatusQuals::counter` asks for.
@@ -2693,6 +2698,9 @@ pub enum Modification {
     /// others stay, with the subtypes that went with them (CR 205.3d: the
     /// Theros Gods lose the creature type God).
     RemoveTypes(TypeSet),
+    /// "Aeve isn't legendary if it's a token." (layer 4): the supertype
+    /// goes.
+    RemoveSupertype(Supertype),
     /// "has base power and toughness 1/1" (layer 7b).
     SetPt { power: PtValue, toughness: PtValue },
     /// "+1/+1" (layer 7c).
@@ -2769,6 +2777,7 @@ impl Modification {
             | Modification::NoCreatureTypes
             | Modification::NoLandTypes
             | Modification::RemoveTypes(_)
+            | Modification::RemoveSupertype(_)
             | Modification::RemoveSubtype(_) => Layer::L4Type,
             Modification::AddColors(_)
             | Modification::SetColors(_)
@@ -3047,6 +3056,11 @@ pub enum CountExpr {
     /// gets -X/-X, where X is the number of creature cards in its
     /// controller's graveyard"); 0 unattached.
     HostGraveyard(Option<ObjFilter>),
+    /// Permanents matching the filter that the controller of what the
+    /// source is attached to controls, that one excluded ("as long as its
+    /// controller controls no other creatures", Predator's Gambit); 0
+    /// unattached.
+    HostControllerOthers(ObjFilter),
     /// Devotion (CR 700.5): the mana symbols of these colors among the
     /// mana costs of permanents you control ("your devotion to green");
     /// a hybrid symbol of two of them counts once (CR 700.5a). Also
@@ -3586,6 +3600,7 @@ impl CountExpr {
             | CountExpr::CardsInOpponentsGraveyards(_)
             | CountExpr::SourceCounters(_)
             | CountExpr::HostGraveyard(_)
+            | CountExpr::HostControllerOthers(_)
             | CountExpr::CardTypesInAllGraveyards
             | CountExpr::GreatestPowerInGraveyard(_)
             | CountExpr::GreatestManaValue
@@ -17182,7 +17197,10 @@ impl DefFlags {
             DefFlags::RENAMES,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
-                    Modification::SetName(_) | Modification::AddSupertype(Supertype::Legendary))))
+                    Modification::SetName(_)
+                        | Modification::AddSupertype(Supertype::Legendary)
+                        // "Aeve isn't legendary if it's a token."
+                        | Modification::RemoveSupertype(Supertype::Legendary))))
             }),
         );
         flags.set(
