@@ -6814,9 +6814,34 @@ impl Compiler<'_> {
             }
             Effect::FlipCoins(n) => out.push(CoreEffect::FlipCoins(*n)),
             Effect::FlipUntilLose => out.push(CoreEffect::FlipUntilLose),
+            Effect::FlipUntilLoseOrStop => {
+                out.push(CoreEffect::FlipUntilLoseOrStop { tiers: Vec::new() });
+            }
+            Effect::IfWonFlips(n, inner) => {
+                let then = self.sentences(inner)?;
+                match out.last_mut() {
+                    Some(CoreEffect::FlipUntilLoseOrStop { tiers })
+                        if tiers.len() + 1 == usize::from(*n) =>
+                    {
+                        tiers.push(then);
+                    }
+                    _ => {
+                        return self.err(
+                            "`if won N flips` needs `flip coin until lose or stop` and the tiers in order",
+                        );
+                    }
+                }
+            }
             Effect::DestroyOnTails(to) => out.push(CoreEffect::DestroyOnTails { to: r(*to) }),
             Effect::ScrambleControl(of) => out.push(CoreEffect::ScrambleControl { of: r(*of) }),
             Effect::RandomGraveyardCard => out.push(CoreEffect::RandomGraveyardCard),
+            Effect::ReorderGraveyard => out.push(CoreEffect::ReorderGraveyard),
+            Effect::SearchRandomOfDifferent { filter, n } => {
+                out.push(CoreEffect::SearchRandomOfDifferent {
+                    filter: self.filter(filter),
+                    n: *n,
+                });
+            }
             Effect::IfRolledAtLeast(n, inner) => {
                 let then = self.sentences(inner)?;
                 out.push(CoreEffect::IfRolledAtLeast(*n, then));

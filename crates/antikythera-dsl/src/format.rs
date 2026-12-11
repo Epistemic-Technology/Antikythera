@@ -4219,12 +4219,20 @@ impl Fmt {
             Effect::FlipCoin => "flip coin".to_string(),
             Effect::FlipCoins(n) => format!("flip {n} coins"),
             Effect::FlipUntilLose => "flip coin until lose".to_string(),
+            Effect::FlipUntilLoseOrStop => "flip coin until lose or stop".to_string(),
+            Effect::IfWonFlips(n, inner) => {
+                format!("if won {n} flips, {}", self.line(inner, t))
+            }
             Effect::DestroyOnTails(to) => format!("destroy on tails {}", self.recipient(*to, t)),
             Effect::ScrambleControl(of) => {
                 format!("scramble control of {}", self.recipient(*of, t))
             }
             Effect::IfRolledAtLeast(n, inner) => {
                 format!("if any result {n} or higher, {}", self.line(inner, t))
+            }
+            Effect::ReorderGraveyard => "reorder your graveyard".to_string(),
+            Effect::SearchRandomOfDifferent { filter: f, n } => {
+                format!("search {n} {} card reveal random of different names", filter(f))
             }
             Effect::RandomGraveyardCard => {
                 "put random card from your graveyard onto battlefield if creature else hand"

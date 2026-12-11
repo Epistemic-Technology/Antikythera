@@ -13472,6 +13472,19 @@ impl P {
             self.subject = saved;
             return Ok(Effect::IfLostFlip(vec![s]));
         }
+        // "If you win two or more flips, ..." (Fiery Gambit).
+        if self.at_words(&["if", "won"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_word("flips")?;
+            if self.peek() == Some(&Tok::Comma) {
+                self.pos += 1;
+            }
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfWonFlips(n, vec![s]));
+        }
         // "If any of those results was 10 or higher, ..." (Farideh).
         if self.at_words(&["if", "any", "result"]) && matches!(self.peek_at(3), Some(Tok::Num(_))) {
             if !self.in_trigger || self.in_delayed {
@@ -18723,6 +18736,9 @@ impl P {
             // "Roll a d20." (CR 706); its results table follows on the
             // next lines (`result 1 to 9: ...`, see `effects_body`).
             // "flip a coin until you lose a flip" (Mirror March).
+            "flip" if self.eat_words(&["coin", "until", "lose", "or", "stop"]) => {
+                Ok(Effect::FlipUntilLoseOrStop)
+            }
             "flip" if self.eat_words(&["coin", "until", "lose"]) => Ok(Effect::FlipUntilLose),
             // Mana Clash.
             "flip" if self.eat_words(&["coins", "with"]) => {
@@ -18733,6 +18749,21 @@ impl P {
             // Rakdos, the Showstopper.
             "destroy" if self.eat_words(&["on", "tails"]) => {
                 Ok(Effect::DestroyOnTails(self.recipient()?))
+            }
+            // Fossil Find.
+            "reorder" if self.eat_words(&["your", "graveyard"]) => Ok(Effect::ReorderGraveyard),
+            // Signal the Clans.
+            "search"
+                if matches!(self.peek(), Some(Tok::Num(_)))
+                    && (2..8).any(|k| {
+                        self.word_at(k).as_deref() == Some("reveal")
+                            && self.word_at(k + 1).as_deref() == Some("random")
+                    }) =>
+            {
+                let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                let filter = self.filter()?;
+                self.expect_words(&["card", "reveal", "random", "of", "different", "names"])?;
+                Ok(Effect::SearchRandomOfDifferent { filter, n })
             }
             // Scrambleverse.
             "scramble" => {

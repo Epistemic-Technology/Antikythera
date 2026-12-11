@@ -8707,6 +8707,13 @@ pub enum Effect {
     /// `flip coin until lose`: "flip a coin until you lose a flip"
     /// (Mirror March); `count foreach flip you won` counts the flips won.
     FlipUntilLose,
+    /// `flip coin until lose or stop`: "Flip a coin until you lose a flip
+    /// or choose to stop flipping. If you lose a flip, Fiery Gambit has no
+    /// effect." Then `if won 1 flips, <sentence>`, `if won 2 flips, ...`
+    /// (`IfWonFlips`), in order.
+    FlipUntilLoseOrStop,
+    /// `if won 2 flips, <sentence>`: "If you win two or more flips, ...".
+    IfWonFlips(u8, Vec<Sentence>),
     /// `destroy on tails each creature that isnt Demon or Devil or Imp`:
     /// "flip a coin for each creature that isn't a Demon, Devil, or Imp.
     /// Destroy each creature whose coin comes up tails." (Rakdos, the
@@ -8722,6 +8729,18 @@ pub enum Effect {
     /// creature card, put it onto the battlefield. Otherwise, put it into
     /// your hand." (Deadbridge Chant).
     RandomGraveyardCard,
+    /// `reorder your graveyard`: "reorder your graveyard as you choose"
+    /// (Fossil Find).
+    ReorderGraveyard,
+    /// `search 3 creature card reveal random of different names`: "Search
+    /// your library for three creature cards and reveal them. If you
+    /// reveal three cards with different names, choose one of them at
+    /// random and put that card into your hand. Shuffle the rest into your
+    /// library." (Signal the Clans).
+    SearchRandomOfDifferent {
+        filter: Filter,
+        n: u8,
+    },
     /// `if any result 10 or higher, <sentence>`: "If any of those results
     /// was 10 or higher, draw a card." (Farideh, Devil's Chosen), after
     /// `whenever you roll dice`.

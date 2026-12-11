@@ -17880,6 +17880,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::FlipCoin => Clause::imperative("flip a coin".to_string()),
         Effect::FlipUntilLose => Clause::imperative("flip a coin until you lose a flip".to_string()),
+        // Fiery Gambit.
+        Effect::FlipUntilLoseOrStop => {
+            let name = ctx.source_name();
+            Clause::imperative(format!(
+                "flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, {name} has no effect"
+            ))
+        }
+        Effect::IfWonFlips(n, inner) => {
+            if is_spell(ctx.card) {
+                ctx.source_mentioned = false;
+            }
+            let body = sentences(inner, ctx);
+            let body = if starts_with_name(&body, ctx.card) {
+                body
+            } else {
+                lowercase_first(&body)
+            };
+            Clause::imperative(format!(
+                "if you win {} or more flips, {}",
+                count_words(Num::N(u32::from(*n)), "one"),
+                body.trim_end_matches('.')
+            ))
+        }
         // "flip a coin for each creature that isn't a Demon, Devil, or Imp.
         // Destroy each creature whose coin comes up tails." (Rakdos).
         Effect::DestroyOnTails(to) => {
@@ -17907,6 +17930,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!(
                 "if any of those results was {n} or higher, {}",
                 body.trim_end_matches('.')
+            ))
+        }
+        // Fossil Find.
+        Effect::ReorderGraveyard => {
+            Clause::imperative("reorder your graveyard as you choose".to_string())
+        }
+        // Signal the Clans.
+        Effect::SearchRandomOfDifferent { filter, n } => {
+            let words = count_words(Num::N(u32::from(*n)), "one");
+            Clause::imperative(format!(
+                "search your library for {words} {} and reveal them. If you reveal {words} cards with different names, choose one of them at random and put that card into your hand. Shuffle the rest into your library",
+                cards_phrase(filter, ctx.card, true)
             ))
         }
         // Deadbridge Chant.

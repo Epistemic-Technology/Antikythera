@@ -216,3 +216,87 @@ scenario "Atraxa, Grand Unifier: a card of each card type into the hand" {
   assert hand A count 3
   assert library A count 2
 }
+
+# Edgar wins the first flip; seed 0 loses the next random one.
+scenario "Fiery Gambit: one flip won, then stopping: 3 damage" {
+  seed 0
+  battlefield A: 3 "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Fiery Gambit: flipping again and losing, no effect" {
+  seed 0
+  battlefield A: 3 "Mountain", "Edgar, King of Figaro"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Fiery Gambit: the first flip lost, no effect" {
+  seed 0
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Fiery Gambit"
+  turn 1 A: cast "Fiery Gambit" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 0
+  assert life B 20
+}
+
+scenario "Fossil Find: a card at random back to the hand" {
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand A: "Fossil Find"
+  turn 1 A: cast "Fossil Find"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Fossil Find: the rest stay in the graveyard, reordered" {
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Fossil Find"
+  turn 1 A: cast "Fossil Find"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert graveyard A count 3
+}
+
+scenario "Signal the Clans: three different creature cards, one at random to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert library A count 4
+}
+
+scenario "Signal the Clans: two with the same name, none to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 4
+}
+
+scenario "Signal the Clans: fewer than three found, none to the hand" {
+  battlefield A: "Mountain", "Forest"
+  hand A: "Signal the Clans"
+  library A: "Grizzly Bears", "Hill Giant", "Island"
+  turn 1 A: cast "Signal the Clans"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}

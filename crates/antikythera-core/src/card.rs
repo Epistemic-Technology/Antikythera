@@ -6855,6 +6855,15 @@ pub enum Effect {
     /// controller calls each flip; the flips won are counted for
     /// `CountExpr::CoinsHeads` ("for each flip you won").
     FlipUntilLose,
+    /// "Flip a coin until you lose a flip or choose to stop flipping. If
+    /// you lose a flip, Fiery Gambit has no effect. If you win one or more
+    /// flips, ... If you win two or more flips, ..." (Fiery Gambit; CR
+    /// 705): after each flip won the controller chooses whether to flip
+    /// again; a flip lost ends it with nothing else happening; otherwise
+    /// tier `i` happens if `i + 1` or more flips were won.
+    FlipUntilLoseOrStop {
+        tiers: Vec<Vec<Effect>>,
+    },
     /// "flip a coin for each creature that isn't a Demon, Devil, or Imp.
     /// Destroy each creature whose coin comes up tails." (Rakdos, the
     /// Showstopper; CR 705): a coin, no call made, for each object `to`
@@ -6874,6 +6883,19 @@ pub enum Effect {
     /// card, put it onto the battlefield. Otherwise, put it into your
     /// hand." (Deadbridge Chant): the card is "it" afterwards.
     RandomGraveyardCard,
+    /// "then reorder your graveyard as you choose" (Fossil Find): the
+    /// controller picks the cards from the top down.
+    ReorderGraveyard,
+    /// "Search your library for three creature cards and reveal them. If
+    /// you reveal three cards with different names, choose one of them at
+    /// random and put that card into your hand. Shuffle the rest into your
+    /// library." (Signal the Clans; CR 701.23): up to `n` cards matching
+    /// `filter`, then one at random into the hand only if `n` were found
+    /// with different names.
+    SearchRandomOfDifferent {
+        filter: ObjFilter,
+        n: u8,
+    },
     /// "If any of those results was 10 or higher, draw a card." (Farideh,
     /// Devil's Chosen): after "Whenever you roll one or more dice", the
     /// effects happen if the roll's result (the trigger's amount, before
@@ -9392,8 +9414,12 @@ impl Effect {
                 // "Choose one of them."
                 | Effect::ExilePlayable { choose: true, .. }
                 // Orcish Librarian orders the rest; Deadbridge Chant's
-                // card may enter the battlefield.
+                // card may enter the battlefield; Fiery Gambit asks
+                // whether to flip again.
                 | Effect::LookExileRandom { .. }
+                | Effect::FlipUntilLoseOrStop { .. }
+                | Effect::ReorderGraveyard
+                | Effect::SearchRandomOfDifferent { .. }
                 | Effect::RandomGraveyardCard
                 // A card put onto the battlefield is not known until it
                 // resolves: it can meet its namesake or a replacement.
@@ -14846,6 +14872,16 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
     | Effect::WithX { then: inner, .. }
     | Effect::RepeatProcessWhile(inner) = e
     {
+        for i in inner {
+            walk(i, out);
+        }
+    }
+    if let Effect::FlipUntilLoseOrStop { tiers } = e {
+        for i in tiers.iter().flatten() {
+            walk(i, out);
+        }
+    }
+    if let Effect::IfRolledAtLeast(_, inner) = e {
         for i in inner {
             walk(i, out);
         }

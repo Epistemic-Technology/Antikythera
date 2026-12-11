@@ -2112,9 +2112,15 @@ impl Decompiler<'_> {
             CoreEffect::FlipCoin { .. } => Effect::FlipCoin,
             CoreEffect::FlipCoins(n) => Effect::FlipCoins(*n),
             CoreEffect::FlipUntilLose => Effect::FlipUntilLose,
+            CoreEffect::FlipUntilLoseOrStop { .. } => Effect::FlipUntilLoseOrStop,
             CoreEffect::DestroyOnTails { to } => Effect::DestroyOnTails(r(*to)),
             CoreEffect::ScrambleControl { of } => Effect::ScrambleControl(r(*of)),
             CoreEffect::RandomGraveyardCard => Effect::RandomGraveyardCard,
+            CoreEffect::ReorderGraveyard => Effect::ReorderGraveyard,
+            CoreEffect::SearchRandomOfDifferent { filter, n } => Effect::SearchRandomOfDifferent {
+                filter: self.filter(filter),
+                n: *n,
+            },
             CoreEffect::IfRolledAtLeast(n, then) => {
                 Effect::IfRolledAtLeast(*n, self.sentences(then))
             }

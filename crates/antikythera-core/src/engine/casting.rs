@@ -21352,6 +21352,109 @@ impl GameState {
                 }
                 self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
             }
+            // Fossil Find: the first card chosen ends on top.
+            Effect::ReorderGraveyard => {
+                let p = ctx.controller;
+                let mut left: Vec<ObjId> = self.player(p).graveyard.iter().rev().copied().collect();
+                let mut order: Vec<ObjId> = Vec::new();
+                while left.len() > 1 {
+                    let options: Vec<Choice> = left
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    order.push(left.remove(k.min(left.len() - 1)));
+                }
+                order.extend(left);
+                order.reverse();
+                self.player_mut(p).graveyard = order;
+                self.cbump();
+            }
+            // Signal the Clans.
+            Effect::SearchRandomOfDifferent { filter, n } => {
+                let p = ctx.controller;
+                self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                let mut found: Vec<ObjId> = Vec::new();
+                while found.len() < usize::from(*n) {
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .copied()
+                        .filter(|id| {
+                            !found.contains(id) && {
+                                let o = &self.objects[*id];
+                                let c = self.base_characteristics(o);
+                                filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                            }
+                        })
+                        .map(|id| Choice::Target(Target::Object(id)))
+                        .chain(std::iter::once(Choice::Done))
+                        .collect();
+                    if options.len() == 1 {
+                        break;
+                    }
+                    let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    self.reveal_in_library(id);
+                    found.push(id);
+                }
+                self.emit(Event::Searched { player: p });
+                let names: Vec<&str> = found
+                    .iter()
+                    .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
+                    .collect();
+                let distinct = found.len() == usize::from(*n)
+                    && names.iter().enumerate().all(|(i, a)| !names[..i].contains(a));
+                if distinct {
+                    let k = rand::Rng::random_range(&mut self.rng, 0..found.len());
+                    ctx.created = Some(self.move_object(found[k], Zone::Hand, false));
+                }
+                self.shuffle_library(p);
+            }
+            // Fiery Gambit.
+            Effect::FlipUntilLoseOrStop { tiers } => {
+                let p = ctx.controller;
+                let def = self.resolving_def(ctx);
+                let mut wins = 0u32;
+                let mut lost = false;
+                let mut first = self.first_flips_won(p);
+                for _ in 0..10_000 {
+                    let win = first || self.flip_one_coin(p);
+                    first = false;
+                    self.emit(Event::FlippedCoin { player: p, won: win });
+                    if !win {
+                        lost = true;
+                        break;
+                    }
+                    wins += 1;
+                    let k = self.choose_mid_labeled(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec!["flip again".to_string(), "stop flipping".to_string()],
+                    );
+                    if k == 1 {
+                        break;
+                    }
+                }
+                self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
+                ctx.did = !lost;
+                // "If you lose a flip, Fiery Gambit has no effect."
+                if lost {
+                    return;
+                }
+                for (i, tier) in tiers.iter().enumerate() {
+                    if wins as usize > i {
+                        for e in tier {
+                            self.apply_effect(ctx, e);
+                        }
+                    }
+                }
+            }
             // "flip a coin for each creature that isn't a Demon, Devil, or
             // Imp. Destroy each creature whose coin comes up tails."
             Effect::DestroyOnTails { to } => {
