@@ -8347,3 +8347,22 @@ player) pairs.
 | `1 opponent creatures or planeswalkers dealt excess damage this turn` | "a creature or planeswalker an opponent controlled was dealt excess damage this turn" (Rith, Liberated Primeval): damage beyond lethal (beyond loyalty for a planeswalker, CR 120.4a) to an opponent's creature or planeswalker this turn (a `Tally`). |
 | `at beginning of each of your postcombat main` | "At the beginning of each of your postcombat main phases" (Neheb, the Eternal; CR 505.1a): the controller's postcombat main phases, one after an additional combat too. |
 | `whenever an opponent is dealt damage` | "Whenever an opponent is dealt damage" (War Elemental): combat or noncombat damage to an opponent, once per damage event; `that many` is the damage, `that player` the opponent. |
+
+### Trigger events and conditions added in the twenty-eighth wave (rules-16)
+
+| DSL | Meaning |
+|---|---|
+| `whenever you put a lore counter on Saga you control` | "Whenever you put a lore counter on a Saga you control" (Sigurd, Jarl of Ravensthorpe): `you put a <kind> counter on ...` with any named kind, once for each counter (the turn's lore counter is the Saga's controller's, CR 714.3b). |
+| `at beginning of each of your main` | "At the beginning of each of your main phases" (Frontier Siege; CR 505.1): precombat and postcombat, an additional main phase too. |
+| `triggered when your life 30 or more: ...` | "When you have 30 or more life, ..." (Rune-Tail, Kitsune Ascendant): a state trigger (CR 603.8) on the controller's life. |
+| `if target opponent more cards in hand than you, ...` | "If target opponent has more cards in hand than you, ..." (Balance of Power): declares the target; `difference hand of target 1 minus hand` is then "the difference". |
+| `... if you control more creatures than that spell's controller` | "Counter target spell if you control more creatures than that spell's controller." (Unified Will): the controller of the spell or ability target. |
+| `then if that player or that planeswalker's controller has more life than you, ...` | (Pulse of the Forge): the targeted player, or the targeted planeswalker's controller as it last existed (it may have died to the damage). |
+| `choose target opponent; if they control fewer lands than you, create count equal difference land you control minus land they 1 control ...` | (Waking the Trolls): the targeted player's lands against yours. |
+| `if the player is your opponent and has 4 or more cards in hand, ...` | (Fevered Visions, in an "each player's end step" trigger): that player isn't you and has that many cards. |
+| `you win game if you control land of each basic land type and creature of each color` | (Coalition Victory): five basic land types among your lands and five colors among your creatures. |
+| `copy target activated or triggered ability you control from an enchantment source` | (Weaver of Harmony), as the artifact and creature sources. |
+| `if a land was destroyed this way, ...; otherwise, ...` | (Dire-Strain Rampage): `otherwise` after a `this way` check, whatever a "may" inside the first branch chose. |
+| `each opponent of that player does ...` | "each of that player's opponents ..." (Heartwood Storyteller): every player but the triggering one, as `each other than that player`. |
+| `that player does untap 1 land you control chosen` | "that player untaps a land they control" (Hokori, Dust Drinker): the doing player chooses one of their lands. |
+| `whenever an opponent draws a card except first in draw step` | "Whenever an opponent draws a card except the first one they draw in each of their draw steps" (Orcish Bowmasters): not the active player's first card drawn in their draw step (as the replacement's `except first in draw step`). |

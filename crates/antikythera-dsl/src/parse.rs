@@ -479,6 +479,34 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
             quals: 0,
         },
     ),
+    // "target activated or triggered ability you control from an
+    // enchantment source" (Weaver of Harmony).
+    (
+        &[
+            "activated",
+            "or",
+            "triggered",
+            "ability",
+            "you",
+            "control",
+            "from",
+            "an",
+            "enchantment",
+            "source",
+        ],
+        TargetSpec::OnStack {
+            spells: false,
+            activated: true,
+            triggered: true,
+            source: Some(CardType::Enchantment),
+            yours: true,
+            single: false,
+            instant_sorcery: false,
+            noncreature: false,
+            listed: false,
+            quals: 0,
+        },
+    ),
     (
         &["activated", "or", "triggered", "ability", "you", "control"],
         TargetSpec::OnStack {
@@ -8195,6 +8223,48 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        if self.eat_words(&[
+            "you", "control", "land", "of", "each", "basic", "land", "type", "and", "creature",
+            "of", "each", "color",
+        ]) {
+            return Ok(StaticCond::EachBasicTypeAndColor);
+        }
+        if self.eat_words(&[
+            "the", "player", "is", "your", "opponent", "and", "has",
+        ]) {
+            let n = self.number()?;
+            self.expect_words(&["or", "more", "cards", "in", "hand"])?;
+            return Ok(StaticCond::ThatOpponentHand(n));
+        }
+        if self.eat_words(&["they", "control", "fewer", "lands", "than", "you"]) {
+            return Ok(StaticCond::ThatFewerLands);
+        }
+        if self.eat_words(&[
+            "you", "control", "more", "creatures", "than", "that", "spell's", "controller",
+        ]) {
+            return Ok(StaticCond::ThatCompared {
+                what: antikythera_core::card::MoreWhat::Creatures,
+                you_more: true,
+            });
+        }
+        if self.eat_words(&[
+            "that",
+            "player",
+            "or",
+            "that",
+            "planeswalker's",
+            "controller",
+            "has",
+            "more",
+            "life",
+            "than",
+            "you",
+        ]) {
+            return Ok(StaticCond::ThatCompared {
+                what: antikythera_core::card::MoreWhat::Life,
+                you_more: false,
+            });
+        }
         // `for them you control 2 basic land`, `for that player didn't cast
         // creature spell this turn`: a condition of yours judged for that
         // player.
@@ -9938,6 +10008,14 @@ impl P {
         if self.eat_words(&["most", "life"]) {
             return Ok(StaticCond::MostLife);
         }
+        if self.eat_words(&[
+            "target", "opponent", "more", "cards", "in", "hand", "than", "you",
+        ]) {
+            self.targets.push(Target::Spec(TargetSpec::Opponent));
+            return Ok(StaticCond::TargetMoreHand {
+                n: self.targets.len() - 1,
+            });
+        }
         if self.at_words(&["target", "player", "life"]) {
             self.pos += 3;
             let exactly = self.eat_word("exactly");
@@ -11585,6 +11663,7 @@ impl P {
             || self.at_words(&["controller", "of", "granter"])
             || self.at_words(&["controller", "of", "this"])
             || self.at_words(&["each", "other", "than", "that", "player"])
+            || self.at_words(&["each", "opponent", "of", "that", "player"])
         {
             return true;
         }
@@ -13973,7 +14052,9 @@ impl P {
                 },
             ));
         }
-        if (self.at_words(&["if", "target"]) && !self.at_words(&["if", "target", "player", "life"]))
+        if (self.at_words(&["if", "target"])
+            && !self.at_words(&["if", "target", "player", "life"])
+            && !self.at_words(&["if", "target", "opponent", "more", "cards"]))
             || self.at_words(&["if", "that", "target"])
             || self.at_words(&["if", "the", "full", "target"])
         {
@@ -26363,6 +26444,9 @@ impl P {
         if self.eat_words(&["each", "other", "than", "that", "player"]) {
             return Ok(Recipient::OthersThanTriggeringPlayer);
         }
+        if self.eat_words(&["each", "opponent", "of", "that", "player"]) {
+            return Ok(Recipient::TriggeringPlayersOpponents);
+        }
         // `controller of this`: "This Aura's controller" (Soul Ransom).
         if self.eat_words(&["controller", "of", "this"]) {
             return Ok(Recipient::SourceController);
@@ -30175,6 +30259,9 @@ impl P {
             if self.eat_words(&["each", "of", "your", "postcombat", "main"]) {
                 return Ok(Trigger::EachOfYourPostcombatMain);
             }
+            if self.eat_words(&["each", "of", "your", "main"]) {
+                return Ok(Trigger::EachOfYourMain);
+            }
             if self.eat_word("every") {
                 let w = self.word()?;
                 let Some(step) = step_by_name(&w) else {
@@ -30394,7 +30481,10 @@ impl P {
             && (self.at_words(&["you", "control"])
                 || self.at_words(&["you", "don't", "control"])
                 || self.at_words(&["there", "are"])
-                || self.at_words(&["this", "has"]))
+                || self.at_words(&["this", "has"])
+                // "When you have 30 or more life" (Rune-Tail, Kitsune
+                // Ascendant).
+                || self.at_words(&["your", "life"]))
         {
             return Ok(Trigger::State(self.static_cond()?));
         }
@@ -30908,7 +30998,11 @@ impl P {
             ),
         ] {
             if self.eat_words(words) {
-                return Ok(Trigger::Draws { whose });
+                let except_first = self.eat_words(&["except", "first", "in", "draw", "step"]);
+                return Ok(Trigger::Draws {
+                    whose,
+                    except_first,
+                });
             }
         }
         // "When a spell or ability an opponent controls causes you to
@@ -31090,9 +31184,12 @@ impl P {
         // control".
         // "you put a +1/+1 counter on another creature", "you put a
         // counter on a creature you control": the older wording.
+        // "Whenever you put a lore counter on a Saga you control" (Sigurd,
+        // Jarl of Ravensthorpe): a named kind, once for each counter.
         if self.at_words(&["you", "put", "a"])
             && (self.word_at(3).as_deref() == Some("counter")
-                || matches!(self.peek_at(3), Some(Tok::Pt { .. })))
+                || matches!(self.peek_at(3), Some(Tok::Pt { .. }))
+                || self.word_at(4).as_deref() == Some("counter"))
         {
             self.pos += 3;
             let kind = if self.eat_word("counter") {
@@ -35080,6 +35177,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         Trigger::State(_)
         | Trigger::EveryStep(_)
         | Trigger::EachOfYourPostcombatMain
+        | Trigger::EachOfYourMain
         | Trigger::EachPlayersEndStep
         | Trigger::EachPlayersCombat
         | Trigger::BeginningOfStep { .. }

@@ -4880,6 +4880,13 @@ pub enum StaticCond {
         life: i32,
         cmp: antikythera_core::card::Cmp,
     },
+    /// `target opponent more cards in hand than you` (after `if`): "target
+    /// opponent has more cards in hand than you" (Balance of Power),
+    /// declaring the target (`n`); the condition `that player more cards
+    /// in hand than you` about it.
+    TargetMoreHand {
+        n: usize,
+    },
     /// `they lost life this turn` (after `if`, with a target player
     /// declared): "they lost life this turn" (Thought-Stalker Warlock).
     TheyLostLife,
@@ -5793,6 +5800,27 @@ pub enum StaticCond {
     /// `that player more cards in hand than you`: "that player has more
     /// cards in hand than you".
     PlayerMoreHand(antikythera_core::card::HandPlayer),
+    /// `you control more creatures than that spell's controller`: "you
+    /// control more creatures than that spell's controller" (Unified
+    /// Will); `that player or that planeswalker's controller has more life
+    /// than you` (Pulse of the Forge, `you_more` false). The player is the
+    /// targeted one, else the controller of the object target.
+    ThatCompared {
+        what: antikythera_core::card::MoreWhat,
+        you_more: bool,
+    },
+    /// `you control land of each basic land type and creature of each
+    /// color`: the same words (Coalition Victory): five basic land types
+    /// among lands you control and five colors among creatures you
+    /// control (a multicolored creature counts for each of its colors).
+    EachBasicTypeAndColor,
+    /// `they control fewer lands than you`: the same words (Waking the
+    /// Trolls, after `choose target opponent`), about "that player".
+    ThatFewerLands,
+    /// `the player is your opponent and has 4 or more cards in hand`: the
+    /// same words (Fevered Visions): "that player" isn't you and has that
+    /// many cards in hand.
+    ThatOpponentHand(u32),
     /// `library empty`: "your library has no cards in it".
     LibraryEmpty,
     /// `no cards in library`: the same, printed "there are no cards in
@@ -6503,6 +6531,10 @@ pub enum Trigger {
     /// of each of your postcombat main phases" (Neheb, the Eternal; CR
     /// 505.1a): your postcombat main phases, an additional one too.
     EachOfYourPostcombatMain,
+    /// `at beginning of each of your main`: "At the beginning of each of
+    /// your main phases" (Frontier Siege; CR 505.1): every main phase of
+    /// yours, an additional one too.
+    EachOfYourMain,
     /// `at beginning of each player's end step`: "At the beginning of each
     /// player's end step" (`each end step` prints "the end step"); the
     /// same trigger.
@@ -6948,8 +6980,11 @@ pub enum Trigger {
     },
     /// `whenever you draw a card`, `whenever a player draws a card`,
     /// `whenever an opponent draws a card` (once per card, CR 121.2).
+    /// `... except first in draw step`: "except the first one they draw in
+    /// each of their draw steps" (Orcish Bowmasters).
     Draws {
         whose: Who,
+        except_first: bool,
     },
     /// `whenever a player discards a card`, `whenever you discard creature
     /// card` (CR 701.9): the discarded card is the triggering object.
@@ -7912,6 +7947,11 @@ pub enum Recipient {
     /// trigger on a player's action (Hive Mind): every player but the
     /// triggering one, not the controller's opponents.
     OthersThanTriggeringPlayer,
+    /// `each opponent of that player`: "each of that player's opponents"
+    /// (Heartwood Storyteller): the same players (CR 102.2: in a
+    /// two-player or free-for-all game every other player is an
+    /// opponent), worded so.
+    TriggeringPlayersOpponents,
     /// `all card exiled with this`, `each creature card exiled with this`:
     /// "all cards exiled with this artifact", what this permanent's
     /// abilities exiled (CR 607.2a) matching the `n`th group's filter.

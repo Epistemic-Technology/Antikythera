@@ -4300,6 +4300,41 @@ impl GameState {
                     self.condition_about(&c, ctx.controller, ctx.source, Some(s), None)
                 })
             }
+            // "Counter target spell if you control more creatures than
+            // that spell's controller" (Unified Will), "if that player or
+            // that planeswalker's controller has more life than you"
+            // (Pulse of the Forge): the targeted player, else the
+            // controller of the first object target, as it last existed.
+            // "Choose target opponent. If they control fewer lands than
+            // you" (Waking the Trolls, a chapter ability): the target.
+            crate::card::StaticCondition::ThatFewerLands => {
+                let that = ctx
+                    .targets
+                    .iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) => Some(*p),
+                        Target::Object(_) => None,
+                    })
+                    .or(ctx.trigger_player);
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
+            }
+            crate::card::StaticCondition::ThatCompared { .. } if ctx.trigger_player.is_none() => {
+                let that = ctx.targets.iter().find_map(|t| match t {
+                    Target::Player(p) => Some(*p),
+                    Target::Object(_) => None,
+                });
+                let that = that.or_else(|| {
+                    ctx.targets.iter().find_map(|t| match t {
+                        Target::Object(id) => self
+                            .objects
+                            .get(*id)
+                            .map(|o| o.controller)
+                            .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
+                        Target::Player(_) => None,
+                    })
+                });
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
+            }
             // "Then if that player has more cards in hand than
             // you": the player the ability triggered for, else the
             // spell's targeted player.
@@ -23268,7 +23303,10 @@ impl GameState {
                 }
             }
             Effect::IfThisWay { cond, then } => {
-                if self.this_way_holds(ctx, cond) {
+                let holds = self.this_way_holds(ctx, cond);
+                // For an "Otherwise" after it (Dire-Strain Rampage).
+                ctx.did = holds;
+                if holds {
                     // "When you search your library this way, ...": the
                     // check is the reflexive ability's trigger event (CR
                     // 603.12), whatever the action before set.
@@ -23330,6 +23368,9 @@ impl GameState {
                         ctx.created = created;
                     }
                     ctx.trigger_amount = outer;
+                    // "... its controller may search ... Otherwise, ...":
+                    // the branch was taken, whatever its "may" chose.
+                    ctx.did = true;
                 }
             }
             Effect::WithX { n, then } => {

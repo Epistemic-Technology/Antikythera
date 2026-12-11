@@ -1009,6 +1009,22 @@ impl Decompiler<'_> {
             StaticCondition::Impending => StaticCond::Impending,
             c if *c == crate::compile::all_four_bent() => StaticCond::AllFourBent,
             StaticCondition::And(a, b)
+                if **a == StaticCondition::ThatIsOpponent
+                    && matches!(
+                        **b,
+                        StaticCondition::PlayerHand {
+                            who: antikythera_core::card::HandPlayer::That,
+                            at_most: false,
+                            ..
+                        }
+                    ) =>
+            {
+                let StaticCondition::PlayerHand { n, .. } = **b else {
+                    unreachable!("matched above")
+                };
+                StaticCond::ThatOpponentHand(n)
+            }
+            StaticCondition::And(a, b)
                 if **a == StaticCondition::happened(TurnEvent::LifeLost, TurnWho::You)
                     && **b == StaticCondition::happened(TurnEvent::LifeGained, TurnWho::You) =>
             {
@@ -1062,6 +1078,14 @@ impl Decompiler<'_> {
                 at_most: *at_most,
             },
             StaticCondition::PlayerMoreHand(w) => StaticCond::PlayerMoreHand(*w),
+            StaticCondition::ThatFewerLands => StaticCond::ThatFewerLands,
+            StaticCondition::ThatIsOpponent => {
+                unreachable!("only with a hand size (`StaticCond::ThatOpponentHand`)")
+            }
+            StaticCondition::ThatCompared { what, you_more } => StaticCond::ThatCompared {
+                what: *what,
+                you_more: *you_more,
+            },
             StaticCondition::LibraryEmpty => StaticCond::LibraryEmpty,
             StaticCondition::NotYourMainPhase => StaticCond::NotYourMainPhase,
             StaticCondition::NotCastFrom(_) => StaticCond::NotCastFromHand,
@@ -3910,7 +3934,13 @@ impl Decompiler<'_> {
                 filter: self.filter(filter),
                 dies: *dies,
             },
-            TriggerSpec::Draws { whose } => Trigger::Draws { whose: *whose },
+            TriggerSpec::Draws {
+                whose,
+                except_first,
+            } => Trigger::Draws {
+                whose: *whose,
+                except_first: *except_first,
+            },
             TriggerSpec::DiscardsThis => Trigger::DiscardsThis,
             TriggerSpec::DiscardedByOpponent => Trigger::DiscardedByOpponent,
             TriggerSpec::Discards { whose, filter } => Trigger::Discards {
@@ -4148,6 +4178,25 @@ impl Decompiler<'_> {
                 ) =>
             {
                 Trigger::NextMainPhase
+            }
+            // "At the beginning of each of your main phases" (Frontier
+            // Siege): the pair in the other order.
+            TriggerSpec::Either(pair)
+                if matches!(
+                    (&pair.0, &pair.1),
+                    (
+                        TriggerSpec::BeginningOfStep {
+                            step: antikythera_core::turn::Step::PostcombatMain,
+                            whose: antikythera_core::card::Who::You,
+                        },
+                        TriggerSpec::BeginningOfStep {
+                            step: antikythera_core::turn::Step::PrecombatMain,
+                            whose: antikythera_core::card::Who::You,
+                        },
+                    )
+                ) =>
+            {
+                Trigger::EachOfYourMain
             }
             // "When you cast or cycle ~".
             TriggerSpec::Either(pair)

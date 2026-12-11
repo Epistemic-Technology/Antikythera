@@ -5020,6 +5020,19 @@ pub enum StaticCondition {
     /// "an opponent controls more creatures than you", "an opponent has
     /// more life than you", "an opponent has more cards in hand than you".
     OpponentHasMore(MoreWhat),
+    /// "if you control more creatures than that spell's controller"
+    /// (Unified Will, `you_more`), "if that player or that planeswalker's
+    /// controller has more life than you" (Pulse of the Forge): compared
+    /// with "that player", in a resolving spell its targeted player or else
+    /// the controller of its first object target (as it last existed).
+    ThatCompared { what: MoreWhat, you_more: bool },
+    /// "If they control fewer lands than you" (Waking the Trolls, after
+    /// "Choose target opponent."): "that player" controls fewer lands than
+    /// the controller.
+    ThatFewerLands,
+    /// "If the player is your opponent" (Fevered Visions, in an "each
+    /// player's end step" trigger): "that player" isn't the controller.
+    ThatIsOpponent,
     /// "if that player has two or fewer cards in hand" (Lavaborn Muse, at
     /// the beginning of each opponent's upkeep), "if defending player has
     /// two or fewer cards in hand" (Reaper of Night): another player's
@@ -12382,8 +12395,14 @@ pub enum TriggerSpec {
     /// it, its controller (CR 701.21a).
     Sacrificed { what: TriggerObj, whose: Who },
     /// "Whenever you draw a card", "Whenever a player draws a card" (CR
-    /// 121.2): once per card drawn.
-    Draws { whose: Who },
+    /// 121.2): once per card drawn. `except_first`: "except the first one
+    /// they draw in each of their draw steps" (Orcish Bowmasters), not the
+    /// active player's first card drawn in their draw step.
+    Draws {
+        whose: Who,
+        #[serde(default)]
+        except_first: bool,
+    },
     /// "Whenever a player discards a card", "Whenever you discard a
     /// creature card" (CR 701.9): once per card, judged as it is
     /// discarded (still in the hand); the card is the triggering object.

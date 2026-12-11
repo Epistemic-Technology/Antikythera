@@ -3483,6 +3483,10 @@ impl Compiler<'_> {
             StaticCond::MostLife => StaticCondition::Not(Box::new(
                 StaticCondition::OpponentHasMore(antikythera_core::card::MoreWhat::Life),
             )),
+            // The resolving spell's first targeted player.
+            StaticCond::TargetMoreHand { .. } => {
+                StaticCondition::PlayerMoreHand(antikythera_core::card::HandPlayer::That)
+            }
             StaticCond::TargetLife { life, cmp, .. } => StaticCondition::ThatLife {
                 n: *life,
                 cmp: *cmp,
@@ -3937,6 +3941,33 @@ impl Compiler<'_> {
                 at_most: *at_most,
             },
             StaticCond::PlayerMoreHand(w) => StaticCondition::PlayerMoreHand(*w),
+            StaticCond::ThatFewerLands => StaticCondition::ThatFewerLands,
+            StaticCond::ThatOpponentHand(n) => StaticCondition::And(
+                Box::new(StaticCondition::ThatIsOpponent),
+                Box::new(StaticCondition::PlayerHand {
+                    who: antikythera_core::card::HandPlayer::That,
+                    n: *n,
+                    at_most: false,
+                }),
+            ),
+            StaticCond::EachBasicTypeAndColor => {
+                let creatures = crate::ast::Filter {
+                    who: Some(Who::You),
+                    types: vec![antikythera_core::card::CardType::Creature],
+                    ..crate::ast::Filter::default()
+                };
+                StaticCondition::And(
+                    Box::new(StaticCondition::BasicLandTypes(5)),
+                    Box::new(StaticCondition::CountAtLeast(
+                        Box::new(self.count_expr(&crate::ast::CountExpr::ColorsAmong(creatures))),
+                        5,
+                    )),
+                )
+            }
+            StaticCond::ThatCompared { what, you_more } => StaticCondition::ThatCompared {
+                what: *what,
+                you_more: *you_more,
+            },
             StaticCond::LibraryEmpty | StaticCond::NoCardsInLibrary => {
                 StaticCondition::LibraryEmpty
             }
@@ -5146,7 +5177,9 @@ impl Compiler<'_> {
             Recipient::Granter | Recipient::GranterIt => CoreRecipient::Granter,
             Recipient::GranterController => CoreRecipient::GranterController,
             Recipient::SourceController => CoreRecipient::SourceController,
-            Recipient::OthersThanTriggeringPlayer => CoreRecipient::OthersThanTriggeringPlayer,
+            Recipient::OthersThanTriggeringPlayer | Recipient::TriggeringPlayersOpponents => {
+                CoreRecipient::OthersThanTriggeringPlayer
+            }
             Recipient::Those(crate::ast::Those::Spells) => CoreRecipient::ThoseSpells,
             Recipient::Those(crate::ast::Those::Exiled | crate::ast::Those::ExiledAll) => {
                 CoreRecipient::ExiledThisWay
@@ -8263,6 +8296,9 @@ impl Compiler<'_> {
                             | CoreEffect::Clash { .. }
                             | CoreEffect::IfCard { .. }
                             | CoreEffect::IfYouDo(..)
+                            // "If a land was destroyed this way, ...
+                            // Otherwise, ..." (Dire-Strain Rampage).
+                            | CoreEffect::IfThisWay { .. }
                             // "If no one does, ..." (Book Burning).
                             | CoreEffect::AnyPlayerMay { .. }
                             // "You may choose a nonland card from it. If
@@ -10068,6 +10104,19 @@ impl Compiler<'_> {
                 step: antikythera_core::turn::Step::PostcombatMain,
                 whose: Who::You,
             },
+            // CR 505.1: each main phase, precombat or postcombat. The pair
+            // is in the order opposite to `NextMainPhase`'s (the delayed
+            // "your next main phase"), so the two decompile apart.
+            Trigger::EachOfYourMain => TriggerSpec::Either(Box::new((
+                TriggerSpec::BeginningOfStep {
+                    step: antikythera_core::turn::Step::PostcombatMain,
+                    whose: Who::You,
+                },
+                TriggerSpec::BeginningOfStep {
+                    step: antikythera_core::turn::Step::PrecombatMain,
+                    whose: Who::You,
+                },
+            ))),
             Trigger::EachPlayersEndStep => TriggerSpec::BeginningOfStep {
                 step: antikythera_core::turn::Step::End,
                 whose: Who::Any,
@@ -10340,7 +10389,13 @@ impl Compiler<'_> {
                     .iter()
                     .any(|c| c.expr == crate::ast::CountExpr::BatchPower),
             },
-            Trigger::Draws { whose } => TriggerSpec::Draws { whose: *whose },
+            Trigger::Draws {
+                whose,
+                except_first,
+            } => TriggerSpec::Draws {
+                whose: *whose,
+                except_first: *except_first,
+            },
             Trigger::DiscardsThis => TriggerSpec::DiscardsThis,
             Trigger::DiscardedByOpponent => TriggerSpec::DiscardedByOpponent,
             Trigger::Discards { whose, filter } => TriggerSpec::Discards {
