@@ -721,7 +721,9 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::PlayerLostLife,
     ),
     (
-        &["player", "dealt", "damage", "by", "this", "this", "turn"],
+        &[
+            "player", "dealt", "damage", "by", "this", "creature", "this", "turn",
+        ],
         TargetSpec::PlayerDamagedBySource,
     ),
     (

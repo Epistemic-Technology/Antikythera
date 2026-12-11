@@ -8744,6 +8744,21 @@ fn of_chosen(c: crate::ast::OfChosen) -> &'static str {
 
 /// `target instant spell that targets a creature`.
 fn spell_target(f: &Filter) -> String {
+    // `target spell that's the second spell cast this turn` (Second
+    // Guess): after the noun.
+    if let Some(n) = f.status.nth_cast_this_turn {
+        let mut g = f.clone();
+        g.status.nth_cast_this_turn = None;
+        return format!(
+            "{} that's the {} spell cast this turn",
+            if g == Filter::default() {
+                "target spell".to_string()
+            } else {
+                spell_target(&g)
+            },
+            crate::parse::spell_nth_name(n)
+        );
+    }
     let mut g = f.clone();
     let t = g.targeting.take();
     // "target instant or sorcery spell you control".
