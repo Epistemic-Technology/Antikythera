@@ -5187,7 +5187,7 @@ pub enum StaticCondition {
     SourceInGraveyard,
     /// "if this creature is on the battlefield" (Myr Servitor's
     /// intervening "if", CR 603.4): the source is a permanent.
-    SourceOnBattlefield,
+    ThisOnBattlefield,
     /// "if this card is suspended" (CR 702.62b; Greater Gargadon's
     /// "Activate only if this card is suspended."): the source is a card in
     /// exile with suspend (its own or gained) and a time counter on it.

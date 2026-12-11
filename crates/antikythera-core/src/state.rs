@@ -8373,7 +8373,7 @@ impl GameState {
                 .objects
                 .get(source)
                 .is_some_and(|o| o.zone == Zone::Graveyard),
-            C::SourceOnBattlefield => self
+            C::ThisOnBattlefield => self
                 .objects
                 .get(source)
                 .is_some_and(|o| o.zone == Zone::Battlefield),

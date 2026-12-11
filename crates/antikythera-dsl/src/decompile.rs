@@ -1262,7 +1262,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceExiled => StaticCond::SourceExiled,
             StaticCondition::SourceSuspended => StaticCond::SourceSuspended,
             StaticCondition::SourceInGraveyard => StaticCond::SourceInGraveyard,
-            StaticCondition::SourceOnBattlefield => StaticCond::SourceOnBattlefield,
+            StaticCondition::ThisOnBattlefield => StaticCond::SourceOnBattlefield,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
