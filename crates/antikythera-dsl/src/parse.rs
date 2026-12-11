@@ -4691,6 +4691,15 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::XMaxPlayers)
             }
+            "cast" if self.at_words(&["cast", "target", "tapped"]) => {
+                self.pos += 3;
+                let creature = self.eat_word("creature");
+                if !creature {
+                    self.expect_word("permanent")?;
+                }
+                self.end_stmt()?;
+                Ok(Ability::CastTargetTapped { creature })
+            }
             "this" if self.at_words(&["this", "spell", "can't", "be", "copied"]) => {
                 self.pos += 5;
                 self.end_stmt()?;
@@ -10738,6 +10747,18 @@ impl P {
             } else {
                 Some(self.filter()?)
             };
+            // `cast free any number red andor instant or sorcery card from
+            // your graveyard` (Chandra Ablaze).
+            if self.eat_words(&["card", "from", "your", "graveyard"]) {
+                return Ok(Effect::CastAmong {
+                    words: AmongWords::YourGraveyard,
+                    count,
+                    filter,
+                    mv: None,
+                    below: false,
+                    cost,
+                });
+            }
             self.expect_words(&["spell", "from", "among"])?;
             let words = if self.eat_word("them") {
                 AmongWords::Them
@@ -22965,6 +22986,19 @@ impl P {
                 };
                 // `copy target 1 [times N] [then] may cast [any number |
                 // up to N | total mana value N] [free]` (CR 707.12).
+                // `copy those cards cast if able free`: "Copy those cards.
+                // Cast the copies if able without paying their mana
+                // costs." (Spelltwine).
+                if self.eat_words(&["cast", "if", "able"]) {
+                    let free = self.eat_word("free");
+                    return Ok(Effect::CastCopy {
+                        what,
+                        free,
+                        wording: those.unwrap_or(crate::ast::CopyCastWording::Sentences),
+                        many: crate::ast::CopyMany::Must,
+                        times,
+                    });
+                }
                 let then = self.at_words(&["then", "may", "cast"]);
                 if then || self.at_words(&["may", "cast"]) {
                     self.pos += if then { 3 } else { 2 };

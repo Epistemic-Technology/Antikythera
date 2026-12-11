@@ -2042,6 +2042,7 @@ impl Decompiler<'_> {
                     antikythera_core::card::CopyAmong::Each => crate::ast::CopyMany::One,
                     antikythera_core::card::CopyAmong::UpTo(n) => crate::ast::CopyMany::UpTo(*n),
                     antikythera_core::card::CopyAmong::TotalMv(n) => crate::ast::CopyMany::TotalMv(*n),
+                    antikythera_core::card::CopyAmong::Must => crate::ast::CopyMany::Must,
                 },
             },
             CoreEffect::CopySpells {
@@ -3281,13 +3282,16 @@ impl Decompiler<'_> {
             CoreEffect::CastAmong {
                 exiled,
                 discarded,
+                graveyard,
                 count,
                 filter,
                 mv,
                 below,
                 cost,
             } => Effect::CastAmong {
-                words: if *exiled {
+                words: if *graveyard {
+                    crate::ast::AmongWords::YourGraveyard
+                } else if *exiled {
                     crate::ast::AmongWords::TheExiled
                 } else if *discarded {
                     crate::ast::AmongWords::DiscardedCard

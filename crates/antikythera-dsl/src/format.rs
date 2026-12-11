@@ -1933,6 +1933,19 @@ impl Fmt {
                     AmongWords::ExiledCard => s.push_str("exiled card"),
                     AmongWords::DiscardedCard => s.push_str("discarded card"),
                     AmongWords::AExiled => s.push_str("a spell from among exiled cards"),
+                    AmongWords::YourGraveyard => {
+                        match count {
+                            Some(n) => {
+                                let _ = write!(s, "up to {n} ");
+                            }
+                            None => s.push_str("any number "),
+                        }
+                        if let Some(f) = f {
+                            s.push_str(&filter(f));
+                            s.push(' ');
+                        }
+                        s.push_str("card from your graveyard");
+                    }
                     AmongWords::Them
                     | AmongWords::Those
                     | AmongWords::TheExiled
@@ -3913,7 +3926,7 @@ impl Fmt {
                 many,
                 times,
             } => format!(
-                "copy {}{}{} may cast{}{}",
+                "copy {}{}{} {}{}{}",
                 match wording {
                     crate::ast::CopyCastWording::ThoseExiledCards => {
                         "those exiled cards".to_string()
@@ -3932,8 +3945,13 @@ impl Fmt {
                 } else {
                     ""
                 },
+                if *many == crate::ast::CopyMany::Must {
+                    "cast if able"
+                } else {
+                    "may cast"
+                },
                 match many {
-                    crate::ast::CopyMany::One => String::new(),
+                    crate::ast::CopyMany::One | crate::ast::CopyMany::Must => String::new(),
                     crate::ast::CopyMany::Any => " any number".to_string(),
                     crate::ast::CopyMany::UpTo(n) => format!(" up to {n}"),
                     crate::ast::CopyMany::TotalMv(n) => format!(" total mana value {n}"),
@@ -14299,6 +14317,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Uncopyable => {
             let _ = writeln!(out, "{indent}this spell can't be copied");
+        }
+        Ability::CastTargetTapped { creature } => {
+            let _ = writeln!(
+                out,
+                "{indent}cast target tapped {}",
+                if *creature { "creature" } else { "permanent" }
+            );
         }
         Ability::XMaxPlayers => {
             let _ = writeln!(out, "{indent}x at most players");

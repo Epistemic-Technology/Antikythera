@@ -13571,6 +13571,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 AmongWords::ExiledCard => "the exiled card".to_string(),
                 AmongWords::DiscardedCard => "the discarded card".to_string(),
                 AmongWords::AExiled => "a spell from among the exiled cards".to_string(),
+                AmongWords::YourGraveyard => {
+                    let many = match count {
+                        Some(n) => format!("up to {}", number_word(u32::from(*n))),
+                        None => "any number of".to_string(),
+                    };
+                    let kind = filter.as_ref().map_or(String::new(), |f| {
+                        let p = card_filter_phrase(f, ctx.card);
+                        let p = if f.and_or {
+                            p.replacen(" or ", " and/or ", 1)
+                        } else {
+                            p
+                        };
+                        format!("{} ", p.trim())
+                    });
+                    format!("{many} {kind}cards from your graveyard")
+                }
                 AmongWords::Them
                 | AmongWords::Those
                 | AmongWords::TheExiled
@@ -13672,6 +13688,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "cast"
             };
+            // "Cast any number of red instant and/or sorcery cards from
+            // your graveyard ..." (Chandra Ablaze): no "you may".
+            if *words == AmongWords::YourGraveyard {
+                return Clause::imperative(format!("{verb} {what}{free}{bound}"));
+            }
             Clause::imperative(format!("you may {verb} {what}{free}{bound}"))
         }
         Effect::ExileUntilCard { who, filter } => {
@@ -18941,9 +18962,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (true, true) => " without paying its mana cost",
                 (true, false) => " without paying their mana costs",
             };
+            // "Copy those cards. Cast the copies if able without paying
+            // their mana costs." (Spelltwine).
+            if *many == crate::ast::CopyMany::Must {
+                return Clause::imperative(format!("copy {o}. Cast the copies if able{free}"));
+            }
             let which = match many {
                 crate::ast::CopyMany::One if several => "the copies".to_string(),
-                crate::ast::CopyMany::One => "the copy".to_string(),
+                crate::ast::CopyMany::One | crate::ast::CopyMany::Must => "the copy".to_string(),
                 crate::ast::CopyMany::Any => "any number of the copies".to_string(),
                 crate::ast::CopyMany::UpTo(n) => {
                     format!("up to {} of the copies", number_word(u32::from(*n)))
@@ -40669,6 +40695,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         ),
         Ability::Uncounterable => "This spell can't be countered.".to_string(),
         Ability::Uncopyable => "This spell can't be copied.".to_string(),
+        Ability::CastTargetTapped { creature } => format!(
+            "You can't choose an untapped {} as this spell's target as you cast it.",
+            if *creature { "creature" } else { "permanent" }
+        ),
         Ability::XMaxPlayers => {
             "X can't be greater than the number of players in the game.".to_string()
         }

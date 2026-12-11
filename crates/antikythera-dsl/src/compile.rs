@@ -984,6 +984,9 @@ impl Compiler<'_> {
                 Ability::Uncopyable => {
                     b = b.uncopyable();
                 }
+                Ability::CastTargetTapped { .. } => {
+                    b = b.cast_target_tapped();
+                }
                 Ability::XMaxPlayers => {
                     b = b.x_max_players();
                 }
@@ -2329,6 +2332,7 @@ impl Compiler<'_> {
                     | Ability::KeepsDamage
                     | Ability::Uncounterable
                     | Ability::Uncopyable
+                    | Ability::CastTargetTapped { .. }
                     | Ability::XMaxPlayers
                     | Ability::AsTransforms(_)
                     | Ability::UncounterableIf { .. }
@@ -6806,6 +6810,7 @@ impl Compiler<'_> {
                         antikythera_core::card::CopyAmong::Each
                     }
                     crate::ast::CopyMany::UpTo(n) => antikythera_core::card::CopyAmong::UpTo(*n),
+                    crate::ast::CopyMany::Must => antikythera_core::card::CopyAmong::Must,
                     crate::ast::CopyMany::TotalMv(n) => {
                         antikythera_core::card::CopyAmong::TotalMv(*n)
                     }
@@ -9292,6 +9297,7 @@ impl Compiler<'_> {
                 out.push(CoreEffect::CastAmong {
                     exiled: words.many(),
                     discarded: *words == crate::ast::AmongWords::DiscardedCard,
+                    graveyard: *words == crate::ast::AmongWords::YourGraveyard,
                     count: *count,
                     filter,
                     mv: *mv,
@@ -11280,6 +11286,9 @@ impl Compiler<'_> {
             }
             Ability::Uncopyable => {
                 return self.err("\"can't be copied\" is a property of the spell");
+            }
+            Ability::CastTargetTapped { .. } => {
+                return self.err("a cast-time target rule is a property of the spell");
             }
             Ability::AsTransforms(_) => {
                 return self.err("`as this transforms` is a face's ability, not a granted one");

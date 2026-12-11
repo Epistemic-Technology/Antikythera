@@ -322,6 +322,10 @@ pub enum AmongWords {
     /// `a spell from among exiled cards`: "a spell from among the exiled
     /// cards" (Portent of Calamity): one of the cards exiled.
     AExiled,
+    /// `card from your graveyard`: "Cast any number of red instant and/or
+    /// sorcery cards from your graveyard without paying their mana
+    /// costs." (Chandra Ablaze): the controller's graveyard cards.
+    YourGraveyard,
 }
 
 impl AmongWords {
@@ -329,7 +333,12 @@ impl AmongWords {
     pub const fn many(self) -> bool {
         matches!(
             self,
-            Self::Them | Self::Those | Self::TheExiled | Self::ThisWay | Self::AExiled
+            Self::Them
+                | Self::Those
+                | Self::TheExiled
+                | Self::ThisWay
+                | Self::AExiled
+                | Self::YourGraveyard
         )
     }
 }
@@ -1923,6 +1932,10 @@ pub enum CopyMany {
     /// `total mana value 6`: "You may cast any number of spells with
     /// total mana value 6 or less from among the copies."
     TotalMv(u8),
+    /// `cast if able` (in place of `may cast`): "Cast the copies if able
+    /// without paying their mana costs." (Spelltwine): each copy is cast
+    /// that can be, without asking.
+    Must,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
@@ -3798,6 +3811,11 @@ pub enum Ability {
     Uncounterable,
     /// `this spell can't be copied`: "This spell can't be copied."
     Uncopyable,
+    /// `cast target tapped creature` (`... permanent`): "You can't choose
+    /// an untapped creature as this spell's target as you cast it."
+    /// (Enthralling Hold, Dream Leash; CR 601.2c): the Aura spell's target
+    /// must be tapped as it is chosen, not as the spell resolves.
+    CastTargetTapped { creature: bool },
     /// `x at most players`: "X can't be greater than the number of
     /// players in the game." (Open the Way).
     XMaxPlayers,

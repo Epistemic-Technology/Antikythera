@@ -572,6 +572,9 @@ pub enum CopyAmong {
     /// from among the copies ...": the mana values of the copies cast add
     /// up to at most this (CR 202.3; a copy cast free has X 0, CR 107.3).
     TotalMv(u8),
+    /// "Cast the copies if able without paying their mana costs."
+    /// (Spelltwine): each copy that can be cast is, without asking.
+    Must,
 }
 
 /// How an exiled card is cast by a built-in trigger.
@@ -8452,6 +8455,11 @@ pub enum Effect {
         exiled: bool,
         #[serde(default)]
         discarded: bool,
+        /// With `exiled`, the controller's graveyard cards instead of the
+        /// cards the resolution exiled ("Cast any number of red instant
+        /// and/or sorcery cards from your graveyard ...", Chandra Ablaze).
+        #[serde(default)]
+        graveyard: bool,
         count: Option<u8>,
         filter: Option<ObjFilter>,
         mv: Option<Num>,
@@ -15713,6 +15721,12 @@ pub struct CardDef {
     /// that would counter it does nothing to it).
     #[serde(default)]
     pub uncounterable: bool,
+    /// "You can't choose an untapped creature as this spell's target as
+    /// you cast it." (Enthralling Hold; CR 601.2c): the Aura spell's cast
+    /// target (`cast_targets`) must be tapped; its enchant restriction,
+    /// judged on resolution and after, doesn't say so.
+    #[serde(default)]
+    pub cast_target_tapped: bool,
     /// "This spell can't be copied." (CR 101.2: an effect that would copy
     /// it makes no copy; Choreographed Sparks).
     #[serde(default)]
@@ -18818,6 +18832,19 @@ impl CardPool {
                 f.status.you_own = true;
                 vec![TargetSpec::Filtered(self.intern_filter(f))]
             }
+            // "You can't choose an untapped creature as this spell's
+            // target as you cast it." (CR 601.2c).
+            None if def.cast_target_tapped => match def.enchant() {
+                Some(TargetSpec::Creature) => vec![TargetSpec::TappedCreature],
+                Some(_) => {
+                    let f = ObjFilter {
+                        tapped: Some(true),
+                        ..ObjFilter::default()
+                    };
+                    vec![TargetSpec::Filtered(self.intern_filter(f))]
+                }
+                None => Vec::new(),
+            },
             None => def.enchant().into_iter().collect(),
         };
         let mut flags = DefFlags::of(&def.abilities, def.keywords);
@@ -19481,6 +19508,7 @@ impl Builder {
             target_cost: None,
             target_cost_colors: crate::mana::ColorSet::default(),
             uncounterable: false,
+            cast_target_tapped: false,
             uncopyable: false,
             x_max_players: false,
             uncounterable_if: None,
@@ -20189,6 +20217,13 @@ impl Builder {
 
     /// "This spell can't be copied."
     #[must_use]
+    /// "You can't choose an untapped creature as this spell's target as
+    /// you cast it." (CR 601.2c).
+    pub fn cast_target_tapped(mut self) -> Self {
+        self.0.cast_target_tapped = true;
+        self
+    }
+
     pub fn uncopyable(mut self) -> Self {
         self.0.uncopyable = true;
         self

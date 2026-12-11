@@ -15591,7 +15591,7 @@ impl GameState {
         // "up to three of the copies": how many more may be cast; "with
         // total mana value 6 or less": how much mana value is left.
         let (mut left, mut mv_left) = match among {
-            CopyAmong::Each => (u32::MAX, u32::MAX),
+            CopyAmong::Each | CopyAmong::Must => (u32::MAX, u32::MAX),
             CopyAmong::UpTo(n) => (u32::from(n), u32::MAX),
             CopyAmong::TotalMv(n) => (u32::MAX, u32::from(n)),
         };
@@ -15642,7 +15642,20 @@ impl GameState {
                 let copy = self.new_object(def, p, Zone::Exile);
                 self.objects[copy].cast = self.objects[copy].cast.copied();
                 self.player_mut(p).exile.push(copy);
-                if self.offer_exile_cast_shown(copy, alt, p, shown) {
+                let cast = if among == CopyAmong::Must {
+                    // "Cast the copies if able": no choice to decline.
+                    let able = self.exile_castable_as(p, copy, alt, def);
+                    if able {
+                        self.exile_casts
+                            .get_or_insert_with(Box::default)
+                            .pending
+                            .push((p, copy, alt));
+                    }
+                    able
+                } else {
+                    self.offer_exile_cast_shown(copy, alt, p, shown)
+                };
+                if cast {
                     any = true;
                     left -= 1;
                     mv_left = mv_left.saturating_sub(mv);
@@ -18302,7 +18315,7 @@ impl GameState {
     fn cast_among(
         &mut self,
         ctx: &mut EffectCtx,
-        exiled: bool,
+        exiled: Option<bool>,
         count: Option<u8>,
         filter: Option<&crate::card::ObjFilter>,
         mv: Option<crate::card::Num>,
@@ -18310,6 +18323,10 @@ impl GameState {
         cost: crate::card::AmongCost,
     ) {
         use crate::card::AmongCost;
+        // `None`: the controller's graveyard cards (Chandra Ablaze), as
+        // the exiled ones otherwise.
+        let graveyard = exiled.is_none();
+        let exiled = exiled.unwrap_or(true);
         // "Do this only once each turn." (Planetarium of Wan Shi Tong): a
         // "you may cast" like any first "you may" (`TurnLimit::Do`).
         let once = self.doing_once.take();
@@ -18371,7 +18388,9 @@ impl GameState {
                     .collect()
             });
         let shown = |id: ObjId| moved.iter().find(|(n, ..)| *n == id).map_or(id, |m| m.1);
-        let cards: Vec<(ObjId, ObjId)> = if exiled {
+        let cards: Vec<(ObjId, ObjId)> = if graveyard {
+            self.player(p).graveyard.iter().map(|id| (*id, *id)).collect()
+        } else if exiled {
             moved
                 .iter()
                 .copied()
@@ -25909,6 +25928,7 @@ impl GameState {
             Effect::CastAmong {
                 exiled,
                 discarded,
+                graveyard,
                 count,
                 filter,
                 mv,
@@ -25926,7 +25946,9 @@ impl GameState {
                             .map(|m| m.new)
                     });
                 }
-                self.cast_among(ctx, *exiled, *count, filter.as_ref(), *mv, *below, *cost);
+                // "from your graveyard": the controller's graveyard cards.
+                let exiled = if *graveyard { None } else { Some(*exiled) };
+                self.cast_among(ctx, exiled, *count, filter.as_ref(), *mv, *below, *cost);
             }
             Effect::ExileUntilTotal { who, total } => self.exile_until_total(ctx, *who, *total),
             Effect::CastFree {
