@@ -19534,12 +19534,11 @@ impl GameState {
             Effect::DealDamageEvenly { amount, to } => {
                 let ts = self.recipients(ctx, *to);
                 let n = u32::try_from(ts.len()).unwrap_or(u32::MAX);
-                if n > 0 {
-                    let each = self.eval_num(*amount, ctx) / n;
-                    if each > 0 {
-                        for t in ts {
-                            self.deal_damage(ctx.source, t, each, false);
-                        }
+                if let Some(each) = self.eval_num(*amount, ctx).checked_div(n)
+                    && each > 0
+                {
+                    for t in ts {
+                        self.deal_damage(ctx.source, t, each, false);
                     }
                 }
             }
