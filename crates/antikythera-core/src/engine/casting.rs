@@ -4252,6 +4252,7 @@ impl GameState {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per condition judged with targets
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();
         // CR 701.38: "If death gets more votes", the tally of this
@@ -4326,6 +4327,67 @@ impl GameState {
                 spell.is_some_and(|s| {
                     self.condition_about(&c, ctx.controller, ctx.source, Some(s), None)
                 })
+            }
+            // "Counter target spell if you control more creatures than
+            // that spell's controller" (Unified Will), "if that player or
+            // that planeswalker's controller has more life than you"
+            // (Pulse of the Forge): the targeted player, else the
+            // controller of the first object target, as it last existed.
+            // "target creature an opponent controls gets -2/-2 until end of
+            // turn if that opponent controls no other creatures" (Skulking
+            // Killer): the target's controller, as it last existed.
+            crate::card::StaticCondition::TargetControllerNoOtherCreatures => {
+                let Some(id) = ctx.targets.iter().find_map(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                }) else {
+                    return false;
+                };
+                let Some(ctl) = self
+                    .objects
+                    .get(id)
+                    .map(|o| o.controller)
+                    .or_else(|| self.lki.get(&id).map(|l| l.object.controller))
+                else {
+                    return false;
+                };
+                !self.battlefield.iter().any(|other| {
+                    *other != id
+                        && self.objects[*other].controller == ctl
+                        && self
+                            .characteristics(*other)
+                            .is_some_and(|c| c.is_creature())
+                })
+            }
+            // "Choose target opponent. If they control fewer lands than
+            // you" (Waking the Trolls, a chapter ability): the target.
+            crate::card::StaticCondition::ThatFewerLands => {
+                let that = ctx
+                    .targets
+                    .iter()
+                    .find_map(|t| match t {
+                        Target::Player(p) => Some(*p),
+                        Target::Object(_) => None,
+                    })
+                    .or(ctx.trigger_player);
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
+            }
+            crate::card::StaticCondition::ThatCompared { .. } if ctx.trigger_player.is_none() => {
+                let that = ctx.targets.iter().find_map(|t| match t {
+                    Target::Player(p) => Some(*p),
+                    Target::Object(_) => None,
+                });
+                let that = that.or_else(|| {
+                    ctx.targets.iter().find_map(|t| match t {
+                        Target::Object(id) => self
+                            .objects
+                            .get(*id)
+                            .map(|o| o.controller)
+                            .or_else(|| self.lki.get(id).map(|l| l.object.controller)),
+                        Target::Player(_) => None,
+                    })
+                });
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
             }
             // "Then if that player has more cards in hand than
             // you": the player the ability triggered for, else the
@@ -15716,6 +15778,66 @@ impl GameState {
         }
     }
 
+    /// `Effect::CopyForEachTarget`: a copy of the triggering spell for each
+    /// object of `among` its single target could become (CR 707.10, 115.7).
+    #[cold]
+    #[inline(never)]
+    fn copy_for_each_target(&mut self, ctx: &mut EffectCtx, among: Recipient, one: bool) {
+        let Some(spell) = ctx.trigger_obj else {
+            return;
+        };
+        let Some(o) = self
+            .objects
+            .get(spell)
+            .filter(|o| o.zone == Zone::Stack)
+            .or_else(|| self.lki.get(&spell).map(|l| &l.object))
+        else {
+            return;
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
+            return;
+        };
+        let Some(spec) = crate::card::spec_for(&specs, i) else {
+            return;
+        };
+        let current = o.targets[i];
+        let legal = self.legal_targets(ctx.controller, spec, Some(spell));
+        let mut each: SmallVec<[ObjId; 4]> = self
+            .recipients(ctx, among)
+            .into_iter()
+            .filter(|t| *t != current && legal.contains(t))
+            .filter_map(|t| match t {
+                Target::Object(id) => Some(id),
+                Target::Player(_) => None,
+            })
+            .collect();
+        // Beamsplitter Mage: one of them, the controller's choice.
+        if one && each.len() > 1 {
+            let options: Vec<Choice> = each
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            let k = self.choose_mid(
+                ctx.controller,
+                DecisionKind::CopyTarget { spell, index: i },
+                options,
+            );
+            let chosen = each.get(k).copied();
+            each = chosen.into_iter().collect();
+        }
+        for id in each {
+            // "This spell can't be copied." (CR 101.2).
+            if self
+                .copy_spell_object_with(spell, ctx.controller, false, None, Some((i, id)))
+                .is_none()
+            {
+                ctx.did = false;
+                break;
+            }
+        }
+    }
+
     /// CR 707.10, 707.10b: a copy of the ability object `orig` on the
     /// stack, with its source, mode, X, and targets, controlled by
     /// `controller` (who may choose new targets with `new_targets`). A
@@ -15994,6 +16116,19 @@ impl GameState {
         new_targets: bool,
         except: Option<crate::card::CardRef>,
     ) -> Option<ObjId> {
+        self.copy_spell_object_with(of, controller, new_targets, except, None)
+    }
+
+    /// `copy_spell_object`; with `retarget`, the copy's `n`th target is that
+    /// object instead (set before it becomes targeted).
+    fn copy_spell_object_with(
+        &mut self,
+        of: ObjId,
+        controller: PlayerId,
+        new_targets: bool,
+        except: Option<crate::card::CardRef>,
+        retarget: Option<(usize, ObjId)>,
+    ) -> Option<ObjId> {
         let orig = match self.objects.get(of) {
             // CR 707.10: an activated or triggered ability on the stack is
             // copied the same way ("Copy target triggered ability you
@@ -16035,6 +16170,11 @@ impl GameState {
                 AltCast::None
             };
             o.targets.clone_from(&orig.targets);
+            if let Some((n, id)) = retarget
+                && let Some(t) = o.targets.get_mut(n)
+            {
+                *t = Target::Object(id);
+            }
         }
         if let Some(x) = self.x_chosen(of) {
             self.x_values.push((copy, x));
@@ -24071,7 +24211,10 @@ impl GameState {
                 }
             }
             Effect::IfThisWay { cond, then } => {
-                if self.this_way_holds(ctx, cond) {
+                let holds = self.this_way_holds(ctx, cond);
+                // For an "Otherwise" after it (Dire-Strain Rampage).
+                ctx.did = holds;
+                if holds {
                     // "When you search your library this way, ...": the
                     // check is the reflexive ability's trigger event (CR
                     // 603.12), whatever the action before set.
@@ -24133,6 +24276,9 @@ impl GameState {
                         ctx.created = created;
                     }
                     ctx.trigger_amount = outer;
+                    // "... its controller may search ... Otherwise, ...":
+                    // the branch was taken, whatever its "may" chose.
+                    ctx.did = true;
                 }
             }
             Effect::WithX { n, then } => {
@@ -25956,6 +26102,9 @@ impl GameState {
                 new_targets,
                 except,
             } => self.copy_spells(ctx, *what, *times, *new_targets, *except),
+            Effect::CopyForEachTarget { among, one } => {
+                self.copy_for_each_target(ctx, *among, *one);
+            }
             Effect::FaceDownSpellsLess(n) => {
                 let i = ctx.controller.index().min(3);
                 let less = &mut self.turn_log.face_down_less[i];

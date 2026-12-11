@@ -3484,6 +3484,7 @@ impl<'a> Ctx<'a> {
             Recipient::GranterController => format!("{}'s controller", self.card.name),
             Recipient::SourceController => format!("{}'s controller", this_ref(self.card)),
             Recipient::OthersThanTriggeringPlayer => "each other player".to_string(),
+            Recipient::TriggeringPlayersOpponents => "each of that player's opponents".to_string(),
             // "for each of them" (Kambal, Profiteering Mayor).
             Recipient::Batch(_) => "each of them".to_string(),
             Recipient::ExiledWith(i) => {
@@ -9986,6 +9987,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::OpponentsMoreCards => (
             "opponent who has more cards in hand than you".to_string(),
             "opponents who have more cards in hand than you".to_string(),
+        ),
+        CountExpr::FewerThanTheirHand(n) => (
+            format!("card fewer than {} in their hand", number_word(*n)),
+            format!("cards fewer than {} in their hand", number_word(*n)),
         ),
         CountExpr::OpponentsMoreCardsTheir => (
             "opponent who has more cards in their hand than you".to_string(),
@@ -19176,6 +19181,39 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("copy {o}{join} may cast {which}{free}"))
         }
+        // "copy that spell for each other creature you control that the
+        // spell could target. Each copy targets a different one of those
+        // creatures." (Zada, Hedron Grinder).
+        // "if you control one or more other creatures that spell could
+        // target, choose one of those creatures. Copy that spell. The copy
+        // targets the chosen creature." (Beamsplitter Mage).
+        Effect::CopyForEachTarget { among, the, one } => {
+            let each = ctx.obj(*among).replacen("each ", "each other ", 1);
+            let noun = match among {
+                Recipient::Group(i) => ctx.card.groups.get(usize::from(*i)).map_or_else(
+                    || "permanent".to_string(),
+                    |f| match f.subtypes.first() {
+                        Some(s) => s.clone(),
+                        None if f.types.contains(&antikythera_core::card::CardType::Creature) => {
+                            "creature".to_string()
+                        }
+                        None => "permanent".to_string(),
+                    },
+                ),
+                _ => "permanent".to_string(),
+            };
+            let one_noun = noun.clone();
+            let noun = pluralize(&noun);
+            if *one {
+                return Clause::imperative(format!(
+                    "if you control one or more other {noun} that spell could target, choose one of those {noun}. Copy that spell. The copy targets the chosen {one_noun}"
+                ));
+            }
+            Clause::imperative(format!(
+                "copy that spell for {each} {} spell could target. Each copy targets a different one of those {noun}",
+                if *the { "that the" } else { "that" }
+            ))
+        }
         Effect::CopySpells {
             what,
             times,
@@ -24279,7 +24317,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if matches!(c, StaticCond::NthResolution { .. }) {
                 ctx.source_mentioned = false;
             }
-            if let StaticCond::TargetLife { n, .. } = c
+            if let StaticCond::TargetLife { n, .. } | StaticCond::TargetMoreHand { n } = c
                 && let Some(m) = ctx.target_mentioned.get_mut(*n)
             {
                 *m = true;
@@ -25947,7 +25985,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 match v {
                     "add" | "amass" | "discover" | "discard" | "draw" | "put" | "reveal" | "create"
                     | "sacrifice" | "shuffle" | "exile" | "return" | "mill" | "scry"
-                    | "surveil" | "gain" | "lose" | "search" | "manifest" | "copy" => {
+                    | "surveil" | "gain" | "lose" | "search" | "manifest" | "copy" | "untap" => {
                         if v.ends_with('s') || v.ends_with('h') {
                             format!("{v}es")
                         } else if let Some(stem) = v.strip_suffix('y') {
@@ -25973,6 +26011,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 conj(body.trim_end_matches('.'))
             };
+            // "that player copies that spell for each other creature they
+            // control that the spell could target" (Mirrorwing Dragon).
+            if text.starts_with("copies that spell for each ") {
+                text = text.replacen(" you control ", " they control ", 1);
+            }
+            // "that player untaps a land they control" (Hokori, Dust
+            // Drinker): the doing player's land.
+            if let Some(rest) = text.strip_prefix("untaps ")
+                && let Some(head) = rest.strip_suffix(" you control")
+            {
+                text = format!("untaps {head} they control");
+            }
             // "..., then draws that many cards".
             // "..., then sacrifices all creatures they control, then
             // ...": each clause after a "then".
@@ -29423,7 +29473,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // ... is put into a graveyard ..., put an oil counter on this
             // creature." (Exuberant Fuseling): after another object, the
             // source is named again.
-            if b.contains(" another ") {
+            // "When this creature enters and whenever an opponent draws a
+            // card ..., this creature deals 1 damage ..." (Orcish
+            // Bowmasters): after another player's action likewise.
+            if b.contains(" another ") || b.starts_with("whenever an opponent ") {
                 ctx.source_mentioned = false;
             }
             format!("{a} and {b}")
@@ -29551,9 +29604,18 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::CastsNth { whose, nth } => {
             format!("whenever {}", crate::format::spell_ordinal(*nth, *whose))
         }
-        Trigger::Draws { whose } => {
-            format!("whenever {} a card", crate::format::draws_words(*whose))
-        }
+        Trigger::Draws {
+            whose,
+            except_first,
+        } => format!(
+            "whenever {} a card{}",
+            crate::format::draws_words(*whose),
+            match (except_first, whose) {
+                (false, _) => "",
+                (true, Who::You) => " except the first one you draw in each of your draw steps",
+                (true, _) => " except the first one they draw in each of their draw steps",
+            }
+        ),
         // CR 701.9: the card is discarded from the hand, "this card".
         Trigger::DiscardsThis => {
             ctx.source_mentioned = true;
@@ -30165,6 +30227,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::EachOfYourPostcombatMain => {
             "at the beginning of each of your postcombat main phases".to_string()
         }
+        Trigger::EachOfYourMain => "at the beginning of each of your main phases".to_string(),
         Trigger::EveryStep(step) => {
             let name = step_name(*step, Who::You);
             format!(
@@ -35981,6 +36044,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             with_article(&filter_phrase(filter, card, false))
         ),
         StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
+        StaticCond::TargetMoreHand { .. } => {
+            "target opponent has more cards in hand than you".to_string()
+        }
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player has {}",
             match cmp {
@@ -36622,6 +36688,24 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::PlayerMoreHand(w) => {
             format!("{} has more cards in hand than you", hand_player_text(*w))
+        }
+        StaticCond::ThatCompared { what, you_more } => {
+            crate::format::that_compared(*what, *you_more)
+        }
+        StaticCond::ThatFewerLands => "they control fewer lands than you".to_string(),
+        StaticCond::EachGreatestPowerYours => {
+            "you control each creature on the battlefield with the greatest power".to_string()
+        }
+        StaticCond::TriggerHadYourAura => "an Aura you controlled was attached to it".to_string(),
+        StaticCond::TargetControllerNoOtherCreatures => {
+            "that opponent controls no other creatures".to_string()
+        }
+        StaticCond::ThatOpponentHand(n) => format!(
+            "the player is your opponent and has {} or more cards in hand",
+            number_word(*n)
+        ),
+        StaticCond::EachBasicTypeAndColor => {
+            "you control a land of each basic land type and a creature of each color".to_string()
         }
         StaticCond::LibraryEmpty => "your library has no cards in it".to_string(),
         StaticCond::NoCardsInLibrary => "there are no cards in your library".to_string(),

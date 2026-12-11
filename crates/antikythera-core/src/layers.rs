@@ -1205,6 +1205,11 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::Escaped
         | StaticCondition::NotTheirTurn
         | StaticCondition::ThatLife { .. }
+        | StaticCondition::ThatCompared { .. }
+        | StaticCondition::ThatFewerLands
+        | StaticCondition::ThatIsOpponent
+        | StaticCondition::TargetControllerNoOtherCreatures
+        | StaticCondition::TriggerHadYourAura
         | StaticCondition::Attacking { .. }
         | StaticCondition::ItEnteredUnderYourControl
         | StaticCondition::TriggerIs(_) => false,

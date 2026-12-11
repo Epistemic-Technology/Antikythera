@@ -5115,6 +5115,36 @@ pub enum StaticCondition {
     /// "an opponent controls more creatures than you", "an opponent has
     /// more life than you", "an opponent has more cards in hand than you".
     OpponentHasMore(MoreWhat),
+    /// "if you control more creatures than that spell's controller"
+    /// (Unified Will, `you_more`), "if that player or that planeswalker's
+    /// controller has more life than you" (Pulse of the Forge): compared
+    /// with "that player", in a resolving spell its targeted player or else
+    /// the controller of its first object target (as it last existed).
+    ThatCompared {
+        what: MoreWhat,
+        you_more: bool,
+    },
+    /// "If they control fewer lands than you" (Waking the Trolls, after
+    /// "Choose target opponent."): "that player" controls fewer lands than
+    /// the controller.
+    ThatFewerLands,
+    /// "If the player is your opponent" (Fevered Visions, in an "each
+    /// player's end step" trigger): "that player" isn't the controller.
+    ThatIsOpponent,
+    /// "if you control each creature on the battlefield with the greatest
+    /// power" (Might Makes Right): every creature whose power is the
+    /// greatest is the controller's (a tie with another player's creature
+    /// fails).
+    EachGreatestPowerYours,
+    /// "if that opponent controls no other creatures" (Skulking Killer):
+    /// the controller of the resolving ability's first object target
+    /// controls no creature but it.
+    TargetControllerNoOtherCreatures,
+    /// "Whenever a creature dies, if an Aura you controlled was attached to
+    /// it" (Dawn Evangel): an Aura the controller controlled was attached
+    /// to the triggering object as it left, judged from the Auras still
+    /// on the battlefield or as they last existed.
+    TriggerHadYourAura,
     /// "if that player has two or fewer cards in hand" (Lavaborn Muse, at
     /// the beginning of each opponent's upkeep), "if defending player has
     /// two or fewer cards in hand" (Reaper of Night): another player's
@@ -8511,6 +8541,22 @@ pub enum Effect {
         new_targets: bool,
         except: bool,
     },
+    /// "copy that spell for each other creature you control that the
+    /// spell could target. Each copy targets a different one of those
+    /// creatures." (Zada, Hedron Grinder; Mirrorwing Dragon and Precursor
+    /// Golem inside `PlayerDoes`, CR 707.10): for each object of `among`
+    /// that the triggering spell's single target could be changed to
+    /// (legal for the copy's controller, not its present target), a copy
+    /// of the spell controlled by the ability's controller with that
+    /// object as its target. With `one`, the controller chooses one of
+    /// those objects and makes one copy targeting it ("choose one of those
+    /// creatures. Copy that spell. The copy targets the chosen creature.",
+    /// Beamsplitter Mage).
+    CopyForEachTarget {
+        among: Recipient,
+        #[serde(default)]
+        one: bool,
+    },
     /// Goad (CR 701.15): until the controller's next turn, each recipient
     /// creature attacks each combat if able and attacks a player other
     /// than the controller if able.
@@ -10027,6 +10073,7 @@ impl Effect {
                 }
                 | Effect::CopySpell
                 | Effect::CopySpells { .. }
+                | Effect::CopyForEachTarget { .. }
                 | Effect::ChangeTarget { .. }
                 | Effect::ChangeTargetToThis { .. }
                 | Effect::NewTargets { .. }
@@ -12716,8 +12763,14 @@ pub enum TriggerSpec {
     /// it, its controller (CR 701.21a).
     Sacrificed { what: TriggerObj, whose: Who },
     /// "Whenever you draw a card", "Whenever a player draws a card" (CR
-    /// 121.2): once per card drawn.
-    Draws { whose: Who },
+    /// 121.2): once per card drawn. `except_first`: "except the first one
+    /// they draw in each of their draw steps" (Orcish Bowmasters), not the
+    /// active player's first card drawn in their draw step.
+    Draws {
+        whose: Who,
+        #[serde(default)]
+        except_first: bool,
+    },
     /// "Whenever a player discards a card", "Whenever you discard a
     /// creature card" (CR 701.9): once per card, judged as it is
     /// discarded (still in the hand); the card is the triggering object.

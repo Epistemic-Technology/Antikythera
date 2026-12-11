@@ -7660,6 +7660,24 @@ impl GameState {
                 && (f.status.counter.is_none() || self.status_ok(f, t))
             });
         }
+        // "if an Aura you controlled was attached to it" (Dawn Evangel).
+        if *cond == crate::card::StaticCondition::TriggerHadYourAura {
+            return trigger_obj.is_some_and(|t| {
+                let aura = crate::card::Subtype::AURA;
+                self.battlefield.iter().any(|id| {
+                    let o = &self.objects[*id];
+                    o.attached_to == Some(t)
+                        && o.controller == you
+                        && self
+                            .characteristics(*id)
+                            .is_some_and(|c| c.has_subtype(aura))
+                }) || self.lki.values().any(|l| {
+                    l.object.attached_to == Some(t)
+                        && l.object.controller == you
+                        && l.characteristics.has_subtype(aura)
+                })
+            });
+        }
         // "if it's attached to a creature you control" (the triggering
         // Equipment).
         if let crate::card::StaticCondition::TriggerAttachedTo(f) = cond {
@@ -7772,6 +7790,27 @@ impl GameState {
             // condition as that player's.
             C::ThatPlayer(c) => that.is_some_and(|p| self.condition_for(c, p, source, trigger_obj)),
             C::ThatLife { n, cmp } => that.is_some_and(|p| cmp.holds(self.player(p).life, *n)),
+            C::ThatIsOpponent => that.is_some_and(|p| p != you),
+            C::ThatFewerLands => that.is_some_and(|p| {
+                let lands = |q: PlayerId| {
+                    self.battlefield
+                        .iter()
+                        .filter(|id| {
+                            self.objects[**id].controller == q
+                                && self.characteristics(**id).is_some_and(|c| c.is_land())
+                        })
+                        .count()
+                };
+                lands(p) < lands(you)
+            }),
+            C::ThatCompared { what, you_more } => that.is_some_and(|p| {
+                let (mine, theirs) = (self.more_count(*what, you), self.more_count(*what, p));
+                if *you_more {
+                    mine > theirs
+                } else {
+                    theirs > mine
+                }
+            }),
             C::PlayerMoreHand(who) => self.hand_player_any(*who, you, source, that, |p| {
                 self.player(p).hand.len() > self.player(you).hand.len()
             }),
@@ -8056,6 +8095,11 @@ impl GameState {
             | C::MoreVotes { .. }
             | C::NotTheirTurn
             | C::ThatLife { .. }
+            | C::ThatCompared { .. }
+            | C::ThatFewerLands
+            | C::ThatIsOpponent
+            | C::TargetControllerNoOtherCreatures
+            | C::TriggerHadYourAura
             | C::ThatLostLife
             | C::WonClash
             | C::YouControlGreaterMv { .. }
@@ -8334,6 +8378,19 @@ impl GameState {
                 };
                 let mine = n(you);
                 self.players_in_game().any(|p| p != you && n(p) > mine)
+            }
+            C::EachGreatestPowerYours => {
+                let creatures: SmallVec<[(PlayerId, i32); 8]> = self
+                    .battlefield
+                    .iter()
+                    .filter_map(|id| {
+                        let c = self.characteristics(*id)?;
+                        c.is_creature()
+                            .then(|| (self.objects[*id].controller, c.power()))
+                    })
+                    .collect();
+                let most = creatures.iter().map(|(_, p)| *p).max();
+                most.is_none_or(|m| creatures.iter().all(|(c, p)| *p != m || *c == you))
             }
             C::OpponentMoreLands => {
                 let lands = |p: PlayerId| {

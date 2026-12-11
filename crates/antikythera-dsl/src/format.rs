@@ -643,6 +643,7 @@ impl Fmt {
             Recipient::GranterController => "controller of granter".to_string(),
             Recipient::SourceController => "controller of this".to_string(),
             Recipient::OthersThanTriggeringPlayer => "each other than that player".to_string(),
+            Recipient::TriggeringPlayersOpponents => "each opponent of that player".to_string(),
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
             Recipient::SameCreatures | Recipient::CreatedCreatures => "those creatures".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
@@ -4041,6 +4042,19 @@ impl Fmt {
                 },
                 if *free { " free" } else { "" }
             ),
+            Effect::CopyForEachTarget { among, the, one } => {
+                let Recipient::Group(i) = among else {
+                    unreachable!("a group")
+                };
+                format!(
+                    "copy that spell for {} other {} {} spell could target",
+                    if *one { "one" } else { "each" },
+                    self.groups
+                        .get(usize::from(*i))
+                        .map_or_else(String::new, filter),
+                    if *the { "the" } else { "that" }
+                )
+            }
             Effect::CopySpells {
                 what,
                 times,
@@ -7943,6 +7957,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
 
         CountExpr::OpponentsMoreCards => "opponents more cards in hand".to_string(),
         CountExpr::OpponentsMoreCardsTheir => "opponents more cards in their hand".to_string(),
+        CountExpr::FewerThanTheirHand(n) => format!("card fewer than {n} in their hand"),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
         CountExpr::ChosenHand { their: false } => "hand of chosen player".to_string(),
         CountExpr::ChosenHand { their: true } => "their hand of chosen player".to_string(),
@@ -9502,7 +9517,7 @@ pub fn targeting_suffix(t: &crate::ast::Targeting, phrase: impl Fn(&Filter) -> S
     {
         let p = phrase(f);
         // "that targets only this creature" (Reflective Golem).
-        if p == "this" || p.starts_with("this ") {
+        if p == "this" || p.starts_with("this ") || f.relation == Relation::This {
             return format!(" that targets only {p}");
         }
         return format!(" that targets only a single {p}");
@@ -9916,6 +9931,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::State(_)
             | Trigger::EveryStep(_)
             | Trigger::EachOfYourPostcombatMain
+            | Trigger::EachOfYourMain
             | Trigger::EachPlayersEndStep
             | Trigger::EachPlayersCombat
             | Trigger::Cycles { this: true, .. }
@@ -10404,6 +10420,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::EachOfYourPostcombatMain => {
             "at beginning of each of your postcombat main".to_string()
         }
+        Trigger::EachOfYourMain => "at beginning of each of your main".to_string(),
         Trigger::EveryStep(step) => {
             let w = match step {
                 Step::Untap => "untap",
@@ -10967,7 +10984,18 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 if *whenever { "whenever" } else { "when" }
             )
         }
-        Trigger::Draws { whose } => format!("whenever {} a card", draws_words(*whose)),
+        Trigger::Draws {
+            whose,
+            except_first,
+        } => format!(
+            "whenever {} a card{}",
+            draws_words(*whose),
+            if *except_first {
+                " except first in draw step"
+            } else {
+                ""
+            }
+        ),
         Trigger::DiscardsThis => "when you discard this".to_string(),
         Trigger::DiscardedByOpponent => {
             "when a spell or ability an opponent controls causes you to discard this".to_string()
@@ -12081,6 +12109,9 @@ fn static_cond(c: &StaticCond) -> String {
             filter(fl)
         ),
         StaticCond::MostLife => "most life".to_string(),
+        StaticCond::TargetMoreHand { .. } => {
+            "target opponent more cards in hand than you".to_string()
+        }
         StaticCond::TargetLife { life, cmp, .. } => format!(
             "target player life {}",
             match cmp {
@@ -12441,6 +12472,21 @@ fn static_cond(c: &StaticCond) -> String {
         ),
         StaticCond::PlayerMoreHand(w) => {
             format!("{} more cards in hand than you", hand_player(*w))
+        }
+        StaticCond::ThatCompared { what, you_more } => that_compared(*what, *you_more),
+        StaticCond::ThatFewerLands => "they control fewer lands than you".to_string(),
+        StaticCond::EachGreatestPowerYours => {
+            "you control each creature on the battlefield with the greatest power".to_string()
+        }
+        StaticCond::TriggerHadYourAura => "an Aura you controlled was attached to it".to_string(),
+        StaticCond::TargetControllerNoOtherCreatures => {
+            "that opponent controls no other creatures".to_string()
+        }
+        StaticCond::ThatOpponentHand(n) => {
+            format!("the player is your opponent and has {n} or more cards in hand")
+        }
+        StaticCond::EachBasicTypeAndColor => {
+            "you control land of each basic land type and creature of each color".to_string()
         }
         StaticCond::LibraryEmpty => "library empty".to_string(),
         StaticCond::NoCardsInLibrary => "no cards in library".to_string(),
@@ -15935,4 +15981,18 @@ fn half_bounce(act: antikythera_core::card::ChooseAct, count: Num) -> Option<boo
             _ => None,
         })
     })
+}
+
+/// The DSL words of `StaticCond::ThatCompared`, which are its Oracle words
+/// too.
+pub(crate) fn that_compared(what: antikythera_core::card::MoreWhat, you_more: bool) -> String {
+    use antikythera_core::card::MoreWhat;
+    match (what, you_more) {
+        (MoreWhat::Creatures, true) => "you control more creatures than that spell's controller",
+        (MoreWhat::Life, false) => {
+            "that player or that planeswalker's controller has more life than you"
+        }
+        _ => unreachable!("no wording for {what:?} compared that way"),
+    }
+    .to_string()
 }
