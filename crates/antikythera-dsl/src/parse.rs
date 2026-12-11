@@ -9473,6 +9473,14 @@ impl P {
                 n: 1,
             })));
         }
+        // "if you didn't play a card from exile this turn" (Visions of
+        // Phyrexia).
+        if self.eat_words(&["didn't", "play", "from", "exile", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::Tally {
+                what: crate::ast::Tally::PlayedFromExile,
+                n: 1,
+            })));
+        }
         // "if you didn't lose life this turn" (Luminarch Ascension).
         if self.eat_words(&["didn't", "lose", "life", "this", "turn"]) {
             return Ok(StaticCond::Not(Box::new(StaticCond::LostLifeThisTurn {
@@ -16440,8 +16448,11 @@ impl P {
                 // "Target opponent exiles the top card of their library. If
                 // it's a land card, ..." (Dimensional Infiltrator): one
                 // player's one card, as `exile top 1 card of target 1`.
+                // "... that player exiles the top card of their library.
+                // If it's a nonland card, you may cast it ..." (Mind's
+                // Dilation): the triggering player's card likewise.
                 if count == antikythera_core::card::Num::N(1)
-                    && matches!(subject, Recipient::Target(_))
+                    && matches!(subject, Recipient::Target(_) | Recipient::TriggeringPlayer)
                 {
                     self.revealed = true;
                 }

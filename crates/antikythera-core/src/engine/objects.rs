@@ -72,8 +72,8 @@ impl GameState {
                 self.add_counters_now(obj, kind, n);
                 None
             }
-            Proposed::Destroy { obj, .. } => {
-                self.destroy_now(obj);
+            Proposed::Destroy { obj, by_rule, .. } => {
+                self.destroy_now(obj, by_rule);
                 None
             }
         }
@@ -2330,6 +2330,9 @@ impl GameState {
         if from != Zone::Hand {
             self.log_event(TurnEvent::PlayedNotFromHand, player, 1);
         }
+        if from == Zone::Exile {
+            self.log_event(TurnEvent::PlayedFromExile, player, 1);
+        }
         self.emit(Event::LandPlayed { player, land, from });
     }
 
@@ -2538,6 +2541,11 @@ impl GameState {
                 // "that dealt damage to you this turn".
                 if !self.damaged_players_this_turn.contains(&(source, p)) {
                     self.damaged_players_this_turn.push((source, p));
+                    // "if you've been dealt damage by two or more
+                    // creatures this turn" (Inferno Trap).
+                    if src.as_ref().is_some_and(|c| c.is_creature()) {
+                        self.log_event(TurnEvent::DamagedByCreature, p, 1);
+                    }
                 }
                 if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
                     self.combat_damaged_players_this_turn.push((source, p));
@@ -3345,7 +3353,7 @@ impl GameState {
         back
     }
 
-    fn destroy_now(&mut self, id: ObjId) {
+    fn destroy_now(&mut self, id: ObjId, by_rule: bool) {
         let Some(c) = self.characteristics(id) else {
             return;
         };
@@ -3353,6 +3361,21 @@ impl GameState {
             return;
         }
         let def = c.def;
+        // "If a noncreature permanent under your control was destroyed
+        // this turn by a spell or ability an opponent controlled" (Cobra
+        // Trap): destroyed by the resolving spell or ability.
+        if !by_rule
+            && self.this_way.is_some()
+            && !c.is_creature()
+            && let Some(ctl) = self.objects.get(id).map(|o| o.controller)
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != ctl)
+        {
+            self.log_event(TurnEvent::NoncreatureDestroyedByOpponent, ctl, 1);
+        }
         self.emit(Event::Destroyed { obj: id, def });
         self.move_object(id, Zone::Graveyard, true);
         self.note_moved_how(id, false);

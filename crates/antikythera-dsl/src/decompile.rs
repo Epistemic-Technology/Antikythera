@@ -77,6 +77,10 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
                     | TurnEvent::RedNoncombatDamage
                     | TurnEvent::Dilemmas
                     | TurnEvent::ReturnedToHand
+                    | TurnEvent::PlayedFromExile
+                    | TurnEvent::DamagedByCreature
+                    | TurnEvent::CreatureSpellCounteredByOpponent
+                    | TurnEvent::NoncreatureDestroyedByOpponent
             )
             || (count.kind, count.who) == (TurnEvent::Attacked, TurnWho::Anyone))
     {
@@ -169,6 +173,10 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::ArtifactToGraveyard
             | TurnEvent::PlusCountersOnOwnCreatures
             | TurnEvent::ExcessDamaged
+            | TurnEvent::PlayedFromExile
+            | TurnEvent::DamagedByCreature
+            | TurnEvent::CreatureSpellCounteredByOpponent
+            | TurnEvent::NoncreatureDestroyedByOpponent
             | TurnEvent::ReturnedToHand,
             ..,
         ) => unreachable!("worded as a tally"),

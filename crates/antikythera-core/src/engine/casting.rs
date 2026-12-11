@@ -14736,6 +14736,9 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::CastFromHand, caster, 1);
         } else {
             self.log_event(crate::card::TurnEvent::PlayedNotFromHand, caster, 1);
+            if self.objects[spell].cast.cast_from() == Some(Zone::Exile) {
+                self.log_event(crate::card::TurnEvent::PlayedFromExile, caster, 1);
+            }
         }
         // Void: "a spell was warped this turn" (CR 702.185).
         if self.objects[spell].alt == crate::state::AltCast::Warp {
@@ -14834,6 +14837,24 @@ impl GameState {
             return;
         }
         let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        // "If a creature spell you cast this turn was countered by a spell
+        // or ability an opponent controlled" (Summoning Trap): countered
+        // by the resolving spell or ability of another player.
+        if self.this_way.is_some()
+            && !o.cast.copy()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != controller)
+            && self.characteristics(id).is_some_and(|c| c.is_creature())
+        {
+            self.log_event(
+                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
+                controller,
+                1,
+            );
+        }
         self.emit(Event::Countered { spell: id, def });
         if self.objects[id].cast.copy() {
             self.remove_from_game(id);

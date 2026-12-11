@@ -4359,11 +4359,27 @@ pub enum TurnEvent {
     /// excess damage (CR 120.4a), once per damage event; counted only
     /// with such a card in the pool (`CardPool::HISTORY_EXCESS`).
     ExcessDamaged,
+    /// Lands the player played (CR 305.1) and spells the player cast (CR
+    /// 601.2a) from exile ("if you didn't play a card from exile this
+    /// turn", Visions of Phyrexia).
+    PlayedFromExile,
+    /// Creatures that dealt damage to the player, each once (CR 120.3;
+    /// "if you've been dealt damage by two or more creatures this turn",
+    /// Inferno Trap), judged as each first dealt damage to them.
+    DamagedByCreature,
+    /// Creature spells the player cast that a spell or ability of an
+    /// opponent's countered (CR 701.5; Summoning Trap), judged on the
+    /// stack as countered.
+    CreatureSpellCounteredByOpponent,
+    /// Noncreature permanents the player controlled that a resolving
+    /// spell or ability of an opponent's destroyed (CR 701.7; Cobra
+    /// Trap), as they last existed.
+    NoncreatureDestroyedByOpponent,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 59;
+    pub const COUNT: usize = 63;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -4390,6 +4406,9 @@ impl TurnEvent {
             | TurnEvent::PlusCountersBy
             | TurnEvent::PlusCountersOnOwnCreatures
             | TurnEvent::ExcessDamaged
+            | TurnEvent::DamagedByCreature
+            | TurnEvent::CreatureSpellCounteredByOpponent
+            | TurnEvent::NoncreatureDestroyedByOpponent
             | TurnEvent::CountersOnCreatureBy
             | TurnEvent::Attacked
             | TurnEvent::CombatAttacked
@@ -4408,6 +4427,7 @@ impl TurnEvent {
             | TurnEvent::Airbent
             | TurnEvent::CoinFlips
             | TurnEvent::PlayedNotFromHand
+            | TurnEvent::PlayedFromExile
             | TurnEvent::ExhaustActivated
             | TurnEvent::CreatureEntered
             | TurnEvent::NonlandEntered

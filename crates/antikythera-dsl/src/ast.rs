@@ -4680,10 +4680,27 @@ pub enum Tally {
     /// "a creature or planeswalker an opponent controlled was dealt
     /// excess damage this turn" (Rith, Liberated Primeval; a condition).
     OpponentExcessDamaged,
+    /// "you played a card from exile this turn" (Visions of Phyrexia; a
+    /// condition, usually `didn't`).
+    PlayedFromExile,
+    /// "you've been dealt damage by two or more creatures this turn"
+    /// (Inferno Trap; a condition).
+    DamagedByCreatures,
+    /// "a creature spell you cast this turn was countered by a spell or
+    /// ability an opponent controlled" (Summoning Trap; a condition).
+    CreatureSpellCountered,
+    /// "a noncreature permanent under your control was destroyed this turn
+    /// by a spell or ability an opponent controlled" (Cobra Trap; a
+    /// condition).
+    NoncreatureDestroyed,
 }
 
 impl Tally {
-    pub const ALL: [Tally; 22] = [
+    pub const ALL: [Tally; 26] = [
+        Tally::PlayedFromExile,
+        Tally::DamagedByCreatures,
+        Tally::CreatureSpellCountered,
+        Tally::NoncreatureDestroyed,
         Tally::PlusCountersOnCreatures,
         Tally::OpponentExcessDamaged,
         Tally::OpponentsLifeLost,
@@ -4770,6 +4787,16 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::PlayedFromExile => &["cards", "played", "from", "exile", "this", "turn"],
+            Tally::DamagedByCreatures => &[
+                "creatures", "dealt", "damage", "to", "you", "this", "turn",
+            ],
+            Tally::CreatureSpellCountered => &[
+                "creature", "spells", "countered", "by", "opponent", "this", "turn",
+            ],
+            Tally::NoncreatureDestroyed => &[
+                "noncreature", "permanents", "destroyed", "by", "opponent", "this", "turn",
+            ],
             Tally::OpponentExcessDamaged => &[
                 "opponent",
                 "creatures",
@@ -4832,6 +4859,12 @@ impl Tally {
             Tally::OpponentCast => TurnCount::of(E::Cast, W::Opponent),
             Tally::PlusCountersOnCreatures => TurnCount::of(E::PlusCountersOnOwnCreatures, W::You),
             Tally::OpponentExcessDamaged => TurnCount::of(E::ExcessDamaged, W::Opponent),
+            Tally::PlayedFromExile => TurnCount::of(E::PlayedFromExile, W::You),
+            Tally::DamagedByCreatures => TurnCount::of(E::DamagedByCreature, W::You),
+            Tally::CreatureSpellCountered => {
+                TurnCount::of(E::CreatureSpellCounteredByOpponent, W::You)
+            }
+            Tally::NoncreatureDestroyed => TurnCount::of(E::NoncreatureDestroyedByOpponent, W::You),
         }
     }
 

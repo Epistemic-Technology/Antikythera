@@ -8450,3 +8450,13 @@ player) pairs.
 | `escape {3}{R} exile 4 worded` | "You may cast this card from your graveyard by paying {3}{R} and exiling four other cards from your graveyard rather than paying its mana cost." (Squee, Dubious Monarch): escape's rule (CR 702.138a) printed without the keyword. |
 | `until your next turn, up to 1 target noncreature artifact becomes artifact creature base count equal mana value of target 1` | "... becomes an artifact creature with power and toughness each equal to its mana value" (Karn, the Great Creator): the base power and toughness (CR 613.4b) set to the target's own mana value. |
 | `if it is red card, ...` | "If it's red, ..." (Chandra, Dressed to Kill): a card check by color alone. |
+
+### Casting permissions, costs and trap records, second pass (rules-10b)
+
+| DSL | Meaning |
+|---|---|
+| `didn't play from exile this turn` | "you didn't play a card from exile this turn" (Visions of Phyrexia): no land played and no spell cast from exile by the controller this turn (`TurnEvent::PlayedFromExile`, `Tally::PlayedFromExile`; `1 cards played from exile this turn` is the positive form). |
+| `2 creatures dealt damage to you this turn` | "you've been dealt damage by two or more creatures this turn" (Inferno Trap): distinct creatures (judged as each first dealt damage to the controller this turn) that dealt the controller damage (`TurnEvent::DamagedByCreature`). |
+| `1 creature spells countered by opponent this turn` | "a creature spell you cast this turn was countered by a spell or ability an opponent controlled" (Summoning Trap; CR 701.5): a creature spell of the controller's countered by the resolving spell or ability of another player (`TurnEvent::CreatureSpellCounteredByOpponent`). A spell that can't be countered, or one removed for illegal targets, isn't counted. |
+| `1 noncreature permanents destroyed by opponent this turn` | "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled" (Cobra Trap; CR 701.7): destroyed by the resolving spell or ability of another player, not by a state-based action (`TurnEvent::NoncreatureDestroyedByOpponent`). |
+| `that player exiles top 1 card; if it is nonland card, cast free it` | "that player exiles the top card of their library. If it's a nonland card, you may cast it without paying its mana cost." (Mind's Dilation): as after `target opponent exiles top 1 card`, `it` is the exiled card of the triggering player. |

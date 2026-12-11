@@ -282,6 +282,22 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "+1/+1 counter you've put on creatures under your control this turn",
             "+1/+1 counters you've put on creatures under your control this turn",
         ),
+        Tally::PlayedFromExile => (
+            "card you played from exile this turn",
+            "cards you played from exile this turn",
+        ),
+        Tally::DamagedByCreatures => (
+            "creature that dealt damage to you this turn",
+            "creatures that dealt damage to you this turn",
+        ),
+        Tally::CreatureSpellCountered => (
+            "creature spell you cast this turn that was countered by a spell or ability an opponent controlled",
+            "creature spells you cast this turn that were countered by spells or abilities opponents controlled",
+        ),
+        Tally::NoncreatureDestroyed => (
+            "noncreature permanent under your control that was destroyed this turn by a spell or ability an opponent controlled",
+            "noncreature permanents under your control that were destroyed this turn by spells or abilities opponents controlled",
+        ),
         Tally::OpponentExcessDamaged => (
             "creature or planeswalker an opponent controlled that was dealt excess damage this turn",
             "creatures or planeswalkers opponents controlled that were dealt excess damage this turn",
@@ -359,6 +375,23 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         }
         // "if a creature or planeswalker an opponent controlled was dealt
         // excess damage this turn" (Rith, Liberated Primeval).
+        Tally::PlayedFromExile if n == 1 => "you played a card from exile this turn".to_string(),
+        Tally::PlayedFromExile => format!("you played {k} cards from exile this turn"),
+        Tally::DamagedByCreatures => {
+            format!("you've been dealt damage by {k} creatures this turn")
+        }
+        Tally::CreatureSpellCountered if n == 1 => {
+            "a creature spell you cast this turn was countered by a spell or ability an opponent controlled".to_string()
+        }
+        Tally::CreatureSpellCountered => format!(
+            "{k} creature spells you cast this turn were countered by spells or abilities opponents controlled"
+        ),
+        Tally::NoncreatureDestroyed if n == 1 => {
+            "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".to_string()
+        }
+        Tally::NoncreatureDestroyed => format!(
+            "{k} noncreature permanents under your control were destroyed this turn by spells or abilities opponents controlled"
+        ),
         Tally::OpponentExcessDamaged if n == 1 => {
             "a creature or planeswalker an opponent controlled was dealt excess damage this turn"
                 .to_string()
@@ -36444,6 +36477,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }) =>
         {
             "you didn't activate a loyalty ability of a planeswalker this turn".to_string()
+        }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::PlayedFromExile,
+                    n: 1,
+                }) =>
+        {
+            "you didn't play a card from exile this turn".to_string()
         }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),

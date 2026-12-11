@@ -12419,6 +12419,15 @@ fn static_cond(c: &StaticCond) -> String {
         {
             "didn't activate loyalty this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::Tally {
+                    what: crate::ast::Tally::PlayedFromExile,
+                    n: 1,
+                }) =>
+        {
+            "didn't play from exile this turn".to_string()
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::ThatPlayer { cond, they } => format!(
