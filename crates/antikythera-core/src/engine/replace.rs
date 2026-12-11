@@ -396,6 +396,49 @@ impl GameState {
         })
     }
 
+    /// One coin `p` flips (CR 705): heads (or a won call) half the time.
+    /// "If you would flip a coin, instead flip two coins and ignore one."
+    /// (Krark's Thumb): each such ability `p` controls doubles the coins
+    /// flipped, and a heads one is kept if any came up heads (the player
+    /// chooses which to ignore; the engine picks the win for them).
+    pub(super) fn flip_one_coin(&mut self, p: PlayerId) -> bool {
+        let thumbs = if self.replacement_sources == 0 {
+            0
+        } else {
+            let granted = self.grant_sources > 0;
+            self.battlefield
+                .iter()
+                .filter(|id| {
+                    let o = &self.objects[**id];
+                    o.controller == p && (granted || self.flags_of(o).has_replacements())
+                })
+                .map(|id| {
+                    self.characteristics(*id).map_or(0, |c| {
+                        c.abilities
+                            .iter()
+                            .filter(|a| {
+                                matches!(
+                                    self.pool.ability(**a),
+                                    AbilityDef::Replacement(ReplacementAbility {
+                                        replaces: Replaces::FlipCoins,
+                                        replacement: Replacement::FlipTwoIgnoreOne,
+                                        ..
+                                    })
+                                )
+                            })
+                            .count()
+                    })
+                })
+                .sum::<usize>()
+        };
+        let coins = 1u32 << thumbs.min(10);
+        let mut heads = false;
+        for _ in 0..coins {
+            heads |= rand::Rng::random_bool(&mut self.rng, 0.5);
+        }
+        heads
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per kind of replacement
     pub(super) fn tokens_to_create(
         &mut self,

@@ -2194,6 +2194,10 @@ struct Ctx<'a> {
     /// way ("Create two tapped 2/2 ... tokens. ... instead create X of
     /// those tokens", The Final Days).
     last_token_tapped: bool,
+    /// Token copies were just created one for each of a count ("For each
+    /// flip you won, create a token that's a copy of that creature.",
+    /// Mirror March): they are "those tokens" as a subject, not "they".
+    copies_each: bool,
     /// The controller was just told to discard one card ("draw a card,
     /// then discard a card"): a reflexive trigger after it is "When you
     /// discard a card this way".
@@ -2366,6 +2370,7 @@ impl<'a> Ctx<'a> {
             last_token: None,
             those_tokens: None,
             last_token_tapped: false,
+            copies_each: false,
             discarded_one: false,
             paid_times: false,
             connived_it: false,
@@ -2564,6 +2569,9 @@ impl<'a> Ctx<'a> {
                 Some(rest) => format!("up to one other {rest}"),
                 None => format!("up to one {phrase}"),
             }
+        } else if matches!(self.targets[i], Target::Random(_)) {
+            // "any target chosen at random" (Goblin Test Pilot).
+            format!("{phrase} chosen at random")
         } else {
             phrase
         }
@@ -2647,7 +2655,7 @@ impl<'a> Ctx<'a> {
     #[allow(clippy::too_many_lines)] // one arm per target kind
     fn target_phrase_of(&self, i: usize) -> String {
         match self.targets[i].base() {
-            Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+            Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             Target::Spec(s) => target_phrase(*s),
             Target::CreatureOfSubtype(sub) => format!("target {sub} creature"),
             Target::Filter(f) if f.relation == Relation::Other && !f.other_than_this => {
@@ -3449,6 +3457,8 @@ impl<'a> Ctx<'a> {
             }
             Recipient::SameExiledCards | Recipient::ExiledCards => "the exiled cards".to_string(),
             Recipient::ThoseTargets(a, n) => format!("those {}", self.group_noun(a, n)),
+            // "Destroy one of them at random." (Wild Swing).
+            Recipient::RandomTarget(..) => "one of them at random".to_string(),
             // "each of those creatures you don't control" (Lost in the
             // Maze).
             Recipient::ThoseTargetsWhere(a, _) => format!(
@@ -3663,6 +3673,7 @@ impl<'a> Ctx<'a> {
             // "Untap them. They gain haste until end of turn."; "Create
             // two 1/1 red Warrior creature tokens. They gain haste until
             // end of turn." (Salt Road Skirmish).
+            Recipient::CreatedTokens if self.copies_each => "those tokens".to_string(),
             Recipient::Those(crate::ast::Those::Them) | Recipient::CreatedTokens => {
                 "they".to_string()
             }
@@ -3997,7 +4008,7 @@ impl<'a> Ctx<'a> {
     #[allow(clippy::too_many_lines)] // one arm per target kind
     fn plural_target_noun(&self, i: usize) -> String {
         match self.targets[i].base() {
-            Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+            Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             Target::Spec(TargetSpec::CreatureCardInYourGraveyard) => {
                 "creature cards from your graveyard".to_string()
             }
@@ -4198,7 +4209,7 @@ impl<'a> Ctx<'a> {
 
 fn target_noun(t: &Target) -> String {
     match t.base() {
-        Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+        Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
         Target::CreatureOfSubtype(_) => "creature".to_string(),
         Target::Spell(_) => "spell".to_string(),
         Target::SpellOr(f) if f.types == [CardType::Creature] => "spell or creature".to_string(),
@@ -4241,6 +4252,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::OtherPermanent
             | TargetSpec::ArtifactOrCreature
             | TargetSpec::UpTo(_)
+            | TargetSpec::Random(_)
             | TargetSpec::Many(_)
             | TargetSpec::Filtered(_) => "permanent".to_string(),
             TargetSpec::Artifact => "artifact".to_string(),
@@ -4386,6 +4398,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
             "target card from your graveyard or exiled card you own"
         }
         TargetSpec::UpTo(_) => "up to one target permanent",
+        TargetSpec::Random(_) => "target permanent chosen at random",
         TargetSpec::Many(_) => "any number of target permanents",
     }
     .to_string()
@@ -8320,6 +8333,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
             ..
         }
         | Effect::ExtraSteps { n, .. }
+        | Effect::ExtraTurns { n, .. }
         | Effect::Discover(n)
         // "Bolster X, where X is the number of cards in your hand."
         // (Sunbringer's Touch).
@@ -8328,6 +8342,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         // types among planeswalkers you control." (Tam, the Possibility).
         | Effect::Proliferate { times: Some(n), .. } => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
+        Effect::CreateTokenCopy { count, .. } => vec![*count],
         Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
@@ -9886,6 +9901,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the difference between the chosen creatures' powers".to_string();
         }
         CountExpr::FlipsWon => ("flip you win".to_string(), "flips you win".to_string()),
+        CountExpr::FlipsYouWon => ("flip you won".to_string(), "flips you won".to_string()),
+        CountExpr::CoinHeads => (
+            "coin that comes up heads".to_string(),
+            "coins that come up heads".to_string(),
+        ),
         CountExpr::LifeYouGained => (
             "1 life you gained".to_string(),
             "1 life you gained".to_string(),
@@ -10937,6 +10957,14 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                             .text
                             .replacen(" tokens that are tapped", " token that's tapped", 1)
                             .replacen(" tokens", " token", 1);
+                    }
+                    // "For each flip you won, create a token that's a copy
+                    // of that creature." (Mirror March).
+                    if matches!(e, Effect::CreateTokenCopy { .. }) {
+                        c.text = c
+                            .text
+                            .replacen(" tokens that are copies ", " token that's a copy ", 1);
+                        ctx.copies_each = true;
                     }
                     // "For each nonland card revealed this way, put a +1/+1
                     // counter on this creature." (parley).
@@ -14046,6 +14074,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "them"
                 };
                 let each = match per {
+                    // "For each card type, you may put a card of that type
+                    // from among the revealed cards into your hand."
+                    // (Atraxa, Grand Unifier): taken into the hand.
+                    antikythera_core::card::DigPer::CardType if !*exile && *reveal_top => {
+                        "For each card type, you may put a card of that type from among the revealed cards into your hand".to_string()
+                    }
                     antikythera_core::card::DigPer::CardType => format!(
                         "For each card type, you may exile a card of that type from among {among}"
                     ),
@@ -15064,10 +15098,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::with_subject(*to, s, "assigns no combat damage this turn".to_string())
         }
         Effect::ExtraTurns { who, n, no_powerup } => {
-            let turns = if *n == 1 {
+            // "Take an extra turn after this one for each coin that comes
+            // up heads." (Ral Zarek): the count follows.
+            let turns = if matches!(n, Num::N(1) | Num::Count(_)) {
                 "an extra turn".to_string()
             } else {
-                format!("{} extra turns", count_words(Num::N(u32::from(*n)), "one"))
+                format!("{} extra turns", count_words(*n, "one"))
             };
             if *who == Recipient::You && *no_powerup {
                 // Kang the Conqueror.
@@ -16161,6 +16197,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.obj(what[0])
             } else {
                 ctx.obj_list(what, false)
+            };
+            // "Return target creature card from a graveyard and target
+            // creature on the battlefield to their owners' hands." (Rise):
+            // the permanent set apart from the card by its zone.
+            let o = if let [Recipient::Target(a), Recipient::Target(b)] = what.as_slice()
+                && matches!(
+                    ctx.targets[*a],
+                    Target::GraveyardCard {
+                        who: Who::Any,
+                        graveyards: false,
+                        ..
+                    }
+                )
+                && matches!(ctx.targets[*b], Target::Spec(TargetSpec::Creature))
+                && o.ends_with(" and target creature")
+            {
+                format!("{o} on the battlefield")
+            } else {
+                o
             };
             // "Return up to one target instant card and up to one target
             // sorcery card from your graveyard to your hand": one graveyard
@@ -17792,6 +17847,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let second = ctx.obj(Recipient::Target(a + 1));
             Clause::imperative(format!("choose {first} and {second}"))
         }
+        // "Choose target nonland permanent you control and up to two
+        // target nonland permanents you don't control." (Capricious
+        // Efreet).
+        Effect::ChooseTarget(Recipient::Targets(a, n))
+            if *n > 2 && ctx.targets.get(*a) != ctx.targets.get(a + 1) =>
+        {
+            ctx.chose_targets = true;
+            let first = ctx.obj(Recipient::Target(*a));
+            let rest = ctx.obj(Recipient::Targets(a + 1, n - 1));
+            Clause::imperative(format!("choose {first} and {rest}"))
+        }
         // "choose target artifact card in your graveyard" (Daretti,
         // Rocketeer Engineer): "in", where a move says "from".
         // "Choose target creature card in your graveyard with mana value 4
@@ -17813,6 +17879,78 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("choose {text}"))
         }
         Effect::FlipCoin => Clause::imperative("flip a coin".to_string()),
+        Effect::FlipUntilLose => Clause::imperative("flip a coin until you lose a flip".to_string()),
+        // "flip a coin for each creature that isn't a Demon, Devil, or Imp.
+        // Destroy each creature whose coin comes up tails." (Rakdos).
+        Effect::DestroyOnTails(to) => {
+            let o = ctx.obj(*to);
+            let noun = o
+                .strip_prefix("each ")
+                .and_then(|rest| rest.split(' ').next())
+                .unwrap_or("permanent")
+                .to_string();
+            Clause::imperative(format!(
+                "flip a coin for {o}. Destroy each {noun} whose coin comes up tails"
+            ))
+        }
+        // Scrambleverse.
+        Effect::ScrambleControl(of) => {
+            let o = ctx.obj(*of);
+            Clause::imperative(format!(
+                "for {o}, choose a player at random. Then each player gains control of each permanent for which they were chosen. Untap those permanents"
+            ))
+        }
+        // Farideh, Devil's Chosen.
+        Effect::IfRolledAtLeast(n, inner) => {
+            let body = sentences(inner, ctx);
+            let body = lowercase_first(&body);
+            Clause::imperative(format!(
+                "if any of those results was {n} or higher, {}",
+                body.trim_end_matches('.')
+            ))
+        }
+        // Deadbridge Chant.
+        Effect::RandomGraveyardCard => Clause::imperative(
+            "choose a card at random in your graveyard. If it's a creature card, put it onto the battlefield. Otherwise, put it into your hand"
+                .to_string(),
+        ),
+        // Tyrant of Discord.
+        Effect::SacrificeRandomUntilLand(who) => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                "chooses a permanent they control at random and sacrifices it. If a nonland permanent is sacrificed this way, repeat this process".to_string(),
+            )
+        }
+        // Mana Clash.
+        Effect::FlipDamageUntilHeads(with) => {
+            let w = ctx.obj(*with);
+            let name = ctx.source_name();
+            Clause::imperative(format!(
+                "you and {w} each flip a coin. {name} deals 1 damage to each player whose coin comes up tails. Repeat this process until both players' coins come up heads on the same flip"
+            ))
+        }
+        // Orcish Librarian.
+        Effect::LookExileRandom { look, exile } => Clause::imperative(format!(
+            "look at the top {} cards of your library. Exile {} of them at random, then put the rest on top of your library in any order",
+            count_words(Num::N(u32::from(*look)), "one"),
+            count_words(Num::N(u32::from(*exile)), "one")
+        )),
+        // Fall.
+        Effect::RevealRandomDiscardNonland { who, count } => {
+            let s = ctx.subj(*who);
+            let v = ctx.verb(*who, "reveals", "reveal");
+            let d = ctx.verb(*who, "discards", "discard");
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{v} {} cards at random from their hand, then {d} each nonland card revealed this way",
+                    count_words(Num::N(u32::from(*count)), "one")
+                ),
+            )
+        }
         Effect::FlipCoins(n) => Clause::imperative(format!(
             "flip {} coins",
             count_words(Num::N(u32::from(*n)), "one")
@@ -17855,12 +17993,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             c
         }
-        Effect::IfWonFlip(inner) | Effect::IfLostFlip(inner) => {
-            let head = if matches!(e, Effect::IfWonFlip(_)) {
-                "if you win the flip"
-            } else {
-                "if you lose the flip"
+        Effect::IfWonFlip(inner)
+        | Effect::IfLostFlip(inner)
+        | Effect::IfFlipHeads(inner)
+        | Effect::IfFlipTails(inner) => {
+            let head = match e {
+                Effect::IfWonFlip(_) => "if you win the flip",
+                Effect::IfFlipHeads(_) => "if it comes up heads",
+                Effect::IfFlipTails(_) => "if it comes up tails",
+                _ => "if you lose the flip",
             };
+            // "If it comes up tails, copy that spell" (Odds): heads, not
+            // tails, countered it.
+            if matches!(e, Effect::IfFlipTails(_)) {
+                ctx.countered = None;
+            }
             // A spell names itself again: "If you win the flip, return
             // Molten Birth to its owner's hand."
             if is_spell(ctx.card) {
@@ -20202,6 +20349,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ReturnRandomFromGraveyard => {
                     format!(
                         "return {} at random from your graveyard to your hand",
+                        cards()
+                    )
+                }
+                ChooseAct::RandomGraveyardToBattlefield => {
+                    format!(
+                        "return {} at random from your graveyard to the battlefield",
                         cards()
                     )
                 }
@@ -28868,6 +29021,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 o => format!("whenever {who} {}", trigger_subject(o, ctx)),
             }
         }
+        Trigger::RollsNatural { result } => format!("when you roll a natural {result}"),
         Trigger::RollsDice { whose } => match whose {
             Who::You => "whenever you roll one or more dice".to_string(),
             _ => "whenever a player rolls one or more dice".to_string(),
@@ -31488,6 +31642,9 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             format!("If {who} would die{when}, {instead} instead.")
         }
         // CR 705, 614.1a (Edgar, King of Figaro).
+        (Replaces::FlipCoins, Outcome::FlipTwoIgnoreOne) => {
+            "If you would flip a coin, instead flip two coins and ignore one.".to_string()
+        }
         (Replaces::FlipCoins, Outcome::WinFirstFlips) => "The first time you flip one or more coins each turn, those coins come up heads and you win those flips.".to_string(),
         // CR 702.89a: an Aura's keyword ability.
         (Replaces::Destroy { .. }, Outcome::UmbraArmor) => "Umbra armor".to_string(),
@@ -36349,7 +36506,36 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             restricted_mana_text(card, mana, restriction)
         }
         Ability::XManaColor(c) => format!("Spend only {} mana on X.", color_name(*c)),
-        Ability::BecomesChoice { forms, in_addition } => {
+        // "As this creature enters, flip a coin. If the coin comes up
+        // heads, this creature enters as a 5/2 creature with haste. If it
+        // comes up tails, this creature enters as a 2/5 creature with
+        // defender." (Molten Sentry).
+        Ability::BecomesChoice {
+            forms, coin: true, ..
+        } if forms.len() == 2 => {
+            let form = |f: &crate::ast::ChoiceForm| {
+                let mut s = format!("a {}/{}", f.power, f.toughness);
+                for t in &f.subtypes {
+                    let _ = write!(s, " {t}");
+                }
+                for t in &f.types {
+                    let _ = write!(s, " {}", type_noun(*t));
+                }
+                if !f.keywords.is_empty() {
+                    let _ = write!(s, " with {}", keywords_list(&f.keywords));
+                }
+                s
+            };
+            let this = this_ref(card);
+            format!(
+                "As {this} enters, flip a coin. If the coin comes up heads, {this} enters as {}. If it comes up tails, {this} enters as {}.",
+                form(&forms[0]),
+                form(&forms[1])
+            )
+        }
+        Ability::BecomesChoice {
+            forms, in_addition, ..
+        } => {
             let forms: Vec<String> = forms
                 .iter()
                 .map(|f| {
@@ -36441,7 +36627,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             format!("{{T}}, Sacrifice {}: Add {what}.", this_ref(card))
         }
         Ability::Enchant(t) => match t.base() {
-            Target::UpTo(_) | Target::Many { .. } => unreachable!("base"),
+            Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             Target::Spec(s) => format!("Enchant {}", target_phrase(*s).replace("target ", "")),
             Target::CreatureOfSubtype(sub) => format!("Enchant {sub} creature"),
             Target::Filter(f)

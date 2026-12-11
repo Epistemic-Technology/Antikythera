@@ -7019,6 +7019,72 @@ happens (`deal 7 damage to random creature an opponent controls`);
 Zombie card at random from your graveyard to your hand"); and the discards
 and reveals above.
 
+More coins (the twenty-eighth wave): `flip coin until lose` is "flip a
+coin until you lose a flip" (Mirror March; each flip called, Edgar, King
+of Figaro winning only the first); `count foreach flip you won` counts the
+flips won ("For each flip you won, create a token that's a copy of that
+creature.": `create count foreach flip you won token copies of that
+creature`; a later `those tokens gain haste indefinitely` prints "Those
+tokens gain haste."). `count each coin heads` is the `coins heads` count
+printed "for each coin that comes up heads": `flip 5 coins; you take count
+each coin heads extra turns` ("Flip five coins. Take an extra turn after
+this one for each coin that comes up heads.", Ral Zarek). After `flip
+coin`, `if heads, <sentence>` and `if tails, <sentence>` print "If it
+comes up heads, ..." and "If it comes up tails, ..." (Odds // Ends): no
+call is made, so the flip is neither won nor lost (`whenever you win a
+coin flip` doesn't trigger) and `copy that target 1 and new targets` in
+the tails sentence prints "copy that spell" (the heads sentence's target).
+`replace you flip coins: flip two ignore one` is Krark's Thumb ("If you
+would flip a coin, instead flip two coins and ignore one."; CR 705.3):
+each coin its controller flips is two, a heads (winning) one kept if
+there is one (the engine chooses the coin to ignore); each Thumb doubles
+the coins again. `triggered from graveyard when you roll natural 20:
+return this to hand` is "When you roll a natural 20, return this card from
+your graveyard to your hand." (Critical Hit; the die's own result, CR
+706.2).
+
+At random, too: `choose 3 target nonenchantment permanent; destroy one of
+them at random` ("Choose three target nonenchantment permanents. Destroy
+one of them at random.", Wild Swing) and `choose target nonland permanent
+you control and up to 2 target nonland permanent you don't control;
+destroy one of them at random` (Capricious Efreet): `one of them at
+random` is one of the targets declared so far, picked as the effect
+happens among those still legal (CR 608.2b). `return 2 creature card from
+your graveyard to battlefield at random` ("return two creature cards at
+random from your graveyard to the battlefield", Moldgraf Monstrosity),
+each under its owner's control. `<target> at random` makes a target
+"chosen at random": `deal 2 damage to any target at random` ("deals 2
+damage to any target chosen at random", Goblin Test Pilot), `this fights
+target creature an opponent controls at random` (Scab-Clan Giant): the
+engine picks it among the legal targets as the spell or ability is put on
+the stack (CR 601.2c, 603.3d), and a scenario doesn't script it.
+
+Whole sentences of randomness, each its own form (the twenty-eighth wave):
+
+| Form | Prints |
+|---|---|
+| `destroy on tails each creature that isnt Demon or Devil or Imp` | "flip a coin for each creature that isn't a Demon, Devil, or Imp. Destroy each creature whose coin comes up tails." (Rakdos, the Showstopper): no call; the tails ones are destroyed together. |
+| `scramble control of each nonland permanent` | "For each nonland permanent, choose a player at random. Then each player gains control of each permanent for which they were chosen. Untap those permanents." (Scrambleverse) |
+| `put random card from your graveyard onto battlefield if creature else hand` | "choose a card at random in your graveyard. If it's a creature card, put it onto the battlefield. Otherwise, put it into your hand." (Deadbridge Chant) |
+| `target opponent sacrifices at random until land` | "target opponent chooses a permanent they control at random and sacrifices it. If a nonland permanent is sacrificed this way, repeat this process." (Tyrant of Discord) |
+| `flip coins with target opponent damaging tails until both heads` | "You and target opponent each flip a coin. Mana Clash deals 1 damage to each player whose coin comes up tails. Repeat this process until both players' coins come up heads on the same flip." |
+| `look at top 8 exile 4 at random rest top` | "Look at the top eight cards of your library. Exile four of them at random, then put the rest on top of your library in any order." (Orcish Librarian: the card chosen last goes on top) |
+| `target player reveals 2 cards at random from hand then discards nonland` | "Target player reveals two cards at random from their hand, then discards each nonland card revealed this way." (Fall) |
+| `as this enters flip coin becomes 5/2 creature with haste or 2/5 creature with defender` | "As this creature enters, flip a coin. If the coin comes up heads, this creature enters as a 5/2 creature with haste. If it comes up tails, this creature enters as a 2/5 creature with defender." (Molten Sentry; as `becomes choice`, but the coin picks: heads the first form) |
+| `if any result 10 or higher, <sentence>` | "If any of those results was 10 or higher, draw a card." (Farideh, Devil's Chosen), in a `whenever you roll dice` trigger: the roll's result is the trigger's amount. |
+
+`discard 1 card at random; if you do, deal damage equal mana value of that
+card to each creature; you may repeat this process any number of times`
+is Kindle the Carnage: after a random discard, `that card` is the card
+discarded. `return target creature card from a graveyard and target
+creature to hand` prints "Return target creature card from a graveyard
+and target creature on the battlefield to their owners' hands." (Rise).
+`dig 10 reveal take each type card may rest bottom random` (no `exile`)
+prints "reveal the top ten cards of your library. For each card type, you
+may put a card of that type from among the revealed cards into your hand.
+Put the rest on the bottom of your library in a random order." (Atraxa,
+Grand Unifier).
+
 ### The mana spent to cast a spell
 
 The static conditions `spent {B}` ("{B} was spent to cast this spell" for

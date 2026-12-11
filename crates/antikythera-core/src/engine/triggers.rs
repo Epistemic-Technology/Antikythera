@@ -70,6 +70,8 @@ impl GameState {
             // "for each card looked at while scrying this way" (CR
             // 701.22a).
             Event::Scried { looked, .. } => *looked,
+            // "If any of those results was 10 or higher" (Farideh).
+            Event::RolledDie { result, .. } => u32::from(*result),
             // "If eight or more mana was spent to cast that spell, ... that
             // much damage": the mana spent to cast it (CR 601.2h), recorded
             // only while something watches it.
@@ -2106,6 +2108,12 @@ impl GameState {
                 let p = on_battlefield(what, *obj)?;
                 whose_ok(*whose, p).then_some((Some(*obj), Some(p)))
             }
+            (
+                TriggerSpec::RollsNatural { whose, result },
+                Event::RolledDie {
+                    player, result: r, ..
+                },
+            ) => (r == result && whose_ok(*whose, *player)).then_some((None, Some(*player))),
             (TriggerSpec::WinsFlip { whose }, Event::FlippedCoin { player, won: true })
             | (TriggerSpec::RollsDice { whose }, Event::RolledDie { player, .. })
             | (TriggerSpec::CollectsEvidence { whose }, Event::CollectedEvidence { player })

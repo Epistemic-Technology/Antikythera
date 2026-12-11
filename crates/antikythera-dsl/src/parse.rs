@@ -6331,8 +6331,11 @@ impl P {
             }
             // CR 614.12: "As this creature enters, it becomes your choice
             // of a 3/3 creature, a 2/2 creature with flying, or ...".
-            "as" if self.at_words(&["as", "this", "enters", "becomes", "choice"]) => {
-                self.pos += 5;
+            "as" if self.at_words(&["as", "this", "enters", "becomes", "choice"])
+                || self.at_words(&["as", "this", "enters", "flip", "coin", "becomes"]) =>
+            {
+                let coin = self.word_at(3).as_deref() == Some("flip");
+                self.pos += if coin { 6 } else { 5 };
                 let mut forms = Vec::new();
                 loop {
                     let Some(Tok::Pt {
@@ -6376,8 +6379,15 @@ impl P {
                 if forms.len() < 2 {
                     return self.fail("`becomes choice` needs two or more choices");
                 }
+                if coin && (forms.len() != 2 || in_addition) {
+                    return self.fail("`flip coin becomes` takes two forms, heads then tails");
+                }
                 self.end_stmt()?;
-                Ok(Ability::BecomesChoice { forms, in_addition })
+                Ok(Ability::BecomesChoice {
+                    forms,
+                    in_addition,
+                    coin,
+                })
             }
             "as" if self.at_words(&["as", "this", "enters", "choose"])
                 || self.at_words(&["as", "it", "enters", "choose"])
@@ -13462,6 +13472,37 @@ impl P {
             self.subject = saved;
             return Ok(Effect::IfLostFlip(vec![s]));
         }
+        // "If any of those results was 10 or higher, ..." (Farideh).
+        if self.at_words(&["if", "any", "result"]) && matches!(self.peek_at(3), Some(Tok::Num(_))) {
+            if !self.in_trigger || self.in_delayed {
+                return self.fail("`if any result` needs a `whenever you roll dice` trigger");
+            }
+            self.pos += 3;
+            let n = self.number()?;
+            self.expect_words(&["or", "higher"])?;
+            if self.peek() == Some(&Tok::Comma) {
+                self.pos += 1;
+            }
+            let s = self.sentence()?;
+            return Ok(Effect::IfRolledAtLeast(n, vec![s]));
+        }
+        // "If it comes up heads, ..." / "If it comes up tails, ..." after
+        // "flip a coin" (Odds // Ends).
+        if self.at_words(&["if", "heads"]) || self.at_words(&["if", "tails"]) {
+            let heads = self.word_at(1).as_deref() == Some("heads");
+            self.pos += 2;
+            if self.peek() == Some(&Tok::Comma) {
+                self.pos += 1;
+            }
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(if heads {
+                Effect::IfFlipHeads(vec![s])
+            } else {
+                Effect::IfFlipTails(vec![s])
+            });
+        }
         // "If you win the flip, ..." after "flip a coin" (CR 705.2).
         if self.at_words(&["if", "you", "win", "the", "flip"]) {
             self.pos += 5;
@@ -14765,6 +14806,11 @@ impl P {
                 }
                 Ok(Effect::SacrificeBy { who: subject, what })
             }
+            // Tyrant of Discord.
+            "sacrifices" | "sacrifice" if self.at_words(&["at", "random", "until", "land"]) => {
+                self.pos += 4;
+                Ok(Effect::SacrificeRandomUntilLand(subject))
+            }
             "sacrifices" | "sacrifice" if self.half_ahead() => {
                 let at = self.pos;
                 let filter = {
@@ -14966,6 +15012,22 @@ impl P {
                 })
             }
             "put" | "puts" if self.revealed && self.at_card_words() => self.put_card(Some(subject)),
+            // Fall: "reveals two cards at random from their hand, then
+            // discards each nonland card revealed this way".
+            "reveal" | "reveals"
+                if matches!(self.peek(), Some(Tok::Num(_)))
+                    && self.word_at(1).as_deref() == Some("cards")
+                    && self.word_at(2).as_deref() == Some("at") =>
+            {
+                let count = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                self.expect_words(&[
+                    "cards", "at", "random", "from", "hand", "then", "discards", "nonland",
+                ])?;
+                Ok(Effect::RevealRandomDiscardNonland {
+                    who: subject,
+                    count,
+                })
+            }
             // "reveals a card at random from their hand".
             "reveal" | "reveals"
                 if matches!(self.peek(), Some(Tok::Num(1)))
@@ -16388,14 +16450,23 @@ impl P {
             }
             // CR 500.7.
             "take" | "takes"
-                if self.at_word("extra") || self.word_at(1).as_deref() == Some("extra") =>
+                if self.at_word("extra")
+                    || self.word_at(1).as_deref() == Some("extra")
+                    // `you take count each coin heads extra turns`.
+                    || (self.at_word("count")
+                        && (1..8).any(|k| {
+                            self.word_at(k).as_deref() == Some("extra")
+                                && matches!(self.word_at(k + 1).as_deref(), Some("turn" | "turns"))
+                        })) =>
             {
                 let n = if self.eat_word("extra") {
-                    1
+                    Num::N(1)
                 } else {
-                    let n = self.number()?;
+                    // `you take count each coin heads extra turns` (Ral
+                    // Zarek).
+                    let n = self.num()?;
                     self.expect_word("extra")?;
-                    u8::try_from(n).unwrap_or(u8::MAX)
+                    n
                 };
                 if !self.eat_word("turn") {
                     self.expect_word("turns")?;
@@ -17671,6 +17742,18 @@ impl P {
         };
         let act = if act == ChooseAct::ReturnFromGraveyard && self.eat_words(&["at", "random"]) {
             ChooseAct::ReturnRandomFromGraveyard
+        } else if act
+            == (ChooseAct::GraveyardToBattlefield {
+                tapped: false,
+                counter: None,
+                total_mv: None,
+            })
+            && !this_way
+            && self.eat_words(&["at", "random"])
+        {
+            // `return 2 creature card from your graveyard to battlefield at
+            // random` (Moldgraf Monstrosity).
+            ChooseAct::RandomGraveyardToBattlefield
         } else if act == ChooseAct::ReturnFromGraveyard
             && self.eat_words(&["chosen", "by", "opponent"])
         {
@@ -18585,7 +18668,7 @@ impl P {
                     // "Choose X target creatures your opponents control."
                     // (Dominion Infiltration).
                     || self.at_words(&["x", "target"])
-                    || (matches!(self.peek(), Some(Tok::Num(2)))
+                    || (matches!(self.peek(), Some(Tok::Num(2 | 3)))
                         && self.word_at(1).as_deref() == Some("target")) =>
             {
                 // "For each player, choose up to one other target artifact
@@ -18596,6 +18679,13 @@ impl P {
                     return match rs.as_slice() {
                         [Recipient::Target(a), Recipient::Target(b)] if *b == a + 1 => {
                             Ok(Effect::ChooseTarget(Recipient::Targets(*a, 2)))
+                        }
+                        // "Choose three target nonenchantment permanents."
+                        // (Wild Swing).
+                        [Recipient::Target(a), Recipient::Target(b), Recipient::Target(c)]
+                            if *b == a + 1 && *c == a + 2 =>
+                        {
+                            Ok(Effect::ChooseTarget(Recipient::Targets(*a, 3)))
                         }
                         _ => self.fail("`choose 2 target ...` takes two new targets"),
                     };
@@ -18610,6 +18700,14 @@ impl P {
                 {
                     self.pos += 1;
                     let second = self.recipient()?;
+                    // "Choose target nonland permanent you control and up
+                    // to two target nonland permanents you don't control."
+                    // (Capricious Efreet).
+                    if let Recipient::Targets(j, n) = second
+                        && j == i + 1
+                    {
+                        return Ok(Effect::ChooseTarget(Recipient::Targets(i, n + 1)));
+                    }
                     if second != Recipient::Target(i + 1) {
                         return self.fail("expected a second new target after `and`");
                     }
@@ -18624,6 +18722,45 @@ impl P {
             }
             // "Roll a d20." (CR 706); its results table follows on the
             // next lines (`result 1 to 9: ...`, see `effects_body`).
+            // "flip a coin until you lose a flip" (Mirror March).
+            "flip" if self.eat_words(&["coin", "until", "lose"]) => Ok(Effect::FlipUntilLose),
+            // Mana Clash.
+            "flip" if self.eat_words(&["coins", "with"]) => {
+                let with = self.recipient()?;
+                self.expect_words(&["damaging", "tails", "until", "both", "heads"])?;
+                Ok(Effect::FlipDamageUntilHeads(with))
+            }
+            // Rakdos, the Showstopper.
+            "destroy" if self.eat_words(&["on", "tails"]) => {
+                Ok(Effect::DestroyOnTails(self.recipient()?))
+            }
+            // Scrambleverse.
+            "scramble" => {
+                self.expect_words(&["control", "of"])?;
+                Ok(Effect::ScrambleControl(self.recipient()?))
+            }
+            // Deadbridge Chant.
+            "put"
+                if self.eat_words(&[
+                    "random", "card", "from", "your", "graveyard", "onto", "battlefield", "if",
+                    "creature", "else", "hand",
+                ]) =>
+            {
+                Ok(Effect::RandomGraveyardCard)
+            }
+            // Orcish Librarian.
+            "look"
+                if self.at_words(&["at", "top"])
+                    && matches!(self.peek_at(2), Some(Tok::Num(_)))
+                    && self.word_at(3).as_deref() == Some("exile") =>
+            {
+                self.pos += 2;
+                let look = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                self.expect_word("exile")?;
+                let exile = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                self.expect_words(&["at", "random", "rest", "top"])?;
+                Ok(Effect::LookExileRandom { look, exile })
+            }
             "flip" if self.eat_word("coin") => Ok(Effect::FlipCoin),
             // "Flip five coins." (CR 705).
             "flip" if matches!(self.peek(), Some(Tok::Num(_))) => {
@@ -22029,6 +22166,36 @@ impl P {
                         alt_except,
                     });
                 }
+                // `create count foreach flip you won token copies of that
+                // creature`: "For each flip you won, create a token that's
+                // a copy of that creature." (Mirror March).
+                let counted_copies = self.at_word("count")
+                    && (1..12)
+                        .take_while(|k| {
+                            !matches!(self.peek_at(*k), Some(Tok::Semi | Tok::Str(_)) | None)
+                        })
+                        .any(|k| {
+                            self.word_at(k).as_deref() == Some("token")
+                                && self.word_at(k + 1).as_deref() == Some("copies")
+                        });
+                if counted_copies {
+                    let count = self.num()?;
+                    self.expect_words(&["token", "copies", "of"])?;
+                    let of = self.recipient()?;
+                    let except = self.except_clause();
+                    self.created_at = Some(self.targets.len());
+                    return Ok(Effect::CreateTokenCopy {
+                        of,
+                        except,
+                        count,
+                        tapped: false,
+                        attacking: false,
+                        trailing: false,
+                        who: None,
+                        each_opponent: false,
+                        alt_except: false,
+                    });
+                }
                 // `create 2 token copies of this`, `create x token copies
                 // of target ...`, `create 2 tapped token copies of this`.
                 if (matches!(self.peek(), Some(Tok::Num(_))) || self.at_word("x"))
@@ -23353,6 +23520,12 @@ impl P {
         }
         if self.eat_words(&["flip", "you", "win"]) {
             return Ok(CountExpr::FlipsWon);
+        }
+        if self.eat_words(&["flip", "you", "won"]) {
+            return Ok(CountExpr::FlipsYouWon);
+        }
+        if self.eat_words(&["coin", "heads"]) {
+            return Ok(CountExpr::CoinHeads);
         }
         if self.at_words(&["life", "you", "gained"]) && self.word_at(3).as_deref() != Some("this") {
             self.pos += 3;
@@ -24858,6 +25031,25 @@ impl P {
     }
 
     fn recipient(&mut self) -> R<Recipient> {
+        let before = self.targets.len();
+        let r = self.recipient_plain()?;
+        // `any target at random`: "any target chosen at random" (Goblin
+        // Test Pilot), the target picked at random.
+        if r == Recipient::Target(before)
+            && self.targets.len() == before + 1
+            && matches!(
+                self.targets[before],
+                Target::Spec(_) | Target::Filter(_) | Target::CreatureOfSubtype(_)
+            )
+            && self.eat_words(&["at", "random"])
+        {
+            let t = self.targets[before].clone();
+            self.targets[before] = Target::Random(Box::new(t));
+        }
+        Ok(r)
+    }
+
+    fn recipient_plain(&mut self) -> R<Recipient> {
         // `those spells`: the spell copied and its copies (Spinerock
         // Tyrant).
         if self.eat_words(&["those", "spells"]) {
@@ -25394,6 +25586,14 @@ impl P {
         }
         if self.in_trigger && !self.in_delayed && self.eat_words(&["the", "creature"]) {
             return Ok(Recipient::TheTriggeringObject);
+        }
+        // "Destroy one of them at random." (Wild Swing): one of the
+        // targets declared so far.
+        if self.eat_words(&["one", "of", "them", "at", "random"]) {
+            if self.targets.len() < 2 {
+                return self.fail("`one of them at random` needs two targets declared before it");
+            }
+            return Ok(Recipient::RandomTarget(0, self.targets.len()));
         }
         if self.in_trigger && !self.in_delayed && self.eat_words(&["one", "of", "them"]) {
             return Ok(Recipient::TriggeringOneOfThem);
@@ -29654,6 +29854,14 @@ impl P {
             self.pos += 3;
             return Ok(Trigger::RollsDice { whose: Who::You });
         }
+        // "When you roll a natural 20" (Critical Hit).
+        if self.at_words(&["you", "roll", "natural"]) {
+            self.pos += 3;
+            let n = self.number()?;
+            return Ok(Trigger::RollsNatural {
+                result: u8::try_from(n).unwrap_or(u8::MAX),
+            });
+        }
         if self.at_words(&["day", "becomes", "night", "or", "night", "becomes", "day"]) {
             self.pos += 7;
             return Ok(Trigger::DayNight);
@@ -33189,6 +33397,12 @@ impl P {
                 self.pos += 3;
                 Outcome::WinFirstFlips
             }
+            // `flip two ignore one`: "instead flip two coins and ignore
+            // one" (Krark's Thumb).
+            "flip" if self.at_words(&["two", "ignore", "one"]) => {
+                self.pos += 3;
+                Outcome::FlipTwoIgnoreOne
+            }
             "first" => {
                 self.expect_words(&["each", "turn", "may", "copies", "of", "attached"])?;
                 Outcome::CopiesOfAttached {
@@ -33862,6 +34076,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::LosesLife { .. }
         | Trigger::DayNight
         | Trigger::RollsDice { .. }
+        | Trigger::RollsNatural { .. }
         | Trigger::WinsFlip { .. }
         | Trigger::DrawsNth { .. }
         | Trigger::CollectsEvidence
