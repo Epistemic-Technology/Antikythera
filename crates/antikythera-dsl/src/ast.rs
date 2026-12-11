@@ -778,6 +778,9 @@ pub enum CountExpr {
     OtherInstantSorceryCast {
         before: bool,
     },
+    /// `instant and sorcery spells cast this turn`: "instant and sorcery
+    /// spell you've cast this turn" (Demilich).
+    InstantSorceryCastThisTurn,
     /// `toughness`: the source's, "its toughness".
     SourceToughness,
     /// `mana value of target 1` ("its mana value"), `mana value of that
@@ -2552,6 +2555,9 @@ pub enum SameRef {
     /// `with lesser mana value`: "with lesser mana value" (than the object
     /// that triggered the ability, as it is or last existed).
     LesserManaValue,
+    /// `with lesser mana value than died`: the same, printed "with lesser
+    /// mana value than the creature that died" (Death's Oasis).
+    LesserManaValueThanDied,
     /// `other than that creature`: "other than that creature" (the object
     /// that triggered the ability).
     NotTriggering,
@@ -10223,6 +10229,10 @@ pub enum Effect {
         /// `look those face down`: "... and exile those cards face down"
         /// rather than "them"; wording only.
         look_those: bool,
+        /// `look then face down`: "look at the top card of that player's
+        /// library, then exile it face down" (Edward Kenway) rather than
+        /// "and exile it"; wording only.
+        look_then: bool,
         /// `if you control Kavu` at the end: "you may play it if you
         /// control a Kavu", judged whenever the card could be played.
         cond: Option<StaticCond>,

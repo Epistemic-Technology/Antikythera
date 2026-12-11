@@ -7885,3 +7885,26 @@ Forms that change only how Oracle words what an existing form does:
 | `4 historic cards in your graveyard` | "there are four or more historic cards in your graveyard" (Havi, the All-Father; CR 700.6). |
 | `draw 1 card if it is with power 3 or greater` | "draw a card if its power is 3 or greater" (Tribute to the World Tree): the triggering object's power alone prints as "its power". |
 | `you control 3 creatures that share creature type` | "you control three or more creatures that share a creature type" (Littjara Kinseekers; CR 205.3m): some creature type at least that many of your creatures have, a changeling counting for every type. Judged where read; a compile error in a static ability. |
+
+### Wordings added in the twenty-eighth wave (w28-wording-01)
+
+| DSL | Meaning |
+|---|---|
+| `ban casting noncreature with mana value 4 or greater`, `ban casting noncreature with X cost` | "Noncreature spells with mana value 4 or greater can't be cast.", "Noncreature spells with {X} in their mana costs can't be cast." (Gaddock Teeg): a with-quality prints after "spells"; the card's own qualities (`X cost`) are judged too. |
+| `choose target creature; controller of that target 1 reveals 1 card at random from hand; deal count equal mana value of the revealed card damage to ...` | "Target creature's controller reveals a card at random from their hand. ... equal to the revealed card's mana value." (Friendly Fire): after a random reveal, `the revealed card` is that card. |
+| `exile up to that much target card from their graveyard` | In a trigger with no player target: "from their graveyard", the triggering player's (Froghemoth; `that player's` prints "that player's graveyard"). |
+| `impulse 1 remains look then face down from that player` | "look at the top card of that player's library, then exile it face down" (Edward Kenway); `look` alone prints "and exile it". |
+| `dig 3 until take all nonland card rest bottom reword revealed` | "Put the nonland cards revealed this way into your hand, then put the rest of the revealed cards ..." (Fathom Trawl). |
+| `with power equal to X` | "with power X" (Ent-Draught Basin), X of the spell or ability. |
+| `instant and sorcery spells cast this turn` | A count: "instant and sorcery spell(s) you've cast this turn" (Demilich), the spell itself included (`other instant and sorcery spells cast this turn` leaves it out). |
+| `cast from graveyard with exile 4 andor instant or sorcery card from graveyard` | "You may cast this card from your graveyard by exiling four instant and/or sorcery cards from your graveyard in addition to paying its other costs." (Demilich). |
+| `you and each single permanent you control gain protection from color of choice` | "you and each permanent you control gain protection from the color of your choice" (Faith's Shield): the player gains protection from that color too (until end of turn). |
+| `you may put the revealed into graveyard of owners` | "You may put the revealed cards into their owners' graveyards." (Dakra Mystic). |
+| `return 1 creature with lesser mana value than died card from your graveyard to hand chosen` | "with lesser mana value than the creature that died" (Death's Oasis); an untargeted choice is compared with the triggering object too. |
+| `whenever enchanted creature becomes targeted by any: that player gains control of that creature indefinitely` | "Whenever enchanted creature becomes the target of a spell or ability, that spell or ability's controller gains control of that creature." (Fractured Loyalty): `that player` is the controller of the spell or ability. |
+| `if alt cost paid, an opponent does discard any number cards chosen then draw ...` | "an opponent discards any number of cards, then draws that many cards" (Fervent Mastery; as `an opponent draws`, each opponent in a two-player game). |
+| `target opponent exiles top 1 card; if it is land card, ...` | "Target opponent exiles the top card of their library. If it's a land card, ..." (Dimensional Infiltrator). |
+| `each opponent returns 1 nonland permanent with greatest mana value` | "Each opponent returns a nonland permanent they control with the greatest mana value among permanents they control to its owner's hand" (Dispersal). |
+| `if that target 1 is creature with equipment, ... instead` | "If that creature is equipped, ... instead" (Éowyn, Lady of Rohan). |
+
+A static ability's subject can't use `with greatest` (the layers would judge the comparison by the characteristics they compute); the compiler refuses it.

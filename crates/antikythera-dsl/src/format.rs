@@ -2144,6 +2144,7 @@ impl Fmt {
                 };
                 let d = match to {
                     CardDest::Hand => "into hand",
+                    CardDest::Graveyard if *that_player && *their => "into graveyard of owners",
                     CardDest::Graveyard if *that_player => "into graveyard of that player",
                     CardDest::Graveyard if *their => "into graveyard of their",
                     CardDest::Graveyard => "into graveyard",
@@ -2193,6 +2194,7 @@ impl Fmt {
                 face_down,
                 look_first,
                 look_those,
+                look_then,
                 cond,
                 rider,
                 alt,
@@ -2248,7 +2250,13 @@ impl Fmt {
                     s.push_str(" this way");
                 }
                 if *look_first && *face_down {
-                    s.push_str(if *look_those { " look those" } else { " look" });
+                    s.push_str(if *look_those {
+                        " look those"
+                    } else if *look_then {
+                        " look then"
+                    } else {
+                        " look"
+                    });
                 }
                 if *face_down {
                     s.push_str(" face down");
@@ -7005,6 +7013,9 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             "{}spells cast this turn by anyone",
             if *other { "other " } else { "" }
         ),
+        CountExpr::InstantSorceryCastThisTurn => {
+            "instant and sorcery spells cast this turn".to_string()
+        }
         CountExpr::OtherInstantSorceryCast { before: false } => {
             "other instant and sorcery spells cast this turn".to_string()
         }
@@ -7652,6 +7663,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 "target player's graveyard"
             }
         }
+        _ if f.their => "their graveyard",
         _ if f.that_player.is_some() => "that player's graveyard",
         Who::You => "your graveyard",
         Who::Opponents if f.defending => "defending player's graveyard",
@@ -7679,6 +7691,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
         _ if shares => "",
         Some(crate::ast::SameRef::ManaValueAtMostPower) => " with mana value at most this power",
         Some(crate::ast::SameRef::LesserManaValue) => " with lesser mana value",
+        Some(crate::ast::SameRef::LesserManaValueThanDied) => " with lesser mana value than died",
         Some(crate::ast::SameRef::NotNamedThis) => " not named this",
         Some(_) => " named this",
         None => "",
@@ -8566,6 +8579,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::LesserPower => "with lesser power".to_string(),
         SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
+        SameRef::LesserManaValueThanDied => "with lesser mana value than died".to_string(),
         SameRef::NotTriggering => "other than that creature".to_string(),
         SameRef::ManaValueAtMostPower => "with mana value at most this power".to_string(),
     }
@@ -9774,7 +9788,13 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             spell
                 .as_ref()
                 .map_or_else(String::new, |f| format!("{} ", filter(f))),
-            if *spells { "spell" } else { "" }
+            if *spells {
+                "spell"
+            } else if *whose == Who::Any && spell.is_none() {
+                "any"
+            } else {
+                ""
+            }
         )
         .trim_end()
         .to_string(),

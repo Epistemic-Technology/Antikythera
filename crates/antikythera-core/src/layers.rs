@@ -2240,6 +2240,7 @@ fn per_count(
         | CountExpr::Party(_)
         | CountExpr::SourceToughness
         | CountExpr::OtherInstantSorceryCast { .. }
+        | CountExpr::InstantSorceryCastThisTurn
         | CountExpr::OpponentsAttacked
         | CountExpr::SpentColors
         | CountExpr::TimesKicked

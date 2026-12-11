@@ -2049,6 +2049,17 @@ impl GameState {
                     .max()
                     .unwrap_or(0);
             }
+            CountExpr::InstantSorceryCastThisTurn => {
+                let n = self
+                    .casts_this_turn()
+                    .filter(|s| {
+                        s.caster == you
+                            && (s.chars.types.contains(crate::card::CardType::Instant)
+                                || s.chars.types.contains(crate::card::CardType::Sorcery))
+                    })
+                    .count();
+                return u32::try_from(n).unwrap_or(u32::MAX);
+            }
             CountExpr::OtherInstantSorceryCast { before } => {
                 // The spell itself: the triggering spell, or the source.
                 let spell = ctx.trigger_obj.unwrap_or(ctx.source);
@@ -2575,6 +2586,25 @@ impl GameState {
     ) -> Vec<ObjId> {
         use crate::card::ChooseAct;
         let p = ctx.controller;
+        // "Then return a creature card with lesser mana value than the
+        // creature that died from your graveyard to your hand." (Death's
+        // Oasis): compared with the triggering object as it last existed
+        // (read before `with_same_of` fills the filter in).
+        let lesser_mv = matches!(
+            filter.same,
+            Some(crate::card::Same {
+                of: crate::card::SameOf::Triggering,
+                what: crate::card::SameWhat::LesserManaValue,
+            })
+        )
+        .then(|| {
+            ctx.trigger_obj.and_then(|t| {
+                self.objects
+                    .get(t)
+                    .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                    .map(|o| self.mana_value(o))
+            })
+        });
         // "four cards named Dragon's Approach": "named ~" filled in.
         let filled;
         let filter = if filter.same.is_some() {
@@ -2631,6 +2661,7 @@ impl GameState {
             filter.matches(id, p, &c, Some(ctx.source), Some(p))
                 && self.status_ok(filter, id)
                 && !moved_here(id)
+                && lesser_mv.is_none_or(|mv| mv.is_some_and(|mv| self.mana_value(o) < mv))
         };
         // "return an enchantment to its owner's hand": with no controller
         // named, any permanent (Drake Familiar); a sacrifice or tap is of
@@ -15350,6 +15381,11 @@ impl GameState {
                     // "becomes a copy of that spell" (The Myriad Pools): a
                     // spell's copiable values are its card's (CR 707.2).
                     || (o.zone == Zone::Stack && o.kind == ObjKind::Card)
+                    // "If a creature card is revealed this way, you may
+                    // have creatures you control ... become copies of that
+                    // card" (Deceiver of Form): the revealed top card of a
+                    // library, the only library card an effect names.
+                    || o.zone == Zone::Library
             })
             .then_some(id)
     }
@@ -21582,10 +21618,13 @@ impl GameState {
                     return;
                 }
                 // CR 608.2b: with no legal recipient left, nothing to choose.
-                if !recipients
-                    .iter()
-                    .any(|t| on_battlefield(self, *t).is_some())
-                {
+                // "you and each permanent you control gain protection from
+                // the color of your choice" (Faith's Shield): a player
+                // among the recipients counts too.
+                if !recipients.iter().any(|t| {
+                    on_battlefield(self, *t).is_some()
+                        || (*protection && matches!(t, Target::Player(_)))
+                }) {
                     return;
                 }
                 // "the color or colors of your choice": a color at a time,
@@ -21668,6 +21707,11 @@ impl GameState {
                 for t in recipients {
                     if let Some(id) = on_battlefield(self, t) {
                         self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
+                    } else if let (Target::Player(p), Modification::AddKeywords(ks)) = (t, &part) {
+                        // The player of "you and each permanent you
+                        // control" (Faith's Shield), until end of turn.
+                        let ks = *ks;
+                        self.grant_player(ctx, p, ks, None);
                     }
                 }
             }
