@@ -8804,11 +8804,6 @@ pub fn keyword_alternative(base: &Filter, alt: &Filter) -> Option<Vec<Keyword>> 
         let mut a = alt.clone();
         a.keywords.clone_from(&base.keywords);
         a.or = None;
-        // `each single andor creature you control with flying or
-        // deathtouch`: the head's wording flags are the whole filter's
-        // (Henrika, Infernal Seer).
-        a.each = base.each;
-        a.and_or = base.and_or;
         if a != *base {
             return None;
         }

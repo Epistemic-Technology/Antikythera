@@ -4711,7 +4711,15 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
     }
     // "creatures with flying or reach".
-    if let Some(ks) = crate::format::keyword_alternative(&base, alt) {
+    // `each single andor creature you control with flying or deathtouch`:
+    // the head's wording flags are the whole filter's (Henrika, Infernal
+    // Seer).
+    let flagless = Filter {
+        each: alt.each,
+        and_or: alt.and_or,
+        ..base.clone()
+    };
+    if let Some(ks) = crate::format::keyword_alternative(&flagless, alt) {
         let one = filter_phrase_one(&base, card, plural_form);
         let kw = keyword_name(base.keywords[0]);
         let mut names = vec![kw.to_string()];
