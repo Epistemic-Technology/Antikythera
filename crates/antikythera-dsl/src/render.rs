@@ -8115,6 +8115,31 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     // "he's a legendary 4/4 Human Villain creature in addition to his
     // other types": the supertype joins the added types.
     let legendary_joined = x.legendary && (!x.subtypes.is_empty() || !x.types.is_empty());
+    // "except it enters with an additional +1/+1 counter on it if it's a
+    // creature, it enters with an additional loyalty counter on it if
+    // it's a planeswalker, and it isn't legendary" (Spark Double): the
+    // copy's own conditional enters-with replacements, first.
+    for a in &x.abilities {
+        if let Ability::EntersWithIf {
+            n,
+            kind,
+            cond,
+            first: false,
+            more: None,
+        } = a
+        {
+            let c = counters(Num::N(*n), *kind);
+            let c = match c.split_once(' ') {
+                Some((k, rest)) if k == "a" || k == "an" => format!("an additional {rest}"),
+                Some((k, rest)) => format!("{k} additional {rest}"),
+                None => c,
+            };
+            parts.push(format!(
+                "it enters with {c} on it if {}",
+                static_cond_text(cond, card)
+            ));
+        }
+    }
     if x.not_legendary {
         parts.push(
             if x.the_token {
@@ -8237,6 +8262,17 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         has.push(keywords_list(&x.keywords));
     }
     for a in &x.abilities {
+        // Printed first, above (Spark Double).
+        if matches!(
+            a,
+            Ability::EntersWithIf {
+                first: false,
+                more: None,
+                ..
+            }
+        ) {
+            continue;
+        }
         // "except it enters with X additional +1/+1 counters on it"
         // (Altered Ego): its own enters-with replacement, applied as the
         // copy enters (CR 614.1c), beside any the copied card has.
@@ -8397,6 +8433,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         // of Elves you control." (Thornmantle Striker).
         | Effect::RemoveCounters { count, .. }
         | Effect::SpellEntersWith { count, .. }
+        | Effect::EntersWith { count, .. }
         | Effect::DistributeCounters { count, .. }
         | Effect::DistributeCountersChosen { count, .. }
         | Effect::AddManaTimes { count, .. }
@@ -11185,7 +11222,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if matches!(e, Effect::InvestigateCount { once: false, .. }) && per == 2 {
                     c.text = c.text.replacen("investigate", "investigate twice", 1);
                 }
-                if matches!(e, Effect::AddCounters { .. }) {
+                // "This creature enters with a +1/+1 counter on it for
+                // each card revealed this way." (Arsenal Thresher).
+                if matches!(e, Effect::AddCounters { .. } | Effect::EntersWith { .. }) {
                     c.text =
                         c.text
                             .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
@@ -11211,7 +11250,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Create two 1/1 green Saproling creature tokens for each
                 // card of the chosen type revealed this way." (Fertile
                 // Imagination).
-                if matches!(e, Effect::CreateToken { .. }) && per > 1 {
+                // "mill three cards for each time it was kicked" (Urborg
+                // Lhurgoyf).
+                if matches!(e, Effect::CreateToken { .. } | Effect::Mill { .. }) && per > 1 {
                     c.text =
                         c.text
                             .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
@@ -16927,7 +16968,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if *if_creature {
                     // A sentence of its own, after a delayed return's
                     // timing (Teferi's Time Twist).
-                    let tail = if *if_creature_late {
+                    let tail = if let (Some((k, m)), true) = (*more, *if_creature_late) {
+                        // "Each of them enters with an additional +1/+1
+                        // counter on it if it's a creature and an
+                        // additional loyalty counter on it if it's a
+                        // planeswalker." (Semester's End): `more` only on a
+                        // planeswalker.
+                        let add = |s: String| match s.split_once(' ') {
+                            Some(("a" | "an", rest)) if *additional => {
+                                format!("an additional {rest}")
+                            }
+                            Some((count, rest)) if *additional => {
+                                format!("{count} additional {rest}")
+                            }
+                            _ => s,
+                        };
+                        let first = add(counters(Num::N(*n), *kind));
+                        let second = add(counters(Num::N(m), k));
+                        // "return each of them to the battlefield under its
+                        // owner's control": a group, one at a time.
+                        let group = "those cards to the battlefield under their owner's control";
+                        let who = if text.contains(group) {
+                            text = text.replacen(
+                                group,
+                                "each of them to the battlefield under its owner's control",
+                                1,
+                            );
+                            "Each of them"
+                        } else {
+                            "It"
+                        };
+                        format!(
+                            "{who} enters with {first} on it if it's a creature and {second} on it if it's a planeswalker"
+                        )
+                    } else if *if_creature_late {
                         // "It enters with two additional +1/+1 counters on
                         // it if it's a creature." (What Must Be Done).
                         format!("It enters with {what} on it if it's a creature")
@@ -17172,8 +17246,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::SpellUncounterable => {
             Clause::imperative("that spell can't be countered".to_string())
         }
+        // "If you do, this creature enters with a +1/+1 counter on it."
+        // (an `as this enters:` body; the count's style finishes it).
+        Effect::EntersWith { kind, count } => Clause::imperative(format!(
+            "{} enters with {} on it",
+            this_ref(ctx.card),
+            counters(*count, *kind)
+        )),
         // "that creature enters with X additional +1/+1 counters on it"
         // (the count's style finishes it).
+        // "That planeswalker enters with an additional loyalty counter on
+        // it." (Dark Intimations).
+        Effect::SpellEntersWith {
+            count: Num::N(1),
+            kind: CounterKind::Loyalty,
+            ..
+        } => Clause::imperative(
+            "that planeswalker enters with an additional loyalty counter on it".to_string(),
+        ),
         Effect::SpellEntersWith { count, .. } => Clause::imperative(match count {
             Num::N(1) => "that creature enters with an additional +1/+1 counter on it".to_string(),
             n => format!(
@@ -22805,6 +22895,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 lowercase_first(&body)
             };
             Clause::imperative(format!("otherwise, {}", body.trim_end_matches('.')))
+        }
+        // "If you do or if you control a Dragon, this creature enters
+        // with a +1/+1 counter on it." (Dragon's Disciple).
+        Effect::IfYouDoOr(cond, inner) => {
+            let body = lowercase_first(&sentences(inner, ctx));
+            Clause::imperative(format!(
+                "if you do or if {}, {}",
+                static_cond_text(cond, ctx.card),
+                body.trim_end_matches('.')
+            ))
         }
         Effect::IfYouDo(inner) => {
             // "Counter target spell unless its controller pays {2}. If they
@@ -31719,6 +31819,36 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             if this_turn { "Until end of turn, i" } else { "I" },
             filter_a(what, ctx.card)
         ),
+        // "Creatures you control enter as a copy of this creature."
+        // (Essence of the Wild); "Nontoken creatures you control enter as
+        // a copy of enchanted creature." (Infinite Reflection).
+        (Replaces::OthersEnter { what, each: false }, Outcome::EnterAsCopy { attached }) => {
+            format!(
+                "{} enter as a copy of {}.",
+                capitalize(&controller_first(what, filter_phrase(what, ctx.card, true))),
+                if *attached {
+                    if ctx.card.subtypes.iter().any(|s| s == "Equipment") {
+                        "equipped creature".to_string()
+                    } else {
+                        "enchanted creature".to_string()
+                    }
+                } else {
+                    this_ref(ctx.card)
+                }
+            )
+        }
+        // "If a creature would enter the battlefield under an opponent's
+        // control this turn, it enters under your control instead."
+        // (Gather Specimens).
+        (Replaces::OthersEnter { what, .. }, Outcome::EnterUnderYou) => {
+            let mut anyone = what.clone();
+            anyone.who = None;
+            format!(
+                "If {} would enter the battlefield under an opponent's control{}, it enters under your control instead.",
+                filter_a(&anyone, ctx.card),
+                if this_turn { " this turn" } else { "" }
+            )
+        }
         // Kira Nerys, Firebrand.
         (Replaces::OthersEnter { what, .. }, Outcome::EnterTappedAttacking) => format!(
             "If {} would enter{}, instead it enters tapped and attacking.",
@@ -31931,10 +32061,21 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Some((a, rest)) => format!("{a} additional {rest}"),
                 None => c,
             };
-            format!(
+            let text = format!(
                 "{what_text} with {c} on {}{per}.",
                 if *each { "it" } else { "them" }
-            )
+            );
+            // "As long as an opponent lost life this turn, each other
+            // Vampire you control enters with an additional +1/+1 counter
+            // on it." (Vampire Socialite): the replacement's condition.
+            match &r.cond {
+                Some(cond) if !this_turn => format!(
+                    "As long as {}, {}",
+                    static_cond_text(cond, ctx.card),
+                    lowercase_first(&text)
+                ),
+                _ => text,
+            }
         }
         // "enters with a number of stun counters on it equal to three
         // minus X".
@@ -39699,6 +39840,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("{} enters with {what} on it if {cond}.", capitalize(&this))
             }
         }
+        Ability::EntersUnderOpponent => format!(
+            "{} enters under the control of an opponent of your choice.",
+            capitalize(&this_ref(card))
+        ),
+        // "As this creature enters, if it was kicked, mill four cards."
+        // (CR 614.1c).
+        Ability::AsEntersDo { cond, effects } => {
+            let this = this_ref(card);
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            ctx.current = Some(a);
+            ctx.source_mentioned = true;
+            let cond = match cond {
+                None => String::new(),
+                Some(StaticCond::Kicked) => "if it was kicked, ".to_string(),
+                Some(other) => format!("if {}, ", static_cond_text(other, card)),
+            };
+            format!(
+                "As {this} enters, {cond}{}",
+                lowercase_first(&sentences(effects, &mut ctx))
+            )
+        }
         Ability::EntersTappedUnless(c) => format!(
             "{} enters tapped unless {}.",
             capitalize(&this_ref(card)),
@@ -41121,6 +41283,18 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             g.who = None;
             format!("Affinity for {}", filter_phrase(&g, card, true))
         }
+        // "Raid — If you attacked this turn, you may have this creature
+        // enter as a copy of any creature on the battlefield." (Protean
+        // Raider).
+        Ability::EntersAsCopyIf(what, way, cond) => format!(
+            "If {}, {}",
+            static_cond_text(cond, card),
+            lowercase_first(&ability_text_raw(
+                card,
+                &Ability::EntersAsCopy(what.clone(), *way),
+                lookup
+            ))
+        ),
         Ability::EntersAsCopy(f, way) => {
             // "enter tapped as a copy" (Vesuva).
             let enter = if way.tapped { "enter tapped" } else { "enter" };

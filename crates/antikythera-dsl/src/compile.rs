@@ -6437,8 +6437,15 @@ impl Compiler<'_> {
                 what: r(*what),
                 keywords: KeywordSet::of(keywords.iter().copied()),
             }),
-            Effect::SpellEntersWith { what, count } => out.push(CoreEffect::SpellEntersWith {
-                what: r(*what),
+            Effect::SpellEntersWith { what, count, kind } => {
+                out.push(CoreEffect::SpellEntersWith {
+                    what: r(*what),
+                    count: *count,
+                    kind: *kind,
+                });
+            }
+            Effect::EntersWith { kind, count } => out.push(CoreEffect::EntersWith {
+                kind: *kind,
                 count: *count,
             }),
             Effect::SpellsThisTurn {
@@ -8107,6 +8114,12 @@ impl Compiler<'_> {
                 } else {
                     out.push(CoreEffect::Reflexive(id));
                 }
+            }
+            Effect::IfYouDoOr(cond, inner) => {
+                let effects = self.sentences(inner)?;
+                let c = self.static_cond(cond);
+                let i = self.pool.intern_condition(c);
+                out.push(CoreEffect::IfYouDoOr(i, effects));
             }
             Effect::IfYouDo(inner) => {
                 let mut effects = self.sentences(inner)?;
@@ -11611,6 +11624,28 @@ impl Compiler<'_> {
                     condition,
                 })
             }
+            Ability::EntersUnderOpponent => AbilityDef::Replacement(ReplacementAbility {
+                replaces: antikythera_core::card::Replaces::Enters,
+                replacement: antikythera_core::card::Replacement::EnterUnderOpponent,
+                then: Vec::new(),
+                condition: None,
+                joined: false,
+            }),
+            // "As this creature enters, mill four cards." (CR 614.1c).
+            Ability::AsEntersDo { cond, effects } => {
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
+                let then = self.sentences(effects)?;
+                AbilityDef::Replacement(ReplacementAbility {
+                    replaces: antikythera_core::card::Replaces::Enters,
+                    replacement: antikythera_core::card::Replacement::EnterDoing,
+                    then,
+                    condition,
+                    joined: false,
+                })
+            }
             Ability::EntersWithIf { n, kind, cond, .. } => {
                 let c = self.static_cond(cond);
                 let cond = self.pool.intern_condition(c);
@@ -11778,6 +11813,11 @@ impl Compiler<'_> {
                 }
             }),
             Ability::EntersAsCopy(f, way) => AbilityDef::EntersAsCopy(self.filter(f), *way),
+            Ability::EntersAsCopyIf(f, way, cond) => {
+                let c = self.static_cond(cond);
+                let cond = Some(self.pool.intern_condition(c));
+                AbilityDef::EntersAsCopy(self.filter(f), antikythera_core::card::EntersCopy { cond, ..*way })
+            }
             Ability::AsEntersChoose { kind, .. } => {
                 AbilityDef::AsEntersChoose(self.choice_kind(kind))
             }

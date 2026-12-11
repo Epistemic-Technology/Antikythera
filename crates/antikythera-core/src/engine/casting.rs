@@ -16059,6 +16059,13 @@ impl GameState {
         else {
             return false;
         };
+        // "Raid — If you attacked this turn, you may have ..." (Protean
+        // Raider).
+        if let Some(c) = way.cond
+            && !self.condition_now(self.pool.condition(c), controller, obj)
+        {
+            return false;
+        }
         // "any creature on the battlefield with mana value less than or
         // equal to the amount of mana spent to cast this creature"
         // (Mockingbird): the count as it enters.
@@ -20684,14 +20691,22 @@ impl GameState {
                     }
                 }
             }
-            Effect::SpellEntersWith { what, count } => {
+            Effect::SpellEntersWith { what, count, kind } => {
                 let n = self.eval_num(*count, ctx);
                 if n > 0 {
                     for t in self.recipients(ctx, *what) {
                         if let Target::Object(id) = t
                             && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
                         {
-                            self.spell_counters.push((id, n));
+                            if *kind == CounterKind::PlusOnePlusOne {
+                                self.spell_counters.push((id, n));
+                            } else {
+                                // "That planeswalker enters with an
+                                // additional loyalty counter on it." (Dark
+                                // Intimations): taken up as the spell's
+                                // permanent enters (`put_onto_battlefield_with`).
+                                self.copy_counters.push((id, *kind, n));
+                            }
                         }
                     }
                 }
@@ -23478,6 +23493,13 @@ impl GameState {
                     }
                 }
             }
+            Effect::IfYouDoOr(cond, inner) => {
+                if ctx.did || self.if_condition_holds(ctx, *cond) {
+                    for e in inner {
+                        self.apply_effect(ctx, e);
+                    }
+                }
+            }
             // CR 603.12: the reflexive ability triggers now and goes on the
             // stack the next time a player would receive priority.
             Effect::Reflexive(ability) => {
@@ -24301,7 +24323,17 @@ impl GameState {
                         super::replace::Enter {
                             tapped: *tapped,
                             counters: counters.filter(|_| with),
-                            more: *more,
+                            // With `if_creature`, "and an additional
+                            // loyalty counter on it if it's a planeswalker"
+                            // (Semester's End): only on a planeswalker card.
+                            more: more.filter(|_| {
+                                !*if_creature
+                                    || self
+                                        .pool
+                                        .get(o.def)
+                                        .types
+                                        .contains(crate::card::CardType::Planeswalker)
+                            }),
                             ..super::replace::Enter::default()
                         },
                     );
@@ -25818,6 +25850,20 @@ impl GameState {
                 }
             }
             Effect::Fabricate { count, token } => self.fabricate(ctx, *count, *token),
+            // "this creature enters with a +1/+1 counter on it" in an "as
+            // this enters" ability: taken up by `Replacement::EnterDoing`
+            // for the entering object; nothing for one already entered.
+            Effect::EntersWith { kind, count } => {
+                let n = self.eval_num(*count, ctx);
+                if n > 0
+                    && self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone != Zone::Battlefield)
+                {
+                    self.copy_counters.push((ctx.source, *kind, n));
+                }
+            }
             Effect::BecomeRenowned => {
                 // CR 702.112b: only a permanent; one that has left the
                 // battlefield doesn't become renowned.

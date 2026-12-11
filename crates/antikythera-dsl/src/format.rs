@@ -3560,9 +3560,20 @@ impl Fmt {
                 }
             }
             Effect::NextSpellUncounterable => "next spell can't be countered".to_string(),
-            Effect::SpellEntersWith { count, .. } => format!(
-                "that spell enters with {} additional +1/+1 counters",
-                num(*count)
+            Effect::SpellEntersWith { count, kind, .. } => format!(
+                "that spell enters with {} additional {} counters",
+                num(*count),
+                kind.name()
+            ),
+            Effect::EntersWith { kind, count } => format!(
+                "enters with {} {} {}",
+                num(*count),
+                kind.name(),
+                if *count == Num::N(1) {
+                    "counter"
+                } else {
+                    "counters"
+                }
             ),
             Effect::SpellGains { keywords: ks, what } => format!(
                 "{} {}",
@@ -5767,6 +5778,9 @@ impl Fmt {
                 self.line(inner, t)
             ),
             Effect::IfYouDo(inner) => format!("if you do, {}", self.line(inner, t)),
+            Effect::IfYouDoOr(c, inner) => {
+                format!("if you do or {}, {}", static_cond(c), self.line(inner, t))
+            }
             Effect::Otherwise(inner) => format!("otherwise, {}", self.line(inner, t)),
             Effect::IfThisWay(c, inner) => {
                 format!("if {}, {}", this_way_cond(c), self.line(inner, t))
@@ -7787,12 +7801,17 @@ fn outcome(o: &Outcome) -> String {
         | Outcome::EnterDevour { .. }
         | Outcome::EnterAmplify(_)
         | Outcome::EnterExileGraveyard { .. }
+        | Outcome::EnterDoing
+        | Outcome::EnterUnderOpponent
         | Outcome::EnterTribute(_)
         | Outcome::EnterReadAhead => {
             unreachable!("an AST ability of its own")
         }
         Outcome::EnterTapped => "tapped".to_string(),
         Outcome::EnterTappedAttacking => "tapped and attacking".to_string(),
+        Outcome::EnterAsCopy { attached: false } => "copy of this".to_string(),
+        Outcome::EnterAsCopy { attached: true } => "copy of attached".to_string(),
+        Outcome::EnterUnderYou => "under your control".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),
         Outcome::EnterWithCounters { kind, n } => {
@@ -12667,6 +12686,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::CumulativeUpkeepDo(effects) => {
             body(out, indent, "cumulative upkeep", effects, &[], groups);
         }
+        Ability::EntersUnderOpponent => {
+            let _ = writeln!(out, "{indent}enters under control of chosen opponent");
+        }
+        Ability::AsEntersDo { cond, effects } => {
+            let head = match cond {
+                Some(c) => format!("as this enters if {}", static_cond(c)),
+                None => "as this enters".to_string(),
+            };
+            body(out, indent, &head, effects, &[], groups);
+        }
         Ability::EquipOr {
             mana,
             other,
@@ -13356,6 +13385,10 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
             };
             let _ = writeln!(out, "{indent}{text}");
+        }
+        Ability::EntersAsCopyIf(f, way, c) => {
+            let _ = write!(out, "{indent}if {}, ", static_cond(c));
+            self::ability(out, &Ability::EntersAsCopy(f.clone(), *way), "", groups);
         }
         Ability::EntersAsCopy(f, way) => {
             let _ = writeln!(

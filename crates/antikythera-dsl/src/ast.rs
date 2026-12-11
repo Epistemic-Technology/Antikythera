@@ -3083,6 +3083,11 @@ pub enum Ability {
     /// `... of land card in graveyard` "any land card in a graveyard"
     /// (Echoing Deeps).
     EntersAsCopy(Filter, antikythera_core::card::EntersCopy),
+    /// `if attacked this turn, enters as copy of creature`: "If you
+    /// attacked this turn, you may have this creature enter as a copy of
+    /// any creature on the battlefield." (Protean Raider): offered only
+    /// while the condition holds as it enters (`EntersCopy::cond`).
+    EntersAsCopyIf(Filter, antikythera_core::card::EntersCopy, StaticCond),
     /// `as this enters choose color`: "As this land enters, choose a
     /// color." (CR 614.12). `as it enters choose color except blue` is
     /// printed on the line before: "This land enters tapped. As it
@@ -3460,6 +3465,19 @@ pub enum Ability {
     /// upkeep—An opponent gains 1 life." (CR 702.24a, Wall of Shards): an
     /// upkeep cost that is an effect, done once for each age counter.
     CumulativeUpkeepDo(Vec<Sentence>),
+    /// `as this enters: mill 4`, `as this enters if kicked: mill 4`: "As
+    /// this creature enters, [if it was kicked,] mill four cards." (CR
+    /// 614.1c, 614.12): effects done as the permanent enters, however it
+    /// enters; `enters with 1 +1/+1 counter` among them
+    /// (`Effect::EntersWith`) adds to what it enters with.
+    AsEntersDo {
+        cond: Option<StaticCond>,
+        effects: Vec<Sentence>,
+    },
+    /// `enters under control of chosen opponent`: "This enchantment
+    /// enters under the control of an opponent of your choice." (Captive
+    /// Audience; CR 614.1c).
+    EntersUnderOpponent,
     /// `enters tapped unless you control planeswalker`: "This land enters
     /// tapped unless you control a planeswalker." (CR 614.1d)
     EntersTappedUnless(StaticCond),
@@ -8329,6 +8347,15 @@ pub enum Effect {
     SpellEntersWith {
         what: Recipient,
         count: Num,
+        /// `that spell enters with 1 additional loyalty counter`: "That
+        /// planeswalker enters with an additional loyalty counter on it."
+        kind: CounterKind,
+    },
+    /// `enters with 1 +1/+1 counter` in an `as this enters:` body: "this
+    /// creature enters with a +1/+1 counter on it" (`Ability::AsEntersDo`).
+    EntersWith {
+        kind: CounterKind,
+        count: Num,
     },
     /// `spells artifact cost {1} less this turn`: "Artifact spells you
     /// cast this turn cost {1} less to cast."; `spells black or red cost
@@ -9568,6 +9595,10 @@ pub enum Effect {
     },
     /// `if you do, ...`: only if the optional action before happened.
     IfYouDo(Vec<Sentence>),
+    /// `if you do or you control Dragon, ...`: "If you do or if you
+    /// control a Dragon, ..." (Dragon's Disciple): if the optional action
+    /// before happened, or the condition holds.
+    IfYouDoOr(StaticCond, Vec<Sentence>),
     /// `otherwise, ...`: only if the conditional sentence just before (`if
     /// <condition>, ...`, `if you win, ...`) didn't happen (CR 608.2c).
     Otherwise(Vec<Sentence>),

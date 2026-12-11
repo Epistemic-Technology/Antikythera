@@ -1856,8 +1856,13 @@ impl Decompiler<'_> {
                 what: r(*what),
                 keywords: keywords(*k),
             },
-            CoreEffect::SpellEntersWith { what, count } => Effect::SpellEntersWith {
+            CoreEffect::SpellEntersWith { what, count, kind } => Effect::SpellEntersWith {
                 what: r(*what),
+                count: *count,
+                kind: *kind,
+            },
+            CoreEffect::EntersWith { kind, count } => Effect::EntersWith {
+                kind: *kind,
                 count: *count,
             },
             CoreEffect::SpellsThisTurn {
@@ -2622,6 +2627,10 @@ impl Decompiler<'_> {
                 crate::ast::IfWording::Lead,
             ),
             CoreEffect::IfYouDo(inner) => Effect::IfYouDo(self.sentences(inner)),
+            CoreEffect::IfYouDoOr(c, inner) => Effect::IfYouDoOr(
+                self.static_cond(self.pool.condition(*c)),
+                self.sentences(inner),
+            ),
             CoreEffect::Otherwise(inner) => Effect::Otherwise(self.sentences(inner)),
             CoreEffect::Reflexive(ability) => {
                 let AbilityDef::Triggered(t) = self.pool.ability(*ability) else {
@@ -5009,6 +5018,19 @@ impl Decompiler<'_> {
                     more: None,
                 },
             },
+            AbilityDef::Replacement(ReplacementAbility {
+                replacement: antikythera_core::card::Replacement::EnterUnderOpponent,
+                ..
+            }) => Ability::EntersUnderOpponent,
+            AbilityDef::Replacement(ReplacementAbility {
+                replacement: antikythera_core::card::Replacement::EnterDoing,
+                then,
+                condition,
+                ..
+            }) => Ability::AsEntersDo {
+                cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
+                effects: self.sentences(then),
+            },
             AbilityDef::Replacement(r) => Ability::Replacement(self.replacement(r)),
             AbilityDef::Static(s) => Ability::Static {
                 filter: self.filter(&s.affected),
@@ -5019,7 +5041,14 @@ impl Decompiler<'_> {
                 instead: false,
                 otherwise: Vec::new(),
             },
-            AbilityDef::EntersAsCopy(f, way) => Ability::EntersAsCopy(self.filter(f), *way),
+            AbilityDef::EntersAsCopy(f, way) => match way.cond {
+                Some(c) => Ability::EntersAsCopyIf(
+                    self.filter(f),
+                    antikythera_core::card::EntersCopy { cond: None, ..*way },
+                    self.static_cond(self.pool.condition(c)),
+                ),
+                None => Ability::EntersAsCopy(self.filter(f), *way),
+            },
             AbilityDef::AsEntersChoose(k) => Ability::AsEntersChoose {
                 kind: self.choice_kind(*k),
                 joined: false,

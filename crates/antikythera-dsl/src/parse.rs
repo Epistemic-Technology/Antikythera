@@ -5389,6 +5389,32 @@ impl P {
                     _ => Mechanic::Toxic(n),
                 }))
             }
+            // `enters under control of chosen opponent` (Captive Audience).
+            "enters"
+                if self.at_words(&["enters", "under", "control", "of", "chosen", "opponent"]) =>
+            {
+                self.pos += 6;
+                self.end_stmt()?;
+                Ok(Ability::EntersUnderOpponent)
+            }
+            // `as this enters: mill 4`, `as this enters if kicked: mill 4`
+            // (CR 614.1c): effects done as it enters.
+            "as" if self.at_words(&["as", "this", "enters"])
+                && (self.peek_at(3) == Some(&Tok::Colon)
+                    || self.word_at(3).as_deref() == Some("if")) =>
+            {
+                self.pos += 3;
+                let cond = if self.eat_word("if") {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
+                let effects = self.effects_body()?;
+                if !self.targets.is_empty() {
+                    return self.fail("`as this enters:` takes no targets");
+                }
+                Ok(Ability::AsEntersDo { cond, effects })
+            }
             // `as this enters exile up to x creature card from your
             // graveyard 3 counters each` (Mimeoplasm, Revered One).
             "as" if self.at_words(&["as", "this", "enters", "exile", "up", "to", "x"]) => {
@@ -6573,6 +6599,7 @@ impl P {
                         graveyard,
                         exile_copied,
                         counters,
+                        cond: None,
                     },
                 ))
             }
@@ -6647,6 +6674,16 @@ impl P {
                 self.pos += 1;
                 let cond = self.static_cond()?;
                 self.expect(&Tok::Comma)?;
+                // `if attacked this turn, enters as copy of creature`
+                // (Protean Raider).
+                if self.at_words(&["enters", "as", "copy"])
+                    || self.at_words(&["enters", "tapped", "as", "copy"])
+                {
+                    return match self.ability()? {
+                        Ability::EntersAsCopy(f, way) => Ok(Ability::EntersAsCopyIf(f, way, cond)),
+                        _ => self.fail("expected `enters as copy of`"),
+                    };
+                }
                 if self.at_words(&["this", "spell", "can't", "be", "countered"]) {
                     self.pos += 5;
                     let unpreventable =
@@ -13592,6 +13629,16 @@ impl P {
         }
         // "if you do, ...": after an optional action.
         // `if they do`: the same, after "unless its controller pays".
+        // `if you do or you control Dragon, ...` (Dragon's Disciple).
+        if self.at_words(&["if", "you", "do", "or"]) {
+            self.pos += 4;
+            let cond = self.static_cond()?;
+            self.expect(&Tok::Comma)?;
+            let saved = self.subject.take();
+            let s = self.sentence()?;
+            self.subject = saved;
+            return Ok(Effect::IfYouDoOr(cond, vec![s]));
+        }
         if self.at_words(&["if", "you", "do"]) || self.at_words(&["if", "they", "do"]) {
             self.pos += 3;
             if self.peek() == Some(&Tok::Comma) {
@@ -21448,8 +21495,9 @@ impl P {
                 self.pos += 3;
                 let count = self.num()?;
                 self.expect_word("additional")?;
-                if self.counter_kind()? != CounterKind::PlusOnePlusOne {
-                    return self.fail("`that spell enters with` takes +1/+1 counters");
+                let kind = self.counter_kind()?;
+                if !matches!(kind, CounterKind::PlusOnePlusOne | CounterKind::Loyalty) {
+                    return self.fail("`that spell enters with` takes +1/+1 or loyalty counters");
                 }
                 if !self.eat_word("counters") {
                     self.eat_word("counter");
@@ -21457,7 +21505,16 @@ impl P {
                 Ok(Effect::SpellEntersWith {
                     what: Recipient::TriggeringObject,
                     count,
+                    kind,
                 })
+            }
+            // `enters with 1 +1/+1 counter` in an `as this enters:` body:
+            // "this creature enters with a +1/+1 counter on it".
+            "enters" if self.at_word("with") => {
+                self.pos += 1;
+                let count = self.num()?;
+                let kind = self.counter_kind()?;
+                Ok(Effect::EntersWith { kind, count })
             }
             // "The next Giant spell you cast this turn costs {2} less to
             // cast.", "... costs {X} less to cast, where X is the number of
@@ -33894,6 +33951,15 @@ impl P {
                 Outcome::SkipDraw
             }
             "tapped" if self.eat_words(&["and", "attacking"]) => Outcome::EnterTappedAttacking,
+            // `replace creature you control enter: copy of this` (Essence of
+            // the Wild), `copy of attached` (Infinite Reflection).
+            "copy" if self.eat_words(&["of", "this"]) => Outcome::EnterAsCopy { attached: false },
+            // `this turn, replace creature your opponents control enter:
+            // under your control` (Gather Specimens).
+            "under" if self.eat_words(&["your", "control"]) => Outcome::EnterUnderYou,
+            "copy" if self.eat_words(&["of", "attached"]) => {
+                Outcome::EnterAsCopy { attached: true }
+            }
             "tapped" => Outcome::EnterTapped,
             "untapped" => Outcome::EnterUntapped,
             // `replace other Spider you control enter: riot`: "Other
