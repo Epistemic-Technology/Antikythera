@@ -540,6 +540,11 @@ pub enum AmongCost {
     Paid,
     /// "by discarding a card rather than paying its mana cost".
     Discard,
+    /// "You may play that card without paying its mana cost." (Djinn of
+    /// Wishes): `Free`, and a land is played (CR 305.1: on the
+    /// controller's own turn, with a land play left; timing is otherwise
+    /// ignored).
+    PlayFree,
 }
 
 /// Which of the copies `Effect::CastCopy` made may be cast (CR 707.12),
@@ -2107,6 +2112,8 @@ pub enum ColorCount {
     Colored,
     /// "that's exactly two colors".
     TwoColors,
+    /// "spells with exactly three colors" (Meeting of the Five).
+    ThreeColors,
 }
 
 impl ObjFilter {
@@ -2449,6 +2456,7 @@ impl ObjFilter {
                 ColorCount::Multicolored => n >= 2,
                 ColorCount::Colored => n >= 1,
                 ColorCount::TwoColors => n == 2,
+                ColorCount::ThreeColors => n == 3,
             };
             if !ok {
                 return false;
@@ -7261,6 +7269,10 @@ pub enum Effect {
     /// hand without paying its mana cost (`Choice::CastFree`); the next
     /// such spell uses it up, however it is cast.
     NextSpellFree(ObjFilter),
+    /// "Until end of turn, you may cast spells from your hand without
+    /// paying their mana costs." (Chandra, Flame's Catalyst; CR 118.9): as
+    /// `NextSpellFree`, but not used up until the turn ends.
+    SpellsFreeThisTurn(ObjFilter),
     /// "The next spell you cast this turn can't be countered" (CR 101.2):
     /// the controller's next spell this turn is uncounterable.
     NextSpellUncounterable,
@@ -7306,7 +7318,8 @@ pub enum Effect {
     },
     /// "You may play an additional land this turn." (CR 305.2): the
     /// controller may play `n` more lands this turn ("up to two additional
-    /// lands").
+    /// lands"); `EXTRA_LANDS_X`: "You may play X additional lands this
+    /// turn." (Nahiri's Lithoforming), X of the resolving spell.
     ExtraLandPlays(u32),
     /// "Face-down spells you cast this turn cost {1} less to cast." (CR
     /// 601.2f): the controller's face-down spells (CR 702.37c) this turn.
@@ -7589,6 +7602,20 @@ pub enum Effect {
         keep: u8,
         legendary_creature: bool,
         library: bool,
+    },
+    /// "Reveal a multicolored card you own from outside the game and put
+    /// it into your hand." (CR 400.11a; Glittering Wish): the controller
+    /// chooses one card of their sideboard matching `filter` (any card
+    /// without one; "named Legion Angel" read from the source); with
+    /// `exile`, "or choose a face-up Eldrazi card you own in exile", one of
+    /// those may be chosen instead (Coax from the Blind Eternities); with
+    /// `top`, "put a card you own from outside the game on top of your
+    /// library" (The Raven's Warning), it goes there instead of the hand.
+    /// Nothing happens when no card fits.
+    WishCard {
+        filter: Option<Box<ObjFilter>>,
+        exile: bool,
+        top: bool,
     },
     /// "Each land you control becomes that type until end of turn": the
     /// color, creature type, or basic land type chosen earlier in the
@@ -8528,6 +8555,12 @@ pub enum Effect {
         owner: bool,
         #[serde(default)]
         more_opponents: bool,
+        /// "You may cast red spells from among them this turn" (Chandra,
+        /// Dressed to Kill): only the cards matching it, judged by their
+        /// printed characteristics as the effect resolves, get the
+        /// permission.
+        #[serde(default)]
+        spells: Option<Box<ObjFilter>>,
     },
     /// "Reveal cards from the top of your library until you reveal a land
     /// card" (CR 701.20): the recipient player reveals from the top until a
@@ -9633,6 +9666,7 @@ impl Effect {
                 | Effect::Choose(_)
                 | Effect::ChooseKept(_)
                 | Effect::FromOutside { .. }
+                | Effect::WishCard { .. }
                 | Effect::IfThisWay { .. }
                 | Effect::IfExcessDamage(_)
                 | Effect::FixAmount { .. }
@@ -10901,6 +10935,11 @@ pub struct TopPlayMore {
     /// (`GameState::top_counter_spells`).
     #[serde(default)]
     pub counter: bool,
+    /// "You may play historic lands and cast historic spells from the top
+    /// of your library." (Crystal Skull, Isu Spyglass): the lands too
+    /// must match the spells' filter.
+    #[serde(default)]
+    pub lands_filtered: bool,
 }
 
 /// A permission to play from the top of the library given until end of
@@ -13445,6 +13484,10 @@ pub struct UnlessCost {
 /// are chosen (CR 601.2h), which may only be those it can pay for.
 pub const EVIDENCE_TARGETS: u32 = u32::MAX;
 
+/// `Effect::ExtraLandPlays` with X lands: "You may play X additional
+/// lands this turn." (Nahiri's Lithoforming).
+pub const EXTRA_LANDS_X: u32 = u32::MAX;
+
 /// A behold cost (CR 701.69a): `n` objects matching `filter`, each a
 /// permanent the payer controls or a card revealed from their hand; with
 /// `exile`, "behold a Kithkin and exile it", they are exiled, linked to
@@ -14364,6 +14407,11 @@ pub struct SpellGrant {
 pub struct SelfCost {
     pub per: u32,
     pub times: Num,
+    /// "This effect can't reduce the amount of mana this spell costs by
+    /// more than {5}." (Valiant Changeling): the most generic mana it
+    /// takes off; 0: no cap.
+    #[serde(default)]
+    pub max: u32,
 }
 
 /// One mode of a "choose one" spell (CR 700.2).
@@ -15351,6 +15399,14 @@ pub struct CardDef {
     /// (`StaticCondition::OptionalCostPaid`).
     #[serde(default)]
     pub optional_cost: Option<Box<Cost>>,
+    /// "As an additional cost to cast this spell, you may exile any number
+    /// of white cards from your hand. This spell costs {2} less to cast
+    /// for each card exiled this way." (the Kamigawa Marches, CR 601.2b,
+    /// 601.2f): the cards matching the filter, chosen one at a time as the
+    /// spell is cast (before X), each taking `less` generic mana off its
+    /// total cost; they are exiled as the costs are paid.
+    #[serde(default)]
+    pub hand_exile_less: Option<Box<(ObjFilter, u8)>>,
     /// Ripple N (CR 702.60): as it is cast, its caster may reveal the top
     /// N cards of their library and cast those with the same name free.
     /// 0: none.
@@ -18841,6 +18897,7 @@ impl Builder {
             links_exile: false,
             teamwork: 0,
             optional_cost: None,
+            hand_exile_less: None,
             ripple: 0,
             splice: None,
             splice_instant_sorcery: false,
@@ -19415,6 +19472,14 @@ impl Builder {
     #[must_use]
     pub fn teamwork(mut self, n: u8) -> Self {
         self.0.teamwork = n;
+        self
+    }
+
+    /// "you may exile any number of white cards from your hand. This
+    /// spell costs {2} less to cast for each card exiled this way."
+    #[must_use]
+    pub fn hand_exile_less(mut self, filter: ObjFilter, less: u8) -> Self {
+        self.0.hand_exile_less = Some(Box::new((filter, less)));
         self
     }
 

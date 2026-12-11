@@ -941,10 +941,16 @@ impl Compiler<'_> {
         }
         for a in &card.abilities {
             match unlabeled(a) {
-                Ability::SelfCost { per, times, colors } => {
+                Ability::SelfCost {
+                    per,
+                    times,
+                    colors,
+                    max,
+                } => {
                     b = b.self_cost(antikythera_core::card::SelfCost {
                         per: *per,
                         times: *times,
+                        max: *max,
                     });
                     if !colors.is_empty() {
                         if less_colors {
@@ -1188,7 +1194,7 @@ impl Compiler<'_> {
                     let cond = self.pool.intern_condition(c);
                     b = b.modes_if(antikythera_core::card::ModesIf { cond, must: !*may });
                 }
-                Ability::Mechanic(Mechanic::Escape(cost, n)) => {
+                Ability::Mechanic(Mechanic::Escape(cost, n, _)) => {
                     b = b.escape(cost.clone(), *n);
                 }
                 Ability::Mechanic(Mechanic::Modular(n)) => {
@@ -1281,6 +1287,7 @@ impl Compiler<'_> {
                         .morph_less(antikythera_core::card::SelfCost {
                             per: 1,
                             times: *times,
+                            max: 0,
                         });
                 }
                 Ability::Mechanic(Mechanic::Dash(cost)) => {
@@ -1550,6 +1557,7 @@ impl Compiler<'_> {
                     b = b.self_cost(antikythera_core::card::SelfCost {
                         per: 1,
                         times: Num::Count(i),
+                        max: 0,
                     });
                 }
                 _ => {}
@@ -1616,6 +1624,10 @@ impl Compiler<'_> {
             // "you may behold a Dragon": an optional additional cost, the
             // other of two costs being nothing (CR 601.2b).
             b = b.additional_or(CoreCost::default());
+        }
+        if let Some((f, n)) = &card.hand_exile_less {
+            let f = self.filter(f);
+            b = b.hand_exile_less(f, *n);
         }
         if let Some(cost) = &card.optional_cost {
             let mut c = self.cost(cost);
@@ -4537,7 +4549,7 @@ impl Compiler<'_> {
             A::CreaturesEnteredThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::CreatureEntered, TurnWho::You))
             }
-            A::DiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
+            A::DiscardedThisTurn | A::CycledOrDiscardedThisTurn => C::Happened(TurnCount::of(TurnEvent::Discarded, TurnWho::You)),
             A::Tally(t) => {
                 if *t == crate::ast::Tally::OpponentExcessDamaged {
                     self.pool
@@ -6371,6 +6383,9 @@ impl Compiler<'_> {
                 let f = self.filter(f);
                 out.push(CoreEffect::NextSpellFree(f));
             }
+            Effect::SpellsFreeThisTurn => {
+                out.push(CoreEffect::SpellsFreeThisTurn(ObjFilter::default()));
+            }
             Effect::NextSpellFlash { filter, .. } => {
                 let spells = self.filter(filter);
                 out.push(CoreEffect::SpellsThisTurn {
@@ -7623,6 +7638,14 @@ impl Compiler<'_> {
                 legendary_creature: *legendary_creature,
                 library: *library,
             }),
+            Effect::WishCard { filter, exile, top } => {
+                let filter = filter.as_ref().map(|f| Box::new(self.filter(f)));
+                out.push(CoreEffect::WishCard {
+                    filter,
+                    exile: *exile,
+                    top: *top,
+                });
+            }
             Effect::ChooseKept(kind) | Effect::ChooseSecretly(kind) => {
                 let kind = self.choice_kind(kind);
                 out.push(CoreEffect::ChooseKept(kind));
@@ -8086,6 +8109,9 @@ impl Compiler<'_> {
                     // (CR 608.2c): the optional action wasn't taken.
                     Some(
                         CoreEffect::IfCondition(..)
+                            // "If this spell was kicked, ... Otherwise, ..."
+                            // (Sheoldred's Restoration).
+                            | CoreEffect::IfKicked(..)
                             | CoreEffect::IfTarget { .. }
                             | CoreEffect::IfAny { .. }
                             | CoreEffect::Clash { .. }
@@ -8109,6 +8135,22 @@ impl Compiler<'_> {
                 // creature isn't saddled. Otherwise, each opponent loses
                 // that much life." (Caustic Bronco): "that much" is the
                 // amount of the sentence before, not the event's.
+                // "If this spell was kicked, you gain life equal to that
+                // card's mana value. Otherwise, you lose that much life."
+                // (Sheoldred's Restoration) likewise.
+                if let Some(CoreEffect::IfKicked(then)) = out.last()
+                    && let [CoreEffect::GainLife { amount, .. }] = then.as_slice()
+                {
+                    for e in &mut effects {
+                        if let CoreEffect::LoseLife {
+                            amount: a @ Num::ThatMuch,
+                            ..
+                        } = e
+                        {
+                            *a = *amount;
+                        }
+                    }
+                }
                 if let Some(CoreEffect::IfCondition(_, then)) = out.last()
                     && let [CoreEffect::LoseLife { amount, .. }] = then.as_slice()
                 {
@@ -8967,6 +9009,7 @@ impl Compiler<'_> {
                 rider: core_rider(rider.as_ref()),
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
+                spells: None,
             }),
             Effect::MayCastExiled {
                 free,
@@ -8975,6 +9018,7 @@ impl Compiler<'_> {
                 owner,
                 rider,
                 lesser,
+                spells,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
@@ -8989,6 +9033,7 @@ impl Compiler<'_> {
                 rider: core_rider(rider.as_ref()),
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
+                spells: spells.as_ref().map(|f| Box::new(self.filter(f))),
             }),
             Effect::MayPlayTarget {
                 what,
@@ -9007,6 +9052,7 @@ impl Compiler<'_> {
                 rider: core_rider(rider.as_ref()),
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
+                spells: None,
             }),
             Effect::RevealUntil { who, filter, .. } => {
                 self.reveal_who = *who;
@@ -12966,6 +13012,7 @@ impl Compiler<'_> {
                         flash: more.flash,
                         life: more.life,
                         counter: more.counter,
+                        lands_filtered: more.lands_filtered,
                     },
                 }
             }

@@ -1626,6 +1626,7 @@ impl P {
             additional: None,
             additional_or: None,
             optional_cost: None,
+            hand_exile_less: None,
             alt_cost: None,
             flash_if: None,
             flash_if_may: false,
@@ -1819,6 +1820,21 @@ impl P {
                         return self.fail("`additional cost or` follows an `additional cost`");
                     }
                     card.additional_or = Some(self.cost()?);
+                } else if self.eat_words(&["may", "exile", "any", "number"]) {
+                    // `additional cost may exile any number white cards
+                    // from hand less {2} each` (the Kamigawa Marches).
+                    let f = self.filter()?;
+                    self.expect_words(&["cards", "from", "hand", "less"])?;
+                    let n = match self.peek() {
+                        Some(Tok::Sym(s)) => s.parse::<u8>().ok().filter(|n| *n > 0),
+                        _ => None,
+                    };
+                    let Some(n) = n else {
+                        return self.fail("`less {N} each` takes generic mana");
+                    };
+                    self.pos += 1;
+                    self.expect_word("each")?;
+                    card.hand_exile_less = Some((f, n));
                 } else if !self.at_words(&["may", "behold"])
                     && !self.at_words(&["may", "reveal"])
                     && !self.at_words(&["may", "sacrifice", "any"])
@@ -3236,6 +3252,12 @@ impl P {
             more.wording = TopWording::TopCard;
             (true, Some(Filter::default()))
         } else {
+            // `filtered lands and spells historic`: "play historic lands
+            // and cast historic spells" (Crystal Skull, Isu Spyglass).
+            more.lands_filtered = self.at_words(&["filtered", "lands", "and", "spells"]);
+            if more.lands_filtered {
+                self.pos += 1;
+            }
             let lands = self.eat_word("lands");
             let spells = if (!lands || self.eat_word("and")) && self.eat_word("spells") {
                 if at_end(self) {
@@ -3250,6 +3272,9 @@ impl P {
         };
         if !lands && spells.is_none() {
             return self.fail("expected `lands`, `spells`, `cards`, or `card`".to_string());
+        }
+        if more.lands_filtered && spells.as_ref().is_none_or(|f| *f == Filter::default()) {
+            return self.fail("`filtered lands and spells` takes a filter after `spells`");
         }
         loop {
             if self.eat_words(&["as", "though", "flash"]) {
@@ -4591,8 +4616,28 @@ impl P {
                 }
                 self.expect_word("less")?;
                 let times = self.num()?;
+                // `max {5}`: "This effect can't reduce the amount of mana this
+                // spell costs by more than {5}." (Valiant Changeling).
+                let max = if self.eat_word("max") {
+                    let n = match self.peek() {
+                        Some(Tok::Sym(s)) => s.parse::<u32>().ok().filter(|n| *n > 0),
+                        _ => None,
+                    };
+                    let Some(n) = n else {
+                        return self.fail("`max {N}` takes generic mana");
+                    };
+                    self.pos += 1;
+                    n
+                } else {
+                    0
+                };
                 self.end_stmt()?;
-                Ok(Ability::SelfCost { per, times, colors })
+                Ok(Ability::SelfCost {
+                    per,
+                    times,
+                    colors,
+                    max,
+                })
             }
             // CR 702.14a: `landwalk snow Forest` ("Snow forestwalk").
             "landwalk" => {
@@ -5172,8 +5217,9 @@ impl P {
                 let c = self.mana_cost()?;
                 self.expect_word("exile")?;
                 let n = self.number()?;
+                let worded = self.eat_word("worded");
                 self.end_stmt()?;
-                Ok(Ability::Mechanic(Mechanic::Escape(c, n)))
+                Ok(Ability::Mechanic(Mechanic::Escape(c, n, worded)))
             }
             "provoke" => {
                 self.pos += 1;
@@ -13096,6 +13142,12 @@ impl P {
             *no_also = true;
             return Ok(e);
         }
+        // `may cast spells from hand free this turn`: "Until end of turn,
+        // you may cast spells from your hand without paying their mana
+        // costs." (Chandra, Flame's Catalyst).
+        if self.eat_words(&["may", "cast", "spells", "from", "hand", "free", "this", "turn"]) {
+            return Ok(Effect::SpellsFreeThisTurn);
+        }
         // `may cast cards exiled this way this turn free`, `may cast those
         // cards this turn free` (CR 601.3).
         if self.at_words(&["may", "cast", "cards", "exiled", "this", "way"])
@@ -13107,6 +13159,14 @@ impl P {
             || self.at_words(&["may", "play", "own", "and", "lesser", "cards", "exiled"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "them"])
             || self.at_words(&["may", "cast", "spells", "from", "among", "those", "cards"])
+            // `may cast red spells from among them this turn`.
+            || (self.at_words(&["may", "cast"])
+                && (3..9).any(|k| {
+                    self.word_at(k).as_deref() == Some("spells")
+                        && self.word_at(k + 1).as_deref() == Some("from")
+                        && self.word_at(k + 2).as_deref() == Some("among")
+                        && matches!(self.word_at(k + 3).as_deref(), Some("them" | "those"))
+                }))
         {
             self.pos += 1;
             return self.may_play(false);
@@ -13249,6 +13309,18 @@ impl P {
                 random: false,
                 rest: None,
                 attacking: false,
+            });
+        }
+        // `play free that card`: "You may play that card without paying
+        // its mana cost." (Djinn of Wishes; a land is played).
+        if self.eat_words(&["play", "free", "that", "card"]) {
+            return Ok(Effect::CastAmong {
+                words: crate::ast::AmongWords::ThatCard,
+                count: None,
+                filter: None,
+                mv: None,
+                below: false,
+                cost: antikythera_core::card::AmongCost::PlayFree,
             });
         }
         if self.eat_words(&["play", "free"]) {
@@ -18484,6 +18556,25 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per wording
     fn may_play(&mut self, owner: bool) -> R<Effect> {
         let cast = self.word()? == "cast";
+        // `may cast red spells from among them this turn`: a filter before
+        // `spells from among`.
+        let mut spells = None;
+        if cast
+            && !self.at_word("spells")
+            && (1..8).any(|k| {
+                self.word_at(k).as_deref() == Some("spells")
+                    && self.word_at(k + 1).as_deref() == Some("from")
+                    && self.word_at(k + 2).as_deref() == Some("among")
+            })
+        {
+            let at = self.pos;
+            let f = self.filter()?;
+            if self.at_words(&["spells", "from", "among"]) {
+                spells = Some(f);
+            } else {
+                self.pos = at;
+            }
+        }
         // `may play cards exiled this way next turn`, `owner may play cards
         // exiled this way joined remains`, `may cast those cards this turn
         // free` (CR 601.3).
@@ -18524,6 +18615,17 @@ impl P {
             };
             let free = self.eat_word("free");
             let rider = self.cast_rider()?;
+            if spells.is_some()
+                && (until != antikythera_core::card::PlayUntil::ThisTurn
+                    || !among
+                    || owner
+                    || joined
+                    || rider.is_some())
+            {
+                return self.fail(
+                    "`may cast <filter> spells from among them` takes `this turn` and no rider",
+                );
+            }
             return Ok(Effect::MayCastExiled {
                 those,
                 the_exiled,
@@ -18537,7 +18639,11 @@ impl P {
                 joined,
                 players: false,
                 rider,
+                spells,
             });
+        }
+        if spells.is_some() {
+            return self.fail("a filter before `spells from among` takes `them` or `those cards`");
         }
         // `may cast target Zombie creature card from your graveyard this
         // turn`.
@@ -19595,6 +19701,35 @@ impl P {
             }
             // `wish`, `wish reveal 2 keep 1`, `wish search legendary
             // creature reveal 4 keep 2`: cards from outside the game.
+            // `wish top`, `wish reveal multicolored card [or exile]`.
+            "wish" if self.at_word("top") => {
+                self.pos += 1;
+                Ok(Effect::WishCard {
+                    filter: None,
+                    exile: false,
+                    top: true,
+                })
+            }
+            "wish" if self.at_word("reveal") && !matches!(self.peek_at(1), Some(Tok::Num(_))) => {
+                self.pos += 1;
+                let mut filter = if self.eat_word("card") {
+                    Filter::default()
+                } else {
+                    let f = self.filter()?;
+                    self.expect_word("card")?;
+                    f
+                };
+                // "a card you own named Legion Angel".
+                if self.eat_words(&["named", "this"]) {
+                    filter.same = Some(SameRef::NamedThis);
+                }
+                let exile = self.eat_words(&["or", "exile"]);
+                Ok(Effect::WishCard {
+                    filter: Some(filter),
+                    exile,
+                    top: false,
+                })
+            }
             "wish" => {
                 let library = self.eat_word("search");
                 let legendary_creature = library && self.eat_words(&["legendary", "creature"]);
@@ -21239,10 +21374,12 @@ impl P {
             }
             "play"
                 if self.at_word("additional")
-                    || matches!(self.peek(), Some(Tok::Num(_)))
+                    || (matches!(self.peek(), Some(Tok::Num(_))) || self.at_word("x"))
                         && self.word_at(1).as_deref() == Some("additional") =>
             {
-                let n = if matches!(self.peek(), Some(Tok::Num(_))) {
+                let n = if self.eat_word("x") {
+                    antikythera_core::card::EXTRA_LANDS_X
+                } else if matches!(self.peek(), Some(Tok::Num(_))) {
                     self.number()?
                 } else {
                     1
@@ -23755,6 +23892,9 @@ impl P {
         }
         if self.eat_words(&["discarded", "this", "turn"]) {
             return Ok(CountExpr::DiscardedThisTurn);
+        }
+        if self.eat_words(&["cycled", "or", "discarded", "this", "turn"]) {
+            return Ok(CountExpr::CycledOrDiscardedThisTurn);
         }
         // `times descended this turn`, `lands entered this turn`, ...
         // (`Tally`); "creatures attacked" is only a condition, the count
@@ -28791,13 +28931,16 @@ impl P {
                         }
                     });
                 }
-                "multicolored" | "monocolored" | "colorless" | "colored" | "two-colored" => {
+                "multicolored" | "monocolored" | "colorless" | "colored" | "two-colored"
+                | "three-colored" => {
                     f.color_count = Some(match w.as_str() {
                         "multicolored" => ColorCount::Multicolored,
                         "monocolored" => ColorCount::Monocolored,
                         "colored" => ColorCount::Colored,
                         // "that's exactly two colors".
                         "two-colored" => ColorCount::TwoColors,
+                        // "with exactly three colors".
+                        "three-colored" => ColorCount::ThreeColors,
                         _ => ColorCount::Colorless,
                     });
                     self.pos += 1;

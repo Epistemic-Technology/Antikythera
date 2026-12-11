@@ -38,7 +38,7 @@ impl GameState {
         let sources = self.mana_sources_ref(p);
         let changers = self.cost_changers();
         let free_from_hand = (self.player_static_sources > 0 && self.may_cast_free(p))
-            || self.next_spell_free.iter().any(|(who, _)| *who == p);
+            || self.next_spell_free.iter().any(|(who, ..)| *who == p);
         for id in &ps.hand {
             let def = self.pool.get(self.objects[*id].def);
             // Abilities activated from the hand (cycling, CR 702.29) cost
@@ -5567,20 +5567,27 @@ impl GameState {
         let def = self.pool.get(o.def);
         let land = def.is_land();
         let chars = self.base_characteristics(o);
-        let fits = |lands: bool, spells: Option<&crate::card::ObjFilter>, src: Option<ObjId>| {
-            if land {
-                lands
-            } else {
+        let fits = |lands: bool,
+                    spells: Option<&crate::card::ObjFilter>,
+                    src: Option<ObjId>,
+                    lands_filtered: bool| {
+            let spell_fits = || {
                 // The mana value isn't a characteristic `matches` sees.
                 spells.is_some_and(|f| {
                     f.mana_value
                         .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                         && f.matches(card, p, &chars, src, Some(p))
                 })
+            };
+            if land {
+                // "play historic lands" (Crystal Skull, Isu Spyglass).
+                lands && (!lands_filtered || spell_fits())
+            } else {
+                spell_fits()
             }
         };
         for (who, g) in &self.top_grants {
-            if *who == p && fits(g.lands, g.spells.as_ref(), None) {
+            if *who == p && fits(g.lands, g.spells.as_ref(), None, false) {
                 out.push(TopPerm {
                     src: None,
                     once: false,
@@ -5616,7 +5623,7 @@ impl GameState {
                         std::borrow::Cow::Borrowed(f)
                     }
                 });
-                if fits(*lands, spells.as_deref(), Some(*src))
+                if fits(*lands, spells.as_deref(), Some(*src), more.lands_filtered)
                     && !(*once && self.activated_once.contains(&(*src, *a)))
                     && more
                         .condition
@@ -5692,7 +5699,7 @@ impl GameState {
         }
         let chars = self.base_characteristics(o);
         let mv = self.mana_value(o);
-        for (who, f) in &self.next_spell_free {
+        for (who, f, _) in &self.next_spell_free {
             if *who == p
                 && f.mana_value
                     .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
@@ -6069,9 +6076,13 @@ impl GameState {
             }
         }
         if let Some(sc) = &def.self_cost {
-            let n = sc
+            let mut n = sc
                 .per
                 .saturating_mul(self.eval_num_x(sc.times, id, p, chosen_x));
+            // "can't reduce ... by more than {5}" (Valiant Changeling).
+            if sc.max > 0 {
+                n = n.min(sc.max);
+            }
             d -= i32::try_from(n).unwrap_or(i32::MAX);
         }
         for src in changers {
@@ -10965,6 +10976,85 @@ impl GameState {
         }
     }
 
+    /// `Effect::WishCard` (CR 400.11a): one card of the controller's
+    /// sideboard matching `filter` (or, with `exile`, one of their face-up
+    /// exiled cards matching it), chosen by them, put into their hand (on
+    /// top of their library with `top`). Nothing when none fits.
+    #[cold]
+    #[inline(never)]
+    fn wish_card(
+        &mut self,
+        ctx: &mut EffectCtx,
+        filter: Option<&crate::card::ObjFilter>,
+        exile: bool,
+        top: bool,
+    ) {
+        let p = ctx.controller;
+        let f = filter.map(|f| self.chosen_filter_chain(f, ctx));
+        let source = ctx.source;
+        let fits = |id: ObjId, c: &crate::state::Characteristics| {
+            f.as_ref()
+                .is_none_or(|f| f.matches(id, p, c, Some(source), Some(p)))
+        };
+        // A sideboard card (its index there) or an exiled card.
+        let mut options: Vec<Choice> = Vec::new();
+        let mut picks: Vec<(usize, ObjId)> = Vec::new();
+        for (i, d) in self.player(p).sideboard.iter().enumerate() {
+            let c = self.printed(*d);
+            if fits(ObjId::default(), &c) {
+                options.push(Choice::Discard {
+                    card: ObjId::default(),
+                    def: *d,
+                });
+                picks.push((i, ObjId::default()));
+            }
+        }
+        if exile {
+            for id in &self.player(p).exile {
+                let o = &self.objects[*id];
+                if o.owner == p
+                    && !o.exiled_face_down()
+                    && fits(*id, &self.base_characteristics(o))
+                {
+                    options.push(Choice::Discard {
+                        card: *id,
+                        def: o.def,
+                    });
+                    picks.push((usize::MAX, *id));
+                }
+            }
+        }
+        if options.is_empty() {
+            ctx.did = false;
+            return;
+        }
+        let k = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(p, DecisionKind::ChooseCard, options)
+        };
+        let (side, id) = picks[k.min(picks.len() - 1)];
+        if side == usize::MAX {
+            self.move_object(id, Zone::Hand, false);
+            return;
+        }
+        let def = self.player_mut(p).sideboard.remove(side);
+        // Its object, if sideboard cards are objects (The Holodeck).
+        if side < self.player(p).outside.len() {
+            let gone = self.player_mut(p).outside.remove(side);
+            self.remove_from_game(gone);
+        }
+        // CR 701.20a: revealed as it comes in.
+        if top {
+            let id = self.new_object(def, p, Zone::Library);
+            self.player_mut(p).library.push(id);
+        } else {
+            let id = self.new_object(def, p, Zone::Hand);
+            self.player_mut(p).hand.push(id);
+            self.emit(Event::Revealed { obj: id, def });
+        }
+    }
+
     /// The modes of a modal spell being cast that have their targets
     /// (CR 601.2b).
     #[allow(clippy::too_many_lines)] // one filter per kind of modal head
@@ -14083,7 +14173,26 @@ impl GameState {
         if self.pool.targeted_life {
             life_cost += self.targets_life(spell, None);
         }
+        // "you may exile any number of white cards from your hand": the
+        // cards chosen as it was cast (CR 601.2b), still in the hand.
+        let hand_exiled: SmallVec<[ObjId; 4]> = if self.hand_exile_picks.is_empty() {
+            SmallVec::new()
+        } else {
+            let picked = self
+                .hand_exile_picks
+                .iter()
+                .filter(|(s, _)| *s == spell)
+                .map(|(_, c)| *c)
+                .collect();
+            self.hand_exile_picks.retain(|(s, _)| *s != spell);
+            picked
+        };
         self.pay_costs_recorded(spell, |s| {
+            for c in hand_exiled {
+                if s.player(caster).hand.contains(&c) {
+                    s.move_object(c, Zone::Exile, true);
+                }
+            }
             // "the number of creatures tapped this way".
             for c in tapped_paid {
                 s.note_tapped_for_cost(c);
@@ -14268,8 +14377,9 @@ impl GameState {
             && let Some(chars) = self.characteristics(spell)
         {
             let mv = self.mana_value(&self.objects[spell]);
-            self.next_spell_free.retain(|(who, f)| {
-                !(*who == caster
+            self.next_spell_free.retain(|(who, f, turn)| {
+                *turn
+                    || !(*who == caster
                     && f.mana_value
                         .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
                     && f.matches(spell, caster, &chars, None, Some(caster)))
@@ -17648,10 +17758,38 @@ impl GameState {
         }
         let p = ctx.controller;
         let alt = match cost {
-            AmongCost::Free => AltCast::Free,
+            AmongCost::Free | AmongCost::PlayFree => AltCast::Free,
             AmongCost::Paid => AltCast::None,
             AmongCost::Discard => AltCast::DiscardCost,
         };
+        // "You may play that card without paying its mana cost": a land is
+        // played (CR 305.1: on the controller's turn, with a land play
+        // left), from wherever it is.
+        if cost == AmongCost::PlayFree
+            && !exiled
+            && let Some(card) = ctx.created.filter(|id| {
+                self.objects.get(*id).is_some_and(|o| {
+                    matches!(o.zone, Zone::Library | Zone::Exile | Zone::Graveyard)
+                        && self.pool.get(o.def).is_land()
+                })
+            })
+        {
+            ctx.did = false;
+            if self.active_player == p && self.may_play_another_land(p) {
+                let k = self.choose_mid(
+                    p,
+                    DecisionKind::CastFromExile { card },
+                    vec![Choice::Accept, Choice::Decline],
+                );
+                if k == 0 {
+                    let from = self.objects[card].zone;
+                    let new = self.put_onto_battlefield(card, p);
+                    self.land_played(p, new, from);
+                    ctx.did = true;
+                }
+            }
+            return;
+        }
         let cap = mv.map(|n| self.eval_num(n, ctx));
         let source = ctx.source;
         // "the exiled cards"; also the milled ones ("target opponent mills
@@ -20464,7 +20602,12 @@ impl GameState {
             Effect::ExtraLandPlays(n) => {
                 // CR 305.2: additional land plays this turn.
                 let p = ctx.controller;
-                self.player_mut(p).extra_land_plays += *n;
+                let n = if *n == crate::card::EXTRA_LANDS_X {
+                    ctx.x
+                } else {
+                    *n
+                };
+                self.player_mut(p).extra_land_plays += n;
             }
             Effect::SpellGainsForever(keywords) => {
                 if let Some(id) = ctx.trigger_obj
@@ -20531,7 +20674,10 @@ impl GameState {
                 self.next_uncounterable |= 1 << ctx.controller.index().min(7);
             }
             Effect::NextSpellFree(f) => {
-                self.next_spell_free.push((ctx.controller, f.clone()));
+                self.next_spell_free.push((ctx.controller, f.clone(), false));
+            }
+            Effect::SpellsFreeThisTurn(f) => {
+                self.next_spell_free.push((ctx.controller, f.clone(), true));
             }
             Effect::NextSpellLess(n) => {
                 let i = ctx.controller.index().min(3);
@@ -22253,6 +22399,9 @@ impl GameState {
                 legendary_creature,
                 library,
             } => self.bring_from_outside(ctx, *reveal, *keep, *legendary_creature, *library),
+            Effect::WishCard { filter, exile, top } => {
+                self.wish_card(ctx, filter.as_deref(), *exile, *top);
+            }
             Effect::ChooseKept(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
@@ -22781,7 +22930,11 @@ impl GameState {
                 }
             }
             Effect::IfKicked(inner) => {
-                if self.was_kicked(ctx.source) {
+                // For an "Otherwise" after it (Sheoldred's Restoration), as
+                // `IfCondition`.
+                let kicked = self.was_kicked(ctx.source);
+                ctx.did = kicked;
+                if kicked {
                     for e in inner {
                         self.apply_effect(ctx, e);
                     }
@@ -24827,6 +24980,7 @@ impl GameState {
                 rider,
                 owner,
                 more_opponents,
+                spells,
             } => {
                 let you = ctx.controller;
                 // "You may cast target Zombie creature card from your
@@ -24864,6 +25018,15 @@ impl GameState {
                         .collect(),
                 };
                 for id in cards {
+                    // "You may cast red spells from among them": only
+                    // those (CR 601.3).
+                    if let Some(f) = spells.as_deref() {
+                        let o = &self.objects[id];
+                        let c = self.base_characteristics(o);
+                        if !f.matches(id, o.owner, &c, Some(ctx.source), Some(you)) {
+                            continue;
+                        }
+                    }
                     // "its owner may play it": each card's owner's (CR
                     // 108.3), "until the end of their next turn" theirs.
                     let p = if *owner { self.objects[id].owner } else { you };

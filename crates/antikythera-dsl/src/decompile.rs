@@ -220,6 +220,10 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         additional: (def.additional != CoreCost::default()).then(|| d.cost(&def.additional)),
         additional_or: def.additional_or.as_deref().map(|c| d.cost(c)),
         optional_cost: def.optional_cost.as_deref().map(|c| d.cost(c)),
+        hand_exile_less: def
+            .hand_exile_less
+            .as_deref()
+            .map(|(f, n)| (d.filter(f), *n)),
         alt_cost: def.alt_cost.as_deref().map(|a| {
             let mut cost = d.cost(&a.cost);
             cost.conditions = a
@@ -1845,6 +1849,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::NextSpellLess(n) => Effect::NextSpellLess(*n),
             CoreEffect::NextSpellFree(f) => Effect::NextSpellFree(self.filter(f)),
+            CoreEffect::SpellsFreeThisTurn(_) => Effect::SpellsFreeThisTurn,
             CoreEffect::NextSpellUncounterable => Effect::NextSpellUncounterable,
             CoreEffect::SpellGains { what, keywords: k } => Effect::SpellGains {
                 what: r(*what),
@@ -2490,6 +2495,11 @@ impl Decompiler<'_> {
             },
             CoreEffect::Choose(kind) => Effect::Choose(self.choice_kind(*kind)),
             CoreEffect::ChooseKept(kind) => Effect::ChooseKept(self.choice_kind(*kind)),
+            CoreEffect::WishCard { filter, exile, top } => Effect::WishCard {
+                filter: filter.as_deref().map(|f| self.filter(f)),
+                exile: *exile,
+                top: *top,
+            },
             CoreEffect::FromOutside {
                 reveal,
                 keep,
@@ -3204,6 +3214,7 @@ impl Decompiler<'_> {
                 joined: false,
                 players: false,
                 rider: None,
+                spells: None,
             },
             CoreEffect::MayPlayCard {
                 until,
@@ -3214,6 +3225,7 @@ impl Decompiler<'_> {
                 rider,
                 owner,
                 more_opponents,
+                ..
             } => Effect::MayPlayTarget {
                 what: r(*w),
                 until: *until,
@@ -4623,6 +4635,7 @@ impl Decompiler<'_> {
                     life: more.life,
                     counter: more.counter,
                     wording: crate::ast::TopWording::Split,
+                    lands_filtered: more.lands_filtered,
                 },
             },
             AbilityDef::PlayExiled {
