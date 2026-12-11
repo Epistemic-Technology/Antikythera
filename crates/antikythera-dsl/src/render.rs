@@ -29257,12 +29257,12 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // "Each time target permanent would deal damage to a
                 // permanent or player this turn, it deals double that
                 // damage to that permanent or player instead." (Overblaze).
-                Some(f @ Affects::Target(_))
+                Some(source @ Affects::Target(_))
                     if matches!(outcome, Outcome::Double)
                         && to_text == "a permanent or player"
                         && kind == "damage" =>
                 {
-                    let by = affects_to(f, ctx);
+                    let by = affects_to(source, ctx);
                     format!(
                         "Each time {by} would deal damage to a permanent or player{when}, it deals double that damage to that permanent or player instead."
                     )
