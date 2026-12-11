@@ -45,6 +45,9 @@ struct Watcher {
     /// A card in a graveyard: only its abilities that work there trigger,
     /// and only those (CR 113.6).
     in_graveyard: bool,
+    /// A card in exile: only its abilities that work there trigger
+    /// (`TriggeredAbility::from_exile`), and only those.
+    in_exile: bool,
 }
 
 impl GameState {
@@ -98,7 +101,11 @@ impl GameState {
             }
             for ability in abilities {
                 let t = match self.pool.ability(ability) {
-                    AbilityDef::Triggered(t) if t.from_graveyard == w.in_graveyard => t,
+                    AbilityDef::Triggered(t)
+                        if t.from_graveyard == w.in_graveyard && t.from_exile == w.in_exile =>
+                    {
+                        t
+                    }
                     _ => continue,
                 };
                 let Some((trigger_obj, trigger_player)) = self.fires(&t.trigger, event, w) else {
@@ -151,7 +158,10 @@ impl GameState {
                 let (mut copies, limit) = (chapter_copies(&t.trigger, event), t.limit);
                 // A source of "triggers an additional time" leaving in the
                 // same event still counts (CR 603.10a, `extra_triggers`).
-                if (self.player_static_sources > 0 || self.lookback.is_some()) && !w.in_graveyard {
+                if (self.player_static_sources > 0 || self.lookback.is_some())
+                    && !w.in_graveyard
+                    && !w.in_exile
+                {
                     match self.extra_triggers(w, event, &t.trigger) {
                         Some(n) => copies += n,
                         // Torpor Orb: it doesn't trigger at all.
@@ -161,7 +171,7 @@ impl GameState {
                 // "For as long as Lwaxana Troi remains tapped, if a
                 // triggered ability of that creature triggers, that ability
                 // triggers an additional time." (CR 603.2d).
-                if !self.trigger_again_links.is_empty() && !w.in_graveyard {
+                if !self.trigger_again_links.is_empty() && !w.in_graveyard && !w.in_exile {
                     copies += self
                         .trigger_again_links
                         .iter()
@@ -516,6 +526,7 @@ impl GameState {
                 tapped: false,
                 chars,
                 in_graveyard: false,
+                in_exile: false,
             };
             // "Whenever a creature with the chosen name deals combat damage
             // to a player this turn": what the creating ability chose.
@@ -1145,6 +1156,7 @@ impl GameState {
             || !self.delayed_triggers.is_empty()
             || self.suspended_count > 0
             || self.graveyard_trigger_cards > 0
+            || self.exile_works_cards > 0
             || self.trigger_grants_exist()
             || self.emblem_triggers()
         {
@@ -1204,10 +1216,14 @@ impl GameState {
                         tapped: l.tapped,
                         chars: l.characteristics,
                         in_graveyard: false,
+                        in_exile: false,
                     }),
             );
             if self.graveyard_trigger_cards > 0 {
                 self.graveyard_watchers(event, &mut out);
+            }
+            if self.exile_works_cards > 0 {
+                self.exile_watchers(event, &mut out);
             }
             self.emblem_watchers(event, &mut out);
             return out;
@@ -1226,10 +1242,14 @@ impl GameState {
                 tapped: o.tapped,
                 chars: self.characteristics(*id)?,
                 in_graveyard: false,
+                in_exile: false,
             })
         }));
         if self.graveyard_trigger_cards > 0 {
             self.graveyard_watchers(event, &mut out);
+        }
+        if self.exile_works_cards > 0 {
+            self.exile_watchers(event, &mut out);
         }
         self.emblem_watchers(event, &mut out);
         if leaves
@@ -1245,6 +1265,7 @@ impl GameState {
                 tapped: l.object.tapped,
                 chars: l.characteristics,
                 in_graveyard: false,
+                in_exile: false,
             });
         }
         out
@@ -1280,6 +1301,7 @@ impl GameState {
                 tapped: false,
                 chars,
                 in_graveyard: false,
+                in_exile: false,
             });
         }
     }
@@ -1312,6 +1334,40 @@ impl GameState {
                     tapped: false,
                     chars: self.base_characteristics(o),
                     in_graveyard: true,
+                    in_exile: false,
+                });
+            }
+        }
+    }
+
+    /// Cards in exile with abilities that work there and could see `event`
+    /// (CR 113.6; a suspended card's), controlled by their owners. Only
+    /// called with `exile_works_cards` nonzero. A card that the event
+    /// itself put into exile is a new object (CR 400.7) and doesn't see it.
+    #[cold]
+    #[inline(never)]
+    fn exile_watchers(&self, event: &Event, out: &mut Vec<Watcher>) {
+        let arrived = match event {
+            Event::ZoneChange { new, .. } => Some(*new),
+            _ => None,
+        };
+        for p in self.players_in_game() {
+            for id in &self.player(p).exile {
+                let o = &self.objects[*id];
+                if o.kind != crate::state::ObjKind::Card || o.exiled_face_down() {
+                    continue;
+                }
+                let def = self.pool.get(o.def);
+                if !def.exile_works || !def.may_watch(event) || Some(*id) == arrived {
+                    continue;
+                }
+                out.push(Watcher {
+                    source: *id,
+                    controller: o.owner,
+                    tapped: false,
+                    chars: self.base_characteristics(o),
+                    in_graveyard: false,
+                    in_exile: true,
                 });
             }
         }
@@ -2175,6 +2231,15 @@ impl GameState {
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
             }
+            // "When the last time counter is removed from this card while
+            // it's exiled" (Riftmarked Knight): none left after.
+            (
+                TriggerSpec::LastCounterRemoved { kind },
+                Event::CountersRemoved { obj, kind: k, .. },
+            ) => (*obj == w.source
+                && k == kind
+                && self.objects.get(*obj).is_some_and(|o| o.counters(*kind) == 0))
+            .then_some((Some(*obj), Some(w.controller))),
             // "When the fourth plan counter is put on this enchantment".
             (
                 TriggerSpec::NthCounterPut { kind, n: nth },
@@ -4124,6 +4189,7 @@ impl GameState {
             Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != source),
             Condition::WasBlocking(b) => self.was_blocking(source) == b,
             Condition::NotPrepared => self.objects.get(source).is_some_and(|o| !o.prepared()),
+
             Condition::Harnessed => self
                 .objects
                 .get(source)
@@ -4203,6 +4269,7 @@ impl GameState {
             Condition::ChoseOtherRingBearer => trigger_obj.is_some_and(|o| o != w.source),
             Condition::WasBlocking(b) => self.was_blocking(w.source) == b,
             Condition::NotPrepared => self.objects.get(w.source).is_some_and(|o| !o.prepared()),
+
             Condition::FirstTime { what, your_turn } => {
                 (!your_turn || self.active_player == w.controller)
                     && trigger_obj.is_some_and(|o| {

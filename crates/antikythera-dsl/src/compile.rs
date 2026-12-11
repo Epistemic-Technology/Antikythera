@@ -2055,6 +2055,7 @@ impl Compiler<'_> {
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
@@ -2069,6 +2070,7 @@ impl Compiler<'_> {
                 let exile = AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Dies(CoreTriggerObj::This),
                     condition: None,
                     targets: vec![TargetSpec::Creature],
@@ -2087,6 +2089,40 @@ impl Compiler<'_> {
                 }
                 continue;
             }
+            // "This creature has flying as long as a card exiled with it has
+            // flying. The same is true for ..." (Urborg Scavengers): the
+            // keywords among those the cards it exiled have.
+            if let Ability::Static {
+                filter,
+                mods,
+                condition: Some(StaticCond::ExiledWithSameKeyword),
+                ..
+            } = a
+            {
+                let mut ks = Vec::new();
+                for m in mods {
+                    let Mod::AddKeywords(k) = m else {
+                        return self.err("`exiled with this has same` takes `has <keyword>` parts");
+                    };
+                    ks.extend(k.iter().copied());
+                }
+                let mut one = self.ability(&Ability::Static {
+                    filter: filter.clone(),
+                    mods: vec![Mod::AddKeywords(ks.clone())],
+                    condition: None,
+                    cond_first: false,
+                    cond_if: false,
+                    instead: false,
+                    otherwise: Vec::new(),
+                })?;
+                if let AbilityDef::Static(sa) = &mut one {
+                    sa.parts = vec![antikythera_core::card::Modification::ExiledKeywords(
+                        antikythera_core::card::KeywordSet::of(ks),
+                    )];
+                }
+                b = b.ability(one);
+                continue;
+            }
             // CR 702.55b-c: "When the creature it haunts dies, ...": a
             // delayed trigger about the haunted creature once the card is
             // exiled haunting it; "When this creature enters or the
@@ -2098,6 +2134,7 @@ impl Compiler<'_> {
                 targets,
                 effects,
                 from_graveyard,
+                from_exile,
                 limit,
             } = a
                 && let Some(enters) = match trigger {
@@ -2119,6 +2156,7 @@ impl Compiler<'_> {
                     targets: targets.clone(),
                     effects: effects.clone(),
                     from_graveyard: *from_graveyard,
+                    from_exile: *from_exile,
                     limit: *limit,
                 };
                 let dies = self.ability(&with(crate::ast::Trigger::Dies(
@@ -2210,6 +2248,7 @@ impl Compiler<'_> {
                 b = b.ability(AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Reflexive,
                     condition: None,
                     targets: Vec::new(),
@@ -2224,6 +2263,7 @@ impl Compiler<'_> {
                 let dies = Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: crate::ast::Trigger::Dies(crate::ast::TriggerObj::This),
                     condition: Some(crate::ast::TrigCond::Core(
                         antikythera_core::card::Condition::Blitzed,
@@ -3990,6 +4030,7 @@ impl Compiler<'_> {
             }
             StaticCond::EarlyTurn => StaticCondition::EarlyTurn(3),
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
+            StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
                 StaticCondition::LostLifeLastTurn(if *opponent {
@@ -4135,6 +4176,8 @@ impl Compiler<'_> {
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
             StaticCond::ExiledWithShareType => StaticCondition::ExiledWithShareType,
+            // Compiled by the card loop (`Modification::ExiledKeywords`).
+            StaticCond::ExiledWithSameKeyword => StaticCondition::ExiledWithShareType,
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
@@ -4221,7 +4264,7 @@ impl Compiler<'_> {
             },
             A::OpponentMostCards => C::OpponentMostCards,
             A::AttachedToThem(f) => C::AttachedToEnchantedPlayer(self.filter(f)),
-            A::HighestOpponentLife => C::HighestOpponentLife,
+            A::HighestOpponentLife | A::MostLifeOpponentLife => C::HighestOpponentLife,
             A::MostControlled(f) => C::MostControlled(self.filter(f)),
             A::MostThisWay(verb) => C::MostThisWay(*verb),
             A::AmassedPower => C::CreatedStat(antikythera_core::card::Stat::Power),
@@ -6122,6 +6165,10 @@ impl Compiler<'_> {
             }),
             Effect::SuspendSpell(n) => out.push(CoreEffect::SuspendSpell(*n)),
             Effect::SuspendSelf(n) => out.push(CoreEffect::SuspendSelf(*n)),
+            Effect::SuspendCard { what, n } => out.push(CoreEffect::SuspendCard {
+                what: r(*what),
+                n: *n,
+            }),
             Effect::ExileAllHandsAndGraveyards => {
                 out.push(CoreEffect::ExileFromHand {
                     count: antikythera_core::card::Num::N(1),
@@ -7622,6 +7669,7 @@ impl Compiler<'_> {
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: antikythera_core::card::TriggerSpec::Reflexive,
                         condition: None,
                         targets: Vec::new(),
@@ -7778,6 +7826,7 @@ impl Compiler<'_> {
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: TriggerSpec::Reflexive,
                         condition: None,
                         targets,
@@ -8270,6 +8319,7 @@ impl Compiler<'_> {
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger,
                         condition: None,
                         targets: own_targets,
@@ -9759,6 +9809,7 @@ impl Compiler<'_> {
                 kind: *kind,
             },
             Trigger::NthCounterPut { kind, n } => TriggerSpec::NthCounterPut { kind: *kind, n: *n },
+            Trigger::LastCounterRemoved { kind } => TriggerSpec::LastCounterRemoved { kind: *kind },
             Trigger::CountersRemoved {
                 obj,
                 kind,
@@ -10469,6 +10520,7 @@ impl Compiler<'_> {
         Ok(AbilityDef::Triggered(TriggeredAbility {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: TriggerSpec::Enters(CoreTriggerObj::This),
             condition: None,
             targets: vec![TargetSpec::Creature],
@@ -10490,6 +10542,7 @@ impl Compiler<'_> {
         AbilityDef::Activated(ActivatedAbility {
             counted: false,
             from_graveyard: cost.exile_self,
+            from_exile: false,
             sorcery_speed: cost.exile_self,
             cost,
             targets,
@@ -10778,6 +10831,7 @@ impl Compiler<'_> {
                     }),
                 cycling: *cycling,
                 from_graveyard: cost.from_graveyard || cost.exile_self,
+                from_exile: cost.from_exile,
                 keyword: cost.keyword,
                 text: render::ability_text(self.card, a, self.lookup),
                 reduction: cost.reduce.as_deref().map(|(by, how)| {
@@ -10872,6 +10926,7 @@ impl Compiler<'_> {
                 targets,
                 effects,
                 from_graveyard,
+                from_exile,
                 limit,
             } => AbilityDef::Triggered(TriggeredAbility {
                 // "for the first time each turn" is "only once each turn".
@@ -10933,6 +10988,22 @@ impl Compiler<'_> {
                             );
                         }
                         None
+                    }
+                    // Wording: the ability works only from exile.
+                    Some(crate::ast::TrigCond::InExile) => {
+                        if !*from_exile {
+                            return self.err("`while exiled` needs `triggered from exile`");
+                        }
+                        None
+                    }
+                    Some(crate::ast::TrigCond::ExileIf { suspended, .. }) => {
+                        Some(antikythera_core::card::Condition::Static(self.pool.intern_condition(
+                            if *suspended {
+                                antikythera_core::card::StaticCondition::SourceSuspended
+                            } else {
+                                antikythera_core::card::StaticCondition::SourceExiled
+                            },
+                        )))
                     }
                     Some(crate::ast::TrigCond::DefenderMostLife) => {
                         Some(antikythera_core::card::Condition::Static(
@@ -11006,6 +11077,7 @@ impl Compiler<'_> {
                 },
                 effects: self.sentences(effects)?,
                 from_graveyard: *from_graveyard,
+                from_exile: *from_exile,
             }),
             // "If an opponent would lose life during your turn, ...".
             Ability::Replacement(r)
@@ -11067,6 +11139,7 @@ impl Compiler<'_> {
                 return self.ability(&Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: Trigger::BeginningOfStep {
                         step: antikythera_core::turn::Step::Upkeep,
                         whose: Who::You,
@@ -11090,6 +11163,7 @@ impl Compiler<'_> {
                     return exert_marked(self.ability(&Ability::Triggered {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: Trigger::Attacks(TriggerObj::This),
                         condition: None,
                         targets: Vec::new(),
@@ -11104,6 +11178,7 @@ impl Compiler<'_> {
                 return exert_marked(self.ability(&Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: Trigger::Attacks(TriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
@@ -11584,6 +11659,7 @@ impl Compiler<'_> {
                 let def = self.ability(&Ability::Triggered {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: Trigger::BeginningOfStep {
                         step: *step,
                         whose: *whose,
@@ -11870,6 +11946,7 @@ impl Compiler<'_> {
                     AbilityDef::Triggered(TriggeredAbility {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                         condition: Some(antikythera_core::card::Condition::Static(cond)),
                         targets: Vec::new(),
@@ -11927,6 +12004,7 @@ impl Compiler<'_> {
                     AbilityDef::Triggered(TriggeredAbility {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                         condition: None,
                         targets: Vec::new(),
@@ -11940,6 +12018,7 @@ impl Compiler<'_> {
                 Mechanic::Hideaway(n) => AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
@@ -11951,6 +12030,7 @@ impl Compiler<'_> {
                 Mechanic::Renown(n) => AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::DealsCombatDamageToPlayer(CoreTriggerObj::This),
                     condition: Some(antikythera_core::card::Condition::NotRenowned),
                     targets: Vec::new(),
@@ -12126,6 +12206,7 @@ impl Compiler<'_> {
                         from_hand: false,
                         cycling: false,
                         from_graveyard: false,
+                        from_exile: false,
                         keyword: None,
                         reduction: None,
                         text: render::ability_text(self.card, a, self.lookup),
@@ -12166,6 +12247,7 @@ impl Compiler<'_> {
                         from_hand: false,
                         cycling: false,
                         from_graveyard: false,
+                        from_exile: false,
                         keyword: None,
                         reduction: None,
                         text: render::ability_text(self.card, a, self.lookup),
@@ -12187,6 +12269,7 @@ impl Compiler<'_> {
                     from_hand: false,
                     cycling: false,
                     from_graveyard: false,
+                    from_exile: false,
                     keyword: None,
                     reduction: None,
                     text: render::ability_text(self.card, a, self.lookup),
@@ -12248,6 +12331,7 @@ impl Compiler<'_> {
                             .register_ability(AbilityDef::Triggered(TriggeredAbility {
                                 limit: antikythera_core::card::TurnLimit::None,
                                 from_graveyard: false,
+                                from_exile: false,
                                 trigger: TriggerSpec::BeginningOfStep {
                                     step: antikythera_core::turn::Step::End,
                                     whose: Who::Any,
@@ -12299,6 +12383,7 @@ impl Compiler<'_> {
                 Mechanic::Enlist => AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Attacks(CoreTriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
@@ -12315,6 +12400,7 @@ impl Compiler<'_> {
                 Mechanic::Ingest => AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::DealsCombatDamageToPlayer(CoreTriggerObj::This),
                     condition: None,
                     targets: Vec::new(),
@@ -12332,6 +12418,7 @@ impl Compiler<'_> {
                 Mechanic::Gift(kind) => AbilityDef::Triggered(TriggeredAbility {
                     limit: antikythera_core::card::TurnLimit::None,
                     from_graveyard: false,
+                    from_exile: false,
                     trigger: TriggerSpec::Enters(CoreTriggerObj::This),
                     condition: Some(antikythera_core::card::Condition::Kicked),
                     targets: Vec::new(),
@@ -12397,6 +12484,7 @@ impl Compiler<'_> {
                     let expanded = Ability::Triggered {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: Trigger::BecomesBlocked(TriggerObj::This),
                         condition: None,
                         targets: Vec::new(),
@@ -12418,6 +12506,7 @@ impl Compiler<'_> {
                     let expanded = Ability::Triggered {
                         limit: antikythera_core::card::TurnLimit::None,
                         from_graveyard: false,
+                        from_exile: false,
                         trigger: Trigger::Attacks(TriggerObj::This),
                         condition: None,
                         targets: Vec::new(),
@@ -12498,6 +12587,7 @@ impl Compiler<'_> {
                 from_hand: false,
                 cycling: false,
                 from_graveyard: false,
+                from_exile: false,
                 keyword: None,
                 reduction: None,
                 text: render::ability_text(self.card, a, self.lookup),
@@ -12518,6 +12608,7 @@ impl Compiler<'_> {
                     targets: Vec::new(),
                     effects: vec![CoreEffect::BecomeStage(1)],
                     from_graveyard: false,
+                    from_exile: false,
                 })
             }
             Ability::Solved(inner) => return self.ability(inner),
@@ -12789,6 +12880,7 @@ fn soulbond_trigger(triggering: bool) -> Ability {
     Ability::Triggered {
         limit: antikythera_core::card::TurnLimit::None,
         from_graveyard: false,
+        from_exile: false,
         trigger,
         condition: None,
         targets: Vec::new(),
@@ -12864,6 +12956,7 @@ fn extort(i: u8) -> Ability {
     Ability::Triggered {
         limit: antikythera_core::card::TurnLimit::None,
         from_graveyard: false,
+        from_exile: false,
         trigger: Trigger::CastsSpell {
             whose: Who::You,
             noncreature: false,
@@ -12896,6 +12989,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Increment => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::CastsSpell {
                 whose: Who::You,
                 noncreature: false,
@@ -12915,6 +13009,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Evolve => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Enters(TriggerObj::Filter(Filter {
                 types: vec![antikythera_core::card::CardType::Creature],
                 who: Some(Who::You),
@@ -12949,6 +13044,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Afterlife(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Dies(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -12969,6 +13065,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Mentor => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: None,
             targets: vec![Target::Filter(Filter {
@@ -12989,6 +13086,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::LivingWeapon | Mechanic::JobSelect => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Enters(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13049,6 +13147,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::BushidoX(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BlocksOrBlocked(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13062,6 +13161,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Bushido(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BlocksOrBlocked(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13076,6 +13176,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Poisonous(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::DealsCombatDamageToPlayer(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13089,6 +13190,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Frenzy(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::AttacksUnblocked(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13120,6 +13222,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Provoke => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: None,
             targets: vec![Target::Filter(Filter {
@@ -13144,6 +13247,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Firebending(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13152,6 +13256,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Afflict(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BecomesBlocked(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13166,6 +13271,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Modular(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Dies(TriggerObj::This),
             condition: None,
             targets: vec![Target::Filter(Filter {
@@ -13186,6 +13292,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Graft(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Enters(TriggerObj::Filter(Filter {
                 types: vec![antikythera_core::card::CardType::Creature],
                 relation: antikythera_core::card::Relation::Other,
@@ -13214,6 +13321,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Vanishing(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::You,
@@ -13251,6 +13359,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Fading(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::You,
@@ -13289,6 +13398,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Training => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: Some(crate::ast::TrigCond::Core(
                 antikythera_core::card::Condition::Trains,
@@ -13306,6 +13416,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Dethrone => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: Some(crate::ast::TrigCond::Core(
                 antikythera_core::card::Condition::Dethrones,
@@ -13324,6 +13435,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Melee => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Attacks(TriggerObj::This),
             condition: Some(crate::ast::TrigCond::Core(
                 antikythera_core::card::Condition::AttackedOpponent,
@@ -13340,6 +13452,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::ForMirrodin => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Enters(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
@@ -13377,6 +13490,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Impending(..) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::End,
                 whose: Who::You,
@@ -13393,6 +13507,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::CumulativeUpkeep(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::You,
@@ -13404,6 +13519,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::CumulativeUpkeepCost(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::You,
@@ -13415,6 +13531,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Soulshift(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::Dies(TriggerObj::This),
             condition: None,
             targets: vec![Target::GraveyardCard {
@@ -13439,6 +13556,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::Ward(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::TargetedByOpponent,
             condition: None,
             targets: Vec::new(),
@@ -13457,6 +13575,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             trigger: Trigger::TargetedByOpponent,
             condition: None,
             from_graveyard: false,
+            from_exile: false,
             targets: Vec::new(),
             effects: one(E::UnlessSacrifices {
                 payer: Recipient::TriggeringController { that: false },
@@ -13476,6 +13595,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             trigger: Trigger::TargetedByOpponent,
             condition: None,
             from_graveyard: false,
+            from_exile: false,
             targets: Vec::new(),
             effects: one(E::UnlessPays {
                 payer: Recipient::TriggeringController { that: false },
@@ -13502,6 +13622,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             trigger: Trigger::TargetedByOpponent,
             condition: None,
             from_graveyard: false,
+            from_exile: false,
             targets: Vec::new(),
             effects: one(E::UnlessPaysCost {
                 payer: Recipient::TriggeringController { that: false },
@@ -13527,6 +13648,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         Mechanic::EchoCost(cost) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
+            from_exile: false,
             trigger: Trigger::BeginningOfStep {
                 step: antikythera_core::turn::Step::Upkeep,
                 whose: Who::You,

@@ -2181,6 +2181,11 @@ pub enum Flow {
     TurningFaceUp {
         obj: ObjId,
     },
+    /// Suspending a card with "Suspend X" (CR 702.62a): the player chooses
+    /// X (1 or more) before paying.
+    Suspending {
+        card: ObjId,
+    },
     /// Choosing whether to pay a spell's kicker (CR 702.33), after the mode
     /// and before X.
     ChoosingKicker {
@@ -2731,6 +2736,10 @@ pub struct GameState {
     /// Cards in graveyards with a triggered ability that works there
     /// (CR 113.6k), so trigger detection skips the graveyards without any.
     pub graveyard_trigger_cards: u32,
+    /// Cards in exile with a triggered or activated ability that works
+    /// there (`CardDef::exile_works`), so trigger detection and priority
+    /// skip exile without any.
+    pub exile_works_cards: u32,
     /// Cards with dredge in the game, in any zone (CR 702.52): with any,
     /// a draw may ask whether to dredge instead.
     pub dredge_cards: u32,
@@ -3762,6 +3771,7 @@ impl GameState {
         let may_trigger = event.watch_bit() != 0
             && (self.trigger_sources > 0
                 || self.graveyard_trigger_cards > 0
+                || self.exile_works_cards > 0
                 || self.lookback.is_some()
                 || self.trigger_grant_sources > 0
                 || self.eot_grants > 0)
@@ -6681,7 +6691,7 @@ impl GameState {
             && o.kind == crate::state::ObjKind::Card
             && o.marks & OBJ_FACE_DOWN_EXILE == 0
             && o.counters(crate::card::CounterKind::Time) > 0
-            && self.pool.get(o.def).suspend.is_some()
+            && (o.alt == crate::state::AltCast::Suspended || self.pool.get(o.def).suspend.is_some())
     }
 
     /// Teamwork: the untapped creatures the caster of `spell` would tap,
@@ -8024,6 +8034,10 @@ impl GameState {
                 .objects
                 .get(source)
                 .is_some_and(|o| o.zone == Zone::Exile),
+            C::SourceSuspended => self
+                .objects
+                .get(source)
+                .is_some_and(|o| self.is_suspended(o)),
             // CR 500.1: one of your first turns, and it's your turn.
             C::EarlyTurn(n) => self.active_player == you && self.player(you).turns_begun <= *n,
             C::OpponentNoncombatLastTurn => self

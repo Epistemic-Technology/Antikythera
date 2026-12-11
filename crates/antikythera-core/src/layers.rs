@@ -1549,7 +1549,18 @@ fn gather_statics(work: &Work<'_>, live: &mut Vec<Live>, layer: Layer, masks: Op
                 }),
                 // "the chosen color" is the source's (CR 607.2a); with none
                 // chosen, that part does nothing.
-                parts: live_parts(obj.chosen, &sa.parts, granted_cda),
+                parts: {
+                    let mut parts = live_parts(obj.chosen, &sa.parts, granted_cda);
+                    // "as long as a card exiled with it has flying" (CR
+                    // 607.2a): the keywords of the cards it exiled.
+                    for p in &mut parts {
+                        if let Modification::ExiledKeywords(set) = p {
+                            let had = work.state.exiled_with_keywords(*id);
+                            *p = Modification::AddKeywords(set.difference(set.difference(had)));
+                        }
+                    }
+                    parts
+                },
                 started: false,
                 dead: false,
             });
@@ -2379,7 +2390,7 @@ fn activated_of(
         }
         for a in c.abilities.iter().copied() {
             let activated = match state.pool.ability(a) {
-                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard,
+                AbilityDef::Activated(ab) => !ab.from_hand && !ab.from_graveyard && !ab.from_exile,
                 AbilityDef::TapForMana(_)
                 | AbilityDef::SacForMana(_)
                 | AbilityDef::RestrictedMana { .. } => true,
@@ -2567,6 +2578,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ModifyPtPer { .. }
         | Modification::AddActivatedOf(_)
         | Modification::ChosenColor
+        | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ChosenLandType
         | Modification::AddChosenType

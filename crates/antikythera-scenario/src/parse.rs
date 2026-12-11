@@ -912,7 +912,17 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
             };
             (Action::TurnFaceUp(name, x), None)
         }
-        "suspend" => (Action::Suspend(line.string()?), None),
+        "suspend" => {
+            let name = line.string()?;
+            // `suspend "Fungal Behemoth" x 3`: X for "Suspend X".
+            let x = if line.peek_ident("x") {
+                line.pos += 1;
+                Some(u32::try_from(line.count()?).unwrap_or(u32::MAX))
+            } else {
+                None
+            };
+            (Action::Suspend(name, x), None)
+        }
         "foretell" => (Action::Foretell(line.string()?), None),
         "plot" => (Action::Plot(line.string()?), Some(Step::PrecombatMain)),
         "unlock" => (Action::Unlock(line.string()?), Some(Step::PrecombatMain)),

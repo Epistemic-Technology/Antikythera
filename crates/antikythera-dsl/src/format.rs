@@ -3214,7 +3214,11 @@ impl Fmt {
                     s.push_str(" tapped");
                 }
                 if *attacking && !*enters_attacking {
-                    s.push_str(" and attacking");
+                    s.push_str(if *tapped {
+                        " and attacking"
+                    } else {
+                        " attacking"
+                    });
                 }
                 if *transformed {
                     s.push_str(if *tapped {
@@ -3441,6 +3445,9 @@ impl Fmt {
             Effect::ExileAllGraveyards => "exile all graveyards".to_string(),
             Effect::SuspendSpell(n) => format!("exile that spell suspended {n}"),
             Effect::SuspendSelf(n) => format!("exile this suspended {n}"),
+            Effect::SuspendCard { what, n } => {
+                format!("exile {} suspended {n}", self.recipient(*what, t))
+            }
             Effect::ExileAllCardsFromAllGraveyards => {
                 "exile all cards from all graveyards".to_string()
             }
@@ -5865,6 +5872,10 @@ impl Fmt {
                         format!("exile top {n} {f} {cs} from your graveyard chosen")
                     }
                     ChooseAct::Exile => format!("exile {n} {f} chosen"),
+                    ChooseAct::ExileUntil { it } => format!(
+                        "exile {n} {f} until {} leaves chosen",
+                        if *it { "it" } else { "this" }
+                    ),
                     ChooseAct::ExileWithThisSpell if unfiltered => {
                         format!("exile this spell and {n} {cs} from your graveyard chosen")
                     }
@@ -6725,13 +6736,14 @@ fn many_prefix(min: Num, max: Option<Num>) -> String {
 }
 
 /// ` to exile`, ` to library top`, or nothing for the graveyard.
-fn countered_to(d: crate::ast::CounteredTo) -> &'static str {
+fn countered_to(d: crate::ast::CounteredTo) -> String {
     use crate::ast::CounteredTo;
     match d {
-        CounteredTo::Graveyard => "",
-        CounteredTo::Exile => " to exile",
-        CounteredTo::ExilePermanent => " to exile if permanent",
-        CounteredTo::LibraryTop => " to library top",
+        CounteredTo::Graveyard => String::new(),
+        CounteredTo::Exile => " to exile".to_string(),
+        CounteredTo::ExilePermanent => " to exile if permanent".to_string(),
+        CounteredTo::LibraryTop => " to library top".to_string(),
+        CounteredTo::Suspended(n) => format!(" to exile suspended {n}"),
     }
 }
 
@@ -7016,6 +7028,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentMostCards => "opponent most cards".to_string(),
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
+        CountExpr::MostLifeOpponentLife => "life of opponent with most life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
         CountExpr::AmassedPower => "power of amassed Army".to_string(),
         CountExpr::MostThisWay(verb) => {
@@ -10125,6 +10138,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 format!("whenever {kind}counter removed from {}", trigger_obj(obj))
             }
         }
+        Trigger::LastCounterRemoved { kind } => {
+            format!("when last {} counter removed from this", kind.name())
+        }
         Trigger::NthCounterPut { kind, n } => {
             format!("whenever nth {n} {} counter put on this", kind.name())
         }
@@ -10828,6 +10844,7 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::FromGraveyard => parts.push("from graveyard".to_string()),
+            CostItem::FromExile => parts.push("from exile".to_string()),
             CostItem::Discard if c.discard_exile => {
                 let what = c
                     .discard_filter
@@ -12041,6 +12058,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::EarlyTurn => "early turn".to_string(),
         StaticCond::SourceExiled => "exiled".to_string(),
+        StaticCond::SourceSuspended => "suspended".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "opponent dealt noncombat damage last turn".to_string()
         }
@@ -12129,6 +12147,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
+        StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),
         StaticCond::ExiledWithShareType => {
             "all cards exiled with this share a card type".to_string()
         }
@@ -12634,12 +12653,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             targets,
             effects,
             from_graveyard,
+            from_exile,
             limit,
         } => {
             let mut head = format!(
                 "triggered {}{}{}",
                 if *from_graveyard {
                     "from graveyard "
+                } else if *from_exile {
+                    "from exile "
                 } else {
                     ""
                 },
@@ -12725,6 +12747,21 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::InGraveyardIf) => {
                     head.push_str(" if in graveyard");
+                    None
+                }
+                Some(crate::ast::TrigCond::InExile) => {
+                    head.push_str(" while exiled");
+                    None
+                }
+                Some(crate::ast::TrigCond::ExileIf { suspended, it }) => {
+                    head.push_str(if *suspended {
+                        " if suspended"
+                    } else {
+                        " if exiled"
+                    });
+                    if *it {
+                        head.push_str(" it");
+                    }
                     None
                 }
                 Some(crate::ast::TrigCond::InGraveyardIfCreature) => {
@@ -13487,6 +13524,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Harmonize(c) => format!("harmonize {c}"),
                 crate::ast::Mechanic::WebSlinging(c) => format!("web slinging {c}"),
                 crate::ast::Mechanic::Impending(n, c) => format!("impending {n} {c}"),
+                crate::ast::Mechanic::Suspend(0, c) => format!("suspend X {c}"),
                 crate::ast::Mechanic::Suspend(n, c) => format!("suspend {n} {c}"),
                 crate::ast::Mechanic::Entwine(c) => format!("entwine {c}"),
                 crate::ast::Mechanic::Modular(n) => format!("modular {n}"),
@@ -14370,6 +14408,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::Hexproof => "you have hexproof".to_string(),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
                 K::EnchantedUntargetable(antikythera_core::card::TargetBan::Opponents) => {
                     "enchanted can't be targeted by opponents".to_string()

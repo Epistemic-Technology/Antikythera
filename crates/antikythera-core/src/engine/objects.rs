@@ -92,6 +92,9 @@ impl GameState {
         if zone == Zone::Graveyard && self.pool.get(def).flags().has_graveyard_trigger() {
             self.graveyard_trigger_cards += 1;
         }
+        if zone == Zone::Exile && self.pool.get(def).exile_works {
+            self.exile_works_cards += 1;
+        }
         // A card with dredge anywhere in the game: one effect can put it
         // into a graveyard and then draw ("Discard your hand, then draw
         // two cards", Dangerous Wager with Shenanigans in hand), and the
@@ -952,6 +955,14 @@ impl GameState {
             let n = &mut self.player_mut(old.owner).adventures_in_exile;
             *n = n.saturating_sub(1);
         }
+        if old.kind == ObjKind::Card && self.pool.get(old.card).exile_works {
+            if old.zone == Zone::Exile {
+                self.exile_works_cards = self.exile_works_cards.saturating_sub(1);
+            }
+            if to == Zone::Exile {
+                self.exile_works_cards += 1;
+            }
+        }
         if old.zone == Zone::Exile && old.alt == AltCast::Suspended {
             self.suspended_count = self.suspended_count.saturating_sub(1);
         }
@@ -1177,6 +1188,15 @@ impl GameState {
             }));
         }
         shared.is_none_or(|s| !s.is_empty())
+    }
+
+    /// The keywords of the cards `source` exiled, as printed (CR 607.2a;
+    /// Urborg Scavengers: "as long as a card exiled with it has flying").
+    pub(crate) fn exiled_with_keywords(&self, source: ObjId) -> crate::card::KeywordSet {
+        self.exiled_with(source)
+            .fold(crate::card::KeywordSet::default(), |k, id| {
+                k.union(self.base_characteristics(&self.objects[id]).keywords)
+            })
     }
 
     pub(crate) fn types_exiled_with(&self, source: ObjId) -> u32 {

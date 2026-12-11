@@ -23,6 +23,7 @@ fn ability(targets: Vec<TargetSpec>, effects: Vec<Effect>) -> AbilityDef {
         targets,
         effects,
         from_graveyard: false,
+        from_exile: false,
     })
 }
 
