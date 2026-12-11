@@ -12343,7 +12343,10 @@ impl GameState {
             if f.status.kicked || f.or.as_ref().is_some_and(|o| o.status.kicked) {
                 return self.kicked_spell_filter(f, sc, id, kicking);
             }
-            f.matches_characteristics(sc) && self.spell_mana_value_ok(f, id)
+            f.matches_characteristics(sc)
+                && self.spell_mana_value_ok(f, id)
+                // "without {X} in its mana cost" (Titans' Nest).
+                && (!f.status.no_x_cost || !self.pool.get(sc.def).mana_cost.has_x())
         });
         if r.wording == crate::card::SpendWording::CantCast {
             !matched
@@ -13883,6 +13886,12 @@ impl GameState {
             }
             if self.spending.is_some() {
                 self.note_spent_source(id, 1);
+                if let Mana::Colored(c) = mana
+                    && self.is_snow(id)
+                    && let Some(s) = &mut self.spending
+                {
+                    s.snow_colors |= 1 << (c as u8);
+                }
             }
             if self.sacrifices_for_mana(id) {
                 if self.spending.is_some()
@@ -14137,6 +14146,15 @@ impl GameState {
             }
             if self.spending.is_some() {
                 self.note_spent_source(act.id, act.mana.len());
+                if self.is_snow(act.id)
+                    && let Some(s) = &mut self.spending
+                {
+                    for m in &act.mana {
+                        if let Mana::Colored(c) = m {
+                            s.snow_colors |= 1 << (*c as u8);
+                        }
+                    }
+                }
             }
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {

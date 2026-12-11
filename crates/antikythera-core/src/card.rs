@@ -1808,6 +1808,10 @@ pub struct StatusQuals {
     /// mana symbol in its mana cost (CR 107.4f). Judged on the card.
     #[serde(default)]
     pub phyrexian_cost: bool,
+    /// "a spell ... without {X} in its mana cost" (Titans' Nest): judged
+    /// on the card.
+    #[serde(default)]
+    pub no_x_cost: bool,
     /// "a land ... that could produce {C}" (Obsidian Charmaw, CR 106.7):
     /// one of its mana abilities makes colorless mana, whatever it costs.
     #[serde(default)]
@@ -1960,6 +1964,7 @@ impl StatusQuals {
             || self.has_mana_ability
             || self.has_nonmana_activated
             || self.phyrexian_cost
+            || self.no_x_cost
             || self.could_produce_c
             || self.warped
             || self.underpaid
@@ -2603,6 +2608,10 @@ pub enum Modification {
     ChosenColor,
     /// "has protection from the chosen color" (layer 6).
     ProtectionFromChosen,
+    /// "has protection from each color among permanents you control"
+    /// (Empty-Shrine Kannushi; layer 6, CR 702.16): the colors the static
+    /// ability's controller's permanents have once layer 5 has applied.
+    ProtectionFromColorsYouControl,
     /// The effect's controller controls the object (layer 2, CR 613.1b).
     /// Applied by `GameState::sync_control`, not through characteristics.
     Control,
@@ -2629,6 +2638,10 @@ pub enum Modification {
     /// Abilities that work only from a hand or a graveyard (cycling,
     /// unearth) are left out; they could never be activated here.
     AddActivatedOf(Box<CountExpr>),
+    /// `AddActivatedOf` except mana abilities ("Sharkey has all activated
+    /// abilities of lands your opponents control except mana abilities.",
+    /// CR 605.1a).
+    AddNonmanaActivatedOf(Box<CountExpr>),
     /// "loses flying" (layer 6).
     RemoveKeywords(KeywordSet),
     /// "can't have or gain flying" (layer 6; the Archetypes): the
@@ -2747,8 +2760,10 @@ impl Modification {
             Modification::AddKeywords(_)
             | Modification::ExiledKeywords(_)
             | Modification::ProtectionFromChosen
+            | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
+            | Modification::AddNonmanaActivatedOf(_)
             | Modification::RemoveKeywords(_)
             | Modification::CantHaveKeywords(_)
             | Modification::RemoveAllAbilities
@@ -5410,6 +5425,10 @@ pub enum SpentKind {
     /// spent to cast it", Inga and Esika): their mana abilities were
     /// activated while the spell was being paid for.
     Creature,
+    /// Mana a snow permanent made of one of the spell's own colors ("if
+    /// {S} of any of that spell's colors was spent to cast it", Boreal
+    /// Outrider; with `that` only).
+    SnowOfItsColors,
 }
 
 /// What a definition's own text asks about the mana spent to cast it
@@ -16981,7 +17000,9 @@ impl DefFlags {
             // prowess") grants that ability too.
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| match m {
-                    Modification::AddAbility(_) | Modification::AddActivatedOf(_) => true,
+                    Modification::AddAbility(_)
+                    | Modification::AddActivatedOf(_)
+                    | Modification::AddNonmanaActivatedOf(_) => true,
                     Modification::AddKeywords(ks) => [
                         Keyword::Prowess,
                         Keyword::Exalted,
@@ -18162,6 +18183,7 @@ impl CardPool {
                     )
                 ),
                 Modification::AddActivatedOf(f) => matches!(**f, CountExpr::LastChosen),
+                Modification::AddNonmanaActivatedOf(_) => false,
                 Modification::AddKeywords(ks) => [
                     Keyword::Prowess,
                     Keyword::Exalted,
@@ -18435,7 +18457,8 @@ impl CardPool {
                     SpentKind::Total
                     | SpentKind::Colorless
                     | SpentKind::SameColor
-                    | SpentKind::Creature => {}
+                    | SpentKind::Creature
+                    | SpentKind::SnowOfItsColors => {}
                 }
             }
         }

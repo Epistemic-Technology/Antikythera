@@ -647,6 +647,10 @@ pub struct SpentMana {
     pub snow: u8,
     /// Mana creatures made ("mana from creatures", Inga and Esika).
     pub creature: u8,
+    /// The colors of the mana snow permanents made, a bit per `Color as
+    /// usize` ("if {S} of any of that spell's colors was spent", Boreal
+    /// Outrider).
+    pub snow_colors: u8,
 }
 
 impl SpentMana {
@@ -658,6 +662,8 @@ impl SpentMana {
             SpentKind::Treasure => u32::from(self.treasure),
             SpentKind::Snow => u32::from(self.snow),
             SpentKind::Creature => u32::from(self.creature),
+            // Judged with the spell's colors (`condition_for`).
+            SpentKind::SnowOfItsColors => u32::from(self.snow_colors != 0),
             SpentKind::Colorless => u32::from(self.colorless),
             SpentKind::SameColor => u32::from(self.colored.iter().copied().max().unwrap_or(0)),
             SpentKind::Colors => self.colors(),
@@ -6546,6 +6552,7 @@ impl GameState {
     /// the Adventure's own).
     pub fn card_quals_ok(q: &crate::card::StatusQuals, def: &crate::card::CardDef) -> bool {
         (!q.x_in_cost || def.mana_cost.has_x())
+            && (!q.no_x_cost || !def.mana_cost.has_x())
             && (!q.phyrexian_cost
                 || def.mana_cost.symbols().iter().any(|s| {
                     matches!(
@@ -6673,7 +6680,8 @@ impl GameState {
             || q.has_disturb
             || q.has_awaken
             || q.has_cycling
-            || q.phyrexian_cost)
+            || q.phyrexian_cost
+            || q.no_x_cost)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
         {
             return false;
@@ -7601,6 +7609,21 @@ impl GameState {
         source: ObjId,
         trigger_obj: Option<ObjId>,
     ) -> bool {
+        // "if {S} of any of that spell's colors was spent to cast it"
+        // (Boreal Outrider).
+        if let crate::card::StaticCondition::ManaSpent {
+            kind: crate::card::SpentKind::SnowOfItsColors,
+            that: true,
+            ..
+        } = cond
+        {
+            return trigger_obj.is_some_and(|t| {
+                let bits = self.spent_on(t).snow_colors;
+                self.characteristics_or_lki(t).is_some_and(|c| {
+                    c.colors.iter().any(|col| bits & (1 << (col as u8)) != 0)
+                })
+            });
+        }
         if let crate::card::StaticCondition::ManaSpent {
             kind,
             at_least,

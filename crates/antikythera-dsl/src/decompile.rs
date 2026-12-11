@@ -4455,6 +4455,7 @@ impl Decompiler<'_> {
             Modification::SetColors(c) => Mod::SetColors(colors(*c)),
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
+            Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
                 Mod::AddKeywords(keywords(*k))
             }
@@ -4482,17 +4483,20 @@ impl Decompiler<'_> {
                 toughness: *toughness,
             },
             Modification::SwitchPt => Mod::SwitchPt,
-            Modification::AddActivatedOf(from) => Mod::ActivatedOf {
-                from: match &**from {
-                    antikythera_core::card::CountExpr::ExiledWith(f) => {
-                        crate::ast::CountExpr::ExiledWith(f.as_ref().map(|f| self.filter(f)))
-                    }
-                    other => self.cda_count(other),
-                },
-                word: crate::ast::GroupWord::All,
-                while_here: false,
-                once: false,
-            },
+            Modification::AddActivatedOf(from) | Modification::AddNonmanaActivatedOf(from) => {
+                Mod::ActivatedOf {
+                    from: match &**from {
+                        antikythera_core::card::CountExpr::ExiledWith(f) => {
+                            crate::ast::CountExpr::ExiledWith(f.as_ref().map(|f| self.filter(f)))
+                        }
+                        other => self.cda_count(other),
+                    },
+                    word: crate::ast::GroupWord::All,
+                    while_here: false,
+                    once: false,
+                    except_mana: matches!(m, Modification::AddNonmanaActivatedOf(_)),
+                }
+            }
             Modification::CdaColors(c) => Mod::CdaColors(colors(*c)),
             Modification::CdaPt {
                 count,

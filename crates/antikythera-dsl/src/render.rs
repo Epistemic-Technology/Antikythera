@@ -858,6 +858,26 @@ fn bare_spell(f: &Filter, card: &Card) -> String {
 }
 
 fn a_spell(f: &Filter, card: &Card) -> String {
+    // "a spell that's one or more colors without {X} in its mana cost"
+    // (Titans' Nest).
+    if f.color_count == Some(antikythera_core::card::ColorCount::Colored) && f.or.is_none() {
+        let mut g = f.clone();
+        g.color_count = None;
+        let no_x = std::mem::take(&mut g.status.no_x_cost);
+        let a = if g == Filter::default() {
+            "a spell".to_string()
+        } else {
+            a_spell(&g, card)
+        };
+        return format!(
+            "{a} that's one or more colors{}",
+            if no_x {
+                " without {X} in its mana cost"
+            } else {
+                ""
+            }
+        );
+    }
     // "a spell that's both white and black" (CR 105.2).
     if f.status.all_colors
         && let Some(cs) = &f.colors
@@ -5589,6 +5609,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             " with {H} in their mana costs"
         } else {
             " with {H} in its mana cost"
+        });
+    }
+    if f.status.no_x_cost {
+        s.push_str(if plural_form {
+            " without {X} in their mana costs"
+        } else {
+            " without {X} in its mana cost"
         });
     }
     if f.status.x_in_cost {
@@ -33609,6 +33636,10 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
         }
+        Mod::ProtectionFromColorsYouControl => format!(
+            "{} protection from each color among permanents you control",
+            v("has", "have")
+        ),
     }
 }
 
@@ -34418,14 +34449,26 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     }
                 );
             }
-            if let Mod::ActivatedOf { from, word, .. } = m {
-                return activated_of_phrase(
+            if let Mod::ActivatedOf {
+                from,
+                word,
+                except_mana,
+                ..
+            } = m
+            {
+                let p = activated_of_phrase(
                     from,
                     *word,
                     card,
                     plural_form,
                     filter.relation == Relation::This,
                 );
+                // "... except mana abilities" (Sharkey, Tyrant of the Shire).
+                return if *except_mana {
+                    format!("{p} except mana abilities")
+                } else {
+                    p
+                };
             }
             if let Mod::AddAbility(a) = m {
                 // "Enchanted creature can't be blocked except by Walls": a
@@ -36732,6 +36775,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                     color_name(*c)
                 ),
                 SpentKind::Treasure => "mana from a Treasure".to_string(),
+                SpentKind::SnowOfItsColors => {
+                    return "{S} of any of that spell's colors was spent to cast it".to_string();
+                }
                 SpentKind::Creature => {
                     return format!(
                         "{} or more mana from creatures was spent to cast it",
@@ -40234,6 +40280,26 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "You may spend mana as though it were mana of any color to
                 // activate abilities of creatures you control." (Agatha's
                 // Soul Cauldron).
+                // "You may spend mana as though it were mana of any color
+                // to activate those abilities." (Drana and Linvala, after
+                // the abilities it gains); "Mana of any type can be spent
+                // to activate Sharkey's abilities.": its own abilities.
+                if *only
+                    && (Filter {
+                        relation: Filter::default().relation,
+                        ..filter.clone()
+                    }) == Filter::default()
+                    && filter.relation == antikythera_core::card::Relation::This
+                {
+                    return if *kind == antikythera_core::card::SpendAs::AnyType {
+                        format!(
+                            "Mana of any type can be spent to activate {}'s abilities.",
+                            this_ref(card)
+                        )
+                    } else {
+                        "You may spend mana as though it were mana of any color to activate those abilities.".to_string()
+                    };
+                }
                 if *only {
                     let mut f = filter.clone();
                     f.who = None;
@@ -43414,6 +43480,15 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             // "You may pay {R}{G} rather than pay this spell's mana cost.
             // Spend only mana produced by Treasures to cast it this way."
             Ability::SpendOnlyFrom { this_way: true, .. } => i > 0 || card.alt_cost.is_some(),
+            // "... has all activated abilities of all creatures your
+            // opponents control. You may spend mana as though it were mana
+            // of any color to activate those abilities." (Drana and
+            // Linvala): one paragraph.
+            Ability::SpellsHave {
+                spend: Some((antikythera_core::card::SpendAs::AnyColor, _, _, true)),
+                filter,
+                ..
+            } => i > 0 && filter.relation == antikythera_core::card::Relation::This,
             // "... Elenda gets +1/+1 and has menace. Elenda gets an
             // additional +5/+5 as long as ...": a bonus on top of the
             // static ability before it.

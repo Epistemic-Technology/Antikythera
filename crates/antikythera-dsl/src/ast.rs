@@ -7555,6 +7555,9 @@ pub enum Mod {
     ChosenColor,
     /// `has protection from chosen color`.
     ProtectionFromChosen,
+    /// `has protection from each color among permanent you control`
+    /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
+    ProtectionFromColorsYouControl,
     /// `has all activated abilities of [all|each] <count>`: "has all
     /// activated abilities of all Elf cards in your graveyard" (layer 6):
     /// those of the objects the count counts (permanents, cards in a
@@ -7570,6 +7573,9 @@ pub enum Mod {
         /// `once each turn`: "You may activate each of those abilities
         /// only once each turn." (`CardDef::granted_once`).
         once: bool,
+        /// `except mana abilities`: "... except mana abilities" (Sharkey,
+        /// Tyrant of the Shire; `Modification::AddNonmanaActivatedOf`).
+        except_mana: bool,
     },
     /// `base X <count>`, `base each <count>`: "has base power and
     /// toughness X/X, where X is your life total" (Aettir and Priwen),

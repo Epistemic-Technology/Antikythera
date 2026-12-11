@@ -8244,6 +8244,15 @@ impl P {
                 that: false,
             });
         }
+        // `spent snow of its colors`: "{S} of any of that spell's colors".
+        // (after `that spell`).
+        if n == 1 && self.eat_words(&["snow", "of", "its", "colors"]) {
+            return Ok(StaticCond::ManaSpent {
+                kind: SpentKind::SnowOfItsColors,
+                at_least: 1,
+                that: false,
+            });
+        }
         // `spent 3 from creature`: "three or more mana from creatures".
         if self.eat_words(&["from", "creature"]) {
             return Ok(StaticCond::ManaSpent {
@@ -29586,6 +29595,11 @@ impl P {
                     f.status.phyrexian_cost = true;
                     self.pos += 3;
                 }
+                // "a spell ... without {X} in its mana cost" (Titans' Nest).
+                "without" if self.at_words(&["without", "x", "cost"]) && !f.status.no_x_cost => {
+                    f.status.no_x_cost = true;
+                    self.pos += 3;
+                }
                 // "a land ... that could produce {C}" (Obsidian Charmaw).
                 "could"
                     if self.at_words(&["could", "produce", "colorless"])
@@ -35538,6 +35552,20 @@ impl P {
                 self.pos += 1;
                 Ok(Mod::AddAbility(Box::new(self.nested_ability()?)))
             }
+            "has" | "have"
+                if self.eat_words(&[
+                    "protection",
+                    "from",
+                    "each",
+                    "color",
+                    "among",
+                    "permanent",
+                    "you",
+                    "control",
+                ]) =>
+            {
+                Ok(Mod::ProtectionFromColorsYouControl)
+            }
             "has" | "have" if self.granted_mechanic_ahead() => Ok(Mod::AddAbility(Box::new(
                 self.granted_mechanic()?.expect("checked"),
             ))),
@@ -35563,6 +35591,7 @@ impl P {
                     word: crate::ast::GroupWord::The,
                     while_here: false,
                     once: false,
+                    except_mana: false,
                 })
             }
             // "has each activated ability of the exiled cards used to craft
@@ -35588,6 +35617,7 @@ impl P {
                     word: crate::ast::GroupWord::Crafted,
                     while_here: false,
                     once,
+                    except_mana: false,
                 })
             }
             "has" | "have" if self.at_words(&["all", "activated", "abilities"]) => {
@@ -35601,6 +35631,7 @@ impl P {
                         word: GroupWord::The,
                         while_here,
                         once: false,
+                        except_mana: false,
                     });
                 }
                 // "... of that card": the top card of your library.
@@ -35610,6 +35641,7 @@ impl P {
                         word: GroupWord::The,
                         while_here,
                         once: false,
+                        except_mana: false,
                     });
                 }
                 let word = if self.at_word("all") && !self.at_words(&["all", "graveyards"]) {
@@ -35634,11 +35666,13 @@ impl P {
                          `all graveyards`, or `exiled with this`",
                     );
                 }
+                let except_mana = self.eat_words(&["except", "mana", "abilities"]);
                 Ok(Mod::ActivatedOf {
                     from,
                     word,
                     while_here,
                     once: false,
+                    except_mana,
                 })
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "color"]) => {

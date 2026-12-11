@@ -11133,6 +11133,12 @@ impl Compiler<'_> {
             Mod::CdaColors(c) => Modification::CdaColors(ColorSet::of(c.iter().copied())),
             Mod::ChosenColor => Modification::ChosenColor,
             Mod::ProtectionFromChosen => Modification::ProtectionFromChosen,
+            Mod::ProtectionFromColorsYouControl => Modification::ProtectionFromColorsYouControl,
+            Mod::ActivatedOf {
+                from,
+                except_mana: true,
+                ..
+            } => Modification::AddNonmanaActivatedOf(Box::new(self.count_expr(from))),
             Mod::ActivatedOf { from, .. } => {
                 Modification::AddActivatedOf(Box::new(self.count_expr(from)))
             }

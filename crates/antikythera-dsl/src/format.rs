@@ -8980,6 +8980,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.phyrexian_cost {
         words.push("with phyrexian cost".to_string());
     }
+    if f.status.no_x_cost {
+        words.push("without x cost".to_string());
+    }
     if f.status.could_produce_c {
         words.push("could produce colorless".to_string());
     }
@@ -11798,11 +11801,15 @@ fn modification(m: &Mod) -> String {
         Mod::SwitchPt => "switch pt".to_string(),
         Mod::ChosenColor => "set color chosen".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
+        Mod::ProtectionFromColorsYouControl => {
+            "has protection from each color among permanent you control".to_string()
+        }
         Mod::ActivatedOf {
             from,
             word,
             while_here,
             once,
+            except_mana,
         } => {
             use crate::ast::GroupWord;
             let here = if *while_here {
@@ -11832,8 +11839,13 @@ fn modification(m: &Mod) -> String {
                 GroupWord::Each => "each ",
             };
             format!(
-                "has all activated abilities{here} of {word}{}",
-                count_expr_text(from)
+                "has all activated abilities{here} of {word}{}{}",
+                count_expr_text(from),
+                if *except_mana {
+                    " except mana abilities"
+                } else {
+                    ""
+                }
             )
         }
         Mod::CdaColors(cs) => {
@@ -15598,6 +15610,7 @@ fn spent_cond(kind: antikythera_core::card::SpentKind, at_least: u8) -> String {
         SpentKind::Colorless => format!("spent {}", "{C}".repeat(at_least as usize)),
         SpentKind::SameColor => format!("spent {at_least} same"),
         SpentKind::Creature => format!("spent {at_least} from creature"),
+        SpentKind::SnowOfItsColors => "spent 1 snow of its colors".to_string(),
         SpentKind::Colors => format!("spent {at_least} colors"),
     }
 }
