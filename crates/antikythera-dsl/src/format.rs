@@ -3380,6 +3380,29 @@ impl Fmt {
             ),
             Effect::GraveyardToBattlefield {
                 filter: f,
+                each_player: true,
+                each: true,
+                counters: Some((k, n)),
+                ..
+            } => format!(
+                "each player returns each {} card from their graveyard to battlefield with additional {n} {}",
+                filter(f),
+                counter(*k, Num::N(*n))
+            ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
+                tapped,
+                all_graveyards: true,
+                each_player: true,
+                each: true,
+                ..
+            } => format!(
+                "return all {} card from all graveyards to battlefield{} under owners control",
+                filter(f),
+                if *tapped { " tapped" } else { "" }
+            ),
+            Effect::GraveyardToBattlefield {
+                filter: f,
                 tapped,
                 each_player: true,
                 each: true,
@@ -3464,6 +3487,7 @@ impl Fmt {
                 each: false,
                 all_graveyards: false,
                 each_player: false,
+                ..
             } if f.status.put_there_this_turn => format!(
                 "return all {} to battlefield{}",
                 put_there_group(f, filter),
@@ -3504,14 +3528,32 @@ impl Fmt {
                 filter: Some(f),
                 hand,
             } => {
+                let raw = f;
+                let mut f = f.clone();
+                f.status.put_there_this_turn = false;
+                f.status.from_battlefield = false;
+                f.put_there_anywhere = false;
                 // `all card`: no filter (Identity Crisis).
-                let f = if *f == crate::ast::Filter::default() {
+                let f = if f == crate::ast::Filter::default() {
                     String::new()
                 } else {
-                    format!("{} ", filter(f))
+                    format!("{} ", filter(&f))
+                };
+                // The `put there` rider after the players (Cry of the
+                // Carnarium).
+                let put = if raw.status.put_there_this_turn {
+                    if raw.status.from_battlefield {
+                        " put there from battlefield this turn"
+                    } else if raw.put_there_anywhere {
+                        " put there from anywhere this turn"
+                    } else {
+                        " put there this turn"
+                    }
+                } else {
+                    ""
                 };
                 format!(
-                    "exile all {f}card from {}graveyard of {}",
+                    "exile all {f}card from {}graveyard of {}{put}",
                     if *hand { "hand and " } else { "" },
                     self.recipient(*who, t)
                 )
@@ -5591,8 +5633,21 @@ impl Fmt {
             Effect::SpendOnly { inner, restriction } => {
                 format!("{} {}", self.line(inner, t), restriction_text(restriction))
             }
-            Effect::EachPutsFromGraveyard { who, filter: f } => format!(
+            Effect::EachPutsFromGraveyard {
+                who,
+                filter: f,
+                count: 1,
+            } => format!(
                 "{} puts 1 {} card from graveyard onto battlefield",
+                self.recipient(*who, t),
+                filter(f)
+            ),
+            Effect::EachPutsFromGraveyard {
+                who,
+                filter: f,
+                count,
+            } => format!(
+                "{} returns {count} {} card from their graveyard to battlefield",
                 self.recipient(*who, t),
                 filter(f)
             ),
@@ -8632,6 +8687,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.different_powers {
         words.push("with different powers".to_string());
     }
+    if f.status.different_mana_values {
+        words.push("with different mana values".to_string());
+    }
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }
@@ -9542,6 +9600,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::CastThis { .. }
             | Trigger::ThisToGraveyard
             | Trigger::ThisToGraveyardFrom { .. }
+            | Trigger::ThisToHandFromGraveyard
     ) || matches!(t, Trigger::Either(a, _) if natural_when(a))
         || matches!(t, Trigger::EitherOr(a, _) if natural_when(a))
         || matches!(
@@ -10795,6 +10854,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 ""
             }
         ),
+        Trigger::ThisToHandFromGraveyard => {
+            "when this is put into your hand from your graveyard".to_string()
+        }
         Trigger::ThisToGraveyardFrom { named, .. } => format!(
             "when this is put into your graveyard from your library{}",
             if *named { " named" } else { "" }
@@ -12341,6 +12403,8 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::EarlyTurn => "early turn".to_string(),
         StaticCond::SourceExiled => "exiled".to_string(),
         StaticCond::SourceSuspended => "suspended".to_string(),
+        StaticCond::SourceInGraveyard => "this in graveyard".to_string(),
+        StaticCond::SourceOnBattlefield => "this on battlefield".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "opponent dealt noncombat damage last turn".to_string()
         }
@@ -13061,6 +13125,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" if this creature in graveyard");
                     None
                 }
+                Some(crate::ast::TrigCond::OrBattlefield) => {
+                    head.push_str(" if in graveyard or on battlefield");
+                    None
+                }
+                Some(crate::ast::TrigCond::OrBattlefieldOnly(c)) => {
+                    let _ = write!(
+                        head,
+                        " only if on battlefield or in graveyard and {}",
+                        static_cond(c)
+                    );
+                    None
+                }
                 Some(crate::ast::TrigCond::Underpaid) => {
                     head.push_str(" if it underpaid");
                     None
@@ -13094,7 +13170,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 Some(
                     antikythera_core::card::Condition::Static(_)
                     | antikythera_core::card::Condition::While(_)
-                    | antikythera_core::card::Condition::WhileSecond(_),
+                    | antikythera_core::card::Condition::WhileSecond(_)
+                    | antikythera_core::card::Condition::AlsoOnBattlefield(_),
                 ) => unreachable!("an AST condition"),
                 Some(antikythera_core::card::Condition::SourceUntapped) => {
                     head.push_str(" if this is untapped");

@@ -1254,6 +1254,8 @@ impl Decompiler<'_> {
             StaticCondition::EarlyTurn(_) => StaticCond::EarlyTurn,
             StaticCondition::SourceExiled => StaticCond::SourceExiled,
             StaticCondition::SourceSuspended => StaticCond::SourceSuspended,
+            StaticCondition::SourceInGraveyard => StaticCond::SourceInGraveyard,
+            StaticCondition::SourceOnBattlefield => StaticCond::SourceOnBattlefield,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
@@ -2583,10 +2585,13 @@ impl Decompiler<'_> {
                 inner: self.sentences(effects),
                 restriction: self.mana_restriction(restriction),
             },
-            CoreEffect::EachPutsFromGraveyard { who, filter } => Effect::EachPutsFromGraveyard {
-                who: Self::recipient(*who),
-                filter: self.filter(filter),
-            },
+            CoreEffect::EachPutsFromGraveyard { who, filter, count } => {
+                Effect::EachPutsFromGraveyard {
+                    who: Self::recipient(*who),
+                    filter: self.filter(filter),
+                    count: *count,
+                }
+            }
             CoreEffect::ForEachMovedController {
                 verb,
                 filter,
@@ -2973,9 +2978,11 @@ impl Decompiler<'_> {
                 all_graveyards,
                 each_player_not_this_way,
                 each_player,
+                counters,
             } => Effect::GraveyardToBattlefield {
                 filter: self.filter(filter),
                 tapped: *tapped,
+                counters: *counters,
                 all_graveyards: *all_graveyards,
                 each: *each_player,
                 each_player: *each_player_not_this_way || *each_player,
@@ -4026,6 +4033,7 @@ impl Decompiler<'_> {
                 whose: *whose,
                 spells: *spells,
             },
+            TriggerSpec::ThisToHandFromGraveyard => Trigger::ThisToHandFromGraveyard,
             TriggerSpec::ThisToGraveyardFrom { from, named } => Trigger::ThisToGraveyardFrom {
                 from: *from,
                 named: *named,
@@ -4998,6 +5006,14 @@ impl Decompiler<'_> {
                         antikythera_core::card::Condition::While(i)
                         | antikythera_core::card::Condition::WhileSecond(i) => {
                             crate::ast::TrigCond::While(self.static_cond(self.pool.condition(i)))
+                        }
+                        antikythera_core::card::Condition::AlsoOnBattlefield(None) => {
+                            crate::ast::TrigCond::OrBattlefield
+                        }
+                        antikythera_core::card::Condition::AlsoOnBattlefield(Some(i)) => {
+                            crate::ast::TrigCond::OrBattlefieldOnly(
+                                self.static_cond(self.pool.condition(i)),
+                            )
                         }
                         other => crate::ast::TrigCond::Core(other),
                     }),

@@ -1716,6 +1716,12 @@ pub struct StatusQuals {
     /// choice; matching one object it doesn't restrict.
     #[serde(default)]
     pub different_powers: bool,
+    /// "Return any number of cards with different mana values from your
+    /// graveyard to your hand." (Seasons Past): no two cards a chosen
+    /// return (`Effect::ChooseAct`) takes share a mana value. A
+    /// constraint on the set, like `different_powers`.
+    #[serde(default)]
+    pub different_mana_values: bool,
     /// "creatures that aren't of the chosen type" (Kindred Judgment): the
     /// choice `ObjFilter::chosen` fills in is excluded instead of required
     /// (a changeling is of every type, CR 702.73a). A characteristic, not
@@ -5091,6 +5097,13 @@ pub enum StaticCondition {
     /// "only if this card is exiled" (Q, Stacking the Deck's granted
     /// ability): the source is a card in exile.
     SourceExiled,
+    /// "as long as this card is in your graveyard" (Wonder, Valor; CR
+    /// 113.6b): the source is a card in a graveyard. A static ability
+    /// with it works there (`CardDef::graveyard_statics`).
+    SourceInGraveyard,
+    /// "if this creature is on the battlefield" (Myr Servitor's
+    /// intervening "if", CR 603.4): the source is a permanent.
+    SourceOnBattlefield,
     /// "if this card is suspended" (CR 702.62b; Greater Gargadon's
     /// "Activate only if this card is suspended."): the source is a card in
     /// exile with suspend (its own or gained) and a time counter on it.
@@ -5123,6 +5136,17 @@ pub enum StaticCondition {
 }
 
 impl StaticCondition {
+    /// Whether the condition asks that the source be in a graveyard,
+    /// alone or as a side of "and" (`SourceInGraveyard`).
+    #[must_use]
+    pub fn asks_graveyard(&self) -> bool {
+        match self {
+            StaticCondition::SourceInGraveyard => true,
+            StaticCondition::And(a, b) => a.asks_graveyard() || b.asks_graveyard(),
+            _ => false,
+        }
+    }
+
     /// Whether the condition reads a life total or poison count, alone or
     /// inside "and", "or" or "not" ("as long as you have 30 or more life
     /// and an opponent has 10 or less life", Blood Baron of Vizkopa): a
@@ -7257,6 +7281,11 @@ pub enum Effect {
     EachPutsFromGraveyard {
         who: Recipient,
         filter: ObjFilter,
+        /// "Each player returns two land cards from their graveyard to the
+        /// battlefield." (Fall of the Thran): each chooses that many (as
+        /// many as they have), all put onto the battlefield together.
+        #[serde(default = "one_card")]
+        count: u32,
     },
     /// "For each opponent who can't, you draw a card": these effects once
     /// for each player who couldn't do what the effect before asked
@@ -8807,6 +8836,10 @@ pub enum Effect {
         /// every graveyard's matching cards, under their owners' control.
         #[serde(default)]
         each_player: bool,
+        /// "... to the battlefield with an additional -1/-1 counter on it"
+        /// (Pyrrhic Revival): each enters with these (CR 614.1c).
+        #[serde(default)]
+        counters: Option<(CounterKind, u32)>,
     },
     /// "Return all instant and sorcery cards from your graveyard to your
     /// hand." (Wisdom of Ages): every card in the controller's graveyard
@@ -12548,6 +12581,12 @@ pub enum TriggerSpec {
         #[serde(default)]
         named: bool,
     },
+    /// "When this card is put into your hand from your graveyard" (Golgari
+    /// Brownscale): the card itself goes from its owner's graveyard to
+    /// their hand (dredge, an effect); it triggers from the hand, the
+    /// card being one all players saw (CR 603.10a), controlled by its
+    /// owner.
+    ThisToHandFromGraveyard,
     /// "Whenever a card is put into an opponent's graveyard from
     /// anywhere", "Whenever a creature card is put into your graveyard
     /// from your library" (`Batch` of it: "one or more ... cards"): a card
@@ -13001,6 +13040,7 @@ impl TriggerSpec {
             | TriggerSpec::PutIntoGraveyard(_)
             | TriggerSpec::ThisToGraveyard
             | TriggerSpec::ThisToGraveyardFrom { .. }
+            | TriggerSpec::ThisToHandFromGraveyard
             | TriggerSpec::PutIntoGraveyardFrom { .. }
             | TriggerSpec::PutIntoExile { .. }
             | TriggerSpec::PutIntoGraveyardFromBattlefield(_)
@@ -13145,6 +13185,15 @@ impl TriggerSpec {
 /// trigger and again on resolution.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Condition {
+    /// A triggered ability that works from the graveyard
+    /// (`TriggeredAbility::from_graveyard`) and on the battlefield both:
+    /// "At the beginning of your upkeep, if Firemane Angel is in your
+    /// graveyard or on the battlefield, ..." (`None`: wording, it holds
+    /// wherever the ability can trigger), "This ability triggers only if
+    /// Quakebringer is on the battlefield or if Quakebringer is in your
+    /// graveyard and you control a Giant." (`Some`: a pooled condition
+    /// judged as it triggers only, and only from the graveyard).
+    AlsoOnBattlefield(Option<u16>),
     SourceUntapped,
     /// "if this creature is tapped" (survival).
     SourceTapped,
@@ -13273,6 +13322,22 @@ pub struct TriggeredAbility {
     /// fresh (CR 400.7).
     #[serde(default)]
     pub limit: TurnLimit,
+}
+
+/// `Effect::EachPutsFromGraveyard`'s count when absent: one card.
+const fn one_card() -> u32 {
+    1
+}
+
+impl TriggeredAbility {
+    /// It works on the battlefield: not only from a graveyard or exile,
+    /// or from a graveyard and the battlefield both
+    /// (`Condition::AlsoOnBattlefield`).
+    pub fn works_on_battlefield(&self) -> bool {
+        !self.from_exile
+            && (!self.from_graveyard
+                || matches!(self.condition, Some(Condition::AlsoOnBattlefield(_))))
+    }
 }
 
 /// A triggered ability's limit each turn.
@@ -15822,6 +15887,15 @@ pub struct CardDef {
     /// while there (`GameState::exile_works_cards`).
     #[serde(default)]
     pub exile_works: bool,
+    /// A static ability that works while the card is in a graveyard: its
+    /// condition asks for it there (`StaticCondition::SourceInGraveyard`;
+    /// "As long as this card is in your graveyard and you control an
+    /// Island, creatures you control have flying.", Wonder; CR 113.6b).
+    /// Such cards are counted while there
+    /// (`GameState::graveyard_static_cards`) and are sources in the layer
+    /// system, never affected.
+    #[serde(default)]
+    pub graveyard_statics: bool,
     /// "You may cast this card from your graveyard [as long as ...] [by
     /// paying {2}{W} rather than paying its mana cost | by discarding a
     /// card in addition to paying its other costs]" (CR 601.3): `flashback`
@@ -16352,9 +16426,9 @@ impl DefFlags {
         flags.set(
             DefFlags::TRIGGERS,
             keywords.intersects(KeywordSet::TRIGGERED)
-                || abilities.iter().any(
-                    |a| matches!(a, AbilityDef::Triggered(t) if !t.from_graveyard && !t.from_exile),
-                ),
+                || abilities
+                    .iter()
+                    .any(|a| matches!(a, AbilityDef::Triggered(t) if t.works_on_battlefield())),
         );
         flags.set(
             DefFlags::GRAVEYARD_TRIGGER,
@@ -18621,6 +18695,10 @@ impl CardPool {
             AbilityDef::Activated(ab) => ab.from_exile,
             _ => false,
         });
+        def.graveyard_statics = def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Static(sa)
+                if sa.condition.as_ref().is_some_and(StaticCondition::asks_graveyard))
+        });
         def.other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()
             || def.dash.is_some()
@@ -19131,6 +19209,7 @@ impl Builder {
             beam_me_up: false,
             exile_cast: false,
             exile_works: false,
+            graveyard_statics: false,
             graveyard_cast: None,
             graveyard_alias: None,
             watch_mask: 0,

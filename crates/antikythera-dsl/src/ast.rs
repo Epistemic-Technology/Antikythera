@@ -3820,6 +3820,18 @@ pub enum TrigCond {
     /// `if this creature in graveyard`: the same, printed ", if this
     /// creature is in your graveyard" (Genesis's older wording).
     InGraveyardIfCreature,
+    /// `if in graveyard or on battlefield` after a `triggered from
+    /// graveyard` ability's trigger: ", if Firemane Angel is in your
+    /// graveyard or on the battlefield" (the card's name). The ability
+    /// works from both zones (`Condition::AlsoOnBattlefield`).
+    OrBattlefield,
+    /// `only if on battlefield or in graveyard and <condition>` after a
+    /// `triggered from graveyard` ability's trigger: the ability works
+    /// from both zones, and from the graveyard only while the condition
+    /// holds, judged as it triggers. Prints "This ability triggers only if
+    /// Quakebringer is on the battlefield or if Quakebringer is in your
+    /// graveyard and you control a Giant." after the effects.
+    OrBattlefieldOnly(StaticCond),
     /// `if suspended` / `if exiled` after a `triggered from exile` ability's
     /// trigger: ", if this card is suspended" (`StaticCondition::
     /// SourceSuspended`, CR 702.62b), ", if this card is exiled"
@@ -5479,6 +5491,14 @@ pub enum StaticCond {
     /// Gargadon's "Activate only if this card is suspended.", Deep-Sea
     /// Kraken's "if this card is suspended").
     SourceSuspended,
+    /// `this in graveyard`: "this card is in your graveyard" (CR 113.6b;
+    /// Wonder's "As long as this card is in your graveyard and you
+    /// control an Island, ..."): a static ability with it works from the
+    /// graveyard.
+    SourceInGraveyard,
+    /// `this on battlefield`: "this creature is on the battlefield" (Myr
+    /// Servitor's intervening "if").
+    SourceOnBattlefield,
     /// `opponent dealt noncombat damage last turn`: "an opponent was dealt
     /// noncombat damage last turn".
     OpponentNoncombatLastTurn,
@@ -7175,6 +7195,9 @@ pub enum Trigger {
         from: antikythera_core::state::Zone,
         named: bool,
     },
+    /// `when this is put into your hand from your graveyard`
+    /// (`TriggerSpec::ThisToHandFromGraveyard`, Golgari Brownscale).
+    ThisToHandFromGraveyard,
     /// `whenever card is put into an opponent's graveyard from anywhere`,
     /// `whenever one or more creature cards are put into your graveyard
     /// from your library` (`TriggerSpec::PutIntoGraveyardFrom`).
@@ -9570,6 +9593,11 @@ pub enum Effect {
     EachPutsFromGraveyard {
         who: Recipient,
         filter: Filter,
+        /// `each player returns 2 land card from their graveyard to
+        /// battlefield`: "Each player returns two land cards from their
+        /// graveyard to the battlefield." (Fall of the Thran): that many
+        /// each, printed with "returns"; 1 is Exhume's `puts 1`.
+        count: u32,
     },
     /// `for each opponent who can't, you gain 4 life` (after `each
     /// opponent discards 1 card`): the sentence once for each player who
@@ -10126,6 +10154,12 @@ pub enum Effect {
         filter: Filter,
         /// `... to battlefield tapped`: "... to the battlefield tapped".
         tapped: bool,
+        /// `each player returns each creature card from their graveyard to
+        /// battlefield with additional 1 -1/-1 counter`: "Each player
+        /// returns each creature card from their graveyard to the
+        /// battlefield with an additional -1/-1 counter on it." (Pyrrhic
+        /// Revival): each enters with the counters.
+        counters: Option<(CounterKind, u32)>,
         /// `put all creature card from all graveyards onto battlefield
         /// under your control`: "Put all creature cards from all
         /// graveyards onto the battlefield under your control." (every

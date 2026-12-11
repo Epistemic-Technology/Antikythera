@@ -92,6 +92,10 @@ impl GameState {
         if zone == Zone::Graveyard && self.pool.get(def).flags().has_graveyard_trigger() {
             self.graveyard_trigger_cards += 1;
         }
+        if zone == Zone::Graveyard && self.pool.get(def).graveyard_statics {
+            self.graveyard_static_cards += 1;
+            self.cbump();
+        }
         if zone == Zone::Exile && self.pool.get(def).exile_works {
             self.exile_works_cards += 1;
         }
@@ -957,6 +961,20 @@ impl GameState {
             if to == Zone::Exile {
                 self.player_mut(old.owner).exile_cast_cards += 1;
             }
+        }
+        // A static ability that works from the graveyard starts or stops
+        // applying (CR 113.6b).
+        if old.kind == ObjKind::Card
+            && self.pool.get(old.card).graveyard_statics
+            && (old.zone == Zone::Graveyard || to == Zone::Graveyard)
+        {
+            if old.zone == Zone::Graveyard {
+                self.graveyard_static_cards = self.graveyard_static_cards.saturating_sub(1);
+            }
+            if to == Zone::Graveyard {
+                self.graveyard_static_cards += 1;
+            }
+            self.cbump();
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).flags().has_graveyard_trigger() {
             if old.zone == Zone::Graveyard {

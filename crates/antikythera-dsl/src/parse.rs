@@ -6512,6 +6512,19 @@ impl P {
                     self.pos += 2;
                     let it = self.eat_word("it");
                     Some(crate::ast::TrigCond::ExileIf { suspended, it })
+                } else if self.eat_words(&["if", "in", "graveyard", "or", "on", "battlefield"]) {
+                    Some(crate::ast::TrigCond::OrBattlefield)
+                } else if self.eat_words(&[
+                    "only",
+                    "if",
+                    "on",
+                    "battlefield",
+                    "or",
+                    "in",
+                    "graveyard",
+                    "and",
+                ]) {
+                    Some(crate::ast::TrigCond::OrBattlefieldOnly(self.static_cond()?))
                 } else if self.eat_words(&["if", "in", "graveyard"]) {
                     Some(crate::ast::TrigCond::InGraveyardIf)
                 } else if self.eat_words(&["if", "this", "creature", "in", "graveyard"]) {
@@ -8457,6 +8470,12 @@ impl P {
         if self.at_word("exiled") && !matches!(self.peek_at(1), Some(Tok::Word(_))) {
             self.pos += 1;
             return Ok(StaticCond::SourceExiled);
+        }
+        if self.eat_words(&["this", "in", "graveyard"]) {
+            return Ok(StaticCond::SourceInGraveyard);
+        }
+        if self.eat_words(&["this", "on", "battlefield"]) {
+            return Ok(StaticCond::SourceOnBattlefield);
         }
         if self.at_word("suspended") && !matches!(self.peek_at(1), Some(Tok::Word(_))) {
             self.pos += 1;
@@ -13623,6 +13642,38 @@ impl P {
             self.pos += 2;
             return Ok(Effect::ModesTwo(self.modes_block()?));
         }
+        // `each player returns each creature card from their graveyard to
+        // battlefield with additional 1 -1/-1 counter` (Pyrrhic Revival).
+        if self.at_words(&["each", "player", "returns", "each"]) {
+            let at = self.pos;
+            self.pos += 4;
+            let filter = self.filter()?;
+            if self.eat_words(&[
+                "card",
+                "from",
+                "their",
+                "graveyard",
+                "to",
+                "battlefield",
+                "with",
+                "additional",
+            ]) {
+                let n = self.number()?;
+                let kind = self.counter_kind()?;
+                // `counter_kind` takes the noun with the kind.
+                let _ = self.eat_word("counter") || self.eat_word("counters");
+                self.group_named = true;
+                return Ok(Effect::GraveyardToBattlefield {
+                    filter,
+                    tapped: false,
+                    counters: Some((kind, n)),
+                    all_graveyards: false,
+                    each: true,
+                    each_player: true,
+                });
+            }
+            self.pos = at;
+        }
         // `each player returns all creature card from their graveyard not
         // this way to battlefield` (Bringer of the Last Gift).
         if self.at_words(&["each", "player", "returns", "all"]) {
@@ -13643,6 +13694,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    counters: None,
                     filter,
                     tapped,
                     all_graveyards: false,
@@ -13657,6 +13709,7 @@ impl P {
                 let tapped = self.eat_word("tapped");
                 self.group_named = true;
                 return Ok(Effect::GraveyardToBattlefield {
+                    counters: None,
                     filter,
                     tapped,
                     all_graveyards: false,
@@ -15820,7 +15873,9 @@ impl P {
             // the battlefield."
             "puts"
                 if matches!(self.peek(), Some(Tok::Num(1)))
-                    && (2..6).any(|k| {
+                    // "a creature card with mana value 3 or less" (Crypt
+                    // Champion): a filter's qualities before `card`.
+                    && (2..12).any(|k| {
                         self.word_at(k).as_deref() == Some("from")
                             && self.word_at(k + 1).as_deref() == Some("graveyard")
                     }) =>
@@ -15832,6 +15887,27 @@ impl P {
                 Ok(Effect::EachPutsFromGraveyard {
                     who: subject,
                     filter,
+                    count: 1,
+                })
+            }
+            // `each player returns 2 land card from their graveyard to
+            // battlefield` (Fall of the Thran).
+            "returns"
+                if matches!(self.peek(), Some(Tok::Num(n)) if *n > 1)
+                    && (2..12).any(|k| {
+                        self.word_at(k).as_deref() == Some("from")
+                            && self.word_at(k + 1).as_deref() == Some("their")
+                            && self.word_at(k + 2).as_deref() == Some("graveyard")
+                    }) =>
+            {
+                let count = self.number()?;
+                let filter = self.filter()?;
+                self.expect_word("card")?;
+                self.expect_words(&["from", "their", "graveyard", "to", "battlefield"])?;
+                Ok(Effect::EachPutsFromGraveyard {
+                    who: subject,
+                    filter,
+                    count,
                 })
             }
             // "discards half the cards in their hand, rounded up".
@@ -19560,6 +19636,7 @@ impl P {
                 self.expect_words(&["under", "your", "control"])?;
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    counters: None,
                     filter,
                     tapped,
                     all_graveyards: true,
@@ -20158,6 +20235,36 @@ impl P {
                     who: None,
                 })
             }
+            // `return all artifact or enchantment card from all graveyards
+            // to battlefield under owners control`: "Return all artifact
+            // and enchantment cards from all graveyards to the battlefield
+            // under their owners' control." (Open the Vaults): each
+            // player's own, as `each player returns all ...` does.
+            "return"
+                if self.at_word("all")
+                    && (1..24).any(|k| {
+                        self.word_at(k).as_deref() == Some("card")
+                            && self.word_at(k + 1).as_deref() == Some("from")
+                            && self.word_at(k + 2).as_deref() == Some("all")
+                            && self.word_at(k + 3).as_deref() == Some("graveyards")
+                            && self.word_at(k + 4).as_deref() == Some("to")
+                    }) =>
+            {
+                self.pos += 1;
+                let filter = self.filter()?;
+                self.expect_words(&["card", "from", "all", "graveyards", "to", "battlefield"])?;
+                let tapped = self.eat_word("tapped");
+                self.expect_words(&["under", "owners", "control"])?;
+                self.group_named = true;
+                Ok(Effect::GraveyardToBattlefield {
+                    counters: None,
+                    filter,
+                    tapped,
+                    all_graveyards: true,
+                    each: true,
+                    each_player: true,
+                })
+            }
             // "Return all creature cards from your graveyard to the
             // battlefield."
             "return"
@@ -20216,6 +20323,7 @@ impl P {
                 // "Sacrifice them at the beginning of the next end step."
                 self.group_named = true;
                 Ok(Effect::GraveyardToBattlefield {
+                    counters: None,
                     filter,
                     tapped,
                     all_graveyards: false,
@@ -20623,6 +20731,18 @@ impl P {
                     let hand = self.eat_words(&["hand", "and"]);
                     self.expect_words(&["graveyard", "of"])?;
                     let who = self.recipient()?;
+                    let mut filter = filter;
+                    // `exile all creature card from graveyard of each player
+                    // put there from battlefield this turn`: "Exile all
+                    // creature cards in all graveyards that were put there
+                    // from the battlefield this turn." (Cry of the
+                    // Carnarium).
+                    if who == Recipient::EachPlayer && !hand && self.eat_words(&["put", "there"]) {
+                        filter.status.put_there_this_turn = true;
+                        filter.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
+                        filter.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
+                        self.expect_words(&["this", "turn"])?;
+                    }
                     return Ok(Effect::ExileGraveyard {
                         who,
                         filter: Some(filter),
@@ -28642,6 +28762,11 @@ impl P {
                     f.status.different_powers = true;
                     self.pos += 3;
                 }
+                // "cards with different mana values" (Seasons Past).
+                "with" if self.at_words(&["with", "different", "mana", "values"]) => {
+                    f.status.different_mana_values = true;
+                    self.pos += 4;
+                }
                 // "with mana cost {0} or {1}" (Urza's Saga): the printed
                 // cost, one generic symbol of the two.
                 "with" if self.at_words(&["with", "mana", "cost"]) => {
@@ -32065,6 +32190,14 @@ impl P {
                 let n = self.number()?;
                 self.expect_words(&["or", "more", "damage"])?;
                 Ok(Trigger::DealtDamageAtLeast(obj, n))
+            }
+            // "When this card is put into your hand from your graveyard"
+            // (Golgari Brownscale).
+            "is" if obj == TriggerObj::This
+                && self.at_words(&["put", "into", "your", "hand", "from", "your", "graveyard"]) =>
+            {
+                self.pos += 7;
+                Ok(Trigger::ThisToHandFromGraveyard)
             }
             // CR 603.6a: "When this card is put into your graveyard from
             // your library".

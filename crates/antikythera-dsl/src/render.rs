@@ -5523,6 +5523,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.different_powers {
         s.push_str(" with different powers");
     }
+    if f.status.different_mana_values {
+        s.push_str(" with different mana values");
+    }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
     }
@@ -6373,7 +6376,18 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         && mv.is_empty()
         && let Some(b) = g.status.bound.take()
     {
-        mv = format!(" with {}", bound_phrase(b, card));
+        // "another target non-Rogue creature card with equal or lesser
+        // power" (Body Launderer): a card's power at most the source's.
+        mv = if b.cmp == antikythera_core::card::Cmp::AtMost
+            && !b.strict
+            && b.stat == antikythera_core::card::Stat::Power
+            && matches!(b.n, Num::Count(i) if card.counts.get(usize::from(i))
+                .is_some_and(|c| c.expr == crate::ast::CountExpr::SourcePower))
+        {
+            " with equal or lesser power".to_string()
+        } else {
+            format!(" with {}", bound_phrase(b, card))
+        };
     }
     // "all nonland cards with mana value equal to the chosen number"
     // (Void): the noun before the number.
@@ -12352,6 +12366,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // graveyard that weren't put there this way to the battlefield."
         // "each player returns all cards with the same name as that spell
         // from their graveyard to the battlefield" (Bloodbond March).
+        // "Return all artifact and enchantment cards from all graveyards
+        // to the battlefield under their owners' control." (Open the
+        // Vaults).
+        // "Each player returns each creature card from their graveyard to
+        // the battlefield with an additional -1/-1 counter on it."
+        // (Pyrrhic Revival).
+        Effect::GraveyardToBattlefield {
+            filter,
+            each_player: true,
+            each: true,
+            counters: Some((k, n)),
+            ..
+        } => Clause::imperative(format!(
+            "each player returns each {} from their graveyard to the battlefield with {} additional {} {} on it",
+            cards_phrase(filter, ctx.card, false),
+            if *n == 1 { "an".to_string() } else { count_words(Num::N(*n), "one") },
+            counter_name(*k),
+            if *n == 1 { "counter" } else { "counters" }
+        )),
+        Effect::GraveyardToBattlefield {
+            filter,
+            tapped,
+            all_graveyards: true,
+            each_player: true,
+            each: true,
+            ..
+        } => {
+            let mut p = cards_phrase(filter, ctx.card, true);
+            if filter.and_list {
+                p = p.replacen(" or ", " and ", 1);
+            }
+            Clause::imperative(format!(
+                "return all {p} from all graveyards to the battlefield{} under their owners' control",
+                if *tapped { " tapped" } else { "" }
+            ))
+        }
         Effect::GraveyardToBattlefield {
             filter,
             tapped,
@@ -12445,6 +12495,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             each: false,
             all_graveyards: false,
             each_player: false,
+            ..
         } if filter.status.put_there_this_turn => {
             let mut f = filter.clone();
             let suffix = put_there_suffix(&mut f, true);
@@ -17233,6 +17284,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "graveyard"
             };
             match filter {
+                // "Exile all creature cards in all graveyards that were put
+                // there from the battlefield this turn." (Cry of the
+                // Carnarium).
+                Some(f) if *who == Recipient::EachPlayer && f.status.put_there_this_turn => {
+                    let mut g = f.clone();
+                    let suffix = put_there_suffix(&mut g, true);
+                    Clause::imperative(format!(
+                        "exile all {} in all graveyards{suffix}",
+                        cards_phrase(&g, ctx.card, true)
+                    ))
+                }
                 // "Exile all creature cards from target player's graveyard."
                 Some(f) => Clause::imperative(format!(
                     "exile all {} from {whose} {}{yards}",
@@ -20631,6 +20693,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "return {} from your graveyard to your hand {}",
                         with_article(&cards_phrase(filter, ctx.card, false)),
                         count_phrase_in(&k.expr, ctx, true)
+                    )
+                }
+                // "return to your hand the creature card in your graveyard
+                // with the greatest power. If two or more cards are tied for
+                // greatest power, you choose one of them." (Desecrator Hag).
+                ChooseAct::ReturnFromGraveyard
+                    if *count == Num::N(1)
+                        && !*up_to
+                        && filter.status.greatest == Some(antikythera_core::card::Stat::Power)
+                        && filter.or.is_none() =>
+                {
+                    let mut g = filter.clone();
+                    g.status.greatest = None;
+                    format!(
+                        "return to your hand the {} in your graveyard with the greatest power. If two or more cards are tied for greatest power, you choose one of them",
+                        cards_phrase(&g, ctx.card, false)
                     )
                 }
                 ChooseAct::ReturnFromGraveyard => {
@@ -24464,15 +24542,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 None => text,
             })
         }
-        Effect::EachPutsFromGraveyard { who, filter } => {
+        // "Each player returns two land cards from their graveyard to the
+        // battlefield." (Fall of the Thran).
+        Effect::EachPutsFromGraveyard { who, filter, count } if *count > 1 => {
             let s = ctx.subj(*who);
             Clause::with_subject(
                 *who,
                 s,
                 format!(
-                    "{} {} card from their graveyard onto the battlefield",
+                    "{} {} {} from their graveyard to the battlefield",
+                    ctx.verb(*who, "returns", "return"),
+                    count_words(Num::N(*count), "one"),
+                    cards_phrase(filter, ctx.card, true)
+                ),
+            )
+        }
+        Effect::EachPutsFromGraveyard { who, filter, .. } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{} {} from their graveyard onto the battlefield",
                     ctx.verb(*who, "puts", "put"),
-                    filter_a(filter, ctx.card)
+                    // "a creature card with mana value 3 or less" (Crypt
+                    // Champion).
+                    with_article(&cards_phrase(filter, ctx.card, false))
                 ),
             )
         }
@@ -28881,6 +28976,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 ""
             }
         ),
+        Trigger::ThisToHandFromGraveyard => {
+            "when this card is put into your hand from your graveyard".to_string()
+        }
         // The card names itself in the graveyard: "this card" or its name.
         Trigger::ThisToGraveyardFrom { named, .. } => {
             // "When Creeping Chill is put ..., Creeping Chill deals 3 damage"
@@ -30285,7 +30383,10 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
         Condition::EchoDue => {
             "if it came under your control since the beginning of your last upkeep".to_string()
         }
-        Condition::Static(_) | Condition::While(_) | Condition::WhileSecond(_) => {
+        Condition::Static(_)
+        | Condition::While(_)
+        | Condition::WhileSecond(_)
+        | Condition::AlsoOnBattlefield(_) => {
             unreachable!("an AST condition")
         }
         Condition::Evoked => "if it was evoked".to_string(),
@@ -36366,6 +36467,8 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::EarlyTurn => "it's your first, second, or third turn of the game".to_string(),
         StaticCond::SourceExiled => format!("{} is exiled", this_ref(card)),
         StaticCond::SourceSuspended => "this card is suspended".to_string(),
+        StaticCond::SourceInGraveyard => "this card is in your graveyard".to_string(),
+        StaticCond::SourceOnBattlefield => format!("{} is on the battlefield", this_ref(card)),
         StaticCond::OpponentNoncombatLastTurn => {
             "an opponent was dealt noncombat damage last turn".to_string()
         }
@@ -37718,6 +37821,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(crate::ast::TrigCond::InGraveyardIfCreature) => {
                     out.push_str(", if this creature is in your graveyard");
                 }
+                // "At the beginning of your upkeep, if Firemane Angel is in
+                // your graveyard or on the battlefield, you may gain 1
+                // life."
+                Some(crate::ast::TrigCond::OrBattlefield) => {
+                    let _ = write!(
+                        out,
+                        ", if {} is in your graveyard or on the battlefield",
+                        short_name(card)
+                    );
+                }
                 // "Whenever this creature attacks the player with the most
                 // life or tied for most life".
                 Some(crate::ast::TrigCond::DefenderMostLife) => {
@@ -38224,7 +38337,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     ctx.attached_by_type =
                         matches!(c, StaticCond::AttachedIs(f) if !f.subtypes.is_empty());
                 }
-                None => {}
+                // `OrBattlefieldOnly` prints after the effects.
+                Some(crate::ast::TrigCond::OrBattlefieldOnly(_)) | None => {}
             }
             out.push_str(", ");
             let mut text = effects_after(effects, &mut ctx, true);
@@ -38282,6 +38396,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         "this card on top of your library",
                         1,
                     );
+            }
+            // "This ability triggers only if Quakebringer is on the
+            // battlefield or if Quakebringer is in your graveyard and you
+            // control a Giant."
+            if let Some(crate::ast::TrigCond::OrBattlefieldOnly(c)) = condition {
+                let name = short_name(card);
+                let _ = write!(
+                    out,
+                    " This ability triggers only if {name} is on the battlefield or if {name} is in your graveyard and {}.",
+                    static_cond_text(c, card)
+                );
             }
             match limit {
                 antikythera_core::card::TurnLimit::None => {}

@@ -102,7 +102,11 @@ impl GameState {
             for ability in abilities {
                 let t = match self.pool.ability(ability) {
                     AbilityDef::Triggered(t)
-                        if t.from_graveyard == w.in_graveyard && t.from_exile == w.in_exile =>
+                        if t.from_exile == w.in_exile
+                            && (t.from_graveyard == w.in_graveyard
+                                || (!w.in_graveyard
+                                    && !w.in_exile
+                                    && t.works_on_battlefield())) =>
                     {
                         t
                     }
@@ -281,6 +285,19 @@ impl GameState {
         }
         if matches!(event, Event::Cycled { .. }) {
             self.cycle_triggers(event, &mut fired);
+        }
+        // "When this card is put into your hand from your graveyard": the
+        // card, now in the hand, sees its own move (CR 603.10a).
+        if let Event::ZoneChange {
+            new,
+            def,
+            from: Zone::Graveyard,
+            to: Zone::Hand,
+            ..
+        } = *event
+            && self.pool.get(def).has_triggers()
+        {
+            self.to_hand_triggers(new, def, &mut fired);
         }
         // "When Purity is put into a graveyard from anywhere": the card,
         // now in the graveyard, sees its own arrival (CR 603.6a).
@@ -1055,6 +1072,41 @@ impl GameState {
                 && (matches!(t.trigger, TriggerSpec::ThisToGraveyard)
                     // "... into your graveyard from your library".
                     || matches!(t.trigger, TriggerSpec::ThisToGraveyardFrom { from: z, .. } if z == from))
+            {
+                fired.push(PendingTrigger {
+                    trigger_other: None,
+                    controller: owner,
+                    ability: StackAbility {
+                        ability,
+                        source: card,
+                        def,
+                        trigger_obj: Some(card),
+                        trigger_player: Some(owner),
+                        trigger_amount: 0,
+                    },
+                    timestamp: 0,
+                });
+            }
+        }
+    }
+
+    /// "When this card is put into your hand from your graveyard"
+    /// (`TriggerSpec::ThisToHandFromGraveyard`): triggers from the card in
+    /// the hand, controlled by its owner.
+    #[cold]
+    #[inline(never)]
+    fn to_hand_triggers(
+        &self,
+        card: ObjId,
+        def: crate::card::CardRef,
+        fired: &mut SmallVec<[PendingTrigger; 2]>,
+    ) {
+        let Some(owner) = self.objects.get(card).map(|o| o.owner) else {
+            return;
+        };
+        for &ability in &self.pool.get(def).ability_ids {
+            if let AbilityDef::Triggered(t) = self.pool.ability(ability)
+                && t.trigger == TriggerSpec::ThisToHandFromGraveyard
             {
                 fired.push(PendingTrigger {
                     trigger_other: None,
@@ -4236,6 +4288,7 @@ impl GameState {
             // triggered.
             Condition::While(_)
             | Condition::WhileSecond(_)
+            | Condition::AlsoOnBattlefield(_)
             | Condition::Trains
             | Condition::Dethrones
             | Condition::AttackedOpponent
@@ -4310,6 +4363,20 @@ impl GameState {
                     trigger_obj,
                     trigger_player,
                 ),
+            // The restriction is the graveyard's only: on the battlefield
+            // the ability triggers as printed.
+            Condition::AlsoOnBattlefield(i) => {
+                !w.in_graveyard
+                    || i.is_none_or(|i| {
+                        self.condition_about(
+                            self.pool.condition(i),
+                            w.controller,
+                            w.source,
+                            trigger_obj,
+                            trigger_player,
+                        )
+                    })
+            }
             Condition::Trains => self.trains(w),
             Condition::Blitzed => self.blitzed(w.source),
             Condition::TributeNotPaid => !self.tribute_paid(w.source),
