@@ -1455,7 +1455,12 @@ impl GameState {
                     .iter()
                     .filter(|id| {
                         let o = &self.objects[**id];
-                        that.is_none_or(|p| o.controller == p)
+                        let side = if f.status.that_owns {
+                            o.owner
+                        } else {
+                            o.controller
+                        };
+                        that.is_none_or(|p| side == p)
                             && (!all_targets || players.contains(&o.controller))
                             && (!f.status.you_own || o.owner == you)
                             && (!f.status.not_own || o.owner != you)
@@ -17521,6 +17526,21 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // "enchanted creature deals 1 damage to its owner" (Enslave):
+            // as it last existed if it has left.
+            Recipient::AttachedOwner => {
+                let attached = match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                    _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                };
+                let p = attached.and_then(|t| match self.objects.get(t) {
+                    Some(o) if o.zone == Zone::Battlefield => Some(o.owner),
+                    _ => self.lki.get(&t).map(|l| l.object.owner),
+                });
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::AttachedController => {
                 if let Some(p) = self.attached_player_of(ctx.source) {
                     out.push(Target::Player(p));
@@ -17901,6 +17921,7 @@ impl GameState {
             (!c.is_creature() || self.pool.get(self.objects[obj].def).reconfigure)
                 && self.is_legal_attachment(TargetSpec::Creature, host)
                 && self.can_be_equipped(host)
+                && self.attach_only_ok(obj, host)
         } else {
             false
         };
@@ -17950,6 +17971,8 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
             }),
+            // A player, not an object (`group_into` judges it).
+            AttachedTo::Controller => None,
         }
     }
 
@@ -17958,7 +17981,12 @@ impl GameState {
     fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
         let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
         // "all Auras attached to it": nothing if what it names is gone.
-        let host = filter.attached_to.map(|a| self.attached_host(ctx, a));
+        // "all Curses attached to you" (Witchbane Orb): a player host.
+        let to_you = filter.attached_to == Some(crate::card::AttachedTo::Controller);
+        let host = filter
+            .attached_to
+            .filter(|_| !to_you)
+            .map(|a| self.attached_host(ctx, a));
         if host == Some(None) {
             return;
         }
@@ -18010,7 +18038,17 @@ impl GameState {
                 })
                 .filter(|id| !other_than_created || !ctx.created_tokens.contains(id))
                 .filter(|id| host.is_none_or(|h| self.objects[*id].attached_to == h))
-                .filter(|id| that.is_none_or(|p| self.objects[*id].controller == p))
+                .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    // "all artifacts target player owns" (Hurkyl's Recall).
+                    let side = if filter.status.that_owns {
+                        o.owner
+                    } else {
+                        o.controller
+                    };
+                    that.is_none_or(|p| side == p)
+                })
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
                 .filter(|id| !filter.status.not_own || self.objects[*id].owner != ctx.controller)
@@ -21433,6 +21471,37 @@ impl GameState {
                     for &y in &to_all {
                         self.deal_damage(x, y, n, false);
                     }
+                }
+            }
+            // "Each creature deals 1 damage to its controller" (Rakdos
+            // Charm), "each Aura attached to a creature deals 2 damage to
+            // the creature it's attached to" (Aura Barbs): every object its
+            // own source (CR 120.3), the recipient fixed before any damage.
+            Effect::DamageFromEachToOwn {
+                source,
+                amount,
+                attached,
+            } => {
+                let n = self.eval_num(*amount, ctx);
+                let pairs: Vec<(ObjId, Target)> = self
+                    .recipients(ctx, *source)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .filter_map(|x| {
+                        let o = self.objects.get(x)?;
+                        if *attached {
+                            let to = o.attached_to?;
+                            self.objects
+                                .get(to)
+                                .is_some_and(|t| t.zone == Zone::Battlefield)
+                                .then_some((x, Target::Object(to)))
+                        } else {
+                            Some((x, Target::Player(o.controller)))
+                        }
+                    })
+                    .collect();
+                for (x, y) in pairs {
+                    self.deal_damage(x, y, n, false);
                 }
             }
             Effect::ExileGraveyard { who, filter, hand } => {
@@ -31325,4 +31394,7 @@ fn mv_fits(f: &crate::card::ObjFilter, mv: u32) -> bool {
         && f.status
             .mana_value_range
             .is_none_or(|(lo, hi)| mv == u32::from(lo) || mv == u32::from(hi))
+        && f.status.stat_span.is_none_or(|(stat, lo, hi)| {
+            stat != crate::card::Stat::ManaValue || (u32::from(lo)..=u32::from(hi)).contains(&mv)
+        })
 }

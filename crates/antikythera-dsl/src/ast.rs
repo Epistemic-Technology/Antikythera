@@ -1508,6 +1508,19 @@ pub const PERMANENT_TYPES: [CardType; 6] = [
     CardType::Planeswalker,
 ];
 
+/// The card types other than creature and land (CR 205.2a), in `CardType`
+/// order: `choose card type except creature or land` (Stenn, Paranoid
+/// Partisan).
+pub const NONCREATURE_NONLAND_TYPES: [CardType; 7] = [
+    CardType::Artifact,
+    CardType::Battle,
+    CardType::Enchantment,
+    CardType::Instant,
+    CardType::Kindred,
+    CardType::Planeswalker,
+    CardType::Sorcery,
+];
+
 /// A chosen act's count `one or more` ("you may exile one or more creature
 /// cards from your graveyard", Specter of Mortality): `ANY_NUMBER` with "up
 /// to", worded so (after "you may", choosing none is not doing it).
@@ -2392,6 +2405,18 @@ impl Filter {
         }
     }
 
+    /// "Equip creature token {1}" (Team Pennant, CR 702.6c): a creature
+    /// token you control.
+    pub fn equip_token() -> Filter {
+        let mut f = Filter {
+            who: Some(Who::You),
+            types: vec![CardType::Creature],
+            ..Filter::default()
+        };
+        f.status.token = Some(true);
+        f
+    }
+
     /// Anything you control: `if you controlled target 1, ...`.
     pub fn controlled_by_you() -> Filter {
         Filter {
@@ -2632,6 +2657,9 @@ pub enum AttachedRef {
     ThatTarget(usize),
     /// `attached to that creature`: the triggering object.
     TriggeringObject,
+    /// `attached to you`: the controller, a player ("all Curses attached
+    /// to you", Witchbane Orb).
+    You,
 }
 
 /// A filter's relation to the source or a target.
@@ -3505,6 +3533,10 @@ pub enum Ability {
     /// "Spells your opponents cast that target this creature cost an
     /// additional 3 life to cast." (CR 601.2f, 119.4).
     TargetedLife(u32),
+    /// `attached only to creature with toughness 4 or greater`: "This
+    /// Equipment can be attached only to a creature with toughness 4 or
+    /// greater." (Gate Smasher; CR 301.5c).
+    AttachOnly(Filter),
     /// `opening hand reveal first upkeep: ...`: "You may reveal this card
     /// from your opening hand. If you do, at the beginning of the first
     /// upkeep, ..." (the Chancellors); `your first upkeep` ("at the
@@ -8027,6 +8059,9 @@ pub enum Recipient {
     Attached,
     /// `controller of enchanted`: "enchanted creature's controller".
     AttachedController,
+    /// `owner of enchanted`: "its owner" after the enchanted creature,
+    /// "enchanted creature's owner" otherwise (Enslave).
+    AttachedOwner,
     /// `chosen player`: "the chosen player" (the source's choice as it
     /// entered).
     ChosenPlayer,
@@ -8260,6 +8295,17 @@ pub enum Effect {
     /// `that player loses half life`: "that player loses half their life,
     /// rounded up" (`you lose half life`: "you lose half your life,
     /// rounded up").
+    /// `each single creature deals 1 damage to its controller`: "Each
+    /// creature deals 1 damage to its controller" (Rakdos Charm); `each
+    /// single Aura attached to creature deals 2 damage to attached
+    /// creature`: "each Aura attached to a creature deals 2 damage to the
+    /// creature it's attached to" (Aura Barbs). Each object of the group
+    /// is the source of its own damage.
+    GroupDamagesOwn {
+        by: Recipient,
+        amount: Num,
+        attached: bool,
+    },
     LoseHalfLife {
         who: Recipient,
     },

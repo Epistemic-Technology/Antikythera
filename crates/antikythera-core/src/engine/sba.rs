@@ -252,6 +252,7 @@ impl GameState {
                         !self.is_legal_attachment(TargetSpec::Creature, t)
                             || self.protected_attachment(id, t)
                             || !self.can_be_equipped(t)
+                            || !self.attach_only_ok(id, t)
                     })
                 {
                     unattach.push(id);

@@ -762,6 +762,7 @@ impl GameState {
                         && self.characteristics(*o).is_some_and(|c| c.is_creature())
                         && self.is_legal_attachment(crate::card::TargetSpec::Creature, *o)
                         && self.can_be_equipped(*o)
+                        && self.attach_only_ok(new, *o)
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();

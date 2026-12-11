@@ -1452,6 +1452,15 @@ impl P {
         }
         // `card type except creature` (CR 205.2a).
         if self.eat_words(&["card", "type"]) {
+            // `card type except creature or land`: "a card type other than
+            // creature or land" (Stenn, Paranoid Partisan): the others.
+            if self.eat_words(&["except", "creature", "or", "land"]) {
+                return Ok(ChoiceKind::CardType {
+                    except: None,
+                    look: false,
+                    only: crate::ast::NONCREATURE_NONLAND_TYPES.to_vec(),
+                });
+            }
             let except = if self.eat_word("except") {
                 let w = self.word()?;
                 let Some(t) = card_type(&w) else {
@@ -3793,6 +3802,14 @@ impl P {
                 self.pos += 8;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ExileInsteadOfLosing)
             }
+            // "This Equipment can be attached only to a creature with
+            // toughness 4 or greater." (Gate Smasher; CR 301.5c).
+            "attached" if self.at_words(&["attached", "only", "to"]) => {
+                self.pos += 3;
+                let f = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::AttachOnly(f))
+            }
             // "Your life total can't change." (Platinum Emperion).
             "your" if self.at_words(&["your", "life", "total", "can't", "change"]) => {
                 self.pos += 5;
@@ -3829,6 +3846,42 @@ impl P {
             "you" if self.at_words(&["you", "can't", "lose", "the", "game"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantLose)
+            }
+            // CR 702.11 (Glaring Spotlight; Kaya, Bane of the Dead).
+            "creatures"
+                if self.at_words(&[
+                    "creatures",
+                    "your",
+                    "opponents",
+                    "control",
+                    "exposed",
+                    "to",
+                    "you",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExposeToYou {
+                    permanents: false,
+                })
+            }
+            "your"
+                if self.at_words(&[
+                    "your",
+                    "opponents",
+                    "and",
+                    "permanents",
+                    "your",
+                    "opponents",
+                    "control",
+                    "exposed",
+                    "to",
+                    "you",
+                ]) =>
+            {
+                self.pos += 10;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ExposeToYou {
+                    permanents: true,
+                })
             }
             // CR 702.11, 702.21a (Nowhere to Run).
             "creatures"
@@ -6423,6 +6476,13 @@ impl P {
                     {
                         self.pos += 2;
                         Target::Filter(Filter::equip_legendary())
+                    }
+                    // "Equip creature token {1}" (Team Pennant).
+                    Some(Tok::Word(w))
+                        if w == "creature" && self.word_at(1).as_deref() == Some("token") =>
+                    {
+                        self.pos += 2;
+                        Target::Filter(Filter::equip_token())
                     }
                     Some(Tok::Word(w)) if w.chars().next().is_some_and(char::is_uppercase) => {
                         let sub = w.clone();
@@ -12389,6 +12449,31 @@ impl P {
                     not_supertypes: std::mem::take(&mut filter.supertypes),
                     ..Filter::default()
                 };
+            } else if not.is_some()
+                && filter.types.len() == 1
+                && let Some(alt) = filter.or.as_deref()
+                && alt.subtypes.len() == 1
+                && *alt
+                    == (Filter {
+                        subtypes: alt.subtypes.clone(),
+                        ..Filter::default()
+                    })
+                && (Filter {
+                    or: None,
+                    ..filter.clone()
+                }) == (Filter {
+                    types: filter.types.clone(),
+                    ..Filter::default()
+                })
+            {
+                // `if target 1 isnt creature or Vehicle`: "If it isn't a
+                // creature or Vehicle" (Lifecraft Awakening): neither.
+                let not_subtypes = alt.subtypes.clone();
+                filter = Filter {
+                    not_types: std::mem::take(&mut filter.types),
+                    not_subtypes,
+                    ..Filter::default()
+                };
             } else if not.is_some() {
                 if filter.types.is_empty()
                     || filter
@@ -15106,6 +15191,26 @@ impl P {
             "untap" | "untaps" if subject == Recipient::You => {
                 let to = self.recipients()?;
                 Ok(Effect::Untap { to, you: true })
+            }
+            // `each single creature deals 1 damage to its controller`
+            // (Rakdos Charm), `... deals 2 damage to its attached` (Aura
+            // Barbs): each object of the group to its own.
+            "deal" | "deals"
+                if matches!(subject, Recipient::Group(_))
+                    && matches!(self.peek(), Some(Tok::Num(_)))
+                    && (self.word_at(1).as_deref() == Some("damage"))
+                    && (self.word_at(2).as_deref() == Some("to"))
+                    && self.word_at(3).as_deref() == Some("its")
+                    && matches!(self.word_at(4).as_deref(), Some("controller" | "attached")) =>
+            {
+                let amount = self.num()?;
+                self.expect_words(&["damage", "to", "its"])?;
+                let attached = self.word()? == "attached";
+                Ok(Effect::GroupDamagesOwn {
+                    by: subject,
+                    amount,
+                    attached,
+                })
             }
             // `this creature deals 3 damage to that player`, `it deals 2
             // damage to target creature`: the source named as written.
@@ -18002,6 +18107,14 @@ impl P {
                 Some("chosen") if self.word_at(k - 1).as_deref() == Some("to") => {}
                 // `exile up to 4 with chosen name from zones of ...`.
                 Some("chosen") if self.word_at(k + 1).as_deref() == Some("name") => {}
+                // `exile each single creature of chosen quality`
+                // (Extinction Event): a filter's choice.
+                Some("chosen")
+                    if self.word_at(k - 1).as_deref() == Some("of")
+                        && matches!(
+                            self.word_at(k + 1).as_deref(),
+                            Some("quality" | "color" | "type")
+                        ) => {}
                 // `put 1 +1/+1 counter on 1 chosen Snail you control`.
                 Some("chosen")
                     if k >= 2
@@ -27277,6 +27390,10 @@ impl P {
         if self.eat_words(&["controller", "of", "enchanted"]) {
             return Ok(Recipient::AttachedController);
         }
+        // `owner of enchanted`: "its owner" (Enslave).
+        if self.eat_words(&["owner", "of", "enchanted"]) {
+            return Ok(Recipient::AttachedOwner);
+        }
         // `chosen player`: "the chosen player" (Stuffy Doll).
         if self.eat_words(&["chosen", "player"]) {
             return Ok(Recipient::ChosenPlayer);
@@ -28058,6 +28175,19 @@ impl P {
 
     /// After a cast trigger's `spell`: `with X cost` ("with {X} in its
     /// mana cost"), `that has adventure` ("that has an Adventure").
+    /// `that wasnt cast`: "that wasn't cast" (Errant, Street Artist);
+    /// `that wasnt cast from hand`: "that wasn't cast from its owner's
+    /// hand" (Wash Away), if there.
+    fn spell_not_cast(&mut self, f: &mut Filter) {
+        if self.eat_words(&["that", "wasnt", "cast"]) {
+            if self.eat_words(&["from", "hand"]) {
+                f.status.not_cast_from_hand = true;
+            } else {
+                f.status.not_cast = true;
+            }
+        }
+    }
+
     fn spell_suffix(&mut self, f: &mut Filter) {
         if self.eat_words(&["with", "x", "cost"]) {
             f.status.x_in_cost = true;
@@ -28240,7 +28370,7 @@ impl P {
                             Some("that"),
                             Some(
                                 "was" | "entered" | "dealt" | "blocked" | "attacked" | "player" | "share"
-                                    | "opponent" | "doesn't"
+                                    | "opponent" | "doesn't" | "isnt"
                             )
                         )
                         | (Some("other"), Some("than"))
@@ -28310,6 +28440,13 @@ impl P {
                         targeting: self.spell_targeting()?,
                         ..Default::default()
                     }));
+                }
+                // "target spell that wasn't cast from its owner's hand"
+                // (Wash Away).
+                if matches!(spec, TargetSpec::Spell) && self.at_words(&["that", "wasnt", "cast"]) {
+                    let mut f = Filter::default();
+                    self.spell_not_cast(&mut f);
+                    return Ok(Target::Spell(f));
                 }
                 // "target spell that's the second spell cast this turn"
                 // (Second Guess).
@@ -28426,6 +28563,7 @@ impl P {
                     f.who = Some(Who::Opponents);
                 }
             }
+            self.spell_not_cast(&mut f);
             f.targeting = self.spell_targeting()?;
             return Ok(Target::Spell(f));
         }
@@ -28984,6 +29122,18 @@ impl P {
                     self.pos += 3;
                     f.that_player = Some(antikythera_core::card::ThatPlayer::Targets);
                 }
+                // "all artifacts target player owns" (Hurkyl's Recall):
+                // declares the target, the owner.
+                "target"
+                    if f.that_player.is_none() && self.at_words(&["target", "player", "owns"]) =>
+                {
+                    self.pos += 3;
+                    self.targets.push(Target::Spec(TargetSpec::Player));
+                    f.that_player = Some(antikythera_core::card::ThatPlayer::Target(
+                        u8::try_from(self.targets.len() - 1).unwrap_or(u8::MAX),
+                    ));
+                    f.status.that_owns = true;
+                }
                 // "creatures target player controls": declares the target.
                 "target"
                     if f.that_player.is_none()
@@ -29535,6 +29685,16 @@ impl P {
                     f.not_supertypes.push(Supertype::Legendary);
                     f.isnt_subtypes = true;
                 }
+                // "each nonland permanent that's not historic"
+                // (Desynchronization; CR 700.6).
+                "that"
+                    if self.at_words(&["that", "isnt", "historic"])
+                        && f.not_subtypes.is_empty() =>
+                {
+                    self.pos += 3;
+                    f.not_subtypes.push(crate::ast::HISTORIC.to_string());
+                    f.isnt_subtypes = true;
+                }
                 // "each creature that isn't a Kraken, Leviathan, Merfolk,
                 // Octopus, or Serpent" (Summon: Leviathan).
                 "that"
@@ -29942,6 +30102,28 @@ impl P {
                     // "with power or toughness 1 or less": either.
                     let either = what == "power" && self.eat_words(&["or", "toughness"]);
                     let n = self.number()?;
+                    // `with power 4 to 6`: "with power 4, 5, or 6"
+                    // (Sarkhan's Unsealing), both ends included.
+                    if !either && self.at_word("to") && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    {
+                        self.pos += 1;
+                        let m = self.number()?;
+                        let stat = match what.as_str() {
+                            "power" => antikythera_core::card::Stat::Power,
+                            "toughness" => antikythera_core::card::Stat::Toughness,
+                            _ => antikythera_core::card::Stat::ManaValue,
+                        };
+                        if m <= n {
+                            return self.fail("`with <stat> N to M` needs M greater than N");
+                        }
+                        f.status.stat_span = Some((
+                            stat,
+                            u8::try_from(n).unwrap_or(u8::MAX),
+                            u8::try_from(m).unwrap_or(u8::MAX),
+                        ));
+                        consumed += self.pos - before;
+                        continue;
+                    }
                     let cmp = if self.eat_words(&["or", "less"]) {
                         Cmp::AtMost
                     } else if self.eat_words(&["or", "greater"]) {
@@ -30405,6 +30587,8 @@ impl P {
                     self.pos += 2;
                     f.attached_to = Some(if self.eat_word("this") {
                         AttachedRef::Source
+                    } else if self.eat_word("you") {
+                        AttachedRef::You
                     } else if self.in_trigger && self.eat_words(&["that", "creature"]) {
                         AttachedRef::TriggeringObject
                     } else if self.eat_word("attached")
@@ -30421,8 +30605,10 @@ impl P {
                     });
                 }
                 "multicolored" | "monocolored" | "colorless" | "colored" | "two-colored"
-                | "three-colored" => {
+                | "three-colored" | "not-two-colored" => {
                     f.color_count = Some(match w.as_str() {
+                        // "that isn't exactly two colors".
+                        "not-two-colored" => ColorCount::NotTwoColors,
                         "multicolored" => ColorCount::Multicolored,
                         "monocolored" => ColorCount::Monocolored,
                         "colored" => ColorCount::Colored,

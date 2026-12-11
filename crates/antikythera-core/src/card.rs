@@ -1672,6 +1672,19 @@ pub struct StatusQuals {
     /// cast this turn (`GameState::cast_this_turn`, CR 601.2i).
     #[serde(default)]
     pub nth_cast_this_turn: Option<u8>,
+    /// "target spell you control that wasn't cast" (Errant, Street
+    /// Artist): a spell on the stack that wasn't cast, a copy (CR 707.10);
+    /// with `not_cast_from_hand`, "that wasn't cast from its owner's hand"
+    /// (Wash Away): a copy, or a spell cast from any zone but a hand.
+    #[serde(default)]
+    pub not_cast: bool,
+    #[serde(default)]
+    pub not_cast_from_hand: bool,
+    /// "all artifacts target player owns" (Hurkyl's Recall): the filter's
+    /// `that_player` is the owner, not the controller (judged for an
+    /// effect's group and a count).
+    #[serde(default)]
+    pub that_owns: bool,
     /// "a creature that attacked or blocked this turn" (Gideon's
     /// Triumph): it was declared as an attacker or as a blocker this turn
     /// (CR 508.1, 509.1).
@@ -1703,6 +1716,12 @@ pub struct StatusQuals {
     /// the two (judged with the mana value, `GameState::status_ok`).
     #[serde(default)]
     pub mana_value_range: Option<(u8, u8)>,
+    /// "a creature spell with power 4, 5, or 6" (Sarkhan's Unsealing),
+    /// "with mana value 4, 5, or 6" (Kozilek's Unsealing): the stat is
+    /// from the first number to the second, both included (judged by
+    /// `GameState::status_ok`, a spell's mana value with its X).
+    #[serde(default)]
+    pub stat_span: Option<(Stat, u8, u8)>,
     /// "an artifact card with mana cost {0} or {1}" (Urza's Saga): with
     /// `mana_value_range`, the card's mana cost is exactly one of the two
     /// generic costs; a card with no mana cost, or with {X} or a colored
@@ -1929,6 +1948,7 @@ impl StatusQuals {
             || self.commander.is_some()
             || self.protector.is_some()
             || self.mana_value_range.is_some()
+            || self.stat_span.is_some()
             || self.mana_cost_generic
             || self.attached_sub.is_some()
             || self.greatest.is_some()
@@ -1947,6 +1967,8 @@ impl StatusQuals {
             || self.prepared_spell
             || self.modal
             || self.nth_cast_this_turn.is_some()
+            || self.not_cast
+            || self.not_cast_from_hand
             || self.attacked_or_blocked_this_turn
             || self.cost_symbol.is_some()
             || self.has_kicker
@@ -1988,6 +2010,9 @@ pub enum AttachedTo {
     /// creature" after "Whenever this creature blocks or becomes blocked by
     /// a creature").
     TriggeringObject,
+    /// The ability's controller, a player ("destroy all Curses attached to
+    /// you", Witchbane Orb); judged only for an effect's group.
+    Controller,
 }
 
 /// What a filter's `same` relates the object to (CR 201.2: "named ~" is
@@ -2133,6 +2158,9 @@ pub enum ColorCount {
     TwoColors,
     /// "spells with exactly three colors" (Meeting of the Five).
     ThreeColors,
+    /// "that isn't exactly two colors" (Invasion of Ravnica): any other
+    /// number of colors, colorless included.
+    NotTwoColors,
 }
 
 impl ObjFilter {
@@ -2475,6 +2503,7 @@ impl ObjFilter {
                 ColorCount::Multicolored => n >= 2,
                 ColorCount::Colored => n >= 1,
                 ColorCount::TwoColors => n == 2,
+                ColorCount::NotTwoColors => n != 2,
                 ColorCount::ThreeColors => n == 3,
             };
             if !ok {
@@ -6474,6 +6503,9 @@ pub enum Recipient {
     /// The controller of what the source is attached to ("enchanted
     /// creature's controller").
     AttachedController,
+    /// The owner of what the source is attached to ("enchanted creature
+    /// deals 1 damage to its owner", Enslave).
+    AttachedOwner,
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,
@@ -7529,6 +7561,17 @@ pub enum Effect {
         source: Recipient,
         amount: Num,
         to: Recipient,
+    },
+    /// Each object of `source` deals `amount` damage to its own
+    /// controller ("Each creature deals 1 damage to its controller",
+    /// Rakdos Charm) or, with `attached`, to the permanent it is attached
+    /// to ("each Aura attached to a creature deals 2 damage to the
+    /// creature it's attached to", Aura Barbs). Each object is the source
+    /// of its own damage (CR 120.3).
+    DamageFromEachToOwn {
+        source: Recipient,
+        amount: Num,
+        attached: bool,
     },
     /// Exile every card in every graveyard.
     ExileAllGraveyards,
@@ -10934,6 +10977,15 @@ pub enum PlayerStaticKind {
     /// neither hexproof nor hexproof from a quality (CR 702.11), and its
     /// ward abilities (CR 702.21a) don't trigger.
     ExposeOpponentsCreatures,
+    /// "Creatures your opponents control with hexproof can be the targets
+    /// of spells and abilities you control as though they didn't have
+    /// hexproof." (Glaring Spotlight); with `permanents`, every permanent
+    /// an opponent controls, and the opponents themselves ("Your opponents
+    /// and permanents your opponents control with hexproof ...", Kaya,
+    /// Bane of the Dead). Only the controller's spells and abilities
+    /// ignore the hexproof (and hexproof from a quality, CR 702.11d);
+    /// shroud and ward still apply.
+    ExposeToYou { permanents: bool },
     /// "Planeswalkers you control aren't put into their owners' graveyards
     /// for having 0 loyalty." (CR 704.5i, Sanctum Lurker): that
     /// state-based action doesn't apply to the controller's planeswalkers.
@@ -15425,6 +15477,12 @@ pub enum AbilityDef {
     /// 119.4): an opponent's spell pays this much life for targeting the
     /// permanent, and can target it only with that much life to pay.
     TargetedLife(u32),
+    /// "This Equipment can be attached only to a creature with toughness 4
+    /// or greater." (Gate Smasher, O-Naginata; CR 301.5c): it doesn't
+    /// become attached to a permanent that doesn't match as the attach
+    /// resolves (its equip ability can still target one), and it becomes
+    /// unattached from one that stops matching (CR 704.5n).
+    AttachOnly(ObjFilter),
     /// "You may reveal this card from your opening hand. If you do, at
     /// the beginning of the first upkeep, ..." (the Chancellors; CR
     /// 103.6a's moment): revealed, the card creates the delayed
@@ -15606,6 +15664,7 @@ impl AbilityDef {
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
+            | AbilityDef::AttachOnly(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
             | AbilityDef::Static(_)
@@ -15654,6 +15713,7 @@ impl AbilityDef {
             | AbilityDef::PlotLess(_)
             | AbilityDef::DashLess(_)
             | AbilityDef::TargetedLife(_)
+            | AbilityDef::AttachOnly(_)
             | AbilityDef::OpeningHandReveal(_)
             | AbilityDef::TriggerAgain { .. }
             | AbilityDef::Static(_)

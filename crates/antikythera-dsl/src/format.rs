@@ -631,6 +631,7 @@ impl Fmt {
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::Attached => "attached".to_string(),
             Recipient::AttachedController => "controller of enchanted".to_string(),
+            Recipient::AttachedOwner => "owner of enchanted".to_string(),
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
@@ -3035,6 +3036,20 @@ impl Fmt {
                 };
                 format!("{} {v} game", self.recipient(*who, t))
             }
+            Effect::GroupDamagesOwn {
+                by,
+                amount,
+                attached,
+            } => format!(
+                "{} deals {} damage to {}",
+                self.recipient(*by, t),
+                num(*amount),
+                if *attached {
+                    "its attached"
+                } else {
+                    "its controller"
+                }
+            ),
             Effect::LoseHalfLife { who } => {
                 let v = if *who == Recipient::You {
                     "lose"
@@ -3924,6 +3939,9 @@ impl Fmt {
                 let mut s = match who {
                     None => String::from("create"),
                     Some(Recipient::You) => String::from("you create"),
+                    Some(w @ Recipient::YouAndTarget(_)) => {
+                        format!("{} each create", self.recipient(*w, t))
+                    }
                     Some(w) => format!("{} creates", self.recipient(*w, t)),
                 };
                 // A token name holding quotes ("... with \"{1}, Sacrifice
@@ -6089,9 +6107,16 @@ impl Fmt {
                         },
                         // `if that target 1 isnt legendary`: a negated
                         // supertype (Coiling Rebirth).
+                        // `isnt creature or Vehicle` (Lifecraft Awakening).
                         &Filter {
                             types: f.not_types.clone(),
                             supertypes: f.not_supertypes.clone(),
+                            or: (!f.not_subtypes.is_empty()).then(|| {
+                                Box::new(Filter {
+                                    subtypes: f.not_subtypes.clone(),
+                                    ..Filter::default()
+                                })
+                            }),
                             ..Filter::default()
                         },
                     ),
@@ -8828,6 +8853,8 @@ fn filter_one(f: &Filter) -> String {
             "two-colored".to_string()
         } else if cc == antikythera_core::card::ColorCount::ThreeColors {
             "three-colored".to_string()
+        } else if cc == antikythera_core::card::ColorCount::NotTwoColors {
+            "not-two-colored".to_string()
         } else {
             format!("{cc:?}").to_lowercase()
         });
@@ -8925,6 +8952,9 @@ fn filter_one(f: &Filter) -> String {
             "with total power and toughness {n}{}",
             cmp_suffix(cmp)
         ));
+    }
+    if let Some((stat, lo, hi)) = f.status.stat_span {
+        words.push(format!("with {} {lo} to {hi}", stat_span_word(stat)));
     }
     if let Some((lo, hi)) = f.status.mana_value_range {
         words.push(if f.status.mana_cost_generic {
@@ -9124,7 +9154,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("those players control".to_string());
         }
         Some(antikythera_core::card::ThatPlayer::Target(_)) => words.push(
-            if f.that_opponent {
+            if f.status.that_owns {
+                "target player owns"
+            } else if f.that_opponent {
                 "target opponent controls"
             } else {
                 "target player controls"
@@ -9270,6 +9302,7 @@ fn filter_one(f: &Filter) -> String {
     match f.attached_to {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
+        Some(crate::ast::AttachedRef::You) => words.push("attached to you".to_string()),
         Some(crate::ast::AttachedRef::TriggeringObject) => {
             words.push("attached to that creature".to_string());
         }
@@ -9416,6 +9449,26 @@ fn of_chosen(c: crate::ast::OfChosen) -> &'static str {
 
 /// `target instant spell that targets a creature`.
 fn spell_target(f: &Filter) -> String {
+    // `target spell you control that wasnt cast` (Errant, Street Artist),
+    // `target spell that wasnt cast from hand` (Wash Away).
+    if f.status.not_cast || f.status.not_cast_from_hand {
+        let mut g = f.clone();
+        g.status.not_cast = false;
+        g.status.not_cast_from_hand = false;
+        return format!(
+            "{} that wasnt cast{}",
+            if g == Filter::default() {
+                "target spell".to_string()
+            } else {
+                spell_target(&g)
+            },
+            if f.status.not_cast_from_hand {
+                " from hand"
+            } else {
+                ""
+            }
+        );
+    }
     // `target spell that's the second spell cast this turn` (Second
     // Guess): after the noun.
     if let Some(n) = f.status.nth_cast_this_turn {
@@ -15001,6 +15054,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::PlotLess(n) => {
             let _ = writeln!(out, "{indent}plotting costs {{{n}}} less");
         }
+        Ability::AttachOnly(f) => {
+            let _ = writeln!(out, "{indent}attached only to {}", filter(f));
+        }
         Ability::TargetedLife(n) => {
             let _ = writeln!(
                 out,
@@ -15394,6 +15450,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *block { "block" } else { "attack" }
                 ),
                 K::ExposeOpponentsCreatures => "creatures your opponents control exposed".to_string(),
+                K::ExposeToYou { permanents: false } => {
+                    "creatures your opponents control exposed to you".to_string()
+                }
+                K::ExposeToYou { permanents: true } => {
+                    "your opponents and permanents your opponents control exposed to you"
+                        .to_string()
+                }
                 K::HandSizeCount { opponents, n } => format!(
                     "hand size{} {}",
                     if *opponents { " opponents" } else { "" },
@@ -15607,6 +15670,11 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
+        ChoiceKind::CardType { only, .. }
+            if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>
+        {
+            "card type except creature or land".to_string()
+        }
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "permanent type".to_string()
         }
@@ -15714,6 +15782,16 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Landwalk(f) => Some(format!("landwalk {}", filter(f))),
         Ability::HexproofFrom(f) => Some(format!("hexproof from {}", card_filter(f))),
         _ => None,
+    }
+}
+
+/// The stat of `StatusQuals::stat_span` as the filter names it ("power",
+/// "toughness", "mana value").
+pub(crate) fn stat_span_word(stat: antikythera_core::card::Stat) -> &'static str {
+    match stat {
+        antikythera_core::card::Stat::Power => "power",
+        antikythera_core::card::Stat::Toughness => "toughness",
+        antikythera_core::card::Stat::ManaValue => "mana value",
     }
 }
 

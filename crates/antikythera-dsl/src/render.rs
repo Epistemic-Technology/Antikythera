@@ -467,6 +467,7 @@ pub(crate) fn equip_subtype(targets: &[Target]) -> Option<&str> {
     match targets {
         [Target::Filter(f)] if *f == Filter::worthy() => Some("worthy"),
         [Target::Filter(f)] if *f == Filter::equip_legendary() => Some("legendary creature"),
+        [Target::Filter(f)] if *f == Filter::equip_token() => Some("creature token"),
         [Target::Filter(f)] if f.subtypes.len() == 1 => Some(f.subtypes[0].as_str()),
         [Target::CreatureOfSubtype(s)] => Some(s.as_str()),
         _ => None,
@@ -823,6 +824,13 @@ fn spell_noun(what: &str) -> String {
     // "a spell of the chosen color" (Diamond Mare).
     if let Some(rest) = what.strip_prefix("of the chosen ") {
         return format!("spell of the chosen {rest}");
+    }
+    // "a spell that's exactly two colors" (Guildpact Paragon).
+    if let Some(rest) = what
+        .strip_prefix("permanent that's exactly ")
+        .or_else(|| what.strip_prefix("that's exactly "))
+    {
+        return format!("spell that's exactly {rest}");
     }
     // "an instant or sorcery spell that has the same name as a card in
     // your graveyard" (Pyromancer Ascension).
@@ -2626,6 +2634,21 @@ impl<'a> Ctx<'a> {
     fn spell_target_phrase(&self, spell: &Filter) -> String {
         let mut base_filter = spell.clone();
         let targeting = base_filter.targeting.take();
+        // "target spell you control that wasn't cast" (Errant, Street
+        // Artist), "target spell that wasn't cast from its owner's hand"
+        // (Wash Away): after the noun and its controller.
+        if spell.status.not_cast || spell.status.not_cast_from_hand {
+            let mut g = spell.clone();
+            g.status.not_cast = false;
+            g.status.not_cast_from_hand = false;
+            let mut out = self.spell_target_phrase(&g);
+            out.push_str(if spell.status.not_cast_from_hand {
+                " that wasn't cast from its owner's hand"
+            } else {
+                " that wasn't cast"
+            });
+            return out;
+        }
         // "target spell that's the second spell cast this turn" (Second
         // Guess): after the noun.
         if let Some(n) = spell.status.nth_cast_this_turn {
@@ -3325,6 +3348,15 @@ impl<'a> Ctx<'a> {
             // "another creature you control" (Wicked Guardian).
             Recipient::ChosenOne(i) => with_article(&self.group_phrase(i, false)),
             // "enchanted creature's controller sacrifices it".
+            // "enchanted creature deals 1 damage to its owner" (Enslave).
+            Recipient::AttachedOwner if self.attached_mentioned => "its owner".to_string(),
+            Recipient::AttachedOwner => {
+                self.attached_mentioned = true;
+                format!(
+                    "{}'s owner",
+                    filter_phrase(&Filter::enchanted(), self.card, false)
+                )
+            }
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
                 format!(
@@ -4830,6 +4862,7 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             // "the number of Equipment attached to him" (Whiplash).
             AttachedRef::Source => format!("{p} attached to {}", it_obj(card)),
             AttachedRef::Host => format!("{p} attached to it"),
+            AttachedRef::You => format!("{p} attached to you"),
             AttachedRef::Target(_) | AttachedRef::ThatTarget(_) | AttachedRef::TriggeringObject => {
                 p
             }
@@ -5310,6 +5343,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         && cc != antikythera_core::card::ColorCount::Colored
         && cc != antikythera_core::card::ColorCount::TwoColors
         && cc != antikythera_core::card::ColorCount::ThreeColors
+        && cc != antikythera_core::card::ColorCount::NotTwoColors
     {
         words.push(format!("{cc:?}").to_lowercase());
     }
@@ -5556,6 +5590,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if let Some((cmp, n)) = f.status.pt_total {
         let _ = write!(s, " with total power and toughness {n}{}", cmp_words(cmp));
     }
+    if let Some((stat, lo, hi)) = f.status.stat_span {
+        let _ = write!(s, " {}", stat_span_phrase(stat, lo, hi));
+    }
     if let Some((lo, hi)) = f.status.mana_value_range {
         if f.status.mana_cost_generic {
             let _ = write!(s, " with mana cost {{{lo}}} or {{{hi}}}");
@@ -5687,6 +5724,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "for each tapped artifact they control" after "target player".
         Some(_) if f.they_control => s.push_str(" they control"),
         Some(antikythera_core::card::ThatPlayer::Targets) => s.push_str(" those players control"),
+        Some(antikythera_core::card::ThatPlayer::Target(_)) if f.status.that_owns => {
+            s.push_str(" target player owns");
+        }
         Some(antikythera_core::card::ThatPlayer::Target(_)) if f.that_opponent => {
             s.push_str(" target opponent controls");
         }
@@ -5862,7 +5902,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     // "each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or
     // Serpent" (Summon: Leviathan).
-    if f.isnt_subtypes && !f.not_subtypes.is_empty() {
+    // "each nonland permanent that's not historic" (Desynchronization).
+    if f.isnt_subtypes && f.not_subtypes == [crate::ast::HISTORIC] {
+        that(&mut s, " that's not historic", " that aren't historic");
+    } else if f.isnt_subtypes && !f.not_subtypes.is_empty() {
         let names = or_list(&f.not_subtypes);
         if plural_form {
             let _ = write!(s, " that aren't {names}");
@@ -6077,6 +6120,15 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             " that's exactly two colors"
         });
     }
+    // "target nonland permanent an opponent controls that isn't exactly
+    // two colors" (Invasion of Ravnica).
+    if f.color_count == Some(antikythera_core::card::ColorCount::NotTwoColors) {
+        s.push_str(if plural_form {
+            " that aren't exactly two colors"
+        } else {
+            " that isn't exactly two colors"
+        });
+    }
     // "spells with exactly three colors" (Meeting of the Five).
     if f.color_count == Some(antikythera_core::card::ColorCount::ThreeColors) {
         s.push_str(" with exactly three colors");
@@ -6102,6 +6154,18 @@ fn of_chosen(c: OfChosen) -> &'static str {
 /// "with the greatest power among creatures they control", "with the
 /// greatest mana value among creatures and planeswalkers they control";
 /// after "an opponent controls", "... that player controls" (Kraven).
+/// "with power 4, 5, or 6" (`StatusQuals::stat_span`): every value from
+/// `lo` to `hi`, listed.
+fn stat_span_phrase(stat: antikythera_core::card::Stat, lo: u8, hi: u8) -> String {
+    let values: Vec<String> = (lo..=hi).map(|v| v.to_string()).collect();
+    let list = match values.as_slice() {
+        [a, b] => format!("{a} or {b}"),
+        [init @ .., last] => format!("{}, or {last}", init.join(", ")),
+        [] => String::new(),
+    };
+    format!("with {} {list}", crate::format::stat_span_word(stat))
+}
+
 fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
     let what = match stat {
         antikythera_core::card::Stat::Power => "power",
@@ -6476,6 +6540,30 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     {
         mv = format!(" with total power and toughness {n}{}", cmp_words(cmp));
     }
+    // "target enchantment card that isn't a God" (Heliod, the Radiant
+    // Dawn): after the noun.
+    if g.or.is_none()
+        && mv.is_empty()
+        && g.isnt_subtypes
+        && !g.not_subtypes.is_empty()
+        && g.not_subtypes != [crate::ast::HISTORIC]
+        && !g.not_supertypes.contains(&Supertype::Legendary)
+    {
+        let names = or_list(&std::mem::take(&mut g.not_subtypes));
+        g.isnt_subtypes = false;
+        mv = if plural_form {
+            format!(" that aren't {names}")
+        } else {
+            format!(" that isn't {}", with_article(&names))
+        };
+    }
+    // "a creature card with mana value 4, 5, or 6".
+    if g.or.is_none()
+        && mv.is_empty()
+        && let Some((stat, lo, hi)) = g.status.stat_span.take()
+    {
+        mv = format!(" {}", stat_span_phrase(stat, lo, hi));
+    }
     // "an artifact card with mana value 4 or 5".
     if g.or.is_none()
         && mv.is_empty()
@@ -6645,6 +6733,13 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "a permanent type".to_string()
         }
+        // "choose a card type other than creature or land" (Stenn,
+        // Paranoid Partisan).
+        ChoiceKind::CardType { only, .. }
+            if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>
+        {
+            "a card type other than creature or land".to_string()
+        }
         // "Choose artifact or enchantment." (Season of Gathering).
         ChoiceKind::CardType { only, .. } if !only.is_empty() => {
             let nouns: Vec<String> = only.iter().map(|t| type_noun(*t).to_string()).collect();
@@ -6741,6 +6836,16 @@ fn any_card_with_x(f: &Filter, p: &str) -> Option<String> {
 
 #[allow(clippy::too_many_lines)] // one branch per wording
 fn card_filter_a(f: &Filter, card: &Card) -> String {
+    // "a card that's exactly two colors" (Guildpact Paragon): no type,
+    // only the number of colors.
+    if f.color_count == Some(antikythera_core::card::ColorCount::TwoColors)
+        && (Filter {
+            color_count: None,
+            ..f.clone()
+        }) == Filter::default()
+    {
+        return "a card that's exactly two colors".to_string();
+    }
     // "a card of the chosen type" (Gathering Stone): no type, only the
     // choice.
     if let Some(c) = f.chosen
@@ -16329,6 +16434,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("{} the game", ctx.verb(*who, "loses", "lose")),
             )
         }
+        // "Each creature deals 1 damage to its controller" (Rakdos Charm),
+        // "each Aura attached to a creature deals 2 damage to the creature
+        // it's attached to" (Aura Barbs).
+        Effect::GroupDamagesOwn {
+            by,
+            amount,
+            attached,
+        } => {
+            let s = ctx.subj(*by);
+            Clause::with_subject(
+                *by,
+                s,
+                format!(
+                    "deals {} damage to {}",
+                    digits(*amount),
+                    if *attached {
+                        "the creature it's attached to"
+                    } else {
+                        "its controller"
+                    }
+                ),
+            )
+        }
         // CR 107.1a: "loses half their life, rounded up".
         Effect::LoseHalfLife { who } => {
             let s = ctx.subj(*who);
@@ -16956,11 +17084,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         Target::GraveyardCard { who: Who::Opponents, .. })
                 )
             });
+            // "Return all artifacts target player owns to their hand."
+            // (Hurkyl's Recall): one owner.
+            let one_owner = matches!(what.as_slice(), [Recipient::Group(g)]
+                if ctx.card.groups.get(usize::from(*g)).is_some_and(|f| f.status.that_owns));
             let hand = match (yours, plural) {
                 (true, _) => "your hand",
                 // "Return it to your hand" (Anzrag's Rampage).
                 _ if *your_hand => "your hand",
-                _ if theirs => "their hand",
+                _ if theirs || one_owner => "their hand",
                 (false, false) => "its owner's hand",
                 // "Return all attacking creatures to their owner's hand."
                 (false, true) if *owner_hand => "their owner's hand",
@@ -18672,7 +18804,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 None => Clause::imperative(format!("create {what}")),
                 Some(w) => {
                     let s = ctx.subj(*w);
-                    let v = ctx.verb(*w, "creates", "create");
+                    // "You and target opponent each create a Food token."
+                    let v = if matches!(w, Recipient::YouAndTarget(_)) {
+                        "each create"
+                    } else {
+                        ctx.verb(*w, "creates", "create")
+                    };
                     Clause::with_subject(*w, s, format!("{v} {what}"))
                 }
             }
@@ -25021,10 +25158,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (TargetTense::ThatIs, Some(k)) => format!("that {noun} has {k}"),
                 // "If it isn't a creature", "If it's not a creature".
                 (TargetTense::Is, None) if let Some(w) = check.not => {
+                    // "If it isn't a creature or Vehicle" (Lifecraft
+                    // Awakening): one article for the list.
                     let types: Vec<String> = f
                         .not_types
                         .iter()
                         .map(|t| with_article(type_noun(*t)))
+                        .chain(f.not_subtypes.iter().cloned())
                         .collect();
                     let verb = match w {
                         crate::ast::NotWording::Isnt => "it isn't",
@@ -35505,6 +35645,7 @@ fn protection_text(f: &Filter, card: &Card) -> String {
                 antikythera_core::card::ColorCount::Colored => "each color",
                 antikythera_core::card::ColorCount::TwoColors => "exactly two colors",
                 antikythera_core::card::ColorCount::ThreeColors => "exactly three colors",
+                antikythera_core::card::ColorCount::NotTwoColors => "not exactly two colors",
             }
         )
     } else if *f
@@ -41988,6 +42129,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "Dash costs you pay cost {{{n}}} less (as long as {} is on the battlefield).",
             this_ref(card)
         ),
+        // "This Equipment can be attached only to a creature with
+        // toughness 4 or greater." (Gate Smasher).
+        Ability::AttachOnly(only) => format!(
+            "{} can be attached only to {}.",
+            capitalize(&this_ref(card)),
+            with_article(&filter_phrase(only, card, false))
+        ),
         // "Spells your opponents cast that target this creature cost an
         // additional 3 life to cast." (Terror of the Peaks).
         Ability::TargetedLife(n) => format!(
@@ -42669,6 +42817,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::LoyaltyCostAdd { n: more } => format!(
                     "planeswalkers' loyalty abilities you activate cost an additional [+{more}] to activate"
+                ),
+                K::ExposeToYou { permanents } => format!(
+                    "{} with hexproof can be the targets of spells and abilities you control as though they didn't have hexproof",
+                    if *permanents {
+                        "your opponents and permanents your opponents control"
+                    } else {
+                        "creatures your opponents control"
+                    }
                 ),
                 K::ExposeOpponentsCreatures => {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"

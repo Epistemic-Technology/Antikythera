@@ -2782,6 +2782,21 @@ impl Compiler<'_> {
         if let Some(h) = historic(f) {
             return self.filter(&h);
         }
+        // "that's not historic" (CR 700.6): not an artifact, not
+        // legendary, and not a Saga.
+        if let Some(i) = f
+            .not_subtypes
+            .iter()
+            .position(|s| s == crate::ast::HISTORIC)
+        {
+            let mut g = f.clone();
+            g.not_subtypes.remove(i);
+            g.not_subtypes.push("Saga".to_string());
+            g.not_types.push(antikythera_core::card::CardType::Artifact);
+            g.not_supertypes
+                .push(antikythera_core::card::Supertype::Legendary);
+            return self.filter(&g);
+        }
         ObjFilter {
             who: f.who,
             types: TypeSet::of(f.types.iter().copied()),
@@ -2949,6 +2964,7 @@ impl Compiler<'_> {
                     AttachedRef::Source => AttachedTo::Source,
                     AttachedRef::Host => AttachedTo::SourceHost,
                     AttachedRef::TriggeringObject => AttachedTo::TriggeringObject,
+                    AttachedRef::You => AttachedTo::Controller,
                     AttachedRef::Target(n) | AttachedRef::ThatTarget(n) => AttachedTo::Target(
                         u8::try_from(target_index(self.tmap, n)).unwrap_or(u8::MAX),
                     ),
@@ -3251,9 +3267,9 @@ impl Compiler<'_> {
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
         };
-        // The chosen mode is kept in four bits (`CastInfo`).
-        if !(2..=4).contains(&n) {
-            return self.err("`choose one or more` and `choose up to` take two to four modes");
+        // The chosen mode is kept in five bits (`CastInfo`).
+        if !(2..=5).contains(&n) {
+            return self.err("`choose one or more` and `choose up to` take two to five modes");
         }
         let mut out = Vec::new();
         for bits in 1..(1usize << n) {
@@ -3279,8 +3295,8 @@ impl Compiler<'_> {
         ) {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 16 {
-            return self.err("at most sixteen sets of modes");
+        if out.len() > 32 {
+            return self.err("at most thirty-two sets of modes");
         }
         Ok(out)
     }
@@ -3322,8 +3338,8 @@ impl Compiler<'_> {
         if up_to {
             out.push(combined_mode(&[]));
         }
-        if out.len() > 16 {
-            return self.err("at most sixteen sets of modes");
+        if out.len() > 32 {
+            return self.err("at most thirty-two sets of modes");
         }
         Ok(out)
     }
@@ -5210,6 +5226,7 @@ impl Compiler<'_> {
             | Recipient::Blighted => CoreRecipient::CreatedObject,
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
+            Recipient::AttachedOwner => CoreRecipient::AttachedOwner,
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
@@ -5861,7 +5878,7 @@ impl Compiler<'_> {
         let result = self.effect_match(e, out, &r);
         if pair.get() {
             return self.err(
-                "`you and target ...` and `this and target ...` as a subject only of `draw` and `gets`",
+                "`you and target ...` and `this and target ...` as a subject only of `draw`, `gets` and `create`",
             );
         }
         result
@@ -6012,6 +6029,15 @@ impl Compiler<'_> {
                 });
             }
             Effect::LoseHalfLife { who } => out.push(CoreEffect::LoseHalfLife { who: r(*who) }),
+            Effect::GroupDamagesOwn {
+                by,
+                amount,
+                attached,
+            } => out.push(CoreEffect::DamageFromEachToOwn {
+                source: r(*by),
+                amount: *amount,
+                attached: *attached,
+            }),
             Effect::LoseGame { who } => out.push(CoreEffect::LoseGame { who: r(*who) }),
             // "You and target opponent each draw a card": you, then the
             // target.
@@ -6782,6 +6808,23 @@ impl Compiler<'_> {
                 }
                 if attached.is_some() && self.pool.get(token_ref).enchant().is_none() {
                     return self.err(format!("token \"{token}\" created attached is not an Aura"));
+                }
+                // "You and target opponent each create a Food token" (Oath
+                // of the Grey Host): you, then the target, each their own.
+                if let Some(Recipient::YouAndTarget(a)) = who {
+                    if *attacking || attached.is_some() || blocking.is_some() || sized.is_some() {
+                        return self.err("`you and target ... each create` takes a plain token");
+                    }
+                    for who in [CoreRecipient::You, r(Recipient::Target(*a))] {
+                        out.push(CoreEffect::CreateToken {
+                            token: token_ref,
+                            count: *count,
+                            who,
+                            tapped: *tapped,
+                            attached: None,
+                        });
+                    }
+                    return Ok(());
                 }
                 out.push(CoreEffect::CreateToken {
                     token: token_ref,
@@ -12520,6 +12563,7 @@ impl Compiler<'_> {
             Ability::PlotLess(n) => AbilityDef::PlotLess(*n),
             Ability::DashLess(n) => AbilityDef::DashLess(*n),
             Ability::TargetedLife(n) => AbilityDef::TargetedLife(*n),
+            Ability::AttachOnly(f) => AbilityDef::AttachOnly(self.filter(f)),
             // The delayed trigger the revealed card leaves (CR 603.7).
             Ability::OpeningHandReveal {
                 step,
