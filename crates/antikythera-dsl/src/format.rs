@@ -782,6 +782,10 @@ impl Fmt {
                 self.recipient(Recipient::Group(i), targets),
                 t + 1
             ),
+            Recipient::ChosenOne(i) => match self.groups.get(usize::from(i)) {
+                Some(f) => format!("1 chosen {}", filter(f)),
+                None => "1 chosen permanent".to_string(),
+            },
             Recipient::Group(i) => {
                 let text = match self.groups.get(usize::from(i)) {
                     Some(f) if f.those => "those creatures".to_string(),
@@ -2916,10 +2920,16 @@ impl Fmt {
                     filter(f)
                 )
             }
-            Effect::AddCountersOneOf { kind, count, .. } => format!(
-                "put {} {} on one of them",
+            Effect::AddCountersOneOf {
+                kind,
+                count,
+                either,
+                ..
+            } => format!(
+                "put {} {} on {} of them",
                 num(*count),
-                counter(*kind, *count)
+                counter(*kind, *count),
+                if *either { "either" } else { "one" }
             ),
             Effect::AddCountersCapped {
                 kind,
@@ -2962,8 +2972,9 @@ impl Fmt {
                 count,
                 filter: f,
             } => format!(
-                "distribute {count} {} among any number of {}",
-                counter(*kind, Num::N(*count)),
+                "distribute {} {} among any number of {}",
+                num(*count),
+                counter(*kind, *count),
                 filter(f)
             ),
             Effect::DistributeCounters { kind, count, to } => format!(
@@ -6203,7 +6214,18 @@ impl Fmt {
             } => {
                 let about = self.recipient(*about, t);
                 let body = self.line(effects, t);
-                let trig = if *dies_word == crate::ast::DiesWord::DamagedThisWay {
+                let trig = if *dies_word == crate::ast::DiesWord::FirstTime {
+                    let t = trigger_text(trigger, true).replacen(
+                        "when next you cast ",
+                        "when first you cast ",
+                        1,
+                    );
+                    if *this_turn {
+                        format!("{t} this turn")
+                    } else {
+                        t
+                    }
+                } else if *dies_word == crate::ast::DiesWord::DamagedThisWay {
                     "when creature dealt damage this way dies this turn".to_string()
                 } else if *dies_word == crate::ast::DiesWord::The {
                     "when the permanent dies this turn".to_string()
@@ -7789,6 +7811,9 @@ fn static_subject(f: &Filter) -> String {
 
 #[allow(clippy::too_many_lines)] // one arm per filter word
 pub fn filter(f: &Filter) -> String {
+    if f.chosen_linked {
+        return "the chosen creature".to_string();
+    }
     if f.and_list {
         let g = Filter {
             and_list: false,
@@ -14355,6 +14380,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NoncreatureNonland) => {
             "noncreature nonland card name".to_string()
         }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentsRevealedNonland) => {
+            "nonland card name from opponents hands".to_string()
+        }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
             "nonbasic land card name".to_string()
         }
@@ -14382,6 +14410,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
         ChoiceKind::Player { opponent: true } => "opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "other creature you control".to_string(),
+        ChoiceKind::CreatureYouControlAttach => "creature you control attach".to_string(),
     }
 }
 

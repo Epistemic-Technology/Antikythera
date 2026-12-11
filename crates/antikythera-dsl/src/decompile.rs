@@ -454,6 +454,7 @@ impl Decompiler<'_> {
                 .collect(),
             relation: f.relation,
             enchanted: f.enchanted,
+            chosen_linked: f.chosen_linked,
             enchanted_permanent: false,
             paired: f.paired.then_some(false),
             no_abilities: f.no_abilities,
@@ -1399,7 +1400,7 @@ impl Decompiler<'_> {
                 out.extend(self.sentences(effects));
                 continue;
             }
-            if let CoreEffect::Repeat { extra, effects } = e {
+            if let CoreEffect::Repeat { extra, effects, .. } = e {
                 out.extend(self.sentences(effects));
                 let mut s = Sentence::new(vec![Effect::Repeat(*extra)]);
                 s.then_first = true;
@@ -1674,6 +1675,7 @@ impl Decompiler<'_> {
                 kind: *kind,
                 count: *count,
                 of: r(*of),
+                either: false,
             },
             CoreEffect::DealDamageDivided { amount, to } => Effect::DealDamageDivided {
                 amount: *amount,
@@ -4918,6 +4920,7 @@ impl Decompiler<'_> {
             },
             CoreChoiceKind::Player { opponent } => ChoiceKind::Player { opponent },
             CoreChoiceKind::OtherCreatureYouControl => ChoiceKind::OtherCreatureYouControl,
+            CoreChoiceKind::CreatureYouControlAttach => ChoiceKind::CreatureYouControlAttach,
         }
     }
 }

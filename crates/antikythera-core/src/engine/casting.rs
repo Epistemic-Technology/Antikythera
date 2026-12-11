@@ -15156,7 +15156,9 @@ impl GameState {
             }
             // A permanent, chosen once the permanent has entered
             // (`GameState::chosen_links`).
-            ChoiceKind::OtherCreatureYouControl => return Chosen::None,
+            ChoiceKind::OtherCreatureYouControl | ChoiceKind::CreatureYouControlAttach => {
+                return Chosen::None;
+            }
             // "choose a player", "choose an opponent" (`choose "player B"`
             // in a scenario): with two players, an opponent is forced.
             ChoiceKind::Player { opponent } => {
@@ -15243,6 +15245,17 @@ impl GameState {
                 if let ChoiceKind::CardName { look: true, .. } = kind {
                     self.look_at_opponents_hand(p);
                 }
+                // "each opponent reveals their hand. You choose the name of
+                // a nonland card revealed this way." (CR 701.20a).
+                let revealed =
+                    kind == ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland);
+                if revealed {
+                    let opps: SmallVec<[PlayerId; 4]> =
+                        self.players_in_game().filter(|q| *q != p).collect();
+                    for q in opps {
+                        self.reveal_hand(q);
+                    }
+                }
                 // Which names may be chosen: "nonland", "creature", "other
                 // than a basic land card name".
                 let allowed = |d: &crate::card::CardDef| match kind {
@@ -15264,6 +15277,9 @@ impl GameState {
                     ChoiceKind::CardNameOf(crate::card::NameKind::NonbasicLand) => {
                         d.is_land() && !d.supertypes.contains(crate::card::Supertype::Basic)
                     }
+                    ChoiceKind::CardNameOf(crate::card::NameKind::OpponentsRevealedNonland) => {
+                        !d.is_land()
+                    }
                     _ => true,
                 };
                 let mut seen: Vec<(&str, ObjId, crate::card::CardRef)> = Vec::new();
@@ -15275,6 +15291,9 @@ impl GameState {
                     if d.name.is_empty() || !allowed(d) {
                         continue;
                     }
+                    if revealed && (o.zone != Zone::Hand || o.owner == p) {
+                        continue;
+                    }
                     if !seen.iter().any(|(n, _, _)| *n == d.name) {
                         seen.push((d.name.as_str(), id, o.card));
                     }
@@ -15283,6 +15302,7 @@ impl GameState {
                 // object stands for it; the choice is read by its name).
                 let own = self.pool.get(def);
                 if !own.name.is_empty()
+                    && !revealed
                     && allowed(own)
                     && !seen.iter().any(|(n, _, _)| *n == own.name)
                 {
@@ -17922,9 +17942,16 @@ impl GameState {
     /// pass exiled (CR 608.2c).
     #[cold]
     #[inline(never)]
-    fn apply_repeat(&mut self, ctx: &mut EffectCtx, extra: crate::card::Num, effects: &[Effect]) {
+    fn apply_repeat(
+        &mut self,
+        ctx: &mut EffectCtx,
+        extra: crate::card::Num,
+        effects: &[Effect],
+        exact: bool,
+    ) {
         let n = self.eval_num(extra, ctx);
-        for pass in 0..=n {
+        let passes = if exact { n } else { n.saturating_add(1) };
+        for pass in 0..passes {
             if pass > 0
                 && let Some(log) = &mut self.this_way
             {
@@ -23429,7 +23456,11 @@ impl GameState {
                 }
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
-            Effect::Repeat { extra, effects } => self.apply_repeat(ctx, *extra, effects),
+            Effect::Repeat {
+                extra,
+                effects,
+                exact,
+            } => self.apply_repeat(ctx, *extra, effects, *exact),
             Effect::RepeatProcessWhile(effects) => self.apply_repeat_while(ctx, effects),
             Effect::RepeatProcessAgain { once } => {
                 if let Some(log) = &mut self.this_way {

@@ -3181,6 +3181,8 @@ impl<'a> Ctx<'a> {
             }
             Recipient::ChosenPlayer => "the chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
+            // "another creature you control" (Wicked Guardian).
+            Recipient::ChosenOne(i) => with_article(&self.group_phrase(i, false)),
             // "enchanted creature's controller sacrifices it".
             Recipient::AttachedController => {
                 self.attached_mentioned = true;
@@ -4439,6 +4441,9 @@ fn enchanted_subtype_noun(card: &Card) -> String {
 /// control", "nonbasic land") or plural.
 #[allow(clippy::too_many_lines)] // one block per filter part
 fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    if f.chosen_linked {
+        return "the chosen creature".to_string();
+    }
     // `thatare Barbarian or Warrior or Berserker creature`: "creature
     // that's a Barbarian, a Warrior, or a Berserker" (Lovisa Coldeyes),
     // "creature you control that's a Wolf or a Werewolf" (Moonlight
@@ -6276,6 +6281,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::Player { opponent: true } => "an opponent".to_string(),
         ChoiceKind::Player { opponent: false } => "a player".to_string(),
         ChoiceKind::OtherCreatureYouControl => "another creature you control".to_string(),
+        ChoiceKind::CreatureYouControlAttach => {
+            "a creature you control it could be attached to".to_string()
+        }
         ChoiceKind::CardName {
             nonland: false,
             look: false,
@@ -6312,6 +6320,9 @@ fn choice_noun(k: &ChoiceKind) -> String {
         }
         ChoiceKind::CardNameOf(antikythera_core::card::NameKind::NonbasicLand) => {
             "a nonbasic land card name".to_string()
+        }
+        ChoiceKind::CardNameOf(antikythera_core::card::NameKind::OpponentsRevealedNonland) => {
+            "the name of a nonland card revealed this way".to_string()
         }
         ChoiceKind::LandType(lands) => or_list(
             &lands
@@ -8089,6 +8100,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::RemoveCounters { count, .. }
         | Effect::SpellEntersWith { count, .. }
         | Effect::DistributeCounters { count, .. }
+        | Effect::DistributeCountersChosen { count, .. }
         | Effect::AddManaTimes { count, .. }
         | Effect::AddManaResolvedColor { count }
         | Effect::AddManaCombination { count, .. }
@@ -10323,8 +10335,13 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "where X is the greatest power among creatures you
                 // control as you cast this spell" (Monstrous Onslaught):
                 // a divided amount is fixed as it's announced (CR 601.2d).
-                if matches!(e, Effect::DealDamageDivided { .. })
-                    && matches!(count.expr, crate::ast::CountExpr::GreatestPower(_))
+                // "Distribute X +1/+1 counters among any number of target
+                // creatures you control, where X is the number of creature
+                // cards in your graveyard as you cast this spell"
+                // (Undercity Upheaval): likewise.
+                if (matches!(e, Effect::DealDamageDivided { .. })
+                    && matches!(count.expr, crate::ast::CountExpr::GreatestPower(_)))
+                    || matches!(e, Effect::DistributeCounters { .. })
                 {
                     match ctx.current {
                         Some(Ability::Spell { .. }) => where_x.push_str(" as you cast this spell"),
@@ -10473,8 +10490,12 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                             ..
                         }
                     );
-                c.text = if matches!(e, Effect::CreateToken { .. } | Effect::AddCounters { .. })
-                    || player_discards_sacrificed
+                c.text = if matches!(
+                    e,
+                    Effect::CreateToken { .. }
+                        | Effect::AddCounters { .. }
+                        | Effect::DistributeCountersChosen { .. }
+                ) || player_discards_sacrificed
                 {
                     c.text.replacen("X ", "a number of ", 1)
                 } else {
@@ -10559,7 +10580,19 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                             phrase.replacen(&format!("that {noun}'s"), &format!("the {noun}'s"), 1);
                     }
                 }
-                let _ = write!(c.tail, " equal to {phrase}");
+                // "distribute a number of +1/+1 counters equal to ... among
+                // any number of creatures you control" (Vastwood Hydra).
+                if matches!(e, Effect::DistributeCountersChosen { .. })
+                    && c.text.contains(" among any number of ")
+                {
+                    c.text = c.text.replacen(
+                        " among any number of ",
+                        &format!(" equal to {phrase} among any number of "),
+                        1,
+                    );
+                } else {
+                    let _ = write!(c.tail, " equal to {phrase}");
+                }
             }
             // "then draw that many cards"; `count that many plus 1
             // discarded this way`: "then draw that many cards plus one".
@@ -10568,6 +10601,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // an amount, not a number of things.
                 if c.text.contains("X damage") {
                     c.text = c.text.replacen("X damage", "that much damage", 1);
+                }
+                // "you gain that much life" (Feast of the Victorious Dead).
+                if c.text.contains("gain X life") {
+                    c.text = c.text.replacen("gain X life", "gain that much life", 1);
                 }
                 c.text = c.text.replacen("X ", "that many ", 1);
                 if let crate::ast::CountExpr::Plus { n, .. } = &count.expr {
@@ -15249,9 +15286,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(s)
         }
         // "Put a stun counter on one of them."
-        Effect::AddCountersOneOf { kind, count, .. } => {
-            Clause::imperative(format!("put {} on one of them", counters(*count, *kind)))
-        }
+        // "Put a deathtouch counter on either of them." (Call of the
+        // Death-Dweller).
+        Effect::AddCountersOneOf {
+            kind,
+            count,
+            either,
+            ..
+        } => Clause::imperative(format!(
+            "put {} on {} of them",
+            counters(*count, *kind),
+            if *either { "either" } else { "one" }
+        )),
         // "This ability can't cause the total number of +1/+0 counters on
         // this creature to be greater than four." (the Clockwork cap).
         // "If it's a Saga, put up to three lore counters on it." (Esper
@@ -15338,7 +15384,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count,
             filter,
         } => {
-            let c = counters(Num::N(*count), *kind);
+            let c = counters(*count, *kind);
             Clause::imperative(format!(
                 "distribute {c} among any number of {}",
                 filter_phrase(filter, ctx.card, true)
@@ -21394,7 +21440,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
-                ChoiceKind::Player { .. } | ChoiceKind::OtherCreatureYouControl => {
+                ChoiceKind::Player { .. }
+                | ChoiceKind::OtherCreatureYouControl
+                | ChoiceKind::CreatureYouControlAttach => {
                     "the player of your choice".to_string()
                 }
                 ChoiceKind::CardName { .. } | ChoiceKind::CardNameOf(_) => {
@@ -23822,6 +23870,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body.trim_end_matches('.').to_string();
             let t = if let Some(named) = named {
                 named
+            } else if *dies_word == crate::ast::DiesWord::FirstTime {
+                // "When you cast a spell with the chosen name for the first
+                // time this turn" (Medomai's Prophecy).
+                let t = trigger_text(trigger, ctx, true).replacen(
+                    "when you next cast ",
+                    "when you cast ",
+                    1,
+                );
+                if *this_turn {
+                    format!("{t} for the first time this turn")
+                } else {
+                    t
+                }
             } else if *it && matches!(trigger, Trigger::Next(_)) {
                 // "When you cast your next instant or sorcery spell this
                 // turn" (Twinferno).
@@ -30862,7 +30923,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         )
     } else if filter.relation == Relation::This {
         (capitalize(&this_ref(card)), false)
-    } else if filter.enchanted {
+    } else if filter.enchanted || filter.chosen_linked {
         (capitalize(&filter_phrase(filter, card, false)), false)
     } else if let Some(s) = filter.each.then(|| thats_a_subtype(filter, card)).flatten() {
         // "Each other creature you control that's a Wolf or a Werewolf
@@ -34878,10 +34939,29 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 ""
             };
-            if *joined {
-                format!("As it enters, {look}choose {what}.")
+            // "If you do, it enters attached to that creature." (Grifter's
+            // Blade).
+            let then = if *kind == ChoiceKind::CreatureYouControlAttach {
+                " If you do, it enters attached to that creature."
             } else {
-                format!("As {} enters, {look}choose {what}.", this_ref(card))
+                ""
+            };
+            // "As Alhammarret enters, each opponent reveals their hand.
+            // You choose the name of a nonland card revealed this way."
+            if *kind
+                == ChoiceKind::CardNameOf(
+                    antikythera_core::card::NameKind::OpponentsRevealedNonland,
+                )
+            {
+                return format!(
+                    "As {} enters, each opponent reveals their hand. You choose {what}.",
+                    this_ref(card)
+                );
+            }
+            if *joined {
+                format!("As it enters, {look}choose {what}.{then}")
+            } else {
+                format!("As {} enters, {look}choose {what}.{then}", this_ref(card))
             }
         }
         Ability::Mana(m) => {
@@ -38537,6 +38617,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::UnlockCost { by } => format!("unlock costs you pay cost {{{by}}} less"),
                 K::ChosenName(ban) => match ban {
                     antikythera_core::card::NameBan::Cast => "spells with the chosen name can't be cast",
+                    // "(as long as this creature is on the battlefield)"
+                    // (Alhammarret, High Arbiter): its reminder of the
+                    // ban's duration.
+                    antikythera_core::card::NameBan::CastOpponents
+                        if card.abilities.iter().any(|ab| {
+                            matches!(
+                                ab,
+                                Ability::AsEntersChoose {
+                                    kind: ChoiceKind::CardNameOf(
+                                        antikythera_core::card::NameKind::OpponentsRevealedNonland
+                                    ),
+                                    ..
+                                }
+                            )
+                        }) =>
+                    {
+                        "your opponents can't cast spells with the chosen name (as long as this creature is on the battlefield)"
+                    }
                     antikythera_core::card::NameBan::CastOpponents => {
                         "your opponents can't cast spells with the chosen name"
                     }

@@ -1978,6 +1978,11 @@ pub struct Filter {
     /// with another creature, both creatures ..." (soulbond, CR 702.95b);
     /// `Some(true)` names the card.
     pub paired: Option<bool>,
+    /// `the chosen creature` as a static ability's subject: "The chosen
+    /// creature gets +3/+3 and has flying." (Tyrannical Pitlord), what
+    /// the source chose as it entered (`as this enters choose other
+    /// creature you control`).
+    pub chosen_linked: bool,
     pub no_abilities: bool,
     /// `who` is `Opponents`, written and printed "you don't control".
     pub dont_control: bool,
@@ -2780,6 +2785,10 @@ pub enum ChoiceKind {
     /// `other creature you control`: "another creature you control", for
     /// `the chosen creature`.
     OtherCreatureYouControl,
+    /// `creature you control attach`: "a creature you control it could be
+    /// attached to. If you do, it enters attached to that creature."
+    /// (Grifter's Blade).
+    CreatureYouControlAttach,
 }
 
 /// What `Ability::CardGrant` gives its cards (`GrantedWay`).
@@ -7454,6 +7463,11 @@ pub enum Recipient {
     Manifested,
     /// `each <filter>` / `all <filter>`: the `n`th of the card's `groups`.
     Group(u16),
+    /// `deal 2 damage to 1 chosen other creature you control`: "deal 2
+    /// damage to another creature you control" (Wicked Guardian), one
+    /// permanent of the `n`th group the controller chooses as the effect
+    /// happens (not targeted, CR 608.2d); with none, nothing is done.
+    ChosenOne(u16),
     /// `all other creature except target 1`: the group without that target,
     /// printed as the group ("Choose up to one target creature, then
     /// airbend all other creatures.", Avatar's Wrath).
@@ -7578,6 +7592,10 @@ pub enum DiesWord {
     /// control dies this turn" (Devouring Tendrils), the target by its
     /// noun and controller.
     The,
+    /// `when first you cast <spell> this turn`: "When you cast a spell
+    /// with the chosen name for the first time this turn" (Medomai's
+    /// Prophecy): `when next you cast` in other words (CR 603.7c).
+    FirstTime,
 }
 
 /// How "can't be regenerated" names what was destroyed.
@@ -7695,6 +7713,8 @@ pub enum Effect {
         kind: CounterKind,
         count: Num,
         of: Recipient,
+        /// `on either of them`: "either of them" (wording only).
+        either: bool,
     },
     /// `put up to x +1/+0 counters on this capped 4`: "Put up to X +1/+0
     /// counters on this creature. This ability can't cause the total
@@ -7733,7 +7753,11 @@ pub enum Effect {
     /// at a time on a matching permanent the controller chooses.
     DistributeCountersChosen {
         kind: CounterKind,
-        count: u32,
+        /// A number, or a count (`count that many creature died this
+        /// turn`: "that many", Feast of the Victorious Dead; `count equal
+        /// +1/+1 counters on this`: "a number of +1/+1 counters equal to
+        /// ...", Vastwood Hydra), evaluated once as the effect begins.
+        count: Num,
         filter: Filter,
     },
     RemoveCounters {

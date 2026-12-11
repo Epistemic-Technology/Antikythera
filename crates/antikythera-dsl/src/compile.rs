@@ -2711,6 +2711,7 @@ impl Compiler<'_> {
                 )
             }),
             enchanted: f.enchanted,
+            chosen_linked: f.chosen_linked,
             paired: f.paired.is_some(),
             no_abilities: f.no_abilities,
             any_types: TypeSet::of(f.any_types.iter().copied()),
@@ -4762,6 +4763,12 @@ impl Compiler<'_> {
             Recipient::Targets(a, n) if tmap.ups > 0 && many == Some(a) && n == tmap.ups + 1 => {
                 CoreRecipient::Targets(u8::try_from(ti(a + 1)).unwrap_or(u8::MAX), u8::MAX)
             }
+            // "Return up to two target creature cards ... Put a deathtouch
+            // counter on either of them." (Call of the Death-Dweller): a
+            // variable group among them, to the end of the list.
+            Recipient::Targets(a, n) if many.is_some_and(|m| a <= m && m < a + n) => {
+                CoreRecipient::Targets(u8::try_from(ti(a)).unwrap_or(u8::MAX), u8::MAX)
+            }
             Recipient::Targets(a, n)
             | Recipient::ChosenTargets(a, n)
             | Recipient::EachChosenTargets(a, n)
@@ -4830,9 +4837,11 @@ impl Compiler<'_> {
             // `ChosenOf`: chosen by the `ChooseAct` compiled before the
             // effect.
             // Chosen first (`Compiler::effect`), then "it".
+            // `ChosenOne`: by an `Effect::PlayerChooses` just before.
             Recipient::OneExiledWith(..)
             | Recipient::RandomExiledWith(_)
             | Recipient::ChosenOf(_)
+            | Recipient::ChosenOne(_)
             | Recipient::Manifested
             | Recipient::CreatedObject
             | Recipient::CreatedThat
@@ -5162,6 +5171,7 @@ impl Compiler<'_> {
                 opponent: *opponent,
             },
             ChoiceKind::OtherCreatureYouControl => CoreChoiceKind::OtherCreatureYouControl,
+            ChoiceKind::CreatureYouControlAttach => CoreChoiceKind::CreatureYouControlAttach,
         }
     }
 
@@ -5174,7 +5184,11 @@ impl Compiler<'_> {
         // in the ability (CR 608.2c).
         if let Effect::Repeat(n) = e {
             let effects = std::mem::take(out);
-            out.push(CoreEffect::Repeat { extra: *n, effects });
+            out.push(CoreEffect::Repeat {
+                extra: *n,
+                effects,
+                exact: false,
+            });
             return Ok(());
         }
         // "Return a creature card exiled with this land to the
@@ -5426,6 +5440,16 @@ impl Compiler<'_> {
                 }
             }
             Effect::DealDamage { amount, to, .. } => {
+                // "deal 2 damage to another creature you control": the
+                // controller chooses one as it resolves (CR 608.2d).
+                if let [Recipient::ChosenOne(i)] = to.as_slice() {
+                    let f = self.card.groups[usize::from(*i)].clone();
+                    let filter = self.filter(&f);
+                    out.push(CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    });
+                }
                 for t in to {
                     out.push(CoreEffect::DealDamage {
                         amount: *amount,
@@ -5542,7 +5566,9 @@ impl Compiler<'_> {
                 count: *count,
                 to: r(*to),
             }),
-            Effect::AddCountersOneOf { kind, count, of } => {
+            Effect::AddCountersOneOf {
+                kind, count, of, ..
+            } => {
                 out.push(CoreEffect::AddCountersOneOf {
                     kind: *kind,
                     count: *count,
@@ -5574,12 +5600,32 @@ impl Compiler<'_> {
                 filter,
             } => {
                 let filter = self.filter(filter);
-                for _ in 0..*count {
+                // "among any number of creatures and/or Vehicles target
+                // player controls" (Invoke Justice): that player's.
+                // (`andor creature or Vehicle target player controls`: on
+                // the last alternative.)
+                let that = filter
+                    .that_player
+                    .or_else(|| filter.or.as_ref().and_then(|o| o.that_player));
+                let who = match that {
+                    Some(antikythera_core::card::ThatPlayer::Target(n)) => {
+                        Some(CoreRecipient::Target(usize::from(n)))
+                    }
+                    _ => None,
+                };
+                let (times, repeat) = match count {
+                    Num::N(n) => (*n, None),
+                    // A count: a counter at a time, that many times
+                    // (evaluated once, as the effect begins).
+                    other => (1, Some(*other)),
+                };
+                let start = out.len();
+                for _ in 0..times {
                     // Among every permanent matching (anyone's unless the
                     // filter names a controller).
                     out.push(CoreEffect::ChooseFor(Box::new(
                         antikythera_core::card::ChooseFor {
-                            who: None,
+                            who,
                             by_you: true,
                             slots: vec![antikythera_core::card::ChooseSlot {
                                 filter: filter.clone(),
@@ -5595,6 +5641,14 @@ impl Compiler<'_> {
                         kind: *kind,
                         count: Num::N(1),
                         to: CoreRecipient::CreatedObject,
+                    });
+                }
+                if let Some(extra) = repeat {
+                    let effects = out.split_off(start);
+                    out.push(CoreEffect::Repeat {
+                        extra,
+                        effects,
+                        exact: true,
                     });
                 }
             }
