@@ -14483,6 +14483,8 @@ impl P {
             "sacrifices" | "sacrifice"
                 if (self.at_word("that") && !self.at_words(&["that", "much"]))
                     || self.at_word("it")
+                    // `triggering it`, as `it` is formatted (Soul Tithe).
+                    || self.at_words(&["triggering", "it"])
                     || self.at_word("this")
                     || self.at_word("attached")
                     || self.at_word("granter") =>

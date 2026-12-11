@@ -6333,6 +6333,24 @@ fn only_nonbasic(g: &Filter) -> bool {
 
 /// A filter as a kind of card, with an article: "a creature card", "a
 /// nonblack card".
+/// "a card with mana value X" (Knollspine Invocation): a filter with no
+/// type, X its mana value, is any card. `p` is its `filter_phrase`.
+fn any_card_with_x(f: &Filter, p: &str) -> Option<String> {
+    let typeless = f.types.is_empty()
+        && f.not_types.is_empty()
+        && f.subtypes.is_empty()
+        && f.any_types.is_empty()
+        && f.supertypes.is_empty()
+        && f.colors.is_none()
+        && f.or.is_none();
+    if !(typeless && f.status.mana_value_x) {
+        return None;
+    }
+    p.strip_prefix("permanent with mana value ")
+        .map(|rest| format!("a card with mana value {rest}"))
+}
+
+#[allow(clippy::too_many_lines)] // one branch per wording
 fn card_filter_a(f: &Filter, card: &Card) -> String {
     // "a card of the chosen type" (Gathering Stone): no type, only the
     // choice.
@@ -6409,19 +6427,8 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         return with_article(&format!("{p} card"));
     }
     let p = filter_phrase(f, card, false);
-    // "a card with mana value X" (Knollspine Invocation): no type, any
-    // card.
-    if f.types.is_empty()
-        && f.not_types.is_empty()
-        && f.subtypes.is_empty()
-        && f.any_types.is_empty()
-        && f.supertypes.is_empty()
-        && f.colors.is_none()
-        && f.or.is_none()
-        && f.status.mana_value_x
-        && let Some(rest) = p.strip_prefix("permanent with mana value ")
-    {
-        return format!("a card with mana value {rest}");
+    if let Some(s) = any_card_with_x(f, &p) {
+        return s;
     }
     // "a blue or artifact card" (Tezzeret's Gatebreaker): a first side
     // with no type takes no noun.

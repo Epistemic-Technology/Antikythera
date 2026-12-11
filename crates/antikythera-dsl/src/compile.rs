@@ -1074,7 +1074,7 @@ impl Compiler<'_> {
                             });
                             b = b.alt_cost(antikythera_core::card::AltCost {
                                 cost: self.cost(cost),
-                                count: u32::try_from(cost.count.max(1)).unwrap_or(1),
+                                count: cost.count.max(1),
                                 condition,
                                 others_gain: 0,
                                 evoke: *k == K::Evoke,

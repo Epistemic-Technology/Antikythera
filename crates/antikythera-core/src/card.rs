@@ -19113,6 +19113,7 @@ impl Builder {
 
     /// An entwine or escalate cost that isn't mana alone
     /// (`CardDef::mode_cost`).
+    #[must_use]
     pub fn mode_cost(mut self, cost: ModeCost) -> Self {
         self.0.mode_cost = Some(Box::new(cost));
         self
