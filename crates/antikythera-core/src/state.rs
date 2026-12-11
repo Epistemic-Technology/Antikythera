@@ -3178,6 +3178,9 @@ pub struct GameState {
     /// "During that turn, power-up abilities can't be activated": this
     /// turn is such an extra turn.
     pub no_powerup_turn: bool,
+    /// This turn is an extra turn (CR 500.7): "Medomai can't attack
+    /// during extra turns." (`StaticCondition::ExtraTurn`).
+    pub extra_turn_now: bool,
     /// The controller of the spell or ability whose effect is being
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
@@ -4247,6 +4250,7 @@ impl GameState {
                 let crate::card::PlayerStaticKind::CantAttackYou {
                     attackers,
                     planeswalkers,
+                    block_only: false,
                     ..
                 } = kind
                 else {
@@ -4293,6 +4297,13 @@ impl GameState {
                     return false;
                 };
                 let f = self.pool.filter(attackers);
+                // "Creatures with power less than this creature's power"
+                // (Champion of Lambholt): filled in from the source.
+                let f = &*if f.same.is_some() || f.status.bound.is_some() {
+                    self.source_filter(f, Some(src), None)
+                } else {
+                    std::borrow::Cow::Borrowed(f)
+                };
                 a.controller == who
                     && f.matches(blocker, b.controller, &c, Some(src), Some(who))
                     && self.attack_ban_status_ok(f, blocker, who)
@@ -6260,6 +6271,12 @@ impl GameState {
                     .as_ref()
                     .and_then(|cb| cb.attacker(id))
                     .is_some_and(|a| matches!(a.attacking, Target::Player(p) if p != you)))
+            && (!q.attacking_you_player
+                || self
+                    .combat
+                    .as_ref()
+                    .and_then(|cb| cb.attacker(id))
+                    .is_some_and(|a| a.attacking == Target::Player(you)))
             && (!q.damaged_you || self.damaged_players_this_turn.contains(&(id, you)))
     }
 
@@ -7993,7 +8010,7 @@ impl GameState {
                 let c = self.base_characteristics(&self.objects[*id]);
                 filter.matches(*id, you, &c, None, Some(you))
             }),
-            C::OpponentGraveyard(n) => self
+            C::OpponentGraveyard(n) | C::DefenderGraveyard(n) => self
                 .players_in_game()
                 .any(|p| p != you && self.player(p).graveyard.len() >= *n as usize),
             C::ManaValuesInGraveyard(n) => {
@@ -8090,6 +8107,7 @@ impl GameState {
             C::CompletedDungeon => self.desig.completed(you) > 0,
             C::CityBlessing => self.desig.blessed(you),
             C::NoExtraTurnBegun => !self.player(you).began_extra_turn,
+            C::ExtraTurn => self.extra_turn_now,
             C::EnduringStory => self.desig.storied(you),
             C::NoEnduringStory => !self.desig.storied(you),
             C::MaxSpeed => self.desig.speed(you) >= 4,

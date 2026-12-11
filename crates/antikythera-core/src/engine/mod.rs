@@ -834,6 +834,7 @@ impl GameState {
             extra_turns: Vec::new(),
             no_powerup_extra: Vec::new(),
             no_powerup_turn: false,
+            extra_turn_now: false,
             effect_controller: None,
             resume_player: None,
             extra_phases: Vec::new(),
@@ -4206,6 +4207,7 @@ impl GameState {
     /// The player whose extra turn comes next, if one is in the game.
     fn next_extra_turn(&mut self) -> Option<PlayerId> {
         self.no_powerup_turn = false;
+        self.extra_turn_now = false;
         while let Some(p) = self.extra_turns.pop() {
             // Kang the Conqueror: "During that turn, power-up abilities
             // can't be activated."
@@ -4217,6 +4219,7 @@ impl GameState {
             if self.player(p).lost.is_none() {
                 self.no_powerup_turn = banned.is_some();
                 self.player_mut(p).began_extra_turn = true;
+                self.extra_turn_now = true;
                 return Some(p);
             }
         }

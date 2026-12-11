@@ -5664,6 +5664,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.attacking_opponent {
         s.push_str(" that's attacking one of your opponents");
     }
+    // "Creatures attacking you get -1/-0." (Boarded Window).
+    if f.status.attacking_you_player {
+        s.push_str(" attacking you");
+    }
     if f.status.counters_put {
         s.push_str(" that you've put one or more +1/+1 counters on this turn");
     }
@@ -5938,6 +5942,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             if plural_form { "share" } else { "shares" }
         ),
         Some(SameRef::LesserPower) => " with lesser power".to_string(),
+        Some(SameRef::GreaterPower) => " with greater power".to_string(),
         Some(SameRef::ItsColors) => " of its colors".to_string(),
         Some(SameRef::LesserManaValue) => " with lesser mana value".to_string(),
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
@@ -8288,6 +8293,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 && f.that_player.is_none()
                 && !f.attacking
                 && !f.blocking
+                // "for each creature attacking you" (Blessed Reversal).
+                && !f.status.attacking_you_player
                 && f.attached_to.is_none()
                 // "for each creature that crewed it this turn".
                 && f.combat_with.is_none()
@@ -10750,8 +10757,14 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     c.text = c.text.replacen("a card", "an additional card", 1);
                 }
                 // "create a 2/2 black Zombie creature token for each ...".
+                // "create a 2/2 green Wolf creature token that's tapped and
+                // attacking for each creature card in your graveyard"
+                // (Kessig Cagebreakers).
                 if matches!(e, Effect::CreateToken { .. }) && per == 1 {
-                    c.text = c.text.replacen(" tokens", " token", 1);
+                    c.text = c
+                        .text
+                        .replacen(" tokens that are tapped", " token that's tapped", 1)
+                        .replacen(" tokens", " token", 1);
                 }
                 // "Each player sacrifices a land of their choice for each
                 // card in your hand." (Thoughts of Ruin).
@@ -26878,6 +26891,23 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever you sacrifice one or more {}",
             filter_phrase(f, ctx.card, true)
         ),
+        // "Whenever you attack with Merry and another legendary creature".
+        Trigger::AttacksWithOthers {
+            filter,
+            another: true,
+            ..
+        } => format!(
+            "whenever you attack with {} and another {}",
+            this(ctx),
+            filter_phrase(filter, ctx.card, false)
+        ),
+        // "Whenever this creature and at least one other Warrior attack".
+        Trigger::AttacksWithOthers { filter, min, .. } => format!(
+            "whenever {} and at least {} other {} attack",
+            this(ctx),
+            count_words(Num::N(u32::from(*min)), "one"),
+            filter_phrase(filter, ctx.card, *min > 1)
+        ),
         Trigger::AttacksWithFilter {
             filter: f,
             player,
@@ -27454,6 +27484,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::Blocks(TriggerObj::This) => format!("whenever {} blocks", this(ctx)),
+        Trigger::BlocksMany(o, n) => format!(
+            "whenever {} blocks {} or more creatures",
+            trigger_subject(o, ctx),
+            count_words(Num::N(u32::from(*n)), "one")
+        ),
         // "Whenever a creature with deathtouch blocks or becomes blocked by
         // this creature" (Mirror Shield).
         Trigger::BlockPair {
@@ -30815,6 +30850,8 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             // "Permanents with ice counters on them are snow." (Rimefeather
             // Owl).
             && filter.status.counter.is_none()
+            // "Creatures attacking you get -1/-0." (Boarded Window).
+            && !filter.status.attacking_you_player
             && filter.relation == Relation::Any;
         let p = filter_phrase(filter, card, true);
         // `static plural creature: loses all abilities`: "Creatures lose
@@ -32810,6 +32847,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::PlayerCombatDamageThisTurn(n) => {
             format!("a player was dealt {n} or more combat damage this turn")
         }
+        StaticCond::YouDamageThisTurn(n) => {
+            format!("you were dealt {n} or more damage this turn")
+        }
         StaticCond::OpponentDamageThisTurn(n) => {
             format!("an opponent was dealt {n} or more damage this turn")
         }
@@ -33539,6 +33579,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OpponentGraveyard(n) => {
             format!("an opponent has {} cards in their graveyard", or_more(*n))
         }
+        StaticCond::DefenderGraveyard(n) => {
+            format!(
+                "defending player has {} cards in their graveyard",
+                or_more(*n)
+            )
+        }
         StaticCond::ManaValuesInGraveyard(n) => format!(
             "there are {} mana values among cards in your graveyard",
             or_more(*n)
@@ -33729,6 +33775,19 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 })
             {
                 return format!("you control {noun}");
+            }
+            // "As long as enchanted creature is attacking alone" (Security
+            // Bypass; trailing, "as long as it's attacking alone").
+            if *f
+                == (Filter {
+                    status: antikythera_core::card::StatusQuals {
+                        attacking_alone: true,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                })
+            {
+                return format!("{noun} is attacking alone");
             }
             // "As long as equipped creature's toughness is greater than its
             // power" (Bark of Doran).
@@ -34065,6 +34124,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
         StaticCond::CityBlessing => "you have the city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "you haven't begun an extra turn this game".to_string(),
+        StaticCond::ExtraTurn => "it's an extra turn".to_string(),
         StaticCond::EnduringStory => "you have an enduring story".to_string(),
         StaticCond::NoEnduringStory => "you don't have an enduring story".to_string(),
         StaticCond::MaxSpeed => "you have max speed".to_string(),
@@ -37301,6 +37361,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             static_cond_text(c, card),
             this_ref(card)
         ),
+        // "Medomai can't attack during extra turns." (CR 500.7).
+        Ability::AttackUnless {
+            cond: StaticCond::ExtraTurn,
+            attack,
+            block,
+            negated: true,
+        } => format!(
+            "{} can't {} during extra turns.",
+            capitalize(&this_ref(card)),
+            match (attack, block) {
+                (true, true) => "attack or block",
+                (true, false) => "attack",
+                _ => "block",
+            }
+        ),
         Ability::AttackUnless { .. } if only_attacks_alone(a) => {
             format!("{} can only attack alone.", capitalize(&this_ref(card)))
         }
@@ -38091,10 +38166,21 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             "The \"legend rule\" doesn't apply to {}.",
             filter_phrase(filter, card, true)
         ),
+        // "Creatures with flying can't block creatures you control."
+        // (Bower Passage).
+        Ability::CantAttackYou {
+            filter,
+            block_only: true,
+            ..
+        } => format!(
+            "{} can't block creatures you control.",
+            capitalize(&filter_phrase(filter, card, true))
+        ),
         Ability::CantAttackYou {
             filter,
             planeswalkers,
             block_yours,
+            ..
         } => format!(
             "{} can't attack you{}{}.",
             // "Each creature that's enchanted by an Aura you control can't

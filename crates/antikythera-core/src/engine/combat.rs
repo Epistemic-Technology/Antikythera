@@ -104,6 +104,13 @@ impl GameState {
                 crate::card::StaticCondition::OthersInCombat {
                     filter, at_least, ..
                 } => {
+                    // "a creature with greater power also attacks" (Okk):
+                    // greater than this creature's.
+                    let filter = &*if filter.same.is_some() {
+                        self.source_filter(filter, Some(id), None)
+                    } else {
+                        std::borrow::Cow::Borrowed(filter)
+                    };
                     let n = set
                         .iter()
                         .filter(|x| **x != id)

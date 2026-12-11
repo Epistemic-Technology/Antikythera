@@ -93,6 +93,7 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::LifeLost, TurnWho::You, ..) => StaticCond::LostLifeThisTurn { gained: false },
         (TurnEvent::LifeLost, ..) => StaticCond::OpponentLostLifeThisTurn,
         (TurnEvent::Damaged, ..) => StaticCond::OpponentDamagedThisTurn,
+        (TurnEvent::DamageTaken, TurnWho::You, _, n) => StaticCond::YouDamageThisTurn(n),
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
         (TurnEvent::RedNoncombatDamage | TurnEvent::Dilemmas, ..) => {
@@ -489,6 +490,7 @@ impl Decompiler<'_> {
                 match (r.of, r.what) {
                     (SameOf::Source, SameWhat::NotName) => SameRef::NotNamedThis,
                     (SameOf::Source, SameWhat::LesserPower) => SameRef::LesserPower,
+                    (SameOf::Source, SameWhat::GreaterPower) => SameRef::GreaterPower,
                     (SameOf::Source, SameWhat::Color) => SameRef::ItsColors,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
@@ -1170,6 +1172,7 @@ impl Decompiler<'_> {
                 StaticCond::Or(Box::new(self.static_cond(a)), Box::new(self.static_cond(b)))
             }
             StaticCondition::OpponentGraveyard(n) => StaticCond::OpponentGraveyard(*n),
+            StaticCondition::DefenderGraveyard(n) => StaticCond::DefenderGraveyard(*n),
             StaticCondition::ManaValuesInGraveyard(n) => StaticCond::ManaValuesInGraveyard(*n),
             StaticCondition::OpponentControls { filter, at_least } => {
                 StaticCond::OpponentControls {
@@ -1270,6 +1273,7 @@ impl Decompiler<'_> {
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
             StaticCondition::CityBlessing => StaticCond::CityBlessing,
             StaticCondition::NoExtraTurnBegun => StaticCond::NoExtraTurnBegun,
+            StaticCondition::ExtraTurn => StaticCond::ExtraTurn,
             StaticCondition::EnduringStory => StaticCond::EnduringStory,
             StaticCondition::NoEnduringStory => StaticCond::NoEnduringStory,
             StaticCondition::MaxSpeed => StaticCond::MaxSpeed,
@@ -3581,6 +3585,7 @@ impl Decompiler<'_> {
             TriggerSpec::ReturnedToHand(o) => Trigger::ReturnedToHand(self.trigger_obj(o)),
             TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o), false),
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
+            TriggerSpec::BlocksMany(o, n) => Trigger::BlocksMany(self.trigger_obj(o), *n),
             TriggerSpec::BlockPair {
                 what,
                 other,
@@ -3820,6 +3825,15 @@ impl Decompiler<'_> {
             TriggerSpec::Sacrifices(f) => Trigger::Sacrifices(self.filter(f)),
             TriggerSpec::DiscardsBatch { whose } => Trigger::DiscardsBatch { whose: *whose },
             TriggerSpec::SacrificesBatch(f) => Trigger::SacrificesBatch(self.filter(f)),
+            TriggerSpec::AttacksWithOthers {
+                filter,
+                min,
+                another,
+            } => Trigger::AttacksWithOthers {
+                filter: self.filter(filter),
+                min: *min,
+                another: *another,
+            },
             TriggerSpec::AttacksWithFilter {
                 filter,
                 player,
@@ -4351,12 +4365,14 @@ impl Decompiler<'_> {
                         attackers,
                         planeswalkers,
                         block_yours,
+                        block_only,
                     },
                 ..
             } => Ability::CantAttackYou {
                 filter: self.filter(self.pool.filter(*attackers)),
                 planeswalkers: *planeswalkers,
                 block_yours: *block_yours,
+                block_only: *block_only,
             },
             AbilityDef::PlayerStatic { kind, condition } => Ability::PlayerStatic {
                 kind: *kind,

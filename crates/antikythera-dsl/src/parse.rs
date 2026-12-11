@@ -4175,6 +4175,20 @@ impl P {
                     filter,
                     planeswalkers,
                     block_yours,
+                    block_only: false,
+                })
+            }
+            // "Creatures with flying can't block creatures you control."
+            // (Bower Passage).
+            "ban" if self.at_words(&["ban", "blocking", "yours"]) => {
+                self.pos += 3;
+                let filter = self.filter()?;
+                self.end_stmt()?;
+                Ok(Ability::CantAttackYou {
+                    filter,
+                    planeswalkers: false,
+                    block_yours: true,
+                    block_only: true,
                 })
             }
             "players" if self.at_words(&["players", "can't", "gain", "life"]) => {
@@ -8739,6 +8753,11 @@ impl P {
             self.expect_words(&["or", "more"])?;
             return Ok(StaticCond::OpponentGraveyard(n));
         }
+        if self.eat_words(&["defending", "player", "graveyard"]) {
+            let n = self.number()?;
+            self.expect_words(&["or", "more"])?;
+            return Ok(StaticCond::DefenderGraveyard(n));
+        }
         if self.eat_words(&["opponent", "controls"]) {
             // `opponent controls no basic land`: 0, none.
             let at_least = if matches!(self.peek(), Some(Tok::Num(_))) {
@@ -8760,6 +8779,9 @@ impl P {
         }
         if self.eat_words(&["not", "begun", "extra", "turn", "this", "game"]) {
             return Ok(StaticCond::NoExtraTurnBegun);
+        }
+        if self.eat_words(&["extra", "turn"]) {
+            return Ok(StaticCond::ExtraTurn);
         }
         if self.eat_words(&["enduring", "story"]) {
             return Ok(StaticCond::EnduringStory);
@@ -9095,6 +9117,13 @@ impl P {
             let n = self.number()?;
             self.expect_words(&["damage", "this", "turn"])?;
             return Ok(StaticCond::OpponentDamageThisTurn(n));
+        }
+        if self.at_words(&["you", "were", "dealt"]) && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let n = self.number()?;
+            self.expect_words(&["damage", "this", "turn"])?;
+            return Ok(StaticCond::YouDamageThisTurn(n));
         }
         if self.at_words(&["player", "was", "dealt"])
             && matches!(self.peek_at(3), Some(Tok::Num(_)))
@@ -26949,6 +26978,12 @@ impl P {
                     f.status.attacking_you = true;
                     self.pos += 7;
                 }
+                // "creatures attacking you" (Boarded Window): the player,
+                // not a planeswalker.
+                "that's" if self.at_words(&["that's", "attacking", "you"]) => {
+                    f.status.attacking_you_player = true;
+                    self.pos += 3;
+                }
                 // "that's attacking one of your opponents" (Oviya).
                 "that's"
                     if self.at_words(&[
@@ -27271,10 +27306,14 @@ impl P {
                 // tapped "Robot"`: `tapped` before the token is the token's
                 // ("create a tapped ... token for each ..."), not the
                 // filter's.
-                // `creature tapped this way` is a count's verb.
+                // `creature tapped this way` is a count's verb. `create
+                // count each graveyard creature tapped and attacking "Wolf"`
+                // (Kessig Cagebreakers): the token's too.
                 "tapped" | "untapped"
                     if !matches!(self.peek_at(1), Some(Tok::Str(_)))
-                        && !self.at_words(&["tapped", "this", "way"]) =>
+                        && !self.at_words(&["tapped", "this", "way"])
+                        && !(self.at_words(&["tapped", "and", "attacking"])
+                            && matches!(self.peek_at(3), Some(Tok::Str(_)))) =>
                 {
                     f.tapped = Some(w == "tapped");
                     self.pos += 1;
@@ -27594,6 +27633,11 @@ impl P {
                     f.same = Some(SameRef::LesserManaValue);
                 }
 
+                // "a creature with greater power also attacks" (Okk).
+                "with" if self.at_words(&["with", "greater", "power"]) && f.same.is_none() => {
+                    self.pos += 3;
+                    f.same = Some(SameRef::GreaterPower);
+                }
                 // "with lesser power" (mentor, CR 702.134a).
                 "with" if self.at_words(&["with", "lesser", "power"]) && f.same.is_none() => {
                     self.pos += 3;
@@ -29829,6 +29873,15 @@ impl P {
                 first,
             });
         }
+        // "Whenever you attack with Merry and another legendary creature".
+        if self.eat_words(&["you", "attack", "with", "this", "and", "another"]) {
+            let filter = self.filter()?;
+            return Ok(Trigger::AttacksWithOthers {
+                filter,
+                min: 1,
+                another: true,
+            });
+        }
         if self.eat_words(&["you", "attack"]) {
             // "you attack with one or more Faeries", "you attack a player
             // with one or more creatures with power 4 or greater".
@@ -29890,6 +29943,18 @@ impl P {
         // Battalion: "this and at least 2 other creatures attack".
         if self.eat_words(&["this", "and", "at", "least"]) {
             let n = self.number()?;
+            // "this creature and at least one other Warrior attack"
+            // (Paired Tactician).
+            if !self.at_words(&["other", "creatures", "attack"]) {
+                self.expect_word("other")?;
+                let filter = self.filter()?;
+                self.expect_word("attack")?;
+                return Ok(Trigger::AttacksWithOthers {
+                    filter,
+                    min: u8::try_from(n).unwrap_or(u8::MAX),
+                    another: false,
+                });
+            }
             self.expect_words(&["other", "creatures", "attack"])?;
             return Ok(Trigger::AttacksWith {
                 this: true,
@@ -30400,6 +30465,15 @@ impl P {
             }
             "blocks" if self.at_word("a") || self.at_word("an") => {
                 self.block_pair(obj, true, false)
+            }
+            // "Whenever this creature blocks two or more creatures".
+            "blocks" if matches!(self.peek(), Some(Tok::Num(_))) => {
+                let n = self.number()?;
+                self.expect_words(&["or", "more", "creatures"])?;
+                Ok(Trigger::BlocksMany(
+                    obj,
+                    u8::try_from(n).unwrap_or(u8::MAX).max(2),
+                ))
             }
             "blocks" => Ok(Trigger::Blocks(obj)),
             "deals"

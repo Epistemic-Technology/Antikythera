@@ -8415,6 +8415,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.attacking_opponent {
         words.push("that's attacking one of your opponents".to_string());
     }
+    if f.status.attacking_you_player {
+        words.push("that's attacking you".to_string());
+    }
     if f.status.counters_put {
         words.push("with counters put this turn".to_string());
     }
@@ -8564,6 +8567,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::SameOpponent => "controlled by the same opponent".to_string(),
         SameRef::WithSameController => "with same controller".to_string(),
         SameRef::LesserPower => "with lesser power".to_string(),
+        SameRef::GreaterPower => "with greater power".to_string(),
         SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
         SameRef::NotTriggering => "other than that creature".to_string(),
@@ -9646,6 +9650,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {} blocks or becomes blocked", trigger_obj(o))
         }
         Trigger::Blocks(o) => format!("whenever {} blocks", trigger_obj(o)),
+        Trigger::BlocksMany(o, n) => {
+            format!("whenever {} blocks {n} or more creatures", trigger_obj(o))
+        }
         Trigger::BlockPair {
             obj,
             other,
@@ -10156,6 +10163,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             format!("whenever {} one or more cards", discards_words(*whose))
         }
         Trigger::SacrificesBatch(f) => format!("whenever you sacrifice one or more {}", filter(f)),
+        Trigger::AttacksWithOthers {
+            filter: f,
+            another: true,
+            ..
+        } => format!("whenever you attack with this and another {}", filter(f)),
+        Trigger::AttacksWithOthers { filter: f, min, .. } => {
+            format!("whenever this and at least {min} other {} attack", filter(f))
+        }
         Trigger::AttacksWithFilter {
             filter: f,
             player,
@@ -11299,6 +11314,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "opponent damaged this turn".to_string(),
         StaticCond::OpponentDamageThisTurn(n) => format!("opponent was dealt {n} damage this turn"),
+        StaticCond::YouDamageThisTurn(n) => format!("you were dealt {n} damage this turn"),
         StaticCond::PlayerCombatDamageThisTurn(n) => {
             format!("player was dealt {n} combat damage this turn")
         }
@@ -11636,6 +11652,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::FlashBehold => "behold cost".to_string(),
         StaticCond::OrIf(a, b) => format!("{} or if {}", static_cond(a), static_cond(b)),
         StaticCond::OpponentGraveyard(n) => format!("opponent graveyard {n} or more"),
+        StaticCond::DefenderGraveyard(n) => format!("defending player graveyard {n} or more"),
         StaticCond::ManaValuesInGraveyard(n) => format!("{n} mana values in your graveyard"),
         StaticCond::OpponentControls {
             filter: fl,
@@ -11828,6 +11845,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
         StaticCond::CityBlessing => "city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "not begun extra turn this game".to_string(),
+        StaticCond::ExtraTurn => "extra turn".to_string(),
         StaticCond::EnduringStory => "enduring story".to_string(),
         StaticCond::NoEnduringStory => "no enduring story".to_string(),
         StaticCond::MaxSpeed => "max speed".to_string(),
@@ -13858,8 +13876,16 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::CantAttackYou {
             filter: f,
+            block_only: true,
+            ..
+        } => {
+            let _ = writeln!(out, "{indent}ban blocking yours {}", filter(f));
+        }
+        Ability::CantAttackYou {
+            filter: f,
             planeswalkers,
             block_yours,
+            ..
         } => {
             let _ = writeln!(
                 out,

@@ -235,7 +235,7 @@ impl Work<'_> {
                     // has trample." (Oviya): judged for the effect's
                     // controller; only the attack target, no
                     // characteristics.
-                    && (!filter.status.attacking_opponent
+                    && (!(filter.status.attacking_opponent || filter.status.attacking_you_player)
                         || controller
                             .is_some_and(|p| self.state.player_quals_ok(&filter.status, *id, p)))
                     && (!attached || self.attached_ok(filter, *id, controller))
@@ -1270,6 +1270,14 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                         .counter
                         .is_none_or(|q| state.objects[host].counters_match(q))
                     && is_token_ok(state, filter, host)
+                    // "As long as enchanted creature is attacking alone"
+                    // (Security Bypass, CR 506.5): declaring attackers
+                    // bumps the cache (`combat_bump`).
+                    && (!filter.status.attacking_alone
+                        || state
+                            .combat
+                            .as_ref()
+                            .is_some_and(|c| c.attackers.len() == 1 && c.attackers[0].id == host))
                     // "As long as enchanted creature has toxic" (CR 702.164).
                     && (!filter.status.toxic
                         || chars[i].abilities.iter().any(|a| {
