@@ -4559,11 +4559,12 @@ impl Compiler<'_> {
             A::DamageThisWay { excess, .. } => C::DamageThisWay { excess: *excess },
             A::CardTypesInGraveyards => C::CardTypesInAllGraveyards,
             A::DiscoveredMv => C::DiscoveredMv,
-            A::CounteredThisWay => C::CounteredThisWay,
+            A::CounteredThisWay | A::CounteredSpellsThisWay => C::CounteredThisWay,
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(antikythera_core::card::CounterKind::Loyalty),
             A::TargetLoyalty(n) => C::TargetLoyalty(target_index(self.tmap, *n)),
+            A::TargetCounters(n) => C::TargetCounters(target_index(self.tmap, *n)),
             A::TriggerCounters(kind) => C::TriggerCounters(*kind),
             A::Those(_) => C::ThoseObjects,
             A::HostGraveyard(f) => C::HostGraveyard(f.as_ref().map(|f| self.filter(f))),
@@ -5009,6 +5010,8 @@ impl Compiler<'_> {
             Recipient::MostControl(i) => CoreRecipient::MostControl(groups[usize::from(i)]),
             Recipient::WithoutMaxSpeed => CoreRecipient::WithoutMaxSpeed,
             Recipient::OpponentsStack => CoreRecipient::OpponentsStack,
+            Recipient::OtherSpells => CoreRecipient::OtherSpells,
+            Recipient::StackAbilities => CoreRecipient::StackAbilities,
             Recipient::CounteredSources(i) => {
                 CoreRecipient::CounteredSources(groups[usize::from(i)])
             }
@@ -6022,6 +6025,12 @@ impl Compiler<'_> {
                     });
                 }
             }
+            Effect::DealDamageEvenly { amount, to } => {
+                out.push(CoreEffect::DealDamageEvenly {
+                    amount: *amount,
+                    to: r(*to),
+                });
+            }
             Effect::DealDamageDivided { amount, to } => {
                 out.push(CoreEffect::DealDamageDivided {
                     amount: *amount,
@@ -6975,6 +6984,9 @@ impl Compiler<'_> {
                 KeywordSet::of(keywords.iter().copied()),
             )),
             Effect::SpellUncounterable => out.push(CoreEffect::SpellUncounterable),
+            Effect::TargetUncounterable(to) => {
+                out.push(CoreEffect::TargetUncounterable(r(*to)));
+            }
             Effect::AddManaCommander { rider } => {
                 out.push(CoreEffect::AddManaCommander { rider: *rider });
             }
@@ -7010,7 +7022,9 @@ impl Compiler<'_> {
                 place,
                 ..
             } => {
-                for what in [CoreRecipient::Source, r(Recipient::Target(*a))] {
+                // CR 400.7: a source that has left isn't moved (Void
+                // Stalker, Floodpits Drowner).
+                for what in [CoreRecipient::SourcePermanent, r(Recipient::Target(*a))] {
                     out.push(CoreEffect::PutInLibrary {
                         what,
                         place: *place,
@@ -7446,7 +7460,10 @@ impl Compiler<'_> {
                     top: *top,
                     place: *place,
                     battlefield: *words == crate::ast::HandWords::Battlefield,
-                    picks: if *words == crate::ast::HandWords::TopTwo {
+                    picks: if matches!(
+                        words,
+                        crate::ast::HandWords::TopTwo | crate::ast::HandWords::JoinedTwo
+                    ) {
                         2
                     } else {
                         0
@@ -7455,6 +7472,7 @@ impl Compiler<'_> {
                 });
             }
             Effect::Transform { what } => out.push(CoreEffect::Transform { what: r(*what) }),
+            Effect::DiscardAllButOne(who) => out.push(CoreEffect::DiscardAllButOne(r(*who))),
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
             Effect::Meld { partner, into, pay } => {
                 let meld = CoreEffect::Meld {
@@ -7652,12 +7670,25 @@ impl Compiler<'_> {
                 to,
                 toughness,
                 triple,
+                times,
                 ..
-            } => out.push(CoreEffect::DoublePt {
-                to: r(*to),
-                toughness: *toughness,
-                triple: *triple,
-            }),
+            } => {
+                let d = CoreEffect::DoublePt {
+                    to: r(*to),
+                    toughness: *toughness,
+                    triple: *triple,
+                };
+                // "double target creature's power X times" (Exponential
+                // Growth): one doubling after another (CR 701.10a).
+                out.push(match times {
+                    Some(n) => CoreEffect::Repeat {
+                        extra: *n,
+                        effects: vec![d],
+                        exact: true,
+                    },
+                    None => d,
+                });
+            }
             Effect::DoubleCounters { kind, to } => out.push(CoreEffect::DoubleCounters {
                 kind: *kind,
                 to: r(*to),
@@ -7741,6 +7772,15 @@ impl Compiler<'_> {
                 b: r(Recipient::Target(i + 1)),
             }),
             Effect::Fight { a, b } => out.push(CoreEffect::Fight { a: r(*a), b: r(*b) }),
+            Effect::ToughnessEachOther(
+                Recipient::ThoseTargets(i, _) | Recipient::ChosenTargets(i, _),
+            ) => out.push(CoreEffect::ToughnessEachOther {
+                a: r(Recipient::Target(*i)),
+                b: r(Recipient::Target(i + 1)),
+            }),
+            Effect::ToughnessEachOther(_) => {
+                return self.err("`each deal toughness damage to the other` takes `those targets`");
+            }
             Effect::Bite { source, to, twice } => out.push(CoreEffect::Bite {
                 source: r(*source),
                 to: r(*to),
@@ -8184,6 +8224,10 @@ impl Compiler<'_> {
                     filter: self.filter(filter),
                     effects,
                 });
+            }
+            Effect::ForEachTargetController(inner) => {
+                let effects = self.sentences(inner)?;
+                out.push(CoreEffect::ForEachTargetController(effects));
             }
             Effect::RepeatEach { times, inner } => {
                 let effects = self.sentences(inner)?;

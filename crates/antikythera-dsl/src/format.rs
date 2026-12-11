@@ -653,6 +653,15 @@ impl Fmt {
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
             Recipient::RandomTarget(..) => "one of them at random".to_string(),
+            Recipient::ThoseTargetsWhere(_, g)
+                if self
+                    .groups
+                    .get(usize::from(g))
+                    .is_some_and(|f| !those_you_dont_control(f)) =>
+            {
+                let f = self.groups[usize::from(g)].clone();
+                format!("those targets that are {}", filter(&f))
+            }
             Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
@@ -731,6 +740,8 @@ impl Fmt {
             Recipient::OpponentsStack => {
                 "all spells and abilities your opponents control".to_string()
             }
+            Recipient::OtherSpells => "all other spells".to_string(),
+            Recipient::StackAbilities => "all abilities".to_string(),
             Recipient::CounteredSources(i) => {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 format!("countered source {}", filter(&f))
@@ -1381,8 +1392,19 @@ impl Fmt {
                 // the target.
                 if let Num::Count(i) = amount
                     && let Some(n) = COUNTS.with(|c| {
-                        c.borrow().get(usize::from(*i)).and_then(|c| match c.expr {
-                            crate::ast::CountExpr::TargetHandDeclared { n, .. } => Some(n),
+                        c.borrow().get(usize::from(*i)).and_then(|c| match &c.expr {
+                            crate::ast::CountExpr::TargetHandDeclared { n, .. } => Some(*n),
+                            // `deal count equal nonbasic land controller of
+                            // target creature controls damage to target 1`
+                            // (Weight of Spires).
+                            crate::ast::CountExpr::Permanents(f) if f.creature_controller => {
+                                match f.that_player {
+                                    Some(antikythera_core::card::ThatPlayer::ControllerOf(n)) => {
+                                        Some(usize::from(n))
+                                    }
+                                    _ => None,
+                                }
+                            }
                             _ => None,
                         })
                     })
@@ -3144,6 +3166,11 @@ impl Fmt {
                     .join(" and "),
                 self.recipient(*to, t)
             ),
+            Effect::DealDamageEvenly { amount, to } => format!(
+                "deal {} damage divided evenly among {}",
+                num(*amount),
+                self.recipient(*to, t)
+            ),
             Effect::DealDamageDivided { amount, to } => format!(
                 "deal {} damage divided among {}",
                 num(*amount),
@@ -4239,6 +4266,7 @@ impl Fmt {
                     W::OwnerOf => format!("owner of {what} {puts} it {place}"),
                     W::Owners => format!("owners of {what} {put} them {place}"),
                     W::By(who) => format!("{} {puts} {what} {place}", self.recipient(*who, t)),
+                    W::Topped => format!("{put} {what} {place} topped"),
                 }
             }
             Effect::SacrificeChosen {
@@ -4887,6 +4915,19 @@ impl Fmt {
                 }
                 let joined = if *words == crate::ast::HandWords::Joined {
                     " joined"
+                } else if *words == crate::ast::HandWords::JoinedTwo {
+                    // Gruesome Discovery.
+                    return match f {
+                        None => format!(
+                            "{} reveals hand discarding 2 card joined",
+                            self.recipient(*who, t)
+                        ),
+                        Some(f) => format!(
+                            "{} reveals hand discarding 2 {} card joined",
+                            self.recipient(*who, t),
+                            filter(f)
+                        ),
+                    };
                 } else {
                     ""
                 };
@@ -4955,6 +4996,9 @@ impl Fmt {
                     .join(" and ")
             ),
             Effect::SpellUncounterable => "that spell can't be countered".to_string(),
+            Effect::TargetUncounterable(r) => {
+                format!("{} can't be countered", self.recipient(*r, t))
+            }
             Effect::AddManaCraftColors => {
                 "add each color among exiled cards used to craft".to_string()
             }
@@ -5302,6 +5346,7 @@ impl Fmt {
                 toughness,
                 of,
                 triple,
+                times,
             } => {
                 let pt = if *toughness {
                     "power and toughness"
@@ -5310,10 +5355,11 @@ impl Fmt {
                 };
                 let who = self.recipient(*to, t);
                 let verb = if *triple { "triple" } else { "double" };
+                let times = times.map_or(String::new(), |n| format!(" {} times", num(n)));
                 if *of {
-                    format!("{verb} the {pt} of {who}")
+                    format!("{verb} the {pt} of {who}{times}")
                 } else {
-                    format!("{verb} {who} {pt}")
+                    format!("{verb} {who} {pt}{times}")
                 }
             }
             Effect::DoubleCounters {
@@ -5361,6 +5407,9 @@ impl Fmt {
                     antikythera_core::card::LifeTo::Starting => "starting".to_string(),
                     antikythera_core::card::LifeTo::Highest => "highest".to_string(),
                     antikythera_core::card::LifeTo::Lowest => "lowest".to_string(),
+                    antikythera_core::card::LifeTo::HalfStartingDown => {
+                        "half starting down".to_string()
+                    }
                 };
                 format!("{who} life total becomes {to}")
             }
@@ -5483,6 +5532,14 @@ impl Fmt {
                     }
                 }
             }
+            Effect::DiscardAllButOne(who) => format!(
+                "{} chooses a card in hand and discards the rest",
+                self.recipient(*who, t)
+            ),
+            Effect::ToughnessEachOther(a) => format!(
+                "{} each deal toughness damage to the other",
+                self.recipient(*a, t)
+            ),
             Effect::Fight { a, b } if a == b => {
                 format!("{} fight each other", self.recipient(*a, t))
             }
@@ -5876,6 +5933,10 @@ impl Fmt {
                 crate::ast::this_way_word(*verb),
                 self.line(inner, t)
             ),
+            Effect::ForEachTargetController(inner) => format!(
+                "for each of those targets its controller: {}",
+                self.line(inner, t)
+            ),
             Effect::RepeatEach { times, inner } => {
                 format!("repeat {}, {}", num(*times), self.line(inner, t))
             }
@@ -6141,6 +6202,9 @@ impl Fmt {
                     "any number".to_string()
                 } else if *count == Num::N(crate::ast::ONE_OR_MORE) {
                     "one or more".to_string()
+                } else if let Some(up) = half_bounce(*act, *count) {
+                    // Split the Party.
+                    format!("half {}", if up { "up" } else { "down" })
                 } else {
                     format!("{}{}", if *up_to { "up to " } else { "" }, num(*count))
                 };
@@ -7842,9 +7906,11 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TheyLostThisTurn => "life they lost this turn".to_string(),
         CountExpr::SourceLoyalty => "loyalty of this".to_string(),
         CountExpr::TargetLoyalty(n) => format!("loyalty of target {}", n + 1),
+        CountExpr::TargetCounters(n) => format!("counters on target {}", n + 1),
         CountExpr::DamageThisWay { excess: false, .. } => "damage dealt this way".to_string(),
         CountExpr::DiscoveredMv => "discovered mana value".to_string(),
         CountExpr::CounteredThisWay => "spell and ability countered this way".to_string(),
+        CountExpr::CounteredSpellsThisWay => "spell countered this way".to_string(),
         CountExpr::DamageThisWay {
             excess: true,
             to_that: true,
@@ -9031,6 +9097,10 @@ fn filter_one(f: &Filter) -> String {
                 if planeswalker { "or planeswalker " } else { "" },
                 n + 1
             ));
+        }
+        // Weight of Spires: the filter declared the target.
+        Some(antikythera_core::card::ThatPlayer::ControllerOf(_)) if f.creature_controller => {
+            words.push("controller of target creature controls".to_string());
         }
         Some(antikythera_core::card::ThatPlayer::ControllerOf(n)) => {
             words.push(format!("controller of target {} controls", n + 1));
@@ -15834,4 +15904,35 @@ fn cda_count(count: &crate::ast::CountExpr) -> String {
         CountExpr::Life => "your life".to_string(),
         other => count_expr_text(other),
     }
+}
+
+/// The filter of `those targets you don't control` (Lost in the Maze),
+/// rather than `those targets that are <filter>`.
+fn those_you_dont_control(f: &Filter) -> bool {
+    *f == Filter {
+        who: Some(Who::Opponents),
+        dont_control: true,
+        ..Filter::default()
+    }
+}
+
+/// `return half up <filter> to hand chosen` (Split the Party): the
+/// rounding of a bounce's half count.
+fn half_bounce(act: antikythera_core::card::ChooseAct, count: Num) -> Option<bool> {
+    let Num::Count(i) = count else {
+        return None;
+    };
+    if act != antikythera_core::card::ChooseAct::Bounce {
+        return None;
+    }
+    COUNTS.with(|c| {
+        c.borrow().get(usize::from(i)).and_then(|c| match &c.expr {
+            crate::ast::CountExpr::Divided { by: 2, up, .. }
+                if c.style == crate::ast::CountStyle::Half =>
+            {
+                Some(*up)
+            }
+            _ => None,
+        })
+    })
 }

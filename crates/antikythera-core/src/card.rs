@@ -2779,6 +2779,10 @@ pub enum CountExpr {
     /// left (CR 608.2h). "Target planeswalker you control deals damage
     /// equal to its loyalty to ..." (Compel Brutality).
     TargetLoyalty(usize),
+    /// The counters of every kind on the `n`th target, last known
+    /// information once it has left (CR 608.2h): "You gain life equal to
+    /// the number of counters on it." (Flay Essence).
+    TargetCounters(usize),
     /// Your life total.
     Life,
     /// Your speed (CR 702.179: "where X is your speed"; 0 with none).
@@ -3588,6 +3592,7 @@ impl CountExpr {
             | CountExpr::SourcePower
             | CountExpr::TargetStat { .. }
             | CountExpr::TargetLoyalty(_)
+            | CountExpr::TargetCounters(_)
             | CountExpr::ThisWay(..)
             | CountExpr::LifeLostThisWay
             | CountExpr::ChosenNumber
@@ -5681,6 +5686,8 @@ pub enum CounterKind {
     Invitation,
     Petrification,
     Ember,
+    /// Faithbound Judge // Sinner's Judgment.
+    Judgment,
     /// Investigator's Journal.
     Suspect,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
@@ -5745,7 +5752,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 142] = [
+    pub const NAMED: [(&'static str, CounterKind); 143] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -5887,6 +5894,7 @@ impl CounterKind {
         ("invitation", CounterKind::Invitation),
         ("petrification", CounterKind::Petrification),
         ("ember", CounterKind::Ember),
+        ("judgment", CounterKind::Judgment),
         ("suspect", CounterKind::Suspect),
     ];
 
@@ -6539,6 +6547,18 @@ pub enum Recipient {
     /// controller controls ("Counter all spells your opponents control
     /// and all abilities your opponents control", Glen Elendra's Answer).
     OpponentsStack,
+    /// Every spell on the stack other than the source, whoever controls
+    /// it ("Counter all other spells.", Swift Silence); abilities aren't
+    /// spells.
+    OtherSpells,
+    /// Every activated and triggered ability on the stack, whoever
+    /// controls it ("counter all abilities", Summary Dismissal).
+    StackAbilities,
+    /// The source only while it is still the permanent it was (CR 400.7):
+    /// "Put this creature and target creature on top of their owners'
+    /// libraries" (Void Stalker) moves nothing of a source that has died
+    /// since the ability was activated.
+    SourcePermanent,
     /// "If an ability of an artifact, creature, or planeswalker is
     /// countered this way, that permanent ..." (Tishana's Tidebinder): the
     /// sources of the abilities this resolution countered
@@ -6578,6 +6598,9 @@ pub enum LifeTo {
     Highest,
     /// "becomes the lowest life total among all players".
     Lowest,
+    /// "becomes half their starting life total, rounded down" (Torgaar,
+    /// Famine Incarnate; CR 103.4, 107.1a).
+    HalfStartingDown,
 }
 
 /// A number in an effect's text: a constant, or X as chosen when the spell
@@ -6734,6 +6757,14 @@ pub enum Effect {
     /// (`Recipient::Targets`); each target is dealt what the caster
     /// assigned it when casting.
     DealDamageDivided {
+        amount: Num,
+        to: Recipient,
+    },
+    /// "deals X damage divided evenly, rounded down, among any number of
+    /// targets" (Fireball): as it resolves, each recipient still legal is
+    /// dealt `amount` divided by how many of them there are, rounded down
+    /// (nothing is chosen, so nothing is announced on casting).
+    DealDamageEvenly {
         amount: Num,
         to: Recipient,
     },
@@ -7399,6 +7430,10 @@ pub enum Effect {
         count: Num,
         who: Recipient,
     },
+    /// "Target player chooses a card in their hand and discards the rest."
+    /// (Monomania): each recipient player discards all but one card of
+    /// their hand, of their choice (CR 701.9).
+    DiscardAllButOne(Recipient),
     /// "Put a card from your hand on the bottom of your library", "target
     /// opponent puts a card from their hand on top of their library",
     /// "put two cards from your hand on top of your library in any
@@ -7432,6 +7467,14 @@ pub enum Effect {
     /// `a` fights `b` (CR 701.12): each deals damage equal to its power to
     /// the other.
     Fight {
+        a: Recipient,
+        b: Recipient,
+    },
+    /// "Each of those creatures deals damage equal to its toughness to the
+    /// other." (Grim Contest): `a` and `b` each deal damage equal to its
+    /// toughness, both read first, to the other; nothing if either is gone
+    /// or no longer a legal target. Not a fight (CR 701.14).
+    ToughnessEachOther {
         a: Recipient,
         b: Recipient,
     },
@@ -7530,6 +7573,12 @@ pub enum Effect {
         filter: ObjFilter,
         effects: Vec<Effect>,
     },
+    /// "For each of those permanents, its controller creates a 3/3 white
+    /// Angel creature token with flying." (Soul of Emancipation): for each
+    /// object target still legal as the resolution began (CR 608.2b), its
+    /// controller (as it last existed if it has left, CR 608.2h) does these
+    /// as their own, whether or not the effects before moved it.
+    ForEachTargetController(Vec<Effect>),
     /// A "can't" effect on each player `who` names, until end of turn:
     /// "Target player can't play lands this turn."
     PlayerRule {
@@ -7603,6 +7652,9 @@ pub enum Effect {
     /// spell the mana was spent on, as it is cast
     /// (`GameState::uncounterable_spells`).
     SpellUncounterable,
+    /// "Target spell can't be countered." (Vexing Shusher): each recipient
+    /// spell still on the stack (`GameState::uncounterable_spells`).
+    TargetUncounterable(Recipient),
     /// "Artifact spells you cast this turn cost {1} less to cast", "Spells
     /// you cast this turn that are black and/or red cost {X} less to cast,
     /// where X is the amount of life you lost this turn" (X fixed as it
@@ -9979,6 +10031,7 @@ impl Effect {
                 | Effect::ChangeTargetToThis { .. }
                 | Effect::NewTargets { .. }
                 | Effect::Discard { .. }
+                | Effect::DiscardAllButOne(_)
                 | Effect::HandToLibrary { .. }
                 | Effect::ShuffleIntoLibrary { .. }
                 | Effect::CounterUnlessPays { .. }
@@ -15637,6 +15690,7 @@ fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
     | Effect::OneOf(inner)
     | Effect::Lasting { effects: inner, .. }
     | Effect::RepeatEach { effects: inner, .. }
+    | Effect::ForEachTargetController(inner)
     | Effect::UnlessPays { effects: inner, .. }
     | Effect::UnlessPaysCost { effects: inner, .. }
     | Effect::UnlessSacrifices { effects: inner, .. }
