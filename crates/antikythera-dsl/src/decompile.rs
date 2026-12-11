@@ -125,6 +125,9 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::PermanentLeft, ..) => StaticCond::PermanentLeftThisTurn { controlled: false },
         (TurnEvent::Died, TurnWho::Anyone, _, 1) => StaticCond::CreatureDiedThisTurn,
         (TurnEvent::Died, who, _, n) => StaticCond::CreaturesDied { n, who },
+        (TurnEvent::ToGraveyard, TurnWho::You, ..) => {
+            StaticCond::PutIntoYourGraveyardThisTurn(card_types(count.types))
+        }
         (TurnEvent::ToGraveyard, ..) => {
             StaticCond::PutIntoGraveyardThisTurn(card_types(count.types))
         }
@@ -678,7 +681,7 @@ impl Decompiler<'_> {
                 Target::Many {
                     target: Box::new(self.target(m.spec)),
                     min: m.min,
-                    max: if m.each_card_type {
+                    max: if m.each_card_type || m.each_color {
                         Some(antikythera_core::card::Num::N(1))
                     } else {
                         m.max
@@ -686,6 +689,7 @@ impl Decompiler<'_> {
                     total: m.total_mv,
                     different: m.different_names,
                     each_type: m.each_card_type,
+                    each_color: m.each_color,
                 }
             }
             other => Target::Spec(other),
@@ -1928,6 +1932,12 @@ impl Decompiler<'_> {
                 host: r(*host),
             },
             CoreEffect::ExileAllGraveyards => Effect::ExileAllGraveyards,
+            CoreEffect::BattlefieldAndGraveyards { group, to_hand } => {
+                Effect::BattlefieldAndGraveyards {
+                    filter: self.filter(self.pool.filter(*group)),
+                    to_hand: *to_hand,
+                }
+            }
             CoreEffect::SuspendSpell(n) => Effect::SuspendSpell(*n),
             CoreEffect::SuspendSelf(n) => Effect::SuspendSelf(*n),
             CoreEffect::SuspendCard { what, n } => Effect::SuspendCard {
@@ -2125,6 +2135,7 @@ impl Decompiler<'_> {
                 tapped: *tapped,
                 attacking: false,
                 trailing: false,
+                token_enters: false,
                 who: who.map(r),
                 each_opponent: false,
                 alt_except: except_from.is_some(),
@@ -2600,7 +2611,9 @@ impl Decompiler<'_> {
                 hand,
                 both,
                 filter,
+                permanents,
             } => Effect::ShuffleZone {
+                permanents: *permanents,
                 both: *both,
                 who: (*who != CoreRecipient::You).then(|| r(*who)),
                 of: None,
@@ -3964,6 +3977,8 @@ impl Decompiler<'_> {
                 }
             } else if c.shared_type {
                 crate::ast::ThisWayWording::TwoShareType
+            } else if c.shared_color {
+                crate::ast::ThisWayWording::TwoShareColor
             } else if c.by_you {
                 crate::ast::ThisWayWording::You
             } else {

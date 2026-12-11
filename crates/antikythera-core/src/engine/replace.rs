@@ -52,6 +52,10 @@ pub(crate) struct Enter {
     /// "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
     /// CR 506.3a).
     pub attacking: bool,
+    /// Ninjutsu's "tapped and attacking" (CR 702.49c): attacking this,
+    /// already as it enters, so an intervening "if it's attacking" of its
+    /// enters trigger holds (Thousand-Faced Shadow).
+    pub attacking_at: Option<Target>,
     /// The counters it enters with by its own rules (a planeswalker's
     /// loyalty, a Saga's lore counter, modular's +1/+1 counters, ...),
     /// doubled this many times and then `plus` added to each kind, by

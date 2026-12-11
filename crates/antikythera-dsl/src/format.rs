@@ -404,11 +404,12 @@ impl Fmt {
                         total,
                         different,
                         each_type,
+                        each_color,
                         ..
                     } = &targets[i]
                     {
                         // `up to 1 target ... per card type`.
-                        let prefix = if *each_type {
+                        let prefix = if *each_type || *each_color {
                             "up to 1".to_string()
                         } else {
                             many_prefix(*min, *max)
@@ -433,6 +434,9 @@ impl Fmt {
                         }
                         if *each_type {
                             total.push_str(" per card type");
+                        }
+                        if *each_color {
+                            total.push_str(" per color");
                         }
                         return format!(
                             "{prefix} {}{total}",
@@ -2040,6 +2044,7 @@ impl Fmt {
                         s.push_str("card from your graveyard");
                     }
                     AmongWords::Them
+                    | AmongWords::ThemAll
                     | AmongWords::Those
                     | AmongWords::TheExiled
                     | AmongWords::ThisWay => {
@@ -2047,6 +2052,7 @@ impl Fmt {
                             Some(n) => {
                                 let _ = write!(s, "up to {n} ");
                             }
+                            None if *words == AmongWords::ThemAll => s.push_str("all "),
                             None => s.push_str("any number "),
                         }
                         if let Some(f) = f {
@@ -2055,7 +2061,7 @@ impl Fmt {
                         }
                         s.push_str("spell from among ");
                         s.push_str(match words {
-                            AmongWords::Them => "them",
+                            AmongWords::Them | AmongWords::ThemAll => "them",
                             AmongWords::Those => "those cards",
                             AmongWords::ThisWay => "cards exiled this way",
                             _ => "exiled cards",
@@ -2175,6 +2181,24 @@ impl Fmt {
                 the_player,
                 count,
             } => match who {
+                // `reveal until nonland card with mana value 3 or less`.
+                None if f.mana_value.is_some()
+                    && !f.status.mana_value_x
+                    && f.status.bound.is_none()
+                    && f.types.is_empty() =>
+                {
+                    let g = Filter {
+                        mana_value: None,
+                        ..f.clone()
+                    };
+                    let h = Filter {
+                        mana_value: f.mana_value,
+                        ..Filter::default()
+                    };
+                    let quality = filter(&h);
+                    let quality = quality.strip_prefix("permanent ").unwrap_or(&quality);
+                    format!("reveal until {} card {quality}", filter(&g))
+                }
                 None => format!("reveal until {} card", filter(f)),
                 Some(w) => {
                     let v = if *w == Recipient::You {
@@ -2338,6 +2362,7 @@ impl Fmt {
                     CardWords::It => "it",
                     CardWords::ThatCard => "that card",
                     CardWords::AllRevealed => "all revealed",
+                    CardWords::RevealedNotCast => "all revealed not cast this way",
                     CardWords::Those => "those revealed",
                     CardWords::TheRevealed => "the revealed",
                     CardWords::TheRest => "the rest",
@@ -2360,6 +2385,9 @@ impl Fmt {
                     }
                     CardWords::RestOfExiled => {
                         return "put rest of exiled cards into hand".to_string();
+                    }
+                    CardWords::NotCastThisWay if *to == CardDest::Graveyard => {
+                        return "put exiled cards not cast this way into graveyard".to_string();
                     }
                     CardWords::NotCastThisWay if *that_player => {
                         return "put exiled cards not cast this way on bottom of that library random"
@@ -3477,6 +3505,8 @@ impl Fmt {
                 }
                 if let Some((kind, antikythera_core::card::RETURN_ONE_FEWER)) = counters {
                     let _ = write!(s, " with one fewer {}", counter(*kind, Num::N(1)));
+                } else if let Some((kind, antikythera_core::card::RETURN_X)) = counters {
+                    let _ = write!(s, " with x additional {}", counter(*kind, Num::N(1)));
                 } else if let Some((kind, n)) = counters {
                     let add = if *additional { "additional " } else { "" };
                     let _ = write!(s, " with {n} {add}{}", counter(*kind, Num::N(*n)));
@@ -3717,6 +3747,16 @@ impl Fmt {
             }
             Effect::ExileAllHandsAndGraveyards => {
                 "exile all cards from all hands and graveyards".to_string()
+            }
+            Effect::BattlefieldAndGraveyards { filter: f, to_hand } => {
+                if *to_hand {
+                    format!(
+                        "return all {} from battlefield and graveyards to hand",
+                        filter(f)
+                    )
+                } else {
+                    format!("exile all {} from battlefield and graveyards", filter(f))
+                }
             }
             Effect::ExileOpponentsGraveyards => "exile graveyards of all opponents".to_string(),
             Effect::ExileGraveyard {
@@ -4073,6 +4113,7 @@ impl Fmt {
                 tapped,
                 attacking,
                 trailing,
+                token_enters,
                 who,
                 each_opponent,
                 alt_except,
@@ -4103,6 +4144,9 @@ impl Fmt {
                 }
                 if *trailing {
                     s.push_str(" entering tapped and attacking");
+                }
+                if *token_enters {
+                    s.push_str(" entering after");
                 }
                 if *each_opponent {
                     s.push_str(" attacking each opponent");
@@ -5651,6 +5695,7 @@ impl Fmt {
                 filter: fl,
                 cards,
                 this,
+                permanents,
             } => {
                 let mut s = match who {
                     None if *this => "shuffle this and".to_string(),
@@ -5682,6 +5727,9 @@ impl Fmt {
                 } else {
                     " graveyard"
                 });
+                if *permanents {
+                    s.push_str(" and permanents");
+                }
                 if let Some(o) = of {
                     let _ = write!(s, " of {}", self.recipient(*o, t));
                 }
@@ -6676,6 +6724,13 @@ impl Fmt {
                             ""
                         }
                     ),
+                    // `return all card put into a graveyard this way ...`
+                    // (Sorin, Lord of Innistrad): no filter.
+                    ChooseAct::ThisWayToBattlefield { any } if unfiltered => format!(
+                        "return {n} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
+                        if *any { "a" } else { "your" },
+                        if *among_them { " it" } else { "" }
+                    ),
                     ChooseAct::ThisWayToBattlefield { any } => format!(
                         "return {n} {f} {cs} put into {} graveyard this way{} to battlefield under your control chosen",
                         if *any { "a" } else { "your" },
@@ -7402,6 +7457,8 @@ fn many_prefix(min: Num, max: Option<Num>) -> String {
         Some(m) if m == min => num(m),
         // `up to X target card`: "up to X target cards" (CR 601.2c).
         Some(Num::X) if min == Num::N(0) => "up to X".to_string(),
+        // `up to x times 2 target card`: "up to twice X target cards".
+        Some(Num::XTimes(n)) if min == Num::N(0) => format!("up to x times {n}"),
         Some(Num::ThatMuch) if min == Num::N(0) => "up to that much".to_string(),
         Some(m) => format!("{} to {}", num(min), num(m)),
     }
@@ -7575,6 +7632,12 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::TwoShareTypeAre => {
             format!("two cards that share card type are {verb} this way")
         }
+        ThisWayWording::TwoShareColor => format!(
+            "two {}cards that share a color were {verb} this way",
+            c.filter
+                .as_ref()
+                .map_or_else(String::new, |f| format!("{} ", filter(f)))
+        ),
         ThisWayWording::BecomeAttached => format!("{what} attached this way"),
         _ if c.verb == antikythera_core::card::ThisWay::ExcessDamaged => {
             format!("excess damage dealt to {what} this way")
@@ -7841,6 +7904,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsInHand => "hand".to_string(),
         CountExpr::CardsInGraveyard(None) => "graveyard".to_string(),
         CountExpr::HostGraveyard(None) => "attached controller graveyard".to_string(),
+        CountExpr::DefendingGraveyard(None) => "defending graveyard".to_string(),
+        CountExpr::DefendingGraveyard(Some(f)) => {
+            format!("defending graveyard {}", card_filter(f))
+        }
         CountExpr::Devotion { colors, chroma } => {
             let names: Vec<&str> = colors
                 .iter()
@@ -11303,6 +11370,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             trigger_obj(obj),
             match (zone, yours) {
                 (antikythera_core::state::Zone::Exile, _) => "exile",
+                (antikythera_core::state::Zone::Hand, _) => "your hand",
                 (_, true) => "your graveyard",
                 _ => "graveyard",
             }
@@ -13145,6 +13213,13 @@ fn static_cond(c: &StaticCond) -> String {
             } else {
                 format!("{} to graveyard this turn", names.join(" or "))
             }
+        }
+        StaticCond::PutIntoYourGraveyardThisTurn(t) => {
+            let names: Vec<&str> = t.iter().map(|c| crate::render::type_noun(*c)).collect();
+            format!(
+                "{} to your graveyard from battlefield this turn",
+                names.join(" or ")
+            )
         }
         StaticCond::DiscardedThisTurn => "discarded this turn".to_string(),
         StaticCond::Night => "night".to_string(),

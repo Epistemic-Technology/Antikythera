@@ -3123,6 +3123,12 @@ pub enum CountExpr {
     /// gets -X/-X, where X is the number of creature cards in its
     /// controller's graveyard"); 0 unattached.
     HostGraveyard(Option<ObjFilter>),
+    /// Cards, all or matching the filter, in the defending player's
+    /// graveyard ("where X is the number of creature cards in defending
+    /// player's graveyard", Animus of Night's Reach): the player the
+    /// triggering attacker attacks (a planeswalker's controller), else
+    /// the controller's opponent.
+    DefendingGraveyard(Option<ObjFilter>),
     /// Devotion (CR 700.5): the mana symbols of these colors among the
     /// mana costs of permanents you control ("your devotion to green");
     /// a hybrid symbol of two of them counts once (CR 700.5a). Also
@@ -3767,6 +3773,7 @@ impl CountExpr {
             | CountExpr::TimesResolved
             | CountExpr::ThatSpellSymbols(_)
             | CountExpr::TriggerStat(_)
+            | CountExpr::DefendingGraveyard(_)
             | CountExpr::AttachedStat(_)
             | CountExpr::MovedStat { .. }
             | CountExpr::MovedSymbols { .. }
@@ -4409,8 +4416,8 @@ pub enum TurnEvent {
     /// Creatures put into a graveyard from the battlefield under the
     /// player's control (CR 700.4), as they last existed.
     Died,
-    /// Permanents put into a graveyard from the battlefield under the
-    /// player's control, with their card types as they last existed
+    /// Permanents put into the player's graveyard from the battlefield
+    /// (by owner, CR 404.1), with their card types as they last existed
     /// (`TurnLog::types`).
     ToGraveyard,
     /// Spells the player cast for their warp cost (CR 702.185a).
@@ -6487,6 +6494,12 @@ pub struct ManyTargets {
     /// have (`types_distinct`); `max` is unbounded.
     #[serde(default)]
     pub each_card_type: bool,
+    /// "For each color, return up to one target card of that color from
+    /// your graveyard" (All Suns' Dawn): one object for each color, so
+    /// the chosen objects must each stand for a different color they have
+    /// (`colors_distinct`); a colorless object fits none.
+    #[serde(default)]
+    pub each_color: bool,
 }
 
 /// Whether each type set can be given a different card type of its own
@@ -6503,6 +6516,21 @@ pub fn types_distinct(sets: &[TypeSet]) -> bool {
             .any(|bit| used & bit == 0 && assign(rest, used | bit))
     }
     sets.len() <= 9 && assign(sets, 0)
+}
+
+/// Whether each color set can be given a different color of its own (a
+/// matching: "For each color, ... up to one target card of that color").
+pub fn colors_distinct(sets: &[crate::mana::ColorSet]) -> bool {
+    fn assign(sets: &[crate::mana::ColorSet], used: u8) -> bool {
+        let Some((first, rest)) = sets.split_first() else {
+            return true;
+        };
+        first
+            .iter()
+            .map(|c| 1u8 << (c as u8))
+            .any(|bit| used & bit == 0 && assign(rest, used | bit))
+    }
+    sets.len() <= 5 && assign(sets, 0)
 }
 
 /// The spec the `i`th chosen target answers: a variable group's spec
@@ -7733,6 +7761,11 @@ pub enum Effect {
         #[serde(default)]
         both: bool,
         filter: Option<ObjFilter>,
+        /// "their hand, graveyard, and all permanents they own" (Sway of
+        /// the Stars): the permanents each recipient owns too, all of
+        /// every recipient's leaving the battlefield at once.
+        #[serde(default)]
+        permanents: bool,
     },
     /// `a` fights `b` (CR 701.12): each deals damage equal to its power to
     /// the other.
@@ -7783,6 +7816,17 @@ pub enum Effect {
     },
     /// Exile every card in every graveyard.
     ExileAllGraveyards,
+    /// "Exile all creatures and planeswalkers with mana value 3 or less
+    /// from the battlefield and all creature and planeswalker cards with
+    /// mana value 3 or less from all graveyards." (Shadows' Verdict), and
+    /// with `to_hand` "Return all creatures on the battlefield and all
+    /// creature cards in graveyards to their owners' hands." (Soulquake):
+    /// the permanents in the group (an interned filter) and the cards in
+    /// every graveyard matching it, moved together (CR 608.2c).
+    BattlefieldAndGraveyards {
+        group: u16,
+        to_hand: bool,
+    },
     /// "exile the spell you cast with four time counters on it. If it
     /// doesn't have suspend, it gains suspend." (Taigam, Master
     /// Opportunist; CR 702.62): the triggering spell, if still on the
@@ -10659,6 +10703,7 @@ pub enum ThisWay {
 /// existed, CR 608.2h), or with `negated` some such object doesn't; with
 /// `by_you`, only cards the controller owned.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+#[allow(clippy::struct_excessive_bools)] // independent parts of the check
 pub struct ThisWayCond {
     pub verb: ThisWay,
     pub filter: Option<Box<ObjFilter>>,
@@ -10673,6 +10718,11 @@ pub struct ThisWayCond {
     /// (CR 205.2a), judged as they are where they went.
     #[serde(default)]
     pub shared_type: bool,
+    /// "If two nonland cards that share a color were milled this way"
+    /// (Sphinx's Tutelage): two of the objects moved so, each matching
+    /// `filter`, share a color, judged as they are where they went.
+    #[serde(default)]
+    pub shared_color: bool,
 }
 
 /// What `Effect::SkipNext` skips (CR 500.11).
@@ -10710,6 +10760,10 @@ pub const MOVE_ANY_NUMBER: u32 = u32::MAX;
 /// than the source had of that kind as it last existed on the battlefield
 /// (none if it had one).
 pub const RETURN_ONE_FEWER: u32 = u32::MAX;
+/// `ReturnToBattlefield::counters` count for "return target ... card to
+/// the battlefield with X additional +1/+1 counters on it" (Abuelo's
+/// Awakening): the resolution's X.
+pub const RETURN_X: u32 = u32::MAX - 1;
 /// `MoveCounters::count` for "move X +1/+1 counters" (Tester of the
 /// Tangential): the resolution's X.
 pub const MOVE_X: u32 = u32::MAX - 1;

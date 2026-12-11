@@ -3680,6 +3680,11 @@ impl GameState {
                 .filter(|(id, controller, ch, token)| {
                     whose(*controller)
                         && f.matches(*id, *controller, ch, None, Some(you))
+                        // "for each creature put into your graveyard from
+                        // the battlefield this turn" (Fresh Meat): owned
+                        // by `you`, whoever controlled it (CR 404.1).
+                        && (!f.status.you_own
+                            || self.lki.get(id).map(|l| l.object.owner) == Some(you))
                         // "for each nontoken creature that died this turn"
                         // (Gadrak, the Crown-Scourge).
                         && f.status.token.is_none_or(|t| t == *token)

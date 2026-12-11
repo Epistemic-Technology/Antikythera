@@ -1835,6 +1835,43 @@ impl GameState {
                             _ => true,
                         });
                     }
+                    // "For each color, return up to one target card of that
+                    // color" (All Suns' Dawn): only a card that, with those
+                    // already chosen, leaves each a color of its own.
+                    if let TargetSpec::Many(i) = spec
+                        && self.pool.many(i).each_color
+                    {
+                        let colors_of = |id: ObjId| {
+                            self.characteristics(id).map_or_else(
+                                || {
+                                    self.objects
+                                        .get(id)
+                                        .map_or(crate::mana::ColorSet::default(), |o| {
+                                            self.pool.get(o.def).colors()
+                                        })
+                                },
+                                |c| c.colors,
+                            )
+                        };
+                        let mut sets: Vec<crate::mana::ColorSet> = self.objects[spell]
+                            .targets
+                            .iter()
+                            .skip(next_target)
+                            .filter_map(|t| match t {
+                                Target::Object(id) => Some(colors_of(*id)),
+                                Target::Player(_) => None,
+                            })
+                            .collect();
+                        options.retain(|c| match c {
+                            Choice::Target(Target::Object(id)) => {
+                                sets.push(colors_of(*id));
+                                let ok = crate::card::colors_distinct(&sets);
+                                sets.pop();
+                                ok
+                            }
+                            _ => true,
+                        });
+                    }
                     // "up to three target creature cards with total mana
                     // value 3 or less" (CR 601.2c): only a card that keeps
                     // the group's total within the bound.
