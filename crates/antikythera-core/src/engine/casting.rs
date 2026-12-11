@@ -5350,6 +5350,11 @@ impl GameState {
                 })
             }
             Some((cost, _)) => Some(cost.clone()),
+            // Turned face down by an effect, not manifested or cloaked: no
+            // way up without morph (Ixidron).
+            None if !self.turned_face_down.is_empty() && self.turned_face_down.contains(&id) => {
+                None
+            }
             None if card.is_creature() => Some(Cost {
                 mana: card.mana_cost.clone(),
                 ..Cost::default()
@@ -17391,8 +17396,24 @@ impl GameState {
                     out.extend(
                         log.batch
                             .iter()
-                            .filter(|o| self.objects.contains_key(**o))
-                            .map(|o| Target::Object(*o)),
+                            .filter_map(|o| {
+                                if self.objects.contains_key(*o) {
+                                    return Some(*o);
+                                }
+                                // A discarded card (`TriggerSpec::DiscardsBatch`,
+                                // kept from the hand): the card its discard
+                                // put into the graveyard, if still there.
+                                let l = self.lki.get(o)?;
+                                if l.object.zone != Zone::Hand {
+                                    return None;
+                                }
+                                l.moved_to.filter(|n| {
+                                    self.objects
+                                        .get(*n)
+                                        .is_some_and(|m| m.zone == Zone::Graveyard)
+                                })
+                            })
+                            .map(Target::Object),
                     );
                 }
             }
@@ -17485,6 +17506,24 @@ impl GameState {
                 } else {
                     filter
                 };
+                // "a spell with mana value X from among cards exiled with
+                // Kaho" (CR 107.3): the mana value isn't a characteristic
+                // `matches` sees; X is the ability's.
+                let filled;
+                let filter = if filter.status.mana_value_x {
+                    let mut g = filter.clone();
+                    g.status.mana_value_x = false;
+                    g.mana_value = g.mana_value.map(|(cmp, n)| {
+                        (
+                            cmp,
+                            u8::try_from(ctx.x).unwrap_or(u8::MAX).saturating_add(n),
+                        )
+                    });
+                    filled = g;
+                    &filled
+                } else {
+                    filter
+                };
                 out.extend(
                     self.exiled_with(ctx.source)
                         .filter(|id| {
@@ -17492,6 +17531,10 @@ impl GameState {
                             let c = self.base_characteristics(o);
                             !chosen.iter().any(|(_, ch)| ch == id)
                                 && !exiled_now.contains(id)
+                                && (!filter.status.you_own || o.owner == you)
+                                && filter.mana_value.is_none_or(|(cmp, n)| {
+                                    cmp.holds(self.mana_value(o), u32::from(n))
+                                })
                                 && filter.matches(*id, o.owner, &c, None, Some(you))
                         })
                         .map(Target::Object),
@@ -25387,6 +25430,24 @@ impl GameState {
                 }
                 self.end_together(together);
             }
+            Effect::ExileUntilHost { what, host } => {
+                let Some(h) = self
+                    .recipients(ctx, *host)
+                    .into_iter()
+                    .find_map(|t| on_battlefield(self, t))
+                else {
+                    return;
+                };
+                for t in self.recipients(ctx, *what) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        let new = self.move_object(id, Zone::Exile, true);
+                        ctx.created = Some(new);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.link_exile(h, new, true);
+                        }
+                    }
+                }
+            }
             Effect::ExileLinked { what, until } => {
                 // CR 610.3a: "until this leaves the battlefield" after it
                 // already has: nothing is exiled.
@@ -27765,6 +27826,75 @@ impl GameState {
                 }
             }
             Effect::Cloak { from } => self.cloak(ctx, *from),
+            Effect::ExilePile {
+                what,
+                graveyard_of,
+                filter,
+                top,
+                cloak,
+                tapped,
+            } => {
+                let p = ctx.controller;
+                let mut cards: Vec<ObjId> = Vec::new();
+                if let Some(w) = what {
+                    for t in self.recipients(ctx, *w) {
+                        if let Target::Object(id) = t
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            cards.push(id);
+                        }
+                    }
+                }
+                if let Some(g) = graveyard_of {
+                    for t in self.recipients(ctx, *g) {
+                        let Target::Player(q) = t else { continue };
+                        for id in self.player(q).graveyard.clone() {
+                            let o = &self.objects[id];
+                            let c = self.base_characteristics(o);
+                            if filter.as_ref().is_none_or(|f| {
+                                f.matches(id, o.owner, &c, Some(ctx.source), Some(p))
+                            }) {
+                                cards.push(id);
+                            }
+                        }
+                    }
+                }
+                cards.extend(
+                    self.player(p)
+                        .library
+                        .iter()
+                        .rev()
+                        .take(usize::from(*top))
+                        .copied()
+                        .collect::<Vec<_>>(),
+                );
+                let mut exiled: Vec<ObjId> = Vec::with_capacity(cards.len());
+                for id in cards {
+                    let new = self.move_object(id, Zone::Exile, true);
+                    if self.objects.get(new).is_some_and(|o| {
+                        o.zone == Zone::Exile && o.kind == crate::state::ObjKind::Card
+                    }) {
+                        exiled.push(new);
+                    }
+                }
+                // "shuffle that pile": nobody knows which is which.
+                rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
+                for card in exiled {
+                    self.objects[card].def = self.pool.face_down(*cloak);
+                    let new = self.put_onto_battlefield_with(
+                        card,
+                        p,
+                        super::replace::Enter {
+                            tapped: *tapped,
+                            ..super::replace::Enter::default()
+                        },
+                    );
+                    ctx.created = Some(new);
+                }
+            }
             Effect::Airbend { what } => {
                 // CR 701.65a: exile the permanents and/or spells; each card
                 // exiled this way may be cast by its owner for {2} rather
@@ -28480,6 +28610,7 @@ impl GameState {
                 by,
                 cast_only,
                 dig,
+                dig_graveyard,
             } => {
                 // "Its controller looks at the top card of that opponent's
                 // library ... They may play that card": that player's.
@@ -28569,6 +28700,13 @@ impl GameState {
                         && chosen.is_none_or(|c| c == id)
                     {
                         exiled.push(new);
+                    }
+                }
+                if *dig_graveyard {
+                    // "then put the rest into their graveyard" (Thief of
+                    // Sanity).
+                    for id in std::mem::take(&mut rest) {
+                        self.move_object(id, Zone::Graveyard, true);
                     }
                 }
                 if !rest.is_empty() {
@@ -28839,6 +28977,53 @@ impl GameState {
             Effect::ManifestDread => {
                 if let Some(new) = self.manifest_dread(ctx.controller) {
                     ctx.created = Some(new);
+                }
+            }
+            Effect::ManifestOneOfTopTwo => {
+                let p = ctx.controller;
+                let top: Vec<ObjId> = self
+                    .player(p)
+                    .library
+                    .iter()
+                    .rev()
+                    .take(2)
+                    .copied()
+                    .collect();
+                // "Look at the top two cards": the controller knows them.
+                let bits = 1u8 << p.index().min(7);
+                for id in &top {
+                    self.objects[*id].revealed |= bits;
+                }
+                if let Some(&first) = top.first() {
+                    let pick = if top.len() > 1 {
+                        let options: Vec<Choice> = top
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        top[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+                    } else {
+                        first
+                    };
+                    self.objects[pick].def = self.pool.face_down(false);
+                    ctx.created = Some(self.put_onto_battlefield(pick, p));
+                    // "then put the other on the top or bottom of your
+                    // library": its owner's choice (`accept` the top).
+                    for id in top {
+                        if id != pick
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Library)
+                        {
+                            self.put_in_library(id, crate::card::LibraryPlace::TopOrBottom);
+                            // Still known to the controller where it went.
+                            if let Some(new) = self.current_object(id)
+                                && let Some(o) = self.objects.get_mut(new)
+                            {
+                                o.revealed |= bits;
+                            }
+                        }
+                    }
                 }
             }
             Effect::Behold(b) => {

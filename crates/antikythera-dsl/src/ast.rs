@@ -4614,6 +4614,10 @@ pub struct PlayExiledMore {
     /// (", and mana of any type can be spent to cast that spell" with
     /// `the card`).
     pub any_type: bool,
+    /// `any color`: "You may play cards exiled with this Class, and you may
+    /// spend mana as though it were mana of any color to cast those
+    /// spells." (Rogue Class; CR 609.4b).
+    pub any_color: bool,
     /// `flash`: "During your turn, you may cast cards exiled with Azula and
     /// you may cast them as though they had flash."
     pub flash: bool,
@@ -5707,6 +5711,10 @@ pub enum StaticCond {
     /// `3 cards exiled with this`: "there are three or more cards exiled
     /// with this creature" (CR 607.2a).
     ExiledWith(u32),
+    /// `cards exiled with this`: "there are cards exiled with this
+    /// enchantment" (Valakut Exploration): one or more, as `1 cards
+    /// exiled with this`.
+    ExiledWithAny,
     /// `4 card types exiled with this`: "there are four or more card types
     /// among cards exiled with this creature".
     TypesExiledWith(u32),
@@ -8445,6 +8453,13 @@ pub enum Effect {
     ExileUntil {
         what: Recipient,
     },
+    /// `exile target creature until target enchantment you control
+    /// leaves`: "... until target enchantment you control leaves the
+    /// battlefield" (Calix, Destiny's Hand; CR 610.3).
+    ExileUntilHost {
+        what: Recipient,
+        host: Recipient,
+    },
     ExileAllGraveyards,
     /// `exile that spell suspended 4`:
     /// "exile the spell you cast with four time counters on it. If it
@@ -10209,6 +10224,10 @@ pub enum Effect {
     },
     /// `manifest dread` (CR 701.62).
     ManifestDread,
+    /// `manifest one of top 2 rest top or bottom`: "Look at the top two
+    /// cards of your library. Manifest one of those cards, then put the
+    /// other on the top or bottom of your library." (Write into Being).
+    ManifestOneOfTopTwo,
     /// `its controller manifests dread` (CR 701.62a): a player other than
     /// the controller manifests dread.
     /// `manifest dread x times`: "Manifest dread X times" (each a separate
@@ -10322,6 +10341,20 @@ pub enum Effect {
     /// control with disguise in a face-down pile, shuffle that pile, then
     /// cloak them" (Expose the Culprit). CR 701.58a.
     Cloak(antikythera_core::card::CloakFrom),
+    /// `exile pile this and top 1 then manifest`: "exile it and the top
+    /// card of your library in a face-down pile, shuffle that pile, then
+    /// manifest those cards" (Jeskai Infiltrator); `exile pile creature
+    /// card from graveyard of target player then manifest` (Ghastly
+    /// Conscription); `exile pile target nontoken creature you own and top
+    /// 2 then cloak tapped` ("... then cloak those cards. They enter
+    /// tapped.", Become Anonymous). CR 701.34a, 701.58a.
+    ExilePile {
+        what: Option<Recipient>,
+        graveyard_of: Option<(Recipient, Filter)>,
+        top: u8,
+        cloak: bool,
+        tapped: bool,
+    },
     /// `airbend target nonland permanent` (CR 701.65a): "Airbend target
     /// nonland permanent."
     Airbend {
@@ -11145,6 +11178,9 @@ pub enum Effect {
         /// them face down, then put the rest on the bottom of their library
         /// in a random order. You may play the exiled cards ..." (0: none).
         dig: u8,
+        /// `dig 3 graveyard`: "... then put the rest into their graveyard"
+        /// (Thief of Sanity).
+        dig_graveyard: bool,
     },
     /// `exile top 3 cards`: "Exile the top three cards of your library."
     /// (`exile top 1 card`: "the top card"); `each opponent exiles top 1
@@ -11368,6 +11404,14 @@ pub enum Effect {
     /// `may look face-down this turn`: "Until end of turn, you may look at
     /// face-down creatures you don't control any time." (CR 708.5).
     LookFaceDownThisTurn,
+    /// `may look remains it` after a face-down exile (`exile top 1 card
+    /// face down`, `exile 1 card from hand face down`): "You may look at
+    /// it for as long as it remains exiled." (Rogue Class; 1 `that card`:
+    /// "... look at that card ...", Hauken's Insight; 2 `those cards`:
+    /// "... look at those cards for as long as they remain exiled.",
+    /// Jester's Scepter). CR 406.3: the exile's controller may look at
+    /// the cards (the exile becomes `ExileFace::Look`).
+    MayLookRemains(u8),
     /// `target permanent you control gains protection from artifact or
     /// from color of choice`: "gains protection from artifacts or from the
     /// color of your choice until end of turn" (CR 702.16): the controller

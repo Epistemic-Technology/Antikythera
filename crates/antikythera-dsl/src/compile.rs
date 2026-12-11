@@ -4240,6 +4240,7 @@ impl Compiler<'_> {
             StaticCond::OwnCardInExile => StaticCondition::OwnCardInExile,
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
+            StaticCond::ExiledWithAny => StaticCondition::ExiledWith(1),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
             // (`Modification::ExiledKeywords`).
@@ -6285,6 +6286,20 @@ impl Compiler<'_> {
             }),
             Effect::CloakTopOf(who) => out.push(CoreEffect::CloakTop { of: r(*who) }),
             Effect::Cloak(from) => out.push(CoreEffect::Cloak { from: *from }),
+            Effect::ExilePile {
+                what,
+                graveyard_of,
+                top,
+                cloak,
+                tapped,
+            } => out.push(CoreEffect::ExilePile {
+                what: what.map(r),
+                graveyard_of: graveyard_of.as_ref().map(|(w, _)| r(*w)),
+                filter: graveyard_of.as_ref().map(|(_, f)| self.filter(f)),
+                top: *top,
+                cloak: *cloak,
+                tapped: *tapped,
+            }),
             Effect::ExchangeControl { what } => match what[..] {
                 [one] => out.push(CoreEffect::ExchangeControl { a: r(one), b: None }),
                 [x, y] => out.push(CoreEffect::ExchangeControl {
@@ -6391,6 +6406,10 @@ impl Compiler<'_> {
                     out.push(CoreEffect::Airbend { what: r(*w) });
                 }
             }
+            Effect::ExileUntilHost { what, host } => out.push(CoreEffect::ExileUntilHost {
+                what: r(*what),
+                host: r(*host),
+            }),
             Effect::ExileUntil { what } => out.push(CoreEffect::ExileLinked {
                 what: r(*what),
                 until: true,
@@ -8407,6 +8426,24 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::IfYouDo(effects));
             }
+            // "If an instant card or a card with flash is exiled this way,
+            // they lose 1 life. Otherwise, you lose 1 life." (Check for
+            // Traps; CR 608.2c): the same check, negated.
+            Effect::Otherwise(inner)
+                if matches!(out.last(), Some(CoreEffect::IfThisWay { cond, .. })
+                    if cond.verb != antikythera_core::card::ThisWay::Revealed) =>
+            {
+                let effects = self.sentences(inner)?;
+                let Some(CoreEffect::IfThisWay { cond, .. }) = out.last() else {
+                    unreachable!("matched above");
+                };
+                let mut cond = cond.clone();
+                cond.negated = !cond.negated;
+                out.push(CoreEffect::IfThisWay {
+                    cond,
+                    then: effects,
+                });
+            }
             Effect::Otherwise(inner) => {
                 if !matches!(
                     out.last(),
@@ -9042,6 +9079,7 @@ impl Compiler<'_> {
                 });
             }
             Effect::ManifestDread => out.push(CoreEffect::ManifestDread),
+            Effect::ManifestOneOfTopTwo => out.push(CoreEffect::ManifestOneOfTopTwo),
             Effect::ManifestDreadTimes(n) => {
                 out.push(CoreEffect::ManifestDreadTimes { count: *n });
             }
@@ -9594,6 +9632,7 @@ impl Compiler<'_> {
                 by,
                 spells,
                 dig,
+                dig_graveyard,
                 ..
             } => {
                 let cond = cond.as_ref().map(|c| {
@@ -9611,6 +9650,7 @@ impl Compiler<'_> {
                     by: by.map(r),
                     cast_only: *spells,
                     dig: *dig,
+                    dig_graveyard: *dig_graveyard,
                 };
                 // CR 608.2c: "If this spell's additional cost was paid,
                 // exile the top three cards instead.": the same impulse,
@@ -9822,6 +9862,21 @@ impl Compiler<'_> {
                     },
                 )));
             }
+            // "... face down. You may look at it for as long as it remains
+            // exiled." (CR 406.3): the exile before it lets its controller
+            // look.
+            Effect::MayLookRemains(_) => match out.last_mut() {
+                Some(
+                    CoreEffect::ExileTop { face, .. } | CoreEffect::ExileFromHand { face, .. },
+                ) if *face == antikythera_core::card::ExileFace::Down => {
+                    *face = antikythera_core::card::ExileFace::Look;
+                }
+                _ => {
+                    return self.err(
+                        "`may look remains` needs a face-down `exile top` or `exile ... from hand` before it",
+                    );
+                }
+            },
             Effect::LookFaceDownThisTurn => {
                 out.push(CoreEffect::TopPermission(Box::new(
                     antikythera_core::card::TopPlay {
@@ -13561,6 +13616,8 @@ impl Compiler<'_> {
                 more: antikythera_core::card::PlayExiledMore {
                     spend: if more.any_type {
                         antikythera_core::card::SpendAs::AnyType
+                    } else if more.any_color {
+                        antikythera_core::card::SpendAs::AnyColor
                     } else {
                         antikythera_core::card::SpendAs::Normal
                     },
@@ -15103,9 +15160,19 @@ fn same_damage_recipients(effects: &[Sentence], before: &Sentence) -> Vec<Senten
 /// (Mishra's Command): "they" is that player, the first target (CR
 /// 608.2c), as there is no triggering player.
 fn chooses_player_first(targets: &[Target], effects: &[Sentence]) -> bool {
+    // "Target opponent reveals their hand. You choose a nonland card from
+    // it. Exile that card. If ..., they lose 1 life." (Check for Traps):
+    // "they" is the target player.
     matches!(
         effects.first().and_then(|s| s.effects.first()),
-        Some(Effect::ChooseTarget(Recipient::Target(0)))
+        Some(
+            Effect::ChooseTarget(Recipient::Target(0))
+                | Effect::DiscardChosen {
+                    who: Recipient::Target(0),
+                    exile: Some(false),
+                    ..
+                }
+        )
     ) && matches!(
         targets.first().map(Target::base),
         Some(Target::Spec(TargetSpec::Player | TargetSpec::Opponent))

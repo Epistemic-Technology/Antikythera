@@ -5560,6 +5560,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_awaken {
         s.push_str(" with awaken");
     }
+    if f.status.has_level_up {
+        s.push_str(" with level up");
+    }
     if f.status.has_disturb && !f.status.has_flashback {
         s.push_str(" with disturb");
     }
@@ -11552,6 +11555,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
              any time you could cast an instant",
             filter_phrase(f, ctx.card, true)
         )),
+        // "You may look at it for as long as it remains exiled." (CR
+        // 406.3).
+        Effect::MayLookRemains(k) => Clause::imperative(
+            match k {
+                0 => "you may look at it for as long as it remains exiled",
+                1 => "you may look at that card for as long as it remains exiled",
+                _ => "you may look at those cards for as long as they remain exiled",
+            }
+            .to_string(),
+        ),
         Effect::LookFaceDownThisTurn => Clause::imperative(
             "until end of turn, you may look at face-down creatures you don't control any time"
                 .to_string(),
@@ -12239,6 +12252,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             this_ref(ctx.card)
         )),
         Effect::ManifestDread => Clause::imperative("manifest dread".to_string()),
+        Effect::ManifestOneOfTopTwo => Clause::imperative(
+            "look at the top two cards of your library. Manifest one of those cards, then put the other on the top or bottom of your library"
+                .to_string(),
+        ),
         Effect::ManifestDreadTimes(n) => {
             Clause::imperative(format!("manifest dread {} times", digits(*n)))
         }
@@ -12434,6 +12451,50 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         )),
         Effect::Cloak(antikythera_core::card::CloakFrom::Hand) => {
             Clause::imperative("cloak a card from your hand".to_string())
+        }
+        // "Exile all creature cards from target player's graveyard in a
+        // face-down pile, shuffle that pile, then manifest those cards."
+        Effect::ExilePile {
+            what,
+            graveyard_of,
+            top,
+            cloak,
+            tapped,
+        } => {
+            let mut s = String::from("exile ");
+            if let Some((who, f)) = graveyard_of {
+                let _ = write!(
+                    s,
+                    "all {} from {} graveyard",
+                    cards_phrase(f, ctx.card, true),
+                    possessive(&ctx.obj(*who))
+                );
+            } else if let Some(w) = what {
+                if let Recipient::Target(i) = w {
+                    ctx.target_noun[*i] = "card".to_string();
+                }
+                s.push_str(&ctx.obj_written(*w));
+            }
+            match top {
+                0 => {}
+                1 => s.push_str(" and the top card of your library"),
+                n => {
+                    let _ = write!(
+                        s,
+                        " and the top {} cards of your library",
+                        count_words(Num::N(u32::from(*n)), "one")
+                    );
+                }
+            }
+            let _ = write!(
+                s,
+                " in a face-down pile, shuffle that pile, then {} those cards",
+                if *cloak { "cloak" } else { "manifest" }
+            );
+            if *tapped {
+                s.push_str(". They enter tapped");
+            }
+            Clause::imperative(s)
         }
         Effect::Cloak(antikythera_core::card::CloakFrom::Disguised) => Clause::imperative(
             "exile any number of face-up creatures you control with disguise in a face-down \
@@ -12923,6 +12984,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             this_creature,
             equal,
             dig,
+            dig_graveyard,
         } => {
             use antikythera_core::card::PlayUntil;
             // "Exile the top two cards of your library. If this spell's
@@ -13017,6 +13079,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let head = if siphon {
                 format!(
                     "look at the top two cards of {whose} library. Exile one of them face down and put the other on the bottom of that library"
+                )
+            } else if *dig > 0 && *dig_graveyard {
+                // "look at the top three cards of that player's library,
+                // exile one of them face down, then put the rest into their
+                // graveyard" (Thief of Sanity).
+                format!(
+                    "look at the top {} cards of {whose} library, exile {} of them face down, then put the rest into their graveyard",
+                    count_words(Num::N(u32::from(*dig)), "one"),
+                    count_words(*count, "one")
                 )
             } else if *dig > 0 {
                 // "look at the top nine cards of target opponent's library,
@@ -14087,7 +14158,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Dressed to Kill): a card of a color only.
                 color_name(*c).to_string()
             } else if *card {
-                card_filter_a(filter, ctx.card)
+                keyword_alt_card(filter, ctx.card)
+                    .unwrap_or_else(|| card_filter_a(filter, ctx.card))
             } else {
                 target_predicate(filter, ctx.card)
             };
@@ -16701,7 +16773,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // (Toluz, Clever Conductor).
             // "put a card you own exiled with this enchantment into your
             // hand" (Endless Horizons).
-            let own = matches!(what.as_slice(), [Recipient::OneExiledWith(i, _)]
+            let own = matches!(what.as_slice(), [Recipient::OneExiledWith(i, _) | Recipient::ExiledWith(i)]
                 if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.status.you_own));
             let hand = if own || *your_hand {
                 "your hand"
@@ -16712,13 +16784,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "its owner's hand"
             };
-            Clause::imperative(format!(
-                "put {} into {hand}",
-                what.iter()
-                    .map(|w| ctx.obj(*w))
-                    .collect::<Vec<_>>()
-                    .join(" and ")
-            ))
+            let mut o = what
+                .iter()
+                .map(|w| ctx.obj(*w))
+                .collect::<Vec<_>>()
+                .join(" and ");
+            if all && own {
+                // "put all other cards you own exiled with this artifact
+                // into your hand" (Moonring Mirror).
+                o = o.replace(" you own cards exiled with ", " cards you own exiled with ");
+            } else if all && *owner_hand {
+                // "put the cards exiled with it into their owner's hand"
+                // (Toluz, Clever Conductor).
+                if let Some(rest) = o.strip_prefix("all cards exiled with it") {
+                    o = format!("the cards exiled with it{rest}");
+                }
+            }
+            Clause::imperative(format!("put {o} into {hand}"))
         }
         Effect::ReturnToHand {
             what,
@@ -17424,16 +17506,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Whenever you discard a card, you may exile that card from your
         // graveyard." (Moonstone, Harsh Mistress).
         Effect::Exile { what }
-            if what.as_slice() == [Recipient::TriggeringCard]
-                && matches!(
+            if matches!(
+                what.as_slice(),
+                [Recipient::TriggeringCard | Recipient::BatchKept]
+            ) && matches!(
                     ctx.trigger,
-                    Some(Trigger::Discards {
-                        whose: Who::You,
-                        ..
-                    })
+                    Some(
+                        Trigger::Discards {
+                            whose: Who::You,
+                            ..
+                        } | Trigger::DiscardsBatch { whose: Who::You }
+                    )
                 ) =>
         {
-            Clause::imperative("exile that card from your graveyard".to_string())
+            // "Whenever you discard one or more cards, exile them from your
+            // graveyard." (Toluz, Clever Conductor).
+            Clause::imperative(if what.as_slice() == [Recipient::BatchKept] {
+                "exile them from your graveyard".to_string()
+            } else {
+                "exile that card from your graveyard".to_string()
+            })
         }
         // A graveyard trigger: "Whenever you scry, if you control an
         // Island, you may exile this card from your graveyard."
@@ -17479,6 +17571,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "exile {o} until {} leaves the battlefield",
                 this_ref(ctx.card)
             ))
+        }
+        Effect::ExileUntilHost { what, host } => {
+            let o = ctx.obj_written(*what);
+            if let Recipient::Target(i) = what {
+                ctx.target_noun[*i] = "card".to_string();
+            }
+            let h = ctx.obj_written(*host);
+            Clause::imperative(format!("exile {o} until {h} leaves the battlefield"))
         }
         Effect::ExileAllGraveyards => Clause::imperative("exile all graveyards".to_string()),
         Effect::SuspendSpell(n) => Clause::imperative(format!(
@@ -17935,7 +18035,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("turn {o} face up"))
         }
         Effect::TurnFaceDown { what } => {
-            let o = ctx.obj(*what);
+            // "turn all other nontoken creatures face down" (Ixidron).
+            let o = ctx.obj_all(*what);
             Clause::imperative(format!("turn {o} face down"))
         }
         Effect::ColorOfChoiceHexproof { to } => {
@@ -19450,6 +19551,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("return {o} to {whose}"))
         }
+        // "At the beginning of your end step, if there are cards exiled
+        // with this enchantment, put them into their owner's graveyard"
+        // (Valakut Exploration): the cards the condition named.
+        Effect::PutInGraveyard(what @ Recipient::ExiledWith(i), false)
+            if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all)
+                && matches!(
+                    ctx.current,
+                    Some(Ability::Triggered {
+                        condition: Some(crate::ast::TrigCond::Static(StaticCond::ExiledWithAny)),
+                        ..
+                    })
+                ) =>
+        {
+            let _ = what;
+            Clause::imperative("put them into their owner's graveyard".to_string())
+        }
         Effect::PutInGraveyard(what, false) => {
             let o = ctx.obj(*what);
             let whose = if o.starts_with("each ") || !ctx.is_many(*what) {
@@ -19910,8 +20027,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         // with this creature".
                         let kind = card_filter_phrase(&f, ctx.card);
                         let kind = kind.trim();
+                        // "a spell with mana value X from among cards
+                        // exiled with Kaho" (Kaho, Minamo Historian).
+                        let (kind, after) = match kind.strip_prefix("with ") {
+                            Some(q) => ("", format!(" with {q}")),
+                            None => (kind, String::new()),
+                        };
                         with_article(&format!(
-                            "{}spell from among cards {}exiled with {}",
+                            "{}spell{after} from among cards {}exiled with {}",
                             if kind.is_empty() {
                                 String::new()
                             } else {
@@ -26850,6 +26973,21 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
 }
 
 #[allow(clippy::too_many_lines)] // one arm per wording
+/// "an instant card or a card with flash" (Check for Traps): a card filter
+/// whose alternative is only a keyword.
+fn keyword_alt_card(f: &Filter, card: &Card) -> Option<String> {
+    let alt = f.or.as_ref().filter(|o| {
+        o.types.is_empty() && o.subtypes.is_empty() && o.keywords.len() == 1 && o.or.is_none()
+    })?;
+    let mut first = f.clone();
+    first.or = None;
+    Some(format!(
+        "{} or a card with {}",
+        with_article(&cards_phrase(&first, card, false)),
+        keyword_name(alt.keywords[0])
+    ))
+}
+
 fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     use crate::ast::ThisWayWording;
     // Fold into Aether.
@@ -26871,6 +27009,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             "a player".to_string()
         }
         (None, _) => "a card".to_string(),
+        (Some(f), true) if let Some(s) = keyword_alt_card(f, card) => s,
         (Some(f), true) => with_article(&cards_phrase(f, card, false)),
         (Some(f), false) => each_with_article(f, card),
     };
@@ -37496,6 +37635,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::OwnInExile(f) => format!("you own {} in exile", card_filter_a(f, card)),
         // "If a card is exiled with this land, ..." (Ugin's Labyrinth).
         StaticCond::ExiledWith(1) => format!("a card is exiled with {}", this_ref(card)),
+        StaticCond::ExiledWithAny => format!("there are cards exiled with {}", this_ref(card)),
         StaticCond::ExiledWith(n) => format!(
             "there are {} cards exiled with {}",
             or_more(*n),
@@ -37888,7 +38028,7 @@ fn conditional_static(
             body.to_string()
         } else if matches!(
             c,
-            StaticCond::ExiledWith(_) | StaticCond::TypesExiledWith(_)
+            StaticCond::ExiledWith(_) | StaticCond::ExiledWithAny | StaticCond::TypesExiledWith(_)
         ) && body.starts_with(&this)
         {
             format!("it {}", &body[this.len()..])
@@ -41363,6 +41503,25 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     top_spells(f, card)
                 );
             }
+            // "Once during each of your turns, you may play a land or cast
+            // a spell from among the cards exiled with this permanent
+            // without paying its mana cost." (Hauken's Insight).
+            if more.once && *lands && all && !more.this_turn && more.condition.is_none() {
+                let lead = if *your_turn {
+                    "Once during each of your turns, you"
+                } else {
+                    "Once each turn, you"
+                };
+                let free = if more.free {
+                    " without paying its mana cost"
+                } else {
+                    ""
+                };
+                // Printed "this permanent" (a back face).
+                return format!(
+                    "{lead} may play a land or cast a spell from among the {whose} exiled with this permanent{free}."
+                );
+            }
             if more.once
                 && !*lands
                 && let Some(f) = spells
@@ -41403,6 +41562,14 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     s.push_str(" Mana of any type can be spent to cast those spells.");
                 }
                 return s;
+            }
+            // "You may play cards exiled with this Class, and you may spend
+            // mana as though it were mana of any color to cast those
+            // spells." (Rogue Class).
+            if more.any_color && *lands && all && more.condition.is_none() {
+                return format!(
+                    "{lead} may play {whose} exiled with {with}, and you may spend mana as though it were mana of any color to cast those spells."
+                );
             }
             let what = match (*lands, spells) {
                 (true, Some(_)) if all && *your_turn && more.condition.is_none() => {

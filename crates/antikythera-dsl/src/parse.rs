@@ -4963,6 +4963,7 @@ impl P {
                     the_card: self.eat_words(&["the", "card"]),
                     flash: self.eat_word("flash"),
                     any_type: self.eat_words(&["any", "type"]),
+                    any_color: self.eat_words(&["any", "color"]),
                     finality: self.eat_word("finality"),
                     life: self.eat_words(&["pay", "life"]),
                     remove: 0,
@@ -10207,6 +10208,9 @@ impl P {
         if self.eat_words(&["exiled", "with", "this", "has", "same"]) {
             return Ok(StaticCond::ExiledWithSameKeyword);
         }
+        if self.eat_words(&["cards", "exiled", "with", "this"]) {
+            return Ok(StaticCond::ExiledWithAny);
+        }
         let n = self.number()?;
         if self.eat_words(&["cards", "in", "your", "graveyard"]) {
             return Ok(StaticCond::CardsInGraveyard(n));
@@ -10790,7 +10794,9 @@ impl P {
         };
         // `cast free card exiled with this`: "you may cast a card exiled
         // with Krang & Shredder without paying its mana cost" (CR 607.2a).
-        let exiled = (0..8).any(|k| {
+        // (12 words: a filter with a mana value, `with mana value x spell
+        // from among cards exiled with this`, Kaho, Minamo Historian.)
+        let exiled = (0..12).any(|k| {
             self.word_at(k).as_deref() == Some("exiled")
                 && self.word_at(k + 1).as_deref() == Some("with")
                 && matches!(self.word_at(k + 2).as_deref(), Some("this" | "it"))
@@ -13541,6 +13547,13 @@ impl P {
         if self.at_words(&["put", "exiled", "card", "into", "hand"])
             || self.at_words(&["put", "exiled", "card", "into", "your", "hand"])
             || self.at_words(&["put", "all", "card", "exiled", "with"])
+            // `put all other card you own exiled with this into hand`
+            // (Moonring Mirror).
+            || (self.at_words(&["put", "all", "other"])
+                && (3..8).any(|k| {
+                    self.word_at(k).as_deref() == Some("exiled")
+                        && self.word_at(k + 1).as_deref() == Some("with")
+                }))
             // `put all exiled this way into hand` (Worlds Within Worlds).
             || self.at_words(&["put", "all", "exiled", "this", "way", "into", "hand"])
             || self.at_words(&[
@@ -13564,6 +13577,12 @@ impl P {
             // Sentinel).
             if self.eat_word("onto") {
                 return self.battlefield_tail(what[0], true);
+            }
+            // `put all card exiled with this into graveyard` (Valakut
+            // Exploration).
+            if matches!(what[0], Recipient::ExiledWith(_)) && self.eat_words(&["into", "graveyard"])
+            {
+                return Ok(Effect::PutInGraveyard(what[0], false));
             }
             // `put all card exiled with this into owner's hand`: "put the
             // cards exiled with it into their owner's hand" (Toluz).
@@ -20965,6 +20984,40 @@ impl P {
                 }
                 Ok(Effect::Assimilate { what })
             }
+            // `exile pile ... then manifest` / `then cloak [tapped]`.
+            "exile" if self.eat_word("pile") => {
+                let graveyard = (0..6).any(|k| {
+                    self.word_at(k).as_deref() == Some("from")
+                        && self.word_at(k + 1).as_deref() == Some("graveyard")
+                });
+                let (what, graveyard_of) = if graveyard {
+                    let f = self.filter()?;
+                    self.expect_words(&["card", "from", "graveyard", "of"])?;
+                    (None, Some((self.recipient()?, f)))
+                } else {
+                    (Some(self.recipient()?), None)
+                };
+                let top = if self.eat_words(&["and", "top"]) {
+                    u8::try_from(self.number()?).unwrap_or(u8::MAX)
+                } else {
+                    0
+                };
+                self.expect_word("then")?;
+                let cloak = if self.eat_word("cloak") {
+                    true
+                } else {
+                    self.expect_word("manifest")?;
+                    false
+                };
+                let tapped = self.eat_word("tapped");
+                Ok(Effect::ExilePile {
+                    what,
+                    graveyard_of,
+                    top,
+                    cloak,
+                    tapped,
+                })
+            }
             "exile" => {
                 if self.eat_words(&["all", "graveyards"]) {
                     return Ok(Effect::ExileAllGraveyards);
@@ -21269,6 +21322,17 @@ impl P {
                         _ => self.fail("`until this leaves` takes one recipient"),
                     };
                 }
+                // "until target enchantment you control leaves the
+                // battlefield" (Calix, Destiny's Hand).
+                if self.at_words(&["until", "target"]) {
+                    self.pos += 1;
+                    let host = self.recipient()?;
+                    self.expect_word("leaves")?;
+                    return match what.as_slice() {
+                        [one] => Ok(Effect::ExileUntilHost { what: *one, host }),
+                        _ => self.fail("`until target ... leaves` takes one recipient"),
+                    };
+                }
                 // "Exile target card from an opponent's graveyard. If it was
                 // a creature card, that player loses 1 life.": the card's
                 // owner.
@@ -21542,6 +21606,7 @@ impl P {
                 } else {
                     0
                 };
+                let dig_graveyard = dig > 0 && self.eat_word("graveyard");
                 let first = self.eat_word("first");
                 let it = self.eat_word("it");
                 let choose = self.eat_word("choose");
@@ -21612,6 +21677,7 @@ impl P {
                     this_creature,
                     equal,
                     dig,
+                    dig_graveyard,
                 })
             }
             "dig" if self.eat_words(&["face", "down"]) => {
@@ -21979,6 +22045,20 @@ impl P {
                     count: None,
                 })
             }
+            // `may look remains it` / `that card` / `those cards`.
+            "may" if self.at_words(&["look", "remains"]) => {
+                self.pos += 2;
+                let k = if self.eat_word("it") {
+                    0
+                } else if self.eat_words(&["that", "card"]) {
+                    1
+                } else if self.eat_words(&["those", "cards"]) {
+                    2
+                } else {
+                    return self.unexpected("`it`, `that card` or `those cards`");
+                };
+                Ok(Effect::MayLookRemains(k))
+            }
             // `may look face-down this turn` (Lumbering Laundry).
             "may" if self.at_words(&["look", "face-down", "this", "turn"]) => {
                 self.pos += 4;
@@ -22138,6 +22218,15 @@ impl P {
                 ) =>
             {
                 self.piles()
+            }
+            // `manifest one of top 2 rest top or bottom` (Write into Being).
+            "manifest" if self.at_words(&["one", "of", "top"]) => {
+                self.pos += 3;
+                if self.number()? != 2 {
+                    return self.fail("`manifest one of top 2`");
+                }
+                self.expect_words(&["rest", "top", "or", "bottom"])?;
+                Ok(Effect::ManifestOneOfTopTwo)
             }
             "manifest" if self.eat_word("dread") => {
                 // `manifest dread x times` (Valgavoth's Onslaught).
@@ -27675,9 +27764,15 @@ impl P {
                 self.pos += 1;
                 Filter::default()
             } else {
-                let f = self.filter()?;
+                let mut f = self.filter()?;
                 if card_exiled(self) {
                     self.pos += 1;
+                } else if self.at_words(&["card", "you", "own", "exiled", "with"]) {
+                    // `all other card you own exiled with this`: "all
+                    // other cards you own exiled with this artifact"
+                    // (Moonring Mirror).
+                    self.pos += 3;
+                    f.status.you_own = true;
                 }
                 f
             };
@@ -29516,6 +29611,11 @@ impl P {
                     f.status.has_cycling = true;
                     self.pos += 2;
                     f.cycling_ability = self.eat_word("ability");
+                }
+                // "creature you control with level up" (CR 702.87).
+                "with" if self.at_words(&["with", "level", "up"]) && !f.status.has_level_up => {
+                    f.status.has_level_up = true;
+                    self.pos += 3;
                 }
                 // "a card with awaken" (CR 702.113).
                 "with" if self.at_words(&["with", "awaken"]) && !f.status.has_awaken => {

@@ -3038,6 +3038,11 @@ pub struct GameState {
     /// Face-down permanents on the battlefield, so listing options skips
     /// the turn-face-up check without any.
     pub face_down_count: u32,
+    /// Permanents an effect turned face down (Ixidron; CR 708.2): one
+    /// that wasn't manifested or cloaked turns face up only by its morph
+    /// or disguise cost, not its mana cost (CR 701.34a, 701.58b). The ids
+    /// go stale as the permanents leave (a new object, CR 400.7).
+    pub turned_face_down: Vec<ObjId>,
     /// Room permanents on the battlefield (CR 709.5): priority looks for
     /// locked doors to unlock only when there are any.
     pub room_count: u32,
@@ -6558,6 +6563,21 @@ impl GameState {
                 || def.abilities.iter().any(
                     |a| matches!(a, crate::card::AbilityDef::Activated(x) if x.cycling),
                 ))
+            // CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter
+            // on this. Activate only as a sorcery."
+            && (!q.has_level_up
+                || def.abilities.iter().any(|a| {
+                    matches!(a, crate::card::AbilityDef::Activated(x)
+                        if x.sorcery_speed
+                            && matches!(
+                                x.effects.as_slice(),
+                                [crate::card::Effect::AddCounters {
+                                    kind: crate::card::CounterKind::Level,
+                                    to: crate::card::Recipient::Source,
+                                    ..
+                                }]
+                            ))
+                }))
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
@@ -6644,7 +6664,8 @@ impl GameState {
             || q.has_modular
             || q.has_disturb
             || q.has_awaken
-            || q.has_cycling)
+            || q.has_cycling
+            || q.has_level_up)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
         {
             return false;

@@ -1362,6 +1362,12 @@ impl Fmt {
             }
             Effect::LoyaltyAgain => "loyalty abilities again this turn".to_string(),
             Effect::LookFaceDownThisTurn => "may look face-down this turn".to_string(),
+            Effect::MayLookRemains(k) => match k {
+                0 => "may look remains it",
+                1 => "may look remains that card",
+                _ => "may look remains those cards",
+            }
+            .to_string(),
             Effect::TopPermission(tp) => format!(
                 "play from top this turn{}",
                 top_play_body(tp.lands, tp.spells.as_ref(), &tp.more)
@@ -1490,6 +1496,7 @@ impl Fmt {
                 self.recipient(*or, t)
             ),
             Effect::ManifestDread => "manifest dread".to_string(),
+            Effect::ManifestOneOfTopTwo => "manifest one of top 2 rest top or bottom".to_string(),
             Effect::ManifestDreadTimes(n) => format!("manifest dread {} times", num(*n)),
             Effect::ManifestDreadBy { who } => {
                 format!("{} manifests dread", self.recipient(*who, t))
@@ -1569,6 +1576,37 @@ impl Fmt {
             Effect::Cloak(antikythera_core::card::CloakFrom::Hand) => "cloak from hand".to_string(),
             Effect::Cloak(antikythera_core::card::CloakFrom::Disguised) => {
                 "cloak disguised".to_string()
+            }
+            Effect::ExilePile {
+                what,
+                graveyard_of,
+                top,
+                cloak,
+                tapped,
+            } => {
+                let mut s = "exile pile ".to_string();
+                if let Some((who, f)) = graveyard_of {
+                    let _ = write!(
+                        s,
+                        "{} card from graveyard of {}",
+                        filter(f),
+                        self.recipient(*who, t)
+                    );
+                } else if let Some(w) = what {
+                    s.push_str(&self.recipient(*w, t));
+                }
+                if *top > 0 {
+                    let _ = write!(s, " and top {top}");
+                }
+                s.push_str(if *cloak {
+                    " then cloak"
+                } else {
+                    " then manifest"
+                });
+                if *tapped {
+                    s.push_str(" tapped");
+                }
+                s
             }
             Effect::Recruit { you: true } => "you recruit".to_string(),
             Effect::Incubate {
@@ -2337,6 +2375,7 @@ impl Fmt {
                 this_creature,
                 equal,
                 dig,
+                dig_graveyard,
             } => {
                 let mut s = format!(
                     "impulse {}{} {}",
@@ -2365,6 +2404,9 @@ impl Fmt {
                 }
                 if *dig > 0 {
                     let _ = write!(s, " dig {dig}");
+                }
+                if *dig_graveyard {
+                    s.push_str(" graveyard");
                 }
                 if *first {
                     s.push_str(" first");
@@ -3579,6 +3621,10 @@ impl Fmt {
             ),
             Effect::ExileUntil { what } => {
                 format!("exile {} until this leaves", self.recipient(*what, t))
+            }
+            Effect::ExileUntilHost { what, host } => {
+                let w = self.recipient(*what, t);
+                format!("exile {w} until {} leaves", self.recipient(*host, t))
             }
             Effect::ExileAllGraveyards => "exile all graveyards".to_string(),
             Effect::SuspendSpell(n) => format!("exile that spell suspended {n}"),
@@ -8945,6 +8991,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_kicker {
         words.push("with kicker".to_string());
     }
+    if f.status.has_level_up {
+        words.push("with level up".to_string());
+    }
     if f.status.has_cycling {
         words.push(if f.cycling_ability {
             "with cycling ability".to_string()
@@ -12768,6 +12817,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OwnCardInExile => "you own card in exile".to_string(),
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),
+        StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),
         StaticCond::ExiledWithShareType => {
@@ -14725,6 +14775,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             if more.any_type {
                 s.push_str(" any type");
+            }
+            if more.any_color {
+                s.push_str(" any color");
             }
             if more.finality {
                 s.push_str(" finality");

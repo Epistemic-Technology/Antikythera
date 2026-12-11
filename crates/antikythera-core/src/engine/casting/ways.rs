@@ -230,6 +230,38 @@ impl GameState {
         once
     }
 
+    /// The once-each-turn permission that playing the exiled land `id`
+    /// uses up, if only such a permission lets `p` play it ("Once during
+    /// each of your turns, you may play a land or cast a spell from among
+    /// the cards exiled with this permanent", Hauken's Insight).
+    pub(in crate::engine) fn linked_land_once_use(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+    ) -> Option<(ObjId, crate::card::AbilityId)> {
+        let mut once = None;
+        for l in self.linked_exiles.iter().filter(|l| l.card == id) {
+            let Some(s) = self.objects.get(l.source) else {
+                continue;
+            };
+            if s.zone != crate::state::Zone::Battlefield || s.controller != p {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                if let AbilityDef::PlayExiled {
+                    lands: true, more, ..
+                } = self.pool.ability(*a)
+                {
+                    if !more.once {
+                        return None;
+                    }
+                    once = once.or(Some((l.source, *a)));
+                }
+            }
+        }
+        once
+    }
+
     /// CR 609.4b: how a static ability lets `b`'s caster spend mana on
     /// it ("You may spend mana as though it were mana of any color to cast
     /// planeswalker spells"; a `SpellGrant` of `changers`).
