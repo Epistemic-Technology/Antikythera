@@ -2210,12 +2210,10 @@ impl GameState {
         }
         // "You can't get poison counters." (Melira, Sylvok Outcast).
         if self.player_static_sources > 0
-            && self
-                .player_statics()
-                .any(|(who, kind)| {
-                    (who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
-                        || kind == crate::card::PlayerStaticKind::PlayersCantGetCounters
-                })
+            && self.player_statics().any(|(who, kind)| {
+                (who == p && kind == crate::card::PlayerStaticKind::CantGetPoison)
+                    || kind == crate::card::PlayerStaticKind::PlayersCantGetCounters
+            })
         {
             return;
         }

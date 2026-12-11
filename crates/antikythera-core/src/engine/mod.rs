@@ -3624,7 +3624,10 @@ impl GameState {
     /// The untap limits on `active`'s untap step (CR 502.3,
     /// `PlayerStaticKind::UntapLimit`): how many, the pooled filter, the
     /// source and its controller.
-    fn untap_limits(&self, active: PlayerId) -> smallvec::SmallVec<[(u8, u16, ObjId, PlayerId); 2]> {
+    fn untap_limits(
+        &self,
+        active: PlayerId,
+    ) -> smallvec::SmallVec<[(u8, u16, ObjId, PlayerId); 2]> {
         if self.player_static_sources == 0 {
             return smallvec::SmallVec::new();
         }
@@ -3642,7 +3645,13 @@ impl GameState {
 
     /// `active`'s tapped permanents that an untap limit counts: matching
     /// its filter and about to untap.
-    fn untap_limited(&self, active: PlayerId, filter: u16, src: ObjId, who: PlayerId) -> Vec<ObjId> {
+    fn untap_limited(
+        &self,
+        active: PlayerId,
+        filter: u16,
+        src: ObjId,
+        who: PlayerId,
+    ) -> Vec<ObjId> {
         let f = self.pool.filter(filter);
         let no_creatures = self.player(active).skip_creature_untap > 0;
         self.permanents_of(active)
@@ -3654,7 +3663,7 @@ impl GameState {
                         !c.has(Keyword::Phasing)
                             && !c.has(Keyword::DoesntUntap)
                             && !c.has(Keyword::CantBecomeUntapped)
-                            && !(no_creatures && c.is_creature())
+                            && (!no_creatures || !c.is_creature())
                             && f.matches(*id, active, &c, Some(src), Some(who))
                     })
             })
@@ -3664,7 +3673,12 @@ impl GameState {
     /// The next permanent to ask about under an untap limit (CR 502.3):
     /// `Accept` keeps it tapped. None once the choice is made: as many
     /// chosen to untap as may, or no more left than may untap.
-    fn next_untap_limited(&self, active: PlayerId, asked: &[ObjId], keep: &[ObjId]) -> Option<ObjId> {
+    fn next_untap_limited(
+        &self,
+        active: PlayerId,
+        asked: &[ObjId],
+        keep: &[ObjId],
+    ) -> Option<ObjId> {
         for (n, filter, src, who) in self.untap_limits(active) {
             let cands = self.untap_limited(active, filter, src, who);
             let left = cands.iter().filter(|id| !keep.contains(id)).count();

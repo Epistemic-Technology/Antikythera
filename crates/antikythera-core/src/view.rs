@@ -192,7 +192,8 @@ impl GameState {
                         && self.top_revealed(o.owner))
             }
             Zone::Hand => {
-                Self::seen_by(o, viewer) || (self.top_play_sources > 0 && self.hands_revealed(o.owner))
+                Self::seen_by(o, viewer)
+                    || (self.top_play_sources > 0 && self.hands_revealed(o.owner))
             }
             // CR 406.3: a card exiled face down, by those who may look.
             Zone::Exile => !o.exiled_face_down() || Self::seen_by(o, viewer),

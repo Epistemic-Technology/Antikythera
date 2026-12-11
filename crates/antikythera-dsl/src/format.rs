@@ -723,7 +723,11 @@ impl Fmt {
                 format!("countered source {}", filter(&f))
             }
             Recipient::PlayersWhere { opponents, test } => {
-                let who = if opponents { "each opponent" } else { "each player" };
+                let who = if opponents {
+                    "each opponent"
+                } else {
+                    "each player"
+                };
                 match test {
                     antikythera_core::card::PlayerTest::Controls(i) => {
                         let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
@@ -8358,7 +8362,10 @@ fn filter_one(f: &Filter) -> String {
             antikythera_core::card::Cmp::Even | antikythera_core::card::Cmp::Odd
         ) {
             let even = cmp == antikythera_core::card::Cmp::Even;
-            words.push(format!("with {} mana value", if even { "even" } else { "odd" }));
+            words.push(format!(
+                "with {} mana value",
+                if even { "even" } else { "odd" }
+            ));
         } else if f.status.spent_colors {
             words.push("with mana value colors spent or less".to_string());
         } else if f.status.mana_value_x {

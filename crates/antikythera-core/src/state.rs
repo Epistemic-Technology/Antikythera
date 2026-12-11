@@ -5052,11 +5052,18 @@ impl GameState {
         }
     }
 
+    /// `activation_silenced` for a mana ability.
+    pub fn mana_silenced(&self, p: PlayerId, source: ObjId) -> bool {
+        self.activation_silenced(p, source, true, false)
+    }
+
     /// Whether `p` can't activate an activated ability (`mana`: a mana
-    /// ability) of `source` now: "During combat, players can't ... activate
-    /// abilities that aren't mana abilities.", "During your turn, your
-    /// opponents can't ... activate abilities of artifacts, creatures, or
-    /// enchantments." (CR 101.2).
+    /// ability; `loyalty`: a loyalty ability) of `source` now: "During
+    /// combat, players can't ... activate abilities that aren't mana
+    /// abilities.", "During your turn, your opponents can't ... activate
+    /// abilities of artifacts, creatures, or enchantments." (CR 101.2),
+    /// "Enchanted player can't activate abilities that aren't mana
+    /// abilities or loyalty abilities."
     pub fn activation_silenced(
         &self,
         p: PlayerId,

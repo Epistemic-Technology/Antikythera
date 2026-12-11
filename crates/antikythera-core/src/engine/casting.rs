@@ -8620,11 +8620,11 @@ impl GameState {
                 }
                 // Jace's Machinations: loyalty abilities any time an instant
                 // could be cast.
-                if ab.sorcery_speed
-                    && !sorcery_timing
-                    && !(ab.is_loyalty() && self.loyalty_any_time_for(p, id))
-                    && !(self.player_static_sources > 0 && self.activate_rule(p, id, ab, false))
-                {
+                // Jace's Machinations, Teferi, Master of Time, Leonin
+                // Shikari: any time an instant could be cast.
+                let instant_ok = (ab.is_loyalty() && self.loyalty_any_time_for(p, id))
+                    || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false));
+                if ab.sorcery_speed && !sorcery_timing && !instant_ok {
                     continue;
                 }
                 if !self.activation_allowed(ab, *a, p, id) {
@@ -9087,7 +9087,12 @@ impl GameState {
             // "Creatures you control can boast twice during each of your
             // turns rather than once." (Birgi, God of Storytelling).
             self.attackers_this_turn.contains(&id)
-                && self.activated_once.iter().filter(|e| **e == (id, a)).count() < 2
+                && self
+                    .activated_once
+                    .iter()
+                    .filter(|e| **e == (id, a))
+                    .count()
+                    < 2
         } else {
             self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
         }
@@ -11555,7 +11560,7 @@ impl GameState {
             // name).
             if c.has(Keyword::CantActivate)
                 || (self.player_static_sources > 0
-                    && (self.name_cant_activate(id, true) || self.activation_silenced(p, id, true, false)))
+                    && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
             {
                 continue;
             }
@@ -11619,8 +11624,7 @@ impl GameState {
                     && !self.activates_as_haste(o.controller))
                     || c.has(Keyword::CantActivate)
                     || (self.player_static_sources > 0
-                        && (self.name_cant_activate(id, true)
-                            || self.activation_silenced(p, id, true, false)))
+                        && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -16715,7 +16719,13 @@ impl GameState {
                                         && m.from == Zone::Hand
                                         && m.to == Zone::Graveyard
                                         && self.characteristics_or_lki(m.new).is_some_and(|c| {
-                                            filter.matches(m.new, q, &c, source, Some(ctx.controller))
+                                            filter.matches(
+                                                m.new,
+                                                q,
+                                                &c,
+                                                source,
+                                                Some(ctx.controller),
+                                            )
                                         })
                                 })
                             })
@@ -20890,7 +20900,10 @@ impl GameState {
             Effect::LoyaltyAgain => {
                 let walkers: SmallVec<[ObjId; 4]> = self
                     .permanents_of(ctx.controller)
-                    .filter(|id| self.characteristics(*id).is_some_and(|c| c.is_planeswalker()))
+                    .filter(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.is_planeswalker())
+                    })
                     .collect();
                 self.loyalty_again.extend(walkers);
             }
@@ -23918,7 +23931,11 @@ impl GameState {
                 // player, put twice that many ..." (Innkeeper's Talent).
                 let n = n.saturating_mul(self.player_counter_factor(ctx.controller));
                 // "Players can't get counters." (Solemnity).
-                let n = if self.players_cant_get_counters() { 0 } else { n };
+                let n = if self.players_cant_get_counters() {
+                    0
+                } else {
+                    n
+                };
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         self.player_mut(p).energy += n;

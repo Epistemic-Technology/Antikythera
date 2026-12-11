@@ -3278,7 +3278,11 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::PlayersWhere { opponents, test } => {
-                let who = if opponents { "each opponent" } else { "each player" };
+                let who = if opponents {
+                    "each opponent"
+                } else {
+                    "each player"
+                };
                 match test {
                     antikythera_core::card::PlayerTest::Controls(i) => {
                         let f = self
@@ -5402,11 +5406,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         ) {
             // "with even mana values" (Void Winnower).
             let even = cmp == antikythera_core::card::Cmp::Even;
-            let _ = write!(
-                s,
-                " with {} mana values",
-                if even { "even" } else { "odd" }
-            );
+            let _ = write!(s, " with {} mana values", if even { "even" } else { "odd" });
         } else if f.status.spent_colors {
             let _ = write!(s, " with mana value {}", spent_at_most(card));
         } else if f.status.mana_value_x {
@@ -37612,20 +37612,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // values." (Void Winnower): a mana value parity group of an
             // opponent's creatures that can't block.
             if condition.is_none()
-                && let Some(q) = body
+                && let Some(parity) = body
                     .strip_prefix("Creatures with ")
-                    .and_then(|r| r.strip_suffix(" your opponents control can't block."))
-                && (q == "even mana values" || q == "odd mana values")
+                    .and_then(|rest| rest.strip_suffix(" your opponents control can't block."))
+                && (parity == "even mana values" || parity == "odd mana values")
             {
-                body = format!("Your opponents can't block with creatures with {q}.");
+                body = format!("Your opponents can't block with creatures with {parity}.");
             }
             // "Counters can't be put on artifacts, creatures, enchantments,
             // or lands." (Solemnity): a group of several types.
             if condition.is_none()
-                && let Some(q) = body
+                && let Some(group) = body
                     .strip_prefix("All ")
-                    .and_then(|r| r.strip_suffix(" can't have counters put on it."))
-                && let Some((head, last)) = q.rsplit_once(", and ")
+                    .and_then(|rest| rest.strip_suffix(" can't have counters put on it."))
+                && let Some((head, last)) = group.rsplit_once(", and ")
             {
                 body = format!("Counters can't be put on {head}, or {last}.");
             }
@@ -39952,15 +39952,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from.as_ref()
                 .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
         ),
-        Ability::UntapLimit { players, n, filter } => format!(
+        Ability::UntapLimit {
+            players,
+            n: most,
+            filter,
+        } => format!(
             "{} can't untap more than {} {} during their untap steps.",
             if *players == antikythera_core::card::RulePlayers::Opponents {
                 "Your opponents"
             } else {
                 "Players"
             },
-            number_word(u32::from(*n)),
-            filter_phrase(filter, card, *n > 1)
+            number_word(u32::from(*most)),
+            filter_phrase(filter, card, *most > 1)
         ),
         Ability::ActivateRule {
             class,
@@ -39976,58 +39980,59 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "Creatures you control can boast twice during each of your
             // turns rather than once." (Birgi, God of Storytelling).
             if let AbilityClass::Keyword(_) = class {
-                let who = of
-                    .as_ref()
-                    .map_or_else(|| this_ref(card), |f| filter_phrase(f, card, true));
+                let who = of.as_ref().map_or_else(
+                    || this_ref(card),
+                    |boasters| filter_phrase(boasters, card, true),
+                );
                 return format!(
                     "{} can boast twice during each of your turns rather than once.",
                     capitalize(&who)
                 );
             }
-            let mut s = String::from("you may activate ");
+            let mut text = String::from("you may activate ");
             if wording & ACTIVATE_RULE_THE != 0 {
-                s.push_str("the ");
+                text.push_str("the ");
             }
             if wording & ACTIVATE_RULE_HER != 0 {
-                s.push_str("her ");
+                text.push_str("her ");
             }
             if *class == AbilityClass::Equip {
-                s.push_str("equip abilities");
+                text.push_str("equip abilities");
             } else {
-                s.push_str("loyalty abilities");
+                text.push_str("loyalty abilities");
                 match of {
-                    Some(f) => {
-                        s.push_str(" of ");
-                        s.push_str(&filter_phrase(f, card, true));
+                    Some(walkers) => {
+                        text.push_str(" of ");
+                        text.push_str(&filter_phrase(walkers, card, true));
                     }
                     None if wording & ACTIVATE_RULE_HER == 0 => {
-                        s.push_str(" of ");
-                        s.push_str(&this_ref(card));
+                        text.push_str(" of ");
+                        text.push_str(&this_ref(card));
                     }
                     None => {}
                 }
             }
             if *twice {
-                s.push_str(" twice each turn rather than only once");
+                text.push_str(" twice each turn rather than only once");
             } else {
                 if wording & ACTIVATE_RULE_ANY_TURN != 0 {
-                    s.push_str(" on any player's turn");
+                    text.push_str(" on any player's turn");
                 }
-                s.push_str(" any time you could cast an instant");
+                text.push_str(" any time you could cast an instant");
             }
             if *your_turn {
-                s = format!("during your turn, {s}");
+                text = format!("during your turn, {text}");
             }
             match cond {
                 // "As long as The Wandering Emperor entered this turn".
-                Some(c) => {
-                    let mut c = static_cond_text(c, card);
-                    if c == "it entered this turn" {
-                        c = format!("{} entered this turn", this_ref(card));
+                Some(held) => {
+                    let mut held = static_cond_text(held, card);
+                    if held == "it entered this turn" {
+                        held = format!("{} entered this turn", this_ref(card));
                     }
-                    format!("As long as {c}, {s}.")
+                    format!("As long as {held}, {text}.")
                 }
-                None => format!("{}.", capitalize(&s)),
+                None => format!("{}.", capitalize(&text)),
             }
         }
         Ability::NoLegendRuleFor { filter } => format!(
@@ -40456,8 +40461,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "{} can't activate abilities that aren't mana abilities or loyalty abilities",
                     rule_players_text(*ps, true)
                 ),
-                K::LoyaltyCostAdd { n } => format!(
-                    "planeswalkers' loyalty abilities you activate cost an additional [+{n}] to activate"
+                K::LoyaltyCostAdd { n: more } => format!(
+                    "planeswalkers' loyalty abilities you activate cost an additional [+{more}] to activate"
                 ),
                 K::ExposeOpponentsCreatures => {
                     "creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof. Ward abilities of those creatures don't trigger"

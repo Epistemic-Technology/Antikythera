@@ -3549,7 +3549,14 @@ impl P {
                         self.word_at(2).as_deref(),
                         Some("of" | "you" | "your" | "cost")
                     )
-                    && !self.at_words(&["loyalty", "abilities", "you", "activate", "cost", "additional"]) =>
+                    && !self.at_words(&[
+                        "loyalty",
+                        "abilities",
+                        "you",
+                        "activate",
+                        "cost",
+                        "additional",
+                    ]) =>
             {
                 use antikythera_core::card::AbilityClass as C;
                 use antikythera_core::card::ActivatedKeyword as K;
@@ -4151,7 +4158,16 @@ impl P {
             }
             // "Planeswalkers' loyalty abilities you activate cost an
             // additional [+1] to activate." (Carth the Lion).
-            "loyalty" if self.at_words(&["loyalty", "abilities", "you", "activate", "cost", "additional"]) => {
+            "loyalty"
+                if self.at_words(&[
+                    "loyalty",
+                    "abilities",
+                    "you",
+                    "activate",
+                    "cost",
+                    "additional",
+                ]) =>
+            {
                 self.pos += 6;
                 let n = match self.next() {
                     Some(Tok::Signed(n)) if n > 0 => u8::try_from(n).unwrap_or(u8::MAX),
